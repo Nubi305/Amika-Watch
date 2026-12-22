@@ -114,9 +114,9 @@ struct CrisisLateWatchTests {
 
     @Test func theWatchShowsTheLateLineAndCard() throws {
         let watch = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        #expect(watch.contains("case .talkReply(let r) where r.lateFlag:\n            applyLate(receiver.receive(r, at: now))"))
+        #expect(watch.contains("case .talkReply(let r) where r.lateFlag:\n            if r.id == talkId, r.spokenOnPhone { replySpokenOnPhone = true }  // the iPhone says the line, not the Watch\n            applyLate(receiver.receive(r, at: now))"))
         let late = try #require(watch.range(of: "fileprivate func applyLate(_ step: ReplyReceiver.Step) {"))
-        let body = String(watch[late.upperBound...].prefix(1400))
+        let body = String(watch[late.upperBound...].prefix(1500))
         #expect(body.contains("transcript[i] = late.line"))
         #expect(body.contains("lateCare = TurnVerdicts.stronger(lateCare, care)"))
         // idea-care: a flagged Quick Idea's care after the turn's own (QuickIdeaCareTests)
@@ -126,7 +126,7 @@ struct CrisisLateWatchTests {
 
     @Test func theIPhoneSendsItAndGivesSiriTurnsASurface() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }"))
+        #expect(model.contains("guard !wiped(id), LateFlag.isLate(first: first, undone: undone) else { return }"))
         #expect(model.contains("chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))"))
         #expect(model.contains("if source == .intent, let card = CrisisCard.forReply(care, settings: settings) {"))
         #expect(model.contains("await AmikaNotifications.shared.postLateCard()"))

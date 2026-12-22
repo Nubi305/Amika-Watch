@@ -151,6 +151,8 @@ final class PhoneConnectivityManager: NSObject {
     /// With the Watch reachable (a send failed while it is awake) nothing goes: the Watch asks for the part. Unless
     /// it was the turn's last part (34-3): no later part would show the Watch the gap, so the whole text goes.
     private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
+        // care-after: the crisis card alone never waits for her text to be complete: it is queued now (TurnCards.goesAgain)
+        if activated, TurnCards.goesAgain(message), replies.allows(message) { WCSession.default.transferUserInfo(message.dictionary()) }
         guard case .talkReply(let chunk) = message, activated,
               let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
               replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }  // 53-C

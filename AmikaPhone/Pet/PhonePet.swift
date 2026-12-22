@@ -25,9 +25,12 @@ extension PhoneModel {
     }
 
     /// Crash-hunt: no words of hers after StillThinking.after seconds puts on her thinking look; her first words or
-    /// the turn's end take it off (only that look: one a voice turn put on stays).
-    func petStillThinking(_ on: Bool) {
+    /// the turn's end take it off (only that look: one a voice turn put on stays). `publish`: a typed turn's look is
+    /// her face in the app only (the lead's freeze-root cause 1: the widgets and Live Activity are not moved for it);
+    /// a turn from the Watch publishes it, as its other steps do.
+    func petStillThinking(_ on: Bool, publish: Bool) {
         if on { petPhone.stillThinking() } else { petPhone.stillThinkingEnded() }
+        guard publish else { return }
         publishPet()
     }
 
@@ -62,16 +65,43 @@ extension PhoneModel {
     }
 
     /// Writes the widget snapshot and moves the Live Activity along.
+    /// The snapshot is made here (it reads the model); writing it to the app group's defaults and reloading the
+    /// widgets run on `petWriter`, off the main thread, newest snapshot first (crash-hunt freeze-root cause 1).
     func publishPet() {
+        guard !ReleaseProbe.noPet else { return }  // the probe's no-pet run (simulator only)
+        let started = TurnStages.started()
+        defer { TurnStages.markSlow("pet-publish", from: started) }
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
-                                   approvals: petApprovals, updatedAt: now)
-        PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
-            WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind)
+                                   approvals: petApprovals, updatedAt: now, care: AliveCareSource.now)
+        let quietHours = settings.quietHours
+        // The guard counts the reload now; a newer publish may replace this job, so the reload is owed to whichever runs.
+        let job = Self.petReload.job(owes: petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current,
+                                                                       clock: .preferred(), now: now))
+        Self.petWriter.submit {
+            // Care beginning or ending is drawn now, whatever is left of the hour's reloads: read before the write, in
+            // the job that runs, so a care change in a publish that was replaced is still seen.
+            let careChanged = PetStore.read()?.snapshot.care != snapshot.care
+            PetStore.write(snapshot, quietHours: quietHours)
+            if Self.petReload.take(job) || careChanged { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
         }
         updateLiveActivity(now: now)
+    }
+
+    /// One serial worker for the pet's snapshot: a newer one waiting replaces an older one (AmikaCore LatestWins).
+    nonisolated static let petWriter = LatestWins(label: "amika.pet.publish")
+    nonisolated private static let petReload = OwedOnce()
+
+    /// Her art pack was replaced or removed, or a new build runs: what other processes drew of her is drawn again. The
+    /// widgets are reloaded by the caller; the Live Activity is updated by its content's `look`; one that an earlier run
+    /// of the app left up has no owner to update it, so it ends.
+    func herLookChanged() {
+        publishPet()
+        let mine = petActivity?.id
+        for id in Activity<AmikaPetAttributes>.activities.map(\.id) where id != mine {
+            inOrder { await Self.liveActivity(id)?.end(nil, dismissalPolicy: .immediate) }
+        }
     }
 
     nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
@@ -82,7 +112,8 @@ extension PhoneModel {
         guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
                                           quietHours: settings.quietHours.contains(now, calendar: .current),
-                                          lastOutcome: petOutcome, now: now)
+                                          lastOutcome: petOutcome, now: now, care: AliveCareSource.now,
+                                          look: ArtPackFiles.kept.version)  // memory: this runs at every publish
         switch action {
         case .start(let content):
             // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is

@@ -41,6 +41,7 @@ struct MemoryTimeReviewTests {
         #expect(!flagged.recall.block.contains("You are not sure"), "\(flagged.recall.block)")
         let after = try Self.marks(store, key)
         #expect(after.checked == nil && after.used == 0, "\(after)")
+        clock.set(Self.noon + 2 * 86400)  // the care episode after it is over (care-after)
         model.deltas = [#"[casual_smile]"Bring a flask.""#]
         let calm = await session.turn(Self.ask, context: "[Context: time 12:05]", turnId: "t3")
         #expect(calm.recall.block.contains("You are not sure"), "the same turn, not flagged, checks it: \(calm.recall.block)")

@@ -4,7 +4,7 @@ import Foundation
 // springs for the parts that lag and settle (twin tails, sleeves, skirt), and the life layer that moves it: breath,
 // weight shifts, idle fidgets, a morning stretch, a sleepy late night, and turning to a touch. Plain values, an
 // injected clock, seed and hour, so all of it is tested on Linux (AliveBodyTests). AliveDirector holds one
-// BodyLife and puts its pose in each AliveFrame (`body`); BodyFigure draws it.
+// BodyLife and puts its pose in each AliveFrame (`body`); her art's rig follows it (BodyRig.swift).
 //
 // Ideas taken (docs/research/ALIVE_BODY_2026-12.md, no code): Live2D Cubism's breath and physics pendulums for hair
 // and cloth, motion groups for idles; VRM's look-at; Rive's state machines with blended transitions.
@@ -29,6 +29,27 @@ public enum BodySkeleton {
     public static let forearm = 50.0
     public static let thigh = 94.0
     public static let shin = 94.0
+}
+
+/// How much of her a screen shows (the brief: the Watch head and shoulders, the iPhone three-quarter, the Mac all
+/// of her). Her head is inside every one, whatever she does (AliveBodyTests).
+public enum BodyFraming: String, Sendable, CaseIterable, Codable {
+    case headAndShoulders, threeQuarter, full
+
+    /// The part of the body's design space shown.
+    public var view: VRect {
+        switch self {
+        case .headAndShoulders: VRect(x: 36, y: 20, width: 168, height: 168)
+        case .threeQuarter: VRect(x: 6, y: 6, width: 228, height: 342)
+        case .full: VRect(x: 0, y: 6, width: 240, height: 462)
+        }
+    }
+
+    /// Width over height.
+    public var aspect: Double { view.width / view.height }
+
+    /// Whether her hands must be inside it (the bust does not show them).
+    public var showsHands: Bool { self != .headAndShoulders }
 }
 
 /// Two-bone reach (an arm, a leg): where the middle joint goes so the end touches `target`, the first bone `a` long
@@ -174,7 +195,7 @@ public enum DayEnergy {
     public static func isLate(hour: Double?) -> Bool { of(hour: hour) < 0.7 }
 }
 
-/// One instant of her body, for BodyFigure.
+/// One instant of her body, for her art's rig (BodyRig.swift).
 public struct BodyPose: Sendable, Equatable {
     /// Hip shift sideways (body units, x right): where her weight is.
     public var hipX: Double
@@ -286,7 +307,7 @@ public struct BodyLife: Sendable, Equatable {
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
     public var clipLengths: [BodyClipName: TimeInterval] = [:]
     /// She is walking (Home's wander on the iPhone, HomeWander): the pack's `walk` clip loops while she does. Without
-    /// one the drawn body steps (BodyFigure) or her idle body glides.
+    /// one the pack's idle body steps, or her picture glides.
     public var walking = false
     private var started: TimeInterval?
     private var last: TimeInterval?

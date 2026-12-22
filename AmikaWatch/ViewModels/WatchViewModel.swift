@@ -105,7 +105,11 @@ final class WatchViewModel {
     /// In memory only: never saved, gone at the next turn or relaunch.
     private(set) var lastCare: CareNotice? {
         // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
-        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+        // care-after M5: the card comes before her words and her last chunk may carry the model's fuller care: the same card.
+        didSet {
+            if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString }
+            if (lastCare == nil) != (oldValue == nil) { AliveCareSource.refresh() }
+        }
     }
     /// A crisis card is up here (her reply's, a late flag's, a flagged idea's): her face is in care (AliveCareSource).
     var showsCare: Bool { lastCare != nil || lateCare != nil || IdeaStore.shared.care != nil }
@@ -114,14 +118,16 @@ final class WatchViewModel {
     /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the
     /// session's next turns (its own reply carries none), in memory only, gone with a new session or Delete All.
     private(set) var lateCare: CareNotice? {
-        didSet { if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString } }
+        didSet {
+            if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString }
+            if (lateCare == nil) != (oldValue == nil) { AliveCareSource.refresh() }
+        }
     }
     /// crisis-late: where each recent turn's line is in `transcript`, so a late flag replaces it.
     @ObservationIgnored private var transcriptTurns: [String: Int] = [:]
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
-    private var replyMouth: LipSync?  // Lite Amika's Kokoro mouth timing, from voice chunk 0 (docs/LITE.md)
     /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
     private var replyTextFinal = false
     private var lookId = ""
@@ -224,6 +230,7 @@ final class WatchViewModel {
             micLive = true  // UI tests have no mic: "Listening" shows at once, as before
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
+            if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisisFirst") { uiTestSeedCrisisFirst() }
             return
         }
         // Spec 23.5: a second tap while the permission answer is out must not start the recorder twice.
@@ -257,7 +264,6 @@ final class WatchViewModel {
                                        systemVoice: player.readsText, replyText: replyText)
         player.stop()
         WatchPresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
-        LipSyncClock.shared.stop()
         if !talkId.isEmpty {
             connectivity.send(.talkInterrupted(id: talkId, timestamp: now, heardWords: heard),
                               onError: AmikaLog.sendFailed("talk_interrupted"))
@@ -278,12 +284,10 @@ final class WatchViewModel {
         replyText = ""
         lastCare = nil
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
         receiver.begin(talkId, at: now)
         micLive = false
-        LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         replay.clear()  // the last reply is kept only until the next turn starts
         // watch-real: the session's activation and the engine's start run off the main thread (AudioSessionDriver's
@@ -518,7 +522,6 @@ final class WatchViewModel {
         replay.add(audio: ready, isLast: step.finished)  // kept in memory for Replay (watch-screens)
         if !ready.isEmpty {
             if step.isFirstVoice { WatchPresence.shared.herVoiceArrived() }  // presence: the clip fades (< 150 ms)
-            if step.isFirstVoice { LipSyncClock.shared.start(replyMouth) }  // her voice starts now; nil: the mouth flaps
             player.enqueue(ready, isLast: step.finished)
             lab.talkPlaybackStarted(talkId)
             notePlaying(until: step.playsUntil)
@@ -699,6 +702,7 @@ final class WatchViewModel {
             if let care = QuickIdeaDoor.lateCare(r) { IdeaStore.shared.flagged(care); crisisCardKey = UUID().uuidString }
             Haptics.play(.notification, enabled: settings.haptics)
         case .talkReply(let r) where r.lateFlag:
+            if r.id == talkId, r.spokenOnPhone { replySpokenOnPhone = true }  // the iPhone says the line, not the Watch
             applyLate(receiver.receive(r, at: now))  // crisis-late: this turn's or a recent one's, after its reply
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
             // watch-real: the receiver numbers her parts (AmikaCore ReplyReceiver): a duplicate is not shown or played
@@ -719,7 +723,6 @@ final class WatchViewModel {
             // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
             // VoicePlayer.stop() already reports .audioFinished once: a second one would start a second listen in Voice Chat.
             player.stop()
-            LipSyncClock.shared.stop()
         case .talkTimeout(let id, _) where id == talkId:
             event(.timeoutFromPhone)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -1352,10 +1355,8 @@ extension WatchViewModel {
         sentChunks = SentVoiceChunks()
         replyText = ""
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()
-        LipSyncClock.shared.stop()
         replay.clear()
         event(.typedSent)
         Haptics.play(.success, enabled: settings.haptics)
@@ -1677,6 +1678,24 @@ extension WatchViewModel {
 // MARK: - v1.5 streaming: a seeded streamed reply for the UI test
 
 extension WatchViewModel {
+    /// -AmikaUITest -AmikaSeedCrisisFirst: after Talk is tapped, the iPhone's crisis card alone comes, by the app's own
+    /// path, and no word of hers ever does (care-after).
+    fileprivate func uiTestSeedCrisisFirst() {
+        let id = "ui-crisis-first"
+        talkId = id
+        receiver.begin(id, at: now)
+        replyText = ""
+        replyTextFinal = false
+        streaming = StreamingText()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            event(.recordingEnded(hadAudio: true))
+            guard talkId == id else { return }
+            handle(.talkReply(TurnCards.watchChunk(id: id, sessionId: sessionId, care: CareNotice(categories: [.distress], sources: ["user"]),
+                                                   timestamp: now)))
+        }
+    }
+
     /// -AmikaUITest -AmikaSeedStream: after Talk is tapped, her reply arrives in parts with no iPhone and no mic
     /// (text only), slowly enough for a UI test to see the words so far with the cursor, then the whole reply.
     fileprivate func uiTestSeedStream() {
@@ -1690,12 +1709,15 @@ extension WatchViewModel {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             event(.recordingEnded(hadAudio: true))
-            // Long enough to need more lines than Talk shows (8 or more on the 40 mm Watch), so the test can see the
-            // scroll keep her newest words in sight (the lead's check, watch-ui-green).
+            // Long enough to need more lines than Talk shows on every Watch the tests run on, so the test can see the
+            // scroll keep her newest words in sight (the lead's check, watch-ui-green). The Ultra needs the second
+            // sentence: once her words' size scaled with the text size (swiftui-pro round 1), 180 characters filled
+            // six lines (100.5 pt) under 115 pt of room there, and nothing scrolled (lead run 50387419750).
             let parts: [(String, Bool)] = [
                 ("Hi! ", false), ("Your reply ", false), ("arrives in parts. ", false),
                 ("This one is long on purpose, so it needs more lines than the screen shows, and her newest words must "
-                    + "stay in sight while it grows. That is the end.", true),
+                    + "stay in sight while it grows. On the biggest Watch it still needs more lines than its room, so "
+                    + "the words keep scrolling there too, line after line, until the last one. That is the end.", true),
             ]
             for (text, last) in parts {
                 try? await Task.sleep(for: .seconds(5))
@@ -1731,10 +1753,8 @@ extension WatchViewModel {
         chunkIndex = 0
         replyText = ""
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()
-        LipSyncClock.shared.stop()
         replay.clear()
         lookPhoneLooking = false
         look = .idle  // the turn shows her answer; the Look clock stops
@@ -1813,8 +1833,9 @@ extension WatchViewModel {
     fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {
         defer {
             // Round 34 / 40-1: the crisis card is the reply's, not one chunk's, and it shows as soon as its care has
-            // come and any of her text shows, while she is still answering too (every return below, every step).
-            if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }
+            // come, while she is still answering too (every return below, every step). care-after M5: also before any of
+            // her words: the iPhone sends the card alone, first (TurnCards.watchChunk).
+            if !step.otherTurn, let care = receiver.care, lastCare != care { lastCare = care }
             keepOpenTurn()
         }
         guard !step.otherTurn, !step.duplicate else { return }
@@ -1826,7 +1847,6 @@ extension WatchViewModel {
            EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {
             replyTextFinal = true
             player.stop()
-            LipSyncClock.shared.stop()
             event(.replyCancelled)
             sendReplyLink(step)  // the confirm names this turn, before the next listen takes a new id
             let bannerBefore = banner
@@ -1857,7 +1877,6 @@ extension WatchViewModel {
                 transcriptTurns[talkId] = transcript.count - 1  // crisis-late: a late flag replaces it
             }
             player.stop()
-            LipSyncClock.shared.stop()
             event(.replyCancelled)
             sendReplyLink(step)  // the confirm names this turn, before a listen Voice Chat opens next takes a new id
             // 38-9: a stop phrase's end says what Voice Chat does next ("stop": listen again; "that's all": end it).
@@ -1876,7 +1895,6 @@ extension WatchViewModel {
             if !step.textNowFinal { event(.replyProgress) }  // v1.5 streaming: she is answering
         }
         if let r, step.take, let audio = r.audioChunk {
-            if r.audioChunkIndex == 0 { replyMouth = r.mouth }  // Lite Amika's Kokoro voice; nil: flap
             // Voice already played before a relaunch, or too old to serve, keeps its number and plays nothing.
             let data = receiver.playsVoice(of: r) ? audio : Data()
             // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
@@ -1920,9 +1938,12 @@ extension WatchViewModel {
     /// crisis-late (D-67001; the Fable audit, items 1 and 2): a crisis flag reached a turn after her reply went out. Her
     /// fixed line takes the place of what she said for it (on screen when it is this turn, in the transcript, as her
     /// last line), and the card shows on whatever screen is up, also once another turn has begun (Voice Chat).
-    /// Nothing is spoken; a haptic says something changed.
+    /// A haptic says something changed. Message E: while she is still answering, her words stop at once, on screen and
+    /// in her voice, and the fixed line is said in their place; after her reply nothing is spoken.
     fileprivate func applyLate(_ step: ReplyReceiver.Step) {
+        sendReplyLink(step)  // the turn ends here: the iPhone may let go of it
         guard let late = step.late else { return }
+        if late.current { herWordsStop(for: late.line) }
         // the Fable re-audit, item 5: Replay keeps her last reply (its words and voice) and its background notification
         // showed it: both go, and the notification shows her fixed line in its place (never her earlier words)
         replay.clear()
@@ -1944,6 +1965,17 @@ extension WatchViewModel {
             UserDefaults.standard.set(late.line, forKey: Keys.lastText)
         }
         Haptics.play(.notification, enabled: settings.haptics)
+    }
+
+    /// Message E: the turn on screen was flagged while she answered: her voice (hers or the system's) stops, what waits
+    /// of it goes, and the fixed line takes its place, said by the system voice when this Watch says her replies.
+    private func herWordsStop(for line: String) {
+        voice = ReplyVoiceQueue()
+        guard voiceWanted else { return event(.wholeTextShown(text: line)) }  // ended, or given up on: shown, not said
+        player.reset()  // no callback: the turn ends below, once
+        LipSyncClock.shared.stop()
+        event(.takenBack(text: line, spoken: replyVoice.speaks))
+        if replyVoice.speaks { player.speak(line, speed: settings.voiceSpeed) }
     }
 
     /// A step's ask (a skipped number, a stall) and confirm (every part came: the iPhone may let go) go to the iPhone.
@@ -1979,7 +2011,6 @@ extension WatchViewModel {
         }
         if case .speaking = talk.state, player.isSpeaking { return }  // her voice that came plays to its end
         player.reset()  // no callback: her voice of this turn is over
-        LipSyncClock.shared.stop()
         event(.wholeTextShown(text: replyText))
     }
 

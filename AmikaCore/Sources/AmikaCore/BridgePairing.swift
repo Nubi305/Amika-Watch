@@ -21,6 +21,12 @@ public enum BridgePairing {
         return url
     }
 
+    /// A Mac's address was saved here, whether or not its key can be read now (before the first unlock after a restart
+    /// the Keychain gives none): what decides that turns may wait for a Mac. "Paired" (what the app shows) needs both.
+    public static func isSetUp(saved: String?) -> Bool {
+        !(saved ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     public static func isPaired(saved: String?, apiKey: String) -> Bool { address(saved: saved, apiKey: apiKey) != nil }
 
     /// A client for the saved Bridge, or `BridgeError.unreachable(notPaired)` before anything is sent.

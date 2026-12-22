@@ -288,7 +288,10 @@ jobs:
           # The widgets' and the watch face's identifiers need App Groups ticked in the developer portal, which the API
           # key can't do. Until they have it, a build can leave the group off those two extensions only: they then show
           # Amika and their defaults ("no digest yet"), never wrong data (Shared/PetStore.swift).
+          # The app is told (Info.plist AmikaExtensionAppGroup): it says her art can't show there, and what fixes it.
+          EXTENSION_GROUP=YES
           if [ "${{ inputs.extension_app_group }}" = "off" ]; then
+            EXTENSION_GROUP=NO
             # Every extension's entitlements: the widgets, the watch face and the share sheet (and any added later).
             # The iPhone and Watch apps keep the group; the Mac app has none.
             for f in Config/Entitlements/*.entitlements; do
@@ -314,6 +317,7 @@ jobs:
           xcodebuild archive -project AmikaWatch.xcodeproj -scheme AmikaPhone -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive "${AUTH[@]}" \
             DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic AMIKA_HOMEKIT="$HOMEKIT" \
+            AMIKA_EXTENSION_GROUP="$EXTENSION_GROUP" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" 2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           if ! grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log; then
             # The Watch app's, the extensions' or the App Group's ID held by another team (a free Apple ID's install).

@@ -7,7 +7,8 @@ notification) and the app traps. The compiler does not catch it; testkit/Isolati
 Whether a given SDK parameter is `@Sendable` cannot be read here, so the rule is on the shape: mark the literal
 `@Sendable` (it then hops to the main actor itself), or put a reviewed `// isolation: <reason>` comment on the line.
 
-It also fails on `@preconcurrency` conformances in @MainActor types (the delegate version of the same trap).
+It also fails on a default that makes a main-actor object and awaits on the main actor inside (lint_defaults), and
+on `@preconcurrency` conformances in @MainActor types (the delegate version of the same trap).
 
 What counts as @MainActor code here: a type or function marked `@MainActor`, an extension of such a type, a SwiftUI
 View / App / Scene / ViewModifier / Widget or a UIKit view (controller), and a closure opened with `@MainActor in`.
@@ -309,15 +310,62 @@ def lint_kept_closures(path: str, source: str) -> list[str]:
     return problems
 
 
+# A default (a property's, `lazy` and `static` too, or a parameter's) that makes a main-actor object and, in a
+# `@MainActor in` closure inside it, awaits: "default argument cannot be both main actor-isolated and nonisolated".
+# Swift 6.2 says it for exactly that pair (either alone compiles), and Linux never builds the app files: Compiles
+# 50884777287 and 51038705817 failed on it. Make the object in init instead.
+CORE_DIR = "AmikaCore/Sources"
+DEFAULT_CALL = re.compile(r"(?<![=!<>+\-*/&|])=\s*(?:try[?!]?\s+)?((?:\w+\.)*)(\w+)(?=\s*[({])")
+MAIN_ACTOR_CLOSURE = re.compile(r"\{\s*@MainActor\b[^{}\n]*\bin\b")
+
+
+def in_type_body(code: str, offset: int) -> bool:
+    """Is `offset` directly in a type's body (its members and their parameters), not in a function or an accessor?"""
+    depth = 0
+    for k in range(offset - 1, -1, -1):
+        if code[k] == "}":
+            depth += 1
+        elif code[k] == "{":
+            if depth == 0:
+                header = code[max(code.rfind(c, 0, k) for c in "{}") + 1:k]
+                kind, function = TYPE_DECL.search(header), FUNC_DECL.search(header)
+                return bool(kind) and (not function or kind.start(2) > function.start())
+            depth -= 1
+    return False
+
+
+def lint_defaults(path: str, source: str, known: set[str]) -> list[str]:
+    code = strip(source)
+    problems = []
+    for match in DEFAULT_CALL.finditer(code):
+        name = match.group(2) if match.group(2) != "init" else match.group(1).rstrip(".").split(".")[-1]
+        if name not in known or not in_type_body(code, match.start()):
+            continue
+        k = match.end()
+        while code[k] in " \t\n":
+            k += 1
+        closures = closures_of_call(code, k) if code[k] == "(" else [k]
+        bodies = [code[brace:matching_brace(code, brace) + 1] for brace in closures]
+        if any(re.search(r"\bawait\b", body[found.start():matching_brace(body, found.start())])
+               for body in bodies for found in MAIN_ACTOR_CLOSURE.finditer(body)):
+            problems.append(f"{path}:{code.count(chr(10), 0, match.start(2)) + 1}: a default that makes the main-actor "
+                            f"`{name}` and awaits in a `@MainActor in` closure: Apple's compiler refuses it (Compile "
+                            "51038705817; make it in init)")
+    return problems
+
+
 def lint(root: Path) -> list[str]:
     sources = {}
     for directory in APP_DIRS:
         for path in sorted((root / directory).rglob("*.swift")) if (root / directory).is_dir() else []:
             sources[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
     known = main_actor_types({path: strip(text) for path, text in sources.items()})
+    core = {path.as_posix(): strip(path.read_text(encoding="utf-8")) for path in sorted((root / CORE_DIR).rglob("*.swift"))}
+    made = known | main_actor_types(core)
     problems = []
     for path, text in sources.items():
         problems += lint_source(path, text, known)
+        problems += lint_defaults(path, text, made)
     for directory in UNCHECKED_DIRS:
         for path in sorted((root / directory).rglob("*.swift")) if (root / directory).is_dir() else []:
             if ".build" not in path.parts:

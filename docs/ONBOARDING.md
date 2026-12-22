@@ -84,7 +84,7 @@ notification.
 
 **iPhone first run** (`AmikaPhone/Onboarding/`), one screen per `OnboardingFlow` step:
 
-1. Welcome: Amika's avatar (the private art when the build has it, else the drawn Amika), "Meet Amika on your wrist",
+1. Welcome: Amika's avatar (her imported look, else the placeholder), "Meet Amika on your wrist",
    her line as a chat bubble, and "Hear Amika say hi" (system voice; she talks while it plays).
 2. Before we start: "Amika is an AI companion, not a medical professional." and the terms (16.15, 20.3 Children).
 3. One screen per permission, in the spec's order, each with its why: Notifications, Microphone (with "Audio is

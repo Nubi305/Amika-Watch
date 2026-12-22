@@ -2,7 +2,7 @@
 // a line starts and stops; the 3D stage reads it each frame and turns a line into a SpeechPlan (AmikaCore
 // SpeechPlanner): from Kokoro's tokens and durations when Kokoro made the audio, else estimated from the line's
 // spelling (the system voice, or audio of known length without tokens). Audio with neither text nor tokens (a
-// streamed sentence) leaves the mouth to VoiceMouth, the drawn look's follower of the audio itself.
+// streamed sentence) leaves the mouth to VoiceMouth, the follower of the audio itself.
 import Foundation
 import AmikaCore
 
@@ -74,7 +74,7 @@ final class Live3DSpeech {
         }
     }
 
-    /// VoiceMouth's drawn mouth as loudness and a vowel, for MotionAudioMouth (audio with no line): its shape is the
+    /// VoiceMouth's mouth as loudness and a vowel, for MotionAudioMouth (audio with no line): its shape is the
     /// one vowel it hears, its opening the loudness. Closed, smile and frown: no vowel (quiet to MotionAudioMouth).
     static func vowels(_ shape: MouthShape?) -> (volume: Double, vowels: [MotionExpression: Double]) {
         guard let shape else { return (0, [:]) }

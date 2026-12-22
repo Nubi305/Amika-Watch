@@ -14,8 +14,9 @@ PAIR_WINDOW_S: the same end state as the iPhone, whose BrainLearn.turnEnded take
 verdict within CrisisScreen.pairWindow (the Mac's store has no take-back, so it holds instead). A verdict that does not
 come within VERDICT_WAIT_S of the keep counts as flagged (fail closed). Turns are learned in the order they were kept.
 
-The turn after a flagged one is learned as usual, as on the iPhone (BrainLearn has no such skip, and the two stores
-must end the same: tests/test_learn_parity.py). Her brain has one conversation for every device, so "the turn after"
+Care-after (docs/briefs/care-after.md): what they said in the hour before a flagged turn, and every turn after it until
+the morning after, teaches her nothing either, on the iPhone and here (brain.py `_flag`, memory.py `flag_turn` and
+`care_until`; the two stores must end the same: tests/test_learn_parity.py). Her brain has one conversation for every device, so "the turn after"
 is the next turn she kept, from whichever device, as on the iPhone.
 
 Memory only: a graceful shutdown (`close`) learns the held turns whose own verdict came clear; a crash forgets every
@@ -137,6 +138,13 @@ class LearnHold:
     def drop(self, turn_id: str) -> None:
         """A kept turn was forgotten (dropped from her memory): nothing of it is learned."""
         self._held = [h for h in self._held if getattr(h.turn, "turn_id", None) != turn_id]
+
+    def withhold(self, turn_ids: list[str]) -> None:
+        """A flagged turn, what they said in the hour before it and since (care-after): nothing of it is learned."""
+        for held in self._held:
+            if getattr(held.turn, "turn_id", None) in turn_ids:
+                held.withheld = True
+        self.due()
 
     def clear(self) -> None:
         """Delete All: nothing held is learned."""

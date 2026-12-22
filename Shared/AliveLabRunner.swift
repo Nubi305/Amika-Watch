@@ -15,7 +15,7 @@ struct AliveLabRunner: View {
     var body: some View {
         VStack(spacing: 6) {
             if running {
-                AliveFace(state: .talking, size: size, box: box)
+                AmikaAvatar(state: .talking, size: size, box: box)
                 Text("Measuring for \(Int(AliveLabRun.duration)) s...").font(.caption2)
             } else {
                 Button("Run") { start() }

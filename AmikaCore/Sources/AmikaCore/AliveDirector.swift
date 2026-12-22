@@ -2,11 +2,8 @@ import Foundation
 
 // Amika is fully alive (D-27, notes D-016): she blinks at natural intervals, breathes, sways a little, looks up while
 // thinking and at you while listening, changes emotion smoothly, and lip-syncs to her own voice (LipSync.swift).
-// Plain values and an injected clock and seed, so every behaviour is tested on Linux. The SwiftUI players (the drawn
-// AmikaFace and the layered sprite player in Shared/) only read `AliveFrame`.
-//
-// Replaces PetFrame's fixed timings (blink every 4 s, flap every 0.3 s) where the alive players are used; PetFrame
-// stays for the gallery and the complication's still frame.
+// Plain values and an injected clock and seed, so every behaviour is tested on Linux. The SwiftUI players (the
+// art pack's sprite player in Shared/, the iPhone's 3D stage) only read `AliveFrame`.
 
 /// What her eyes do this instant. The same keys as the art manifest's eye variants (art/MANIFEST.md).
 public enum AliveEyes: String, Sendable, CaseIterable, Codable {
@@ -55,7 +52,7 @@ public struct AliveFrame: Sendable, Equatable {
     /// 0...1 progress of the emotion transition.
     public var transition: Double
     public var eyes: AliveEyes
-    /// 0 = closed, 1 = fully open (the drawn face scales the eye height with it).
+    /// 0 = closed, 1 = fully open.
     public var eyeOpenness: Double
     /// Where she looks, -1...1 each way (x right, y down). (0, 0) = at you.
     public var gazeX: Double
@@ -73,7 +70,7 @@ public struct AliveFrame: Sendable, Equatable {
     public var bobY: Double
     /// True when nothing moves: the player can stop its timeline.
     public var still: Bool
-    /// Her head on her shoulders (grouped art and the drawn face): a turn in degrees, clockwise on screen, about the
+    /// Her head on her shoulders (grouped art): a turn in degrees, clockwise on screen, about the
     /// neck, then a shift in hundredths of the face's width (x right, y down). All 0 at rest.
     public var headRoll: Double = 0
     public var headX: Double = 0
@@ -84,7 +81,7 @@ public struct AliveFrame: Sendable, Equatable {
     /// nil once settled.
     public var mouthFrom: AliveMouth?
     public var mouthMix: Double = 1
-    /// Her body this instant (BodyLife; drawn by BodyFigure when the full body shows). At rest in a calm still.
+    /// Her body this instant (BodyLife; her art's rig follows it when the full body shows). At rest in a calm still.
     public var body: BodyPose = .rest
 }
 
@@ -510,7 +507,7 @@ public struct AliveDirector: Sendable, Equatable {
     private var mouthBlend = MouthBlend()
     private var body: BodyLife
 
-    /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit); the drawn face keeps HeadMotion's.
+    /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit), else HeadMotion's.
     public var headTurnLimit: Double {
         get { head.turnLimit }
         set { head.turnLimit = newValue }
@@ -567,7 +564,13 @@ public struct AliveDirector: Sendable, Equatable {
     }
 
     /// The calm still of a state: no blink, no sway, no breath; eyes and mouth at rest. Talking shows a half-open "a".
-    public static func still(_ state: PetState) -> AliveFrame {
+    /// `care`: a crisis episode, any state: eyes open, mouth closed, no smile, no raised hand.
+    public static func still(_ state: PetState, care: Bool = false) -> AliveFrame {
+        if care {
+            var calm = still(.idle)
+            (calm.mouth, calm.mouthOpen, calm.jaw, calm.blush) = (.closed, 0, 0, false)
+            return calm
+        }
         let talking = state == .talking
         return AliveFrame(state: state, fromState: nil, transition: 1, eyes: baseEyes(state),
                           eyeOpenness: eyesClosedFor(state) ? 0 : 1, gazeX: 0, gazeY: state == .thinking ? -0.6 : 0,
@@ -758,7 +761,7 @@ public struct AliveDirector: Sendable, Equatable {
         frame.mouthFrom = blended.from
         frame.mouthMix = blended.mix
 
-        // Her head on her shoulders (grouped art, the drawn face): idle drift, the state's lean, her gaze, her voice.
+        // Her head on her shoulders (grouped art): idle drift, the state's lean, her gaze, her voice.
         let pose = head.pose(at: t, state: state, gazeX: frame.gazeX, gazeY: frame.gazeY,
                              speech: speech.map(\.open) ?? (state == .talking ? frame.mouthOpen : nil))
         frame.headRoll = pose.roll

@@ -3,22 +3,42 @@ import XCTest
 import ImageIO
 import CoreGraphics
 
-/// D-27 judge: she blinks on the drawn fallback. `-AmikaAliveBlinkTest` keeps everything still except the eyes (closed
+/// D-27 judge: she blinks on the made-up test pack. `-AmikaAliveBlinkTest` keeps everything still except the eyes (closed
 /// 0.6 s of every 1.2 s); screenshots taken over time must differ, and only inside the eye region.
 final class AliveBlinkUITests: XCTestCase {
     func testSheBlinksAndOnlyHerEyesMove() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveBlinkTest"]
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveBlinkTest", "-AmikaUITestLookPack", "bust"]
         launch(app)
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
         try AliveBlinkCheck.run(app: app, face: face, name: "phone", test: self)
     }
 
+    /// The check above bites: it fails when something other than her eyes moves (here her head), and when nothing blinks
+    /// (nothing imported: the glow has no eyes).
+    func testTheBlinkCheckFailsWhenHerHeadMovesOrNothingBlinks() throws {
+        for (arguments, said) in [(["-AmikaAliveHeadTest", "-AmikaUITestLookPack", "bust"], "pixels changed outside the eye region"),
+                                  (["-AmikaAliveBlinkTest", "-AmikaUITestLookPack", "none"], "no blink seen")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle"] + arguments
+            launch(app)
+            let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+            XCTAssertTrue(face.waitForExistence(timeout: 30), "nothing of hers")
+            let options = XCTExpectedFailure.Options()
+            options.isStrict = true
+            options.issueMatcher = { $0.compactDescription.contains(said) }
+            try XCTExpectFailure("the blink check must fail: \(said)", options: options) {
+                try AliveBlinkCheck.run(app: app, face: face, name: "bite", test: self, shots: 6)
+            }
+            app.terminate()
+        }
+    }
+
     /// docs/briefs/motion.md: her head moves while her shoulders stay (AliveHeadCheck).
     func testHerHeadMovesOnHerShoulders() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveHeadTest"]
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaAliveHeadTest", "-AmikaUITestLookPack", "bust"]
         launch(app)
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         XCTAssertTrue(face.waitForExistence(timeout: 30), "no face")
@@ -43,5 +63,6 @@ final class AliveBlinkUITests: XCTestCase {
             print("AUDIT-RETRY [launch] the app was not running after the first launch; launching again")
             app.launch()
         }
+        SystemAlert.answer()
     }
 }

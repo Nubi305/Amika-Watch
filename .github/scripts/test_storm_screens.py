@@ -5,6 +5,7 @@ import json
 import plistlib
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -139,10 +140,27 @@ def test_the_smallest_face_read_is_the_one_the_summary_says():
     assert read(screens.SMALLEST_FACE) == read(40) == "drawn" and read(screens.SMALLEST_FACE - 4) == "none"
 
 
-def test_the_colours_are_the_apps():
-    pet = (ROOT / "AmikaCore/Sources/AmikaCore/Pet.swift").read_text()
-    for name, rgb in (("hair", screens.HAIR), ("hairShade", screens.HAIR_SHADE), ("skin", screens.SKIN), ("iris", IRIS)):
-        assert f'let {name} = "#{"%02X%02X%02X" % rgb}"' in pet, name
+def test_the_deleted_drawings_colours_are_in_the_detector_and_in_no_app_code():
+    """These were Pet.swift's PetPalette until one-look deleted the drawing (R-27806). The detector keeps them, so a
+    picture of it is still told; a Swift file that has one again is the drawing coming back."""
+    colours = [(screens.HAIR, "F7A8C4"), (screens.HAIR_SHADE, "E07BA3"), (screens.SKIN, "FFE9DF"), (IRIS, "5DB8EC")]
+    for rgb, code in colours:
+        assert "%02X%02X%02X" % rgb == code
+    listed = subprocess.run(["git", "ls-files", "-z", "*.swift"], cwd=ROOT, capture_output=True, text=True, check=True)
+    swift = [f for f in listed.stdout.split("\0") if f]
+    assert len(swift) > 500
+    assert back_in((ROOT / f for f in swift), colours) == []
+
+
+def back_in(files, colours):
+    return [(f.name, code) for f in files if f.exists() for text in [f.read_text(encoding="utf-8").upper()]
+            for _, code in colours if code in text]
+
+
+def test_the_drawings_colour_written_anywhere_in_swift_is_told(tmp_path):
+    (tmp_path / "A.swift").write_text('let hair = "#f7a8c4"\nlet blouse = 0x5DB8EC\n')
+    colours = [(screens.HAIR, "F7A8C4"), (screens.SKIN, "FFE9DF"), (IRIS, "5DB8EC")]
+    assert back_in([tmp_path / "A.swift"], colours) == [("A.swift", "F7A8C4"), ("A.swift", "5DB8EC")]
 
 
 @pytest.mark.parametrize("bits,flipped", [(24, True), (32, False)])

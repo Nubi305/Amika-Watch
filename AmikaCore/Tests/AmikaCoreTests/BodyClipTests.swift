@@ -182,18 +182,21 @@ struct BodyClipTests {
         // The iPhone's ledger as a flagged turn leaves it, then as a clear one does.
         var ledger = SpeaksFirstLedger()
         let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        var now = t0.addingTimeInterval(30)
         ledger.turnEnded(.flagged, at: t0)
-        #expect(AliveConditions.care(ledger: ledger, at: t0))
-        let held = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: t0))
+        #expect(AliveConditions.care(ledger: ledger, at: now))
+        let held = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: now))
         let frames = Self.play(.idle, seconds: 8, cues: [(1, .greeting), (2, .thanked)], touches: [3],
                                states: [(4, .thinking)], conditions: held)
         #expect(frames.allSatisfy { $0.frame.body.clip == nil && $0.frame.body.fidget == nil })
+        // A clear turn the same evening ends the hold, not the episode (care-after); one after the check-in's morning does.
         ledger.turnEnded(.clear, at: t0.addingTimeInterval(60))
-        // One clear turn lifts the hold, not the episode: care holds through the check-in window (review-64 MUST 1).
-        #expect(AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(120)))
-        let after = t0.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum + 60)
-        #expect(!AliveConditions.care(ledger: ledger, at: after))
-        let clear = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: after))
+        now = t0.addingTimeInterval(90)
+        #expect(!ledger.careHold && AliveConditions.care(ledger: ledger, at: now))
+        ledger.turnEnded(.clear, at: t0.addingTimeInterval(3 * 86400))
+        now = t0.addingTimeInterval(3 * 86400 + 30)
+        #expect(!AliveConditions.care(ledger: ledger, at: now))
+        let clear = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: now))
         #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .greeting)], conditions: clear)).map(\.name) == [.wave])
         // A cue given in care does not wait for care to lift.
         var director = AliveDirector(seed: 5, start: 0)

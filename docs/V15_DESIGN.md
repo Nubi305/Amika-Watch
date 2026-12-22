@@ -41,6 +41,7 @@ be closed while the Watch is in live mode. This is reported to the user, never h
 | `sentence` | `{index, text, emotion, avatar_state, audio_base64?}` | one per sentence. Audio is 24 kHz mono PCM16. The Watch starts playing at sentence 0. |
 | `tool` | `{job_id, server, state, line}` | a helper job's progress |
 | `approval` | an Approval (section 2) | when a turn parks a tool call |
+| `care` | the `care` object | care-after M5: once, the moment the crisis screening flags their words (first of all when the phrases do); `done` / `error` still carry it |
 | `done` | `TalkResponse` fields + `timing: {stt_ms, brain_ms, tts_ms}` | always last on success |
 | `error` | `{error, fallback_text}` | then the stream ends |
 

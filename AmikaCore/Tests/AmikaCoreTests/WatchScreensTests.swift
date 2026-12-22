@@ -415,6 +415,26 @@ struct WatchScreensTests {
         #expect(WatchTalkLayout.showsStream(streamText: "Hi! "))
     }
 
+    /// care-after: a crisis card that comes before any of her words has their room at once, on every Watch.
+    @Test func theCrisisCardHasHerWordsRoomBeforeAnyOfThem() throws {
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: true) == .card)
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: false) == .lines)
+        #expect(WatchTalkLayout.room(streamText: "I'm", cardUp: true) == .words && WatchTalkLayout.room(streamText: "I'm", cardUp: false) == .words)
+        for screen in [197.0, 215, 224, 242, 248, 257] {
+            let visible = screen - 32
+            let words = WatchTalkLayout.streamMinHeight(screenHeight: screen, lineHeight: 18)
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible) >= words, "\(screen)")
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible, extra: 20) >= 3 * 18, "with the Lite badge, \(screen)")
+            // the lines' layout: her 52 pt face, one 20 pt state line, the buttons and three gaps
+            print("WATCH-CARD screen \(Int(screen)) now \(Int(WatchTalkLayout.cardRoom(visibleHeight: visible))) before \(Int(visible - 52 - 20 - WatchTalkLayout.buttonRowHeight - 3 * AmikaSpacing.s))")
+        }
+        let talk = try #require(try DayContextWipeTests.source("AmikaWatch/Views/WatchViews.swift").components(separatedBy: "struct TalkView").last)
+        #expect(TurnCardsTests.inOrder(talk, ["WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)",
+                                              "if room == .words {", "} else if room == .card, let card = model.crisisCard {",
+                                              "CrisisCardView(card: card", "ForEach(Array(model.transcript", ".layoutPriority(1)",
+                                              "talkStateLabel"]) == nil)
+    }
+
     @Test func homeButtonsAreAtLeast44PointsOnEveryWatch() {
         // Screen widths in points: 40, 41, 42, 44, 45, 46 mm and Ultra.
         for width in [162.0, 176, 187, 184, 198, 208, 205] {

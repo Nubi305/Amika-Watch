@@ -26,7 +26,7 @@ struct MemoryListsSection: View {
                         }
                 }
             } header: {
-                Text("Your \(name) list")
+                Text("Your \(name) list").foregroundStyle(.amikaText)
             }
             .accessibilityIdentifier("memoryList-\(name)")
         }

@@ -380,6 +380,27 @@ with open(path, "wb") as f: plistlib.dump(d, f)
     assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")
 
 
+def test_a_build_without_the_extensions_group_tells_the_app():
+    """one-look: the app keeps the group when only the extensions lose it, so the build stamps the app's Info.plist."""
+    import subprocess, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    start = step.index("EXTENSION_GROUP=YES")
+    block = step[start:step.index("for f in Config/Entitlements", start)] + "fi"
+    for switch, want in (("on", "YES"), ("off", "NO")):
+        script = block.replace("${{ inputs.extension_app_group }}", switch) + '\necho "$EXTENSION_GROUP"'
+        out = subprocess.run(["bash", "-c", "\n".join(l for l in script.splitlines())], check=True, capture_output=True, text=True).stdout
+        assert out.strip() == want
+    archive = step[step.index("xcodebuild archive"):step.index("tee build/archive.log")]
+    assert 'AMIKA_EXTENSION_GROUP="$EXTENSION_GROUP"' in archive
+    root = Path(__file__).resolve().parents[2]
+    with open(root / "AmikaPhone/Info.plist", "rb") as f:
+        assert plistlib.load(f)["AmikaExtensionAppGroup"] == "$(AMIKA_EXTENSION_GROUP)"
+    phone = yaml.safe_load((root / "project.yml").read_text())["targets"]["AmikaPhone"]
+    assert phone["settings"]["base"]["AMIKA_EXTENSION_GROUP"] == "YES"
+    assert '"AmikaExtensionAppGroup"' in (root / "Shared/ArtPackDisplay.swift").read_text()
+
+
 def test_homekit_is_off_by_default_and_added_only_when_on():
     """smart-home: the `homekit` switch adds the entitlement and the app's flag only when on (docs/briefs/smart-home.md)."""
     import shutil, subprocess, tempfile, plistlib

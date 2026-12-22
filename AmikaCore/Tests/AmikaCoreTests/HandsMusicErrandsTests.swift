@@ -75,6 +75,9 @@ struct HandsMusicErrandsTests {
         #expect(HandsMusic.line(.play(mood: "calm", artist: nil), .playing(count: 12)) == "Playing something calm from your library.")
         #expect(HandsMusic.line(.play(mood: nil, artist: nil), .playing(count: 3)) == "Playing your music, shuffled.")
         #expect(HandsMusic.line(.play(mood: nil, artist: "the made-up band"), .playing(count: 3)) == "Playing The Made-Up Band from your library.")
+        // a library that was only slow is never "I couldn't find any"
+        #expect(HandsMusic.result(.play(mood: "focus", artist: nil), .slow) == .failed(HandsMusic.slow))
+        #expect(!HandsMusic.slow.contains("find"))
         #expect(HandsMusic.line(.play(mood: "focus", artist: nil), .nothingFound) == "I couldn't find focus music in your library.")
         #expect(HandsMusic.line(.pause, .nothingPlaying) == HandsMusic.nothingPlaying)
         #expect(HandsMusic.line(.next, .done) == "Next song.")

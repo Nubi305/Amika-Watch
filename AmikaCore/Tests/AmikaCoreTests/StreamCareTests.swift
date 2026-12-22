@@ -40,7 +40,7 @@ struct StreamCareTests {
         sent += relay.consume(done("I'm here.", care: Self.flagged), now: 2)
         let last = try #require(sent.last)
         #expect(last.textIsFinal && last.care?.showsCard == true && last.care?.categories == [.selfHarm])
-        #expect(sent.dropLast().allSatisfy { $0.care == nil })
+        #expect(sent.first?.care == nil && relay.text.hasPrefix("I'm here. "))  // and help is named after it (message E)
         #expect(relay.careNotice == last.care)
         // Through Watch Connectivity and back: the Watch reads the card from this message (WatchViewModel.lastCare).
         let received = try #require(WCMessage(dictionary: WCMessage.talkReply(last).dictionary()))
@@ -74,7 +74,7 @@ struct StreamCareTests {
         var sent = relay.consume(.text("I'm"), now: 1)
         sent += relay.consume(done("I'm", care: Self.flagged, error: "interrupted"), now: 2)
         let last = try #require(sent.last)
-        #expect(last.error == "interrupted" && last.care?.showsCard == true)
+        #expect(last.care?.showsCard == true && last.textChunk == CareReply.line)  // "I'm" alone does not stand beside the card
     }
 
     @Test func stoppedHereBeforeTheBridgeAnsweredReadsHisWordsOnTheIPhone() throws {
@@ -150,7 +150,7 @@ struct StreamCareTests {
         #expect(model.components(separatedBy: "userText: text").count >= 3)
         // ... and so does the turn the iPhone's own mind answers (docs/PHONE_BRAIN.md), and the two Looks answered as
         // her turn (docs/LOOK.md: the Watch's button and "Amika, look"): five in all.
-        #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 6)
+        #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 7)
         // The iPhone's own turn: an error line is screened too.
         let turn = try DayContextWipeTests.body(of: "phoneTurnSteps", in: model).joined(separator: "\n")
         #expect(turn.components(separatedBy: "errorLine(").count == 3 && turn.contains("bridgeCare = relay.care?.notice"))
@@ -182,7 +182,7 @@ struct StreamCareTests {
         _ = relay.consume(.text("I'm here."), now: 1)
         _ = relay.consume(done("I'm here.", care: Self.flagged), now: 2)
         let line = try #require(relay.chatLine)
-        #expect(line.text == "I'm here." && line.care?.showsCard == true)
+        #expect(line.text == "I'm here. " + BrainRules.crisisHelpSegment.0 && line.care?.showsCard == true)
 
         var plain = StreamRelay(id: "t", sessionId: "s")
         plain.userText = Self.everyday
@@ -192,13 +192,13 @@ struct StreamCareTests {
         #expect(other.text == "Traffic again?" && other.care == nil)
     }
 
-    @Test func stoppedAfterPartOfHerReplyTheLineIsWhatHeHeard() throws {
+    @Test func stoppedOnAFlaggedTurnTheLineIsAFixedOneWithTheCard() throws {
         var relay = StreamRelay(id: "t", sessionId: "s")
         relay.userText = Self.plain
         _ = relay.consume(.text("I'm here. Tell me more about"), now: 1)
         _ = relay.consume(done("I'm here.", error: "interrupted"), now: 2)
         let line = try #require(relay.chatLine)
-        #expect(line.text == "I'm here." && line.care?.showsCard == true)  // the Bridge sent none: the phrase rule's
+        #expect(line.text == StreamRelay.stoppedLine && line.care?.showsCard == true)  // her words were held (message E); the phrase rule's card
     }
 
     @Test func stoppedBeforeSheSaidAnythingTheCardStillGetsALine() throws {
