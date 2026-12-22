@@ -4,7 +4,7 @@ import Testing
 
 // her-messages step 6 (docs/briefs/her-messages.md, D-27809): the daily budget of her unprompted lines is the person's
 // setting, default 4; her auto-replies to the people they chose don't count against it. Fixed clocks (R-024); made-up
-// lines (D-009).
+// lines (D-009). The setting itself is the lead's one dial (ProactiveDial, ProactiveBudget).
 
 @Suite("her-messages: the daily budget is their setting (step 6)")
 struct HerMessagesBudgetTests {
@@ -29,9 +29,9 @@ struct HerMessagesBudgetTests {
     }
 
     @Test func theDefaultIsFourAndTheGateKeepsToTheirChoice() {
-        #expect(ProactiveGate.dailyBudget == 4)
-        #expect(AmikaSettings().proactiveBudget == 4 && AmikaSettings().dailyBudget == 4)
-        #expect(passed(budget: AmikaSettings().dailyBudget) == 4)
+        #expect(ProactiveBudget.standard == 4)
+        #expect(AmikaSettings().proactiveBudget == 4 && ProactiveBudget.clamped(AmikaSettings().proactiveBudget) == 4)
+        #expect(passed(budget: ProactiveBudget.clamped(AmikaSettings().proactiveBudget)) == 4)
         #expect(passed(budget: 1) == 1)
         #expect(passed(budget: 0) == 0, "none at all")
         #expect(passed(budget: 8) == 8)
@@ -40,9 +40,9 @@ struct HerMessagesBudgetTests {
     @Test func aStoredBudgetIsKeptInsideItsRange() {
         var s = AmikaSettings()
         s.proactiveBudget = 40
-        #expect(s.dailyBudget == ProactiveGate.budgetRange.upperBound)
+        #expect(ProactiveBudget.clamped(s.proactiveBudget) == ProactiveBudget.range.upperBound)
         s.proactiveBudget = -3
-        #expect(s.dailyBudget == 0)
+        #expect(ProactiveBudget.clamped(s.proactiveBudget) == 0)
     }
 
     @Test func oldSavedSettingsReadAsFourAndAChoiceIsKept() throws {

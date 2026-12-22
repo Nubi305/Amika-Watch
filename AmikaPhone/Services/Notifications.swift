@@ -281,6 +281,9 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         if request.identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) {
             Task { @MainActor in await AmikaNotifications.shared.herLineRang() }
         }
+        // alive-phone step 3: her line or a reminder rang with the app open: she comes to the front and waves.
+        let identifier = request.identifier, thread = request.content.threadIdentifier
+        Task { @MainActor in PhoneAttention.rang(identifier: identifier, thread: thread) }
     }
 
     /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).

@@ -30,7 +30,14 @@ struct AmikaPhoneApp: App {
         ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
-        AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
+        // Her face and body keep care through the care episode (not only the hold: review-64 MUST 1). DEBUG:
+        // `-AmikaUITestCare` stands in for a care episode (HomeTouchUITests: a tap in care gets calm), no flagged words.
+        #if DEBUG
+        let careTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITestCare")
+        AliveCareSource.reading = { careTest || SpeaksFirstPhone.careEpisode() }
+        #else
+        AliveCareSource.reading = { SpeaksFirstPhone.careEpisode() }
+        #endif
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
@@ -49,7 +56,18 @@ struct AmikaPhoneApp: App {
             if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
                 DesignShowcase().amikaTheme()
             } else {
-                PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
+                PhoneFirstRunGate(model: model) {
+                    PhoneRootView(model: model)
+                        // alive-phone step 2: she greets them once Home is shown (after the first run), and again
+                        // each time the app comes back (the scene phase below; OpenGreeting.minGap between).
+                        .task {
+                            PhoneOpenGreeting.rootShown = true
+                            await PhoneOpenGreeting.opened(model: model)
+                            #if DEBUG
+                            await PhoneAttention.uiTestCall(model: model)  // -AmikaUITestCall only
+                            #endif
+                        }
+                }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
                         AppNavigator.shared.open($0)
                         PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
@@ -85,6 +103,7 @@ struct AmikaPhoneApp: App {
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
+                        Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
                     }
             }
         }

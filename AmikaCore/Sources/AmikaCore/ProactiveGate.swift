@@ -13,10 +13,9 @@ import Foundation
 // - A new line replaces an unread one of its kind instead of stacking.
 // - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
-//   errands ask and follow-ups (SpeaksFirstPlan.cap reads it, the person's setting since D-27809, and its plan counts
-//   from this ledger). What they switched on themselves (the recaps) is asked for: not counted, still held by quiet
-//   hours, care and repeats. The lead's round 3: a date she marks (a birthday, our first day) is hers, unprompted:
-//   counted in the budget. A one-shot held until a time is booked at that time (`settle`), not dropped.
+//   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
+//   switched on themselves (the recaps) is asked for: not counted, still held by quiet hours, care and repeats. The
+//   lead's round 3: a date she marks (a birthday, our first day) is hers, unprompted: counted in the 2. A one-shot held until a time is booked at that time (`settle`), not dropped.
 // - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
 //   so two bookings cannot both take the last place); it is committed once iOS has taken it, and released when iOS
 //   refused it or did not answer in time. A reservation left by a booking that never finished stops counting after
@@ -208,14 +207,8 @@ public struct ProactivePresence: Sendable, Equatable {
 }
 
 public struct ProactiveGate: Sendable {
-    /// Her lines a local calendar day by default. her-messages step 6 (D-27809): the person's setting
-    /// (AmikaSettings.proactiveBudget), default 4 (it was the steal list's 2, Omi's epic default). Her replies to the
-    /// people they chose (HerMessages) are answers, not lines she starts: they never pass this gate nor count here.
-    public static let dailyBudget = 4
-    /// What the setting may be: none at all, up to 8 a day.
-    public static let budgetRange = 0...8
-    /// A stored budget, kept inside `budgetRange`.
-    public static func budget(_ stored: Int) -> Int { min(max(stored, budgetRange.lowerBound), budgetRange.upperBound) }
+    /// Her lines a local calendar day (the steal list's 2, Omi's epic default).
+    public static let dailyBudget = 2
     /// The same topic again no sooner than this.
     public static let cooldown: TimeInterval = 4 * 3600
     /// The same words again no sooner than this (in effect never: the ledger keeps a week).
@@ -229,10 +222,12 @@ public struct ProactiveGate: Sendable {
 
     public var quiet: QuietHours
     public var budget: Int
+    /// The same topic again no sooner than this (the dial's: ProactiveDial.cooldown; `cooldown` when not given).
+    public var topicCooldown: TimeInterval
     public var calendar: Calendar
 
-    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget) {
-        (self.quiet, self.calendar, self.budget) = (quiet, calendar, budget)
+    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget, topicCooldown: TimeInterval = cooldown) {
+        (self.quiet, self.calendar, self.budget, self.topicCooldown) = (quiet, calendar, budget, topicCooldown)
     }
 
     /// The gate's answer for `item`. `careEpisode`: the speaks-first ledger's (a flagged turn's episode or hold).
@@ -258,8 +253,8 @@ public struct ProactiveGate: Sendable {
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
         if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
         if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
-           item.at.timeIntervalSince(last) < Self.cooldown {
-            return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))
+           item.at.timeIntervalSince(last) < topicCooldown {
+            return held(.cooldown, until: last.addingTimeInterval(topicCooldown))
         }
         if item.kind.counted {
             let day = HourlyMute.dayKey(item.at, calendar: calendar)
