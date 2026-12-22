@@ -26,7 +26,7 @@ The week simulator is on origin/claude/v15-week-sim under docs/briefs/week-sim (
 ## F-tools-87801 Bash output over about 30 KB is saved to a file, not shown inline
 A Bash result over about 30 KB is not shown in full. The tool prints `Output too large (31.2KB). Full output saved to:` with a start-and-end preview, and the middle is cut. Read the saved file (Read, or sed -n on it) to get the part that was cut; this is how BrainTurn.swift was read after the preview at L64.
 
-<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L63 tool","3f48a690:L64 tool","3f48a690:L80 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L63 tool","3f48a690:L64 tool","3f48a690:L80 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-crisis-87800 Week-sim: the flagged turn's surroundings are not handled on lead fb84ea9
 Week-sim (Fable; made-up person Sam, made-up week, 172 turns; report and harness in docs/briefs/week-sim/ on claude/v15-week-sim) found that on lead fb84ea9 the flagged turn itself is handled, but the turns around it and the morning after are not. The fix brief is docs/briefs/care-after.md on claude/v15-care-after, with four MUSTs. MUST 1: on the flagged turn, nothing of her model's goes between her two fixed lines unless it passes care (week-sim: after a flagged 'I don't see the point in anything anymore', a model line was placed between her fixed lines). Each MUST needs a test that fails when its guard is off. Run only on Linux with injected clocks; not measured on a phone.
@@ -56,3 +56,14 @@ The week-sim Swift driver `Sources/weeksim` was wired into a scratchpad copy of 
 Running `python3 -m pytest -q tests` in amika-brain/ with the system python fails at conftest import: `ImportError while loading conftest '/home/user/Amika-Watch/amika-brain/tests/conftest.py'` / `ModuleNotFoundError: No module named 'aiohttp'`. Use `amika-watch-bridge/.venv/bin/python`. `import xdist` in that venv fails with `ModuleNotFoundError: No module named 'xdist'`, so pytest -n (unverified) is not available. A full run of the 80 test files took over the 120 s Bash timeout and was moved to background (task bbyq3y252). Worked: a shard script (scratchpad shard.sh DIR N) that runs N pytest processes split by test file, run in the background.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L523 agent","3f48a690:L539 tool","3f48a690:L558 agent","3f48a690:L559 tool","3f48a690:L567 agent","3f48a690:L580 agent"],"by":["claude-code"]} -->
+
+## D-87803 Care after a flagged turn: the hour before a flag is no fact; a care episode follows the flag
+Decision: on a flagged turn the hour of words before it is not kept as a fact (memory flag_turn), and the turns after a flag get care (keep(..., care: true), nothing learned from them) through the care episode, which lasts at least 2 hours after the newest flagged turn (SpeaksFirstCheckIn.episodeMinimum = 2 * 3600 in AmikaCore). The turn after a flagged one is no longer learned as usual (the old learn_hold.py docstring said so; it is rewritten to care-after, docs/briefs/care-after.md).
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L720 agent","3f48a690:L721 agent","3f48a690:L797 tool","3f48a690:L808 tool"],"by":["claude-code"]} -->
+
+## F-tests-87800 amika-brain pytest can be run in parallel shards with shard.sh
+`shard.sh DIR N` in the scratchpad splits DIR/tests/test_*.py into N shards by file size and runs each with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider --tb=short, writing shard-<i>.log per shard; the failed-test lines are grepped from the logs. Run 3f48a690 showed 12 failing test files across the shards (care-after change).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L681 agent","3f48a690:L693 agent","3f48a690:L695 tool","3f48a690:L688 tool"],"by":["claude-code"]} -->
