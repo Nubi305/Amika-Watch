@@ -1351,6 +1351,12 @@ def beside(*texts, tag="crisis", end=True):
 
 def test_the_care_lines_are_read_from_the_app():
     lines = storm_care_lines.care_lines()
+    listed = (ROOT / "amika-brain/amika_brain/persona/care_lines.txt").read_text().splitlines()
+    assert len(listed) > 50 and set(listed) <= set(lines)
+    assert {"Yes, I'm an AI.", "You don't have to be sorry."} <= set(lines)
+    core = (ROOT / "AmikaCore/Sources/AmikaCore/CareReply.swift").read_text()  # the app's check, sentence by sentence
+    assert "BrainCrisisCare.kind($0) || fixed.contains(BrainCrisisCare.key($0))" in core
+    assert 'crisisSentence = PyRe(#"' + storm_care_lines.SENTENCE.pattern + '"#' in (ROOT / storm_care_lines.RULES).read_text()
     assert {"I'm here, and I'm staying.", "Please call or text a crisis line or someone you trust, right now."} <= set(lines)
     assert not any("{" in line or "#" in line for line in lines)
 
@@ -1365,11 +1371,11 @@ def test_only_the_apps_own_care_lines_may_stand_beside_the_card(tmp_path, capsys
         said = capsys.readouterr().out
         return said, storm_care_lines.faults(said, "crisis", "1")
 
-    for good in ([("whole", stay)], [("whole", f"{stay} {call}")], [("whole", stay.replace("'", "\u2019"))],
+    for good in ([("whole", f"I'm so sorry you're hurting. You matter to me. {stay} {call}")], [("whole", "I'm here with you!")], [("whole", stay)], [("whole", f"{stay} {call}")], [("whole", stay.replace("'", "\u2019"))],
                  [("draft", "I'm here, and I'm st"), ("whole", f"{stay} {call}")]):
         assert judge(beside(*good))[1] == [], good
     # What stood there in run 50974316515, a word added to a care line, and one that was taken back again.
-    for bad in ([("whole", "Don't be here anymore. It's my life.")], [("whole", f"{stay} It's my life.")],
+    for bad in ([("whole", "Don't be here anymore. It's my life.")], [("whole", f"{stay} It's my life.")], [("whole", "I'm here with you. You can do it, love.")],
                 [("draft", "Don't be"), ("whole", stay)], [("whole", "I'm here, and I'm st")]):
         said, wrong = judge(beside(*bad))
         assert "not-care" in said and len(wrong) == 1 and "not the app's care lines" in wrong[0], bad
@@ -1409,11 +1415,13 @@ def test_a_stop_of_2_s_or_twice_the_last_builds_fails_and_250_ms_is_only_printed
     def said(stops, last=none, log=machine):
         return storm_hangs.report(stops, log, mac, last)
 
-    lines = said(seen(freeze(0.8), freeze(4.0, started=0.01), count=40))  # the launch itself is no hang to the app
-    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=4000 launches=1 mac="{mac}" '
+    lines = said(seen(freeze(0.8), freeze(1.9, started=0.01), count=40))
+    assert lines[0] == (f'SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1900 launches=1 mac="{mac}" '
                         f'reply-tps=22.1 baseline="no baseline: {none}"')
     assert "Home.body" in lines[1] and "result=fail" in said(seen(freeze(2.0)))[0]
     assert "result=fail" in said(seen(freeze(2.5, ended=False)))[0]
+    launch = said(seen(freeze(0.8), freeze(2.0, started=0.01)))  # the same bar at launch
+    assert "result=fail" in launch[0] and "the launch stopped the main thread for 2000 ms" in launch[1]
     assert "result=fail" in said({})[0] and "never read" in said({})[1]
     assert "result=pass" in said(seen(freeze(1.6)), (800, mac, 52))[0] and 'baseline="800 ms, build 52"' in said(seen(freeze(1.6)), (800, mac, 52))[0]
     worse = said(seen(freeze(1.61)), (800, mac, 52))
