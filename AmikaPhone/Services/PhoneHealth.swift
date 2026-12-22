@@ -27,15 +27,17 @@ enum PhoneHealth {
         let span = HandsHealth.interval(ask.span, clock: HandsClock(now: Date(), timeZone: .current))
         switch ask.kind {
         case .sleep:
-            guard let asleep = await asleepIntervals(sleep, span) else { return HandsHealth.failed }
+            guard let asleep = await Deadline.value(within: AwaitBound.health, { await asleepIntervals(sleep, span) }) else { return HandsHealth.failed }
             let minutes = HandsHealth.asleepMinutes(asleep, within: span)
             return minutes == 0 ? HandsHealth.nothing(ask) : HandsHealth.sleepLine(minutes: minutes, span: ask.span)
         case .steps:
-            guard let read = await statistic(steps, span, .cumulativeSum) else { return HandsHealth.failed }
+            guard let read = await Deadline.value(within: AwaitBound.health, { await statistic(steps, span, .cumulativeSum) }) else { return HandsHealth.failed }
             guard let sum = read.stats?.sumQuantity() else { return HandsHealth.nothing(ask) }
             return HandsHealth.stepsLine(Int(sum.doubleValue(for: .count())), span: ask.span)
         case .heartRate:
-            guard let read = await statistic(heart, span, [.discreteAverage, .discreteMin, .discreteMax]) else { return HandsHealth.failed }
+            guard let read = await Deadline.value(within: AwaitBound.health, {
+                await statistic(heart, span, [.discreteAverage, .discreteMin, .discreteMax])
+            }) else { return HandsHealth.failed }
             let bpm = HKUnit.count().unitDivided(by: .minute())
             guard let stats = read.stats, let average = stats.averageQuantity(), let low = stats.minimumQuantity(),
                   let high = stats.maximumQuantity() else {

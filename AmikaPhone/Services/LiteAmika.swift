@@ -136,15 +136,15 @@ enum LiteListener {
     /// finalized at the end of the turn, "Amika" as a contextual string); SFSpeechRecognizer when it can't run.
     /// `sampleRate`: the Watch's upload rate (D-47: 16 kHz; a chunk from an older Watch says 24 kHz).
     static func transcribe(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
-        do {
-            let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+        // review-62: its set-up has no limit of its own and its task group waits for each part, so the whole of it is
+        // bounded here. nil: unavailable, model not installed yet, failed or late: the SFSpeechRecognizer path below.
+        let texts = await Deadline.value(within: AwaitBound.speechToText) {
+            try? await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+        }
+        if let texts {
             guard let best = texts.first else { throw LiteError.nothingHeard }
             await PhoneDeviceDay.heard(best, path: .analyzer)  // counts only, for the Device day report
             return best
-        } catch let error as LiteError {
-            throw error
-        } catch {
-            // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
         }
         let heard = try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
         await PhoneDeviceDay.heard(heard, path: .recognizer)  // counts only, for the Device day report

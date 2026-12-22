@@ -321,7 +321,7 @@ jobs:
             | grep "STAGE " > build/stage.log || true
           head -4000 build/stage.log | sed 's/^/STAGE-LOG /' || true
           # The main thread's bar per case (the lead's ruling E: while her mind runs, no window >= 3 s, none worse than idle)
-          python3 .github/scripts/main_gap_bar.py < build/stage.log || true
+          python3 .github/scripts/main_gap_bar.py < build/stage.log || echo "::warning title=Main thread bar::exit $? (1 FAIL, 2 not measured): see the MAIN-GAP-BAR lines"
           exit 0
       - name: Release probe main-thread stacks
         # crash-hunt (lead's (b)): what held her main thread; frames on its stack in at least 30% of each 2 s sample.

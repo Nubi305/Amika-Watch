@@ -62,8 +62,10 @@ extension MindBound {
                pause: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) })
     }
 
-    func stream(_ reply: AsyncThrowingStream<String, Error>, onCut: @escaping @Sendable () -> Void = {}, tick: Double, now: @escaping @Sendable () -> Double,
-                pause: @escaping @Sendable (Double) async -> Void) -> AsyncThrowingStream<String, Error> {
+    /// `stage`: what the probe's stage log calls a cut (her mind's, or the Bridge's stream). `cut`: what a cut throws.
+    func stream<Piece: Sendable>(_ reply: AsyncThrowingStream<Piece, Error>, onCut: @escaping @Sendable () -> Void = {},
+                                 stage: String = "mind-cut", cut: @escaping @Sendable (MindStalled) -> any Error = { $0 }, tick: Double, now: @escaping @Sendable () -> Double,
+                                 pause: @escaping @Sendable (Double) async -> Void) -> AsyncThrowingStream<Piece, Error> {
         let (upstream, bound) = (UncheckedBox(reply), self)
         return AsyncThrowingStream { go in
             let progress = ReplyProgress()
@@ -96,10 +98,10 @@ extension MindBound {
                     guard waited >= limit else { continue }
                     guard progress.end() else { return }
                     let kind: MindStalled.Kind = tokens == 0 ? .noFirstToken : .stalled
-                    TurnStages.mark("mind-cut", "\(kind.rawValue) n=\(tokens)")
+                    TurnStages.mark(stage, "\(kind.rawValue) n=\(tokens)")
                     reader.cancel()  // her model's stream ends cancelled: it is stopped, as a Stop stops it
                     onCut()
-                    go.finish(throwing: MindStalled(kind: kind, tokens: tokens))
+                    go.finish(throwing: cut(MindStalled(kind: kind, tokens: tokens)))
                     return
                 }
             }

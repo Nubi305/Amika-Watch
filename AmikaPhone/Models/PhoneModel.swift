@@ -148,6 +148,8 @@ final class PhoneModel {
     private(set) var liteAvailability: LiteAvailability = .unknown
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
+    /// Which turn kept which Lite turn, for a crisis flag that comes later (review-62).
+    @ObservationIgnored private var liteFiled = LiteFiled()
     private(set) var liteDraft = ""
     /// What of the streamed Lite answer may be shown (AmikaCore LiteDraft): whole sentences through the same honesty
     /// rule as the finished answer, so no sentence it drops is ever on screen.
@@ -176,6 +178,7 @@ final class PhoneModel {
         connectivity.onMessage = { [weak self] in self?.handle($0) }
         PhoneNeedsYou.shared.attach(self)  // needs-you: Chat's lines (what they told her since) and macPaired
         // crisis-late (D-67001): a deed that cannot be taken back waits for the turn's own verdict, with no limit
+        PhoneHands.shared.pastBound = { [weak self] id in self?.pastBound(id) }
         PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text, deed: true) }
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -1264,8 +1267,12 @@ extension PhoneModel {
             let answer = Honesty.said(raw, to: text, earlier: earlier, crisis: crisis)
             liteDraft = ""
             guard !gone(id) else { return }  // 36-1: Lite's turn from before Delete All is not filed
-            liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
-            doorMark(id, .kept)  // Lite answered and it was filed: a plain turn
+            // review-62 MUST 3: the verdict read again, as answerOnIPhone does at its end: a flag that came while Lite
+            // wrote keeps the turn from the Mac. One that comes later still: flaggedLate takes it out.
+            let last = TurnVerdicts.stronger(screened, await turnVerdict(id, text, within: TurnVerdicts.replyWait))
+            guard !gone(id) else { return }
+            let turn = LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current))
+            if liteFiled.file(id, turn, care: last, in: &liteHistory) { doorMark(id, .kept) }  // Lite answered and it was filed: a plain turn
             await relayLite(lead.map { "\($0) \(answer)" } ?? answer, id: id, sessionId: sessionId, userText: text, original: original)
             saveLiteHistory()
         } catch LiteError.refused {
@@ -1309,7 +1316,7 @@ extension PhoneModel {
             _ = try await client().addLiteHistory(turns)
         } catch {
             guard liteWipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
-            liteHistory.restore(turns)
+            liteHistory.restore(liteFiled.stillKept(turns))
             saveLiteHistory()
         }
     }
@@ -1319,6 +1326,7 @@ extension PhoneModel {
     func wipeLite() {
         liteWipes += 1
         liteHistory.wipe()
+        liteFiled.wipe()
         saveLiteHistory()
         persona = .neutral
         UserDefaults.standard.removeObject(forKey: LiteKeys.persona)
@@ -1981,11 +1989,23 @@ extension PhoneModel {
     /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
     private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !gone(id) else { return }  // Delete All already took everything of it
-        let (undone, refused) = await PhoneHands.shared.undo(turn: id)
+        if liteFiled.flaggedLate(id, in: &liteHistory) { saveLiteHistory() }  // review-62 MUST 3: not to the Mac
+        // review-62: the card never waits for good on what iOS answers the undo with, nor on her learner or the recap.
+        struct Undone: Sendable { let undone: Bool; let refused: [HandsBooking.Kind] }
+        let took = await Deadline.value(within: LateFlag.undoWait) {
+            let (undone, refused) = await PhoneHands.shared.undo(turn: id)
+            return Undone(undone: undone, refused: refused)
+        }
+        await lateCard(id, care, first: first, source: source, undone: took?.undone ?? false, refused: took?.refused ?? [])
         await PhoneHerMind.shared.flaggedLate(id)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
         await PhoneRecap.plan(settings: settings)
+    }
+
+    /// The late flag's card: Chat, the Watch, and for an intent the app and a notification.
+    private func lateCard(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?, undone: Bool,
+                          refused: [HandsBooking.Kind]) async {
         guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
         let line = LateFlag.line(undone: undone, refused: refused)  // the re-audit, item 4: never "stopped" what iOS kept
         if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
@@ -2027,7 +2047,14 @@ extension PhoneModel {
                 let late = await Deadline.value(within: TurnDoor.lateWait) { Found(care: await verdicts.verdict(id, text)) }
                 let read = late != nil && Self.modelRead(id, text, verdicts)
                 let result = late.map { TurnDoor.Screened.of(screen: .some($0.care), modelRead: read, backstop: backstop) }
+                let source = self?.reports.waitsLate(id)
                 if let self, let told = self.reports.late(id, result) { self.deliver(id, told) }
+                // review-62 MUST 3: past the late wait the turn is closed, but its screen still runs, and a flag it
+                // gives then still brings the card. Nothing waits on this (a screen that never ends holds one task).
+                guard late == nil, let source else { return }
+                let care = await verdicts.verdict(id, text)
+                guard let self, !self.gone(id), let told = self.reports.veryLate(id, source, care) else { return }
+                self.deliver(id, told)
             }
         }
     }
@@ -2257,7 +2284,7 @@ extension PhoneModel {
         guard !ReleaseProbe.seededTurn() else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
-        await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
+        _ = await Deadline.value(within: AwaitBound.mindFile) { () async -> Bool? in await MindDownload.shared.readyChecked(); return true }  // a background relaunch: the launch's check of her file first (review 4)
         herMind.prepareIfReady()  // her GGUF came and was checked since the last turn: her mind is made now, once
         TurnStages.mark("prepared", "ready=\(herMind.ready)")
         let importsAtStart = herMind.imports  // Keep her memory: an import during this turn drops it (below)
@@ -2265,7 +2292,10 @@ extension PhoneModel {
         // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
         let stuck = herMind.engineStuck  // crash-hunt breaker: her engine still held by a reply told to stop
         if stuck { TurnStages.mark("mind-breaker") }
-        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow()) && !stuck
+        // review-62: the plan waits behind a load of her model, and a load waits for the engine: never asked while a
+        // reply told to stop still holds it, and never for good.
+        let plan = stuck ? nil : await Deadline.value(within: AwaitBound.plan) { () async -> PocketPlan? in await PhonePocket.shared.planNow() }
+        let herReady = plan.map { PocketTurn.herMindReady(mindMade: herMind.ready, plan: $0) } ?? false
         guard !gone(id) else { return true }  // 36-1: nothing of a turn Delete All came during is begun here
         liteAvailability = lite.availability
         // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
@@ -2413,7 +2443,7 @@ extension PhoneModel {
         var snapshots: AsyncThrowingStream<String, Error>
         // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
         // own mind's paths only (the Mac's brain and Lite do not get it).
-        let sharedNotes = PhoneShare.shared.notes()
+        var sharedNotes = PhoneShare.shared.notes()
         // MUST 2 (the lead's review of 050f522): at the turn's keep, only their own words are learned; her learn call
         // never reads the exchange, now or after a relaunch. Marked before the turn runs (awaited), and the keep's own
         // step runs in its callback, with no hop to a task (the re-review of c61a7a5).
@@ -2421,7 +2451,12 @@ extension PhoneModel {
         if sharedNotes.isEmpty {
             withhold = { _ in }
         } else {
-            withhold = await PhoneHerMind.shared.withhold(id)
+            // review-62: not marked in time, the shared words stay out of her context: they must never be learned.
+            let marked = await Deadline.value(within: AwaitBound.learnerNote) { () async -> (@Sendable (String) -> Void)? in
+                await PhoneHerMind.shared.withhold(id)
+            }
+            if marked == nil { sharedNotes = [] }
+            withhold = marked ?? { _ in }
         }
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
@@ -2653,6 +2688,16 @@ extension PhoneModel {
     /// The crisis audit's holes 3 and 10 (HandsFullScreen): turn `id`'s full screen on other words, never cut short.
     func fullScreen(_ id: String) -> HandsFullScreen.Screen {
         { [weak self] words in await self?.turnVerdict(id, words) }
+    }
+
+    /// review-62 MUST 3: past the hands' bound she has already said she couldn't finish; a flag that comes then still
+    /// brings turn `id`'s card. Made before the wait, while the door holds the turn (whose turn it is).
+    private func pastBound(_ id: String) -> LateFlag.PastBound? {
+        guard let source = reports.source(id) else { return nil }
+        return { @MainActor [weak self] care in
+            guard let self, !self.gone(id), let told = self.reports.veryLate(id, source, care) else { return }
+            self.deliver(id, told)
+        }
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,

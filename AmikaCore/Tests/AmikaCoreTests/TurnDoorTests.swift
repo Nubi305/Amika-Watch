@@ -426,7 +426,7 @@ struct TurnDoorTests {
         #expect(unchecked.isEmpty, "an await with no wipe check after it: \(unchecked)")
         // Her mind's path: each await before her stream, and each after it before anything is kept or learned.
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
-        for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
+        for after in ["await PhonePocket.shared.planNow() }", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
                       "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
                       "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)",
                       "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",

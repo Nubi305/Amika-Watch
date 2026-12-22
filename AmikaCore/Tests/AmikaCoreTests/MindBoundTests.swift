@@ -319,6 +319,12 @@ struct MindBoundWiringTests {
         #expect(model.components(separatedBy: "cut: { ending.cut }").count == 4)
         #expect(!model.contains("text: MindCut.partLine"))
         let lite = try PhoneHandsTurnBeginsWiringTests.body(of: "liteText", in: model)
+        let caught = try #require(lite.range(of: "} catch LiteError.stalled {"))
+        #expect(lite[caught.upperBound...].prefix(300).contains("await relayLite(MindCut.aloneLine"))
+        let service = try source("AmikaPhone/Services/LiteAmika.swift")  // and only a cut is said to be one
+        let cutHere = try #require(service.range(of: "} catch is MindStalled {"))
+        #expect(service[cutHere.upperBound...].prefix(90).contains("throw LiteError.stalled"))
+        #expect(service.components(separatedBy: "throw LiteError.stalled").count == 2)
         #expect(lite.contains("} catch LiteError.stalled {"))  // a cut Lite reply says so, never "the Mac is away"
         #expect(lite.contains("lead.map { \"\\($0) \\(answer)\" } ?? answer"))
         #expect(lite.components(separatedBy: "if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }").count == 3)

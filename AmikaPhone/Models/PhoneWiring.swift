@@ -65,6 +65,9 @@ final class PhoneWiring {
         restoring = false
     }
 
+    /// The lines with a card already written (chatChanged).
+    private var cardLines = NewOnes<UUID>()
+
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
         guard persists, !restoring, Date() >= saveNothingUntil else { return }
@@ -74,6 +77,8 @@ final class PhoneWiring {
         PhonePrivateFiles.chatWriter.submit {
             PhonePrivateFiles.write(PrivateFiles.chat, cached.isEmpty ? nil : ChatCache.encode(cached, now: now))
         }
+        // review-62 MUST 2: a line with the card is on disk before anything else can happen to the app.
+        if cardLines.isNew(lines.filter { $0.care?.showsCard == true }.map(\.id)) { PhonePrivateFiles.chatWriter.flush() }
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.

@@ -89,7 +89,10 @@ final class PhoneHands {
     /// "Keep her words off the locked screen", or iOS's Show Previews with the switch unset) hides them.
     func herStyle(now: Date) async -> HerReminder.Style {
         let defaults = UserDefaults.standard
-        let previews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
+        // review-62: no answer in time counts as words hidden, never as shown
+        let previews = await Deadline.value(within: AwaitBound.settings) { () async -> UNShowPreviewsSetting? in
+            await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
+        } ?? .never
         let hide = HerReminder.hidesWords(setting: defaults.string(forKey: HerReminder.wordsKey),
                                           iosShowsPreviews: previews == .never ? false : true,
                                           keepOffAll: defaults.bool(forKey: LockScreenWords.keepOffKey))
@@ -331,8 +334,13 @@ final class PhoneHands {
         }
         // The crisis audit's hole 3: an order the slot composed from an earlier turn ("send the goodbye letters" with
         // "tonight at 11") is read whole by the turn's full screen before anything is booked (HandsFullScreen.care).
-        let care = await HandsFullScreen.care(heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
-                                              screen: fullScreen)
+        guard case .care(let care) = await HandsFullScreen.boundedCare(
+            heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
+            pastBound: turnId.flatMap { pastBound?($0) }, screen: fullScreen) else {
+            slot.forget()  // review-62: no reading in time: nothing is booked, and she says so
+            after.forget()
+            return LateFlag.couldNotFinish
+        }
         let id = UUID().uuidString
         // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
         // (no permission asked, nothing read) until their yes
@@ -587,7 +595,18 @@ final class PhoneHands {
                 UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [booking.rewriteNotificationId])
             }
             // research idea #3: a persistent reminder comes back until it is marked done (capped); Done takes them back
-            for again in booking.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: tag, picture: nil) }
+            // review-62: the reminder itself is booked, so it goes into her list however long iOS takes over these; one
+            // that lands after that, for a reminder cancelled meanwhile, is taken back.
+            let again = booking.followUps(of: note), late = HandsWait(), bookingId = booking.id
+            let done = await Deadline.value(within: AwaitBound.followUps) { @MainActor [weak self] () async -> Bool? in
+                for next in again {
+                    let took = await ReminderBooking.bookWaiting(next, tag: tag, picture: nil)
+                    guard took, late.gaveUp, let self, !self.ledger.items.contains(where: { $0.id == bookingId }) else { continue }
+                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [next.identifier])
+                }
+                return true
+            }
+            if done == nil { late.giveUp() }
             if booking.strength == .firm { PhoneReminderCountdown.start(booking, now: Date()) }
             return .booked
         case false?: return .refused
@@ -670,6 +689,9 @@ final class PhoneHands {
     /// The turn's own screen, with no time limit (PhoneModel.turnVerdict: once per turn id), set by the model at launch.
     var fullVerdict: (@MainActor (_ turnId: String, _ text: String) async -> CareNotice?)?
 
+    /// What is told a flag that comes after a wait here was given up (LateFlag.PastBound), for a turn; set with fullVerdict.
+    var pastBound: (@MainActor (_ turnId: String) -> LateFlag.PastBound?)?
+
     private func waitsCleared(_ reply: HandsReply, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
         await verdictClears(LateFlag.waitsForVerdict(reply), turnId: turnId, text: text, said: said)
     }
@@ -680,7 +702,7 @@ final class PhoneHands {
         var verdict: (@Sendable (String, String) async -> CareNotice?)?
         if let full = fullVerdict { verdict = { id, words in await full(id, words) } }
         return await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),
-                                            verdict: verdict)
+                                            pastBound: turnId.flatMap { pastBound?($0) }, verdict: verdict)
     }
 
     /// No verdict within the bound: nothing was done, and she says so plainly (filed as a refusal).

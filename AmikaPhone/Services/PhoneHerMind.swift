@@ -244,13 +244,16 @@ final class PhoneHerMind {
 
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
     func heard() async {
-        await learner?.turnStarted()
+        guard let learner else { return }
+        _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await learner.turnStarted(); return true }  // review-62
     }
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
-        await learner?.turnEnded(kept, verdict: verdict)
+        guard let learner else { return }
+        // review-62: the turn's end never waits for good on her memory's write; it goes on behind the turn.
+        _ = await Deadline.value(within: AwaitBound.learnerKeep) { () async -> Bool? in await learner.turnEnded(kept, verdict: verdict); return true }
     }
 
     /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her

@@ -18,7 +18,9 @@ enum PhoneMusic {
         switch order {
         case .play(let mood, let artist):
             guard await allowed() else { return .notAllowed }
-            let songs = await Task.detached(priority: .userInitiated) { Songs.find(mood: mood, artist: artist) }.value.items
+            let songs = await Deadline.value(within: AwaitBound.library) { () async -> Songs? in
+                await Task.detached(priority: .userInitiated) { Songs.find(mood: mood, artist: artist) }.value
+            }?.items ?? []
             guard !songs.isEmpty else { return .nothingFound }
             player.setQueue(with: MPMediaItemCollection(items: songs.shuffled()))
             player.shuffleMode = .songs

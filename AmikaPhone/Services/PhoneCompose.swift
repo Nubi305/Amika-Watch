@@ -82,7 +82,8 @@ enum PhoneCompose {
         let scheme = order.kind == .facetime ? "facetime" : "tel"
         guard !digits.isEmpty, let url = URL(string: "\(scheme):\(digits)") else { return .failed(HandsCompose.cannotCall) }
         // iOS shows its own prompt ("Call …?") before anything is dialed.
-        guard await UIApplication.shared.open(url) else {
+        // review-62: no answer in time is not a refusal (the prompt may still come): said as asked, as below.
+        guard await Deadline.value(within: AwaitBound.open, { @MainActor () async -> Bool? in await UIApplication.shared.open(url) }) ?? true else {
             return .failed(topController() == nil ? HandsCompose.openIPhone : HandsCompose.cannotCall)
         }
         return .answered(order.kind == .facetime ? HandsCompose.facetimeAsked : HandsCompose.callAsked)

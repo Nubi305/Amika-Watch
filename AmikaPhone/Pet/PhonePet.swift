@@ -77,12 +77,11 @@ extension PhoneModel {
                                    approvals: petApprovals, updatedAt: now)
         let quietHours = settings.quietHours
         // The guard counts the reload now; a newer publish may replace this job, so the reload is owed to whichever runs.
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
-            Self.petReload.raise()
-        }
+        let job = Self.petReload.job(owes: petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current,
+                                                                       clock: .preferred(), now: now))
         Self.petWriter.submit {
             PetStore.write(snapshot, quietHours: quietHours)
-            if Self.petReload.take() { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
+            if Self.petReload.take(job) { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
         }
         updateLiveActivity(now: now)
     }

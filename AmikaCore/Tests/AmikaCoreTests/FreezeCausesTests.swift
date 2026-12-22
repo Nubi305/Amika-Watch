@@ -14,18 +14,38 @@ struct FreezeCausesTests {
     @Test func theSystemVoiceAndTheSessionRunOnOneQueueOffMain() throws {
         let speech = try file("Shared/MouthSpeech.swift")
         #expect(speech.contains("static let audio = DispatchQueue(label: \"amika.voice.audio\""))
-        for call in ["speak", "stopSpeaking", "pauseSpeaking", "continueSpeaking"] {
+        #expect(speech.contains("private let line = SpeechLine { job in MouthSpeech.audio.async { job() } }"))
+        for (call, asked) in [("speak", "line.speak("), ("stopSpeaking", "line.stop {"), ("pauseSpeaking", "line.pause {"),
+                              ("continueSpeaking", "line.resume {")] {
             let body = try AppReviewRound13WatchTests.body(of: call, in: speech)
-            #expect(body.contains("Self.audio.async"), "\(call) runs on MouthSpeech.audio")
+            #expect(body.contains(asked), "\(call) goes through what was asked, on MouthSpeech.audio")
             // the synthesizer is touched only inside the queue's block
-            let before = body.components(separatedBy: "Self.audio.async")[0]
+            let before = body.components(separatedBy: asked)[0]
             #expect(!before.contains("synthesizer."), "\(call) touches the synthesizer before the queue")
+        }
+        // review-62 MUST 1: callers go by what was asked, never by a synthesizer the queue has not told yet.
+        #expect(speech.contains("var isSpeaking: Bool { line.isSpeaking }"))
+        #expect(speech.contains("var isPaused: Bool { line.isPaused }"))
+        for (callback, told) in [("didStart", "line.began("), ("didFinish", "line.ended("), ("didCancel", "line.ended("),
+                                 ("didPause", "line.paused("), ("didContinue", "line.continued()")] {
+            let body = try #require(speech.components(separatedBy: "\(callback) utterance: AVSpeechUtterance) {").dropFirst().first)
+            #expect(body.components(separatedBy: "delegate?.")[0].contains(told), "\(callback) tells the line first")
         }
         let relay = try file("AmikaPhone/Services/StreamingRelay.swift")
         let begin = try AppReviewRound13WatchTests.body(of: "begin", in: relay)
         let session = try #require(begin.range(of: "AVAudioSession.sharedInstance()"))
         let queued = try #require(begin.range(of: "MouthSpeech.audio.async {"))
         #expect(queued.lowerBound < session.lowerBound)
+    }
+
+    // A stopped sentence's callback lands after the next sentence began: only the sentence being read ends.
+    @Test func onlyTheSentenceBeingReadEndsInAStreamedReply() throws {
+        let relay = try file("AmikaPhone/Services/StreamingRelay.swift")
+        let ended = try AppReviewRound13WatchTests.body(of: "readEnded", in: relay)
+        #expect(ended.contains("guard let number, reading, reads.ends(number) else { return }"))
+        let voice = relay.components(separatedBy: "/// One streamed turn at a time")[0]
+        #expect(voice.components(separatedBy: "Task { @MainActor in self.readEnded(number) }").count == 3)
+        #expect(voice.contains("self.numbers.set(number, for: utterance)\n                    self.speech.speak(utterance)"))
     }
 
     // Cause 5: ChatView's body read `streaming.draft`, so each of her words evaluated the whole Chat again.
