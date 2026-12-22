@@ -241,12 +241,22 @@ final class StreamingRelay {
     /// What she is doing and how many typed messages wait (ChatStatusBar).
     private(set) var status = ChatStatus()
 
+    /// Sets `draftIsEmpty` when it flips; never writes the same value (that would wake its readers).
+    private func draftChanged() {
+        let empty = draft.text.isEmpty
+        if empty != draftIsEmpty { draftIsEmpty = empty }
+    }
+
     /// Crash-hunt: "still thinking" while she is thinking and none of her words have shown (StillThinking).
     func stillThinking(_ on: Bool) {
         status.stillThinking = on && status.phase == .thinking && draft.text.isEmpty
     }
     /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
     private(set) var draft = StreamingText()
+    /// Whether `draft` is empty, changed only when that flips (crash-hunt freeze-root cause 5): Chat's scroll-follow
+    /// reads this, not `draft`, so the whole Chat is not evaluated again for each of her words; only
+    /// StreamingDraftRow reads `draft`.
+    private(set) var draftIsEmpty = true
     private(set) var queue = ChatQueue()
     private(set) var interruption = TalkInterruption()
     /// The iPhone's Talk button is recording.
@@ -391,6 +401,7 @@ final class StreamingRelay {
         speakingHere = speakHere
         note = nil
         draft.reset()
+        draftChanged()
         status.phase = .thinking
         if speakHere { voice.begin() }
         var diverted = false
@@ -448,6 +459,7 @@ final class StreamingRelay {
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
                 if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+                draftChanged()
                 if !draft.text.isEmpty { status.stillThinking = false }  // her first words: no longer "still thinking"
             }
         } catch {
@@ -466,6 +478,7 @@ final class StreamingRelay {
             TurnStages.mark("voice-idle")
         }
         draft.reset()
+        draftChanged()
         status.phase = .idle
         current = nil
         watchTurn = nil
@@ -488,6 +501,7 @@ final class StreamingRelay {
         watchTurn = nil
         heardAtStop = nil
         draft.reset()
+        draftChanged()
         interruption.dismiss()
         clearQueue()
     }

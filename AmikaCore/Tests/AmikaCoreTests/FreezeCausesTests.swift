@@ -27,4 +27,19 @@ struct FreezeCausesTests {
         let queued = try #require(begin.range(of: "MouthSpeech.audio.async {"))
         #expect(queued.lowerBound < session.lowerBound)
     }
+
+    // Cause 5: ChatView's body read `streaming.draft`, so each of her words evaluated the whole Chat again.
+    @Test func onlyTheDraftRowReadsHerWordsAsTheyCome() throws {
+        let views = try file("AmikaPhone/Views/PhoneViews.swift")
+        #expect(!views.replacingOccurrences(of: "streaming.draftIsEmpty", with: "").contains("streaming.draft"), "ChatView follows draftIsEmpty, never the draft")
+        #expect(views.contains(".onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }"))
+        let relay = try file("AmikaPhone/Services/StreamingRelay.swift")
+        let changed = try AppReviewRound13WatchTests.body(of: "draftChanged", in: relay)
+        #expect(changed.contains("if empty != draftIsEmpty { draftIsEmpty = empty }"))
+        // every change of the draft is followed by draftChanged()
+        #expect(relay.components(separatedBy: "draft.reset()\n        draftChanged()").count - 1
+                == relay.components(separatedBy: "draft.reset()").count - 1)
+        let row = try file("AmikaPhone/Views/ChatStatusBar.swift")
+        #expect(row.contains("let draft = model.streaming.draft"))
+    }
 }

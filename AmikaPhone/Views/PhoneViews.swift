@@ -277,7 +277,7 @@ struct ChatView: View {
             }
             // Each new line (his sent message, her reply) and her first streamed words: scrolled into view.
             .onChange(of: model.chat.last?.id) { follow(proxy) }
-            .onChange(of: model.streaming.draft.text.isEmpty) { follow(proxy) }
+            .onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }
             }
         }
     }
