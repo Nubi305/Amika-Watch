@@ -267,13 +267,13 @@ targets:
     platform: macOS
     sources:
       - AmikaMac
-      - Shared/AmikaFace.swift
+      - Shared/AmikaAvatar.swift
       # Her look, one source for every surface (docs/briefs/one-look.md).
       - Shared/HerLook.swift
       - Shared/HerLookTestPack.swift
       - Shared/AmikaDesign.swift
       - Shared/AmikaComponents.swift
-      # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
+      # The alive runtime that moves her art (D-27): the same as on the Watch and the iPhone.
       - Shared/AliveAvatar.swift
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
@@ -282,7 +282,6 @@ targets:
       # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
       - AmikaPhone/Pet/ArmSkin.metal
       - Shared/ArtPackDisplay.swift
-      - Shared/LipSyncClock.swift
       - Shared/PetStore.swift
       - Shared/CrisisCardView.swift
     dependencies:

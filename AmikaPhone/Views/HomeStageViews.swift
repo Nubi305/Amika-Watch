@@ -80,7 +80,7 @@ struct HomeStage: View {
         }
     }
 
-    /// Her whole figure (Settings' "Show her full body": the pack's body or the drawn one; the lead's round of
+    /// Her whole figure (Settings' "Show her full body": the pack's body; the lead's round of
     /// 2026-12-19): head to shoes in the space between the greeting and the message bar, a margin around her, her
     /// words beside her when there is room for them, else above her, scrolling in their band when long
     /// (PhoneHomeLayout.fullBodyPlan). Nothing lies over her. The accessibility text sizes keep `portrait`.
@@ -362,7 +362,7 @@ private struct HomeWords: View {
 }
 
 /// A button over her: opaque palette surface with palette text (a contrast-tested pair), not glass, which would let
-/// her drawing show through behind the words.
+/// her picture show through behind the words.
 private struct HomeActionButton: View {
     let title: String
     let systemImage: String

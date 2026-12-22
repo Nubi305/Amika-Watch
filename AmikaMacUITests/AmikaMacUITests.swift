@@ -1,5 +1,5 @@
 // Amika on the Mac, driven like a user would (docs/MAC_APP.md). The app runs with -AmikaUITest: a pretend Bridge
-// with made-up mail, no Keychain, no microphone, no hotkey, no notifications. Her face is the drawn one (D-009).
+// with made-up mail, no Keychain, no microphone, no hotkey, no notifications. No art is imported, so the placeholder shows (D-009).
 import XCTest
 
 final class AmikaMacUITests: XCTestCase {

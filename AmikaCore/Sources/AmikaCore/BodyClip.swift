@@ -253,8 +253,8 @@ extension AliveManifest {
 /// The decoded frames of the clip that plays, kept within a byte cap (the lead's review: a clip is up to 240
 /// full-canvas frames and must never sit in memory whole). Each draw asks for one frame: it and the next `ahead` are
 /// decoded and kept (the next first to go when over the cap), frames already played are dropped, and another clip
-/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never flips to the
-/// drawn body for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
+/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never vanishes
+/// for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
 /// tested on Linux; `Value` is the platform's images for a frame (the frame and its front, if it has one: `load`
 /// counts both in its bytes).
 public struct ClipFrameCache<Value> {

@@ -7,7 +7,7 @@ import Foundation
 // plain words, and comes back with the next build (a fix) or the person's "Try again".
 //
 // The rungs: full -> reduced -> off where a reduced way exists (her mind: GPU -> CPU -> off), else full -> off
-// (voice -> text, 3D look -> her drawn look, art pack -> the stand-in). Two markers open at once: the newest is blamed
+// (voice -> text, 3D look -> her art pack, art pack -> the placeholder). Two markers open at once: the newest is blamed
 // (the work started last is the likeliest cause; if it was not, the next crash blames the other).
 // The crisis screen is not a subsystem here: crisis help never steps down (R-022).
 // The files hold subsystem names, levels, a build and counts: never the person's words, a path or a token.

@@ -4,7 +4,7 @@ import Foundation
 // the private art (D-009), so the iPhone downloads the pack the Bridge serves (GET /art/manifest, /art/file/...),
 // keeps the phone target and the paired Watch's target, and sends the Watch its target with WatchConnectivity. Every
 // file is checked against its SHA-256 before it is kept; a pack is switched to only whole. The players then load the
-// downloaded pack first, then the bundled catalog, then the drawn face.
+// downloaded pack first, then the bundled catalog, then the placeholder (HerLook.swift).
 //
 // Everything here is plain Foundation, tested on Linux: what to download, the hashes, staging and committing files,
 // deleting. The app layer adds what only Apple's platforms have: file protection, backup exclusion, the transfer.
@@ -196,7 +196,7 @@ public struct ArtPackStore: Sendable {
         guard let url = fileURL(target: target, name: ArtPackIndex.manifestFile), let data = try? Data(contentsOf: url),
               var manifest = try? AliveManifest.decode(data) else { return nil }
         if manifest.target == nil { manifest.target = target }
-        // A clip with a frame the pack does not keep is left out (her figure would flip to the drawn body there).
+        // A clip with a frame the pack does not keep is left out (her figure would vanish there).
         let kept = Set(installed()?.targets[target]?.files.map(\.name) ?? [])
         return manifest.keepingClips { kept.contains($0) }
     }

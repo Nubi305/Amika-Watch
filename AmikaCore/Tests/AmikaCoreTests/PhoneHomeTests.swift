@@ -12,7 +12,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         let stage = PhoneHomeLayout.stage(windowWidth: 440, windowHeight: 956, accessibilityText: false)
         #expect(stage.face / 956 >= 0.6)
         #expect(stage.overlays)
-        // Wider than the screen, cropped at the sides only: her drawn face (0.19 to 0.81 of the square) stays whole.
+        // Wider than the screen, cropped at the sides only: a face (0.19 to 0.81 of the square) stays whole.
         let visible = PhoneHomeLayout.visibleWidthShare(face: stage.face, windowWidth: 440)
         #expect((1 - visible) / 2 < 0.19)
     }

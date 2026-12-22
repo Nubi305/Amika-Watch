@@ -6,6 +6,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### One look: the built-in drawing is gone (docs/briefs/one-look.md)
+- The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,
+  Mac) shows what one function picks (`HerLookSource.now(on:)`): her imported 3D model, else her imported art pack, else
+  a soft glow that is no character, with "Bring her look in" on Home.
+- Only Home and Welcome can run the 3D model live; the other surfaces show her art pack, or the glow without one.
+- A lint (`lint_one_look.py`) fails the build when any target draws a character from anything else.
+
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
   leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its

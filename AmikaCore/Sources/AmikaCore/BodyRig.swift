@@ -1,14 +1,12 @@
 import Foundation
 
-// Her full body from the private art pack (decision D-2701; docs/briefs/alive-body.md). The person's verdict on the
-// vector body: it must look like her. Her likeness comes only from art made privately from the reference (D-009,
+// Her full body from the private art pack (decision D-2701; docs/briefs/alive-body.md). Her likeness comes only from art made privately from the reference (D-009,
 // never in git); this file is how that art moves. The pack cuts her into parts (torso, arms, hands, legs, skirt,
 // twin tails, head) and names her joints on its own canvas (art/MANIFEST.md "Body"); each frame, every part is moved
-// by how far its bone has turned and shifted from rest, computed from the same BodyJoints the vector body is drawn
-// with. So the drawn fallback and her real art move alike, and all of it is tested on Linux with made-up numbers.
+// by how far its bone has turned and shifted from rest, computed from BodyJoints. All of it is tested on Linux with made-up numbers.
 
-/// Her joints this instant, in the body's design space (BodySkeleton), from one AliveFrame: where the vector body is
-/// drawn, and what the art rig follows.
+/// Her joints this instant, in the body's design space (BodySkeleton), from one AliveFrame: what the art
+/// rig follows.
 public struct BodyJoints: Sendable, Equatable {
     /// The upper body (lean about the waist, breath, hips, leaning in) and the lower body (the hips' shift).
     public var upper: VTransform

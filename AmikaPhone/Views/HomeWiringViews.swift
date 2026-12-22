@@ -44,7 +44,7 @@ struct PhoneTalkButton: View {
 }
 
 /// What went wrong with the last Talk ("I didn't catch that", mic denied), on its own surface: on Home it lies over
-/// her drawing (phone-amika).
+/// her picture (phone-amika).
 struct PhoneTalkProblem: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) var palette

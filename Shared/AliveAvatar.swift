@@ -1,7 +1,6 @@
 // Alive Amika (D-27): the players. What she does each instant is decided in AmikaCore (AliveDirector, LipSync,
 // AliveManifest; tested on Linux); this file only draws it.
 //
-// - AliveFace: the code-drawn AmikaFace, alive (natural blinks, breath, sway, gaze, lip-sync). What CI tests.
 // - AliveSpritePlayer: the private layered art composited from its manifest (schema "amika-alive/1",
 //   art/MANIFEST.md): base + patches per target. The art comes from the pack downloaded from the PC, else the
 //   git-ignored PrivateAssets.xcassets of a local build (D-009); see ArtPackDisplay.swift.
@@ -275,55 +274,7 @@ enum AliveCareSource {
     static func refresh() { readAt = .distantPast }
 }
 
-/// The drawn Amika, alive.
-struct AliveFace: View {
-    let state: PetState
-    var size: CGFloat = 120
-    var box: AliveDirectorBox?
-
-    @State private var ownBox = AliveDirectorBox()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isLuminanceReduced) private var luminanceReduced
-
-    var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions))
-        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
-            ZStack {
-                // Emotion change: the old look stays whole under the new one while it fades in (AliveFrame.outgoing,
-                // 0.25 s). Fading both would leave her a quarter see-through half way (re-review r2).
-                if let old = alive.outgoing {
-                    AmikaDrawing(state: old.state, frame: Self.petFrame(old, state: old.state, date: context.date),
-                                 dimmed: luminanceReduced, alive: old)
-                }
-                // alive.state: talking while her voice plays (VoiceMouth), whatever `state` the screen gave.
-                AmikaDrawing(state: alive.state, frame: Self.petFrame(alive, state: alive.state, date: context.date),
-                             dimmed: luminanceReduced, alive: alive)
-                    .opacity(alive.incomingOpacity)
-            }
-            .frame(width: size, height: size)
-        }
-        .frame(width: size, height: size)
-        .accessibilityElement()
-        .accessibilityLabel(state.spokenLabel)
-        .accessibilityAddTraits(.isImage)
-        .accessibilityIdentifier("amikaFace")
-    }
-
-    /// The drawing's PetFrame, with the alive numbers in place of the fixed timings; extras (gear, dots, z) keep
-    /// PetFrame's own motion.
-    static func petFrame(_ alive: AliveFrame, state: PetState, date: Date) -> PetFrame {
-        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.testing)
-        frame.scale = alive.scale
-        frame.bounce = alive.bobY
-        frame.blinking = alive.eyeOpenness <= 0.05 && !AliveDirector.eyesClosedFor(state)
-        frame.mouthOpen = state == .talking ? alive.mouthOpen : frame.mouthOpen
-        return frame
-    }
-}
-
-/// The private layered art, composited from the manifest. Same accessibility as the drawn face.
+/// The private layered art, composited from the manifest.
 struct AliveSpritePlayer: View {
     let state: PetState
     var size: CGFloat = 120

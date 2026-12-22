@@ -171,7 +171,7 @@ struct ArtPackTests {
         for f in t.files { try store.stage(version: Self.version("1"), target: "watch-41", file: f, data: b[f.name]!) }
         try store.commit(version: Self.version("1"), targets: ["watch-41": t])
         #expect(store.installed() != nil)
-        #expect(store.manifest(target: "watch-41") == nil, "no eyes.closed / mouth.a: the drawn face is used")
+        #expect(store.manifest(target: "watch-41") == nil, "no eyes.closed / mouth.a: the placeholder shows")
     }
 
     /// Records every path the store hands to its `protect` hook (the apps set backup exclusion and file protection

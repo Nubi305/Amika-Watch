@@ -14,7 +14,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
-  then it shows the drawn face.
+  then it shows the placeholder.
 - **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
   The apps build with it (CI uses the same Xcode). Your iPhone is an iPhone 17 Pro Max on iOS 27 (user, 2026-12-02:
   "iOS 27.2.1 (24B156)"; an earlier note said 26.1). Apps built with the 26.2 SDK run on iOS 27. Whether Xcode 26.3
@@ -834,8 +834,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
   with me" starts it while the app is open.
 - **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
-  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
-  drawn body does, with weight shifts and a lift at each step.
+  The window draws her rig body and its clips, else her still picture, else the placeholder. Her art has no walk clip, so she walks
+  on her rig, with weight shifts and a lift at each step.
 - **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
 - **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
   due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
@@ -851,7 +851,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
   not on the lead yet.
 - **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
-  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). Moving that
   decoding off the main thread is not done.
 - **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
   a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is

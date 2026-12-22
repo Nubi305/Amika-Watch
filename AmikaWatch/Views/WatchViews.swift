@@ -6,7 +6,7 @@ import AmikaCore
 
 private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 19.1 #FF6FAE
 
-// Amika herself: AmikaAvatar (Shared/AmikaFace.swift), her look from HerLookSource (Shared/HerLook.swift).
+// Amika herself: AmikaAvatar (Shared/AmikaAvatar.swift), her look from HerLookSource (Shared/HerLook.swift).
 
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {

@@ -291,41 +291,6 @@ enum AliveClipCache {
     static var holdsFrames: Bool { cache.clip != nil }
 }
 
-/// Draws a VScene into a Canvas, `view` (design units) fitted into `size`.
-enum BodyCanvas {
-    static func draw(_ scene: VScene, view: VRect, size: CGSize, in context: inout GraphicsContext) {
-        let k = min(size.width / CGFloat(view.width), size.height / CGFloat(view.height))
-        var c = context
-        c.translateBy(x: (size.width - CGFloat(view.width) * k) / 2, y: (size.height - CGFloat(view.height) * k) / 2)
-        c.scaleBy(x: k, y: k)
-        c.translateBy(x: -CGFloat(view.x), y: -CGFloat(view.y))
-        for shape in scene.shapes {
-            let path = Self.path(shape.path)
-            var layer = c
-            layer.opacity = context.opacity * shape.opacity
-            if let fill = shape.fill { layer.fill(path, with: .color(Color(amikaHex: fill))) }
-            if let stroke = shape.stroke {
-                layer.stroke(path, with: .color(Color(amikaHex: stroke)),
-                             style: StrokeStyle(lineWidth: CGFloat(shape.lineWidth), lineCap: .round, lineJoin: .round))
-            }
-        }
-    }
-
-    static func path(_ v: VPath) -> Path {
-        var p = Path()
-        for command in v.commands {
-            switch command {
-            case .move(let q): p.move(to: CGPoint(x: q.x, y: q.y))
-            case .line(let q): p.addLine(to: CGPoint(x: q.x, y: q.y))
-            case .curve(let c1, let c2, let q):
-                p.addCurve(to: CGPoint(x: q.x, y: q.y), control1: CGPoint(x: c1.x, y: c1.y), control2: CGPoint(x: c2.x, y: c2.y))
-            case .close: p.closeSubpath()
-            }
-        }
-        return p
-    }
-}
-
 /// DEBUG, with `-AmikaBodyFrameProbe` only: how long each frame of her body takes to build and draw, read by the
 /// frame-time UI test from a small label under her ("frames N p50 X ms p95 Y ms"). Release: nothing. The Canvas
 /// draws off the main actor's isolation, so the times are kept behind a lock.

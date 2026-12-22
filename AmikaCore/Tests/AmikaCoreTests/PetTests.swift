@@ -39,30 +39,6 @@ struct PetStateTests {
         #expect(PetState.derive(talk: TalkState.idle, quietHours: false, lastOutcome: nil, now: now, wakeWordArmed: true) == .listeningForWakeWord)
     }
 
-    @Test func pngSeamFallsBackToTheDrawing() {
-        #expect(PetState.idle.pngAsset == "amika_idle" && PetState.waitingForYou.pngAsset == "amika_alert")
-        #expect(PetState.listeningForWakeWord.pngAsset == "amika_listening")
-        #expect(PetState.sleeping.pngAsset == nil && PetState.working.pngAsset == nil && PetState.sad.pngAsset == nil)
-        let names = Set(PetState.allCases.compactMap(\.pngAsset))
-        #expect(names == ["amika_idle", "amika_listening", "amika_thinking", "amika_talking", "amika_happy", "amika_alert"])
-        #expect(PetState.talking.pngFrame(elapsed: 0.1, reduceMotion: false) == "amika_talking")
-        // Blink: idle frames swap to amika_blink for 120 ms every 4 s; never under Reduce Motion.
-        #expect(PetState.idle.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_blink")
-        #expect(PetState.idle.pngFrame(elapsed: 8.1, reduceMotion: false) == "amika_blink")
-        #expect(PetState.idle.pngFrame(elapsed: 0.13, reduceMotion: false) == "amika_idle")
-        #expect(PetState.idle.pngFrame(elapsed: 2, reduceMotion: false) == "amika_idle")
-        #expect(PetState.idle.pngFrame(elapsed: 0.05, reduceMotion: true) == "amika_idle")
-        #expect(PetState.happy.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_happy")
-        #expect(PetState.talking.pngFrame(elapsed: 4.5, reduceMotion: false) == "amika_idle")  // flap idle half, past the blink
-        #expect(PetState.talking.pngFrame(elapsed: 4.0, reduceMotion: false) == "amika_blink")  // flap idle half, blinking
-        #expect(PetState.talking.pngFrame(elapsed: 0.05, reduceMotion: false) == "amika_talking")
-        #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: false) == "amika_idle")
-        #expect(PetState.talking.pngFrame(elapsed: 0.4, reduceMotion: true) == "amika_talking")
-        // One mapping: the PNG names are the lead's AvatarState.assetName.
-        #expect(PetState.allCases.allSatisfy { $0.pngAsset == $0.pngAvatar?.assetName })
-        #expect(PetState.sleeping.pngFrame(elapsed: 0.4, reduceMotion: false) == nil)
-    }
-
     @Test func outcomeLastsTenSeconds() {
         let at = now.addingTimeInterval(-9.9)
         #expect(derive(outcome: PetOutcome(success: true, at: at)) == .happy)
@@ -164,63 +140,13 @@ struct PetStateTests {
         #expect(PetLook.of(.working).extra == .gear && PetLook.of(.waitingForYou).extra == .raisedHand)
         #expect(PetLook.of(.happy).extra == .sparkle && PetLook.of(.sad).mouth == .frown)
         #expect(PetLook.of(.listening).extra == .earGlow && PetLook.of(.thinking).eyes == .lookUp)
-        #expect(PetLook.of(.talking).mouth == .open && PetPalette.pink == "#FF6FAE")
-        #expect(PetPalette.iris == "#5DB8EC" && PetPalette.ribbon == "#A9DCF5")  // blue eyes, light-blue ribbons
+        #expect(PetLook.of(.talking).mouth == .open)
+        #expect(PetPalette.pink == "#FF6FAE")
     }
 
     @Test func stateNamesAreStableForTheWidgetsAndScreenshots() {
         #expect(PetState.allCases.map(\.rawValue) == ["idle", "listening", "thinking", "talking", "working", "waitingForYou",
                                                      "happy", "sad", "sleeping", "listeningForWakeWord"])
-    }
-}
-
-@Suite("Amika Pet motion (spec 19.1)")
-struct PetMotionTests {
-    @Test func reduceMotionAndSleepAreStill() {
-        for state in PetState.allCases {
-            for t in stride(from: 0.0, to: 8, by: 0.05) {
-                let frame = PetFrame.at(t, state: state, reduceMotion: true)
-                #expect(frame.scale == 1 && frame.bounce == 0 && !frame.blinking && frame.gearAngle == 0)
-                #expect(frame == PetFrame.at(0, state: state, reduceMotion: true))
-            }
-        }
-        for t in stride(from: 0.0, to: 8, by: 0.05) {
-            #expect(PetFrame.at(t, state: .sleeping, reduceMotion: false) == PetFrame.at(0, state: .sleeping, reduceMotion: false))
-        }
-        // Talking under Reduce Motion: mouth shown half open, not flapping.
-        #expect(PetFrame.at(0.4, state: .talking, reduceMotion: true).mouthOpen == 0.6)
-    }
-
-    @Test func breathesBetweenOneAndOnePointZeroThreeOverTwoSeconds() {
-        let scales = stride(from: 0.0, to: 2, by: 0.01).map { PetFrame.at($0, state: .idle, reduceMotion: false).scale }
-        #expect(abs(scales.min()! - 1) < 0.0001)
-        #expect(abs(scales.max()! - 1.03) < 0.0001)
-        #expect(abs(PetFrame.at(1, state: .idle, reduceMotion: false).scale - 1.03) < 0.0001)
-        #expect(abs(PetFrame.at(0.3, state: .idle, reduceMotion: false).scale - PetFrame.at(2.3, state: .idle, reduceMotion: false).scale) < 0.0001)
-    }
-
-    @Test func blinksForATenthEveryFourSeconds() {
-        #expect(PetFrame.at(0.05, state: .idle, reduceMotion: false).blinking)
-        #expect(!PetFrame.at(0.15, state: .idle, reduceMotion: false).blinking)
-        #expect(PetFrame.at(4.05, state: .idle, reduceMotion: false).blinking)
-        #expect(!PetFrame.at(2, state: .idle, reduceMotion: false).blinking)
-        #expect(!PetFrame.at(0.05, state: .happy, reduceMotion: false).blinking)  // eyes already closed arcs
-    }
-
-    @Test func talkingFlapsEveryThreeTenths() {
-        #expect(PetFrame.at(0.1, state: .talking, reduceMotion: false).mouthOpen == 1)
-        #expect(PetFrame.at(0.4, state: .talking, reduceMotion: false).mouthOpen == 0.2)
-        #expect(PetFrame.at(0.7, state: .talking, reduceMotion: false).mouthOpen == 1)
-        #expect(PetFrame.at(0.4, state: .idle, reduceMotion: false).mouthOpen == 0)
-    }
-
-    @Test func onlyBusyStatesMove() {
-        #expect(PetFrame.at(1.3, state: .working, reduceMotion: false).gearAngle > 0)
-        #expect(PetFrame.at(1.3, state: .idle, reduceMotion: false).gearAngle == 0)
-        #expect(PetFrame.at(0.5, state: .waitingForYou, reduceMotion: false).bounce < 0)
-        #expect(PetFrame.at(0.25, state: .happy, reduceMotion: false).bounce < 0)
-        #expect(PetFrame.at(0.5, state: .thinking, reduceMotion: false).bounce == 0)
-        #expect(Set(stride(from: 0.0, to: 1.2, by: 0.1).map { PetFrame.at($0, state: .thinking, reduceMotion: false).step }) == [0, 1, 2])
     }
 }
 

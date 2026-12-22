@@ -313,7 +313,7 @@ public final class BridgeClient: Sendable {
     }
 
     /// Amika's art from the PC (docs/ALIVE.md): the pack's index, or nil when the PC has none (404 `no_art_pack`:
-    /// the apps keep what they have, else the drawn face). Checked whole by ArtPackIndex.decode.
+    /// the apps keep what they have, else the placeholder). Checked whole by ArtPackIndex.decode.
     public func artIndex() async throws -> ArtPackIndex? {
         let response = try await send("GET", "art/manifest")
         if response.status == 404 { return nil }
