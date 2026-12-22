@@ -95,6 +95,14 @@ final class WatchViewModel {
     private var talkId = ""
     private var sessionId = UUID().uuidString
     private var lastTurnAt = Date.distantPast
+    /// watch-alone: the iPhone's last word on filing a timer the Watch started (SettingsSync.filesWatchTimers).
+    @ObservationIgnored private var iPhoneFilesTimers = false
+    /// watch-alone: the last turn read on this Watch.
+    @ObservationIgnored private var loneTurnId = ""
+    /// watch-alone: the last turn that this Watch's own screen did not read. A new run of the app has no turn before in
+    /// memory, so one it had read counts too.
+    @ObservationIgnored private lazy var unreadTurnAt: TimeInterval? = [Keys.unreadTurnAt, Keys.loneTurnAt]
+        .compactMap { UserDefaults.standard.object(forKey: $0) as? Double }.max()
     private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
     /// Her reply voice for this turn: what plays, what is skipped, what is asked for again. AmikaCore's type, the same
@@ -477,6 +485,7 @@ final class WatchViewModel {
             audio.release(.talk)
         }
         lastTurnAt = Date()
+        turnNotReadHere()  // watch-alone
         let ended = turnEnds.count
         audio.counts { [weak self] on, off in self?.lab.session(activations: on, deactivations: off, turnsEnded: ended) }
     }
@@ -782,6 +791,7 @@ final class WatchViewModel {
             WatchResilience.shared.linkChanged()  // resilience: the spec's words, with why the Bridge is out
         case .settings(let sync):
             settings = sync.settings
+            iPhoneFilesTimers = sync.filesWatchTimers
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
             voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
@@ -835,6 +845,8 @@ final class WatchViewModel {
         static let digestAt = "amika.digestAt"
         static let lastText = "amika.lastText"
         static let settings = "amika.settings"
+        static let unreadTurnAt = "amika.watchLone.unreadTurnAt"
+        static let loneTurnAt = "amika.watchLone.readTurnAt"
     }
 
     private func saveCache() {
@@ -851,6 +863,7 @@ final class WatchViewModel {
         }
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
+            iPhoneFilesTimers = sync.filesWatchTimers
         }
         let storedLook = defaults.data(forKey: LastLook.key)
         lastLook = LastLook.load(storedLook, now: Date())  // 7 days, text only (spec 16.8)
@@ -881,7 +894,9 @@ final class WatchViewModel {
         transcriptTurns = [:]
         lateCare = nil  // crisis-late: Delete All takes the late card too
         lastCare = nil
-        WatchLoneStore.shared.wipe()  // watch-alone: the typed turns kept for the iPhone
+        WatchLoneStore.shared.wipe()  // watch-alone: the typed turns kept for the iPhone, and the timers started here
+        iPhoneFilesTimers = false  // until the iPhone says it again
+        unreadTurnAt = nil
         look = .idle  // the last thing she saw (review N8)
         lastLook = nil
         replay.clear()
@@ -1792,6 +1807,7 @@ extension WatchViewModel {
     /// fixed line, or that it is kept. Nothing is spoken.
     private func takeAlone(_ turn: WatchLoneTurn, sentAt: TimeInterval? = nil) {
         lastTurnAt = Date()
+        loneTurnId = turn.id
         if case .look = SpokenRequest.route(turn.text) {  // a fixed command, nothing of their own to read
             showWholeText(WatchLone.lookLine, mode: .full, care: nil)
             Haptics.play(.failure, enabled: settings.haptics)
@@ -1804,12 +1820,35 @@ extension WatchViewModel {
             guard store.wipes == wipe else { return }
             // `lateCare`: it stays through the session's next turns, so an answer to another kept turn never takes it away.
             if let care = reading.care { aloneCare(care) }
+            let started = kept ? await startAlone(turn, reading) : nil
+            guard store.wipes == wipe else { return }
             if talkId == turn.id {
-                showWholeText(WatchLone.line(reading, kept: kept, settings: settings), mode: .full, care: nil)
+                showWholeText(started ?? WatchLone.line(reading, kept: kept, asked: turn.text, settings: settings), mode: .full, care: nil)
                 if reading.care == nil { Haptics.play(kept ? .success : .failure, enabled: settings.haptics) }
             }
             keptTurnMayGo()  // the iPhone may be back by now
         }
+    }
+
+    /// A timer they asked for, started here (WatchLoneDeeds): her line, or nil when the turn waits for the iPhone.
+    private func startAlone(_ turn: WatchLoneTurn, _ reading: WatchLone.Reading) async -> String? {
+        let unread = unreadTurnAt  // before this turn counts
+        UserDefaults.standard.set(now, forKey: Keys.loneTurnAt)
+        guard reading.care == nil, Hands.intent(turn.text) == .timer else { return nil }
+        let mayNotify = await WatchLoneStore.mayNotify()
+        let here = WatchLoneDeeds.Situation(iPhoneAway: WatchResilience.shared.linkStatus == .notReachable && !connectivity.isReachable,
+                                            iPhoneFilesDeeds: iPhoneFilesTimers, unreadTurnAt: unread, mayNotify: mayNotify)
+        guard let deed = WatchLoneDeeds.timer(for: turn.text, reading: reading, turnId: turn.id, in: here,
+                                              clock: HandsClock(now: Date(), timeZone: .current)),
+              await WatchLoneStore.shared.start(deed, for: turn.id) else { return nil }
+        return deed.line
+    }
+
+    /// A turn the iPhone hears or reads: its words are not the turn before for the Watch's own screen.
+    private func turnNotReadHere() {
+        guard !talkId.isEmpty, talkId != loneTurnId else { return }
+        unreadTurnAt = now
+        UserDefaults.standard.set(now, forKey: Keys.unreadTurnAt)
     }
 
     private func aloneCare(_ care: CareNotice) {

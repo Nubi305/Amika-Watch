@@ -92,6 +92,7 @@ struct AmikaHomeView: View {
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
                     ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
+                    LoneTimerRows()  // watch-alone: timers this Watch started with no iPhone (LoneTimerView.swift)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
                     HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)

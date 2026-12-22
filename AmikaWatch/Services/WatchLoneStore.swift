@@ -6,6 +6,7 @@
 import AmikaCore
 import Foundation
 import Observation
+import UserNotifications
 import WatchKit
 import os
 
@@ -15,6 +16,8 @@ final class WatchLoneStore {
     static let shared = WatchLoneStore()
 
     private(set) var outbox: WatchLoneOutbox
+    /// The timers the Watch started by itself (WatchDeedLedger), on disk.
+    private(set) var deeds: WatchDeedLedger
     /// The kept turn on its way to the iPhone now, and what its `sentAt` was before.
     @ObservationIgnored private var sending: WatchLoneTurn?
     /// Counts Delete Alls: a read begun before one shows nothing after it.
@@ -33,6 +36,8 @@ final class WatchLoneStore {
         self.defaults = defaults
         outbox = (Self.saves ? defaults.data(forKey: WatchLoneOutbox.storageKey) : nil)
             .flatMap { try? JSONDecoder().decode(WatchLoneOutbox.self, from: $0) } ?? WatchLoneOutbox()
+        deeds = (Self.saves ? defaults.data(forKey: WatchDeedLedger.storageKey) : nil)
+            .flatMap { try? JSONDecoder().decode(WatchDeedLedger.self, from: $0) } ?? WatchDeedLedger()
     }
 
     // MARK: their words read
@@ -100,12 +105,61 @@ final class WatchLoneStore {
         return true
     }
 
-    /// Delete All: the kept turns, in memory and on disk, and the turn before that the screen holds.
+    // MARK: a timer started here (docs/briefs/watch-alone.md step 3)
+
+    /// Starts `deed` for the kept turn `turn`: marked and in the ledger first, on disk, then booked, so a turn the iPhone
+    /// gets unmarked never has a timer here. False: nothing is set, and the turn is the iPhone's to do.
+    func start(_ deed: WatchLoneDeeds.Deed, for turn: String) async -> Bool {
+        let booking = deed.booking, wipe = wipes
+        let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
+        guard var note = ReminderPlan.notification(for: push, now: Date()), outbox.mark(turn, done: deed.mark) else { return false }
+        note.identifier = booking.notificationId
+        note.body = booking.lockScreenText
+        note.interruption = .timeSensitive
+        deeds.add(booking, now: Date().timeIntervalSince1970)
+        save()
+        let booked = await ReminderBooking.bookWaiting(note)
+        // Delete All, their Cancel or a late flag came while the system answered: what landed goes
+        guard wipes == wipe, deeds.items.contains(where: { $0.id == booking.id }) else {
+            withdraw([booking])
+            return false
+        }
+        if !booked {
+            _ = deeds.undo(turn: turn)
+            outbox.unmark(turn)
+            save()
+        }
+        return booked
+    }
+
+    /// Their Cancel on Home.
+    func cancel(_ booking: HandsBooking) {
+        guard deeds.remove(booking.id) != nil else { return }
+        withdraw([booking])
+        save()
+    }
+
+    private func withdraw(_ bookings: [HandsBooking]) {
+        let ids = bookings.map(\.notificationId), center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    /// The system shows the timer, with its sound.
+    static func mayNotify() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        return settings.authorizationStatus == .authorized && settings.alertSetting == .enabled && settings.soundSetting == .enabled
+    }
+
+    /// Delete All: the kept turns, the timers, in memory and on disk, and the turn before that the screen holds.
     func wipe() {
         wipes += 1
         outbox.removeAll()
         sending = nil
+        withdraw(deeds.items)
+        deeds.removeAll()
         defaults.removeObject(forKey: WatchLoneOutbox.storageKey)
+        defaults.removeObject(forKey: WatchDeedLedger.storageKey)
         let screen = screen
         queue.async {  // after a read under way
             screen.forget()
@@ -115,10 +169,12 @@ final class WatchLoneStore {
 
     private func save() {
         guard Self.saves else { return }
-        if outbox.turns.isEmpty {
-            defaults.removeObject(forKey: WatchLoneOutbox.storageKey)
-        } else if let data = try? JSONEncoder().encode(outbox) {
-            defaults.set(data, forKey: WatchLoneOutbox.storageKey)
-        }
+        put(outbox.turns.isEmpty ? nil : outbox, WatchLoneOutbox.storageKey)
+        put(deeds == WatchDeedLedger() ? nil : deeds, WatchDeedLedger.storageKey)  // a cancelled timer keeps its turn
+    }
+
+    private func put(_ value: (some Encodable)?, _ key: String) {
+        guard let value, let data = try? JSONEncoder().encode(value) else { return defaults.removeObject(forKey: key) }
+        defaults.set(data, forKey: key)
     }
 }

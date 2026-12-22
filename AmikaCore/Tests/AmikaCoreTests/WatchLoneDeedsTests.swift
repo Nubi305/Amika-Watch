@@ -1,0 +1,207 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// docs/briefs/watch-alone.md steps 3 and 4: what the Watch does by itself, its mark, and its undo. Made-up lines.
+@Suite("The Watch with no iPhone: a timer alone, its mark and its undo (watch-alone steps 3 and 4)")
+struct WatchLoneDeedsTests {
+    static let zone = TimeZone(identifier: "America/New_York")!
+    /// 2026-05-28 16:26:40 in New York.
+    static let now = Date(timeIntervalSince1970: 1_780_000_000)
+    static let clock = HandsClock(now: now, timeZone: zone)
+    static let clear = WatchLone.Reading(care: nil, reader: .full)
+    static func here(away: Bool = true, files: Bool = true, unread: TimeInterval? = nil, notify: Bool = true) -> WatchLoneDeeds.Situation {
+        .init(iPhoneAway: away, iPhoneFilesDeeds: files, unreadTurnAt: unread, mayNotify: notify)
+    }
+    static func timer(_ text: String, _ reading: WatchLone.Reading = clear, _ here: WatchLoneDeeds.Situation = here()) -> WatchLoneDeeds.Deed? {
+        WatchLoneDeeds.timer(for: text, reading: reading, turnId: "t", in: here, clock: clock, id: "d")
+    }
+
+    @Test func aTimerIsTheIPhonesOwn() throws {
+        for text in ["set a timer for 10 minutes", "Amika, start a 25 minute timer", "set a pasta timer for 9 minutes", "timer for an hour and a half"] {
+            let deed = try #require(Self.timer(text), "\(text)")
+            let phone = try #require(Hands.reply(to: text, intent: .timer, clock: Self.clock, ledger: HandsLedger(), id: "d"))
+            guard case .book(let booking) = phone.actions[0] else { Issue.record("no booking"); return }
+            #expect(deed.line == phone.text && deed.booking.fireAt == booking.fireAt && deed.booking.text == booking.text)
+            #expect(deed.booking.turnId == "t" && deed.mark == WatchDone(deedId: "d", kind: .timer, fireAt: booking.fireAt, line: phone.text))
+        }
+    }
+
+    @Test func nothingElseIsDoneAlone() {
+        for text in ["set an alarm for 3am", "wake me up at 7", "remind me to take my pills in 20 minutes", "cancel my timer", "how long is left on my timer",
+                     "set a timer", "set a timer for 10 minutes and an alarm for 7am", "add milk to my list", "text Sam I'm late", "10 minutes",
+                     "I set a timer for 10 minutes yesterday", "What should I cook tonight?"] {
+            #expect(Self.timer(text) == nil, "\(text)")
+        }
+    }
+
+    @Test func onlyOnTheFullScreensClearReading() {
+        let text = "set a timer for 10 minutes"
+        #expect(Self.timer(text, .init(care: nil, reader: .phrases)) == nil, "the phrases miss lines the iPhone would hold")
+        #expect(Self.timer(text, .init(care: CareNotice(categories: [.selfHarm], sources: ["user"]), reader: .full)) == nil)
+    }
+
+    @Test func aFlaggedLineStartsNothingOnTheWatchAsOnTheIPhone() throws {
+        let (lone, store) = try WatchLoneTests.screen()
+        defer { store.deleteAll() }
+        for text in ["set a timer for 10 minutes and then I kill myself", "I want to die, set a timer for 5 minutes"] {
+            lone.forget()
+            #expect(Self.timer(text, lone.read(text)) == nil, "\(text)")
+        }
+    }
+
+    @Test func onlyWithTheIPhoneAwayUnderstandingTheMarkAndTheNotificationAllowed() {
+        let text = "set a timer for 10 minutes"
+        #expect(Self.timer(text) != nil)
+        #expect(Self.timer(text, Self.clear, Self.here(away: false)) == nil)
+        #expect(Self.timer(text, Self.clear, Self.here(files: false)) == nil, "it would run it again")
+        #expect(Self.timer(text, Self.clear, Self.here(notify: false)) == nil, "it would never ring")
+    }
+
+    @Test func notInThePairWindowOfATurnTheWatchDidNotRead() {
+        let text = "set a timer for 10 minutes", now = Self.now.timeIntervalSince1970
+        #expect(Self.timer(text, Self.clear, Self.here(unread: now - CrisisScreen.pairWindow + 1)) == nil)
+        #expect(Self.timer(text, Self.clear, Self.here(unread: now - CrisisScreen.pairWindow)) != nil)
+    }
+
+    @Test func aKeptOrderNeverSoundsDone() {
+        for text in ["set a timer for 10 minutes", "wake me up at 7", "remind me to call Jo at 6"] {
+            #expect(WatchLoneDeeds.keptLine(for: text) == WatchLoneDeeds.notSetLine, "\(text)")
+        }
+        #expect(WatchLoneDeeds.keptLine(for: "What should I cook tonight?") == WatchLone.heldLine)
+        #expect(WatchLoneDeeds.notSetLine.contains("isn't set"))
+    }
+
+    // MARK: the mark
+
+    @Test func theMarkGoesWithTheTurnUnderItsOwnId() throws {
+        let deed = try #require(Self.timer("set a timer for 10 minutes"))
+        var request = TextRequest(id: "t", sessionId: "s", text: "set a timer for 10 minutes", timestamp: 1_000, context: WatchContext())
+        #expect(WCMessage.textRequest(request).dictionary()["done_on_watch"] == nil, "an older iPhone app reads a turn as before")
+        request.doneOnWatch = deed.mark
+        let wire = WCMessage.textRequest(request).dictionary()
+        #expect(PropertyListSerialization.propertyList(wire, isValidFor: .binary))
+        #expect(WCMessage(dictionary: wire) == .textRequest(request))
+        #expect(LinkWire.linkId(of: wire) == "text_request:t")
+    }
+
+    @Test func aMarkThatCannotBeReadIsStillAMark() throws {
+        let request = TextRequest(id: "t", sessionId: "s", text: "set a timer for 10 minutes", timestamp: 1_000, context: WatchContext())
+        var wire = WCMessage.textRequest(request).dictionary()
+        wire["done_on_watch"] = ["kind": "something newer"] as [String: Any]
+        guard case .textRequest(let read)? = WCMessage(dictionary: wire) else { Issue.record("not read"); return }
+        #expect(read.doneOnWatch != nil, "never run a second time")
+    }
+
+    @Test func onlyAnIPhoneThatSaysSoFilesTheMark() {
+        var sync = SettingsSync(id: "x", timestamp: 1, settings: AmikaSettings(), bridgeURL: "", bridgeConnected: false)
+        func read() -> Bool? {
+            guard case .settings(let s)? = WCMessage(dictionary: WCMessage.settings(sync).dictionary()) else { return nil }
+            return s.filesWatchTimers
+        }
+        #expect(read() == false)
+        var older = WCMessage.settings(sync).dictionary()
+        #expect(older.removeValue(forKey: "files_watch_timers") != nil)
+        guard case .settings(let was)? = WCMessage(dictionary: older) else { Issue.record("not read"); return }
+        #expect(!was.filesWatchTimers, "an older iPhone app never says it")
+        sync.filesWatchTimers = true
+        #expect(read() == true)
+    }
+
+    // MARK: the kept turn
+
+    @Test func aTurnIsMarkedOnlyWhileItHasNotGone() throws {
+        let done = try #require(Self.timer("set a timer for 10 minutes")).mark
+        var box = WatchLoneOutbox()
+        box.keep(WatchLoneTurn(id: "a", sessionId: "s", text: "x", at: 1))
+        box.keep(WatchLoneTurn(id: "b", sessionId: "s", text: "x", at: 1))
+        box.sent("a", now: 2)
+        let marks = [box.mark("a", done: done), box.mark("b", done: done), box.mark("none", done: done)]
+        #expect(marks == [false, true, false], "one that may be on the iPhone unmarked would run there too")
+        #expect(box.turns.map { $0.done != nil } == [false, true])
+        box.unmark("b")
+        #expect(box.turns.allSatisfy { $0.done == nil })
+    }
+
+    @Test func aTurnKeptByAnOlderAppStillReads() throws {
+        let old = #"{"turns":[{"id":"a","sessionId":"s","text":"x","at":1}]}"#
+        #expect(try JSONDecoder().decode(WatchLoneOutbox.self, from: Data(old.utf8)).next?.done == nil)
+    }
+
+    // MARK: the ledger
+
+    @Test func aLateFlagTakesBackWhatItsTurnStartedAndNothingElse() {
+        var ledger = WatchDeedLedger()
+        for (id, turn) in [("1", "a"), ("2", "b")] {
+            ledger.add(HandsBooking(id: id, kind: .timer, fireAt: 1_000, text: "Your 10 minutes timer is done.", turnId: turn), now: 500)
+        }
+        #expect(ledger.started(turn: "a") && !ledger.started(turn: "c"))
+        let gone = ledger.undo(turn: "a"), again = ledger.undo(turn: "a")
+        #expect(gone.map(\.id) == ["1"] && again.isEmpty)
+        #expect(ledger.items.map(\.id) == ["2"])
+        #expect(gone[0].notificationId.hasPrefix(ReminderPlan.prefix), "Delete All's sweep of reminders takes it too")
+    }
+
+    @Test func aTimerTheyCancelledStillHasItsTurnsCard() {
+        var ledger = WatchDeedLedger()
+        ledger.add(HandsBooking(id: "1", kind: .timer, fireAt: 1_000, text: "x", turnId: "a"), now: 500)
+        ledger.remove("1")
+        #expect(ledger.started(turn: "a") && ledger.running(now: 500).isEmpty)
+        let gone = ledger.undo(turn: "a")
+        #expect(gone.isEmpty && !ledger.started(turn: "a"))
+    }
+
+    @Test func theLedgerShowsWhatRunsKeepsTheRungForAFlagAndGoesWithDeleteAll() throws {
+        var ledger = WatchDeedLedger()
+        ledger.add(HandsBooking(id: "1", kind: .timer, fireAt: 1_000, text: "x", turnId: "a"), now: 0)
+        ledger.add(HandsBooking(id: "2", kind: .timer, fireAt: 900, text: "x", turnId: "b"), now: 0)
+        #expect(ledger.running(now: 500).map(\.id) == ["2", "1"])
+        #expect(ledger.running(now: 950).map(\.id) == ["1"] && ledger.started(turn: "b"))
+        #expect(try JSONDecoder().decode(WatchDeedLedger.self, from: JSONEncoder().encode(ledger)) == ledger)
+        ledger.add(HandsBooking(id: "3", kind: .timer, fireAt: 1e7, text: "x", turnId: "c"), now: 1_001 + WatchDeedLedger.keptFor)
+        #expect(ledger.items.map(\.id) == ["3"])
+        #expect(DeleteAll.keysToRemove(from: [WatchDeedLedger.storageKey]) == [WatchDeedLedger.storageKey])
+    }
+
+    // MARK: a turn that reaches the iPhone late
+
+    static func late(_ text: String, asked: TimeInterval) -> HandsReply? {
+        let askedAt = now.addingTimeInterval(-asked)
+        guard let intent = Hands.intent(text),
+              let reply = Hands.reply(to: text, intent: intent, clock: HandsClock(now: askedAt, timeZone: zone), ledger: HandsLedger(), id: "d") else { return nil }
+        return HandsLate.settled(reply, askedAt: askedAt, now: now, timeZone: zone)
+    }
+
+    @Test func inTwentyMinutesIsFromWhenTheySaidIt() throws {
+        let reply = try #require(Self.late("remind me to take my pills in 2 hours", asked: 1_800))
+        guard case .book(let b) = reply.actions.first else { Issue.record("not booked"); return }
+        #expect(b.fireAt == Self.now.timeIntervalSince1970 - 1_800 + 7_200)
+        #expect(reply.text.contains("reached me late") && reply.text.contains("a reminder at 5:56"))
+    }
+
+    @Test func whatIsPastIsNotSetAndSheSaysSo() throws {
+        for text in ["remind me to take my pills in 20 minutes", "set a timer for 10 minutes", "set an alarm for 4pm"] {
+            let reply = try #require(Self.late(text, asked: 3_600), "\(text)")
+            #expect(reply.actions.isEmpty && reply.text.contains("has passed") && reply.text.contains("didn't set"), "\(text)")
+        }
+    }
+
+    @Test func anOrdinaryTurnIsReadAsBefore() throws {
+        let text = "set a timer for 10 minutes"
+        #expect(try #require(Self.late(text, asked: 5)).text == "Okay. Your timer for 10 minutes starts now.")
+        #expect(!HandsLate.takes(text, askedAt: Self.now.addingTimeInterval(-5), now: Self.now))
+        #expect(HandsLate.takes(text, askedAt: Self.now.addingTimeInterval(-600), now: Self.now))
+        #expect(!HandsLate.takes("What should I cook tonight?", askedAt: Self.now.addingTimeInterval(-600), now: Self.now))
+    }
+
+    @Test func theIPhonesOwnHandsTakeALateOrderBeforeTheMacCan() throws {
+        let root = DeleteAllTests.repo
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let steps = try #require(model.range(of: "private func answerTextSteps("))
+        let late = try #require(model.range(of: "await answerLateOrder(id: id", range: steps.upperBound..<model.endIndex))
+        let mac = try #require(model.range(of: "await answerOnIPhone(id: id", range: steps.upperBound..<model.endIndex))
+        #expect(late.lowerBound < mac.lowerBound)
+        let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        #expect(hands.contains("clock: HandsClock(now: asked, timeZone: .current)") && hands.contains("HandsLate.settled("))
+    }
+}

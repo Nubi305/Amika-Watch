@@ -160,6 +160,9 @@ public struct TextRequest: Sendable, Equatable {
     public var context: WatchContext
     /// v1.5 streaming: as `TalkChunk.streams`.
     public var streams = false
+    /// watch-alone: the Watch did this turn by itself: the iPhone files it, screens it, and never runs or answers it. Key
+    /// "done_on_watch", absent on every other turn.
+    public var doneOnWatch: WatchDone?
 
     public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
         self.id = id
@@ -363,6 +366,9 @@ public struct SettingsSync: Sendable, Equatable {
     public var settings: AmikaSettings
     public var bridgeURL: String
     public var bridgeConnected: Bool
+    /// watch-alone: this iPhone files a turn the Watch marked as done and never runs it, and AGENT.md lets a timer run
+    /// unasked. Key "files_watch_timers"; an older iPhone app never sends it: false, and the Watch starts nothing alone.
+    public var filesWatchTimers = false
 
     public init(id: String, timestamp: TimeInterval, settings: AmikaSettings, bridgeURL: String, bridgeConnected: Bool) {
         self.id = id
@@ -457,6 +463,7 @@ extension WCMessage {
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
+            if let done = m.doneOnWatch { d["done_on_watch"] = done.wire() }
         case .talkReply(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
                   "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
@@ -495,7 +502,8 @@ extension WCMessage {
             if !m.sourceStatus.isEmpty { d["source_status"] = m.sourceStatus }
         case .settings(let m):
             d += m.settings.wcDictionary()
-            d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
+            d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected,
+                  "files_watch_timers": m.filesWatchTimers]
         case .replyRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "thread_id": m.threadId, "source": m.source.rawValue, "text": m.text,
                   "confirmed": m.confirmed]
@@ -588,6 +596,10 @@ extension WCMessage {
                 request.streams = true
                 self = .textRequest(request)
             }
+            if case .textRequest(var request) = self, let done = d["done_on_watch"] {
+                request.doneOnWatch = WatchDone(wire: done as? [String: Any] ?? [:])  // unreadable, still never run again
+                self = .textRequest(request)
+            }
         case "talk_reply":
             guard let session = r.string("session_id") else { return nil }
             self = .talkReply(TalkReplyChunk(
@@ -653,8 +665,10 @@ extension WCMessage {
                 self = .digestPush(push)
             }
         case "settings":
-            self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
-                                          bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))
+            var sync = SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
+                                    bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false)
+            sync.filesWatchTimers = r.bool("files_watch_timers") ?? false
+            self = .settings(sync)
         case "reply_request":
             guard let thread = r.string("thread_id"), let source = MessageSource(rawValue: r.string("source") ?? ""),
                   let text = r.string("text") else { return nil }

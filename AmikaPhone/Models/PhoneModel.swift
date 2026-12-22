@@ -600,6 +600,8 @@ final class PhoneModel {
                     defer { self.watchTurns.end(request.id) }
                     await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
                 } else {
+                    let askedAt = Date(timeIntervalSince1970: request.timestamp)  // watch-alone: a turn kept on the Watch comes long after
+                    if HandsLate.isLate(askedAt, now: Date()) { PhoneHands.shared.askedAt[request.id] = askedAt }
                     await answerText(id: request.id, sessionId: request.sessionId, text: request.text)
                 }
             }
@@ -913,6 +915,7 @@ final class PhoneModel {
         defer { watchTurns.end(id) }
         watchSessions = Array((watchSessions + [(id, sessionId)]).suffix(16))  // crisis-late: a late flag reaches it
         await screenFirst(id, text).value  // told before her first word (round 32-5)
+        defer { PhoneHands.shared.askedAt[id] = nil }
         if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }
         await screenEnds(id)
     }
@@ -922,6 +925,11 @@ final class PhoneModel {
         PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
+        guard !gone(id) else { return }
+        // watch-alone: "wake me at 7", said on the Watch hours ago: this iPhone's hands, by the time they said it, never the
+        // Mac's, which would count from now. Flagged or not taken: on to the ordinary turn.
+        if let askedAt = PhoneHands.shared.askedAt[id], HandsLate.takes(text, askedAt: askedAt, now: Date()),
+           await answerLateOrder(id: id, sessionId: sessionId, text: text) { return }
         guard !gone(id) else { return }
         if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil, sampleRate: AudioFormat.uploadSampleRate, fromWatch: true) { return }  // phone brain
         let route = await liteRoute()
@@ -953,6 +961,21 @@ final class PhoneModel {
                   id: id, sessionId: sessionId)
         case .useBridgeReply: break
         }
+    }
+
+    /// An order for a time that came late (HandsLate): true when the hands answered it.
+    private func answerLateOrder(id: String, sessionId: String, text: String) async -> Bool {
+        let screened = await turnVerdict(id, text)
+        guard !gone(id) else { return true }
+        PhoneHands.shared.watchTurns.insert(id)
+        guard let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
+                                                      fullScreen: fullScreen(id), screened: screened, turnId: id) else { return false }
+        guard !gone(id) else { return true }
+        doorMark(id, .hands)
+        await relayLite(line, id: id, sessionId: sessionId, userText: text, original: nil)
+        PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: sessionId, user: text, amika: PhoneHands.shared.history(turnId: id) ?? line,
+                                         at: ISO8601.string(Date(), timeZone: .current)))
+        return true
     }
 
     /// A reply made on this iPhone (Amika Lite, an error text) with the crisis card it is due (D-60): the Bridge did

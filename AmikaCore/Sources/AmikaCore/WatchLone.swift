@@ -111,11 +111,11 @@ public enum WatchLone {
     public static let doubtfulLine = "Your iPhone may not have your message from earlier. Check Chat on your iPhone."
 
     /// What the Watch shows for a held turn: the crisis reply when flagged (the card's words when their card switch is
-    /// on), else that it is kept, or that it could not be.
-    public static func line(_ reading: Reading, kept: Bool, settings: AmikaSettings,
+    /// on), else that it is kept, or that it could not be. `asked`: their words (what they asked for a time is not set).
+    public static func line(_ reading: Reading, kept: Bool, asked: String = "", settings: AmikaSettings,
                             region: String? = CrisisCountry.deviceRegion()) -> String {
         if let care = reading.care { return IntentDoor.crisisReply(CrisisCard.forReply(care, settings: settings, region: region)) }
-        return kept ? heldLine : fullLine
+        return kept ? WatchLoneDeeds.keptLine(for: asked) : fullLine
     }
 
     /// Settings on the Watch: which screen reads their words while the iPhone is away.
@@ -170,6 +170,8 @@ public struct WatchLoneTurn: Codable, Sendable, Equatable, Identifiable {
     public var at: TimeInterval
     /// The first send that may have reached the iPhone, unconfirmed so far.
     public var sentAt: TimeInterval?
+    /// What the Watch did for it by itself (WatchLoneDeeds): the iPhone files it and never runs it.
+    public var done: WatchDone?
 
     public init(id: String, sessionId: String, text: String, at: TimeInterval) {
         (self.id, self.sessionId, self.text, self.at) = (id, sessionId, text, at)
@@ -211,6 +213,20 @@ public struct WatchLoneOutbox: Codable, Sendable, Equatable {
     public mutating func notSent(_ id: String, firstSentAt: TimeInterval?) {
         guard let i = turns.firstIndex(where: { $0.id == id }) else { return }
         turns[i].sentAt = firstSentAt
+    }
+
+    /// Marked as done on the Watch, before the deed is booked. False once a send of it may have reached the iPhone, which
+    /// would run it there too.
+    public mutating func mark(_ id: String, done: WatchDone) -> Bool {
+        guard let i = turns.firstIndex(where: { $0.id == id }), turns[i].sentAt == nil else { return false }
+        turns[i].done = done
+        return true
+    }
+
+    /// The system did not take the deed: the iPhone's to do after all.
+    public mutating func unmark(_ id: String) {
+        guard let i = turns.firstIndex(where: { $0.id == id }) else { return }
+        turns[i].done = nil
     }
 
     /// The iPhone has it.

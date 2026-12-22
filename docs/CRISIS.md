@@ -593,6 +593,14 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
 - **A typed turn sent just as the iPhone went away** is taken the same way once the link gives up on it, 45 seconds later.
   Until then a crisis line in it waits.
 - **The turn before** is kept in memory only, as on the iPhone; the model is let go when the app leaves the front.
+- **A timer is the one thing the Watch does by itself** (step 3, `AmikaCore WatchLoneDeeds.swift`), read by the iPhone's
+  own rules and said with its fixed line. Only when the **full** screen read the words and found nothing, the iPhone has
+  been out of reach past the link's grace, no turn that this Watch did not read came in the last 10 minutes, notifications
+  are allowed with sound, and the iPhone has said that it understands the mark below and that AGENT.md lets timers run.
+  Anything else for a time (an alarm, "remind me…", two orders at once) waits for the iPhone, and she says **it isn't set
+  yet**. Home on the Watch lists the timers it started, with Cancel; the iPhone's list does not have them.
+- **An order that reaches the iPhone late** (over 90 seconds) counts from when they said it, by this iPhone's hands and
+  never the Mac's, whose clock is now. One whose time has passed is not set, and she says so.
 
 **Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
 measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or
