@@ -179,3 +179,8 @@ Tried: a background `check_all.sh` gate run was cut off with `Exit code 137` and
 Worked: the gate was started again from the beginning. Count a gate as passed only from the final `ALL PASSED` line and the `gate exit` line in its log, not from the process list.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2048 tool","3f48a690:L2066 agent","3f48a690:L2083 agent"],"by":["claude-code"]} -->
+
+## F-tests-87803 The care-after live-bridge test expected learning right after a flag, so the gate failed on it
+amika-brain/tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing (unverified) failed in the gate on claude/v15-care-after: `E           assert False` at line 344 (`assert poll(lambda: any("Max" in f.text for f in env.store.facts()))`). It still expected 'My dog is called Max' to be learned right after a flagged turn. The Bridge's care-after change (`unknown` flag in amika-watch-bridge/bridge/crisis.py) makes turns in the care episode teach her nothing. What worked: the test now sends the sentence inside the care episode (nothing learned) and checks it is learned after the episode ends; the fixed test passes (1 passed in 5.65s (unverified)). Changing this test needs crisis-audit to confirm it was not loosened.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2222 tool","3f48a690:L2228 tool","3f48a690:L2242 tool","3f48a690:L2246 agent","3f48a690:L2252 tool","3f48a690:L2257 agent"],"by":["claude-code"]} -->
