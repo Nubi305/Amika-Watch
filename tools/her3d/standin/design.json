@@ -1,0 +1,53 @@
+{
+  "name": "Wren (stand-in)",
+  "about": "A made-up adult character for proving the method. She is nobody: not Amika, not an existing character.",
+  "height": 1.64,
+  "head_height": 0.226,
+  "palette": {
+    "skin": "#fde6d8", "skin_shade": "#eeb9a6", "blush": "#f59a8c", "eyeshadow": "#e2977f", "lip": "#e58078", "nose_line": "#c87a68",
+    "lash": "#3a2320", "lash_soft": "#8a5648", "brow": "#7a3f26", "crease": "#b87862", "mouth_line": "#8f3f3a",
+    "cavity": "#7c2c34", "tongue": "#e77f80", "teeth": "#fffaf6", "lid": "#d79a86",
+    "eye_white": "#fffdfb", "eye_white_shade": "#c9bfcf",
+    "iris_top": "#14535c", "iris_bottom": "#3fb0a4", "iris_glow": "#b8f2d8", "iris_rim": "#0d2f3c", "pupil": "#0a2029",
+    "hair": "#c8703a", "hair_shade": "#8f4330", "hair_dark": "#a4502c", "hair_light": "#f0ab68", "cloth_line": "#6d5348", "hair_tint": "#d29a92", "cloth_tint": "#a9a4b8", "hair_line": "#5c2a20",
+    "blouse": "#fbf3e4", "blouse_shade": "#cdbdb8", "vest": "#2f5a4c", "vest_shade": "#1b3a3a", "skirt": "#3c7060", "skirt_shade": "#234646",
+    "trim": "#e0b45c", "ribbon": "#b5423c", "ribbon_shade": "#7d2835", "boot": "#6b4030", "boot_shade": "#432524", "stocking": "#efe3d2"
+  },
+  "head": {
+    "middle": -0.06,
+    "width": [[0, 0.325], [0.15, 0.342], [0.3, 0.356], [0.5, 0.368], [0.62, 0.372], [0.75, 0.352], [0.86, 0.285], [0.94, 0.19], [0.98, 0.10], [1, 0.02]],
+    "front": [[0, 0.292], [0.025, 0.322], [0.07, 0.346], [0.2, 0.366], [0.35, 0.380], [0.5, 0.386], [0.65, 0.376], [0.78, 0.325], [0.88, 0.235], [0.95, 0.12], [1, -0.04]],
+    "back": [[0, -0.28], [0.15, -0.36], [0.35, -0.44], [0.55, -0.475], [0.72, -0.455], [0.86, -0.36], [0.95, -0.21], [1, -0.08]],
+    "squareness": [[0, 1.55], [0.2, 1.9], [0.45, 2.15], [0.7, 2.2], [1, 2.0]],
+    "jaw": [[0, 0.0], [0.04, 0.003], [0.09, 0.018], [0.15, 0.052], [0.21, 0.103], [0.265, 0.17], [0.305, 0.25], [0.34, 0.31], [0.40, 0.33]],
+    "nose": {"y": 0.262, "out": 0.050, "wide": 0.026, "bridge": 0.085, "under": 0.017}
+  },
+  "eye": {
+    "x": 0.172, "y": 0.405, "scale": 1.0, "socket": 0.014,
+    "upper": [[-0.092, -0.028], [-0.074, 0.018], [-0.035, 0.054], [0.015, 0.064], [0.062, 0.043], [0.094, 0.004]],
+    "lower": [[-0.092, -0.028], [-0.066, -0.053], [-0.015, -0.067], [0.040, -0.062], [0.078, -0.036], [0.094, 0.004]],
+    "iris": [0.061, 0.071], "iris_in": -0.002, "iris_up": 0.004, "crease": 0.026,
+    "lash": {"thick": 0.017, "wing": [0.020, 0.010], "points": [[0.86, 0.034, 0.62]]}
+  },
+  "brow": {"y": 0.552, "inner": 0.075, "outer": 0.262, "arch": 0.016, "drop": 0.018, "thick": 0.016},
+  "mouth": {"y": 0.155, "half": 0.056, "curve": 0.012},
+  "ear": {"y": 0.36},
+  "hair": {
+    "parting": 0.16, "clip": {"az": 0.78, "t": 0.585, "off": 0.112}, "bang_lift": 0.062,
+    "hairline": [[0, 0.76], [0.6, 0.72], [1.1, 0.56], [1.45, 0.50], [1.75, 0.45], [2.3, 0.20], [3.1416, 0.08]],
+    "bangs": [[-1.00, 0.34, 0.085, -0.02], [-0.74, 0.43, 0.090, -0.06], [-0.46, 0.485, 0.090, -0.08], [-0.17, 0.515, 0.082, -0.09],
+              [0.06, 0.585, 0.045, -0.04], [0.32, 0.53, 0.080, 0.09], [0.60, 0.47, 0.090, 0.08], [0.90, 0.38, 0.088, 0.04]],
+    "locks": [[1.14, -0.46, 0.092, 0.052], [1.34, -0.12, 0.095, 0.058], [1.06, 0.02, 0.040, 0.066]],
+    "back": {"chains": 5, "joints": 6, "gather": 1.02, "flare": 0.05, "wave": 0.12, "waves": 3.4,
+      "layers": [{"count": 9, "spread": 1.55, "length": -1.75, "round": 0.25, "offset": 0.030, "width": 0.135, "thick": 0.050},
+                 {"count": 13, "spread": 1.80, "length": -2.10, "round": 0.55, "offset": 0.062, "width": 0.118, "thick": 0.050}]}
+  },
+  "body": {"arm": 0.86, "hand": 0.92, "leg": 0.92, "neck": 0.80, "neck_radius": 0.040, "waist": 0.93, "shoulders": 0.012, "chin": -0.045, "face_forward": -0.008},
+  "outfit": {"waist": 0.965, "cuff": 0.525, "puff": 0.010, "bell": 0.020, "neckline": 1.195, "neckline_back": 1.31, "bust_blur": 0.032, "top_triangles": 5200, "hand_triangles": 1500},
+  "skirt": {"hem": 0.215, "flare": 0.285, "pleats": 22, "pleat_depth": 0.011, "rows": 18, "chains": 10, "joints": 5},
+  "springs": {
+    "back": {"stiffness": 0.6, "gravity": 0.3, "drag": 0.45, "radius": 0.02}, "side": {"stiffness": 1.0, "gravity": 0.08, "drag": 0.45, "radius": 0.01},
+    "bangs": {"stiffness": 1.6, "gravity": 0.0, "drag": 0.5, "radius": 0.005}, "skirt": {"stiffness": 1.1, "gravity": 0.15, "drag": 0.5, "radius": 0.02}
+  },
+  "outline": 0.0009, "authors": ["Amika Watch"]
+}

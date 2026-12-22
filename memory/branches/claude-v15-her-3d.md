@@ -46,3 +46,10 @@ In `tools/her3d/test_her3d.py`, the blink test compared the two lid curves index
 The agent proxy refused these hosts with HTTP 403 or no connection (curl gave 000): download.blender.org, download.vroid.com, vroid.com, files.makehumancommunity.org, extensions.blender.org. The MakeHuman GitHub page gave 403, while raw.githubusercontent.com gave 200 and the repo cloned through the git proxy. The proxy's notice says: 'Don't test which hosts work.' Use the allowed hosts, or ask the person to allow the host needed.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L44 agent","6ad6c1b4:L48 tool"],"by":["claude-code"]} -->
+
+## F-ci-85600 check_all's app files parse passes without checking anything when the lead ref is not fetched
+Replaces F-ci-2900.
+
+git diff inside the for loop prints 'fatal: bad revision origin/claude/epic-brown-wgr4lg' and the loop runs zero times, so the step exits 0 (seen 2026-12-22 on claude/v15-her-3d). Fetch the lead branch by name before the gate when Swift app files changed.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

@@ -2,10 +2,61 @@
 
 The question: how do we make a VRM 1.0 model of her (humanoid, with spring bones for long hair and a long skirt)
 that the live 3D track (D-605) can drive? Her drawings may never go to a hosted service (D-009). The machines are
-the CPU build box (4 cores, 15 GB, no GPU) and the person's Mac (Apple silicon), which can be operated by screen
+the CPU build box (4 cores, 15 GB, no GPU) and the person's Mac (Intel, x64, about 7 GB free), which can be operated by screen
 control once it is connected.
 
-## Recommended path
+## Three routes compared (2026-12-22, docs/briefs/her-3d.md step 1)
+
+| Route | Ran here | Result |
+| --- | --- | --- |
+| A: our own script, `tools/her3d/make.py` | Yes | A finished VRM 1.0 in seconds; pictures in `docs/img/her3d/` |
+| B: VRoid Studio by hand on the Mac, then a script | No, it needs the Mac | Steps and time below |
+| C: vroid-studio-mcp driving VRoid under Wine | No, dropped | See below |
+
+**Pick: A.** The head is a height field in the front view, so eyes, mouth and every expression are curves taken from the
+drawing and lifted onto the face. That is where a likeness lives, and it needs no person and no hosted service. B stays
+the fallback if the lead judges the private design's face not close enough.
+
+**A in practice.** It did not need Blender: numpy builds the meshes and writes the VRM. The body, hands included, comes
+from MakeHuman's CC0 base mesh (art/MODEL_SOURCES.md). Hair, clothes and face are ours. Pictures are drawn by
+three-vrm, an independent VRM 1.0 player, with the real toon material and springs, so they show the file and not our
+own renderer's idea of it.
+
+**A, measured on the stand-in** (this container, 4 cores):
+
+- 30,248 triangles, 8 textures, 1.7 MB, 20 springs. `VRMModelCheck` accepts it, tuned or not.
+- Spring checks: 0 of 60 pass as written, 44 of 60 after `springcheck --tune`. All 30 skirt checks pass. The 16 that
+  fail are 4 on the back hair's two outer chains, 4 on the side locks and 8 on the bangs.
+- That tune took 8 minutes here, so the springs have to be tuned before the file reaches the phone.
+- Not measured: anything on an iPhone, walking and turning, likeness to a drawing (the stand-in was made from numbers,
+  not from a drawing).
+
+**A, what is still weak:** the back hair is flat and reads as one sheet; the crown is slightly flat; "ou" is not round
+and shows teeth; "surprised" is tame; the boots are plain; the hair clip is crude; the bow's tails stand off the chest
+from the side.
+
+**B, the exact steps** (nothing was installed; times are estimates, not measured):
+
+1. Free disk space first. Steam's page lists 10 GB of storage, an Intel Core i5 (6th gen) and 8 GB of memory as the
+   minimum, and macOS 11. The Mac has about 7 GB free, so at least 3 GB has to go. (20 min)
+2. Install VRoid Studio from vroid.com, never from a mirror. (10 min)
+3. New character, feminine base. Face: set eye, nose, mouth and jaw sliders against the front drawing. (1-2 h)
+4. Hair: a long preset, then edit the bangs' guides by hand against the front and side drawings. (1-3 h)
+5. Outfit: a long skirt and a top from the presets, then paint their textures over the exported UV templates. (1-3 h)
+6. Export as VRM 1.0 with the default expressions kept, under 40k triangles, textures at 2048. Never upload to VRoid
+   Hub. (10 min)
+7. Our script sets the springs, leg colliders and license meta. This part is not written; it is only worth writing if B
+   is chosen.
+
+**C, why it is dropped.** Two reasons, either enough:
+
+- VRoid Studio's guidelines restrict "reverse engineering, decompiling, or disassembling the program" (read from a
+  search excerpt; vroid.com is refused here, and Articles 5 and 11 of the full terms were not read). The plugin attaches
+  to VRoid's internal API through BepInEx's IL2CPP loader, which, as we read it, falls under that.
+- VRoid Studio cannot be downloaded here: vroid.com, download.vroid.com, Steam and WineHQ are all refused by the
+  session's network.
+
+## The earlier plan (before route A was built)
 
 1. **On the Mac, by hand in VRoid Studio (free).** The newest release found is v2.14; it needs macOS 11+, with
    16 GB recommended.
@@ -69,7 +120,8 @@ The face would have to be rebuilt by hand anyway.
 - Drawing hair guides by screen control is slow, so lean on presets and sliders.
 - iPhone cost (triangles, textures, MToon outlines) is not measured.
 
-Sources: github.com/saturday06/VRM-Addon-for-Blender · pypi.org/project/bpy-vrm-format · pypi.org/project/bpy ·
+Sources: github.com/brainrom/vroid-studio-mcp (0696c34) · github.com/makehumancommunity/mpfb2 (30c159e) ·
+github.com/saturday06/VRM-Addon-for-Blender · pypi.org/project/bpy-vrm-format · pypi.org/project/bpy ·
 github.com/vrm-c/vrm-specification/tree/master/samples · github.com/tattn/VRMKit · vroid.com/en/studio/guidelines
 · store.steampowered.com/app/1486350 · github.com/hyz317/StdGEN · github.com/zjp-shadow/CharacterGen ·
 github.com/VAST-AI-Research/UniRig · github.com/Tencent-Hunyuan/Hunyuan3D-2 · github.com/microsoft/TRELLIS

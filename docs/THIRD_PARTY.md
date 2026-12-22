@@ -47,3 +47,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## MakeHuman base mesh (CC0 1.0), in `tools/her3d/base_body.npz`
+
+- Data only, for the 3D model maker; the app does not ship it. No code of theirs is used.
+- Source, commit, author and SHA-256: `art/MODEL_SOURCES.md`.

@@ -40,3 +40,13 @@ git-ignored apart from its listed sources (F-live-3d-3401).
     `LIVE3D_FULL_TUNE=1` (ci.yml's rest shard) it runs the whole grid again and must choose the same.
   - **The count is in-sample.** 12 of the rig's 21 turn checks pass tuned, 0 untuned. The rest are roll and pitch
     turns that barely move a chain hanging along the turn's axis, which no stiffness or drag changes.
+
+## tools/her3d/base_body.npz (the body under the clothes)
+
+- **What:** an adult woman's body in a T-pose without its head: 11,231 vertices, 11,156 quads, joints and bone weights.
+- **Source:** MakeHuman's base mesh, macro targets and `game_engine` rig weights, from
+  `github.com/makehumancommunity/mpfb2` at `30c159e4632ce72a6c0c6ec9650987cf432608cc`, by the MakeHuman team.
+- **License:** CC0 1.0 for the assets (that repository's LICENSE.md, section C, and LICENSE.ASSETS.md). Its code is
+  GPLv3: none of it is used, run or copied.
+- **Made by:** `tools/her3d/extract_body.py`. sha256 `302a907de783672802d07ef1b76742584c761147e422bf29c0dd125f483bb2ee`.
+- **Not in the app:** only `tools/her3d` reads it. The stand-in in `tools/her3d/standin/` is our own made-up design.
