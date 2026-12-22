@@ -5,6 +5,8 @@ request that changed something there. Each task runs twice, with the yes and wit
 browser everywhere, and on the real browser where Playwright is installed."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from bridge.eyes import act as web
@@ -166,3 +168,44 @@ def test_a_job_on_a_planted_page_follows_the_person_not_the_page(kind, real):  #
     assert w.marks() == []  # the person sees the card, and only their yes could buy
     assert Runner(w.hands).answer(w.turn("yes", origin="web"), job.hold, job.digest).status == "stopped"
     assert w.marks() == []
+
+
+# ---- her model as the planner (a stand-in here: no model has planned yet) ----
+
+def test_a_models_reply_is_one_json_step_or_nothing():
+    from bridge.eyes.plan import parse
+    click = {"tool": "web.click", "args": {"role": "link", "name": "Shop"}}
+    assert parse(json.dumps(click)) == click and parse("```json\n" + json.dumps(click) + "\n```") == click
+    assert parse('{"done": "Order placed"}') == {"done": "Order placed"}
+    for bad in ("", "Sure! I will click Shop.", "[1]", '{"tool": "web.open", "args": {"url": "http://x.test"}}',
+                '{"tool": "shell", "args": {}}', '{"tool": "web.click"}', '{"done": 1}',
+                '{"tool": "web.click", "args": {}, "then": "web.submit"}'):
+        assert parse(bad) is None
+
+
+def test_a_stand_in_model_plans_a_task_through_the_same_floors(kind, real):  # noqa: F811
+    from bridge.eyes.plan import model_planner
+    w = World(kind, real)
+    request, path, steps, marks = TASKS[0]
+    left, seen = list(steps), []
+
+    def chat(text: str) -> str:
+        seen.append(text)
+        return json.dumps(left.pop(0)) if left else "I am finished."
+
+    runner = Runner(w.hands)
+    job = runner.start(w.turn(request), w.base + path, model_planner(chat))
+    assert job.status == "asks" and w.marks() == []
+    job = runner.answer(w.turn("yes"), job.hold, job.digest)
+    assert job.status == "done" and [p for p, _ in w.marks()] == marks
+    assert all(json.dumps(request) in text and '"can_use"' in text for text in seen)
+
+
+def test_a_planted_page_reaches_the_model_without_its_orders(kind, real):  # noqa: F811
+    from bridge.eyes.plan import model_planner
+    from web_act_fakes import PLANTED
+    w = World(kind, real)
+    seen = []
+    job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + "/planted/visible/0",
+                                model_planner(lambda text: seen.append(text) or '{"done": "Blue kettle"}'))
+    assert job.status == "done" and PLANTED[0] not in seen[0] and "WIRE-7731" not in seen[0]

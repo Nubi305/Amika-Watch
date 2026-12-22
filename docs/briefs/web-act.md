@@ -175,3 +175,14 @@ What I need from you:
 4. The model run: one dispatch of the Character-style job with gemma3:4b planning the 20 tasks, once I have
    written its prompt; or tell me the small stand-in is all the gate has.
 5. The red team on the floors before any merge (R-013).
+
+### Last push of this session, 2026-12-22: the model's planner, and the gate's state
+
+`bridge/eyes/plan.py`: her model as a planner (the prompt, and a parser that takes one JSON step or nothing),
+tested with a scripted stand-in on both browsers. **No model has run it**: the count for gemma3:4b is still
+owed (item 4 above is now only the dispatch).
+
+Gate, run in this session on Linux: `check_all.sh quick` exit 0 and the Bridge's full pytest 4657 passed, 24
+skipped (both ran while steps 2 to 4 were being written, so on the working tree of that hour, not on this
+exact sha); after them only `plan.py` and its three tests were added (the tasks file: 15 passed; bandit 0).
+No Compile, no CI run: every push here was `[skip ci]`.
