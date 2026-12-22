@@ -108,6 +108,8 @@ final class WatchViewModel {
         // care-after M5: the card comes before her words and her last chunk may carry the model's fuller care: the same card.
         didSet { if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString } }
     }
+    /// A crisis card is up here (her reply's, a late flag's, a flagged idea's): her face is in care (AliveCareSource).
+    var showsCare: Bool { lastCare != nil || lateCare != nil || IdeaStore.shared.care != nil }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
     /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the

@@ -79,6 +79,8 @@ final class PhoneMind: @unchecked Sendable {
     /// crash-hunt (AmikaCore MindCrashGuard): the app died inside her mind's work on this build: a rung down each
     /// time (GPU, CPU, off). crash-shield step 4: her mind's view of the app's one SubsystemGuard (AppCrashShield), so
     /// one record and one set of markers cover her mind, voice, 3D look and art pack. Read at launch.
+    static let memoryLog = Logger(subsystem: "amika.phone", category: "her-mind")
+
     static let crashGuard: MindCrashGuard = {
         let made = MindCrashGuard(subsystems: AppCrashShield.shared.guards,
                                   breadcrumbs: AppCrashShield.shared.breadcrumbs)
@@ -102,8 +104,21 @@ final class PhoneMind: @unchecked Sendable {
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
+        // mind-up's memory guard (review-63 MUST 2), asked before every load of this file, after the governor's own
+        // old model is unloaded: a mind bigger than her current one (the 12B) loads only with its measured peak free.
+        // Refused, nothing reaches llama.cpp (so no crash marker, and her current mind's rung is untouched): the reply
+        // throws, and she goes back to her current mind, Settings saying why.
+        let sha = model.sha256
+        let loadCheck: @Sendable () -> Error? = {
+            let reading = UInt64(os_proc_available_memory())
+            guard case let .stayOnCurrent(needed, available) = MindLoadGuard.verdict(
+                sha256: sha, availableBytes: reading == 0 ? nil : reading) else { return nil }
+            Self.memoryLog.error("her mind: the new mind not loaded, memory short")
+            Task { @MainActor in MindDownload.shared.stayOnCurrent(note: MindLoadGuard.line(needed: needed, available: available)) }
+            return MindLoadShort(needed: needed, available: available)
+        }
         governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
-                                appActive: UIApplication.shared.applicationState == .active)
+                                appActive: UIApplication.shared.applicationState == .active, loadCheck: loadCheck)
         // crash-read sweep, site 4, hardening: both Delete All callers are @MainActor today (PhoneModel), but the list
         // is a static any thread can reach; @Sendable, so a later off-main caller is never main-actor checked.
         PhoneMindFiles.register { @Sendable [weak governor] in

@@ -21,6 +21,23 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   connection or a relaunch keeps it. The card's switch in Settings still decides whether it shows.
 - Not measured: a real evening with a real person, on a device.
 
+### She's alive on the Apple Watch (docs/briefs/watch-alive.md)
+- Step 1: her Watch face breathes, blinks, glances and moves her mouth with her voice at a rate the Watch can afford
+  (15 frames a second idle, 30 while she speaks; every blink still lands on a frame), and is sleepy late at night
+  (heavier lids, a slower breath, a slight droop). She is a still frame with the wrist down (the app not in front),
+  in Always On and in Low Power Mode, where only her mouth moves while her voice plays. Low Power is now observed, so
+  turning it on or off stops or starts her at once on every device. Tested on Linux (WatchAliveTests); not yet seen
+  on a real Watch.
+- Step 2: she taps your wrist. Her first word, booked on the iPhone after the one proactive gate and its daily budget,
+  reaches the Watch when the iPhone is locked or away (iOS hands it over with the haptic its level asks for). The Watch
+  draws it as her face and her line, and a tap on it, or its Talk button, opens the app listening; the turn goes to the
+  iPhone like any Talk. Nothing new is booked or counted. The check-in after a flagged turn shows only its fixed line
+  with her calm face (R-2200), and kept-off words stay off. Tested on Linux (WristTapTests); not measured on a Watch.
+- Review-64 fixes: on the Watch her face keeps care (still and soft) while a crisis card is up, and the check-in card
+  is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
+  Always On, and in Low Power while she is quiet, as the drawn face does. A Watch UI test shows the long look with
+  her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
+
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
   leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its

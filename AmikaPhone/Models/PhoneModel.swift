@@ -63,6 +63,11 @@ final class PhoneModel {
             chat.insert(ChatLine(fromAmika: true, text: line.text, at: line.at, turnId: line.id), at: i)
         }
     }
+    /// alive-phone step 2: her greeting when the app opens or comes back (PhoneOpenGreeting), as her line in Chat. Its
+    /// own id as the line's turn (no person's turn: the door never hands one back as a reply).
+    func addHerGreeting(_ text: String, at date: Date) {
+        chat.append(ChatLine(fromAmika: true, text: text, at: date, turnId: "greeting-" + UUID().uuidString))
+    }
     /// phone-wiring: what the screens added in docs/SPEC_STATUS.md 2.6 and 2.10 need (Models/PhoneWiring.swift).
     let wiring = PhoneWiring()
     private(set) var lastLook: (text: String, at: Date)?

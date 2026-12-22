@@ -337,8 +337,10 @@ def numbers_tree(tmp_path, memory: bool) -> Path:
     (tmp_path / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").write_text(swift)
     (tmp_path / "PhoneModels").mkdir()
     (tmp_path / "PhoneModels/phone_models.json").write_text(check_ipa.json.dumps({"models": [
-        {"role": "voice", "files": [{"size": 5}]},
-        {"role": "mind", "files": [{"size": 2_489_757_856}]}]}))
+        {"id": "voice", "role": "voice", "files": [{"size": 5}]},
+        {"id": "mind", "role": "mind", "files": [{"size": 2_489_757_856}]},
+        # mind-up's opt-in second mind: downloaded only if the person picks it, so not in the bar
+        {"id": "mind_new", "role": "mind", "files": [{"size": 6_975_879_296}]}]}))
     return tmp_path
 
 
@@ -366,7 +368,7 @@ def test_a_build_without_the_memory_check_says_so(tmp_path):
 def test_this_repos_mind_and_space_numbers_are_the_ones_quickstart_gives():
     bars = check_ipa.setup_bars(ROOT)
     mind = [m for m in check_ipa.json.loads((ROOT / "PhoneModels/phone_models.json").read_text())["models"]
-            if m["role"] == "mind"][0]
+            if m["id"] == "mind"][0]
     assert bars["mind"] == sum(f["size"] for f in mind["files"])
     text = (ROOT / "docs/QUICKSTART.md").read_text()
     numbers = [check_ipa.gb(bars["mind"]), check_ipa.gb(bars["mind"] + bars["margin"])]

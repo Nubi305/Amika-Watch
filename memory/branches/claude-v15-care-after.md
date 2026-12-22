@@ -221,3 +221,19 @@ AmikaCore TurnCards holds a card per turn from the first flag (phrase backstop a
 Why: On build 51 (run 50947221124) the card came 44 s after Send, when her whole reply had ended.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-87816 Care-after M5 branch takes the lead's names for the care-episode reading
+Decision: when merging origin/claude/epic-brown-wgr4lg into the care-after branch, keep the lead's care-episode names (AliveConditions.care from SpeaksFirstLedger.careHold / careEpisode) rather than the M5 branch's own.
+Why: the lead's new care-episode reading is the same as the M5 one, so the agent used its names (the agent's words at L3426).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3407 tool","3f48a690:L3426 agent","3f48a690:L3427 agent"],"by":["claude-code"]} -->
+
+## F-tests-87804 Some guard-off mutations in the care-first bridge tests hang instead of failing
+Turning off `task.result():` flag set, the `verdict.flagged(self.screen.model.threshold):` branch, or `else {getter, hung_up, flagging}` in the bridge made `tests/test_care_card_first.py` run until the `timeout 100` ended it (exit 124, Terminated). Other mutations fail at once (exit 1). Read a hang as a failed guard.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3287 tool"],"by":["claude-code"]} -->
+
+## F-tools-87806 check_guards.py is not executable; run it with python3
+Running `.github/scripts/check_guards.py` directly fails with `/bin/bash: line 1: .github/scripts/check_guards.py: Permission denied`. Run python3 .github/scripts/check_guards.py (unverified) instead; it printed `check_guards: 18 guards, no problems`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3370 agent","3f48a690:L3382 tool"],"by":["claude-code"]} -->
