@@ -43,18 +43,25 @@ public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unche
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
         let request = makeRequest(messages, min(prefixCount, messages.count))
+        TurnStages.mark("mind-request", "messages=\(messages.count)")
         let ended = Flag()
         return AsyncThrowingStream { go in
             let thread = Thread { [self] in
+                TurnStages.mark("mind-thread")
+                var tokens = 0
                 do {
                     let result = try backend.reply(request) { token in
                         if ended.isSet { return false }
+                        tokens += 1
+                        if tokens == 1 || tokens % 10 == 0 { TurnStages.mark(tokens == 1 ? "first-token" : "token", "n=\(tokens)") }
                         go.yield(token)
                         return !ended.isSet
                     }
                     lock.lock(); _last = result; lock.unlock()
+                    TurnStages.mark("mind-done", "n=\(tokens) stop=\(result.1)")
                     go.finish()
                 } catch {
+                    TurnStages.mark("mind-error", "n=\(tokens) \(type(of: error))")
                     go.finish(throwing: error)
                 }
             }
