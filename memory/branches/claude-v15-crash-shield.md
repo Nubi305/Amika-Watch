@@ -197,3 +197,29 @@ In `AmikaCore/Sources/AmikaCore/NativeCrash.swift:128` the C++ alternative `(?::
 Not measured: the probe's processor cost on an iPhone; which run loop mode the launch callout runs in on iOS (it matters for `isLaunch` after the `.unwatched` restart); Apple's ICU timing (the reviewer assumed it matches Linux Foundation). The probe type-checks on Linux only against stubs (swift -swift-version 6 -typecheck (unverified) with scratch darwin.swift), not the real Apple APIs.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3852 agent"],"by":["claude-code"]} -->
+
+## D-33612 Crash-shield: stop and restart the full gate when the lead's branch moves under it
+Decision: stop the running full gate, merge the lead's new head, and start the gate again from the beginning.
+Why: batch64 landed on the lead's branch with one more fix (5ffe331cd, to the pip-audit script the gate itself uses), so the earlier gate no longer tested the merged code.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3948 agent","f944ee1c:L3958 tool","f944ee1c:L3959 agent","f944ee1c:L3964 agent"],"by":["claude-code"]} -->
+
+## F-ci-33601 Full gate on crash-shield 7baf84789 exits 0
+The full gate on `claude/v15-crash-shield` at `7baf84789` (lead `5ffe331cd` merged) exited 0 on its rerun (gate9). Swift: 4,756 tests in 815 suites, 1 known issue. Python and guard suites passed. Full gate runs took 25 to 45 min on past runs. The Compile for this sha has not started yet (waits for a free slot).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3937 agent","f944ee1c:L4018 agent","f944ee1c:L4019 tool","f944ee1c:L4023 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33611 Crash-shield S1 to S6 re-check at e8582ad08: MERGE, no MUST
+A Fable re-check of the S1 to S6 fixes at e8582ad08 returned MERGE with three small non-blocking nits. Regex M1 is fixed: `AmikaCore/Sources/AmikaCore/NativeCrash.swift:129` is possessive; 90 `<` characters return at once; the slowest of 300k fuzzed frames took 0.015 s. Not checked: any macOS or iOS compile or run, the UI test on a simulator, real CFRunLoop behaviour on device, CPU cost on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3897 subagent"],"by":["claude-code"]} -->
+
+## F-tools-33601 AmikaCore suites can run from a scratch copy outside the repo build folder
+Run `git archive <sha> AmikaCore Shared AmikaPhone/Services AmikaPhone/Views | tar -x -C <scratch>`, then `swift test --filter …` in AmikaCore; the first build takes about 6 min. Without the AmikaPhone files in that copy, three source-reading tests fail with "file doesn't exist"; that is the copy, not the code. `aCraftedNameIsReadInNoTime` would hang rather than fail on a regex regression.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3897 subagent"],"by":["claude-code"]} -->
+
+## F-tools-33602 A container restart during the gate's last step loses the run's exit code
+On 2026-12-22 the container restarted while the full gate (check_all.sh) was on its last step (live3d springcheck). The run had no GATE EXIT line, so it was rerun from the start. The Swift tests in that run had already passed (4,756 tests, 1 known issue) but that does not count as a gate pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3992 agent","f944ee1c:L4006 agent","f944ee1c:L4007 agent","f944ee1c:L4011 agent"],"by":["claude-code"]} -->
