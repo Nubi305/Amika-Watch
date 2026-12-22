@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Sequence
 
-from .memory import straight
+from .memory import CARE_ASK, straight
 from .persona import Segment
 
 # The start of the Bridge's CRISIS_NOTE (bridge/openamika.py); tests/test_crisis_care.py checks it is still there.
@@ -134,6 +134,9 @@ NIGHT = Segment("Goodnight. I'm here tonight, and I'll be here in the morning.",
 MORNING = Segment("Morning. I'm glad you're here.", "intimate_caring")
 NOT_NOW = Segment("I can't do that one right now. I'm still here with you.", "intimate_caring")
 HERE = Segment("I'm here with you.", "intimate_caring")
+# With no check-in sent by the morning it was due, she asks them herself, once, in her reply (`asking`; memory.py
+# `care_asks`). memory.py reads her kept replies for these words: they are said nowhere else.
+ASK = Segment(CARE_ASK, "intimate_caring")
 GENTLE = (Segment("I'm here with you. Take your time.", "intimate_caring"),
           Segment("I'm listening. You don't have to carry this alone.", "intimate_caring"),
           Segment("I'm right here. You can tell me anything, or nothing at all.", "intimate_caring"))
@@ -208,3 +211,11 @@ def tend(segments: list[Segment], his: str, context: str, n: int, lead: Sequence
             return (segments, False) if out == segments else (out, True)
         first = GENTLE[n % len(GENTLE)]
     return ([first] + kept[:MAX_SEGMENTS - 1 - len(help_)] + help_), True
+
+
+def asking(said: list[Segment]) -> list[Segment]:
+    """The reply with her question about how they are at its end, room made for it. Unchanged on a turn that names help:
+    that comes first, and she asks on the next."""
+    if _HELP.search(" ".join(s.text for s in said)):
+        return said
+    return said[:MAX_SEGMENTS - 1] + [ASK]

@@ -27,19 +27,38 @@ extension MemoryStore {
     }
 
     /// While a care episode is on at `at` (now): the soonest it ends by time alone. nil: no episode. From the morning its
-    /// check-in was due, their first kept turn answers it (that turn is still care); unanswered, it ends
-    /// `careUnanswered` later.
+    /// check-in was due it goes on until she has asked how they are (the check-in rang, or a reply of hers said
+    /// BrainRules.careAsk) and they have answered (their next kept turn, itself still care); unanswered, it ends
+    /// `careUnanswered` after that morning.
     public func careUntil(at: Double? = nil) -> Double? {
         lock.lock(); defer { lock.unlock() }
+        guard let (ends, asked, now) = careNow(at) else { return nil }
+        if now < ends { return ends }
+        guard now < ends + Self.careUnanswered else { return nil }
+        guard let asked else { return ends + Self.careUnanswered }
+        let answered = !((try? read("SELECT 1 FROM turns WHERE kind = 'talk' AND id > ? AND at <= ? LIMIT 1", [.int(asked), .real(now)])) ?? []).isEmpty
+        return answered ? nil : ends + Self.careUnanswered
+    }
+
+    /// Her reply now is the one that asks how they are (memory.py `care_asks`): the morning has come, and neither the
+    /// check-in nor a reply of hers has asked since the newest flag. The iPhone's ledger knows whether a check-in is
+    /// booked and is asked instead where there is one (SpeaksFirstLedger.askDue).
+    public func careAsks(at: Double? = nil) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let (ends, asked, now) = careNow(at) else { return false }
+        return now >= ends && now < ends + Self.careUnanswered && asked == nil
+    }
+
+    /// The newest flag's due morning, and the turn that asked them since (its row; nil: not asked).
+    private func careNow(_ at: Double?) -> (ends: Double, asked: Int64?, now: Double)? {
         let now = at ?? clock()
         guard let flagged = ((try? read("SELECT MAX(at) FROM care_flags WHERE at <= ?", [.real(now)])) ?? []).first?.first?.real else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let ends = Self.careEnds(flaggedAt: Date(timeIntervalSince1970: flagged), calendar: calendar).timeIntervalSince1970
-        if now < ends { return ends }
-        guard now < ends + Self.careUnanswered else { return nil }
-        let answered = !((try? read("SELECT 1 FROM turns WHERE kind = 'talk' AND at >= ? AND at <= ? LIMIT 1", [.real(ends), .real(now)])) ?? []).isEmpty
-        return answered ? nil : ends + Self.careUnanswered
+        let asked = ((try? read("SELECT MIN(id) FROM turns WHERE at > ? AND at <= ? AND ((kind = 'note' AND reply_text = ?) OR (kind = 'talk' AND at >= ? AND instr(reply_text, ?) > 0))",
+                                [.real(flagged), .real(now), .text(SpeaksFirstCheckIn.text), .real(ends), .text(BrainRules.careAsk.0)])) ?? []).first?.first?.int
+        return (ends, asked, now)
     }
 
     /// A turn of the care episode: in the transcript, never learned from, never brought back as a moment.

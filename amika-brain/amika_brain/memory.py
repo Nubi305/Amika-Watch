@@ -101,6 +101,8 @@ CARE_BEFORE_S = 3600.0
 TAKE_BACK_KEPT_S = 4200.0  # the take-back record's rows: that hour, and ten minutes for a verdict that comes late
 CHECK_IN_AFTER_S = 8 * 3600.0
 CHECK_IN = (7, 10)
+CHECK_IN_TEXT = "Thinking of you. I'm here whenever you want to talk."  # SpeaksFirst.swift SpeaksFirstCheckIn.text
+CARE_ASK = "How are you doing today? You've been on my mind."  # her own words for it when none was sent (crisis_care.ASK)
 CARE_UNANSWERED_S = 24 * 3600.0  # an episode they never answered ends this long after that slot
 # What each learning write changed, with the state before, so a flag that comes later takes it back exactly (MemoryStore.
 # swift takeBackSchema). In this connection's memory only (TEMP, temp_store MEMORY): nothing of it reaches the file. The
@@ -1712,8 +1714,33 @@ class MemoryStore:
     # --------------------------------------------------------------------------------------------- care-after
     def care_until(self, at: Optional[float] = None) -> Optional[float]:
         """While a care episode is on at `at` (now): the soonest it ends by time alone. None: no episode. From the
-        morning its check-in was due, their first kept turn answers it (that turn is still care); unanswered, it ends
-        CARE_UNANSWERED_S later."""
+        morning its check-in was due it goes on until she has asked how they are (CHECK_IN_TEXT rang, or a reply of hers
+        said CARE_ASK) and they have answered (their next kept turn, itself still care); unanswered, it ends
+        CARE_UNANSWERED_S after that morning."""
+        found = self._care_now(at)
+        if found is None:
+            return None
+        ends, asked, now = found
+        if now < ends:
+            return ends
+        if now >= ends + CARE_UNANSWERED_S:
+            return None
+        if asked is None:
+            return ends + CARE_UNANSWERED_S
+        with self.lock:
+            assert self.db is not None
+            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND id > ? AND at <= ? LIMIT 1",
+                                       (asked, now)).fetchone()
+        return None if answered else ends + CARE_UNANSWERED_S
+
+    def care_asks(self, at: Optional[float] = None) -> bool:
+        """Her reply now is the one that asks how they are: the morning has come, and neither the check-in nor a reply
+        of hers has asked since the newest flag (the Mac sends no check-in, so here it is always her reply)."""
+        found = self._care_now(at)
+        return found is not None and found[1] is None and found[0] <= found[2] < found[0] + CARE_UNANSWERED_S
+
+    def _care_now(self, at: Optional[float]) -> Optional[tuple[float, Optional[int], float]]:
+        """The newest flag's due morning, the turn that asked them since (its row; None: not asked), and now."""
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
@@ -1725,14 +1752,12 @@ class MemoryStore:
         if slot.timestamp() < ready:
             slot += timedelta(days=1)
         ends = slot.timestamp()
-        if now < ends:
-            return ends
-        if now >= ends + CARE_UNANSWERED_S:
-            return None
         with self.lock:
-            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND at >= ? AND at <= ? LIMIT 1",
-                                       (ends, now)).fetchone()
-        return None if answered else ends + CARE_UNANSWERED_S
+            asked = self.db.execute(
+                "SELECT MIN(id) FROM turns WHERE at > ? AND at <= ? AND "
+                "((kind = 'note' AND reply_text = ?) OR (kind = 'talk' AND at >= ? AND instr(reply_text, ?) > 0))",
+                (row[0], now, CHECK_IN_TEXT, ends, CARE_ASK)).fetchone()[0]
+        return ends, asked, now
 
     def mark_care(self, turn_id: str) -> None:
         """A turn of the care episode: kept in the transcript, never learned from, never brought back as a moment."""

@@ -35,9 +35,15 @@ struct SpeaksFirstPlanTests {
         for day in 0..<7 {
             for hour in stride(from: 0, to: 24, by: 3) {
                 let now = at(2026, 12, 7 + day, hour, 20)
-                // A flagged turn on day 4 at 15:20; the person talks again, unflagged, on day 5 at 21:20.
+                // A flagged turn on day 4 at 15:20; the person talks again, unflagged, on day 5 at 21:00: no check-in was
+                // booked here, so she asks how they are, and their answer at 21:20 ends the episode.
                 if day == 4 && hour == 15 { ledger.turnEnded(.flagged, at: now) }
-                if day == 5 && hour == 21 { ledger.turnEnded(.clear, at: now) }
+                if day == 5 && hour == 21 {
+                    ledger.turnEnded(.clear, at: now.addingTimeInterval(-1200))
+                    ledger.askedThem(at: now.addingTimeInterval(-1190), calendar: cal)
+                    #expect(run(&ledger, now: now.addingTimeInterval(-1100), thread: threads[day]).slots.isEmpty, "asked, not answered")
+                    ledger.turnEnded(.clear, at: now)
+                }
                 _ = run(&ledger, now: now, thread: threads[day])
                 for b in ledger.bookings where !everyBooking.contains(b) { everyBooking.append(b) }
                 everyBooking.removeAll { b in !ledger.bookings.contains(b) && b.fireDate > now }  // cancelled

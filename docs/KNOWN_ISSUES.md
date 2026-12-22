@@ -170,7 +170,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   that are on no form of the closed list are dropped, so during the episode she often says a fixed line; an ordinary
   question (not a plain ask like the time) gets a gentle line and no answer until the next morning. "Forget that" said
   in the episode is not run by the rules in talk on the Mac (the memory screen's Forget is). A flag on the iPhone's own
-  path is not known to a Mac that answers a later turn, and the other way round. After an episode they
+  path is not known to a Mac that answers a later turn, and the other way round; so too with her asking how they are:
+  when one asked and the other answers next, that other one's memory stays careful up to a day past the due morning, and
+  the Mac may ask once more after a check-in that rang on the iPhone. With 64 or more reminders of the person's own that
+  ring before the check-in, iOS may drop it: she never takes theirs back. After an episode they
   never answered, her fixed gentle lines are the ones she says first; if they speak first instead, her reply is an ordinary
   one of her mind's. On the Mac the bridge's own alerts are not in this rule. A turn
   whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
@@ -1087,7 +1090,7 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
   unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted
   twice in the device day. Delete All clears the hold. With a Bridge that answered within a day the Mac's scheduler
-  counts and the iPhone books nothing; the one day that can hold more than 2: the phone's lines that rang before the
+  counts and the iPhone books nothing but a hard moment's check-in; the one day that can hold more than 2: the phone's lines that rang before the
   Mac answered again, plus the Mac's own (at most 3 moments a day). Her first evening on a simulator
   (FirstEveningUITests): not measured; Compile's probe skips it, for it needs the first-evening job's pairing link
   (Compile 47741648011).

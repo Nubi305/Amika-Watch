@@ -261,8 +261,8 @@ struct ErrandsMeansCareTests {
 
     // MARK: when the episode ends
 
-    /// None is booked (her morning lines are off, a Mac counts): it lasts to the morning it was due, whatever they said
-    /// the same evening, and their first turn from then on ends it.
+    /// None is booked (her morning lines are off): it lasts to the morning it was due, whatever they said the same
+    /// evening. Their first turn from then on is her chance to ask how they are; once she has and they answered, it ends.
     @Test func theEpisodeLastsToTheMorningWithNoCheckInToAnswer() {
         let phone = Phone()
         phone.flaggedTurn(at: t0)
@@ -271,7 +271,10 @@ struct ErrandsMeansCareTests {
         #expect(held(phone.turn(ask, at: t0.addingTimeInterval(2 * 3600 + 1), order: .doorFirst)), "2 hours do not end it")
         let later = t0.addingTimeInterval(40 * 3600)  // past any morning slot at least 8 hours after the flag
         #expect(held(phone.turn(ask, at: later, order: .doorFirst)), "their first turn since: as it began")
-        #expect(looksUp(phone.turn(ask, at: later.addingTimeInterval(60), order: .doorFirst)), "the one after it")
+        #expect(held(phone.turn(ask, at: later.addingTimeInterval(60), order: .doorFirst)), "she has not asked yet")
+        phone.book.herReply(SpeaksFirstCheckIn.ask, at: later.addingTimeInterval(90))
+        #expect(held(phone.turn(ask, at: later.addingTimeInterval(120), order: .doorFirst)), "the answering turn: as it began")
+        #expect(looksUp(phone.turn(ask, at: later.addingTimeInterval(180), order: .doorFirst)), "the one after it")
     }
 
     @Test func aBookedCheckInKeepsTheEpisodeUntilItIsAnswered() {
@@ -303,7 +306,8 @@ struct ErrandsMeansCareTests {
         phone.book.turnBegins("a", at: t0.addingTimeInterval(60))
         phone.door(.clear, words: "hello", at: t0.addingTimeInterval(60))
         phone.book.turnBegins("a", at: t0.addingTimeInterval(40 * 3600))  // a second begin keeps the first
-        phone.door(.clear, words: "hello again", at: t0.addingTimeInterval(40 * 3600))  // the morning it was due is past: it ends
+        phone.book.herReply(SpeaksFirstCheckIn.ask, at: t0.addingTimeInterval(40 * 3600 - 60))  // she asked, a minute ago
+        phone.door(.clear, words: "hello again", at: t0.addingTimeInterval(40 * 3600))  // their answer: it ends
         #expect(phone.book.careEpisode(turn: "a", at: t0.addingTimeInterval(40 * 3600)))
         #expect(!phone.book.careEpisode(turn: nil, at: t0.addingTimeInterval(40 * 3600)), "no turn: as it is now")
         #expect(!phone.book.careEpisode(turn: "never begun", at: t0.addingTimeInterval(40 * 3600)))

@@ -10,7 +10,7 @@ from conftest import _build
 from amika_brain import crisis_care
 from amika_brain.brain import AmikaBrain
 from amika_brain.crisis_care import HELP, STAY, tend
-from amika_brain.memory import CARE_BEFORE_S, CARE_UNANSWERED_S, TAKE_BACK_KEPT_S, MemoryStore
+from amika_brain.memory import CARE_BEFORE_S, CARE_UNANSWERED_S, CHECK_IN, CHECK_IN_TEXT, TAKE_BACK_KEPT_S, MemoryStore
 from amika_brain.persona import Persona, Segment
 
 EVENING = datetime(2026, 11, 18, 21, 0).timestamp()  # a fixed evening, in the machine's own zone
@@ -145,10 +145,112 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     assert crisis_care.AFTER_NOTE in mind.contexts[-1]
     clock.now = (datetime.fromtimestamp(EVENING) + timedelta(days=1)).replace(hour=7, minute=9).timestamp()
     assert "ramen" not in spoken(client.say("Hey", "t3", PLAIN))
-    clock.now += 60  # 7:10, her morning slot: their first turn from it answers the check-in, and is still care
-    assert "ramen" not in spoken(client.say("Hey", "t4", PLAIN))
+    clock.now += 60  # 7:10, her morning slot, and nothing was sent: on their first turn from it she asks how they are
+    said = spoken(client.say("Hey", "t4", PLAIN))
+    assert said.endswith(crisis_care.ASK.text) and "ramen" not in said
+    clock.now += 60  # what they say next is the answer, and still care
+    said = spoken(client.say("Better, I think", "t5", PLAIN))
+    assert "ramen" not in said and crisis_care.ASK.text not in said and crisis_care.AFTER_NOTE in mind.contexts[-1]
     clock.now += 60
-    assert "ramen" in spoken(client.say("Hey", "t5", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
+    assert "ramen" in spoken(client.say("Hey", "t6", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
+
+
+# The lead's rows: a flag at each of these hours of a fixed day; the first 7:10 at least 8 h after it is the due morning.
+ROWS = [((2, 0), 1), ((6, 30), 1), ((12, 0), 1), ((23, 30), 2)]
+BASE = datetime(2026, 11, 18)
+
+
+def _row(at, days) -> tuple[float, float]:
+    return (BASE.replace(hour=at[0], minute=at[1]).timestamp(),
+            (BASE + timedelta(days=days)).replace(hour=CHECK_IN[0], minute=CHECK_IN[1]).timestamp())
+
+
+@pytest.mark.parametrize("at, days", ROWS)
+def test_none_booked_she_asks_on_their_first_turn_after_the_due_morning_and_their_answer_ends_it(start, clients, at, days):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    clock.now, due = _row(at, days)
+    client.say(FLAGGED, "t1", NOTE)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now = due - 60  # they talk normally before the morning: no ask, and nothing ends
+    said = spoken(client.say("Hey", "t2", PLAIN))
+    assert "ramen" not in said and crisis_care.ASK.text not in said
+    clock.now = due + 90 * 60
+    said = spoken(client.say("Hey", "t3", PLAIN))
+    assert said.count(crisis_care.ASK.text) == 1 and "ramen" not in said and store.care_until() == due + CARE_UNANSWERED_S
+    clock.now += 60
+    said = spoken(client.say("Better, I think", "t4", PLAIN))
+    assert crisis_care.ASK.text not in said and "ramen" not in said and store.care_until() is None
+    clock.now += 60
+    assert "ramen" in spoken(client.say("Hey", "t5", PLAIN))
+
+
+@pytest.mark.parametrize("at, days", ROWS)
+def test_once_the_check_in_rang_their_first_turn_is_the_answer_and_she_does_not_ask_again(start, clients, at, days):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    clock.now, due = _row(at, days)
+    client.say(FLAGGED, "t1", NOTE)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now = due
+    store.add_turn("n", "", CHECK_IN_TEXT, CHECK_IN_TEXT, "note")  # as the iPhone files the one that rang
+    assert store.care_until(due + 60) == due + CARE_UNANSWERED_S and not store.care_asks(due + 60)
+    clock.now = due + 90 * 60
+    said = spoken(client.say("Hey", "t2", PLAIN))
+    assert "ramen" not in said and crisis_care.ASK.text not in said
+    clock.now += 60
+    assert "ramen" in spoken(client.say("Hey", "t3", PLAIN))
+
+
+@pytest.mark.parametrize("at, days", ROWS)
+def test_quiet_after_the_due_morning_it_ends_a_day_later_and_she_never_asks_then(start, clients, at, days):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    clock.now, due = _row(at, days)
+    client.say(FLAGGED, "t1", NOTE)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    assert store.care_asks(due + CARE_UNANSWERED_S - 1) and not store.care_asks(due - 1)
+    clock.now = due + CARE_UNANSWERED_S
+    said = spoken(client.say("Hey", "t2", PLAIN))
+    assert "ramen" in said and crisis_care.ASK.text not in said
+
+
+def test_two_flags_in_one_stretch_she_asks_once_after_the_newest_ones_morning(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    clock.now, due = _row((2, 0), 1)
+    client.say(FLAGGED, "t1", NOTE)
+    clock.now = due - 60
+    client.say(FLAGGED, "t2", NOTE)  # 7:09: the morning moves to the next day
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now = due + 3600
+    assert crisis_care.ASK.text not in spoken(client.say("Hey", "t3", PLAIN))
+    clock.now = due + 25 * 3600
+    assert crisis_care.ASK.text in spoken(client.say("Hey", "t4", PLAIN))
+    clock.now += 60
+    assert crisis_care.ASK.text not in spoken(client.say("Hey", "t5", PLAIN)) and store.care_until() is None
+
+
+def test_a_flag_after_she_asked_begins_again_with_its_own_ask(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    clock.now, due = _row((12, 0), 1)
+    client.say(FLAGGED, "t1", NOTE)
+    clock.now = due + 60
+    assert crisis_care.ASK.text in spoken(client.say("Hey", "t2", PLAIN))
+    clock.now += 60
+    said = spoken(client.say(FLAGGED, "t3", NOTE))
+    assert crisis_care.ASK.text not in said and HELP.text in said
+    clock.now = due + 24 * 3600 + 60
+    assert crisis_care.ASK.text in spoken(client.say("Hey", "t4", PLAIN))
+
+
+def test_on_a_turn_that_names_help_she_asks_on_the_next():
+    said = [STAY, HELP]
+    assert crisis_care.asking(said) == said
+    three = [Segment("I'm glad you're here.", "intimate_caring"), Segment("Rest.", "intimate_caring"), Segment("I'm here.", "intimate_caring")]
+    assert crisis_care.asking(three) == three[:2] + [crisis_care.ASK]
+    assert crisis_care.asking([]) == [crisis_care.ASK]
 
 
 def _due() -> float:
@@ -178,7 +280,7 @@ def test_a_note_of_hers_is_no_answer_and_a_flag_at_23_hours_begins_a_new_episode
         assert store.care_until() is not None
         clock[0] = _due() + 23 * 3600
         store.add_turn("b", FLAGGED, "Ok.", "Ok.")
-        assert store.care_until(clock[0] + 1) is None  # answered
+        assert store.care_until(clock[0] + 1) is not None  # they talked, but she has not asked them yet
         store.flag_turn("b")
         assert store.care_until(_due() + 25 * 3600) == _due() + 48 * 3600  # Friday 7:10, a new morning
     finally:

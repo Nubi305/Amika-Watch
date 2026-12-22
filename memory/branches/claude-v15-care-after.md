@@ -285,3 +285,9 @@ Constructing `BrainCrisisScreen(guardModel: nil)` in a Swift test fails the buil
 amika-brain/tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing (unverified) set the clock to `began + 40 * 3600`. Under the 24-hour episode end the care episode can last to 56 h, so the full amika-brain run failed with `FAILED tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing` (1 failed, 5841 passed, 858.49 s). Fixed by jumping the clock to `began + 60 * 3600`. Gate then passed (commit `10db4f5`).
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3977 tool","3f48a690:L4025 agent","3f48a690:L4031 agent","3f48a690:L4159 agent"],"by":["claude-code"]} -->
+
+## D-87819 A hard moment's check-in is outside the proactive budget; with none booked she asks in her reply
+The fixed check-in after a flagged turn (R-27805) uses up none of the day's places and no count, budget, cooldown, dial or counting Mac blocks, moves or drops it; only quiet hours move it. This replaces 'it counts toward the day's 2' in D-443. Morning greeting off is the person's own switch: none is booked, and Settings says so beside it. With none booked, her first talk reply from the due morning on ends with one fixed question (BrainRules.careAsk / crisis_care.ASK); the episode ends once she has asked and they answered, or 24 h after the due time. Never through Siri.
+Why: The lead's ruling, 2026-12-22 07:32 and 06:45 UTC (care-after): a full day or a budget of 0 could drop the check-in, and
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

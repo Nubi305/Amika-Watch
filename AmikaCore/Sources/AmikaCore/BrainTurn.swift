@@ -61,6 +61,8 @@ public protocol BrainMemory: AnyObject {
     func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String
     /// Is a care episode on now, by what this memory holds (memory.py `care_until`)?
     func inCare() -> Bool
+    /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
+    func careAsks() -> Bool
     /// The screen flagged turn `turnId`, about to be answered: what they said in the hour before is no fact (`flag_turn`).
     func flag(_ turnId: String)
     /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
@@ -81,6 +83,7 @@ extension BrainMemory {
 
     public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String { keep(turn, flagged: flagged || care) }
     public func inCare() -> Bool { false }
+    public func careAsks() -> Bool { false }
     public func flag(_ turnId: String) {}
     public func cut(_ turnId: String, reply: String, raw: String) {}
     public func drop(_ turnId: String) {}
@@ -265,10 +268,13 @@ public final class BrainSession {
     /// One turn: his words (or her own note, `proactive`) with the Bridge's (or the phone's) context line.
     /// `provisional`: a turn that may still be dropped (listen-ahead): no follow-up is marked asked.
     /// `inCare`: the app's ledger says a care episode is on (SpeaksFirstBook.careEpisode); her memory is asked as well.
+    /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
+    /// the morning asks by itself); nil, no ledger: her memory is asked.
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
+                     careAsks: Bool? = nil,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
@@ -282,6 +288,7 @@ public final class BrainSession {
         // and only gentle words of hers are said (BrainCrisisCare.tend); nothing that jokes or raises a topic runs.
         let care = !proactive && !crisis && (inCare || memory.inCare())
         let tended = crisis || care
+        let asksThem = care && (careAsks ?? memory.careAsks())  // brain.py: none booked, and the morning has come
         // now, before her mind answers: a reply cut off or failed still leaves the episode on
         if crisis && !provisional { memory.flag(turnId) }
         let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !tended)
@@ -449,13 +456,17 @@ public final class BrainSession {
             }
             if tended {
                 let lead = asked ? BrainHonesty.repair([], question: text).0 : []  // the honest line is owed here too
-                let (out, didFire): ([BrainSegment], Bool)
+                var (out, didFire): ([BrainSegment], Bool)
                 if crisis {
                     (out, didFire) = BrainCrisisCare.repair(said, lead: lead)
                 } else {
                     let ask = DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: false)
                     (out, didFire) = BrainCrisisCare.tend(said, his: text, context: shown, n: careTurns, lead: lead, undone: ask.open)
                     careTurns += 1
+                    if asksThem {
+                        let with = BrainCrisisCare.asking(out)
+                        if with != out { (out, didFire) = (with, true) }
+                    }
                 }
                 said = out
                 if didFire { fired.crisis += 1 }

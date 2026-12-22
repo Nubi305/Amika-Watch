@@ -908,6 +908,7 @@ class AmikaBrain(Brain):
             # held and only gentle words of hers are said (crisis_care.tend); nothing below that jokes, asks after a
             # thread or raises a topic runs on it (`tended`).
             care = not proactive and not crisis and await asyncio.to_thread(self._in_care)
+            asks_them = care and bool(await asyncio.to_thread(self._store_quietly, self.store.care_asks))
             tended = crisis or care
             calm = not tended
             if crisis and not provisional:  # now, before her mind answers: a reply cut off or failed still leaves the episode on
@@ -1089,6 +1090,9 @@ class AmikaBrain(Brain):
                     ask = deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, False)
                     said, fired = crisis_care.tend(said, mind_heard, shown, self._care_turns, lead, undone=ask.open or bool(images))
                     self._care_turns += 1
+                    if asks_them:  # no check-in came: her first turn with them from that morning on asks how they are
+                        asking = crisis_care.asking(said)
+                        said, fired = asking, fired or asking != said
                 if fired:
                     self.crisis_fired += 1
                     log.info("crisis care: her reply on a flagged turn, or after one, was made to stay with them")

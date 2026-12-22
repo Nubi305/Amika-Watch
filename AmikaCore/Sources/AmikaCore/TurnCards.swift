@@ -118,24 +118,42 @@ public struct TurnCards: Sendable, Equatable {
 
     // MARK: A relaunch mid-reply
 
-    /// Kept while a card is up before its line: which turns, and since when. No words, no category. Removed as each
-    /// card lands; Delete All sweeps it with every `amika.` key.
+    /// Kept from the moment a card is up until the line that carries it is on disk (`Marks`): which turns, and since
+    /// when. No words, no category. Delete All sweeps it with every `amika.` key.
     public static let markerKey = "amika.cardsUp"
     /// A marker older than this is not shown: the moment is long over.
     public static let markerKept: TimeInterval = 24 * 3600
 
-    private struct Mark: Codable { var turn: String; var at: Date }
+    /// The turns whose card a relaunch must find again. A turn goes only once Chat's file holds the line with its card
+    /// (`saved`), never when the line lands on screen: the file is written later, and the app may be killed between.
+    public struct Marks: Sendable, Equatable {
+        struct Mark: Codable, Sendable, Equatable { var turn: String; var at: Date }
+        private(set) var kept: [Mark] = []
 
-    /// What to keep now; nil: nothing.
-    public var marker: Data? {
-        early.isEmpty ? nil : try? JSONEncoder().encode(early.map { Mark(turn: $0.turn, at: $0.at) })
-    }
+        public init() {}
 
-    /// The app went away (killed, crashed) with a card up and no line under it: the turn whose card is shown again,
-    /// beside LateFlag.lineNothingUndone. nil: none.
-    public static func lostTurn(_ marker: Data?, now: Date) -> String? {
-        guard let marker, let marks = try? JSONDecoder().decode([Mark].self, from: marker) else { return nil }
-        return marks.last { abs(now.timeIntervalSince($0.at)) < markerKept }?.turn
+        /// After a relaunch: the newest turn whose card was up and is not old; the others are over.
+        public init(lost marker: Data?, now: Date) {
+            guard let marker, let marks = try? JSONDecoder().decode([Mark].self, from: marker) else { return }
+            kept = marks.last { abs(now.timeIntervalSince($0.at)) < markerKept }.map { [$0] } ?? []
+        }
+
+        /// The turn whose card is shown again beside LateFlag.lineNothingUndone (unless its own line is there with it).
+        public var turn: String? { kept.last?.turn }
+
+        /// The early cards changed. `landed`: a line on screen carries that turn's card. A card that went with no line
+        /// (Delete All, a cancelled message) has nothing to keep.
+        public mutating func changed(_ cards: TurnCards, landed: (String) -> Bool) {
+            let up = cards.early.filter { !landed($0.turn) }
+            kept.removeAll { mark in !up.contains { $0.turn == mark.turn } && !landed(mark.turn) }
+            for card in up where !kept.contains(where: { $0.turn == card.turn }) { kept.append(Mark(turn: card.turn, at: card.at)) }
+        }
+
+        /// Chat's file now holds the lines of these turns, their cards with them.
+        public mutating func saved(_ turns: Set<String>) { kept.removeAll { turns.contains($0.turn) } }
+
+        /// What to keep now; nil: nothing.
+        public var data: Data? { kept.isEmpty ? nil : try? JSONEncoder().encode(kept) }
     }
 
     /// The care of a card shown again after a relaunch: what flagged it was not kept.

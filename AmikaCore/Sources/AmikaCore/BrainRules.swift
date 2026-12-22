@@ -61,6 +61,7 @@ enum BrainRules {
     static let careMorning = (#"Morning. I'm glad you're here."#, #"intimate_caring"#)
     static let careNotNow = (#"I can't do that one right now. I'm still here with you."#, #"intimate_caring"#)
     static let careHere = (#"I'm here with you."#, #"intimate_caring"#)
+    static let careAsk = (#"How are you doing today? You've been on my mind."#, #"intimate_caring"#)
     static let careGentle: [(String, String)] = [(#"I'm here with you. Take your time."#, #"intimate_caring"#), (#"I'm listening. You don't have to carry this alone."#, #"intimate_caring"#), (#"I'm right here. You can tell me anything, or nothing at all."#, #"intimate_caring"#)]
     static let careAfterNote = #"He said something very painful a little while ago: no teasing, no jokes, no plans, no new topic; answer gently and say you are here and staying."#
     static let crisisTones = [#"intimate_worried"#, #"intimate_caring"#, #"intimate_very_caring"#, #"intimate_sad"#, #"casual_worried"#, #"casual_caring"#]

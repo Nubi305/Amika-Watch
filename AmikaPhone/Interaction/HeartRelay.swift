@@ -76,6 +76,10 @@ struct MomentsSettingsSection: View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            Text(SpeaksFirstPlan.morningLine(on: model.settings.momentMorning))  // care-after: what it does to the check-in
+                .font(.footnote)
+                .foregroundStyle(.amikaText)
+                .accessibilityIdentifier("momentMorningCheckInLine")
             // steal #9: one dial for how forward she is; a preset sets the day's count, which they can set to any of
             // 0 to 12 (D-27809's budget, default 4; review-64)
             Picker("How forward she is", selection: dialPreset) {
@@ -87,7 +91,7 @@ struct MomentsSettingsSection: View {
             Stepper("Speaks first: \(ProactiveBudget.clamped(model.settings.proactiveBudget)) a day",
                     value: $model.settings.proactiveBudget, in: ProactiveBudget.range)
                 .accessibilityIdentifier("proactiveBudgetStepper")
-            Text(ProactiveBudget.line(model.settings.proactiveBudget) + " " + model.settings.proactiveDial.waitLine)
+            Text(ProactiveBudget.line(model.settings.proactiveBudget, mornings: model.settings.momentMorning) + " " + model.settings.proactiveDial.waitLine)
                 .font(.footnote)
                 .foregroundStyle(.amikaText)
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
@@ -254,6 +258,7 @@ enum SpeaksFirstPhone {
     /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
         book.turnEnded(reading, at: date, counted: false)
+        if reading == .flagged { Task { await planCheckIn() } }  // the next morning's check-in is booked now
         AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
@@ -288,6 +293,7 @@ enum SpeaksFirstPhone {
             PhoneHerNotes.dropTurn(turnId)  // and a note she took from that turn
         case .unknown: break
         }
+        if case .flagged = screened { Task { await planCheckIn() } }  // the next morning's check-in is booked now
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 
@@ -317,6 +323,8 @@ enum SpeaksFirstPhone {
     private static func attach(_ turn: BrainPhoneTurn) {
         guard turn.hisTurnBegins == nil else { return }
         turn.inCare = { book.careEpisode(turn: $0, at: Date()) }  // care-after: her turns keep the care tone until it ends
+        turn.careAsks = { book.askDue(turn: $0, at: Date()) }  // no check-in was booked: her reply asks how they are, once
+        turn.herReply = { book.herReply($0, at: Date()) }
         turn.hisTurnBegins = { session in
             let filed = book.fileRung(now: Date(), into: session)
             if !filed.isEmpty { Task { @MainActor in addToChat(filed) } }
@@ -358,9 +366,61 @@ enum SpeaksFirstPhone {
         _ = await model.turn(text: text, pcm: nil, source: .reply)
     }
 
+    /// A hard moment's check-in waits, or is about to be booked: the hourly lines leave it room.
+    static func checkInWaits(now: Date) -> Bool {
+        let ledger = book.ledger
+        return ledger.pending(at: now).contains { $0.kind == .checkIn } || (ledger.careEpisode(at: now) && ledger.checkInDue())
+    }
+
+    private static var planningCheckIn = false, planCheckInAgain = false
+
+    /// A hard moment's check-in, on its own path (R-27805): booked as soon as anything flags a turn, and looked at again
+    /// whenever the app is in front or its settings change. It needs no mind of hers, no app on screen and no place in
+    /// the day: no count, cooldown, pause between writes or counting Mac stops it. Never asks for notifications here
+    /// (a crisis card may be on screen; writeAhead asks later): without them she asks in her reply (SpeaksFirstBook.askDue).
+    static func planCheckIn() async {
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), !PhoneIntentDoor.deleting else { return }
+        guard !planningCheckIn else { planCheckInAgain = true; return }
+        planningCheckIn = true
+        defer { planningCheckIn = false }
+        repeat {
+            planCheckInAgain = false
+            await planCheckInOnce(now: Date())
+        } while planCheckInAgain && !PhoneIntentDoor.deleting
+    }
+
+    private static func planCheckInOnce(now: Date) async {
+        let settings = model?.settings ?? PhoneModel.loadSettings()
+        let center = UNUserNotificationCenter.current()
+        // Morning greeting went off, or its minute is inside quiet hours now
+        let stale = SpeaksFirstPlan.staleCheckIn(now: now, calendar: .current, settings: settings, ledger: book.ledger)
+        PhoneProactive.forget(stale)
+        book.cancel(stale, now: now)
+        if let waiting = book.ledger.pending(at: now).first(where: { $0.kind == .checkIn }) {
+            let held = await center.pendingNotificationRequests().contains { $0.identifier == waiting.identifier }
+            guard !held, await PhoneOnboarding.alreadyAllowed(), waiting.fireDate > Date() else { return }
+            PhoneProactive.forget([waiting.identifier])  // iOS no longer has it: booked again below
+            book.cancel([waiting.identifier], now: now)
+        }
+        let ledger = book.ledger
+        guard ledger.careEpisode(at: now), await PhoneOnboarding.alreadyAllowed(),
+              let slot = SpeaksFirstPlan.checkInSlot(now: now, calendar: .current, settings: settings, ledger: ledger) else { return }
+        let item = ProactiveItem.speaksFirst(slot, text: SpeaksFirstCheckIn.text)
+        guard case .pass(_, let level, _) = PhoneProactive.admit(item, settings: settings, careEpisode: true, now: now).decision else { return }
+        let ways = HourlyRuntime.givesWay(pending: await center.pendingNotificationRequests().map(\.identifier), checkIn: slot.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: ways)
+        await schedule(slot, text: SpeaksFirstCheckIn.text, raw: "", hers: true, now: now, level: level)
+        if book.ledger.lastFlaggedAt != ledger.lastFlaggedAt {  // flagged again while iOS answered: it waits from that one
+            PhoneProactive.forget([slot.identifier])
+            book.cancel([slot.identifier], now: now)
+            planCheckInAgain = true
+        }
+    }
+
     /// While the app is in front and she is not talking: what the plan allows, written by her mind and booked.
     static func writeAhead(model: PhoneModel, now: Date = Date()) async {
         self.model = model
+        await planCheckIn()  // care-after: before anything that may hold her own lines back
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), !writing else { return }
         guard UIApplication.shared.applicationState == .active, !model.streaming.isBusy, !model.phoneTurnActive else { return }
         await refreshMornings(model: model, now: now)  // review 52: every time the app is in front, not only per write
@@ -407,13 +467,12 @@ enum SpeaksFirstPhone {
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
+            if slot.kind == .checkIn { await planCheckIn(); continue }  // notifications were allowed just now: its own path books it
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
                                                         asked: book.ledger.askedKeys)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
-            // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
-            // a care episode allows, while it is still due.
-            let allowed = slot.kind == .checkIn ? book.ledger.checkInDue() : !book.careEpisode(turn: nil, at: Date())
-            guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
+            // A flag, Delete All or the Mac answering while she wrote: nothing is booked.
+            guard !book.careEpisode(turn: nil, at: Date()), PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
             if slot.kind == .followUp, written.text == nil, written.pick != nil, let key = slot.thread?.key,
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
                 try? store?.markAsked(key: key)  // dropped on two days: given up

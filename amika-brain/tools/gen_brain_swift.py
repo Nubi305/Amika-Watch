@@ -178,7 +178,7 @@ def block() -> str:
     for name in ("_KIND", "_KIND_ASK"):  # read with fullmatch: here as search, from the first scalar to the last
         p = getattr(crisis_care, name)
         let("crisis" + _camel(name), pat(re.compile(rf"\A(?:{p.pattern})\Z", p.flags)))
-    for name in ("SORRY", "TAKEN_BACK", "NIGHT", "MORNING", "NOT_NOW", "HERE"):
+    for name in ("SORRY", "TAKEN_BACK", "NIGHT", "MORNING", "NOT_NOW", "HERE", "ASK"):
         line = getattr(crisis_care, name)
         let("care" + _camel("_" + name), f"({literal(line.text)}, {literal(line.tone)})")
     let("careGentle", pairs((x.text, x.tone) for x in crisis_care.GENTLE), "[(String, String)]")

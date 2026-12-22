@@ -48,6 +48,7 @@ final class PhoneModel {
             wiring.chatChanged(chat)
             // Her new reply, just in: a gesture when its words call for one (AliveCue.chatLine; BodyCue).
             if chat.count == oldValue.count + 1, let line = chat.last, line.fromAmika, oldValue.last?.id != line.id {
+                SpeaksFirstPhone.book.herReply(line.text, at: Date())  // care-after: she asked how they are, whoever's mind wrote it
                 let heard = chat.dropLast().last { !$0.fromAmika }?.text
                 AliveCue.chatLine(heard: heard, reply: line.text, care: line.care != nil, at: line.at)
             }
@@ -113,9 +114,9 @@ final class PhoneModel {
 
     /// care-after M5 (AmikaCore TurnCards): the crisis cards that are up before her line has landed. Raised the moment
     /// anything flags a turn; Chat and Home draw it, and her line takes it over in place. What is up is kept as turn
-    /// ids only (PhoneWiring.keepCards), so a relaunch mid-reply does not lose it.
+    /// ids only (PhoneWiring.keepCards) until the line with its card is on disk, so a relaunch does not lose it.
     private(set) var cards = TurnCards() {
-        didSet { if cards.early != oldValue.early { wiring.keepCards(cards) } }
+        didSet { if cards.early != oldValue.early { wiring.keepCards(cards, landed: hasCard) } }
     }
     /// The one card to draw that no line of hers carries yet.
     var earlyCard: TurnCards.Early? { cards.early.isEmpty ? nil : cards.shown(landed: hasCard) }
@@ -425,6 +426,7 @@ final class PhoneModel {
         connectivity.pushSettings(SettingsSync(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970, settings: settings,
                                                bridgeURL: bridgeURL, bridgeConnected: bridgeStatus.hasPrefix("Connected")))
         Task { await syncBridgeSettings() }
+        Task { await SpeaksFirstPhone.planCheckIn() }  // care-after: Morning greeting or quiet hours may have changed
         BedtimePhone.plan(settings: settings)  // heart (D-62): quiet hours or the bedtime switch may have changed
     }
 
@@ -449,7 +451,7 @@ final class PhoneModel {
         await syncBridgeSettings()
     }
 
-    private static func loadSettings() -> AmikaSettings {
+    static func loadSettings() -> AmikaSettings {
         var settings = AmikaSettings()
         if let data = UserDefaults.standard.data(forKey: "amika.settings"),
            let saved = try? JSONDecoder().decode(AmikaSettings.self, from: data) { settings = saved }
@@ -2044,9 +2046,11 @@ extension PhoneModel {
     }
 
     /// The app went away mid-reply with a card up (PhoneWiring.attach): the card again, beside the fixed line.
-    func cardLost(_ turnId: String) {
-        guard settings.crisisCard, !hasCard(turnId) else { return }
+    /// False: its own line came back with the card, or cards are off: nothing to add.
+    func cardLost(_ turnId: String) -> Bool {
+        guard settings.crisisCard, !hasCard(turnId) else { return false }
         chat.append(ChatLine(fromAmika: true, text: LateFlag.lineNothingUndone, at: Date(), care: TurnCards.lostCare, turnId: turnId))
+        return true
     }
 
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
@@ -2154,6 +2158,7 @@ extension PhoneModel {
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
+        if source == .intent { SpeaksFirstPhone.book.isJob(id) }  // she never asks how they are through Siri
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
         // The re-review of c61a7a5: marked at entry, so every path to the hands (Lite's too) knows it is not theirs
         if source == .intent { PhoneHands.shared.notTheirs.insert(id) }

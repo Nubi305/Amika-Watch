@@ -819,21 +819,33 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   Wednesday." was on no list. The cost: a kind sentence in words the list does not hold is dropped too, so she says the
   two fixed lines alone more often.
 - *The care episode.* From a flagged turn until the morning check-in's time (07:10, at least 8 hours after the newest
-  flag; `care_until`, `MemoryStore.careUntil`), and on the iPhone until that check-in rang and was answered
-  (`SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: kind sentences of hers, the bare
+  flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
+  the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: kind sentences of hers, the bare
   answer to a plain ask, or a fixed gentle line. No joke, plan, new topic, follow-up, day opener or story. A clear turn
-  does not end it. *Never answered*, it ends 24 hours after the check-in rang; with none booked (her morning lines off,
-  a Mac counts, the app not opened), 24 hours after the morning it was due (`SpeaksFirstCheckIn.unansweredFor`, memory.py
+  does not end it. *None booked* (her morning lines off, no notifications, the Mac, which sends none): their first turn
+  from the morning it was due is her chance to ask. Her reply then ends with "How are you doing today? You've been on my
+  mind." (`crisis_care.ASK`, `asking`; on a turn that names help, the next one), once, and what they say next is the
+  answer. Never through Siri or Shortcuts. *Never answered*, it ends 24 hours after the check-in rang; with none booked,
+  24 hours after the morning it was due (`SpeaksFirstCheckIn.unansweredFor`, memory.py
   `CARE_UNANSWERED_S`): someone who stays quiet must not find that she went silent for good. Then, until they talk to
   her, her own lines are fixed and gentle (`endedUnanswered`: the greeting on open, her morning line), and her questions
   and remarks (follow-ups, "Did you ...?", her own notes) wait. The first turn that answers is still care; the next is
-  not. In her memory's rule (both languages) any kept talk turn from that morning on answers; a note of hers does not.
+  not. In her memory's rule (both languages) the first kept talk turn after the one that asked answers; talk before she
+  has asked, and any other note of hers, does not.
   *Their own reminders, timers and alarms ring all through it*, plainly worded (`HerReminder.Style(plain:)`,
   ReminderRewriteTests, CareUnansweredTests `theirReminders`).
 - *The check-in.* Talking to her the same evening does not cancel it (R-27805, was R-2200): "Sorry, forget I said that"
   is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
-  ends it. Her other unprompted lines wait until the episode ends. A Mac that answers later takes her other lines over
-  and leaves a booked check-in, because it sends none.
+  ends it. Her other unprompted lines wait until the episode ends. *It is outside the budget*: the day's count (0 too), a
+  full day, the cooldown, a snooze and the dial neither drop nor move it, and it takes no place from another line
+  (`checkInSlot`, `ProactiveKind.counted`). A Mac that answers takes her other lines over, never this one: the Mac sends
+  none, so the iPhone books it also while a Mac counts. Only quiet hours move it. On the iPhone it has its own path
+  (`SpeaksFirstPhone.planCheckIn`): booked the moment anything flags a turn, with no wait for her mind or for the app to
+  be in front, looked at again each time the app is, and when "Morning greeting" or quiet hours change. iOS keeps the 64
+  requests that ring soonest, so the furthest of the iPhone's hourly lines give way to it (`HourlyRuntime.givesWay`);
+  the person's own reminders never do. "Morning greeting" off is the person's switch: no check-in, and she asks in her
+  reply as above; Settings says so under the switch (`SpeaksFirstPlan.morningLine`). One booked only after its morning (the
+  app was closed) waits for someone quiet, and goes once she has asked them.
 - *What answers the check-in* (`TurnDoor.Source.care`). Before it has rung, nothing cancels, moves or shortens it, from
   any source; only a new flag books it again, later. Once it rang, their own words to her answer it: chat or voice on
   the iPhone, the Reply on her line, and a Talk or a typed line on the Watch. A Watch turn counts by when it was said,
@@ -853,8 +865,9 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   care hold starts then. The Watch gets the care alone, before her first text; a wrist errand gets its fixed crisis line
   at once and nothing after it; the Mac app does the same as the iPhone. Chat draws one list of rows
   (`TurnCards.rows`), so her line takes the same card over: no second card, no second announcement. A turn that ends
-  with no line of hers puts the card beside a fixed one. While a card is up with no line, the turn's id and time (no
-  words, no category) are kept, so a relaunch shows it again, with the general card. Off in Settings: no card; the hold
+  with no line of hers puts the card beside a fixed one. From the moment a card is up until Chat's file holds the line
+  that carries it, the turn's id and time (no words, no category) are kept (`TurnCards.Marks`), so a relaunch at any
+  point shows it again, with the general card; the saved line keeps only that it had a card, for the same day. Off in Settings: no card; the hold
   is the same.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was

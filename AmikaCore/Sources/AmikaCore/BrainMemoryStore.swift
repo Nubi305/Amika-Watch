@@ -64,6 +64,9 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// memory.py `care_until`: is a care episode on now?
     public func inCare() -> Bool { store.careUntil() != nil }
 
+    /// memory.py `care_asks`: is this the turn on which she asks how they are?
+    public func careAsks() -> Bool { store.careAsks() }
+
     /// memory.py `flag_turn`, before her mind answers: a reply cut off or failed still leaves the episode on.
     public func flag(_ turnId: String) { _ = try? store.flagTurn(turnId: turnId) }
 

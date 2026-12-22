@@ -218,6 +218,13 @@ public enum BrainCrisisCare {
         }
         return ([first] + Array(kept.prefix(most - 1 - helpLine.count)) + helpLine, true)
     }
+
+    /// crisis_care.py `asking`: the reply with her question about how they are at its end, room made for it. Unchanged on
+    /// a turn that names help: that comes first, and she asks on the next.
+    static func asking(_ said: [BrainSegment]) -> [BrainSegment] {
+        if BrainRules.crisisHelp.found(joinedText(said)) { return said }
+        return Array(said.prefix(BrainRules.crisisMaxSegments - 1)) + [fixed(BrainRules.careAsk)]
+    }
 }
 
 // ------------------------------------------------------------------------------------------------ recall_care.py

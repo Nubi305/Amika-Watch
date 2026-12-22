@@ -166,7 +166,7 @@ struct CareUnansweredTests {
         #expect(try file("AmikaPhone/Services/PhoneHands.swift").contains("HerReminder.Style(plain: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)"))
     }
 
-    @Test("Her memory: the same day, and the first turn from that morning is still care")
+    @Test("Her memory: the same day, and the answer is what they say after she asked")
     func herMemory() throws {
         let (store, clock) = try CareAfterTests.store()  // flagged Monday 21:00, due Tuesday 7:10
         let memory = MemoryStoreBrainMemory(store: store)
@@ -174,9 +174,15 @@ struct CareUnansweredTests {
         let due = CareAfterTests.evening + 10 * 3600 + 600, day = MemoryStore.careUnanswered
         #expect(store.careUntil(at: due - 1) == due && store.careUntil(at: due) == due + day)
         #expect(store.careUntil(at: due + 23 * 3600) == due + day && store.careUntil(at: due + 25 * 3600) == nil)
-        // Answered: the turn that answers is care, the next is not.
+        // They talk, she has not asked: on. She asks; the turn that answers is care, the next is not.
         try store.addTurn(turnId: "n", userText: "", replyText: "Hi.", replyRaw: "Hi.", kind: "note", at: due + 60)
         #expect(store.careUntil(at: due + 100) != nil, "a line of hers is no answer")
+        clock.set(due + 1800)
+        _ = memory.keep(CareAfterTests.kept("z", "Hey"))
+        #expect(store.careUntil(at: due + 1900) == due + day && store.careAsks(at: due + 1900))
+        clock.set(due + 2000)
+        _ = memory.keep(BrainKeptTurn(turnId: "q", text: "Hey", reply: BrainRules.careAsk.0, raw: ""))
+        #expect(store.careUntil(at: due + 2100) == due + day && !store.careAsks(at: due + 2100))
         clock.set(due + 3600)
         _ = memory.keep(CareAfterTests.kept("b", "My cat is called Juniper."))
         #expect(try store.isCare(turnId: "b") && CareAfterTests.held(store) == "")

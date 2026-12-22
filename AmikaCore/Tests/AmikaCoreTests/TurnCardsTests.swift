@@ -55,7 +55,7 @@ struct TurnCardsTests {
         cards.settle()
         #expect(!cards.isUp("queued") && cards.isUp("running"), "only the cancelled one goes")
         cards.wipe()
-        #expect(cards.early.isEmpty && cards.marker == nil)
+        #expect(cards.early.isEmpty)
     }
 
     // MARK: exactly one card, the same one
@@ -88,17 +88,74 @@ struct TurnCardsTests {
     // MARK: a relaunch mid-reply
 
     @Test func aRelaunchKnowsTheTurnWhoseCardHadNoLineYetAndNothingElse() throws {
-        var cards = TurnCards()
-        #expect(cards.marker == nil)
+        var cards = TurnCards(), marks = TurnCards.Marks()
+        marks.changed(cards, landed: { _ in false })
+        #expect(marks.data == nil)
         cards.raise("a", Self.phrase, at: Self.t0)
-        let kept = try #require(cards.marker)
-        #expect(TurnCards.lostTurn(kept, now: Self.t0.addingTimeInterval(60)) == "a")
-        #expect(TurnCards.lostTurn(kept, now: Self.t0.addingTimeInterval(TurnCards.markerKept + 1)) == nil)
-        #expect(TurnCards.lostTurn(Data("x".utf8), now: Self.t0) == nil && TurnCards.lostTurn(nil, now: Self.t0) == nil)
+        marks.changed(cards, landed: { _ in false })
+        let kept = try #require(marks.data)
+        func lost(_ data: Data?, after: TimeInterval) -> String? { TurnCards.Marks(lost: data, now: Self.t0.addingTimeInterval(after)).turn }
+        #expect(lost(kept, after: 60) == "a" && lost(kept, after: TurnCards.markerKept + 1) == nil)
+        #expect(lost(Data("x".utf8), after: 0) == nil && lost(nil, after: 0) == nil)
         // No word of theirs and no category is kept.
         let text = String(decoding: kept, as: UTF8.self)
         #expect(!text.contains("phrase") && !text.contains("harm") && !text.contains("care"))
         #expect(TurnCards.lostCare.showsCard)
+    }
+
+    /// Her line lands with the card while Chat's file is still to be written: a kill there finds the turn again. Only
+    /// the file with that line in it ends the mark.
+    @Test func theMarkGoesOnlyOnceTheLineIsOnDisk() throws {
+        var cards = TurnCards(), marks = TurnCards.Marks()
+        cards.raise("a", Self.phrase, at: Self.t0)
+        marks.changed(cards, landed: { _ in false })
+        cards.remove("a")  // the line has it now, on screen
+        marks.changed(cards, landed: { $0 == "a" })
+        #expect(marks.turn == "a", "killed now, the card comes back")
+        marks.saved(["other"])
+        #expect(marks.turn == "a", "a file without that line ends nothing")
+        cards.raise("b", Self.phrase, at: Self.t0.addingTimeInterval(1))
+        marks.changed(cards, landed: { $0 == "a" })
+        #expect(marks.kept.map(\.turn) == ["a", "b"])
+        marks.saved(["a"])
+        #expect(marks.kept.map(\.turn) == ["b"])
+        marks.changed(TurnCards(), landed: { _ in false })  // cancelled, or Delete All: no line will carry it
+        #expect(marks.data == nil)
+        // After a relaunch the lost turn keeps its mark until the line made for it is on disk.
+        var again = TurnCards.Marks(lost: Data(#"[{"turn":"old","at":0},{"turn":"c","at":10}]"#.utf8), now: Date(timeIntervalSinceReferenceDate: 60))
+        #expect(again.turn == "c" && again.data != nil)
+        again.saved(["c"])
+        #expect(again.data == nil)
+    }
+
+    /// The saved line keeps that it had a card (nothing of why), so a relaunch shows it once and never adds a second.
+    @Test func aSavedLineKeepsItsCard() throws {
+        let line = CachedChatLine(fromAmika: true, text: "I'm here.", at: Self.t0, turnId: "a", card: true)
+        let data = try #require(ChatCache.encode([line], now: Self.t0))
+        let back = try #require(ChatCache.decode(data, now: Self.t0).first)
+        #expect(back == line && back.careAgain(now: Self.t0.addingTimeInterval(60)) == TurnCards.lostCare)
+        #expect(back.careAgain(now: Self.t0.addingTimeInterval(TurnCards.markerKept + 1)) == nil)
+        #expect(!String(decoding: data, as: UTF8.self).contains("distress"))
+        // A Chat saved before this reads, with no card.
+        let old = try #require(ChatCache.encode([CachedChatLine(fromAmika: true, text: "Hi.", at: Self.t0)], now: Self.t0))
+        #expect(!String(decoding: old, as: UTF8.self).contains("card") && ChatCache.decode(old, now: Self.t0).first?.careAgain(now: Self.t0) == nil)
+        // The Bridge's copy of the line keeps it too.
+        let history = ChatHistory(turns: [ChatTurn(id: 1, sessionId: "s", role: .amika, text: "I'm here.",
+                                                   at: ISO8601.string(Self.t0, timeZone: .gmt))])
+        #expect(ChatCache.merged(local: [line], history: history, now: Self.t0).map(\.card) == [true])
+    }
+
+    @Test func theAppClearsTheMarkAfterTheWriteAndNeverBefore() throws {
+        let wiring = try Self.source("AmikaPhone/Models/PhoneWiring.swift")
+        let changed = try DayContextWipeTests.body(of: "chatChanged", in: wiring).joined(separator: "\n")
+        #expect(Self.inOrder(changed, ["if PhonePrivateFiles.write(PrivateFiles.chat", "chatSaved(cards: cards)"]) == nil)
+        let attach = try DayContextWipeTests.body(of: "attach", in: wiring).joined(separator: "\n")
+        #expect(Self.inOrder(attach, ["TurnCards.Marks(lost: ", "!model.cardLost(turn) { cardMarks.saved([turn]) }", "storeCardMarks()"]) == nil)
+        #expect(wiring.components(separatedBy: "cardMarks.saved(").count - 1 == 2, "after the write, and a line that is there already")
+        #expect(wiring.contains("card: fromAmika && care?.showsCard == true ? true : nil"))
+        let kept = try DayContextWipeTests.body(of: "keepCards", in: wiring).joined(separator: "\n")
+        #expect(kept.contains("cardMarks.changed(cards, landed: landed)"))
+        #expect(try DayContextWipeTests.body(of: "wipe", in: wiring).joined().contains("cardMarks = TurnCards.Marks()"))
     }
 
     // MARK: the order, through the stream
@@ -248,7 +305,7 @@ struct TurnCardsTests {
         #expect(Self.inOrder(late, ["LateFlag.watchCare(", "while runningTurns.contains(id)", "chat[i] = ChatLine("]) == nil,
                 "the wrist is not kept waiting for her reply")
         let wiring = try Self.source("AmikaPhone/Models/PhoneWiring.swift")
-        #expect(wiring.contains("TurnCards.lostTurn(") && wiring.contains("cardLost(") && wiring.contains("TurnCards.markerKey"))
+        #expect(wiring.contains("TurnCards.Marks(lost: ") && wiring.contains("cardLost(") && wiring.contains("TurnCards.markerKey"))
     }
 
     @Test func chatAndHomeDrawTheOneCard() throws {

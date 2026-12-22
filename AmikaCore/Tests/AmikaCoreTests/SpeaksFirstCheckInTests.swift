@@ -151,13 +151,18 @@ struct SpeaksFirstCheckInTests {
         #expect(book.ledger.careEpisode(at: now, calendar: cal))
         book.turnEnded(.clear, at: now, source: source, saidAt: source == .watch ? at(2026, 12, 8, 7, 29) : nil, calendar: cal)
         #expect(!book.ledger.careHold && !book.ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal))
-        // With none booked (her morning lines off), the same from the morning it was due.
+        // With none booked (her morning lines off), she asks on their first turn from the morning it was due, and what
+        // they say next is the answer (CheckInPathTests).
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), calendar: cal)
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 9), source: source, saidAt: at(2026, 12, 8, 7, 9), calendar: cal)
         #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 9), calendar: cal))
         ledger.turnEnded(.clear, at: now, source: source, saidAt: now, calendar: cal)
-        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal))
+        #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal) && ledger.askDue(at: now, calendar: cal))
+        ledger.askedThem(at: now.addingTimeInterval(5), calendar: cal)
+        #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal))
+        ledger.turnEnded(.clear, at: now.addingTimeInterval(60), source: source, saidAt: now.addingTimeInterval(60), calendar: cal)
+        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 32), calendar: cal))
     }
 
     /// Rule 3: Siri and Shortcuts never answer it, rung or due; nor does a wrist errand (a Watch turn told no said time).
@@ -276,14 +281,16 @@ struct SpeaksFirstCheckInTests {
         #expect(decide(ledger, now: at(2026, 12, 8, 20, 6)).slots.allSatisfy { $0.kind != .checkIn }, "once a stretch")
     }
 
-    /// Never booked (her morning lines off): the episode still lasts to that morning, and their first turn then ends it.
-    @Test func withNoneBookedItEndsWithTheirFirstTurnThatMorning() {
+    /// Never booked (her morning lines off): the episode lasts to that morning, and their first turn then is her chance
+    /// to ask, not the end of it (the lead's rule, 2026-12-22).
+    @Test func withNoneBookedTheirFirstTurnThatMorningIsHerChanceToAsk() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 9))
         #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 9), calendar: cal))
+        #expect(!ledger.askDue(at: at(2026, 12, 8, 7, 9), calendar: cal))
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 10))
-        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 11), calendar: cal))
+        #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 11), calendar: cal) && ledger.askDue(at: at(2026, 12, 8, 7, 11), calendar: cal))
     }
 
     @Test func aLateFlagIsTimedByItsTurnAndKeepsItsCheckIn() {
@@ -306,13 +313,13 @@ struct SpeaksFirstCheckInTests {
         #expect(before.careHold)
     }
 
-    @Test func notWithHerLinesOffOrTheMacCounting() {
+    @Test func notWithHerLinesOffButWithTheMacCounting() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         var off = settings
         off.momentMorning = false
         #expect(decide(ledger, now: at(2026, 12, 7, 15, 30), settings: off).slots.isEmpty)
-        #expect(decide(ledger, now: at(2026, 12, 7, 15, 30), macCounts: true).slots.isEmpty)
+        #expect(decide(ledger, now: at(2026, 12, 7, 15, 30), macCounts: true).slots.map(\.kind) == [.checkIn], "the Mac sends none (R-27805)")
     }
 
     @Test func nothingElseOfHersWhileTheHoldIsOn() {
@@ -340,13 +347,14 @@ struct SpeaksFirstCheckInTests {
         #expect(ledger.bookings.map(\.kind) == [.checkIn])
     }
 
-    @Test func itCountsTowardTheDaysTwo() {
+    /// The lead, 2026-12-22: it is outside the day's budget. It used to take one of the day's two.
+    @Test func itTakesNoneOfTheDaysPlaces() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         let d = run(&ledger, now: at(2026, 12, 7, 15, 30))
         #expect(d.slots.first?.kind == .checkIn)
-        #expect(ledger.hersOn(at(2026, 12, 8, 7, 10), calendar: cal) == 1)
-        // The hold lifts that morning: the day has room for one more of hers, not two.
+        #expect(ledger.hersOn(at(2026, 12, 8, 7, 10), calendar: cal) == 0)
+        // The hold lifts that morning: the day still has its own places, and no more than them.
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0))
         _ = run(&ledger, now: at(2026, 12, 8, 9, 5))
         #expect(ledger.hersOn(at(2026, 12, 8, 7, 10), calendar: cal) <= SpeaksFirstPlan.dailyCap)

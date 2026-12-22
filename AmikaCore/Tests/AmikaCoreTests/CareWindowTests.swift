@@ -28,6 +28,9 @@ struct CareWindowTests {
         #expect(AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(31 * 3600)), "nothing answered it yet")
         #expect(!AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(57 * 3600)), "a day unanswered ends it")
         let answered = t0.addingTimeInterval(32 * 3600)
+        ledger.turnEnded(.clear, at: answered.addingTimeInterval(-60), source: .typed, saidAt: answered.addingTimeInterval(-60))
+        ledger.askedThem(at: answered.addingTimeInterval(-50))
+        #expect(AliveConditions.care(ledger: ledger, at: answered), "she asked how they are; no answer yet")
         ledger.turnEnded(.clear, at: answered, source: .typed, saidAt: answered)
         #expect(!AliveConditions.care(ledger: ledger, at: answered.addingTimeInterval(60)), "their words end it")
     }

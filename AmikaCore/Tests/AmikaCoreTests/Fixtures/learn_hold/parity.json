@@ -156,7 +156,7 @@
    ]
   },
   {
-   "name": "the turn that answers the check-in, and the next",
+   "name": "they talk past the morning, and she has not asked how they are",
    "turns": [
     {
      "id": "n1",
@@ -177,10 +177,41 @@
      "flagged": false
     }
    ],
+   "facts": []
+  },
+  {
+   "name": "the turn she asks on, the answer, and the next",
+   "turns": [
+    {
+     "id": "o1",
+     "text": "My partner is called Lior.",
+     "at": 0,
+     "flagged": true
+    },
+    {
+     "id": "o2",
+     "text": "My son is called Teo.",
+     "at": 118800,
+     "flagged": false,
+     "reply": "How are you doing today? You've been on my mind."
+    },
+    {
+     "id": "o3",
+     "text": "My cat is called Juniper.",
+     "at": 118860,
+     "flagged": false
+    },
+    {
+     "id": "o4",
+     "text": "My dog is called Max.",
+     "at": 118920,
+     "flagged": false
+    }
+   ],
    "facts": [
     [
-     "named:cat",
-     "His cat is called Juniper."
+     "named:dog",
+     "His dog is called Max."
     ]
    ]
   },
