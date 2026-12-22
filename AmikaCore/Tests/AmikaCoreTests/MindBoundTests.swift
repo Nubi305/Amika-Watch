@@ -163,6 +163,22 @@ struct MindBoundTests {
         output.finish()
     }
 
+    /// They leave the app mid-reply for longer than the limit: the clock ran, the model did not. The reply goes on.
+    @Test func aReplyIsNotCutForTheTimeTheAppWasSuspended() async {
+        let clock = Clock()
+        let (reply, output) = AsyncThrowingStream<String, Error>.makeStream()
+        let ticks = Clock()
+        let bounded = Self.bound.stream(reply, tick: 0.25, now: { clock.now }, pause: { _ in
+            ticks.advance(1)
+            if ticks.now == 1 { clock.advance(40) } else { output.yield("back"); output.finish() }  // suspended, then resumed
+            try? await Task.sleep(nanoseconds: 1_000_000)
+        })
+        var (got, caught): ([String], Error?) = ([], nil)
+        do { for try await token in bounded { got.append(token) } } catch { caught = error }
+        #expect(got == ["back"])
+        #expect(caught == nil)
+    }
+
     /// Every reply the app reads from Apple's model is bounded: an unbounded one that hung held the turn for good, and
     /// every later Send only queued. The wiring, pinned on Linux; Apple's model runs on a device only.
     @Test func everyReplyFromApplesModelIsBounded() throws {
@@ -289,7 +305,7 @@ struct MindBoundWiringTests {
         let cut = try #require(her.range(of: "if herEnding.cut {"))
         let macTakes = try #require(her.range(of: "if !macAway { return false }  // the model refused"))
         #expect(nothingSent.upperBound < cut.lowerBound && cut.lowerBound < macTakes.lowerBound)  // before the Mac's failure step
-        #expect(her.contains("MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: lite.availability.isAvailable)"))
+        #expect(her.contains("MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: !appleAnswers && lite.availability.isAvailable)"))
         #expect(her.contains("lead: MindCut.leadLine"))
         // review-62 SHOULD 5: the alone line is voiced like any Lite line; relayLite goes through onPhone, so the
         // crisis card still comes (R-022)
@@ -298,11 +314,12 @@ struct MindBoundWiringTests {
         let relayLite = try PhoneHandsTurnBeginsWiringTests.body(of: "relayLite", in: model)
         #expect(relayLite.contains("var reply = await onPhone(.lite(answer)"))
         #expect(relayLite.contains("LiteVoice.shared.speak(answer)"))  // the line shown is the line said
-        // the part line ends her reply on both of her paths, not a Chat line of its own
-        #expect(model.components(separatedBy: "MindCut.endingWithPartLine(").count == 3)
-        #expect(model.components(separatedBy: "cut: { ending.cut }").count == 3)
+        // the part line ends the reply on both of her paths and on Apple's model's, not a Chat line of its own
+        #expect(model.components(separatedBy: "MindCut.endingWithPartLine(").count == 4)
+        #expect(model.components(separatedBy: "cut: { ending.cut }").count == 4)
         #expect(!model.contains("text: MindCut.partLine"))
         let lite = try PhoneHandsTurnBeginsWiringTests.body(of: "liteText", in: model)
+        #expect(lite.contains("} catch LiteError.stalled {"))  // a cut Lite reply says so, never "the Mac is away"
         #expect(lite.contains("lead.map { \"\\($0) \\(answer)\" } ?? answer"))
         #expect(lite.components(separatedBy: "if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }").count == 3)
     }

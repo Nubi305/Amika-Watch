@@ -18,6 +18,7 @@ enum LiteError: Error {
     case nothingHeard
     case refused
     case failed
+    case stalled  // its bound cut it (MindBound.apple)
 }
 
 /// The on-device session. One per lite conversation; renewed when LiteBudget says so.
@@ -79,6 +80,7 @@ final class LiteAmika {
                 latest = partial
                 onPartial(latest)
             }
+            try Task.checkCancellation()  // a cancelled caller ends the read quietly: part of a reply is not one
             let clipped = LiteBudget.clip(latest)
             guard !clipped.isEmpty else { throw LiteError.failed }
             return clipped
@@ -90,6 +92,9 @@ final class LiteAmika {
             }
         } catch let error as LiteError {
             throw error
+        } catch is MindStalled {
+            self.session = nil
+            throw LiteError.stalled
         } catch {
             self.session = nil
             throw LiteError.failed

@@ -76,16 +76,20 @@ extension PhoneModel {
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
                                    approvals: petApprovals, updatedAt: now)
         let quietHours = settings.quietHours
-        let reload = petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now)
+        // The guard counts the reload now; a newer publish may replace this job, so the reload is owed to whichever runs.
+        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
+            Self.petReload.raise()
+        }
         Self.petWriter.submit {
             PetStore.write(snapshot, quietHours: quietHours)
-            if reload { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
+            if Self.petReload.take() { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
         }
         updateLiveActivity(now: now)
     }
 
     /// One serial worker for the pet's snapshot: a newer one waiting replaces an older one (AmikaCore LatestWins).
     nonisolated static let petWriter = LatestWins(label: "amika.pet.publish")
+    nonisolated private static let petReload = OwedOnce()
 
     nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
         Activity<AmikaPetAttributes>.activities.first { $0.id == id }

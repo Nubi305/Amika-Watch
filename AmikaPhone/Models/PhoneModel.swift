@@ -1229,7 +1229,10 @@ extension PhoneModel {
                               lead: String? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
         TurnStages.mark("lite-text")
-        let screened = await turnVerdict(id, text)
+        // crash-hunt: a slow screen still gives its own verdict; one that hangs gives the phrase backstop's after
+        // lateWait, so the turn (and Send behind it) never waits for good. A deed that can't be undone waits for the
+        // screen's own reading in the hands, as before (D-67001).
+        let screened = await turnVerdict(id, text, within: TurnDoor.lateWait)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
         TurnStages.mark("lite-screened")
@@ -1268,6 +1271,9 @@ extension PhoneModel {
         } catch LiteError.refused {
             liteDraft = ""
             relay(await onPhone(.lite(LiteText.refused(macPaired: macPaired)), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
+        } catch LiteError.stalled {  // its bound cut it: what happened and what to do, not "the Mac is away"
+            liteDraft = ""
+            await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original)
         } catch {
             liteDraft = ""
             if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }
@@ -1466,6 +1472,7 @@ extension PhoneModel {
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
+        Self.petWriter.discardAndWait()  // a snapshot from before the wipe never lands after it (as Chat's file)
         PetStore.clear()
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
@@ -2401,6 +2408,7 @@ extension PhoneModel {
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
         var holds = false
         let herEnding = HerTurnEnding()
+        var appleAnswers = false  // Apple's model answers this turn: Lite (the same model) is no next rung after a cut
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: mindHeard)
         var snapshots: AsyncThrowingStream<String, Error>
         // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
@@ -2451,7 +2459,11 @@ extension PhoneModel {
             holds = PhoneHonesty.holds(mindHeard, earlier: brain.earlier(sessionId), recall: recall)
             var here = liteContext()
             if !fromWatch { here.device = "phone" }
-            snapshots = brain.snapshots(for: mindHeard, sessionId: sessionId, persona: persona, context: here, memory: memory)
+            let ending = herEnding
+            appleAnswers = true
+            snapshots = MindCut.endingWithPartLine(
+                brain.snapshots(for: mindHeard, sessionId: sessionId, persona: persona, context: here, memory: memory) { ending.cut = true },
+                cut: { ending.cut })
         }
         TurnStages.mark("route", "path=\(route.path) mind=\(answerer.mind)")
         if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }  // M1d: her refusal line, then her reply to the rest
@@ -2563,7 +2575,7 @@ extension PhoneModel {
                 return true
             }
             if herEnding.cut {  // crash-hunt stall step 2: her bound cut her mind before a word
-                switch MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: lite.availability.isAvailable) {
+                switch MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: !appleAnswers && lite.availability.isAvailable) {
                 case .mac: return false  // the Mac takes the same turn
                 case .nextRung:
                     await liteText(id: id, sessionId: sessionId, text: heard, why: liteSwitch.reason ?? .pcAsleep, lead: MindCut.leadLine)
@@ -2631,6 +2643,11 @@ extension PhoneModel {
     /// `deed`: a deed waits for it (PhoneHands.waitsCleared): always the screen's own reading (the Fable audit, item 10).
     func turnVerdict(_ id: String, _ text: String, deed: Bool = false) async -> CareNotice? {
         held(await verdicts.verdict(id, text, deed: deed))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// The same verdict, waited for at most `seconds` (then the phrase backstop's; the screen's own is still kept).
+    func turnVerdict(_ id: String, _ text: String, within seconds: TimeInterval) async -> CareNotice? {
+        held(await verdicts.verdict(id, text, within: seconds))
     }
 
     /// The crisis audit's holes 3 and 10 (HandsFullScreen): turn `id`'s full screen on other words, never cut short.

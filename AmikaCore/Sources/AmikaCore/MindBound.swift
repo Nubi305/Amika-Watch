@@ -55,12 +55,14 @@ public final class BoundedBrainModel: BrainModel, @unchecked Sendable {
 
 extension MindBound {
     /// Any model's reply with this bound (Apple's on-device model has no BrainModel to wrap: Lite and the phone brain).
-    public func stream(_ upstream: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<String, Error> {
-        stream(upstream, tick: min(1, min(firstToken, quiet) / 4), now: { ProcessInfo.processInfo.systemUptime },
+    /// `onCut`: the bound cut it, told before the stream breaks.
+    public func stream(_ upstream: AsyncThrowingStream<String, Error>,
+                       onCut: @escaping @Sendable () -> Void = {}) -> AsyncThrowingStream<String, Error> {
+        stream(upstream, onCut: onCut, tick: min(1, min(firstToken, quiet) / 4), now: { ProcessInfo.processInfo.systemUptime },
                pause: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) })
     }
 
-    func stream(_ reply: AsyncThrowingStream<String, Error>, tick: Double, now: @escaping @Sendable () -> Double,
+    func stream(_ reply: AsyncThrowingStream<String, Error>, onCut: @escaping @Sendable () -> Void = {}, tick: Double, now: @escaping @Sendable () -> Double,
                 pause: @escaping @Sendable (Double) async -> Void) -> AsyncThrowingStream<String, Error> {
         let (upstream, bound) = (UncheckedBox(reply), self)
         return AsyncThrowingStream { go in
@@ -77,20 +79,26 @@ extension MindBound {
                 }
             }
             let watch = Task {
-                var (seen, since) = (0, now())
+                // The time watched, not the time passed: a tick that took far longer than asked is the app suspended (they
+                // left it mid-reply), when no token could come, and it counts as two ticks at most.
+                var (seen, waited, last) = (0, 0.0, now())
                 while !Task.isCancelled {
                     await pause(tick)
                     guard !Task.isCancelled, let tokens = progress.tokensIfRunning else { return }
+                    let time = now()
+                    waited += min(time - last, 2 * tick)
+                    last = time
                     if tokens != seen {
-                        (seen, since) = (tokens, now())
+                        (seen, waited) = (tokens, 0)
                         continue
                     }
                     let limit = tokens == 0 ? bound.firstToken : bound.quiet
-                    guard now() - since >= limit else { continue }
+                    guard waited >= limit else { continue }
                     guard progress.end() else { return }
                     let kind: MindStalled.Kind = tokens == 0 ? .noFirstToken : .stalled
                     TurnStages.mark("mind-cut", "\(kind.rawValue) n=\(tokens)")
                     reader.cancel()  // her model's stream ends cancelled: it is stopped, as a Stop stops it
+                    onCut()
                     go.finish(throwing: MindStalled(kind: kind, tokens: tokens))
                     return
                 }

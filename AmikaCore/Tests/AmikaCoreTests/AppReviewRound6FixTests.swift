@@ -261,7 +261,7 @@ struct PocketScreenTimingWiring {
             return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
         }
         let lite = try body("fileprivate func liteText(")
-        let screened = try #require(lite.range(of: "let screened = await turnVerdict(id, text)"))
+        let screened = try #require(lite.range(of: "let screened = await turnVerdict(id, text, within: TurnDoor.lateWait)"))
         let recorded = try #require(lite.range(of: "await Self.recordScreenTiming(id, verdicts)"))
         #expect(screened.upperBound <= recorded.lowerBound, "recorded after the screen")
         #expect(lite.contains("screened: screened, turnId: id)"))  // round 30b: the hands line carries the turn id
