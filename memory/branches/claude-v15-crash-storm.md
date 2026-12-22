@@ -296,3 +296,8 @@ The lead relayed the person's rule R-27807: no build ships until it is checked a
 Why: Lead's message 2026-12-22 01:53 UTC relaying the person's new rule.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-83809 Stability runs on one branch one at a time; a request pushed during a run queues as pending
+A product-bar request pushed to claude/v15-crash-storm while build 51's Stability run 50947221124 was in progress showed as `pending` (run 50951881460 on 46e1a90d) and waited for that run to finish. The workflow always schedules a third seed, which has to be cancelled by hand when only seeds 27800 and 27801 are wanted. The push did not cancel the running Stability run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4604 tool","d6068725:L4616 tool","d6068725:L4620 agent"],"by":["claude-code"]} -->
