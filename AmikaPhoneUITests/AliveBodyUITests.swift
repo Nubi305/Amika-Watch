@@ -12,6 +12,7 @@ final class AliveBodyUITests: XCTestCase {
                                "-AmikaUITestLookPack", "body"]
             + (probe ? ["-AmikaBodyFrameProbe"] : [])
         app.launch()
+        SystemAlert.answer()
         return app
     }
 

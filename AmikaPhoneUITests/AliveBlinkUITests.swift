@@ -43,5 +43,6 @@ final class AliveBlinkUITests: XCTestCase {
             print("AUDIT-RETRY [launch] the app was not running after the first launch; launching again")
             app.launch()
         }
+        SystemAlert.answer()
     }
 }

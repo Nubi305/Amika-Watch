@@ -12,6 +12,7 @@ final class Live3DUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaLive3DModel", "humanoid",
                                "-AmikaHour", "14", "-AmikaLive3DProbe"]
         app.launch()
+        SystemAlert.answer()
         let stage = app.descendants(matching: .any)["amikaLive3D"].firstMatch
         XCTAssertTrue(stage.waitForExistence(timeout: 600), "no 3D stage on Home")
         // Poll until the stage has loaded or failed, bounded at 600 s (lint_test_waits).
@@ -49,6 +50,7 @@ final class Live3DUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaHour", "14",
                                "-AmikaLive3DModel", "rig", "-AmikaLive3DClip"]
         app.launch()
+        SystemAlert.answer()
         let clip = app.staticTexts["live3DClip"].firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: 600), "no clip recorder on Home")
         // Poll until it has finished or failed, bounded at 600 s (lint_test_waits).
