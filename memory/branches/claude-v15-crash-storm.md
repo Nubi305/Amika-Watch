@@ -301,3 +301,38 @@ Why: Lead's message 2026-12-22 01:53 UTC relaying the person's new rule.
 A product-bar request pushed to claude/v15-crash-storm while build 51's Stability run 50947221124 was in progress showed as `pending` (run 50951881460 on 46e1a90d) and waited for that run to finish. The workflow always schedules a third seed, which has to be cancelled by hand when only seeds 27800 and 27801 are wanted. The push did not cancel the running Stability run.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4604 tool","d6068725:L4616 tool","d6068725:L4620 agent"],"by":["claude-code"]} -->
+
+## D-83816 Batch64 product bar runs on 6cfb9de28, not on 5ffe331cd
+Decision: the queued batch64 run (`50951881460`) stays on `6cfb9de28`. Why: that diff from 5ffe331cd changes only check_all.sh, pip_audit.sh, ci.yml and one Bridge test, and no app code, so the app built is the same.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4685 agent","d6068725:L4688 agent"],"by":["claude-code"]} -->
+
+## D-83817 Storm harness: read the newest line; fresh install before the download; control fetch of the same file
+Decision: texting and voice read the newest line instead of counting her lines; the Watch step taps Retry as a person would; the download test starts from a fresh install and fetches the first 100 MB of the same mind file outside the app. Why: the chat list is lazy so the count stayed at 2 (the line count was wrong, not the app); the setup step had already given consent, so the download started before the test opened the card; the control separates a simulator limit from an app bug.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4787 agent","d6068725:L4796 tool","d6068725:L4876 agent","d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## D-83818 Cancel build 51's remaining seeds; they are not a fair baseline
+Decision: cancel run `50947221124`'s remaining seeds (27801, 27802). Why: they still run the faulty harness, so SHIP or HOLD cannot use them. Batch64 then runs on the fixed harness.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83810 Storm texting and Stop read her lines by count; the chat list is lazy, so the count stays low
+In the product bar's texting and Stop journeys, the test counted her lines on screen and waited for the count to rise. The chat is a LazyVStack (AmikaPhone/Views/PhoneViews.swift:223), so XCTest sees only the lines near the screen: the count stayed at 2 however many replies came in. On build 51 seed 27800, the app's stage log showed turns 5 and 8 finished while the test waited 600 s. Fixed by reading the newest line instead of a count (StormRealPathUITests, StormLifecycleUITests, StormVoiceUITests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4787 agent","d6068725:L4788 agent","d6068725:L4769 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83811 Build 51 seed 27800 (run 50947221124, app fb84ea9c9): crisis passes, setup and download fail in the harness, no crashes
+Crisis: card after 51019 ms, 0 crashes on iPhone and Watch. Setup: reached Home; asked to download a mind already on disk; the first reply took 41468 ms (limit 30 s). Texting: 5 of 50 turns ran, all over 30 s. Stop and new message: turn 5 never ended in the harness. Voice: nothing heard in 600 s. Watch: `iPhone not connected - check Bluetooth` 3 s after its only tap; the iPhone later saw the Watch paired, installed and reachable. Download: card already at `Downloading her mind: 0% of 2.5 GB` when opened (setup had given consent); 0% after 645 s. Step timings: texting 29.5 min, setup 4 min, voice 11.5 min, Watch 45+ min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4755 tool","d6068725:L4768 tool","d6068725:L4769 tool","d6068725:L4812 agent","d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83812 Runner can fetch her mind's host at full speed; the simulator's download still stalls at 0%
+The test runner fetched the first 100 MB of the mind file from the mind host: HTTP 206, 104857600 bytes in 1.68 s (`STORM-NET`). The app's download on the simulator still showed 0% for 645 s on build 51. So the host is reachable from the runner; whether the stall is the simulator or the app is not yet decided (control fetch added to StormDownloadUITests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4769 tool","d6068725:L4876 agent"],"by":["claude-code"]} -->
+
+## F-tools-83803 A background watcher is lost when the container restarts; the GitHub runs keep going
+After the container restarted, the background `while` watcher on the product-bar job was gone, but the runs kept going on GitHub. Restart the watcher with the job id and read the job status after a restart; do not assume the run stopped.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4722 agent","d6068725:L4729 agent"],"by":["claude-code"]} -->
