@@ -105,3 +105,23 @@ Gate exit 0 on 2ae6fb975: Bridge pytest 4412 passed, 24 skipped; AmikaCore swift
 In a git worktree, python3 -m pytest .github/scripts (unverified) fails collecting .github/scripts/test_watch_reply.py with `ModuleNotFoundError: No module named 'httpx'`. Fix: symlink the bridge venv in (`ln -sfn /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv`), then `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts -p no:cacheprovider` (909 passed, 1 skipped, about 5 min).
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L591 tool","c7113a4b:L599 tool","c7113a4b:L604 agent","c7113a4b:L609 tool"],"by":["claude-code"]} -->
+
+## F-ci-52202 Compile 51017316105 on one-look 32e5f488a fails in apple: the iPhone test target does not build
+Run 51017316105 on `claude/v15-one-look` at 32e5f488a: apple failed at 'AmikaPhone with its unit and UI tests (build-for-testing, iOS Simulator)' with `AmikaPhoneTests/AliveMemoryWarningTests.swift:34:89: error: missing argument for parameter 'version' in call` and the same error at line 52. Both call `AliveImageCache.image(at:)`, which has taken `version:` since 2ae6fb975. core-mac and release-probe were cancelled, so no Apple test ran on this commit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L812 agent","c7113a4b:L814 tool","c7113a4b:L820 tool","c7113a4b:L787 tool","c7113a4b:L800 tool"],"by":["claude-code"]} -->
+
+## F-look-52207 One-look lint guards: the two untested guards now fail their tests when switched off
+On one-look 32e5f488a, `.github/scripts/lint_one_look.py` with `types_without_her` not called fails `test_the_whole_run_asks_every_extension_view_for_her_still`, and with the `restingStill` piece removed from its table it fails `test_the_whole_run_keeps_safe_modes_still_behind_the_packs_guard` (`.github/scripts/test_lint_one_look.py`). Run with pytest -q -p no:cacheprovider.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L793 tool"],"by":["claude-code"]} -->
+
+## F-review-52200 Review-68 verdict on one-look 32e5f488a on lead f5eca981d: NOT YET
+Blocked by the apple build error (AliveMemoryWarningTests lines 34 and 52). Read, not measured: the pack move (ArtPackMove, ArtPackSync, ArtPackReceiver, ArtPackDisplay) reads safe for lost-copy cases; Home's stray square is covered by the page colour and the glow has its own square; `Stage` glow radius changed from height * 0.62 to height / 2 in a shared view, which touches the Watch too. Not measured: everything Apple-side, including the light and dark pictures, and whether iOS still starts the floating window from a covered layer.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L834 agent","c7113a4b:L825 agent","c7113a4b:L759 agent"],"by":["claude-code"]} -->
+
+## F-tests-52201 ArtPackMove: five guards can be removed with no test failing
+Mutation check of `AmikaCore/Sources/AmikaCore/ArtPackMove.swift` on one-look 32e5f488a (run in a scratch worktree, removed afterwards; Swift via /opt/swift/usr/bin). Turned off with no failing test: the re-check of the group's copy before the app's copy is deleted after a move; the isIntact check before leftovers without pack.json are deleted; discardStaging after a failed copy (output 'SURVIVES failed copy leaves staging'); the same-folder refusal ('SURVIVES same folder not refused'); the same-version rule. Caught: older app copy dropped though the group's is not intact; a whole pack not beating a damaged one; app copy never deleted after the move; app pack with no group pack losing; older app pack winning.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L800 tool","c7113a4b:L814 tool","c7113a4b:L824 agent"],"by":["claude-code"]} -->
