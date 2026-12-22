@@ -290,3 +290,9 @@ A `check_all.sh quick` run in a `git worktree` failed with 'The Bridge venv lack
 Forum threads report that between paired simulators, WCSession isReachable stays false and isWatchAppInstalled can read false until the Watch app runs. Apple documents no simulator limit and no `simctl` workflow for installing the Watch app as a companion. This is unverified on our runs; the product bar's watch step now pairs first and reads the iPhone's link rows (20e0ef84).
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4079 tool","d6068725:L4077 agent"],"by":["claude-code"]} -->
+
+## D-83815 Product bar is part of every release (R-27807); release-gate reuses this harness, keep its entry point stable
+The lead relayed the person's rule R-27807: no build ships until it is checked as the person will see and use it; the product bar becomes part of every release. release-qa (Fable) says SHIP/HOLD from the bar's per-journey lines, compared with the last build's run. A worker release-gate (claude/v15-release-gate) brings this harness onto the lead as a dispatchable release check and reuses its code: keep the entry point stable (stability.yml job product-bar; docs/stability/REQUEST.md "run: product-bar app: <sha> seed: <n>"; storm_bar.py's BAR-<journey> pass|fail lines and its arguments; storm_stages.py; Storm*UITests names) and answer its questions in reports. First such check: batch64 6cfb9de28 after Compile 50945166446 is green, seeds 27800/27801, against build 51's run 50947221124.
+Why: Lead's message 2026-12-22 01:53 UTC relaying the person's new rule.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
