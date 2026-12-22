@@ -88,3 +88,20 @@ After a `gh api` dispatch of Compile (workflow `441901642`), the script printed 
 Tests that read app source files by path (DeleteAllTests, EasySetupTests, OnceLookupTests, WatchRealSourceTests, RouteMirrorTests and others) fail when AmikaWatch, AmikaMac, AmikaShare and similar folders are symlinks into the repo. Example failure: `Expectation failed: (Self.source("AmikaWatch/ViewModels/WatchViewModel.swift") → "")`. Fix used: copy the real folders into the test copy instead of linking them. Git also warns `warning: unable to access '.gitignore': Too many levels of symbolic links`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L679 tool","7e5dfe6a:L685 agent","7e5dfe6a:L686 agent","7e5dfe6a:L642 tool"],"by":["claude-code"]} -->
+
+## D-34707 Her-morning step 5 Compile runs on the merged head after the lead is merged and gated, not on 3c105eec
+Decision: merge the lead 5ffe331 (which carries the Pillow advisory fix) into claude/v15-her-morning and run the gate on the merge before pushing; dispatch the steps 4-5 Compile on the merged head, not on 3c105eec.
+Why: Compile 50949198229 on 3c105eec was cancelled with no macOS runner acquired (see the finding on that run), and the lead had moved 28 commits ahead of the worker's last merge, including the Pillow fix.
+Rejected: reading 50949198229 as a code failure of steps 4-5.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1094 agent","7e5dfe6a:L1099 tool","7e5dfe6a:L1105 agent","7e5dfe6a:L1106 agent"],"by":["claude-code"]} -->
+
+## F-ci-34702 Compile 50949198229 on claude/v15-her-morning at 3c105eec: macOS jobs cancelled with no runner acquired
+Compile 50949198229 on claude/v15-her-morning at 3c105eec: release-probe succeeded; apple and core-mac were cancelled (apple 01:56:18Z to 02:16:31Z, core-mac to 02:20:00Z). Their annotations read "The job was not acquired by Runner of type hosted even after multiple attempts" and "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." The run's conclusion reads `failure`, but no macOS code ran, so it says nothing about the code. Read the jobs with gh api repos/nubi305/amika-watch/actions/runs/50949198229/jobs (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1090 tool","7e5dfe6a:L1099 tool"],"by":["claude-code"]} -->
+
+## F-tools-34701 Each librarian notes commit moves the branch head, so Compile watchers must follow the newest run
+A Compile watcher keyed to one head sha stops matching once the branch moves. On claude/v15-her-morning the librarian's own notes commits c7d2216 and 3c105ee (`Notes filed by context-librarian after the last turn of session 7e5dfe6a [skip ci]`) moved the head after the steps 2-3 Compile was started. Match any Compile newer than the starting run id (for example `.id>50941307661`), not one sha.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1048 agent","7e5dfe6a:L1080 tool"],"by":["claude-code"]} -->
