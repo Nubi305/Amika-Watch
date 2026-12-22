@@ -18,6 +18,8 @@ from render import Model, turn, unit
 DT, TURN, SECONDS, SETTLE, WATCH, NEAR = 1 / 60, 25.0, 0.4, 3.0, 3.0, 0.003
 SHORTEST, SAG = 0.12, 0.05
 LATEST = 0.25 - 2 * DT  # springcheck, on VRMKit, reads the lag up to two frames longer than check() does: that must pass too
+HOLD = 5.0  # degrees from hanging straight when she holds a 15-degree lean
+FIRM = {"Bang": 0.03, "Side": 0.12}  # hair round the face stays by it: the most it strays, a share of its length
 AXES = {"pitch": (1, 0, 0), "roll": (0, 0, 1), "yaw": (0, 1, 0)}
 
 
@@ -91,11 +93,7 @@ def simulate(model: Model, chain: list[dict], axis, stiff, drag, gravity):
             before[j], now[j] = now[j], q
             # The joint's rotation: its rest direction turned the shortest way onto the new one.
             to = unit(q - head)
-            c = np.cross(ahead, to)
-            cos = np.einsum("ij,ij->i", ahead, to)
-            K = np.zeros((n, 3, 3))
-            K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -c[:, 2], c[:, 1], c[:, 2], -c[:, 0], -c[:, 1], c[:, 0]
-            R = (np.eye(3) + K + K @ K / (1 + cos)[:, None, None]) @ R
+            R = swing(ahead, to) @ R
             head = q
         if k >= int(SETTLE / DT):
             if not track:
@@ -128,13 +126,26 @@ def check(track, rigid, length, drawn):
     return lag, overs, settle, np.linalg.norm(track - rigid, axis=1).max() / length, np.linalg.norm(track[0] - drawn) / length
 
 
-def passes(c):
+def firm(name):
+    return next((v for k, v in FIRM.items() if k in name), 0)
+
+
+def passes(c, name=""):
+    """springcheck's bars for the skirt. Hair is judged otherwise, and springcheck fails it: its bars ask a spring to come
+    round after its bone, and hair that hangs straight in a held pose stays behind, as a fringe that stays put never lags."""
+    if "Back" in name or "Side" in name:
+        return c[2] <= 2 and c[3] <= 0.45 and c[4] <= SAG
+    if firm(name):  # it moves a few degrees and does not trail behind like long hair
+        return c[3] <= firm(name) and c[2] <= 2 and c[4] <= SAG
     return 0.1 <= c[0] <= LATEST and 1 <= c[1] <= 3 and c[2] <= 2 and c[3] <= 0.45 and c[4] <= SAG
 
 
-def cost(c):
+def cost(c, name=""):
     """0 inside every bar with room to spare; a missed bar costs 1 and more by how much."""
     lag, overs, settle, peak, sag = c
+    if firm(name):  # as loose as its bar lets it be
+        most = firm(name) * 0.7
+        return (1 + (peak - most) * 10 if peak > most else most - peak) + (1 + settle - 2 if settle > 2 else 0) + (1 + (sag - SAG) * 4 if sag > SAG else 0)
     if np.isnan(lag):
         return 4.0
     out = (1 + max(0.1 - lag, lag - LATEST) / 0.1 if not 0.1 <= lag <= LATEST else 0) + (1 if overs < 1 else 1 + (overs - 3) * 0.2 if overs > 3 else 0)
@@ -157,29 +168,61 @@ def measure(model: Model) -> list[tuple]:
         return [x for some in pool.map(measure_one, [(model, n, c) for n, c in chains(model).items()]) for x in some]
 
 
+def hang(model, chain, stiff, gravity):
+    """Degrees between root to tip and straight down in a held 15-degree lean, the worst of four ways, touching nothing."""
+    worst = np.zeros(len(stiff))
+    for axis, way in ((AXES["pitch"], 1), (AXES["pitch"], -1), (AXES["roll"], 1), (AXES["roll"], -1)):
+        T = turn(axis, np.radians(15.0 * way))
+        R, tip = np.tile(T, (len(stiff), 1, 1)), np.zeros((len(stiff), 3))
+        for j, s in enumerate(chain):
+            ahead = R @ s["axis"]
+            to = unit(ahead * stiff[:, j:j + 1] + np.array([0, -1.0, 0]) * gravity[:, None])
+            R = swing(ahead, to) @ R
+            tip += to * s["length"]
+        worst = np.maximum(worst, np.degrees(np.arccos(np.clip(-tip[:, 1] / np.linalg.norm(tip, axis=1), -1, 1))))
+    return worst
+
+
+def swing(a, b):
+    """For each row, the shortest turn from direction a onto direction b."""
+    c, cos = np.cross(a, b), np.einsum("ij,ij->i", a, b)
+    K = np.zeros((len(a), 3, 3))
+    K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -c[:, 2], c[:, 1], c[:, 2], -c[:, 0], -c[:, 1], c[:, 0]
+    return np.eye(3) + K + K @ K / (1 + cos)[:, None, None]
+
+
 def best(model, chain, grid):
-    """grid: rows of (pull per metre of chain, the tip's share of it, drag, gravity's share of the tip's pull)."""
-    length = sum(s["length"] for s in chain)
+    """grid: rows of (pull per metre of chain, the tip's share of it, drag, gravity's pull over the tip's own)."""
+    length, name = sum(s["length"] for s in chain), chain[0]["name"]
     k, fall, drag, weight = grid.T
-    stiff = k[:, None] * length * (1 + (fall[:, None] - 1) * np.linspace(0, 1, len(chain)))
+    stiff = k[:, None] / (1 + weight)[:, None] * length * (1 + (fall[:, None] - 1) * np.linspace(0, 1, len(chain)))
     gravity = weight * stiff[:, -1]
     total, drawn = np.zeros(len(grid)), tip(model, chain)
     for a in AXES.values():
         t, r = simulate(model, chain, a, stiff, drag, gravity)
-        total += [cost(check(t[:, i], r[:, i], length, drawn)) for i in range(len(grid))]
+        total += [cost(check(t[:, i], r[:, i], length, drawn), name) for i in range(len(grid))]
+    if "Back" in name or "Side" in name:
+        over = hang(model, chain, stiff, gravity) - HOLD * 0.6
+        total += np.where(over > 0, 5 + over * 3, 0)  # before every other bar
     i = int(np.argmin(total))
     return grid[i], total[i], {"stiffness": [round(float(x), 4) for x in stiff[i]], "drag": round(float(drag[i]), 4), "gravity": round(float(gravity[i]), 4)}
 
 
 def search_one(job):
     model, name, chain = job
-    at, low, found = best(model, chain, np.array([(k, f, d, g) for k in (0.4, 0.7, 1.1, 1.6, 2.3, 3.2, 4.5, 6.5) for f in (1.0, 0.5) for d in (0.05, 0.10, 0.16, 0.24, 0.34, 0.46)
-                                                  for g in (0.02, 0.10, 0.35)]))
+    pulls, drags, weights = (0.4, 0.7, 1.1, 1.6, 2.3, 3.2, 4.5, 6.5), (0.05, 0.10, 0.16, 0.24, 0.34, 0.46), (0.02, 0.10, 0.35)
+    if "Bang" in name:
+        pulls, drags = (25.0, 40.0, 65.0, 100.0, 160.0), (0.24, 0.4, 0.6)
+    elif "Side" in name:
+        pulls, drags, weights = (8.0, 14.0, 24.0, 40.0, 65.0), (0.24, 0.4, 0.6), (1.0, 2.0, 4.0)
+    elif "Hair" in name:
+        weights = (1.0, 2.0, 4.0)
+    at, low, found = best(model, chain, np.array([(k, f, d, g) for k in pulls for f in (1.0, 0.5) for d in drags for g in weights]))
     rng = np.random.default_rng(1)
     for wide in (0.22, 0.10):  # then closer round the best
-        near = at * np.exp(rng.normal(0, wide, (100, 4)) * [1, 1, 1, 3])
+        near = at * np.exp(rng.normal(0, wide, (100, 4)) * [1, 1, 1, 1.5])
         near[0] = at
-        near[:, 1:3] = near[:, 1:3].clip(0.05, [1.0, 0.6])
+        near[:, 1:3] = near[:, 1:3].clip(0.05, [1.0, 0.7])
         at2, low2, found2 = best(model, chain, near)
         if low2 < low:
             at, low, found = at2, low2, found2

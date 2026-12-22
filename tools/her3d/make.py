@@ -140,10 +140,14 @@ def build(design: dict, out: Path) -> dict:
         n = len(c["verts"])
         parts.append(vrm.Part("HairClip", "gold", place(c["verts"]), c["tris"], c["normals"], c["uv"], np.tile([sk["head"], 0, 0, 0], (n, 1)), np.tile([1.0, 0, 0, 0], (n, 1))))
     clothes = {"Top": top, "Skirt": outfit.skirt(body, design)} | outfit.bands(body, design) | outfit.bow(body, design, top["verts"]) | outfit.skin_parts(body, design)
+    if design["outfit"].get("legs"):
+        clothes = {k: p for k, p in (clothes | outfit.drawn_legs(design, J, body.bones)).items() if p}
     clothes = {k: p for k, p in clothes.items() if all(on or not k.lower().startswith(part) for part, on in worn.items())}
     for name, p in clothes.items():
-        if not (name == "Skirt" and design["skirt"].get("outline")):
+        if not (name == "Skirt" and design["skirt"].get("outline") or p.get("drawn")):
             p["verts"] = fit(p["verts"])
+        if name == "Belt":
+            outfit.over(p, next(x.verts for x in parts if x.name == "Top"), skirt.reshape(design["skirt"]["rows"], -1, 3))
         W = p["W"]
         if name == "Top":  # seen edge-on beside the collar, the shoulder's far side would show as a dark scrap of outline
             c = body_top[p["tris"]].mean(axis=1)
@@ -158,7 +162,7 @@ def build(design: dict, out: Path) -> dict:
 
     M, line = vrm.Material, design["outline"]
     materials = {m.name: m for m in [
-        M("skin", texture=head_parts.skin_texture(head, pal), shade=pal["skin_shade"], outline=line, outline_colour=pal["nose_line"]),
+        M("skin", texture=head_parts.skin_texture(head, pal), shade=head_parts.tint(pal["skin"], pal["skin_shade"]), toony=0.72, outline=line, outline_colour=pal["nose_line"]),
         M("paint", texture=head_parts.paint_texture(pal), shade="#ffffff", double_sided=True),
         M("iris", texture=head_parts.iris_texture(pal), shade="#ffffff"),
         M("eyewhite", texture=head_parts.white_texture(pal), shade="#ffffff"),
@@ -172,7 +176,7 @@ def build(design: dict, out: Path) -> dict:
         M("cloth", colour=pal["blouse"], shade=pal["blouse_shade"], outline=line, outline_colour=pal["nose_line"]),
         M("ribbon", colour=pal["ribbon"], shade=pal["ribbon_shade"], outline=line, outline_colour=pal["ribbon_shade"]),
         M("stocking", colour=pal["stocking"], shade=pal["blouse_shade"]),
-        M("boot", colour=pal["boot"], shade=pal["boot_shade"], outline=line, outline_colour=pal["boot_shade"])]}
+        M("boot", texture=outfit.boot_texture(pal, design["outfit"].get("shoe")), shade=head_parts.tint(pal["boot"], pal["boot_shade"]), outline=line, outline_colour=pal["boot_shade"])]}
 
     cap = lambda node, a, b, r: {"node": node, "shape": {"capsule": {"offset": [round(float(x), 5) for x in a], "radius": r, "tail": [round(float(x), 5) for x in b]}}}
     ball = lambda node, a, r: {"node": node, "shape": {"sphere": {"offset": [round(float(x), 5) for x in a], "radius": r}}}
@@ -200,9 +204,44 @@ def build(design: dict, out: Path) -> dict:
     for s in ("left", "right"):
         upper.append(len(colliders))
         colliders.append(cap(f"{s}UpperArm", (0, 0, 0), J[f"{s}LowerArm"] - J[f"{s}UpperArm"], 0.045))
+    # What long hair lies on: bars across her back and down the back of the skirt, just under the hair as drawn. Its springs
+    # are led by gravity, so without them it would fall into her.
+    rest = []
+    hips = J["hips"]
+    line = np.array(sorted(((v[1], v[2]) for v in skirt if v[2] < 0 and abs(v[0]) < 0.04)))
+    low = min(sk.heads[sk[f"{n}_end"]][1] for n in hair_chains if "Back" in n) - 0.05
+    for y in np.arange(J["spine"][1], max(low, 0.05), -0.09):
+        near = line[np.abs(line[:, 0] - y) < 0.05]
+        if len(near):
+            rest.append(len(colliders))
+            z = near[:, 1].min() + 0.075
+            colliders.append(cap("hips", np.array([-0.09, y, z]) - hips, np.array([0.09, y, z]) - hips, 0.075))
+    for bone, up, wide in (("upperChest", 0.10, 0.10), ("upperChest", 0.0, 0.10), ("chest", 0.0, 0.08), ("spine", 0.0, 0.07)):
+        y = J[bone][1] + up
+        back = cloth[(np.abs(cloth[:, 1] - y) < 0.03) & (np.abs(cloth[:, 0]) < 0.08), 2]
+        if len(back):
+            rest.append(len(colliders))
+            at = np.array([0, y, back.min() + 0.075]) - J[bone]
+            colliders.append(cap(bone, at - [wide, 0, 0], at + [wide, 0, 0], 0.075))
+    # Her arms hang beside the long hair: thick, and with a wall on the outside (up, as they are drawn), or it swings round them.
+    for s in ("left", "right"):
+        for bone, end, share in (("UpperArm", "LowerArm", 1), ("LowerArm", "Hand", 1), ("Hand", "Hand", 0)):
+            along = (J[f"{s}{end}"] - J[f"{s}{bone}"]) if share else (J[f"{s}Hand"] - J[f"{s}LowerArm"]) * 0.45
+            for up in (0.0, 0.075):
+                rest.append(len(colliders))
+                colliders.append(cap(f"{s}{bone}", np.array([0, up, 0]), along + [0, up, 0], 0.060))
+    # The side locks hang in front of her shoulders: bars across her front, behind the locks as drawn, keep them there.
+    chest, shoulder = [], J["leftUpperArm"][1]
+    locks = np.array([sk.heads[sk[j]] for j in sk.names if j.startswith("HairSide")])
+    for up, wide in ((0.01, 0.17), (-0.06, 0.13), (-0.13, 0.10)):
+        near = locks[np.abs(locks[:, 1] - shoulder - up) < 0.08]
+        if len(near):
+            chest.append(len(colliders))
+            at = np.array([0, shoulder + up, near[:, 2].min() - 0.074]) - J["upperChest"]
+            colliders.append(cap("upperChest", at - [wide, 0, 0], at + [wide, 0, 0], 0.06))
     skull = len(colliders)
     colliders.append({"node": "head", "shape": {"sphere": {"offset": [round(float(x), 5) for x in place(np.array([0, 0.52, head.cz])) - J["head"]], "radius": round(0.36 * hh, 5)}}})
-    groups = [{"name": "legs", "colliders": legs}, {"name": "body", "colliders": upper + [skull]}]
+    groups = [{"name": "legs", "colliders": legs}, {"name": "body", "colliders": upper + [skull]}, {"name": "hair rests on", "colliders": rest}, {"name": "head", "colliders": [skull]}, {"name": "chest", "colliders": chest}]
     springs = []
     for name, c in {**hair_chains, **skirt_chains}.items():
         cfg = design["springs"]["skirt" if name.startswith("Skirt") else "bangs" if "Bang" in name else "side" if "Side" in name else "back"]
@@ -213,7 +252,7 @@ def build(design: dict, out: Path) -> dict:
             k = i / max(n - 1, 1)
             joints.append({"node": node, "hitRadius": cfg["radius"], "stiffness": cfg["stiffness"] * (1 - 0.45 * k), "gravityPower": cfg["gravity"],
                            "gravityDir": [0, -1, 0], "dragForce": cfg["drag"]})
-        springs.append({"name": name, "joints": joints, "colliderGroups": [0] if name.startswith("Skirt") else [] if "Bang" in name else [1]})
+        springs.append({"name": name, "joints": joints, "colliderGroups": [0] if name.startswith("Skirt") else [3] if "Bang" in name else [0, 1, 2] if "Back" in name else [4]})
     # As drawn, nothing touches: a collider that already pushes at rest would hold the skirt or the hair off its shape.
     for i, c in enumerate(colliders):
         (kind, shape), = c["shape"].items()
@@ -249,7 +288,7 @@ def main() -> None:
         import render
         import tune
         tune.rewrite(o.out, tune.search(render.Model(o.out)))
-        info["springs"] = [f"{name} {axis}" for name, axis, c in tune.measure(render.Model(o.out)) if not tune.passes(c)]
+        info["springs"] = [f"{name} {axis}" for name, axis, c in tune.measure(render.Model(o.out)) if not tune.passes(c, name)]
     print(json.dumps(info))
 
 

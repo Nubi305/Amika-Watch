@@ -67,19 +67,36 @@ Everything else (silhouette, face profile, hair, skirt, painted top) is read fro
 
 | View | Silhouette overlap | Colour distance (Lab, lower is nearer) |
 | --- | --- | --- |
-| Front | 0.944 | 8.2 |
-| Side | 0.930 | 12.0 |
-| Back | 0.942 | 9.3 |
+| Front | 0.953 | 7.8 |
+| Side | 0.940 | 11.4 |
+| Back | 0.950 | 9.1 |
 
-Most off: colours of the neck and shoulders from the side (17), of the upper skirt from the side (16)
-and from the back (14). A caution: the same session made the drawings and the builder, so this is a kind test. Drawings
+Most off, all from the side: the back of the chest and arm is 23 mm too far out, the back of the neck and shoulders 18 mm,
+and the neck and shoulders' colours are 16 apart. A caution: the same session made the drawings and the builder, so this is a kind test. Drawings
 with painted shading or loose lines will score lower; how much is not measured.
 
-**Measured** (this container, 4 cores): about 1.5 minutes to build, 2.5 to draw the previews; 32,174 triangles (34,808 for
-the character made from numbers). `VRMModelCheck` accepts both. The project's springcheck passes 54 of 60 on the drawn
-character and 55 of 60 on the other, against 44 of 60 at step 1. What misses: a nod or a roll that moves a lock along its
-own length (fringe, side locks), and back skirt chains that meet the legs. Each follows too soon, 0 to 100 ms where the
-bar is over 100; one back lock just fails to swing past its rest. `tune.py` agrees with springcheck except at the limits.
+**Measured** (this container, 4 cores): 2.5 minutes to build with nothing else running, about 2.5 to draw the previews;
+33,248 triangles for the drawn character, 35,704 for the one made from numbers. Each file is 2.5 MB; its textures come to
+18 MiB unpacked with mipmaps (worked out, not measured on a phone). `VRMModelCheck` accepts both.
+
+**How the hair moves** (`tools/her3d/movement.py`; the drawn character, the same five clips before and after):
+
+| Clip | Largest fringe gap, mm | Fringe turn, degrees | Back hair in an arm or hand, points |
+| --- | --- | --- | --- |
+| walk | 28.7 → 2.2 | 29 → 3 | 35 → 21 |
+| turn | 35.6 → 7.4 | 75 → 12 | 198 → 33 |
+| laugh | 21.3 → 3.8 | 24 → 4 | 24 → 12 |
+| talk | 17.4 → 3.5 | 19 → 4 | 19 → 7 |
+| think | 14.5 → 1.8 | 21 → 2 | 19 → 7 |
+
+The gap is how much further from the head the fringe gets than it is drawn. Seven of the points are in an arm when she
+stands still. Held in a 15-degree lean, back hair touching nothing ends within 3 degrees of vertical, half a second after
+she stops. In a forward lean her own back holds it up, so there it lies along her back and the skirt, 11 to 18 degrees off.
+
+**springcheck** passes 36 of 66 on the drawn character and 41 of 66 on the other, down from 54 and 55 of 60. That is the price of the two rules above. Its
+bars ask each spring to come round after its bone, 100 to 250 ms late; hair that hangs straight does not come round, and a
+fringe that stays put is not late. All 26 hair misses are of that kind; four skirt chains miss by 17 ms. `tune.py` holds
+hair to its own bars (settled in 2 s, never far from its length, rests as drawn, hangs in a lean) and the skirt to springcheck's.
 
 **Walking.** The legs used to come out through the back of the skirt at each step. Bars lie across the shins now, and a
 test counts leg pixels in front of the skirt through a stride from three sides: none on either character.
@@ -88,12 +105,18 @@ test counts leg pixels in front of the skirt through a stride from three sides: 
 that. A test also runs the whole command under a kernel filter that kills any process that opens a socket. The filter is
 Linux's; on a Mac only the first guard runs, so turn the network off there.
 
-**Still weak:** long hair passes through the hand and arm when she looks over her shoulder or spins; in a fast spin a side
-lock sinks into the shirt; the profile is plainer than the front; a small orange shade shows beside the neck at three quarters; the belt's lower
-edge has small notches; boots are plain. Not measured: anything on an iPhone, how VRMKit draws her, real private drawings.
+**Still weak:** in a fast spin some back hair still brushes the near hand; the profile is plainer than the front; "angry"
+reads as weak; shoes have an edge line but no laces or heel. Not measured: anything on an iPhone, how VRMKit draws her,
+real private drawings.
 
-Pictures in `docs/img/her3d/`: `step2_drawn_*` (body, head, faces, 52 ARKit shapes, likeness, motion clips, walk),
-`step2_numbers_*`, `step2_walk_and_turn.png`.
+**On an iPhone.** Compile's simulator job can already print frame times (`Live3DUITests`, `-AmikaLive3DProbe`), for the
+placeholder only. To run it on this character it needs three small changes in `AmikaPhone/Live3D`: the made-up VRM as a third Debug model
+(`-AmikaLive3DModel standin`), the process's memory and the Metal device's `currentAllocatedSize` in the probe's line, and
+one UI test that reads them. That gives a Mac's GPU, not a phone's. GitHub's Macs have no iPhone attached, so frame time
+and heat on an iPhone need the same Debug build run on a real one.
+
+Pictures in `docs/img/her3d/`: `step2_drawn_*` (body, head, faces, 52 ARKit shapes, likeness, motion clips, walk), `step2_clips_before.png` and `step2_clips_after.png` (the same five clips),
+`step2_numbers_*` (the other character).
 
 ## The earlier plan (before route A was built)
 

@@ -12,8 +12,10 @@ from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import movement  # noqa: E402
 import preview  # noqa: E402
 import render  # noqa: E402
+import tune  # noqa: E402
 
 LOCKED = f"import sys; sys.path.insert(0, {str(HERE)!r}); import offline; offline.lock(); "
 
@@ -72,7 +74,23 @@ def test_the_finished_model_comes_close_to_the_drawings_in_every_view(made):
 
 def test_at_most_a_few_springs_miss_a_bar(made):
     missed = json.loads(made[1].strip().splitlines()[-1])["springs"]
-    assert len(missed) <= 7, missed  # springcheck itself misses six of the sixty on this file
+    assert len(missed) <= 7, missed  # by tune.passes: springcheck's own bars for the skirt, others for hair
+
+
+@pytest.mark.parametrize("way,degrees", [("x", 15), ("x", -15), ("z", 15), ("z", -15)])
+def test_held_hair_falls_straight_within_half_a_second(made, way, degrees):
+    """It once stood out 20 degrees from her back for as long as she held a lean. Colliders off: her back, which leans
+    too, holds a lock up in a forward lean, and that is no fault of the spring's."""
+    m = render.Model(made[0] / "a.vrm")
+    for seconds, most in ((0.5, 7.0), (2.0, 5.0)):
+        off = movement.lean(m, degrees, way, seconds, free=True)
+        assert len(off) >= 5 and max(off.values()) <= most, (seconds, off)
+
+
+def test_the_fringe_stays_on_her_forehead_and_long_hair_off_her_arms(made):
+    """The fringe once lifted 36 mm in the turn, the side locks folded over her shoulders, and 198 of the back hair's points went into an arm."""
+    for name, r in movement.watch(render.Model(made[0] / "a.vrm"), {"walk": ("walk", 2.0), "turn": ("turn", 4.0)}).items():
+        assert r["fringe_gap_mm"] <= 10 and r["fringe_turn"] <= 15 and r["lock_bend"] <= 45 and r["hair_in_arms"] <= 60, (name, r)
 
 
 def test_her_legs_stay_inside_the_skirt_as_she_walks(made):

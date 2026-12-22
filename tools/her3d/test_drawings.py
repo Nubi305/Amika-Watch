@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drawings  # noqa: E402
 import face  # noqa: E402
+import head_parts  # noqa: E402
 import likeness  # noqa: E402
 import make  # noqa: E402
 import render  # noqa: E402
@@ -51,6 +52,38 @@ def test_the_back_hair_is_seen_as_low_as_drawn(drawn):
     whole, bare = (np.asarray(render.draw(m, cam, 400, 850, hide=h, fine=1), float) for h in ((), ("HairBack",)))
     low = np.flatnonzero((np.abs(whole - bare).max(axis=-1) > 30).sum(axis=1) > 2)[-1]
     assert 1.7 - low * 1.7 / 850 == pytest.approx(drawn_low, abs=0.04)
+
+
+def test_nothing_shows_between_the_belt_and_the_skirt(drawn):
+    """The blouse once hung out below the belt in a jagged edge."""
+    m = render.Model(drawn[2])
+    m.pose({})
+    m.reset()
+    belt = m.mesh(next(p for p in m.parts if p["name"] == "Belt"))[0]
+    low = belt[:, 1].min()
+    for yaw in (0.0, 0.6, np.pi / 2, np.pi):
+        cam = render.camera([0, low - 0.05, 0], yaw, tall=0.10)
+        whole, bare = (np.asarray(render.draw(m, cam, 500, 200, hide=("HairBack", *h), fine=1, outlines=False), float)[6:] for h in ((), ("Top", "TopYoke")))
+        assert (np.abs(whole - bare).max(axis=-1) > 8)[:, 170:330].sum() == 0, yaw  # her middle: a sleeve is no part of it
+
+
+def test_legs_and_shoes_are_the_drawings_own(drawn):
+    design, reader, out, _ = drawn
+    m = render.Model(out)
+    m.pose({})
+    boot = m.mesh(next(p for p in m.parts if p["name"] == "BootLeft"))[0]
+    for y, front, side in ((0.10, 0.037, 0.059), (0.26, 0.050, 0.070)):  # the outline on the sheet at those heights, 1086 pixels a metre
+        near = boot[np.abs(boot[:, 1] - y) < 0.016]
+        assert abs(np.ptp(near[:, 0]) - front) < 0.008 and abs(np.ptp(near[:, 2]) - side) < 0.015, (y, np.ptp(near, axis=0))
+    sides, middle = design["outfit"]["shoe"]
+    assert abs(sides - (1896 - 1790) / 1086) < 0.006 and middle < sides
+
+
+def test_shade_is_the_drawn_shade_and_no_darker():
+    """Multiplied into a skin-coloured texture as it was, the shade came out twice as dark: a brown patch by the ear."""
+    skin, shade = "#f9dccb", "#e6ac98"
+    seen = [a * b / 255 for a, b in zip(head_parts.rgb(skin), head_parts.rgb(head_parts.tint(skin, shade)))]
+    assert np.abs(np.array(seen) - head_parts.rgb(shade)).max() <= 1
 
 
 def test_the_face_is_as_wide_as_its_jaw_marks(drawn):

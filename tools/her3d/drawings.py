@@ -213,7 +213,7 @@ class Reader:
         tint = lambda a, b: tohex(255 * (1 - 0.8 * (1 - np.clip(values(b) / np.maximum(values(a), 1), 0.45, 1))))
         o |= {"hair": hair, "hair_shade": dark, "hair_dark": blend(hair, dark, 0.7), "hair_light": c["hair"][2] if len(c["hair"]) > 2 else blend(hair, "#ffffff", 0.35), "hair_tint": tint(hair, dark), "hair_line": blend(line, dark, 0.3)}
         o |= {"blouse": c["top"][0], "blouse_shade": c["top"][1], "vest": c["top"][0], "vest_shade": c["top"][1], "cloth_tint": tint(*c["top"][:2]), "cloth_line": blend(line, c["top"][1], 0.35),
-              "skirt": c["skirt"][0], "skirt_shade": c["skirt"][1], "belt": c["belt"][0], "belt_shade": c["belt"][1], "boot": c["boot"][0], "boot_shade": c["boot"][1]}
+              "skirt": c["skirt"][0], "skirt_shade": c["skirt"][1], "belt": c["belt"][0], "belt_shade": c["belt"][1], "boot": c["boot"][0], "boot_shade": c["boot"][1], "shoe_line": line}
         if "trim" in c:
             o["trim"] = c["trim"][0]
         if "ribbon" in c:
@@ -351,7 +351,7 @@ class Reader:
         P, m = self.front.px, self.body_xy
         chin, shoulder, wrist, waist, hem = (m(f[k]) for k in ("chin", "shoulder", "wrist", "waist", "hem"))
         sh = base["leftUpperArm"]
-        belt = float(outfit.outline_at(outfit.Body(d), d["outfit"]["waist"], 4)[1]) + 0.022
+        belt = float(outfit.outline_at(outfit.Body(d), d["outfit"]["waist"], 64)[16]) + outfit.BELT
         reach = wrist - shoulder
         d["fit"] = {"y": [[0, 0], [d["outfit"]["waist"], float(waist[1])], [float(sh[1]), float(shoulder[1])], [float(base["head"][1] + d["body"]["chin"]), float(chin[1])]],
                     "waist": float(waist[0]) / belt, "shoulder": float(shoulder[0] / sh[0]), "arm": float(np.hypot(*reach)) / (d["outfit"]["cuff"] + 0.046 - float(sh[0])), "chin": float(chin[1])}
@@ -391,6 +391,39 @@ class Reader:
             d["fit"]["hand"] = float(np.clip((np.percentile(hand[:, 0], 99.5) - f["wrist"][1]) / P / np.sin(d["pose"]["arm"]) / (0.152 * d["fit"]["arm"]), 0.8, 1.35))
         self.sleeves(d, shoulder, wrist)
         self.skirt(d, waist, hem)
+        self.legs(d, float(hem[1]))
+
+    def legs(self, d, hem):
+        """Legs and shoes from the ground to the hem: (height, middle, half width, front, back) as drawn, and the line where
+        the shoe ends, if there is one."""
+        front, side, rows = self.front, self.side, []
+        for y in np.r_[0.004, 0.010, 0.018, 0.028, np.arange(0.040, 0.13, 0.015), np.arange(0.145, hem - 0.03, 0.03)]:
+            row, here = front.ground - int(round(y * front.px)), []
+            for s in (1, -1):
+                r = np.flatnonzero(front.body[row][int(self.cx):] if s > 0 else front.body[row][: int(self.cx) + 1][::-1])
+                if len(r) > 3:
+                    here.append((r[0] / front.px, r[-1] / front.px))
+            r = np.flatnonzero(side.body[side.ground - int(round(y * side.px))])
+            if here and len(r) > 3 and min(a for a, _ in here) > 0.004:  # legs that touch have no inner edge to read
+                a, b = np.mean(here, axis=0)
+                rows.append([round(float(x), 4) for x in (y, (a + b) / 2, (b - a) / 2, self.z(r[-1]), self.z(r[0]))])
+        if len(rows) < 8:
+            return
+        d["outfit"]["legs"] = rows
+        # The shoe's edge is a thin line across the leg: in nearly every column, one row unlike those above and below it.
+        x0, x1 = (self.cx + (rows[8][1] + k * rows[8][2]) * front.px for k in (-0.6, 0.6))
+        top, low = (front.ground - int(y * front.px) for y in (0.30, 0.05))
+        px, gap = front.lab[top:low, int(x0):int(x1)], max(int(0.004 * front.px), 3)
+        odd = np.minimum(np.linalg.norm(px[gap:-gap] - px[2 * gap:], axis=-1), np.linalg.norm(px[gap:-gap] - px[:-2 * gap], axis=-1))
+        at, much = odd.argmax(axis=0), odd.max(axis=0)
+        near = (much > 4) & (np.abs(at - np.median(at[much > 4]) if (much > 4).any() else at) < 0.02 * front.px)
+        if near.mean() > 0.7:
+            up = (front.ground - top - gap - at) / front.px
+            third = max(len(up) // 3, 1)
+            sides = np.r_[up[:third][near[:third]], up[-third:][near[-third:]]]
+            middle = up[third:-third][near[third:-third]]
+            if len(sides) and len(middle):
+                d["outfit"]["shoe"] = [round(float(np.median(sides)), 4), round(float(np.median(middle)), 4)]
 
     def sleeves(self, d, a, b):
         """How far the cloth reaches from the arm's middle line, along the arm."""

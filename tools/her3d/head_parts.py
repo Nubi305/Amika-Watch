@@ -13,6 +13,11 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
+def tint(a, b):
+    """The colour that turns a into b when a texture of a is multiplied by it."""
+    return "#%02x%02x%02x" % tuple(min(int(round(255 * y / max(x, 1))), 255) for x, y in zip(rgb(a), rgb(b)))
+
+
 def mix(a, b, k):
     return tuple(int(round(x + (y - x) * k)) for x, y in zip(rgb(a) if isinstance(a, str) else a, rgb(b) if isinstance(b, str) else b))
 

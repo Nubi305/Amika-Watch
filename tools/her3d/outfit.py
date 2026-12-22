@@ -156,6 +156,7 @@ def part(v, tri, n, uv, W, material):
     return dict(verts=v, tris=tri, normals=n, uv=uv, W=W, material=material)
 
 
+BELT = 0.016  # how far the belt stands off the body
 PANEL = (0.75, 0.90, 1.42)  # the top's texture: half its width, its lowest and highest point, in metres
 
 
@@ -231,7 +232,8 @@ def top(body: Body, spec):
         k = 1 + (want / np.maximum(r, 1e-6) - 1) * smooth(sh[0] - 0.01, sh[0] + 0.07, x)
         v[:, 1:] = sh[1:] + (v[:, 1:] - sh[1:]) * k[:, None]
     v, tri = simplify(v, tri, o["top_triangles"])
-    n = normals(v, tri)
+    n = relax(normals(v, tri), tri, 6, keep_edges=False)  # few triangles: their own normals leave scraps of shade
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
     W = body.weigh(v)
     # Front and back panels each get their own half of the texture.
     front = n[tri].mean(axis=1)[:, 2] >= 0
@@ -356,9 +358,9 @@ def skirt_texture(pal, rows=None, w=64, h=1024):
 def bands(body: Body, spec):
     """A belt over the waist seam and a collar standing round the neck."""
     o, out = spec["outfit"], {}
-    n = 40
+    n = 64
     a = np.arange(n) / n * 2 * np.pi
-    r = outline_at(body, o["waist"], n) + 0.022
+    r = outline_at(body, o["waist"], n) + BELT
     rings = [np.stack([np.sin(a) * (r + d), np.full(n, o["waist"] + y), 0.015 + np.cos(a) * (r + d)], -1)
              for y, d in ((0.022, -0.006), (0.021, 0.001), (-0.019, 0.004), (-0.020, -0.006))]
     v, tri = ring_mesh(rings[::-1])
@@ -458,6 +460,96 @@ def skin_parts(body: Body, spec):
     return out
 
 
+def drawn_legs(spec, J, names):
+    """Legs and shoes with the drawings' own outline, front and side, up past the knee. Drawn space: fit() is not for them."""
+    o, n = spec["outfit"], 24
+    rows = np.array(o["legs"])
+    top = 0.62
+    sole = rows[3]  # a drawn sole is round below; a shoe that stands is nearly as wide on the ground
+    for i, k in ((0, 0.90), (1, 0.95), (2, 0.985)):
+        middle, long = (sole[3] + sole[4]) / 2, (sole[3] - sole[4]) / 2 * k
+        rows[i, 1:] = sole[1], max(rows[i, 2], sole[2] * k), max(rows[i, 3], middle + long), min(rows[i, 4], middle - long)
+    rows = np.r_[[[0.0, *rows[0, 1:]]], rows]
+    last = rows[-1]
+    for y in np.arange(last[0] + 0.04, top, 0.05):  # under the skirt: on up to the thigh
+        k = (y - last[0]) / (top - last[0])
+        rows = np.r_[rows, [[y, last[1] * (1 - k) + J["leftUpperLeg"][0] * k, last[2] * (1 + 0.15 * k), last[3] * (1 + 0.1 * k), last[4] * (1 + 0.1 * k)]]]
+    a = np.arange(n) / n * 2 * np.pi
+    split, out = min(o.get("boot_top", 0.262), top), {}
+    for side, s in (("Left", 1), ("Right", -1)):
+        rings = []
+        for y, x, half, ahead, behind in rows:
+            # Nearer the ground a slice is a shoe's: longer than it is wide, blunt at both ends, widest at the ball.
+            foot = smooth(0.11, 0.04, y)
+            power = 1 - 0.25 * foot
+            sx, cz = np.sin(a), np.cos(a)
+            u, w = np.sign(sx) * np.abs(sx) ** power, np.sign(cz) * np.abs(cz) ** power
+            waisted = 1 - 0.14 * foot * np.exp(-((w + 0.15) / 0.35) ** 2) - 0.10 * foot * smooth(-0.3, -0.9, w)
+            rings.append(np.stack([s * (x + u * half * waisted), np.full(n, y), (ahead + behind) / 2 + w * (ahead - behind) / 2], -1))
+        rings = [np.tile(rings[0].mean(axis=0), (n, 1)), rings[0], *rings]  # a flat sole with its own edge
+        v, tri = ring_mesh(rings)
+        nn = normals(v, tri)
+        if np.einsum("ij,ij->i", nn, v - np.repeat([r.mean(axis=0) for r in rings], n, axis=0)).mean() < 0:
+            tri, nn = tri[:, ::-1], -nn
+        nn[:2 * n] = [0, -1, 0]
+        W = np.zeros((len(v), len(names)))
+        low, foot, toes = J["leftLowerLeg"], J["leftFoot"], J["leftToes"]
+        knee, ankle = smooth(low[1] + 0.05, low[1] - 0.05, v[:, 1]), smooth(foot[1] + 0.05, foot[1] - 0.02, v[:, 1])
+        toe = smooth(toes[2] - 0.02, toes[2] + 0.02, v[:, 2]) * ankle
+        for b, k in (("UpperLeg", 1 - knee), ("LowerLeg", knee * (1 - ankle)), ("Foot", ankle * (1 - toe)), ("Toes", ankle * toe)):
+            W[:, names.index(side.lower() + b)] = k
+        uv = np.stack([np.tile(np.abs(np.where(a > np.pi, a - 2 * np.pi, a)) / np.pi, len(rings)), 1 - v[:, 1] / top], -1)
+        above = v[tri].mean(axis=1)[:, 1] > split
+        for name, keep, material in (("Leg", above, "stocking"), ("Boot", ~above, "boot")):
+            used, at = np.unique(tri[keep], return_inverse=True)
+            if len(used):
+                out[name + side] = part(v[used], at.reshape(-1, 3), nn[used], uv[used], W[used], material) | {"drawn": True}
+            else:
+                out[name + side] = None
+    return out
+
+
+def boot_texture(pal, shoe=None, top=0.62, w=128, h=1024):
+    """Down the leg, front (left edge) to back: one colour, and the shoe's edge where the drawing has it."""
+    im = Image.new("RGB", (w * 2, h * 2), rgb(pal["boot"]))
+    if shoe:
+        ink = max((pal.get("shoe_line", pal["boot_shade"]), pal["boot_shade"]), key=lambda c: sum(abs(a - b) for a, b in zip(rgb(c), rgb(pal["boot"]))))
+        u = np.linspace(0, 1, 33)
+        y = shoe[0] + (shoe[1] - shoe[0]) * np.cos(u * np.pi) ** 2  # lowest in the middle, front and back
+        ImageDraw.Draw(im).line([(float(a) * w * 2, (1 - float(b) / top) * h * 2) for a, b in zip(u, y)], fill=rgb(ink), width=int(0.0045 / top * h * 2))
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def over(belt, top, skirt, room=0.005, centre=(0.0, 0.015)):
+    """Lets nothing but the belt show where the skirt begins: the belt's face goes just outside the skirt at its own lower
+    edge, in one smooth line all round, and what hangs down inside the skirt from the top goes inside it."""
+    polar = lambda p: (np.arctan2(p[..., 0] - centre[0], p[..., 2] - centre[1]), np.hypot(p[..., 0] - centre[0], p[..., 2] - centre[1]))
+    grid = np.arange(180) / 180 * 2 * np.pi - np.pi
+    apart = np.abs((grid[:, None] - grid + np.pi) % (2 * np.pi) - np.pi)
+    blur = np.exp(-(apart / 0.10) ** 2)
+    round_ = lambda f, a: np.interp(a, np.r_[grid, np.pi], np.r_[f, f[0]])
+
+    def wide(y, pick):
+        """The skirt's radius all round at a height."""
+        at = np.array([[np.interp(-y, -c[:, 1], c[:, k]) for k in (0, 2)] for c in skirt.transpose(1, 0, 2)])
+        a, r = polar(np.insert(at, 1, y, axis=1))
+        near = np.abs((grid[:, None] - a + np.pi) % (2 * np.pi) - np.pi) < 0.16
+        return pick(np.where(near, r, np.nan), axis=1)
+    v = belt["verts"]
+    a, r = polar(v)
+    far = wide(v[:, 1].min(), np.nanmax)
+    want = round_(blur @ far / blur.sum(axis=1), a) + room
+    face = np.repeat([False, True, True, False], len(v) // 4)  # its inner edges stay a little inside
+    v[:, [0, 2]] = centre + (v[:, [0, 2]] - centre) * np.maximum((want - np.where(face, 0, 0.010)) / r, 1)[:, None]
+    if len(top):
+        middle = belt["verts"][:, 1].mean()
+        low = np.flatnonzero((top[:, 1] < middle) & (np.abs(top[:, 0]) < 0.3))
+        for y in np.unique(np.round(top[low, 1], 3)):
+            i = low[np.round(top[low, 1], 3) == y]
+            a, r = polar(top[i])
+            top[i[:, None], [0, 2]] = centre + (top[i][:, [0, 2]] - centre) * np.minimum((round_(wide(y, np.nanmin), a) - 0.012) / r, 1)[:, None]
+
+
 def boot(body: Body, s, spec):
     """A lace-less ankle boot: the shin's own outline above, a smooth last with a low heel below."""
     n = 20
@@ -479,8 +571,11 @@ def boot(body: Body, s, spec):
         ww = w * np.interp(k, [0, 0.25, 0.45, 0.72, 0.92, 1], [0.86, 0.84, 0.80, 1.05, 0.90, 0.8])
         x = x0 + np.sign(np.sin(a)) * np.abs(np.sin(a)) ** 0.8 * ww + s * 0.006 * k
         return np.stack([x, y + rise * (1 - smooth(0.25, 0.7, k)) + arch * np.exp(-((k - 0.40) / 0.13) ** 2), z], -1)
-    rings += [sole(0.060, 0.029, z0 + 0.006, z1 - 0.075, 0.040), sole(0.043, 0.034, z0, z1 - 0.026, 0.034), sole(0.026, 0.037, z0, z1 - 0.004, 0.024),
-              sole(0.012, 0.037, z0, z1, 0.018), sole(0.011, 0.039, z0 - 0.001, z1 + 0.003, 0.018), sole(0.0, 0.037, z0 + 0.003, z1 + 0.001, 0.0, 0.020), sole(0.0, 0.004, -0.002 + (z0 + z1) / 2, (z0 + z1) / 2, 0.0)]
+    keys = np.array(rings[2:] + [sole(0.060, 0.029, z0 + 0.006, z1 - 0.075, 0.040), sole(0.043, 0.034, z0, z1 - 0.026, 0.034), sole(0.026, 0.037, z0, z1 - 0.004, 0.024)])
+    # Straight from the ankle to the shoe leaves a corner: one curve runs through them all.
+    k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(keys, axis=0), axis=2).mean(axis=1))]
+    rings = rings[:2] + list(PchipInterpolator(k, keys)(np.linspace(0, k[-1], 2 * len(keys))))
+    rings += [sole(0.012, 0.037, z0, z1, 0.018), sole(0.011, 0.039, z0 - 0.001, z1 + 0.003, 0.018), sole(0.0, 0.037, z0 + 0.003, z1 + 0.001, 0.0, 0.020), sole(0.0, 0.004, -0.002 + (z0 + z1) / 2, (z0 + z1) / 2, 0.0)]
     v, tri = ring_mesh(rings[::-1])
     nn = normals(v, tri)
     side = np.concatenate([r - r.mean(axis=0) for r in rings[::-1]])
