@@ -160,3 +160,13 @@ A Tell order the app now declines is answered with the `askInAmikaLine` ("Ask me
 `aCasualAskWithNoSubjectIsAKnownGap()` records a known issue at `SpeaksFirstCheckInSpaceTests.swift:45:13` ("casual \"need some space\" with no subject is not read as an ask for space"). It is reported as "passed ... with 1 known issue" and the Swift step still exits 0.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1294 tool","bab13026:L1312 tool"],"by":["claude-code"]} -->
+
+## F-ci-66201 OpenGreetingTests.herMindsWriteIsBounded is timing-sensitive on the starved core-mac pool
+Compile 51002297526 on claude/v15-inject-guard (3cb93d3) had core-mac red on `OpenGreetingTests.herMindsWriteIsBounded`: 10.077 s against a 10 s bar, on a starved test pool (4,899 tests, 584 s). The lead's message says ci-green is rewriting it to prove the order instead of the time; do not touch it or push for it. The apple job judges the inject-guard change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1528 tool"],"by":["claude-code"]} -->
+
+## F-tests-66207 UI-test shape check bans a predicate lookup inside an XCTAssert call
+`.github/scripts/test_ui_test_shapes.py` runs `test_no_ui_test_holds_a_predicate_inside_an_assertion`, which fails when a UI test passes app.staticTexts.matching(...) (unverified) (a predicate) inside an XCTAssert call. The gate failed on this in `AmikaPhoneUITests/PairingUITests.swift` (gate exit 1, 1 failed, 817 passed). The fix that passed the full gate (exit 0): assign the lookup to a `let` first (`let named: Bool = app.staticTexts.matching(both).firstMatch.exists`), then XCTAssertTrue(named, ...) (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1462 tool","bab13026:L1473 agent","bab13026:L1477 tool","bab13026:L1497 tool"],"by":["claude-code"]} -->
