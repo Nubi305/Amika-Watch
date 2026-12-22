@@ -337,3 +337,73 @@ Measured the new classes' minutes from Compile apple jobs (2026-12-19..22, large
 Why: test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once failed after the merge (83.8 > 80 at DEFAULT minut
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-3517 her-morning's shared-thread test change taken as it is
+Decision: take her-morning's 3c321ef58 as it is: `aTaskBesideAnEndlessFillRunsOnTheSameThread()` gets `.timeLimit(.minutes(25))` and its wait message says 600 s. Staged with `git cherry-pick -n`, not committed.
+Why: Compile 50986832529: the apple job is green; core-mac failed only on this test's own 60 s limit, on a runner where tests took over 450 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5092 tool","ffbb743a:L5104 agent"],"by":["claude-code"]} -->
+
+## D-3518 AmikaCore's macOS tests split into watched parts with the CPU-bound holders run separately
+Decision: in CI, AmikaCore's swift test runs as watched runs by part. `motion` = MotionSpecTests and MotionPartsTests plus 11 long holder tests (HOLD_A). `others` = the rest in one run, then the 12 holder tests (HOLD_B) in a second run with its own log (`$BASE_LOG.$n`).
+Why: the MeaningShares test waited 462 s for a pool thread that CPU-bound tests held (Compile 50986832529). The 29 long CPU-bound tests take 799 of 970 serial seconds. On 3 threads the light run took 86 s and the holders 255 s. Each part measured on Linux: motion exit 0 in 206 s, others exit 0 in 180 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5582 tool","ffbb743a:L5606 agent","ffbb743a:L5651 tool"],"by":["claude-code"]} -->
+
+## D-3519 Watched Swift steps end themselves before their own limit
+Decision: each watched Swift test step ends itself before its own limit. `SWIFT_TEST_DEADLINE` is 1140 in compile.yml's core-mac step (20-minute limit) and a minute under the 15-minute AmikaCore step in ci.yml, counting the build. At the deadline `swift_test_watch.sh` prints `SWIFT-TEST-DEADLINE`, the running tests (`SWIFT-TEST-RUNNING`) and a thread sample (`SWIFT-TEST-SAMPLE`), and exits red with `SWIFT-TEST-END deadline`.
+Why: core-mac in Compile 50992992223 was cancelled after 37 min with no failed step and no log kept; the lead asked for the step to end before the job's limit and print what was running. test_ci_time_limits.py fails when the deadline equals the step limit (1200 against 1200).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5086 tool","ffbb743a:L5355 agent","ffbb743a:L5371 agent","ffbb743a:L5373 tool"],"by":["claude-code"]} -->
+
+## D-3520 ci_summary.py reports a job by its steps
+Decision: ci_summary.py marks a job by its steps: `not run (not asked for)` when no test or probe step ran; `cancelled after N min, no failed step` for a cancelled job with no failed step; the apple job's UI test names and counts come from its log.
+Why: the lead asked that ci_summary.py show "cancelled after N min, no failed step" for such a job, not a bare failure.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5086 tool","ffbb743a:L5242 tool"],"by":["claude-code"]} -->
+
+## D-3521 MotionDirector long-gap test times the frame in-test, not with a 1-minute limit
+Decision: `aLongGapRestartsTheSchedulesInsteadOfReplayingThem()` drops its 1-minute `.timeLimit`. It times the frame after a 365-day gap with ContinuousClock, expects under 1 s, and checks the pose is finite. MotionDirector.catchUp (unverified) stays 30.
+Why: with catch-up off, three days took 0.81 s, so the limit could not tell replay from restart; the limit also counted queue time behind other tests (Compile 50986832529). A 365-day replay took 23.5 s with catch-up off, so the in-test bound fails on a replay (checked).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5741 tool","ffbb743a:L5756 agent","ffbb743a:L5765 tool","ffbb743a:L5772 tool"],"by":["claude-code"]} -->
+
+## F-ci-3525 core-mac: MeaningShares 60 s limit failed on Compile 50986832529; Compile 50992992223 was cancelled with no failed step
+Compile 50986832529 core-mac failed on `aTaskBesideAnEndlessFillRunsOnTheSameThread()` (MeaningSharesAThreadTests.swift:21): `Time limit was exceeded: 60.000 seconds`, after 462 s. The test waited for a pool thread that CPU-bound tests held. Compile 50992992223 core-mac (job 157427705983) was cancelled after 37 min (06:43:23 to 07:20:13 UTC) with no failed step and no log kept. The same suite passed in 512 s on run 50989036223.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5106 tool","ffbb743a:L5112 tool"],"by":["claude-code"]} -->
+
+## F-ci-3526 Parameterized Swift tests end with a different log line
+A parameterized Swift Testing test ends with ✔ Test NAME with N test cases passed after S seconds. (unverified), not a Test case ... passed (unverified) line. A log parser that only looks for the case lines misses them (`rightAfterABookingTheseTakeItBack(_:)` with 5 test cases).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5286 tool","ffbb743a:L5289 agent","ffbb743a:L5290 tool","ffbb743a:L5295 agent"],"by":["claude-code"]} -->
+
+## F-tests-3503 AmikaCore serial timings on Linux: 29 CPU-bound tests take 799 of 970 s
+Serial run (`swift test --skip-build --no-parallel`, event stream, Linux): 5675 tests in 976 s wall. 29 CPU-bound tests of 5 s or more take 799 of the 970 serial seconds, each near 100% CPU. Largest: `AmikaSimTests.ReviewFindingsInTheLab/B1aLateResendNoLongerStartsASecondTurn()` 85.5 s, `MemoryParityTests/evalScripts()` 63.9 s, `CrisisBackstopNonASCIITests/everyPlacedLineGetsTheBridgesVerdict()` 54.3 s, `MotionSpecTests/talkingBlinksFaster(seed:)` 136.6 s under the CPU profile.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5447 tool","ffbb743a:L5495 tool","ffbb743a:L5517 tool"],"by":["claude-code"]} -->
+
+## F-tests-3504 MotionDirector replay timing: a 1-minute limit cannot tell replay from restart
+With MotionDirector.catchUp (unverified) set to `.infinity` (catch-up off), the frame after a 3-day gap took 0.81 s, after 30 days 2.24 s, after 365 days 23.5 s. As shipped (catchUp 30) the 365-day frame takes 0.001 s. So `aLongGapRestartsTheSchedulesInsteadOfReplayingThem()` with `.timeLimit(.minutes(1))` could not tell the two apart.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5741 tool","ffbb743a:L5765 tool","ffbb743a:L5772 tool"],"by":["claude-code"]} -->
+
+## F-tests-3505 aStoreAtTheCapWithALongHistoryOpensQuickly is timing-bound under load
+Under two `taskset -c 0-2` burner processes, the lead's 7704343e7 tree failed `aStoreAtTheCapWithALongHistoryOpensQuickly()` in round 2: `Expectation failed: (took → 4.356789708137512) < 4.0` (MemoryRekeyReviewTests.swift:143). Only failure in that run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5863 tool"],"by":["claude-code"]} -->
+
+## F-tools-3505 swift test list ignores --filter
+swift test list --skip-build --filter "..." (unverified) returned 4887 lines for both the holder filter and the holder-plus-motion filter, so the filter is ignored. Take test counts from each run's own summary line (Test run with N tests (unverified)).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5542 tool","ffbb743a:L5547 agent"],"by":["claude-code"]} -->
+
+## F-tools-3506 A /proc scan by substring matches its own shell
+Matching a process by b"AmikaCorePackageTests.xctest" in cmdline (unverified) made the CPU sampler latch onto the bash shell whose command text contains the script. Match the first NUL-separated argument instead: open(p,'rb').read().split(b"\0")[0].endswith(b"AmikaCorePackageTests.xctest") (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5391 agent","ffbb743a:L5392 tool","ffbb743a:L5397 agent","ffbb743a:L5398 agent"],"by":["claude-code"]} -->
+
+## F-tools-3507 Command substitution on a background burner hangs
+`b1=$(burn)` with `burn() { taskset -c 0-2 python3 -c 'while True: pass' & echo $!; }` never returned, because the burner keeps the substitution's stdout open. Send the burner's output to /dev/null inside the function: ... > /dev/null 2>&1 & echo $! (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5721 tool","ffbb743a:L5726 agent","ffbb743a:L5729 tool"],"by":["claude-code"]} -->
