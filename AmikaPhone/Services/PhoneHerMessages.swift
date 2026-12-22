@@ -187,10 +187,10 @@ final class PhoneHerMessages {
             update(since: since) { item = $0.park(decision, sender: sender) }
             return item.map { .waits($0, decision) } ?? .done
         }
-        let before = Set(state.held.map(\.id))
+        let shown = Set(state.held.map(\.id))
         guard update(since: since, { $0.apply(decision) }) else { return .done }
         // what was read into the new held text is no longer shown by itself
-        let gone = before.subtracting(state.held.map(\.id)).map(HerMessages.heldId)
+        let gone = shown.subtracting(state.held.map(\.id)).map(HerMessages.heldId)
         if !gone.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: gone) }
         switch decision.outcome {
         case .alert(let id, let contactName, let incoming):
@@ -312,7 +312,7 @@ final class PhoneHerMessages {
         return result
     }
 
-    /// The person's own message sheet or call to someone she answers ("text Sam …"): drafts to their earlier texts are old.
+    /// The person's own message sheet to someone she answers ("text Sam …"): drafts to their earlier texts are old.
     func wrote(to name: String) {
         let known = HerMessages.contact(named: name, in: state.settings.contacts) ?? state.settings.contact(for: name)
         guard let known else { return }

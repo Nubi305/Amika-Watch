@@ -219,7 +219,7 @@ private struct HeldRow: View {
     private var asksWho: Bool { held.reasons.contains(.whichPerson) }
     private var old: Bool { held.tooOld(at: Date()) }
     /// It may be someone who needs them: a call is offered (not for a group chat, where no one is known as its writer).
-    private var careful: Bool { held.inGroup != true && (held.reasons.contains(.worried) || held.reasons.contains(.unclear)) }
+    private var careful: Bool { held.inGroup != true && (HerMessages.reachesAtOnce(held) || held.reasons.contains(.unclear)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

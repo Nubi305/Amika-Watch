@@ -55,6 +55,11 @@ final class HerMessagesUITests: XCTestCase {
         XCTAssertTrue(reachedPerson || person.waitForExistence(timeout: 600), "the person has a screen")
         person.tap()
 
+        // review-65 round 3: she answers alone only someone the person said never writes in a group chat
+        let onePerson = app.switches["herMessages.onePersonToggle"].firstMatch
+        XCTAssertTrue(onePerson.waitForExistence(timeout: 600), "their screen asks whether they only text one to one")
+        XCTAssertEqual(onePerson.value as? String, "0", "off until the person says so")
+
         let order = app.textFields["herMessages.newOrder"].firstMatch
         XCTAssertTrue(order.waitForExistence(timeout: 600), "their screen takes an order")
         order.tap()
