@@ -1,7 +1,9 @@
 """Every advisory in pip-audit-ignore.txt must stay unreachable; the gate and CI must read the same list (RT-12)."""
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 BRIDGE = Path(__file__).resolve().parents[1]
@@ -41,10 +43,22 @@ def test_pillow_imagemath_is_never_used_while_its_advisory_is_ignored():
     )
 
 
-def test_the_gate_and_ci_read_the_same_ignore_file():
+def test_the_gate_and_ci_run_the_one_pip_audit_script():
     gate = (ROOT / ".github" / "scripts" / "check_all.sh").read_text()
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     for text, name in ((gate, "check_all.sh"), (ci, "ci.yml")):
-        line = next(l for l in text.splitlines() if "pip_audit -r" in l or "pip-audit -r" in l)
-        assert "pip-audit-ignore.txt" in line, f"{name} runs pip-audit without the shared ignore file"
-        assert "--ignore-vuln CVE" not in line, f"{name} names an advisory inline; list it in pip-audit-ignore.txt"
+        assert "pip_audit.sh" in text, f"{name} does not run .github/scripts/pip_audit.sh"
+        direct = [l for l in text.splitlines() if re.search(r"pip[-_]audit\s+-r\b", l)]
+        assert not direct, f"{name} runs pip-audit directly, around the shared ignore list: {direct}"
+
+
+def test_the_script_passes_every_ignored_id_from_any_directory(tmp_path):
+    # The gate once expanded the list from the repository root, found no file and ignored nothing (batch64's gate).
+    script = ROOT / ".github" / "scripts" / "pip_audit.sh"
+    out = subprocess.run(
+        ["bash", str(script)], cwd=tmp_path, env={**os.environ, "PIP_AUDIT": "echo"},
+        capture_output=True, text=True, check=True,
+    ).stdout
+    assert "-r requirements.txt" in out
+    for vid in ignored_ids():
+        assert f"--ignore-vuln {vid}" in out, f"{vid} is listed but the script does not pass it: {out!r}"
