@@ -724,6 +724,19 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
         }
     }
 
+    /// Files a turn for the paired Mac. With none paired nothing waits: no Mac will ever take it (the lead, from
+    /// release-gate's pictures: "Turns waiting for your Mac: 4" with no Mac). Her own mind keeps the turn either way.
+    /// Returns whether it was queued.
+    @discardableResult
+    public mutating func file(_ turn: PhoneTurn, macPaired: Bool, now: Date = Date()) -> Bool {
+        guard macPaired else { return false }
+        append(turn, now: now)
+        return true
+    }
+
+    /// What Settings says of them: nothing with no Mac paired.
+    public func waitingCount(macPaired: Bool) -> Int? { macPaired ? pending.count : nil }
+
     /// The turns older than `maxAge` go (at load and before an upload); they count as dropped.
     public mutating func prune(now: Date = Date()) {
         let before = pending.count

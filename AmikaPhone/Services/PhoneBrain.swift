@@ -182,9 +182,10 @@ final class PhoneBrain {
     /// A chunk of turn `id` goes out only while the turn is current (WipeFence.forward).
     func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) { fence.forward(id, item, send) }
 
-    func file(_ turn: PhoneTurn) {
+    /// Waits for the paired Mac; with none paired it is not queued.
+    func file(_ turn: PhoneTurn, macPaired: Bool) {
         guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
-        outbox.append(turn)
+        guard outbox.file(turn, macPaired: macPaired) else { return }
         saveOutbox()
     }
 
