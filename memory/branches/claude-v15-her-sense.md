@@ -81,3 +81,8 @@ In Swift 'Forget what I said about X' took the memory rows but the session histo
 Full gate exit 0 on 887553311 (lead 5ffe331cd merged). week-sim: every hands miss of the brief fixed; recall 21/31 and 27/45, stale 11/11 and 16/17, false lines stopped 7 of 14 and 7 of 20, all the same as the base. Her own lines on: across the week one line rings (Fri: the dentist appointment, after it was moved), none broken. Not measured: the apps' compile (Compile queued), a real iPhone, her real model, phone-eval's blind sets on the new line builder.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-28701 #expect with a throwing call still fails with try in front; bind the call to a let first
+Tried: #expect(try !texts(s).contains("flight") && texts(s).contains("galway"), ...) (unverified) in AmikaCore/Tests/AmikaCoreTests/HandsMemoryTests.swift failed the Swift build with `macro expansion #expect:1:211: error: call can throw, but it is executed in a non-throwing autoclosure`. Worked: put `let left = try texts(s)` on its own line, then #expect(!left.contains("flight") && left.contains("galway"), ...) (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1044 agent","d044ffb1:L1074 tool","d044ffb1:L1083 agent"],"by":["claude-code"]} -->
