@@ -381,8 +381,93 @@ final class AliveDirectorBox {
 struct AliveEnvironment {
     @MainActor
     static func conditions(reduceMotion: Bool, luminanceReduced: Bool) -> AliveConditions {
-        AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
-                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, care: AliveCareSource.now)
+        #if os(watchOS)
+        // The Watch: her time of day too, so late at night she is sleepy (watch-alive step 1, WatchAlive).
+        var c = WatchAlive.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
+                                      lowPower: AlivePower.shared.lowPower, hour: AliveHour.now())
+        c.care = AliveCareSource.now
+        return c
+        #else
+        return AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
+                               lowPower: AlivePower.shared.lowPower, care: AliveCareSource.now)
+        #endif
+    }
+
+    /// How often a face redraws. The Watch's budget (WatchAlive): idle at 15 fps, and nothing while the app is not
+    /// the active scene (the wrist is down). Elsewhere the plan as it was (AliveDirector.frameInterval).
+    @MainActor
+    static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
+                              scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        return WatchAlive.frameInterval(state: state, speaking: speaking, conditions: conditions,
+                                        wristDown: scenePhase != .active)
+        #else
+        return AliveDirector.frameInterval(state: state, speaking: speaking, conditions: conditions)
+        #endif
+    }
+}
+
+extension AliveEnvironment {
+    /// The conditions, in care too when the view says so (EnvironmentValues.aliveCare). A function, not a statement in
+    /// a view's body: a ViewBuilder takes no assignment (Compile 50895849753).
+    static func inCare(_ conditions: AliveConditions, _ shown: Bool) -> AliveConditions {
+        var c = conditions
+        if shown { c.care = true }
+        return c
+    }
+
+    /// Her full body's rate (AliveDirector.bodyFrameInterval), and on the Watch nothing with the wrist down.
+    @MainActor
+    static func bodyFrameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
+                                  scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        if scenePhase != .active { return nil }
+        #endif
+        return AliveDirector.bodyFrameInterval(state: state, speaking: speaking, conditions: conditions)
+    }
+
+    /// A player with its own fixed rate (the private PNG set): WatchAlive.fixedRateInterval, the wrist read on the
+    /// Watch only (elsewhere a scene that is not active is still seen, in Split View or Stage Manager).
+    @MainActor
+    static func fixedRateInterval(_ interval: TimeInterval, conditions: AliveConditions,
+                                  scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        let wristDown = scenePhase != .active
+        #else
+        let wristDown = false
+        #endif
+        return WatchAlive.fixedRateInterval(interval, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                            wristDown: wristDown)
+    }
+}
+
+extension EnvironmentValues {
+    /// A view that must show her in care, still and soft, whatever the app's care reading (the Watch's check-in card,
+    /// WristTapView): AliveConditions.care for every face under it.
+    @Entry var aliveCare = false
+}
+
+/// Low Power Mode, observed: a face redraws when it turns on or off, where a plain read of ProcessInfo in a view's
+/// body would keep her moving (or still) until something else changed.
+@MainActor
+@Observable
+final class AlivePower {
+    static let shared = AlivePower()
+
+    private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @ObservationIgnored private var observer: (any NSObjectProtocol)?
+
+    private init() {
+        // @Sendable: the system posts this from any thread (F-crash-27800); the read hops to the main actor.
+        observer = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
+                                                          queue: nil) { @Sendable _ in
+            Task { @MainActor in AlivePower.shared.read() }
+        }
+    }
+
+    func read() {
+        let now = ProcessInfo.processInfo.isLowPowerModeEnabled
+        if now != lowPower { lowPower = now }
     }
 }
 
@@ -416,10 +501,14 @@ struct AliveFace: View {
     @State private var ownBox = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions))
+        let conditions = AliveEnvironment.inCare(
+            AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced), shownInCare)
+        let interval = AliveDebug.interval(AliveEnvironment.frameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
             ZStack {
@@ -464,14 +553,19 @@ struct AliveSpritePlayer: View {
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
         let fullBody = art.manifest.isFullBody
-        let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        let conditions = AliveEnvironment.inCare(
+            Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody), shownInCare)
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
         let interval = fullBody
-            ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
-            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            ? AliveEnvironment.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                                 scenePhase: scenePhase)
+            : AliveEnvironment.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                             scenePhase: scenePhase)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
                                   turnLimit: art.manifest.headTurnLimit)
