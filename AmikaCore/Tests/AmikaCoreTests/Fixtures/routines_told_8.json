@@ -1,0 +1,549 @@
+{
+ "note": "Made-up sentences, written blind by an agent that had not seen the parser's rules, tests or earlier fixtures.",
+ "held_out_8": [
+  {
+   "text": "back when Dad was alive we'd all have dinner at 6 every Sunday",
+   "routine": null
+  },
+  {
+   "text": "I water the tomatoes at 7 in the morning every day, otherwise they sulk",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "water tomatoes",
+      "time": "07:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my boss has a meeting with her team on Mondays at 9am and always comes out grumpy",
+   "routine": null
+  },
+  {
+   "text": "I pick my nephew up from nursery at 3:15pm on Tuesdays and Thursdays and we go to the library",
+   "routine": {
+    "days": "Tue,Thu",
+    "steps": [
+     {
+      "label": "pick nephew nursery",
+      "time": "15:15"
+     },
+     {
+      "label": "library"
+     }
+    ]
+   }
+  },
+  {
+   "text": "i call my mum in Leeds at 6pm on Sundays",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "call mum",
+      "time": "18:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I go to pottery on Wednesdays at 7pm",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "label": "pottery",
+      "time": "19:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "so basically every night at 10pm I take my statin and then I read for 20 minutes",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "statin",
+      "time": "22:00"
+     },
+     {
+      "label": "read",
+      "duration": 20
+     }
+    ]
+   }
+  },
+  {
+   "text": "Doctors say you should be in bed by 10pm every night",
+   "routine": null
+  },
+  {
+   "text": "I do my insulin at 7:30am and again before bed at 10:30pm, every day",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "insulin",
+      "time": "07:30"
+     },
+     {
+      "label": "insulin",
+      "time": "22:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Hey, just so you know, I pray at 5am every day.",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "pray",
+      "time": "05:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every night at 2am my brain decides to replay everything I've ever said wrong",
+   "routine": null
+  },
+  {
+   "text": "I drive my neighbour to dialysis at 8am on Mondays, Wednesdays and Fridays because the bus is hopeless",
+   "routine": {
+    "days": "Mon,Wed,Fri",
+    "steps": [
+     {
+      "label": "drive neighbour dialysis",
+      "time": "08:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I used to go to yoga every Tuesday at 6pm but that was years ago",
+   "routine": null
+  },
+  {
+   "text": "in the book I'm reading, the detective drinks a whisky at 11pm every night and stares at the rain",
+   "routine": null
+  },
+  {
+   "text": "choir practice for me is 7:30pm every Monday, I sing alto",
+   "routine": {
+    "days": "Mon",
+    "steps": [
+     {
+      "label": "choir practice",
+      "time": "19:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on saturdays i get up at 8, make pancakes for the kids and at 10 i take them to swimming",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "08:00"
+     },
+     {
+      "label": "pancakes"
+     },
+     {
+      "label": "swimming",
+      "time": "10:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "At noon on weekdays I eat my lunch in the park and do the crossword",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "lunch",
+      "time": "12:00"
+     },
+     {
+      "label": "crossword"
+     }
+    ]
+   }
+  },
+  {
+   "text": "when I was at school we had assembly at 8:45 every morning",
+   "routine": null
+  },
+  {
+   "text": "I clean the whole flat at 10am on Saturdays, podcast on, windows open",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "clean flat",
+      "time": "10:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I was telling Priya about my brother, who runs at 7am every Saturday, and she was impressed",
+   "routine": null
+  },
+  {
+   "text": "I've got guitar lessons on Saturdays at 11am, been going for two years now",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "guitar lessons",
+      "time": "11:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "bus 42 leaves at 7:12am Monday to Friday, never on time though",
+   "routine": null
+  },
+  {
+   "text": "if I ever retire I'll be on the golf course at 9am every weekday",
+   "routine": null
+  },
+  {
+   "text": "My husband goes to the gym at 6am every weekday, the lunatic",
+   "routine": null
+  },
+  {
+   "text": "I wish I could swim at 7am every morning like those people on the beach",
+   "routine": null
+  },
+  {
+   "text": "Dinner's at 7 for me every night and I wash up straight after",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "dinner",
+      "time": "19:00"
+     },
+     {
+      "label": "wash up"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I walk my gran to church every Sunday at 9:30 in the morning, she likes the company",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "church",
+      "time": "09:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "They've moved my Monday 10am physio to Wednesdays, can't remember what time they said",
+   "routine": null
+  },
+  {
+   "text": "our cat wakes me up at 4am every day screaming for food",
+   "routine": null
+  },
+  {
+   "text": "Every Tuesday and Friday I run 5k at half six in the morning, then I have porridge",
+   "routine": {
+    "days": "Tue,Fri",
+    "steps": [
+     {
+      "label": "run",
+      "time": "06:30"
+     },
+     {
+      "label": "porridge"
+     }
+    ]
+   }
+  },
+  {
+   "text": "The physio told me \"do your stretches at 8am every day\", easy for her to say",
+   "routine": null
+  },
+  {
+   "text": "On weekday mornings I wake up at 5:45, let the dog out, iron a shirt and leave the house at 7:10",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "05:45"
+     },
+     {
+      "label": "dog out"
+     },
+     {
+      "label": "iron shirt"
+     },
+     {
+      "label": "leave house",
+      "time": "07:10"
+     }
+    ]
+   }
+  },
+  {
+   "text": "bins go out at 9pm every Wednesday, I do that and then lock the shed",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "label": "bins",
+      "time": "21:00"
+     },
+     {
+      "label": "lock shed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "haha yeah sure, I wrestle a bear at 6am every Monday before breakfast",
+   "routine": null
+  },
+  {
+   "text": "I won't be doing the 7pm Tuesday quiz any more, the pub's closing down",
+   "routine": null
+  },
+  {
+   "text": "The pharmacy opens at 8:30am on weekdays and shuts at noon on Saturdays",
+   "routine": null
+  },
+  {
+   "text": "thinking about maybe starting a pilates class on Wednesdays at 6:30pm, not sure yet",
+   "routine": null
+  },
+  {
+   "text": "The wifi drops at 8pm every evening, drives me up the wall",
+   "routine": null
+  },
+  {
+   "text": "I've got the dentist this Friday at 2:30pm and I'm dreading it",
+   "routine": null
+  },
+  {
+   "text": "the neighbour's kid practises drums at 9pm every single night and I'm losing it",
+   "routine": null
+  },
+  {
+   "text": "They show old westerns on channel 5 at 2pm every weekday",
+   "routine": null
+  },
+  {
+   "text": "my Thursday 5pm piano lesson has been cancelled until further notice",
+   "routine": null
+  },
+  {
+   "text": "I get this awful headache around 3pm every day and I don't know why",
+   "routine": null
+  },
+  {
+   "text": "I tried getting up at 5am every day once, lasted about four days",
+   "routine": null
+  },
+  {
+   "text": "I tutor maths at 4:30pm on Wednesdays, two lads from down the road",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "label": "tutor maths",
+      "time": "16:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "quarter past six every weekday I'm up, then it's a quick shower and I feed the chickens before work",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "06:15"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "feed chickens"
+     }
+    ]
+   }
+  },
+  {
+   "text": "there's a farmers market in the square every Sunday at 10am",
+   "routine": null
+  },
+  {
+   "text": "I play chess online with a mate from uni on Sunday evenings at 8:30",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "chess",
+      "time": "20:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I volunteer at the food bank Fridays from 1pm, it's the best part of my week honestly",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "label": "volunteer food bank",
+      "time": "13:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "gave up my Thursday 7pm boxing class back in March, my knees couldn't take it",
+   "routine": null
+  },
+  {
+   "text": "every morning at 6:45 I meditate for 10 minutes, then I stretch, then coffee",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "meditate",
+      "time": "06:45",
+      "duration": 10
+     },
+     {
+      "label": "stretch"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Last Tuesday I had lunch with Marek at 1pm and we talked for hours",
+   "routine": null
+  },
+  {
+   "text": "Mondays and Thursdays, 5:30pm, I do a spin class. Hate it, still go lol",
+   "routine": {
+    "days": "Mon,Thu",
+    "steps": [
+     {
+      "label": "spin class",
+      "time": "17:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "me and my sister have a standing thing, we play badminton Thursdays at 8pm, she always wins",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "label": "badminton",
+      "time": "20:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I feel so lonely on Sundays, by 5pm it's like the walls close in",
+   "routine": null
+  },
+  {
+   "text": "weekends I sleep in a bit, get up at 9:30, and have a long bath",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "09:30"
+     },
+     {
+      "label": "bath"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My Tuesdays are always the same: physio at 11am, lunch with Doreen at 12:30, then I do the food shop at 2pm.",
+   "routine": {
+    "days": "Tue",
+    "steps": [
+     {
+      "label": "physio",
+      "time": "11:00"
+     },
+     {
+      "label": "lunch",
+      "time": "12:30"
+     },
+     {
+      "label": "food shop",
+      "time": "14:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "most people think I'm mad but I swim in the sea at 6:30am every Friday",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "label": "swim",
+      "time": "06:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "8am, monday to friday, i cycle to the station, rain or shine",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "cycle station",
+      "time": "08:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I start my shift at the bakery at 4am Tuesday to Saturday, yeah it's brutal",
+   "routine": {
+    "days": "Tue,Wed,Thu,Fri,Sat",
+    "steps": [
+     {
+      "label": "shift",
+      "time": "04:00"
+     }
+    ]
+   }
+  }
+ ]
+}
