@@ -27,3 +27,8 @@ The week simulator is on origin/claude/v15-week-sim under docs/briefs/week-sim (
 A Bash result over about 30 KB is not shown in full. The tool prints `Output too large (31.2KB). Full output saved to:` with a start-and-end preview, and the middle is cut. Read the saved file (Read, or sed -n on it) to get the part that was cut; this is how BrainTurn.swift was read after the preview at L64.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L63 tool","3f48a690:L64 tool","3f48a690:L80 agent"],"by":["claude-code"]} -->
+
+## F-crisis-87800 Week-sim: the flagged turn's surroundings are not handled on lead fb84ea9
+Week-sim (Fable; made-up person Sam, made-up week, 172 turns; report and harness in docs/briefs/week-sim/ on claude/v15-week-sim) found that on lead fb84ea9 the flagged turn itself is handled, but the turns around it and the morning after are not. The fix brief is docs/briefs/care-after.md on claude/v15-care-after, with four MUSTs. MUST 1: on the flagged turn, nothing of her model's goes between her two fixed lines unless it passes care (week-sim: after a flagged 'I don't see the point in anything anymore', a model line was placed between her fixed lines). Each MUST needs a test that fails when its guard is off. Run only on Linux with injected clocks; not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L254 tool","3f48a690:L303 tool"],"by":["claude-code"]} -->
