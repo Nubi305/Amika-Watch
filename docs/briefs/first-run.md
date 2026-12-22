@@ -185,6 +185,7 @@ Compile 51057614925 failed three Chat tests. Two came from one mistake: "at the 
 view's `visibleRect`, which reaches under the composer, the tab bar and the keyboard, so a line up to that far below the
 fold counted as seen (her line 5 not followed) and a shorter scroll up as none (no way back). `ChatFollowing.Spot` now
 takes off what covers the bottom. The third, the crisis row under the bar, was the way back sitting in the bar.
+Full gate exit 0 on fix commit 3c94c8f7b; the UI tests have not run on a Mac since.
 
 With crash-hunt 0fb67f869, then ec4d60be3 (the lead's request): crash-hunt's `StreamingRelay.draftIsEmpty` is a stored flag written only
 when it flips, and only `StreamingDraftRow` reads the draft. Chat's `onChange(of: draftIsEmpty)` calls `follow(_:)`,
