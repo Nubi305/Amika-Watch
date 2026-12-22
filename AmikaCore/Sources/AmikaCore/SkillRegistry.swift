@@ -61,12 +61,15 @@ public struct Skill: Sendable, Equatable {
     /// Cannot be taken back by a late crisis flag, or sends their words off the phone (LateFlag.waitsForVerdict: Maps,
     /// their Mac): it waits for the model's verdict.
     public let waitsForVerdict: Bool
+    /// Sends their words off the phone (Maps, Wikipedia, their Mac): asked first in a plan even though it only reads.
+    public let sendsWords: Bool
     /// Her honest lines: what she says when it was done and checked, and when it could not be done.
     public let doneLine: String
     public let failedLine: String
 
     init(_ id: String, _ name: String, _ description: String, _ inputs: [SkillInput] = [], access: Access, policy: String?,
-         alwaysAsks: Bool = false, fromWatch: Bool = true, waits: Bool = false, done: String, failed: String) {
+         alwaysAsks: Bool = false, fromWatch: Bool = true, waits: Bool = false,
+         sendsWords: Bool = false, done: String, failed: String) {
         self.id = id
         self.name = name
         self.description = description
@@ -76,6 +79,7 @@ public struct Skill: Sendable, Equatable {
         self.alwaysAsks = alwaysAsks
         self.fromWatch = fromWatch
         self.waitsForVerdict = waits
+        self.sendsWords = sendsWords
         self.doneLine = done
         self.failedLine = failed
     }
@@ -96,6 +100,13 @@ public struct Skill: Sendable, Equatable {
         alwaysAsks || (id == "home" && Skill.homeSecures(args))
     }
 
+    /// Whether a planned step of this call asks first, whatever its switch says (inject-redteam 2): all but a pure read,
+    /// so anything that changes something or sends their words off the phone. `permission` stays what Settings shows,
+    /// which is how the rules' own turns go today: no plan runs in the app yet.
+    public func planAsks(_ args: [String: String]) -> Bool {
+        alwaysAsks(args) || access(args) != .read || sendsWords
+    }
+
     /// Whether this call may come from the Watch.
     public func fromWatch(_ args: [String: String]) -> Bool {
         fromWatch && !(id == "home" && Skill.homeSecures(args))
@@ -112,9 +123,13 @@ public struct Skill: Sendable, Equatable {
         return access == .read ? .read : .act
     }
 
-    static func homeReads(_ args: [String: String]) -> Bool { (args["order"] ?? "read") == "read" }
+    /// The order as `problem` reads it (any case, spaces around it), so "UNLOCK" is held to a lock's rules too.
+    static func homeOrder(_ args: [String: String]) -> String {
+        (args["order"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+    static func homeReads(_ args: [String: String]) -> Bool { args["order"] == nil || homeOrder(args) == "read" }
     static func homeSecures(_ args: [String: String]) -> Bool {
-        let order = args["order"] ?? ""
+        let order = homeOrder(args)
         let thing = (args["thing"] ?? "").lowercased()
         return order == "lock" || order == "unlock" || thing.contains("door") || thing.contains("garage")
     }
@@ -204,7 +219,7 @@ public enum SkillRegistry {
               [SkillInput("day", .choice(days)), SkillInput("kind", .choice(["general", "rain", "snow", "umbrella", "temperature"]))],
               access: .read, policy: "weather", done: "Here's the weather.", failed: "I couldn't get the weather."),
         Skill("places", "Find a place", "Finds places near you and how long it takes to get there.",
-              [SkillInput("kind", .choice(["near", "route"])), SkillInput("what", .text, required: true)], access: .read, policy: "places", waits: true,
+              [SkillInput("kind", .choice(["near", "route"])), SkillInput("what", .text, required: true)], access: .read, policy: "places", waits: true, sendsWords: true,
               done: "Here's what I found.", failed: "I couldn't find that place."),
         Skill("place_remind", "Remind at a place", "Reminds you when you arrive at or leave a place you set.",
               [SkillInput("place", .text, required: true), SkillInput("on", .choice(["arrive", "leave"]), required: true), SkillInput("what", .text)],
@@ -215,7 +230,7 @@ public enum SkillRegistry {
                SkillInput("artist", .text), SkillInput("mood", .text)], access: .act, policy: "music",
               done: "Done.", failed: "I couldn't do that with your music."),
         Skill("facts", "Facts", "Answers questions with a definite answer, like a capital or a date.",
-              [SkillInput("topic", .text, required: true)], access: .read, policy: "facts",
+              [SkillInput("topic", .text, required: true)], access: .read, policy: "facts", sendsWords: true,  // Wikipedia gets the topic
               done: "Here's what I know.", failed: "I don't know that one for sure."),
         Skill("compose", "Message or call", "Starts a message or a call; you tap send yourself.",
               [SkillInput("kind", .choice(["message", "call", "facetime"]), required: true), SkillInput("to", .text, required: true),
@@ -235,7 +250,7 @@ public enum SkillRegistry {
                SkillInput("thing", .text), SkillInput("value", .text)], access: .act, policy: "home.control", waits: true,
               done: "Done in your Home.", failed: "I couldn't do that in your Home."),
         Skill("mac", "Ask your Mac", "Hands mail, the web, apps and looking to your Mac, which has its own switches.",
-              [SkillInput("need", .choice(["mail", "tools", "look"]), required: true)], access: .read, policy: nil, waits: true,
+              [SkillInput("need", .choice(["mail", "tools", "look"]), required: true)], access: .read, policy: nil, waits: true, sendsWords: true,
               done: "I asked your Mac.", failed: "Your Mac isn't with me right now, so I can't do that one."),
     ]
 

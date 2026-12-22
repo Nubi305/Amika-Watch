@@ -182,6 +182,13 @@ gemma: `ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e`. T
   flag removes what its turn filed, and a step the crisis rules held files nothing. A detail that looks like a secret
   is dropped. `recap(day)` is the evening recap's line for step 5. Steps 3 to 5 write to the same log.
   Tests: 9 in `DidLogTests.swift` (Linux). Not measured: the screen on a phone (the Compile builds it).
+- **What asks first (inject-redteam):** a model's plan is always read back whole, reads included, and nothing of it
+  runs before a yes to exactly that plan. In the rules' plan only a pure read runs without a question: what changes
+  something, or sends their words off the phone (Maps, Wikipedia, their Mac), asks whatever its switch says. A yes is a
+  digest of the skill and its arguments (`SkillApproval`), used once, never a step's number. None of this is in the
+  app yet (no plan runs there); the rules' own turns go as before, and Settings shows how those go.
+  To settle when it is wired: a yes to "which: 1" names a number, so the app must resolve it to the reminder she read
+  out before she asks. Tests: `SkillAskTests`.
 - **Not done yet:** no model planner is loaded on the phone, so the rules' plan is the only one, and the rules'
   turn still runs every part of a two-part ask even when one fails (round 30b); `SkillPlan` (stop at the first part
   that fails) runs only a model's plan. It takes over when a planner is loaded behind `HandsPlanner`.

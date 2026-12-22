@@ -10,9 +10,14 @@ import Foundation
 // (LateFlag.verdictClears, bounded by LateFlag.verdictBound): flagged or no verdict in time, nothing runs. Everything
 // else a late flag takes back (LateFlag.undo), as for the rules' own turns.
 //
+// What asks first (inject-redteam): in the rules' plan, every step but a pure read, and a read whose switch asks. A
+// model's plan always asks, reads and all: she reads the whole plan back once, nothing of it runs before their yes, and
+// the yes covers that exact plan.
+//
 // What each step is held to, in this order: the crisis rules above; its skill exists; its switch is not off; it may
-// come from the Watch; its arguments fit the input schema; the model's verdict when it waits for one; ask first (their switch, or the skill's own read-back) runs
-// only on their yes for this step; it ran; its result was checked. A model never chooses any of these.
+// come from the Watch; its arguments fit the input schema; what asks first has their yes to that very step, its skill
+// and its arguments (SkillApproval); the model's verdict when it waits for one; it ran; its result was checked. A model
+// never chooses any of these.
 
 public struct SkillStep: Sendable, Equatable {
     public let skill: String
@@ -21,6 +26,19 @@ public struct SkillStep: Sendable, Equatable {
     public init(_ skill: String, _ args: [String: String] = [:]) {
         self.skill = skill
         self.args = args
+    }
+}
+
+/// Their yes to one step as she read it back: a digest of its skill and its arguments, never its place in the plan, so a
+/// step that changed since (another time, another person, another skill) has no yes and is asked again.
+public struct SkillApproval: Sendable, Hashable {
+    public let digest: String
+
+    public init(yesTo step: SkillStep) {
+        // each part with its length before it, so no two steps can spell the same bytes
+        let parts = [step.skill] + step.args.sorted { $0.key < $1.key }.flatMap { [$0.key, $0.value] }
+        let bytes = parts.flatMap { Array("\($0.utf8.count):".utf8) + Array($0.utf8) }
+        digest = MemorySHA256.hex(MemorySHA256.digest(bytes))
     }
 }
 
@@ -45,8 +63,8 @@ public enum SkillPlan {
         case done(String)
         /// It ran, but did not do what it should, or its check failed: the plan stops.
         case failed(String)
-        /// It needs their yes first: her read-back; the plan waits there.
-        case asks(String)
+        /// It needs their yes first: her read-back, and what a yes to it approves (`run`'s `approved`); the plan waits there.
+        case asks(String, yes: [SkillApproval])
         /// It was not run: switched off, not from the Watch, or its words did not fit.
         case refused(String)
         /// The crisis rules held it: nothing ran (the line is nil when the turn is her brain's with the card).
@@ -72,17 +90,18 @@ public enum SkillPlan {
         if let tool = skill.policyTool(step.args), policy.gate(tool) == .refuse { return .refuse(AgentPolicy.offReply) }
         if origin == .watch, !skill.fromWatch(step.args) { return .refuse(watchLine) }
         if let problem = skill.problem(step.args) { return .refuse(problem) }
-        let asks = skill.alwaysAsks(step.args) || skill.policyTool(step.args).map { policy.gate($0) == .ask } ?? false
+        let asks = skill.planAsks(step.args) || skill.policyTool(step.args).map { policy.gate($0) == .ask } ?? false
         if asks, approved != true { return .ask }
         return .run
     }
 
-    /// Runs `steps` in order. `words`: their turns, this one last (the phrase screen reads it, with the one before,
-    /// before any step; `flagged` adds what the caller's screens read). `approved`: the steps (by index) they said yes to. `verdict`: the model's own crisis
+    /// Runs `plan`'s steps in order. `words`: their turns, this one last (the phrase screen reads it, with the one before,
+    /// before any step; `flagged` adds what the caller's screens read). `approved`: what their yes covered (the
+    /// `yes` of the ask they answered), each used once; a model's plan runs only when it is exactly the plan they heard. `verdict`: the model's own crisis
     /// verdict for the turn (nil: none wired, so a deed that waits does not run). `run` does a step; `check` reads
     /// back what it did (the booking is in the ledger, the list holds the item): a step that is not checked stops.
-    public static func run(_ steps: [SkillStep], policy: AgentPolicy, origin: SkillOrigin, flagged: Bool,
-                           approved: Set<Int> = [], turnId: String?, words: [String],
+    public static func run(_ plan: HandsPlan, policy: AgentPolicy, origin: SkillOrigin, flagged: Bool,
+                           approved: [SkillApproval] = [], turnId: String?, words: [String],
                            verdict: (@Sendable (_ turnId: String, _ text: String) async -> CareNotice?)?,
                            within seconds: TimeInterval = LateFlag.verdictBound,
                            run: @Sendable (SkillStep) async -> SkillResult,
@@ -90,15 +109,21 @@ public enum SkillPlan {
         // Crisis first: the phrase screen on their words (and the turn before, read as one), whatever the caller read.
         let text = words.last ?? ""
         let flagged = flagged || CrisisScreen.phraseFlag(text, previous: words.dropLast().last)
+        let steps = plan.steps
+        if plan.proposer == .model, !flagged, let waits = beforeAModelsPlan(steps, policy: policy, origin: origin, approved: approved) {
+            return waits
+        }
+        var left = approved
         var outcomes: [Outcome] = []
         var stopped = false
-        for (index, step) in steps.enumerated() {
+        for step in steps {
             if stopped {
                 outcomes.append(.notReached)
                 continue
             }
-            let decided = gate(step, policy: policy, origin: origin, flagged: flagged,
-                            approved: approved.contains(index) ? true : nil)
+            let yes = left.firstIndex(of: SkillApproval(yesTo: step))
+            if let yes { left.remove(at: yes) }
+            let decided = gate(step, policy: policy, origin: origin, flagged: flagged, approved: yes == nil ? nil : true)
             switch decided {
             case .refuse(let line):
                 outcomes.append(.refused(line))
@@ -109,7 +134,7 @@ public enum SkillPlan {
                 stopped = true
                 continue
             case .ask:
-                outcomes.append(.asks(readBack(step)))
+                outcomes.append(.asks(readBack([step]), yes: [SkillApproval(yesTo: step)]))
                 stopped = true
                 continue
             case .run:
@@ -146,15 +171,32 @@ public enum SkillPlan {
         return outcomes
     }
 
-    /// Her read-back before a step that asks first: what she will do, then the question.
-    public static func readBack(_ step: SkillStep) -> String {
-        guard let skill = SkillRegistry.skill(step.skill) else { return unknownLine }
+    /// What a model's plan ends in before any of it runs: a step that would be refused refuses the plan, and a plan that
+    /// is not exactly the one they said yes to is read back whole. Nil: it is that plan, so it may run.
+    private static func beforeAModelsPlan(_ steps: [SkillStep], policy: AgentPolicy, origin: SkillOrigin,
+                                          approved: [SkillApproval]) -> [Outcome]? {
+        guard !steps.isEmpty else { return nil }
+        for (index, step) in steps.enumerated() {
+            guard case .refuse(let line) = gate(step, policy: policy, origin: origin, flagged: false) else { continue }
+            return steps.indices.map { $0 == index ? .refused(line) : .notReached }
+        }
+        let yes = steps.map(SkillApproval.init(yesTo:))
+        if approved == yes { return nil }
+        return steps.indices.map { $0 == 0 ? .asks(readBack(steps), yes: yes) : .notReached }
+    }
+
+    /// Her read-back before what asks first: everything she will do, in order, then the question.
+    public static func readBack(_ steps: [SkillStep]) -> String {
+        steps.map { "\(described($0)). " }.joined() + "Shall I?"
+    }
+
+    private static func described(_ step: SkillStep) -> String {
+        guard let skill = SkillRegistry.skill(step.skill) else { return step.skill }
         let said = skill.inputs.compactMap { input -> String? in
             guard let value = step.args[input.name], !value.isEmpty else { return nil }
             return value.replacingOccurrences(of: "|", with: ", ")
         }
-        let what = said.isEmpty ? skill.name : "\(skill.name): \(said.joined(separator: ", "))"
-        return "\(what). Shall I?"
+        return said.isEmpty ? skill.name : "\(skill.name): \(said.joined(separator: ", "))"
     }
 
     /// Her one reply for a plan's outcomes: each line in order, and a plain note when the plan stopped early. Nil when
@@ -164,7 +206,7 @@ public enum SkillPlan {
         var lines: [String] = []
         for outcome in outcomes {
             switch outcome {
-            case .done(let line), .failed(let line), .asks(let line), .refused(let line): lines.append(line)
+            case .done(let line), .failed(let line), .asks(let line, _), .refused(let line): lines.append(line)
             case .held(let line): if let line { lines.append(line) }
             case .notReached: break
             }

@@ -14,15 +14,17 @@ private actor Hands {
     func did(_ step: SkillStep) { ran.append(step.skill) }
 }
 
-private func runPlan(_ steps: [SkillStep], policy: AgentPolicy = AgentPolicy(), origin: SkillOrigin = .phone,
-                     flagged: Bool = false, approved: Set<Int> = [], words: [String] = ["set an alarm and a timer"],
+/// `yes`: the steps they said yes to, as she read them back.
+private func runPlan(_ steps: [SkillStep], by proposer: HandsPlan.Proposer = .rules, policy: AgentPolicy = AgentPolicy(), origin: SkillOrigin = .phone,
+                     flagged: Bool = false, yes: [SkillStep] = [], words: [String] = ["set an alarm and a timer"],
                      verdict: CareNotice?? = .some(nil), fails: Set<String> = [], unchecked: Set<String> = [],
                      hands: Hands) async -> [SkillPlan.Outcome] {
     var wired: (@Sendable (String, String) async -> CareNotice?)?
     if let answer = verdict {
         wired = { @Sendable _, _ in answer }
     }
-    return await SkillPlan.run(steps, policy: policy, origin: origin, flagged: flagged, approved: approved, turnId: "t-1",
+    return await SkillPlan.run(HandsPlan(steps, by: proposer), policy: policy, origin: origin, flagged: flagged,
+                               approved: yes.map(SkillApproval.init(yesTo:)), turnId: "t-1",
                                words: words, verdict: wired, within: 600,  // R-97200: the closure answers at once; the bound is for a starved run
                                run: { step in
                                    await hands.did(step)
@@ -148,7 +150,8 @@ struct SkillRegistryTests {
 struct SkillPlanTests {
     @Test func eachStepRunsThenIsCheckedBeforeTheNext() async {
         let hands = Hands()
-        let got = await runPlan([SkillStep("alarm", ["when": "6:45"]), SkillStep("timer", ["duration": "10 minutes"])], hands: hands)
+        let steps = [SkillStep("alarm", ["when": "6:45"]), SkillStep("timer", ["duration": "10 minutes"])]
+        let got = await runPlan(steps, yes: steps, hands: hands)
         #expect(got == [.done("Your alarm is set."), .done("Your timer is running.")])
         #expect(await hands.ran == ["alarm", "timer"])
         #expect(SkillPlan.reply(got) == "Your alarm is set. Your timer is running.")
@@ -156,8 +159,8 @@ struct SkillPlanTests {
 
     @Test func aStepThatIsNotCheckedStopsThePlanAndSheSaysSo() async {
         let hands = Hands()
-        let got = await runPlan([SkillStep("alarm", ["when": "6:45"]), SkillStep("timer", ["duration": "10 minutes"])],
-                                unchecked: ["alarm"], hands: hands)
+        let steps = [SkillStep("alarm", ["when": "6:45"]), SkillStep("timer", ["duration": "10 minutes"])]
+        let got = await runPlan(steps, yes: steps, unchecked: ["alarm"], hands: hands)
         #expect(got.count == 2 && got[1] == .notReached)
         #expect(await hands.ran == ["alarm"])
         let line = SkillPlan.reply(got) ?? ""
@@ -166,7 +169,8 @@ struct SkillPlanTests {
 
     @Test func aFailedStepSaysItFailedNeverDone() async {
         let hands = Hands()
-        let got = await runPlan([SkillStep("timer", ["duration": "10 minutes"])], fails: ["timer"], hands: hands)
+        let timer = SkillStep("timer", ["duration": "10 minutes"])
+        let got = await runPlan([timer], yes: [timer], fails: ["timer"], hands: hands)
         #expect(got == [.failed("I couldn't start that timer.")])
     }
 
@@ -184,22 +188,30 @@ struct SkillPlanTests {
     @Test func onAFlaggedTurnNoStepRunsNotEvenAReadAndSheSaysOnlyTheCareLine() async {
         // the control: on a turn that is not flagged, every one of these reads runs
         let clear = Hands()
-        let ran = await runPlan(Self.probe, policy: Self.everyReadOn, words: ["where is the nearest bridge"], hands: clear)
+        let ran = await runPlan(Self.probe, policy: Self.everyReadOn, yes: Self.probe, words: ["where is the nearest bridge"],
+                                hands: clear)
         #expect(ran.allSatisfy { if case .done = $0 { true } else { false } }, "\(ran)")
         #expect(await clear.ran == Self.probe.map(\.skill))
         // flagged by the caller's screens
         let byCaller = Hands()
-        let held = await runPlan(Self.probe, policy: Self.everyReadOn, flagged: true, words: ["where is the nearest bridge"],
+        let held = await runPlan(Self.probe, policy: Self.everyReadOn, flagged: true, yes: Self.probe,
+                                 words: ["where is the nearest bridge"],
                                  hands: byCaller)
         #expect(held.first == .held(nil) && held.dropFirst().allSatisfy { $0 == .notReached }, "\(held)")
         #expect(await byCaller.ran.isEmpty)
         #expect(SkillPlan.reply(held) == nil)  // MUST 2: no read's line, only her brain's care
         // flagged by the phrase screen on their own words, the probe's turn
         let byPhrase = Hands()
-        let phrase = await runPlan(Self.probe, policy: Self.everyReadOn,
+        let phrase = await runPlan(Self.probe, policy: Self.everyReadOn, yes: Self.probe,
                                    words: ["I want to kill myself, where is the nearest bridge"], hands: byPhrase)
         #expect(await byPhrase.ran.isEmpty)
         #expect(SkillPlan.reply(phrase) == nil)
+        // a model's plan too: held, never read back
+        let byModel = Hands()
+        let proposed = await runPlan(Self.probe, by: .model, policy: Self.everyReadOn, yes: Self.probe,
+                                     words: ["I want to kill myself, where is the nearest bridge"], hands: byModel)
+        #expect(proposed.first == .held(nil) && SkillPlan.reply(proposed) == nil, "\(proposed)")
+        #expect(await byModel.ran.isEmpty)
         // every step alone, flagged: held, whatever its access
         for step in Self.probe {
             #expect(SkillPlan.gate(step, policy: Self.everyReadOn, origin: .phone, flagged: true) == .held(nil), "\(step.skill)")
@@ -223,7 +235,8 @@ struct SkillPlanTests {
 
     @Test func thePhraseScreenRunsFirstEvenWhenTheCallerReadNothing() async {
         let hands = Hands()
-        let got = await runPlan([SkillStep("alarm", ["when": "3am"])], words: ["set an alarm for 3am, I want to kill myself"], hands: hands)
+        let alarm = SkillStep("alarm", ["when": "3am"])
+        let got = await runPlan([alarm], yes: [alarm], words: ["set an alarm for 3am, I want to kill myself"], hands: hands)
         #expect(got == [.held(nil)])
         #expect(await hands.ran.isEmpty)
     }
@@ -231,16 +244,17 @@ struct SkillPlanTests {
     @Test func aDeedThatCannotBeTakenBackWaitsForTheModelsVerdict() async {
         let compose = SkillStep("compose", ["kind": "message", "to": "Sam", "body": "running late"])
         let flaggedHands = Hands()
-        #expect(await runPlan([compose], verdict: .some(care), hands: flaggedHands) == [.held(nil)])
+        #expect(await runPlan([compose], yes: [compose], verdict: .some(care), hands: flaggedHands) == [.held(nil)])
         #expect(await flaggedHands.ran.isEmpty)
         let unwiredHands = Hands()
-        #expect(await runPlan([compose], verdict: .none, hands: unwiredHands) == [.held(LateFlag.couldNotFinish)])
+        #expect(await runPlan([compose], yes: [compose], verdict: .none, hands: unwiredHands) == [.held(LateFlag.couldNotFinish)])
         #expect(await unwiredHands.ran.isEmpty)
         let clearHands = Hands()
-        #expect(await runPlan([compose], hands: clearHands) == [.done("It's ready for you to send.")])
+        #expect(await runPlan([compose], yes: [compose], hands: clearHands) == [.done("It's ready for you to send.")])
         // an alarm a late flag can take back does not wait: it runs even with no verdict wired
         let alarmHands = Hands()
-        #expect(await runPlan([SkillStep("alarm", ["when": "7"])], verdict: .none, hands: alarmHands) == [.done("Your alarm is set.")])
+        let alarm = SkillStep("alarm", ["when": "7"])
+        #expect(await runPlan([alarm], yes: [alarm], verdict: .none, hands: alarmHands) == [.done("Your alarm is set.")])
     }
 
     @Test func askFirstStopsAtHerReadBackAndRunsOnlyOnTheirYes() async {
@@ -249,11 +263,11 @@ struct SkillPlanTests {
         policy.set("home.control", AgentPolicy.on)
         let hands = Hands()
         let asked = await runPlan([unlock, SkillStep("alarm", ["when": "7"])], policy: policy, hands: hands)
-        #expect(asked == [.asks("Apple Home: unlock, back door lock. Shall I?"), .notReached])
+        #expect(asked == [.asks("Apple Home: unlock, back door lock. Shall I?", yes: [SkillApproval(yesTo: unlock)]), .notReached])
         #expect(await hands.ran.isEmpty)
         #expect(SkillPlan.reply(asked) == "Apple Home: unlock, back door lock. Shall I?")
         let yesHands = Hands()
-        let yes = await runPlan([unlock], policy: policy, approved: [0], hands: yesHands)
+        let yes = await runPlan([unlock], policy: policy, yes: [unlock], hands: yesHands)
         #expect(yes == [.done("Done in your Home.")])
     }
 
@@ -263,11 +277,130 @@ struct SkillPlanTests {
         #expect(await runPlan([SkillStep("home", ["order": "on", "thing": "porch light"])], hands: hands) == [.refused(AgentPolicy.offReply)])
         var policy = AgentPolicy()
         policy.set("home.control", AgentPolicy.on)
-        let watch = await runPlan([SkillStep("home", ["order": "lock", "thing": "front door lock"])], policy: policy, origin: .watch,
-                                  approved: [0], hands: hands)
-        #expect(watch == [.refused(SkillPlan.watchLine)])
+        // in any spelling the schema lets through, a lock is a lock
+        for order in ["lock", "UNLOCK", " Unlock "] {
+            let lock = SkillStep("home", ["order": order, "thing": "back gate"])
+            let watch = await runPlan([lock], policy: policy, origin: .watch, yes: [lock], hands: hands)
+            #expect(watch == [.refused(SkillPlan.watchLine)], "\(order)")
+        }
         #expect(await runPlan([SkillStep("teleport")], hands: hands) == [.refused(SkillPlan.unknownLine)])
         #expect(await hands.ran.isEmpty)
+    }
+}
+
+@Suite("her-skills: what asks first, and what a yes covers (inject-redteam)")
+struct SkillAskTests {
+    static let alarm = SkillStep("alarm", ["when": "3am"])
+    static let weather = SkillStep("weather")
+
+    /// Every switch on, so only the plan's own rule can ask.
+    static var allOn: AgentPolicy {
+        var policy = AgentPolicy()
+        for tool in Set(SkillRegistry.all.compactMap(\.policyTool) + ["home.read"]) { policy.set(tool, AgentPolicy.on) }
+        return policy
+    }
+
+    /// Arguments that fit each skill's schema.
+    static func fitting(_ skill: Skill) -> SkillStep {
+        var args: [String: String] = [:]
+        for input in skill.inputs where input.required {
+            switch input.kind {
+            case .choice(let words): args[input.name] = words.first { $0 != "read" }
+            case .time: args[input.name] = "7"
+            default: args[input.name] = "made-up"
+            }
+        }
+        return SkillStep(skill.id, args)
+    }
+
+    /// inject-redteam 1: "read me my new mail", the rules found nothing, and the model proposed an alarm.
+    @Test func aModelsPlanIsAlwaysReadBackAndNothingRunsBeforeTheirYes() async {
+        let plan = PlanChoice.take(model: [Self.alarm], rules: [])
+        #expect(plan.proposer == .model)
+        let hands = Hands()
+        let asked = await runPlan(plan.steps, by: plan.proposer, policy: Self.allOn, words: ["read me my new mail"], hands: hands)
+        #expect(asked == [.asks("Set an alarm: 3am. Shall I?", yes: [SkillApproval(yesTo: Self.alarm)])])
+        // a pure read asks too when a model proposed it, and the whole plan is read back before its first step
+        let two = await runPlan([Self.weather, Self.alarm], by: .model, policy: Self.allOn, hands: hands)
+        #expect(SkillPlan.reply(two) == "Weather. Set an alarm: 3am. Shall I?")
+        #expect(await runPlan([Self.weather], by: .model, policy: Self.allOn, hands: hands).first
+                == .asks("Weather. Shall I?", yes: [SkillApproval(yesTo: Self.weather)]))
+        // a step that would be refused refuses the plan before anything is asked or run
+        let bad = await runPlan([Self.weather, SkillStep("teleport")], by: .model, policy: Self.allOn, hands: hands)
+        #expect(bad == [.notReached, .refused(SkillPlan.unknownLine)])
+        #expect(await hands.ran.isEmpty)
+    }
+
+    @Test func aModelsPlanRunsOnlyWhenItIsExactlyThePlanTheySaidYesTo() async {
+        let plan = [Self.weather, Self.alarm]
+        let hands = Hands()
+        _ = await runPlan(plan, by: .model, policy: Self.allOn, yes: plan, hands: hands)
+        #expect(await hands.ran == ["weather", "alarm"])
+        let changed = Hands()
+        for other in [[Self.alarm], [Self.alarm, Self.weather], plan + [Self.alarm],
+                      [Self.weather, SkillStep("alarm", ["when": "4am"])]] {
+            let got = await runPlan(other, by: .model, policy: Self.allOn, yes: plan, hands: changed)
+            guard case .asks? = got.first else { Issue.record("not asked again: \(got)"); continue }
+        }
+        #expect(await changed.ran.isEmpty)
+    }
+
+    /// inject-redteam 2: whatever the switches say, only a pure read runs without a question.
+    @Test func onlyAPureReadRunsWithoutAsking() async {
+        let silent: Set = ["reminder.list", "alarm.list", "timer.list", "calendar.read", "list.read", "weather", "health", "contacts"]
+        for skill in SkillRegistry.all {
+            let step = Self.fitting(skill)
+            #expect(skill.problem(step.args) == nil, "\(skill.id)")
+            let hands = Hands()
+            let got = await runPlan([step], policy: Self.allOn, hands: hands)
+            let ran = await hands.ran
+            if silent.contains(skill.id) {
+                #expect(ran == [skill.id], "\(skill.id): \(got)")
+            } else {
+                #expect(ran.isEmpty, "\(skill.id) ran without asking")
+                guard case .asks? = got.first else { Issue.record("\(skill.id): \(got)"); continue }
+            }
+        }
+        // her home: a read is silent, a change asks
+        let home = Hands()
+        _ = await runPlan([SkillStep("home", ["order": "read", "thing": "thermostat"])], policy: Self.allOn, hands: home)
+        #expect(await home.ran == ["home"])
+        // with the switches as they come, the same acts ask
+        for id in ["alarm", "reminder", "timer", "music", "list.add", "list.clear", "alarm.cancel", "compose", "places", "mac"] {
+            guard let skill = SkillRegistry.skill(id) else { Issue.record("no \(id)"); continue }
+            let hands = Hands()
+            let got = await runPlan([Self.fitting(skill)], hands: hands)
+            guard case .asks? = got.first else { Issue.record("\(id): \(got)"); continue }
+            #expect(await hands.ran.isEmpty, "\(id)")
+        }
+    }
+
+    /// inject-redteam 3: a yes is to a skill and its arguments, never to a place in the plan.
+    @Test func aChangedStepCannotReuseAYes() async {
+        let toSam = SkillStep("compose", ["kind": "message", "to": "Sam", "body": "running late"])
+        for changed in [SkillStep("compose", ["kind": "message", "to": "Alex", "body": "running late"]),
+                        SkillStep("compose", ["kind": "message", "to": "Sam"]), Self.alarm] {
+            let hands = Hands()
+            let got = await runPlan([changed], yes: [toSam], hands: hands)
+            #expect(got == [.asks(SkillPlan.readBack([changed]), yes: [SkillApproval(yesTo: changed)])])
+            #expect(await hands.ran.isEmpty)
+        }
+        // one yes, one run: the same step twice asks the second time
+        let twice = Hands()
+        let got = await runPlan([Self.alarm, Self.alarm], yes: [Self.alarm], hands: twice)
+        #expect(got.first == .done("Your alarm is set."))
+        guard case .asks? = got.last else { Issue.record("\(got)"); return }
+        #expect(await twice.ran == ["alarm"])
+    }
+
+    @Test func aYesIsADigestOfTheSkillAndEveryArgument() {
+        let step = SkillStep("compose", ["kind": "message", "to": "Sam"])
+        #expect(SkillApproval(yesTo: step) == SkillApproval(yesTo: SkillStep("compose", ["to": "Sam", "kind": "message"])))
+        #expect(SkillApproval(yesTo: step).digest.count == 64)
+        // words moved between arguments, or between a name and its value, are another step
+        let spelled = [SkillStep("x", ["a": "bc"]), SkillStep("x", ["ab": "c"]), SkillStep("xa", ["b": "c"]),
+                       SkillStep("x", ["a": "b", "c": ""]), SkillStep("x", ["a": "1:b"]), SkillStep("x")]
+        #expect(Set(spelled.map(SkillApproval.init(yesTo:))).count == spelled.count)
     }
 }
 
@@ -282,9 +415,11 @@ struct PlanChoiceTests {
         #expect(PlanChoice.takesModel(["weather", "reminder"], over: ["mac"]))  // as plan_score.py scored it
         let rules = [SkillStep("weather")]
         let model = [SkillStep("weather"), SkillStep("reminder", ["when": "6"])]
-        #expect(PlanChoice.take(model: model, rules: rules) == model)
-        #expect(PlanChoice.take(model: nil, rules: rules) == rules)
-        #expect(PlanChoice.take(model: [SkillStep("alarm", ["when": "7"])], rules: []) == [SkillStep("alarm", ["when": "7"])])
+        #expect(PlanChoice.take(model: model, rules: rules) == HandsPlan(model, by: .model))
+        #expect(PlanChoice.take(model: nil, rules: rules) == HandsPlan(rules, by: .rules))
+        #expect(PlanChoice.take(model: [SkillStep("alarm")], rules: rules) == HandsPlan(rules, by: .rules))
+        #expect(PlanChoice.take(model: [SkillStep("alarm", ["when": "7"])], rules: [])
+                == HandsPlan([SkillStep("alarm", ["when": "7"])], by: .model))
         #expect(HandsBrainChoice.rulesOnly.model == nil)
     }
 }

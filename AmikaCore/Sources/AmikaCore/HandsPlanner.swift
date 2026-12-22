@@ -26,6 +26,20 @@ public struct HandsBrainChoice: Sendable, Equatable {
     public let model: String?
 }
 
+/// A plan and who proposed it. The proposer travels with the steps, so SkillPlan always knows a model's plan from the
+/// rules' (inject-redteam 1): a model's plan is read back whole and runs only on their yes.
+public struct HandsPlan: Sendable, Equatable {
+    public enum Proposer: Sendable, Equatable { case rules, model }
+
+    public let steps: [SkillStep]
+    public let proposer: Proposer
+
+    public init(_ steps: [SkillStep], by proposer: Proposer) {
+        self.steps = steps
+        self.proposer = proposer
+    }
+}
+
 public enum PlanChoice {
     /// The model's plan is taken over the rules' when it does two things or more, more than the rules did, and
     /// everything the rules did is in it: it adds to the rules, it never replaces them (plan_score.py `more`; the Mac's
@@ -43,10 +57,10 @@ public enum PlanChoice {
     }
 
     /// The plan that runs: the model's when `takesModel`, else the rules' (or the model's when the rules found none).
-    /// Every step still goes through SkillPlan's gates.
-    public static func take(model: [SkillStep]?, rules: [SkillStep]) -> [SkillStep] {
-        guard let model else { return rules }
-        if takesModel(model.map(\.skill), over: rules.map(\.skill)) { return model }
-        return rules.isEmpty ? model : rules
+    /// Every step still goes through SkillPlan's gates, and a model's plan always asks first there.
+    public static func take(model: [SkillStep]?, rules: [SkillStep]) -> HandsPlan {
+        guard let model else { return HandsPlan(rules, by: .rules) }
+        if rules.isEmpty || takesModel(model.map(\.skill), over: rules.map(\.skill)) { return HandsPlan(model, by: .model) }
+        return HandsPlan(rules, by: .rules)
     }
 }

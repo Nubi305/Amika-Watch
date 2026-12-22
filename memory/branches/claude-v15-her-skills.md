@@ -209,3 +209,24 @@ After the lead changed `MindPolicy.init` in `Sources/AmikaCore/MindGovernor.swif
 `pip-audit` fails the full gate on Pillow 13.0.0, `CVE-2026-137940` (no fixed release). It hits every branch. Report it as `exit 1 on pip-audit (CVE-2026-137940, known)` and do not change the check (lead's instruction). The fix (a reasoned ignore list plus a guard test, RT-12) is on `claude/v15-audit-pillow` at 36b14ccb2 and lands on the lead after its gate. Her-skills review-65 was pushed on this basis at 9902e7de6: 4747 Swift tests pass, 1 known issue.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2878 tool","7874e387:L2935 tool","7874e387:L2955 agent"],"by":["claude-code"]} -->
+
+## D-22014 A plan's step asks first unless it is a pure read; a model's plan always asks; a yes is a digest
+In SkillPlan, a model-proposed plan (HandsPlan.proposer == .model) is read back whole, reads included, and runs only on a yes to exactly that plan. A rules' plan asks for every step but a pure read, whatever its AGENT.md switch: acts, and reads that send words off the phone (places, facts, mac). Approval is SkillApproval, a SHA-256 of skill plus arguments, used once. Not in the app yet; the rules' own turns are unchanged. When wiring: resolve 'which: 1' to the booking before asking. When merging her-messages, PrivateFiles.all keeps both herMessages and did.
+Why: the lead's inject-redteam findings 1-3 (cross-session message, 2026-12-22): 'alarm 3am' on 'read me my new mail' ran una
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-22003 pip-audit ignore for CVE-2026-137940 is on the lead (RT-12)
+Lead commit 36b14ccb2 (RT-12) ignores CVE-2026-137940 (Pillow ImageMath, unreachable) in pip-audit with a guard test; 8d784bf42 makes one script read the ignore list for both the gate and CI. Her-skills gets it by merging the lead at 5ffe331cd. Before that merge, the gate on claude/v15-her-skills exited 1 only on this CVE (9902e7de6).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2967 tool","7874e387:L2997 tool"],"by":["claude-code"]} -->
+
+## F-hands-22004 Watch refusal of lock/unlock missed capitalised words
+Before the red-team fix, "UNLOCK" in capitals got past the rule that locks are never worked from the Watch. The registry check now matches lock and unlock in any letter case. Found while fixing the red-team holes on the plan gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3094 agent"],"by":["claude-code"]} -->
+
+## F-merge-22001 Merging the lead aborts while memory/.records.jsonl has uncommitted changes
+`git merge origin/claude/epic-brown-wgr4lg --no-commit` on claude/v15-her-skills failed with "Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed." because memory/.records.jsonl had changes. What worked: `git add memory` and commit it, then run the merge again. The only conflict was docs/compile/REQUEST.md, resolved by keeping both sides.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3022 agent","7874e387:L3028 tool","7874e387:L3031 agent"],"by":["claude-code"]} -->
