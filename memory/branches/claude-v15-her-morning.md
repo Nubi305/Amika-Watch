@@ -66,3 +66,25 @@ pip-audit (check_all.sh, ci.yml's bridge job) exits 1 on pillow==13.0.0 for CVE-
 Why: No fix released; an ignore entry weakens a check all branches share, so it is the lead's call
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-34705 Her-morning gate runs check_all.sh's steps in four parallel lanes
+Decision: run the Linux gate's steps (the lines of check_all.sh) in four parallel lanes with one combined exit code (`gate2.sh` in the scratchpad). A check requires every step to run (26 of 26); no step is dropped.
+Why: the serial gate runs about 30 minutes (F-tools-2802). The lane run for her-morning step 2 exited 0 in about 15 minutes with 26 of 26 steps.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L791 agent","7e5dfe6a:L842 tool","7e5dfe6a:L850 agent"],"by":["claude-code"]} -->
+
+## D-34706 No pip-audit ignore for Pillow CVE-2026-137940; the lead decides
+Decision: do not add a pip-audit ignore for pillow 13.0.0 (CVE-2026-137940). Her-morning steps 3 to 5 are pushed with gate exit 1 stated in their commit subjects, and the lead decides how to clear the check for every branch.
+Why: No fix released; an ignore entry weakens a check all branches share, so it is the lead's call.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L903 agent","7e5dfe6a:L963 agent","7e5dfe6a:L1012 agent"],"by":["claude-code"]} -->
+
+## F-ci-34701 A Compile dispatched by gh api may not show in the branch-filtered run list for minutes
+After a `gh api` dispatch of Compile (workflow `441901642`), the script printed `dispatched, run not seen`, and the branch-filtered listing `repos/nubi305/amika-watch/actions/workflows/441901642/runs?branch=claude/v15-her-morning` still showed only the earlier run for about seven minutes. The run `50941307661` appeared in repos/nubi305/amika-watch/actions/workflows/441901642/runs?event=workflow_dispatch&per_page=6 (unverified) at 01:05:39. Read the new run id from the workflow listing with event=workflow_dispatch, and wait for it to appear before dispatching again.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L930 tool","7e5dfe6a:L936 agent","7e5dfe6a:L944 agent","7e5dfe6a:L950 agent"],"by":["claude-code"]} -->
+
+## F-tests-34700 Symlinked app folders make Linux tests that read app source paths fail
+Tests that read app source files by path (DeleteAllTests, EasySetupTests, OnceLookupTests, WatchRealSourceTests, RouteMirrorTests and others) fail when AmikaWatch, AmikaMac, AmikaShare and similar folders are symlinks into the repo. Example failure: `Expectation failed: (Self.source("AmikaWatch/ViewModels/WatchViewModel.swift") → "")`. Fix used: copy the real folders into the test copy instead of linking them. Git also warns `warning: unable to access '.gitignore': Too many levels of symbolic links`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L679 tool","7e5dfe6a:L685 agent","7e5dfe6a:L686 agent","7e5dfe6a:L642 tool"],"by":["claude-code"]} -->
