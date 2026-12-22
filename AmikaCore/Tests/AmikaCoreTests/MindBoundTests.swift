@@ -213,9 +213,9 @@ struct MindBoundWiringTests {
         #expect(her.contains("MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: lite.availability.isAvailable)"))
         #expect(her.contains("lead: MindCut.leadLine"))
         #expect(her.contains("onPhone(.lite(MindCut.aloneLine)"))  // onPhone: the crisis card still comes (R-022)
-        #expect(her.contains("if herEnding.cut { chat.append(ChatLine(fromAmika: true, text: MindCut.partLine"))
+        #expect(her.contains("if herEnding.cut, !relay.careReplaced { chat.append(ChatLine(fromAmika: true, text: MindCut.partLine"))
         let lite = try PhoneHandsTurnBeginsWiringTests.body(of: "liteText", in: model)
-        #expect(lite.contains("lead.map { \"\\($0) \\(answer)\" } ?? answer"))
+        #expect(lite.contains("lead.flatMap { check == nil ? \"\\($0) \\(answer)\" : nil } ?? answer"))
         #expect(lite.components(separatedBy: "if lead != nil { return relay(await onPhone(.lite(MindCut.aloneLine)").count == 3)
     }
 }

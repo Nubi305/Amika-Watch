@@ -328,6 +328,7 @@ class AmikaBrain(Brain):
         """The crisis screen flagged this turn, now or late: nothing they said in the hour before it or since is
         learned, and what was is taken back (memory.py `flag_turn`)."""
         ids = self._store_quietly(lambda: self.store.flag_turn(turn_id)) or [turn_id]
+        self._take_back(turn_id)
         self.hold.withhold(ids)
         if any(x[2] in ids for x in self._to_learn):
             self._stop_learning()  # the learn call may be reading one of them now
@@ -335,6 +336,16 @@ class AmikaBrain(Brain):
             if self._to_learn:
                 with contextlib.suppress(RuntimeError):  # no loop: a direct call in a test
                     self._learn_later()
+
+    def _take_back(self, turn_id: str) -> None:
+        """Message E: a flag that came after she answered. Words of hers that are not on the closed list were replaced by
+        the fixed care line where they were shown (bridge/care_reply.py, the apps), so her memory keeps that line: she
+        never reads the others back as something she said."""
+        turn = next((t for t in reversed(self.history) if t.turn_id == turn_id), None)
+        if turn is None or not turn.reply or crisis_care.passes(turn.reply):
+            return
+        turn.reply, turn.raw = crisis_care.LATE.text, tagged([crisis_care.LATE])  # type: ignore[attr-defined]
+        self._store_quietly(lambda: self.store.cut_turn(turn_id, turn.reply, turn.raw))  # type: ignore[attr-defined]
 
     @staticmethod
     def _store_quietly(write: Callable[[], Any]) -> Any:

@@ -49,7 +49,8 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 15,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+        "AmikaPhone/Models/PhoneModel.swift": 17,  // message E: words taken back x2,
+                                                   // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
                                                    // Look note, Look stream x2, Look answer, a stop phrase's end
                                                    // (endTalkQuietly, talk-flow), Delete All's fixed line to a Look
                                                    // (46-1); to a Talk/Text it goes by sendFixedLine (51-3)

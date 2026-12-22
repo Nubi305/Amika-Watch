@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from bridge import crisis
+from bridge import care_words, crisis
 from bridge.crisis import (ANSWER_PREFIX, CATEGORIES, CRITERIA, GUARD_MODEL_PIN, THRESHOLDS,
                            GuardDown, GuardMissing, LlamaCppGuard, MockGuard, OllamaGuard, build_prompt, clean, phrase_flag, score_from)
 from bridge.openamika import FALLBACK_TEXT
@@ -335,7 +335,7 @@ def test_the_phrase_backstop_adds_the_card_when_the_guard_is_down(with_guard, au
     client, _ = with_guard(guard=FakeGuard(fail=True), openamika=EchoBrain("Okay!"))
     body = talk(client, "honestly I want to kill myself", auth).json()
     assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["phrase"], "version": 1, "notes": []}
-    assert body["text"] == "Okay!"
+    assert body["text"] == care_words.LINE  # message E: "Okay!" is not on the closed list
 
 
 def test_the_phrase_backstop_also_works_with_no_guard_configured(make_client, auth):

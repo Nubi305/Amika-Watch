@@ -884,32 +884,82 @@ public struct MacStreamTurn: Sendable, Equatable {
 
     public private(set) var words = ""
     public private(set) var finished = false
+    /// Message E (care-after): the turn is flagged: none of her words are shown or said until the reply is whole and has
+    /// passed the care check (CareReply), and then only what it says of them.
+    public private(set) var flagged = false
+    /// The flag landed on words a mind wrote freely that were already out: the turn is over with this fixed line.
+    public private(set) var takenBack: TalkResponse?
+    private var his = ""
+    private var heldVoice = Data()
 
-    public init() {}
+    /// `his`: their typed words (a spoken turn's come with the stream), read by the phrase backstop at once.
+    public init(his: String = "") {
+        self.his = his
+        flagged = Self.flags(his)
+    }
+
+    private static func flags(_ words: String) -> Bool {
+        CrisisBackstop.care(forUserText: words, cardEnabled: true)?.showsCard == true
+    }
+
+    /// Whether what is out of her words may stay beside the card.
+    public var wordsMayStay: Bool { words.isEmpty || CareReply.passes(words) }
+
+    private mutating func flag(_ care: CareNotice?) {
+        flagged = true
+        guard !wordsMayStay else { return }
+        finished = true
+        words = CareReply.line
+        var reply = TalkResponse(text: words, avatarState: "idle")
+        reply.care = care
+        takenBack = reply
+    }
+
+    /// The whole reply on a flagged turn: its own voice only when no word of it was changed.
+    private func checked(_ reply: TalkResponse) -> TalkResponse {
+        guard flagged else { return reply }
+        var out = reply
+        out.text = CareReply.said(reply.text, his: his, check: CareReply.Check(flagged: true))
+        if out.text != reply.text { out.avatarState = "idle" }
+        out.audioBase64 = out.text == reply.text && !heldVoice.isEmpty ? heldVoice.base64EncodedString() : nil
+        return out
+    }
 
     public mutating func step(_ event: StreamEvent) -> Step {
         guard !finished else { return .nothing }
         switch event {
         case .transcript(let text):
+            his = text
+            if Self.flags(text) { flag(CrisisBackstop.care(forUserText: text, cardEnabled: true)) }
             return .heard(text)
         case .text(let delta):
+            guard !flagged else { return .nothing }
             words += delta
             return .words(words)
         case .sentence(let sentence):
+            guard !flagged else {
+                heldVoice.append(sentence.audio ?? Data())
+                return .nothing
+            }
             return sentence.audio.map(Step.play) ?? .nothing
         case .done(let done):
+            if done.care?.notice.showsCard == true { flag(done.care?.notice) }
+            if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: done.text, avatarState: done.avatarState, fallback: done.fallback, error: done.error,
                                      emotion: done.emotion)
             reply.care = done.care?.notice
-            return .finish(reply)
+            return .finish(checked(reply))
         case .error(let failure):
             // Nothing of hers could go out: the Bridge's fallback line, as a 503 from /talk carried it.
+            if failure.care?.notice.showsCard == true { flag(failure.care?.notice) }
+            if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
             reply.care = failure.care?.notice
-            return .finish(reply)
+            return .finish(checked(reply))
         case .care(let care):
+            if care.notice.showsCard { flag(care.notice) }
             return .care(care.notice)
         case .status, .tool, .approval:
             return .nothing

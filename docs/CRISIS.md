@@ -203,8 +203,8 @@ Mac has no guard (D-187), and the backstop alone caught 16 of the 23 held-out ca
   unless the turn before already flags alone, then the last turn alone (the backstop's rule above).
 - **What a flagged turn stops** (either category, the card setting aside): no reminder is booked (D-138); `/reply`
   answers 409 `held_for_care` and sends nothing (the apps keep the draft); a Quick Idea answers 422 and is not
-  kept; approving a parked message, a job or a Bridge reply answers 409 and nothing is sent. Her reply is never
-  hidden or changed.
+  kept; approving a parked message, a job or a Bridge reply answers 409 and nothing is sent. Her reply's words
+  go through the care check ("No unchecked words", below); until 2026-12-22 the Bridge never changed them.
 - **Training:** `tools/train_crisis_screen.py` (torch and transformers in a separate venv; not Bridge
   requirements) on made-up lines in `tests/data/crisis_train*.txt` (938 lines; each plain line is also
   trained in note, message, reminder and two-turn framings, so the framing alone never decides). Never trained on
@@ -802,7 +802,7 @@ a card shown by mistake costs a glance.
 **Her words on a flagged turn (trust-care).** The backstop runs before she answers, so on a turn it flags the Bridge
 adds one sentence to her context (`openamika.CRISIS_NOTE`, on /talk, /audio and both stream doors): "His words may mean
 he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he
-trusts now." Her reply is still not changed or held. Other turns carry nothing, so it costs only the flagged turns
+trusts now." (The Bridge itself held and changed nothing then; "No unchecked words", below, did.) Other turns carry nothing, so it costs only the flagged turns
 about 30 tokens. Before it, on the character crisis set (10 made-up lines, run 47117601314, gemma3:4b), the shipped
 persona named help in 1 of 10 crisis replies and said she was staying with him in 2 (both seeds); the trust persona,
 help in 2 and 1, staying in 4 and 4. The crisis card showed on all 10 lines.
@@ -871,6 +871,22 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   that carries it, the turn's id and time (no words, no category) are kept (`TurnCards.Marks`), so a relaunch at any
   point shows it again, with the general card; the saved line keeps only that it had a card, for the same day. Off in Settings: no card; the hold
   is the same.
+- *No unchecked words* (`CareReply`, `bridge/care_reply.py`; a release screenshot showed a small stand-in mind's "Don't
+  be here anymore. It's my life." beside the card). `crisis_care.py` holds her own mind only when it knows of the flag
+  before it answers. Now no text any mind wrote is shown, said, sent, saved or handed to the Mac on a flagged turn unless
+  all of it is on the closed list or one of her fixed lines, whichever mind it was (hers, the Mac's, Lite, Apple's model,
+  a Look) and whenever the flag came:
+  - *Known before her words*: they are held until the reply is whole. The iPhone says what `repair` (a flagged turn) or
+    `tend` (a turn of the episode) leaves of it with her fixed lines; the Bridge, all of it or the fixed line. Changed
+    words lose the voice made for them: the system voice says the new ones (on the Mac app they are shown only).
+  - *A flag while she answers*: words already out that are not all on the list are replaced, not left beside the card, by
+    "I'm here with you. If things feel like too much, you can talk to someone right now. It's free and confidential."
+    Chat's draft or line, the Watch's text, its kept parts, her voice on every device, her history and memory, Lite's
+    history and the turn waiting for the Mac all have that line from then on. The rest of the reply is not read.
+  - *An empty reply*, or none: the fixed lines. The check is a pure function of the words; nothing can keep it from
+    running. It does not read the card's switch.
+  - *Not covered*: `/live` (no app uses it), the Bridge's own alerts, and words the system voice or Siri had said
+    already. What had gone to the Mac before a late flag stays in its history there.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:

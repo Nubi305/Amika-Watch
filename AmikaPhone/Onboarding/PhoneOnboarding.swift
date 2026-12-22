@@ -379,7 +379,8 @@ extension PhoneModel {
     func firstRunTalk(_ text: String) async -> TalkResponse? {
         let context = TalkContext(time: ISO8601.string(Date(), timeZone: .current), timezone: TimeZone.current.identifier,
                                   device: "phone", quietHours: settings.quietHours.contains(Date(), calendar: .current))
-        return try? await client().talk(TalkRequest(sessionId: "onboarding-\(UUID().uuidString)", text: text, context: context))
+        guard let reply = try? await client().talk(TalkRequest(sessionId: "onboarding-\(UUID().uuidString)", text: text, context: context)) else { return nil }
+        return careChecked(reply, id: nil, his: text)  // message E: her words pass the care check here too
     }
 
     /// "Say hi" in first-run with no Mac: one typed turn on this iPhone (her mind, else Lite), the way Chat sends it.

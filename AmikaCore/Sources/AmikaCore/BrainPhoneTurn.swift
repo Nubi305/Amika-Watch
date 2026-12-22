@@ -78,6 +78,13 @@ public final class BrainPhoneTurn {
         return kept.value
     }
 
+    /// Message E: her words of turn `turnId` were taken back by a flag: her history and her memory keep the care line she
+    /// said instead, so the mind's own words cannot come back in her next prompt.
+    public func saidInstead(_ turnId: String, _ line: String) {
+        let box = UncheckedBox(self)
+        chain.then { box.value.session.said(turnId, instead: line, tone: BrainCrisisCare.stay.tone) }
+    }
+
     /// memory-see: a Forget (the screen's or "Forget that") took these turns: her history loses them after the turn
     /// that is running, in order with her turns (BrainSession.forget).
     public func forget(_ gone: MemoryForgotten) {

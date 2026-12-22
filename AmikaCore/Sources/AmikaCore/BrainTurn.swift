@@ -209,11 +209,12 @@ public final class BrainSession {
     /// memory-see round 4d (the lead): a spoken Forget's closed line is what she said. Her history and her memory keep
     /// it as her reply, through the same path as a Stop (`memory.cut`), and the reply she did not say is kept nowhere: it
     /// could name the very thing just forgotten and come back in her next prompt.
-    public func said(_ turnId: String, instead reply: String) {
+    /// `tone`: her face for it (message E's fixed care line is not smiled).
+    public func said(_ turnId: String, instead reply: String, tone: String = "casual_smile") {
         guard let i = history.lastIndex(where: { $0.turnId == turnId }) else { return }
         var turn = history[i]
         turn.reply = reply
-        turn.raw = BrainReply.tagged([BrainSegment(reply, "casual_smile")])
+        turn.raw = BrainReply.tagged([BrainSegment(reply, tone)])
         turn.sent = nil
         history[i] = turn
         memory.cut(turnId, reply: turn.reply, raw: turn.raw)

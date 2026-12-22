@@ -426,3 +426,19 @@ def test_delete_all_ends_the_episode(start, clients):
     assert store.care_until() is not None
     store.wipe()
     assert store.care_until() is None
+
+
+# ------------------------------------------------------------------------- message E: a flag after she answered
+def test_a_late_flag_leaves_none_of_her_free_words_in_her_memory(tmp_path):
+    from types import SimpleNamespace
+
+    from amika_brain.persona import tagged
+
+    for reply, kept in (("Whatever, drama queen.", crisis_care.LATE.text), ("I'm here with you.", "I'm here with you.")):
+        cuts = []
+        turn = SimpleNamespace(turn_id="t1", reply=reply, raw=tagged([crisis_care.Segment(reply, "casual_smile")]))
+        brain = SimpleNamespace(history=[turn], store=SimpleNamespace(cut_turn=lambda *a: cuts.append(a)),
+                                _store_quietly=lambda write: write())
+        AmikaBrain._take_back(brain, "t1")
+        assert turn.reply == kept and (reply in turn.raw) == (reply == kept)
+        assert [c[1] for c in cuts] == ([] if reply == kept else [crisis_care.LATE.text])

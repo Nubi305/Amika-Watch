@@ -219,3 +219,28 @@ def asking(said: list[Segment]) -> list[Segment]:
     if _HELP.search(" ".join(s.text for s in said)):
         return said
     return said[:MAX_SEGMENTS - 1] + [ASK]
+
+
+# --------------------------------------------------------------------------------------------- the check from the outside
+# Her fixed line where a mind's words were taken back or never let out (message E). The apps' LateFlag.lineNothingUndone
+# and bridge/care_reply.py LINE are the same words (amika-watch-bridge/tests/test_care_reply.py).
+LATE = Segment("I'm here with you. If things feel like too much, you can talk to someone right now. It's free and confidential.",
+               "intimate_worried")
+FIXED = (STAY, HELP, SORRY, TAKEN_BACK, NIGHT, MORNING, NOT_NOW, HERE, ASK, LATE) + GENTLE
+
+
+def fixed_sentences() -> frozenset[str]:
+    """Every sentence of her fixed care lines, and of the honest lines a care turn may owe them, spaces dropped."""
+    from .honesty import HONEST_LINE, HONEST_NO_LINE, HONEST_PLAIN_LINE
+
+    texts = [s.text for s in FIXED] + [HONEST_LINE, HONEST_NO_LINE, HONEST_PLAIN_LINE]
+    return frozenset("".join(s.split()) for text in texts for s in _SENTENCE.findall(text))
+
+
+def passes(text: str) -> bool:
+    """Is the whole text kind forms and fixed care lines? CareReply.passes in the apps."""
+    sentences = _SENTENCE.findall(text)
+    if not sentences or "".join("".join(sentences).split()) != "".join(text.split()):
+        return False
+    fixed = fixed_sentences()
+    return all(kind(s) or "".join(s.split()) in fixed for s in sentences)

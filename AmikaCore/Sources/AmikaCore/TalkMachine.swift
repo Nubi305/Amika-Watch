@@ -96,6 +96,9 @@ public enum TalkEvent: Sendable, Equatable {
     /// watch-real: her whole reply's text came by transferUserInfo (the Watch was away): it is shown, nothing is
     /// spoken, and the turn ends, from Thinking, Speaking or a "taking too long" the Watch had already shown.
     case wholeTextShown(text: String)
+    /// Message E (care-after): a flag took her words back while she answered: `text` stands in their place, said by the
+    /// system voice (`spoken`), or shown only.
+    case takenBack(text: String, spoken: Bool)
     /// watch-real: the Watch app was relaunched inside a turn it had open (ReplyReceiver.OpenTurn): it waits for the
     /// rest of her reply again, from idle, as a slow Thinking.
     case reopened
@@ -171,6 +174,9 @@ public struct TalkMachine: Sendable, Equatable {
             if !hasAudio { audioPlaysUntil = nil }
         case (.thinking, .wholeTextShown), (.speaking, .wholeTextShown), (.failed(.tooSlow), .wholeTextShown):
             state = .idle
+        case (.thinking, .takenBack(let text, let spoken)), (.speaking, .takenBack(let text, let spoken)):
+            state = spoken ? .speaking(text: text, fallback: false) : .idle
+            audioPlaysUntil = nil  // her voice's stall clock is over: the system voice ends the line
         case (.thinking, .replyCancelled), (.speaking, .replyCancelled):
             state = .idle
         case (.thinking, .stop):

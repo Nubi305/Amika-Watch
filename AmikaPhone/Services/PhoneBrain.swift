@@ -177,6 +177,11 @@ final class PhoneBrain {
         saveOutbox()
     }
 
+    /// Message E: what waits for the Mac says what she said in the end, not words a flag took back.
+    func replace(turnId: String, amika: String) {
+        if outbox.replace(turnId: turnId, amika: amika) { saveOutbox() }
+    }
+
     private func saveOutbox() { PhonePrivateFiles.write(PrivateFiles.outbox, outbox.isEmpty ? nil : try? JSONEncoder().encode(outbox)) }
 
     /// Sends what waits (POST /brain/turns). Her brain away: everything stays for the next try.

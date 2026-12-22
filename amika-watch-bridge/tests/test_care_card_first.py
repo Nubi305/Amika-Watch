@@ -88,7 +88,7 @@ def names(events) -> list[str]:
 @pytest.mark.parametrize("path, body", [("/talk/stream", talk_body(PHRASE)), ("/audio/stream", audio_body())])
 def test_words_the_phrases_flag_give_the_card_before_anything_of_hers(make_client, auth, path, body):
     client = make_client(openamika=SlowBrain(heard=PHRASE))
-    events = read(client.app, path, body, auth, until=lambda e: e[-1][0] == "text")
+    events = read(client.app, path, body, auth, until=lambda e: e[-1][0] in ("care", "text"))
     assert "care" in names(events), "her first word came and no card"
     before = names(events)[:names(events).index("care")]
     assert before == ([] if path == "/talk/stream" else ["transcript"])

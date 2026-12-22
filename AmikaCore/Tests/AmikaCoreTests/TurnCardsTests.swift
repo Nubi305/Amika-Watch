@@ -172,7 +172,7 @@ struct TurnCardsTests {
             if relay.takeCareHold() { log.append("hold") }
             if relay.takeCard() != nil { log.append("card") }
             log += chunks.map { $0.audioChunk == nil ? "text" : "voice" }
-            if case .sentence = event { log.append("speaks") }
+            if !relay.takeSpeech().isEmpty { log.append("speaks") }
         }
         return log
     }
@@ -183,19 +183,20 @@ struct TurnCardsTests {
     @Test func typedWordsHaveTheirCardBeforeAnyEventOfHers() {
         // No `done` in any of these: her mind never ends, and the card does not need it to.
         #expect(Self.play([], userText: Self.words) == ["card"])
-        #expect(Self.play([.text("I'm "), .text("here.")], userText: Self.words) == ["card", "text", "text"])
+        #expect(Self.play([.text("I'm "), .text("here.")], userText: Self.words) == ["card"], "her words wait for the care check")
         #expect(Self.play([.text("Ugh.")], userText: Self.everyday) == ["text"])
-        #expect(Self.play([.text("Hm.")], userText: "…", screened: Self.model) == ["card", "text"], "a verdict that was there")
+        #expect(Self.play([.text("Hm.")], userText: "…", screened: Self.model) == ["card"], "a verdict that was there")
     }
 
     @Test func spokenWordsHaveTheirCardAndHerCareHoldAsTheyAreHeard() {
         #expect(Self.play([.status(StreamStatus(phase: "thinking")), .transcript(Self.words), .text("I'm "), Self.voice])
-                == ["hold", "card", "text", "speaks"])
+                == ["hold", "card"])
         #expect(Self.play([.transcript(Self.everyday), .text("Ugh.")]) == ["text"])
     }
 
     @Test func aFlagInTheMiddleOfHerReplyIsUpAtOnceAndOnce() {
-        #expect(Self.play([.text("Sure, "), Self.care, .text("one moment."), Self.care]) == ["text", "hold", "card", "text"])
+        // Words already out are replaced by the fixed line, said; what she wrote after it never comes.
+        #expect(Self.play([.text("Sure, "), Self.care, .text("one moment."), Self.care]) == ["text", "hold", "card", "text", "speaks"])
         // Her last event says it again: no second card, and one that came while she spoke stands when it says nothing.
         var relay = StreamRelay(id: "t", sessionId: "s")
         _ = relay.consume(Self.care, now: 1)
@@ -208,8 +209,8 @@ struct TurnCardsTests {
     }
 
     @Test func theSwitchInSettingsStillDecidesTheCardNeverTheHold() {
-        #expect(Self.play([.text("Hi.")], userText: Self.words, crisisCard: false) == ["text"])
-        #expect(Self.play([.transcript(Self.words), .text("Hi.")], crisisCard: false) == ["hold", "text"])
+        #expect(Self.play([.text("Hi.")], userText: Self.words, crisisCard: false) == [])
+        #expect(Self.play([.transcript(Self.words), .text("Hi.")], crisisCard: false) == ["hold"])
     }
 
     @Test func theBridgesCareEventIsRead() throws {
@@ -247,7 +248,7 @@ struct TurnCardsTests {
             if step.textNowFinal { ended = true }
             #expect(i > 0 || !ended, "the card is not the end of anything")
         }
-        #expect(cardAt == 0 && textAt == 1 && text == "I'm here." && ended && receiver.settled)
+        #expect(cardAt == 0 && textAt == 1 && text == "I'm here. " + BrainRules.crisisHelpSegment.0 && ended && receiver.settled)
     }
 
     /// The card alone is all the Watch needs: her reply slow, failed or never coming, it is there and stays.
@@ -322,10 +323,10 @@ struct TurnCardsTests {
     @Test func thePhonesRunRaisesTheCardBeforeAnythingIsSentOrSpoken() throws {
         let run = try Self.source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(Self.inOrder(run, after: "cardUp: (@MainActor (CareNotice) -> Void)? = nil", [
-            "if let care = relay.takeCard() { cardUp?(care) }", "for try await event in feed {",
+            "if let care = relay.takeCard() { cardUp?(care) }", "for try await fed in feed {",
             "let chunks = relay.consume(event", "if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }",
             "if let care = relay.takeCard() { cardUp?(care) }", "onHeard?(heard)", "for chunk in chunks { toWatch(chunk) }",
-            "voice.enqueue(audio", "await voice.untilIdle()"]) == nil)
+            "say(relay.takeSpeech())", "await voice.untilIdle()"]) == nil)
         #expect(run.contains("case .done, .error, .care: break"), "a flag that comes after a Stop is read")
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         // Every stream of a turn that screens there hands over the card: the Watch's and the iPhone's own Bridge turn,

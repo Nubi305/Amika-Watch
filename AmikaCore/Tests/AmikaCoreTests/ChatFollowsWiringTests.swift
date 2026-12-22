@@ -29,7 +29,10 @@ struct ChatFollowsWiringTests {
         #expect(!views.replacingOccurrences(of: "streaming.draftIsEmpty", with: "").contains("streaming.draft"))
         let relay = try source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(relay.contains("if empty != draftIsEmpty { draftIsEmpty = empty }"))
-        #expect(relay.components(separatedBy: "draft.reset()\n        draftChanged()").count
+        // Message E: words taken back are put new in one place, which ends in draftChanged too.
+        let redraw = "        if !text.hasPrefix(draft.text) { draft.reset() }\n        if text.count > draft.text.count { draft.append(String(text.dropFirst(draft.text.count))) }\n        draftChanged()\n"
+        #expect(relay.contains(redraw))
+        #expect(relay.components(separatedBy: "draft.reset()\n        draftChanged()").count + 1
                 == relay.components(separatedBy: "draft.reset()").count)
         let model = try source("AmikaPhone/Models/PhoneModel.swift")
         let early = try #require(model.components(separatedBy: "\n").first { $0.contains("var earlyCard: ") })

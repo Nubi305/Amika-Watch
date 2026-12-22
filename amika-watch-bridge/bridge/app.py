@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from . import __version__, backstop, medical, request_scope
+from . import __version__, backstop, care_reply, medical, request_scope
 from .auth import AuthFailure, AuthGuard
 from .config import Settings
 from .features import FEATURES, AppContext
@@ -143,8 +143,8 @@ def create_app(
         context_line = build_context_line(context, include_health=bool(ctx.state.get("health_opt_in")), extra=extra,
                                           medical_question=medical_question,
                                           crisis=crisis is not None and backstop.matches(body.text))
-        # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it never
-        # changes her reply, and waits at most CRISIS_WAIT_MS for it once the reply is here.
+        # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it holds
+        # a mind's words to the closed list on a flagged turn (care_reply.py), and waits at most CRISIS_WAIT_MS for it once the reply is here.
         screening = crisis.start(body.text, medical=medical_question, session=body.session_id) if crisis is not None else None
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
         # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
@@ -214,11 +214,19 @@ def create_app(
                     answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id,
                                                                                    **({"verdict_id": verdict.id} if verdict else {})),
                                                     request_scope.remaining(settings.talk_timeout_s))
+                hers = answer  # the object her line in the history is written from, once the response is out
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
                 if screening is not None or vetted or verdict is not None:
                     answer.care = await care_for_turn()
+                    # care-after, message E: a flagged turn says no words of a mind's that are not on the closed list
+                    if asked is None and seen is None and care_reply.flagged(answer.care, screening) \
+                            and not care_reply.passes(hers.text):
+                        hers.text = care_reply.LINE
+                        answer = answer.model_copy(update={"text": care_reply.LINE, "audio_base64": None,
+                                                           "avatar_state": "idle", "emotion": "intimate_worried"})
+                        ctx.state["avatar"] = ("idle", now())
                 return answer
             except asyncio.TimeoutError:
                 reply, kind = TalkResponse(text=THINKING_TEXT, avatar_state="thinking", fallback=True, error="openamika_timeout"), "timeout"

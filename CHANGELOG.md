@@ -27,6 +27,10 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
 - On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
   it), and if the message that brings it does not get through, the iPhone sends it again at once.
+- On a flagged message and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
+  Watch, saved or handed to the Mac unless all of them are on that closed list; she says her fixed care line instead. The
+  same for her own mind, the Mac's, Lite, Apple's model and a Look. Words already on screen when a flag lands are
+  replaced, and her voice stops. Replies on those turns come whole, not word by word.
 - Not measured: a real evening with a real person, on a device.
 
 ### She's alive on the Apple Watch (docs/briefs/watch-alive.md)

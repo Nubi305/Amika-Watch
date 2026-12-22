@@ -86,6 +86,7 @@ final class MacModel {
     private var cards = TurnCards()
     @ObservationIgnored private var turnNow = UUID().uuidString
     @ObservationIgnored private var lastLineOfTurn = ""
+    @ObservationIgnored private var flagSeen = false
     /// Her turn being made and played (the stream read in `runTurn`): cancelling it closes the stream.
     @ObservationIgnored private var turnTask: Task<TalkResponse?, Error>?
     /// How much of her voice he heard this turn, for the Stop's played_ms (barge-in).
@@ -370,7 +371,7 @@ final class MacModel {
         flagged(MacCare.atOnce(text, settings: shared))  // the card first (care-after M5), and also when the turn fails (D-68)
         phase = .thinking
         let request = TalkRequest(sessionId: sessionId, text: text, context: context())
-        await runTurn { client.talkStream(request) }
+        await runTurn(his: text) { client.talkStream(request) }
     }
 
     // MARK: The crisis card, before her line (care-after M5, AmikaCore TurnCards)
@@ -434,11 +435,11 @@ final class MacModel {
     /// One turn of hers: the stream read in a task of its own, so a cut can end it while she is still thinking.
     /// False when it failed (the notice says why); a turn he cut off is not a failure.
     @discardableResult
-    private func runTurn(_ events: @escaping @MainActor () -> AsyncThrowingStream<StreamEvent, Error>) async -> Bool {
+    private func runTurn(his: String = "", _ events: @escaping @MainActor () -> AsyncThrowingStream<StreamEvent, Error>) async -> Bool {
         played.reset()
         let task = Task { @MainActor [weak self] () throws -> TalkResponse? in
             guard let self else { return nil }
-            return try await self.streamTurn(events())
+            return try await self.streamTurn(events(), his: his)
         }
         turnTask = task
         do {
@@ -464,17 +465,45 @@ final class MacModel {
     /// Her turn as it comes (MacStreamTurn): his words, then her voice sentence by sentence. Her whole line comes back
     /// for `say`; nil when he talked over her or stopped her (leaving the loop closes the stream: the Bridge's Stop).
     /// A stream that breaks before her reply ends throws, as a failed /talk did.
-    private func streamTurn(_ events: AsyncThrowingStream<StreamEvent, Error>) async throws -> TalkResponse? {
-        var turn = MacStreamTurn()
-        for try await event in events {
+    /// Message E (care-after): the events are read as they come, also while a sentence plays, so a flag in the middle of
+    /// her reply is seen at once: her voice stops, and words a mind wrote freely are replaced by the fixed line.
+    private func streamTurn(_ events: AsyncThrowingStream<StreamEvent, Error>, his: String) async throws -> TalkResponse? {
+        var turn = MacStreamTurn(his: his)
+        let (feed, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        flagSeen = false
+        let pump = Task { @MainActor [weak self] in
+            do {
+                for try await event in events {
+                    if case .care(let care) = event, care.notice.showsCard { self?.flaggedMidReply(care.notice) }
+                    input.yield(event)
+                }
+                input.finish()
+            } catch {
+                input.finish(throwing: error)
+            }
+        }
+        defer { pump.cancel() }
+        for try await event in feed {
             guard !Task.isCancelled else { return nil }  // he cut her off
-            switch turn.step(event) {
+            let step = turn.step(event)
+            if let back = turn.takenBack {  // her words so far are taken back: the turn ends with the fixed line
+                player.stop()
+                mouth = 0
+                if case .heard(let text) = step, !text.isEmpty { append(text, fromAmika: false) }
+                flagged(back.care.flatMap { shared.crisisCard ? $0 : nil })
+                lastLine = back.text
+                lastLineOfTurn = back.text
+                return back
+            }
+            switch step {
             case .heard(let text):
                 heard = text
                 if !text.isEmpty { append(text, fromAmika: false) }
                 flagged(MacCare.atOnce(text, settings: shared))  // as soon as the words are heard, before her voice
             case .care(let care):
                 flagged(care)
+            case .words where flagSeen, .play where flagSeen:
+                break  // written before the flag, not out yet: the flag, next in the feed, decides
             case .words(let text):
                 lastLine = text
                 lastLineOfTurn = text
@@ -484,6 +513,7 @@ final class MacModel {
                 await player.play(pcm: pcm) { [weak self] level in self?.mouth = level }
                 mouth = 0
                 guard phase == .talking, !Task.isCancelled else { return nil }
+                if flagSeen { continue }  // stopped by the flag: the fixed line comes next
                 played.finished(pcmBytes: pcm.count)
             case .finish(let reply):
                 return reply
@@ -493,6 +523,15 @@ final class MacModel {
         }
         if Task.isCancelled { return nil }
         throw BridgeError.unreachable("the stream ended before her reply did")
+    }
+
+    /// Set by the feed's reader when a flag came, before the turn has read up to it.
+    private func flaggedMidReply(_ care: CareNotice) {
+        flagSeen = true
+        flagged(shared.crisisCard ? care : nil)
+        guard !lastLineOfTurn.isEmpty, !CareReply.passes(lastLineOfTurn) else { return }
+        player.stop()
+        lastLine = CareReply.line
     }
 
     private func say(_ reply: TalkResponse) async {

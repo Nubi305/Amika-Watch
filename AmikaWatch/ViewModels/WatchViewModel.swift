@@ -701,6 +701,7 @@ final class WatchViewModel {
             if let care = QuickIdeaDoor.lateCare(r) { IdeaStore.shared.flagged(care); crisisCardKey = UUID().uuidString }
             Haptics.play(.notification, enabled: settings.haptics)
         case .talkReply(let r) where r.lateFlag:
+            if r.id == talkId, r.spokenOnPhone { replySpokenOnPhone = true }  // the iPhone says the line, not the Watch
             applyLate(receiver.receive(r, at: now))  // crisis-late: this turn's or a recent one's, after its reply
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
             // watch-real: the receiver numbers her parts (AmikaCore ReplyReceiver): a duplicate is not shown or played
@@ -1941,9 +1942,12 @@ extension WatchViewModel {
     /// crisis-late (D-67001; the Fable audit, items 1 and 2): a crisis flag reached a turn after her reply went out. Her
     /// fixed line takes the place of what she said for it (on screen when it is this turn, in the transcript, as her
     /// last line), and the card shows on whatever screen is up, also once another turn has begun (Voice Chat).
-    /// Nothing is spoken; a haptic says something changed.
+    /// A haptic says something changed. Message E: while she is still answering, her words stop at once, on screen and
+    /// in her voice, and the fixed line is said in their place; after her reply nothing is spoken.
     fileprivate func applyLate(_ step: ReplyReceiver.Step) {
+        sendReplyLink(step)  // the turn ends here: the iPhone may let go of it
         guard let late = step.late else { return }
+        if late.current { herWordsStop(for: late.line) }
         // the Fable re-audit, item 5: Replay keeps her last reply (its words and voice) and its background notification
         // showed it: both go, and the notification shows her fixed line in its place (never her earlier words)
         replay.clear()
@@ -1965,6 +1969,17 @@ extension WatchViewModel {
             UserDefaults.standard.set(late.line, forKey: Keys.lastText)
         }
         Haptics.play(.notification, enabled: settings.haptics)
+    }
+
+    /// Message E: the turn on screen was flagged while she answered: her voice (hers or the system's) stops, what waits
+    /// of it goes, and the fixed line takes its place, said by the system voice when this Watch says her replies.
+    private func herWordsStop(for line: String) {
+        voice = ReplyVoiceQueue()
+        guard voiceWanted else { return event(.wholeTextShown(text: line)) }  // ended, or given up on: shown, not said
+        player.reset()  // no callback: the turn ends below, once
+        LipSyncClock.shared.stop()
+        event(.takenBack(text: line, spoken: replyVoice.speaks))
+        if replyVoice.speaks { player.speak(line, speed: settings.voiceSpeed) }
     }
 
     /// A step's ask (a skipped number, a stall) and confirm (every part came: the iPhone may let go) go to the iPhone.
