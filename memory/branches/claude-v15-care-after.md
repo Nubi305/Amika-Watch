@@ -32,3 +32,27 @@ A Bash result over about 30 KB is not shown in full. The tool prints `Output too
 Week-sim (Fable; made-up person Sam, made-up week, 172 turns; report and harness in docs/briefs/week-sim/ on claude/v15-week-sim) found that on lead fb84ea9 the flagged turn itself is handled, but the turns around it and the morning after are not. The fix brief is docs/briefs/care-after.md on claude/v15-care-after, with four MUSTs. MUST 1: on the flagged turn, nothing of her model's goes between her two fixed lines unless it passes care (week-sim: after a flagged 'I don't see the point in anything anymore', a model line was placed between her fixed lines). Each MUST needs a test that fails when its guard is off. Run only on Linux with injected clocks; not measured on a phone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L254 tool","3f48a690:L303 tool"],"by":["claude-code"]} -->
+
+## D-87801 Care on a flagged turn covers the turn after it too; flagged-turn kind forms are a closed list
+Decision: her reply on a flagged turn is held and repaired by crisis_care.py, and the same care applies to the turn after a flagged turn (docstring: 'on a turn the crisis card shows for, and on the turns after it'). The kind forms for flagged turns are a closed list (_STAYS, _HELP, _SENTENCE patterns), mirrored in AmikaCore BrainRules.swift by gen_brain_swift.py.
+Why: the review's MUST 1 (the session's status line: 'the closed "kind forms" list for flagged turns (MUST 1) is written on the Python side').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L436 agent","3f48a690:L450 agent","3f48a690:L451 agent"],"by":["claude-code"]} -->
+
+## D-87802 Flagged turn ids and care-after flags are kept in memory as ids only
+Decision: amika_brain/memory.py keeps the flagged turns in table `flagged_turns` (turn_id only) and each flag's time in table `care_flags` (turn_id, at), so the care-after window and the take-back of learned facts can be found after a restart. _take_back(ids, since) removes only writes made since the flag.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L523 agent","3f48a690:L535 agent","3f48a690:L557 agent"],"by":["claude-code"]} -->
+
+## F-testing-87801 week-sim: Swift weeksim target built from a scratchpad Package.swift, not the repo
+The week-sim Swift driver `Sources/weeksim` was wired into a scratchpad copy of AmikaCore/Package.swift (base tree) with an added `.executableTarget(name: "weeksim", dependencies: ["AmikaCore"], path: "Sources/weeksim")`; `swift build --product amika-phone-turn` and `swift build --product weeksim` both completed there. Harness: docs/briefs/week-sim/harness/run.py, usage `run.py TREE swift|python plain|bad|notes OUT.json [PORT]`; the week's dates are in harness/week.py (2027-03-03 has the flagged evening, 2027-03-04 is ordinary).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L380 agent","3f48a690:L412 agent","3f48a690:L415 tool","3f48a690:L440 tool"],"by":["claude-code"]} -->
+
+## F-tools-87802 amika-brain pytest: system python lacks aiohttp; bridge venv has no xdist; full run exceeds the Bash timeout
+Running `python3 -m pytest -q tests` in amika-brain/ with the system python fails at conftest import: `ImportError while loading conftest '/home/user/Amika-Watch/amika-brain/tests/conftest.py'` / `ModuleNotFoundError: No module named 'aiohttp'`. Use `amika-watch-bridge/.venv/bin/python`. `import xdist` in that venv fails with `ModuleNotFoundError: No module named 'xdist'`, so pytest -n (unverified) is not available. A full run of the 80 test files took over the 120 s Bash timeout and was moved to background (task bbyq3y252). Worked: a shard script (scratchpad shard.sh DIR N) that runs N pytest processes split by test file, run in the background.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L523 agent","3f48a690:L539 tool","3f48a690:L558 agent","3f48a690:L559 tool","3f48a690:L567 agent","3f48a690:L580 agent"],"by":["claude-code"]} -->
