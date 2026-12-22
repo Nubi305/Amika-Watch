@@ -38,7 +38,7 @@ public struct MotionDirector: Sendable, Equatable {
     private var voiceRoll = 0.0
     /// Loudness only (take 6, TalkingHead's idea): a new loudness peak may kick her head up; it relaxes to a slight dip.
     private var kick = VoiceKick()
-    private var emotion = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    private var emotion = [Double](repeating: 0, count: MotionExpression.count)
     /// The upper lids' floor as the eyes look down, smoothed at the eyes' pace (take 4).
     private var lid = MotionSmoother(acceleration: MotionSmoother.eyeAcceleration)
     /// Her reply's tone on her face (take 3), the last tone cue taken, and what showed last frame.
@@ -48,8 +48,8 @@ public struct MotionDirector: Sendable, Equatable {
     private var inCare = false
     /// When care last arrived, and the expression weights showing then: they ease to 0 over careClear.
     private var careAt: TimeInterval = 0
-    private var careFrom = [Double](repeating: 0, count: MotionExpression.allCases.count)
-    private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    private var careFrom = [Double](repeating: 0, count: MotionExpression.count)
+    private var shown = [Double](repeating: 0, count: MotionExpression.count)
     /// A blink the tone held shut-free: it stays at 0 to the end of its cycle, so no half-closed lid pops back.
     private var blinkMuted = false
     /// When she stopped talking and what her mouth showed then: the tone's mouth part eases back in from it.
@@ -185,7 +185,7 @@ public struct MotionDirector: Sendable, Equatable {
         let (gazeYaw, gazePitch) = gaze.world(at: t)
 
         // Expressions: her emotion easing in and out, then blink and mouth.
-        var expressions = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var expressions = [Double](repeating: 0, count: MotionExpression.count)
         // A new tone cue starts its blend; in a care turn her face takes none (it stays neutral).
         if input.tone != lastTone {
             lastTone = input.tone
@@ -197,7 +197,7 @@ public struct MotionDirector: Sendable, Equatable {
         // Her state's emotion; a face her mind tagged in this turn holds while she speaks. In a care turn, neutral.
         var target = Self.emotion(for: input.state)
         if talking, let face = speech.plan?.face { target = Self.emotion(face) }
-        if care { target = [Double](repeating: 0, count: MotionExpression.allCases.count) }
+        if care { target = [Double](repeating: 0, count: MotionExpression.count) }
         var blending = false
         for e in Self.emotions {
             let i = e.rawValue, diff = target[i] - emotion[i]
@@ -349,14 +349,14 @@ public struct MotionDirector: Sendable, Equatable {
 
     /// One face at the strength her tagged faces show (GestureTags), under the cap.
     static func emotion(_ face: MotionExpression) -> [Double] {
-        var w = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var w = [Double](repeating: 0, count: MotionExpression.count)
         if emotions.contains(face) { w[face.rawValue] = min(emotionCap, 0.7) }
         return w
     }
 
     /// Her emotion's expression weights by state (AliveDirector's states; step 4 refines them).
     static func emotion(for state: PetState) -> [Double] {
-        var w = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        var w = [Double](repeating: 0, count: MotionExpression.count)
         switch state {
         case .happy: w[MotionExpression.happy.rawValue] = 0.7
         case .sad: w[MotionExpression.sad.rawValue] = 0.6

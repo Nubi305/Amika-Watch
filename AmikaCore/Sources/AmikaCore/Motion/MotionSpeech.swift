@@ -195,7 +195,13 @@ struct SpeechLayer: Sendable, Equatable {
     private var random: AliveRandom
     private(set) var plan: SpeechPlan?
     private(set) var gestures: [Playing] = []
-    private var beatSizes: [Double] = []
+    private(set) var beatSizes: [Double] = []
+    /// The plan's longest sound and longest lip closure: with them a frame reads only the spans near `t` (ci-green,
+    /// Compile 50998758663: each frame read every sound of the plan, so ten minutes of talk cost minutes in debug).
+    private var longestViseme: TimeInterval = 0
+    private var longestLips: TimeInterval = 0
+    /// Slack on each side of a window: it only ever reads more spans than count, never fewer.
+    private static let windowSlack: TimeInterval = 1
 
     init(seed: UInt64) {
         random = motionStream(seed, 8)
@@ -222,12 +228,26 @@ struct SpeechLayer: Sendable, Equatable {
             return Playing(clip: cue.gesture.clip, start: start, word: word, after: after)
         }
         beatSizes = plan.stresses.map { _ in random.uniform(0.6...1) }
+        longestViseme = plan.visemes.reduce(0) { max($0, $1.end - $1.start) }
+        longestLips = plan.lips.reduce(0) { max($0, $1.upperBound - $1.lowerBound) }
     }
 
     mutating func clear() {
         plan = nil
         gestures = []
         beatSizes = []
+        longestViseme = 0
+        longestLips = 0
+    }
+
+    /// The first index of a list sorted by `key` whose key is at least `bound` (count when none is).
+    static func firstIndex<T>(_ list: [T], atLeast bound: Double, _ key: (T) -> Double) -> Int {
+        var lo = 0, hi = list.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if key(list[mid]) < bound { lo = mid + 1 } else { hi = mid }
+        }
+        return lo
     }
 
     func speaking(at t: TimeInterval) -> Bool {
@@ -261,23 +281,67 @@ struct SpeechLayer: Sendable, Equatable {
     /// The five mouth weights (aa ih ou ee oh) at `t`: each sound's shape on its own envelope, the first opening
     /// `mouthLead` ahead of the voice, and shut where the lips close.
     func mouth(at t: TimeInterval) -> [Double] {
+        guard let plan else { return [Double](repeating: 0, count: MotionExpression.mouth.count) }
+        return MotionMouth.blend(Self.mouthWeights(plan, at: t, sounds: soundWindow(at: t), closures: closureWindow(at: t)))
+    }
+
+    /// The sounds that can touch `t` (all of them as a range of the plan's): a span ends at most longestViseme after
+    /// its start, and starts its rise at most max(rise * longestViseme, mouthLead) before it.
+    func soundWindow(at t: TimeInterval) -> Range<Int> {
+        guard let plan else { return 0 ..< 0 }
+        let reach = max(Self.rise * longestViseme, Self.mouthLead) + Self.windowSlack
+        return Self.firstIndex(plan.visemes, atLeast: t - Self.tailMost - longestViseme - Self.windowSlack) { $0.start }
+            ..< Self.firstIndex(plan.visemes, atLeast: t + reach) { $0.start }
+    }
+
+    /// The lip closures that can touch `t` (a closure ends at most longestLips after its start; mouthWeights stops at
+    /// the first one more than a second ahead).
+    func closureWindow(at t: TimeInterval) -> Range<Int> {
+        guard let plan else { return 0 ..< 0 }
+        return Self.firstIndex(plan.lips, atLeast: t - longestLips - Self.windowSlack) { $0.lowerBound } ..< plan.lips.count
+    }
+
+    /// The stresses whose beat can touch `t`.
+    func stressWindow(at t: TimeInterval) -> Range<Int> {
+        guard let plan else { return 0 ..< 0 }
+        return Self.firstIndex(plan.stresses, atLeast: t - Self.beatFall - Self.windowSlack) { $0 }
+            ..< Self.firstIndex(plan.stresses, atLeast: t + Self.beatRise + Self.windowSlack) { $0 }
+    }
+
+    /// The mouth weights before the blend, from the sounds and closures in the two ranges (the whole plan gives the
+    /// same answer as the windows mouth(at:) reads: MotionFramePathTests holds it bit for bit).
+    static func mouthWeights(_ plan: SpeechPlan, at t: TimeInterval, sounds: Range<Int>, closures: Range<Int>) -> [Double] {
         var out = [Double](repeating: 0, count: MotionExpression.mouth.count)
-        guard let plan else { return out }
         let first = plan.visemes.first
-        for span in plan.visemes {
+        for i in sounds {
+            let span = plan.visemes[i]
             let d = span.end - span.start
-            guard t > span.start - max(Self.rise * d, Self.mouthLead), t < span.end + Self.tailMost,
+            guard t > span.start - max(rise * d, mouthLead), t < span.end + tailMost,
                   let k = MotionExpression.mouth.firstIndex(of: span.shape) else { continue }
-            let opening = span == first ? span.start - Self.mouthLead : nil
-            out[k] = max(out[k], span.weight * Self.envelope(start: span.start, end: span.end, at: t, opening: opening))
+            let opening = span == first ? span.start - mouthLead : nil
+            out[k] = max(out[k], span.weight * envelope(start: span.start, end: span.end, at: t, opening: opening))
         }
         var shut = 0.0
-        for lips in plan.lips where t > lips.lowerBound - Self.rise * (lips.upperBound - lips.lowerBound) {
+        for j in closures {
+            let lips = plan.lips[j]
+            guard t > lips.lowerBound - rise * (lips.upperBound - lips.lowerBound) else { continue }
             if lips.lowerBound > t + 1 { break }
-            shut = max(shut, Self.lipsEnvelope(lips, at: t))
+            shut = max(shut, lipsEnvelope(lips, at: t))
         }
-        if shut > 0 { out = out.map { $0 * (1 - Self.lipsShut * shut) } }
-        return MotionMouth.blend(out)
+        if shut > 0 { out = out.map { $0 * (1 - lipsShut * shut) } }
+        return out
+    }
+
+    /// How far the beat is in at `t`, from the stresses in `range` and each one's size.
+    static func beat(_ stresses: [TimeInterval], sizes: [Double], at t: TimeInterval, range: Range<Int>) -> Double {
+        var b = 0.0
+        for i in range {
+            let s = stresses[i]
+            guard t > s - beatRise && t < s + beatFall else { continue }
+            let shape = t <= s ? motionEase((t - (s - beatRise)) / beatRise) : 1 - motionEase((t - s) / beatFall)
+            b = max(b, shape * sizes[i])
+        }
+        return b
     }
 
     /// The beat gestures at `t`: the right forearm lifts and drops with the upper arm a little forward, the hand
@@ -285,12 +349,7 @@ struct SpeechLayer: Sendable, Equatable {
     func beats(at t: TimeInterval) -> MotionPose {
         var p = MotionPose()
         guard let plan else { return p }
-        var b = 0.0
-        for (i, s) in plan.stresses.enumerated() where t > s - Self.beatRise && t < s + Self.beatFall {
-            let shape = t <= s ? motionEase((t - (s - Self.beatRise)) / Self.beatRise)
-                               : 1 - motionEase((t - s) / Self.beatFall)
-            b = max(b, shape * beatSizes[i])
-        }
+        let b = Self.beat(plan.stresses, sizes: beatSizes, at: t, range: stressWindow(at: t))
         guard b > 0 else { return p }
         p[.rightUpperArm] = BoneAngles(pitch: -5 * b)
         p[.rightLowerArm] = BoneAngles(pitch: 3 * b, yaw: 18 * b)

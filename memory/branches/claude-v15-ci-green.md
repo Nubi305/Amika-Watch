@@ -432,3 +432,9 @@ Why: on the Mac's 3 test threads, slow tests hold the threads and swift-testing 
 A `check_all.sh` run started with `run_in_background` and no `timeout` was stopped with `[killed]` at the AmikaCore swift test step, after about 40 minutes of the worker's own waits (the worker had written that it was a 30-minute limit). Rerunning it with a `timeout` of 7200000 ms finished with exit 0.
 
 <!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6182 agent","ffbb743a:L6212 agent","ffbb743a:L6214 tool","ffbb743a:L6220 agent","ffbb743a:L6228 agent","ffbb743a:L6247 tool"],"by":["claude-code"]} -->
+
+## F-motion-3500 A talking frame read the whole speech plan; per-bone loops were generic in debug
+SpeechLayer.mouth(at:) and beats(at:) scanned every sound, lip closure and stress of the plan on every frame, so a 600 s plan (5,000 sounds) cost O(plan) a frame: 11 of 12 gdb samples of talkingBlinksFaster sat there. They now read windows found by binary search (longest sound and closure kept at set(), 1 s of slack); MotionFramePathTests holds the windows bit for bit against the whole scan and their size under 25 sounds. MotionPose.add, mix and mirrored, and motionOverlay, are counted loops over buffers (same expressions, bit for bit on 2,000 random pose pairs); MotionBone.count and MotionExpression.count replace allCases.count, which built an array on each call. Debug on Linux: 46-63 -> 27-35 us a frame (hash of 18,003 frames unchanged); talkingBlinksFaster 136.6 -> 8.5 s; motion suites one at a time 196 -> 93 s. What is left is the tests' own arithmetic (swayStaysInItsBand: a naive DFT, 18 s).
+Why: Lead's Compile 50998758663 sample and a gdb sample of talkingBlinksFaster on Linux
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

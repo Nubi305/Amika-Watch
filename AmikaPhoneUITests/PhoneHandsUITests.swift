@@ -111,17 +111,21 @@ final class PhoneHandsUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(waitFor(app, "Okay, undone: I cancelled the reminder I just set.", timeout: 10), "Undo must take the booking back")
         XCTAssertFalse(element(app, "handsUndo").exists, "an undo cannot be undone: the button goes")
+        // Her answer to THIS list request, then whether the ferns are in it. Not "You have one reminder" alone: what she
+        // booked is a file that outlives a launch (PhonePrivateFiles), so on a shard's simulator another test's
+        // reminder can still be listed (ci-green: run 50477846239 failed here once and passed on its retry). The
+        // answers already on screen are counted first, so an older one cannot stand in for hers, and no answer fails.
+        let answers = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You have", "You don't have"))
+        let before = answers.count
         send(app, "What reminders do I have?")
-        // Her answer to the list, then whether the ferns are in it. Not "You have one reminder" alone: what she booked
-        // is a file that outlives a launch (PhonePrivateFiles), so on a shard's simulator another test's reminder can
-        // still be listed (ci-green: run 50477846239 failed here once and passed on its retry).
-        let answer = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You have", "You don't have")).firstMatch
-        _ = answer.waitForExistence(timeout: 600)
-        let ferns = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "You have", "water the ferns")).firstMatch
+        let end = Date().addingTimeInterval(600)  // R-97200: polled, bounded at 600 s
+        while Date() < end && answers.count <= before { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertGreaterThan(answers.count, before, "she must answer the list request after the undo")
+        guard answers.count > before else { return }
+        let answer = answers.element(boundBy: answers.count - 1)
         print("MEASURE HANDS-UNDO list after the undo: '\(answer.label)'")
-        XCTAssertFalse(ferns.exists, "nothing may stay booked after the undo: \(answer.label)")
+        XCTAssertFalse(answer.label.contains("water the ferns"), "nothing may stay booked after the undo: \(answer.label)")
         screenshot(app, "phone-hands-undone")
     }
 }

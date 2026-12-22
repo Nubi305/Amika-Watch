@@ -8237,7 +8237,7 @@
 {"t":"block","branch":"claude/v15-live-3d","start":3400,"via":"handoff","at":"2026-12-18T23:12:43.311Z"}
 {"t":"block","branch":"claude/v15-live-3d","session":"a9a9b8c5","start":3400,"via":"taken","at":"2026-12-18T23:34:44.486Z","top":{"D":3437,"F-art":3400,"F-build":3404,"F-ci":3400,"F-general":3400,"F-live-3d":3432,"F-live3d":3400,"F-ship":3400,"F-tests":3401,"F-tools":3405}}
 {"t":"block","branch":"claude/v15-ci-green","start":3500,"via":"handoff","at":"2026-12-18T23:56:57.436Z"}
-{"t":"block","branch":"claude/v15-ci-green","session":"ffbb743a","start":3500,"via":"taken","at":"2026-12-19T00:26:33.998Z","top":{"D":3523,"F-build":3502,"F-ci":3527,"F-phone-memory":3500,"F-testing":3500,"F-tests":3505,"F-tools":3508,"R":3501}}
+{"t":"block","branch":"claude/v15-ci-green","session":"ffbb743a","start":3500,"via":"taken","at":"2026-12-19T00:26:33.998Z","top":{"D":3523,"F-build":3502,"F-ci":3527,"F-motion":3500,"F-phone-memory":3500,"F-testing":3500,"F-tests":3505,"F-tools":3508,"R":3501}}
 {"t":"block","branch":"claude/v15-batch48","session":"ca86516d","start":10100,"via":"hash","at":"2026-12-19T00:58:56.753Z","top":{"D":10100,"F-ci":10100,"F-review":10100,"F-ship":10100}}
 {"t":"block","branch":"claude/v15-real-tasks","start":3600,"via":"handoff","at":"2026-12-19T06:16:23.947Z"}
 {"t":"block","branch":"claude/v15-remind-me","start":3700,"via":"handoff","at":"2026-12-19T06:16:26.801Z"}

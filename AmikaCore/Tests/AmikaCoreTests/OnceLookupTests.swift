@@ -13,16 +13,34 @@ struct OnceLookupTests {
         }
     }
 
-    @Test func askingBeforeItIsMadeDoesNotWaitForTheMaking() async {
-        let lookup = slowLookup()
-        let start = Date()
-        let got = await withCheckedContinuation { (done: CheckedContinuation<String, Never>) in
-            lookup.get { done.resume(returning: $0) }
-            // `get` has returned: the caller (main, on the Watch) was not held for the 0.4 s lookup.
-            #expect(Date().timeIntervalSince(start) < 0.2)
+    /// A lookup held until the test lets it go (ci-green: order, not a clock; a starved runner can hold any caller
+    /// past a 0.1 s bar). It lets itself go after 600 s (R-97200) so a broken lookup cannot hang the run.
+    private func heldLookup(_ gate: DispatchSemaphore) -> OnceLookup<String> {
+        OnceLookup(label: "test") {
+            _ = gate.wait(timeout: .now() + 600)
+            return "en-US"
         }
-        #expect(got == "en-US")
-        #expect(Date().timeIntervalSince(start) >= 0.35)  // the value came when it was made
+    }
+
+    /// Polls for the value, bounded at 600 s (R-97200).
+    private func readyValue(_ lookup: OnceLookup<String>) async -> String? {
+        let deadline = ContinuousClock.now + .seconds(600)
+        while lookup.ready == nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        return lookup.ready
+    }
+
+    @Test func askingBeforeItIsMadeDoesNotWaitForTheMaking() async {
+        let gate = DispatchSemaphore(value: 0)
+        let lookup = heldLookup(gate)
+        let answered = Flag()
+        let got = await withCheckedContinuation { (done: CheckedContinuation<String, Never>) in
+            lookup.get { answered.raise(); done.resume(returning: $0) }
+            // `get` has returned while the lookup is still held: the caller (main, on the Watch) was not held for it.
+            #expect(!answered.isSet && lookup.ready == nil)
+            gate.signal()
+        }
+        #expect(got == "en-US")  // the value came when it was made
+        #expect(answered.isSet)
     }
 
     @Test func manyAsksMakeItOnceAndEveryAskIsAnsweredOnce() async {
@@ -41,13 +59,13 @@ struct OnceLookupTests {
     }
 
     @Test func warmUpReturnsAtOnceAndOnceMadeTheValueIsHandedOverOnTheCallersThread() async throws {
-        let lookup = slowLookup(0.2)
-        let start = Date()
+        let gate = DispatchSemaphore(value: 0)
+        let lookup = heldLookup(gate)
         lookup.warmUp()
-        #expect(Date().timeIntervalSince(start) < 0.1)
+        // warmUp has returned while the lookup is still held.
         #expect(lookup.ready == nil)
-        try await Task.sleep(for: .milliseconds(600))
-        #expect(lookup.ready == "en-US")
+        gate.signal()
+        #expect(await readyValue(lookup) == "en-US")
         #expect(answeredBeforeGetReturns(lookup))  // ready: handed over at once, not later on the lookup's queue
         lookup.warmUp()  // again: nothing more is made
         #expect(lookup.made == 1)

@@ -24,6 +24,9 @@ public enum MotionBone: Int, CaseIterable, Sendable {
     /// The VRM humanoid bone name (VRMC_vrm humanBones).
     public var vrmName: String { MotionBone.names[rawValue] }
 
+    /// How many bones (ci-green): `allCases` builds a new array on every call, and every MotionPose() asked for it.
+    public static let count = allCases.count
+
     // Both are tables built once (ci-green): each was reflection on every call, `String(describing: self)` and a
     // search of every bone by that name, and MotionPose.mirrored() asks each bone's mirror every frame. On GitHub's
     // 3-core Mac the motion acceptance tests then held the test pool's threads for minutes (Compiles 50966845757 and
@@ -106,7 +109,7 @@ public struct MotionPose: Sendable, Equatable {
     public var angles: [BoneAngles]
     public var hipsOffset: MotionOffset
 
-    public init(angles: [BoneAngles] = Array(repeating: .zero, count: MotionBone.allCases.count),
+    public init(angles: [BoneAngles] = Array(repeating: .zero, count: MotionBone.count),
                 hipsOffset: MotionOffset = .zero) {
         self.angles = angles
         self.hipsOffset = hipsOffset
@@ -122,7 +125,21 @@ public struct MotionPose: Sendable, Equatable {
     /// Adds `other` times `weight`, bone by bone (the additive layers).
     public mutating func add(_ other: MotionPose, weight: Double = 1) {
         guard weight != 0 else { return }
-        for i in angles.indices { angles[i] = angles[i] + other.angles[i] * weight }
+        // Counted loops over the buffers (ci-green, Compile 50998758663): in a debug build `for i in angles.indices`
+        // went through generic iterator and metadata calls once per bone per layer per frame. Same sums as
+        // `angles[i] + other.angles[i] * weight`, in the same order (MotionPoseLoopTests holds it bit for bit).
+        other.angles.withUnsafeBufferPointer { b in
+            angles.withUnsafeMutableBufferPointer { a in
+                // Every pose has MotionBone.count bones; a shorter one adds to as many as it has, never past its end.
+                let n = min(a.count, b.count)
+                var i = 0
+                while i < n {
+                    let x = a[i], y = b[i]
+                    a[i] = BoneAngles(pitch: x.pitch + y.pitch * weight, yaw: x.yaw + y.yaw * weight, roll: x.roll + y.roll * weight)
+                    i += 1
+                }
+            }
+        }
         hipsOffset = hipsOffset + other.hipsOffset * weight
     }
 
@@ -131,9 +148,12 @@ public struct MotionPose: Sendable, Equatable {
     /// and the hips move the other way sideways. Mirroring twice gives the pose back.
     public func mirrored() -> MotionPose {
         var out = self
-        for bone in MotionBone.allCases {
+        var i = 0
+        while i < MotionBone.count {
+            let bone = MotionBone(rawValue: i)!
             let a = self[bone.mirror]
             out[bone] = BoneAngles(pitch: a.pitch, yaw: -a.yaw, roll: -a.roll)
+            i += 1
         }
         out.hipsOffset.x = -hipsOffset.x
         return out
@@ -142,7 +162,19 @@ public struct MotionPose: Sendable, Equatable {
     /// `a` at w = 0, `b` at w = 1, bone by bone (the crossfades).
     public static func mix(_ a: MotionPose, _ b: MotionPose, _ w: Double) -> MotionPose {
         var out = a
-        for i in out.angles.indices { out.angles[i] = BoneAngles.mix(a.angles[i], b.angles[i], w) }
+        // BoneAngles.mix written out, `a + (b + a * -1) * w`, in a counted loop (see add).
+        b.angles.withUnsafeBufferPointer { bb in
+            out.angles.withUnsafeMutableBufferPointer { o in
+                let n = min(o.count, bb.count)  // as in add: never past the shorter pose's end
+                var i = 0
+                while i < n {
+                    let x = o[i], y = bb[i]
+                    o[i] = BoneAngles(pitch: x.pitch + (y.pitch + x.pitch * -1) * w, yaw: x.yaw + (y.yaw + x.yaw * -1) * w,
+                                      roll: x.roll + (y.roll + x.roll * -1) * w)
+                    i += 1
+                }
+            }
+        }
         out.hipsOffset = a.hipsOffset + (b.hipsOffset + a.hipsOffset * -1) * w
         return out
     }
@@ -154,6 +186,9 @@ public enum MotionExpression: Int, CaseIterable, Sendable {
 
     /// The VRMC_vrm expression preset name.
     public var vrmPreset: String { MotionExpression.presets[rawValue] }
+
+    /// How many presets, counted once (see MotionBone.count).
+    public static let count = allCases.count
 
     /// Built once: reflection on every call was MotionBone.vrmName's cost (ci-green, lint_reflection_names.py).
     private static let presets: [String] = allCases.map { String(describing: $0) }  // reflection-lint: once: built once

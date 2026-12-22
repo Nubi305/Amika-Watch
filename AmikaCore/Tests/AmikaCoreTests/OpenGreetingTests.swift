@@ -77,12 +77,22 @@ private func session(_ model: BrainModel) throws -> BrainSession {
     }
 
     @Test func herMindsWriteIsBounded() async {
-        let quick = await OpenGreetingWriter.bounded(.seconds(5)) { }
+        // Order, not a clock (ci-green: inject-guard's core-mac read 10.077 s against a 10 s bar in a test the starved
+        // pool kept 517 s). A write that ends is waited for: its limit here is R-97200's 600 s, not a race.
+        let quick = await OpenGreetingWriter.bounded(.seconds(600)) { }
         #expect(quick)
-        let started = ContinuousClock.now
-        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) { try? await Task.sleep(for: .seconds(30)) }
+        // A write held until the test lets it go: `bounded` gives up at its limit while the write is still held.
+        let gate = GreetingWriteGate()
+        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) {
+            await gate.waitForRelease(atMost: .seconds(600))
+            gate.finished()
+        }
         #expect(!slow, "past the limit the rule-built line is used")
-        #expect(ContinuousClock.now - started < .seconds(10), "and it does not wait for the write")
+        #expect(!gate.released && !gate.done, "and it did not wait for the write: the write is still held")
+        gate.release()
+        let deadline = ContinuousClock.now + .seconds(600)  // R-97200: polls for the event, bounded at 600 s
+        while !gate.done, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(gate.done, "the held write ends once it is let go")
         #expect(OpenGreetingWriter.limit <= .seconds(15))
     }
 
@@ -227,4 +237,40 @@ private final class FailingModel: BrainModel {
     func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { $0.finish(throwing: Broken()) }
     }
+}
+
+/// A write OpenGreetingWriter.bounded waits on, held until the test releases it (or 600 s pass, R-97200).
+private final class GreetingWriteGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var isReleased = false
+    private var isDone = false
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    var released: Bool { lock.lock(); defer { lock.unlock() }; return isReleased }
+    var done: Bool { lock.lock(); defer { lock.unlock() }; return isDone }
+
+    func waitForRelease(atMost limit: Duration) async {
+        let backstop = Task { [weak self] in
+            try? await Task.sleep(for: limit)
+            self?.release()
+        }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            lock.lock()
+            if isReleased { lock.unlock(); c.resume(); return }
+            waiter = c
+            lock.unlock()
+        }
+        backstop.cancel()
+    }
+
+    func release() {
+        lock.lock()
+        isReleased = true
+        let w = waiter
+        waiter = nil
+        lock.unlock()
+        w?.resume()
+    }
+
+    func finished() { lock.lock(); isDone = true; lock.unlock() }
 }

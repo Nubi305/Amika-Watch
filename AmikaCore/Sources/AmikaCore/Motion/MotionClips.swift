@@ -308,7 +308,10 @@ func motionOverlay(_ base: MotionPose, clip: MotionClip, at t: TimeInterval, wei
     var out = base
     let pose = clip.pose(at: t)
     let owns = clip.owns
-    for bone in MotionBone.allCases {
+    var i = 0
+    while i < MotionBone.count {  // counted (ci-green): allCases builds an array on every call
+        let bone = MotionBone(rawValue: i)!
+        i += 1
         if owns.contains(bone) {
             out[bone] = BoneAngles.mix(base[bone], pose[bone], weight)
         } else if owns.isEmpty || !MotionClip.armBones.contains(bone) {
