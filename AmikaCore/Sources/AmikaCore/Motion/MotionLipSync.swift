@@ -45,6 +45,8 @@ public enum SpeechPlanner {
     public static let overlap: TimeInterval = 0.01
     /// No one shape lasts longer than this (before the overlap).
     public static let longestShape: TimeInterval = 0.2
+    /// Silence this long inside a phrase ends it.
+    static let longestGap: TimeInterval = 0.25
     /// Symbols that hold the shape before them: h, the glottal stop, punctuation.
     static func holds(_ symbol: String) -> Bool {
         guard let c = symbol.first else { return false }
@@ -179,11 +181,21 @@ public enum SpeechPlanner {
         /// Where phrases end (a comma or a sentence's end): a gesture holds to the end of its phrase.
         var phraseEnds: [TimeInterval] = []
         var lips: [ClosedRange<TimeInterval>] = []
+        /// Her phrases: from a first sound to the last before a mark or a pause.
+        var phrases: [SpeechPhrase] = []
+        var open: SpeechPhrase?
+        func close(asks: Bool = false) {
+            if var p = open { p.asks = asks; phrases.append(p); open = nil }
+        }
         var pendingStress = false
         var inWord = false
         for u in units {
             let c = u.symbol.first
-            if let c, ".,!?;:—…".contains(c) { phraseEnds.append(u.start) }
+            if let c, ".,!?;:—…".contains(c) { phraseEnds.append(u.start); close(asks: c == "?") }
+            if let c, c.isLetter, u.end > u.start {
+                if let p = open, u.start - p.end >= longestGap { close() }
+                open = SpeechPhrase(start: open?.start ?? u.start, end: u.end)
+            }
             if c == "ˈ" { pendingStress = true; continue }
             if c == "ˌ" { continue }
             // From Kokoro, h, the glottal stop and punctuation hold the shape before them.
@@ -225,6 +237,8 @@ public enum SpeechPlanner {
                            shape: v.shape, weight: v.weight)
             }
         }
+        // The system voice's plan drops its last mark (silence): the words still have it.
+        close(asks: text.last { !$0.isWhitespace } == "?")
         var gestures: [GestureCue] = []
         // Her mind's tags pick the gesture when it gave one (the first that plays); else the intent rules do.
         let tags = GestureTags.parse(text)
@@ -238,13 +252,14 @@ public enum SpeechPlanner {
                                        holdUntil: phraseEnds.first { $0 > word } ?? max(end, start)))
         }
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
-                          face: tags.face ?? nil, lips: lips)
+                          face: tags.face ?? nil, lips: lips, phrases: phrases)
     }
 }
 
 extension SpeechPlan {
     /// The same plan played over `seconds` from its start: for audio whose length is known but not its timings (a
-    /// reply's audio without Kokoro's tokens), the spelling's estimate stretched to the audio.
+    /// reply's audio without Kokoro's tokens), the spelling's estimate stretched to the audio. A voice measured from
+    /// that audio is added after this (`voiced(by:)`).
     public func stretched(to seconds: TimeInterval) -> SpeechPlan {
         let length = end - start
         guard length > 0, seconds > 0 else { return self }
@@ -254,6 +269,7 @@ extension SpeechPlan {
                           visemes: visemes.map { VisemeSpan(start: at($0.start), end: at($0.end), shape: $0.shape, weight: $0.weight) },
                           gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime),
                                                               holdUntil: $0.holdUntil.map(at)) }, face: face,
-                          lips: lips.map { at($0.lowerBound)...at($0.upperBound) })
+                          lips: lips.map { at($0.lowerBound)...at($0.upperBound) },
+                          phrases: phrases.map { SpeechPhrase(start: at($0.start), end: at($0.end), asks: $0.asks) })
     }
 }

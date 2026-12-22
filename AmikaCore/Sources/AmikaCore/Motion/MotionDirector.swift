@@ -6,7 +6,7 @@ import Foundation
 /// A base idle (crossfading between idles, never the same one twice in a row; a rare variant every 1-4 minutes) with
 /// additive layers on top, each on its own random timing: breath, sway noise, weight shifts, fidgets, gaze, blinks.
 /// Listening, she nods after the person's low-pitch pauses and reacts within 250 ms of their finishing; speaking, her
-/// head follows her voice, beats land on stressed syllables, and a gesture meets its word.
+/// hands, head, brows and breath follow her own voice and words (VoicePerformance), and a gesture meets its word.
 ///
 /// Deterministic: a seed and the times passed in decide everything (tests pass made-up times, R-024). Hold one per
 /// stage and call `frame(at:input:)` with time moving forward.
@@ -36,6 +36,11 @@ public struct MotionDirector: Sendable, Equatable {
     private var reactions: [TimeInterval] = []
     private var voicePitch = 0.0
     private var voiceRoll = 0.0
+    /// How lively her voice is now, 0...1, smoothed: her hands, head and brows do more when she is louder.
+    private var energy = 0.5
+    private var effort = 0.5
+    /// The last frame was under Reduce Motion: her breath keeps its own time.
+    private var calmNow = false
     /// Loudness only (take 6, TalkingHead's idea): a new loudness peak may kick her head up; it relaxes to a slight dip.
     private var kick = VoiceKick()
     private var emotion = [Double](repeating: 0, count: MotionExpression.allCases.count)
@@ -95,11 +100,13 @@ public struct MotionDirector: Sendable, Equatable {
     /// Her next turn of speech, given as soon as it is known (before its audio starts).
     public mutating func speak(_ plan: SpeechPlan, now t: TimeInterval) {
         speech.set(plan, now: t)
+        if !inCare, !calmNow { breath.speak(at: t, start: plan.start, pauses: speech.performance.pauses) }
     }
 
     /// Stops the current turn (she was interrupted): the mouth closes and the gesture eases out.
     public mutating func stopSpeaking() {
-        speech.clear()
+        speech.clear(at: last)
+        breath.rest()
     }
 
     public mutating func frame(at t: TimeInterval, input: MotionInput) -> MotionFrame {
@@ -107,6 +114,7 @@ public struct MotionDirector: Sendable, Equatable {
         let dt = min(0.1, max(0, t - last))
         last = max(last, t)
         let calm = input.conditions.reduceMotion
+        calmNow = calm
         let care = input.conditions.care
         if care, !inCare {
             // Care arrives (perhaps mid-reply): her face goes to neutral within careClear (below), the tone cue showing
@@ -116,8 +124,11 @@ public struct MotionDirector: Sendable, Equatable {
             emote = EmoteLayer()
             nods.removeAll()
             reactions.removeAll()
+            breath.rest()
         }
         inCare = care
+        // What follows her words fades out as care arrives, over the same time as her face, and stays out.
+        let performing = !care ? 1 : 1 - easeInOutCubic(min(1, max(0, (t - careAt) / Self.careClear)))
         let talking = speech.speaking(at: t)
         let phase: MotionPhase = talking ? .talking : MotionPhase(input.state)
 
@@ -138,12 +149,16 @@ public struct MotionDirector: Sendable, Equatable {
             variantName = clip.name
         }
         var gestureName: String?
+        var gesturing = 0.0
         if !calm, !care {
             for g in speech.gestureLayers(at: t) {
                 pose = motionOverlay(pose, clip: g.clip, at: g.at, weight: g.weight)
                 gestureName = g.clip.name
+                gesturing = max(gesturing, g.weight)
             }
         }
+        // Her hands' strokes over that stance, small while a gesture from her words has the arms.
+        let hands = calm || performing == 0 ? .zero : speech.performance.handsPose(at: t, over: pose)
 
         // Breath always; the rest only when she may move.
         pose.add(BreathLayer.pose(breath.value(at: t)))
@@ -157,14 +172,28 @@ public struct MotionDirector: Sendable, Equatable {
             pose.add(fidget.pose(at: t, allowed: !care && phase != .talking))
             // Her words' beats, her nods and her reaction are not for a care turn (crisis audit 2026-12-20, hole 13).
             if !care {
-                pose.add(speech.beats(at: t))
                 pose.add(nodPose(at: t))
                 pose.add(reactionPose(at: t))
             }
         }
 
-        // Her head follows her own voice's pitch and loudness (Munhall 2004).
-        let voice = talking ? input.voice : nil
+        // Her head follows her own voice's pitch and loudness (Munhall 2004): the player's, else the line's own measure.
+        var voice = talking ? input.voice : nil
+        if talking, !care, voice?.pitch == nil, let line = speech.plan?.voice {
+            voice = MotionVoice(loudness: line.loudness(at: t), pitch: line.pitch(at: t))
+        }
+        // How much of herself she puts into it, rising and falling with her voice over half a second or so; with no
+        // voice to go by, in the middle.
+        energy += ((voice?.loudness ?? 0.5) - energy) * (1 - exp(-dt / 0.45))
+        // Her hands take it slower, or a stroke would peak off its syllable; a measured line's strokes are already
+        // sized by its phrases' loudness.
+        let push = speech.plan?.voice == nil ? voice?.loudness ?? 0.5 : 0.5
+        effort += (push - effort) * (1 - exp(-dt / 2))
+        if !calm, performing > 0 {
+            let much = performing * (0.7 + 0.6 * energy)
+            pose.add(hands, weight: performing * (0.75 + 0.4 * effort) * (1 - 0.8 * gesturing))
+            pose.add(speech.performance.bodyPose(at: t), weight: much)
+        }
         let k = 1 - exp(-dt / 0.12)
         voicePitch += ((voice.flatMap { v in v.pitch.map { -3.0 * $0 + 1.2 * v.loudness } } ?? 0) - voicePitch) * k
         let kicked = kick.step(loudness: voice?.pitch == nil ? voice?.loudness : nil, dt: dt, random: &random)
@@ -180,6 +209,8 @@ public struct MotionDirector: Sendable, Equatable {
         // Gaze last: the eyes counter-turn against everything else the head did, so the gaze lands where planned.
         let shifts = gaze.update(at: t, phase: calm ? .idle : phase, speechEnd: speech.plan?.end, calm: calm)
         for shift in shifts where shift.amplitude > BlinkLayer.gazeBlinkOver { blinks.request(at: shift.start) }
+        // A blink at some of her pauses.
+        for at in speech.blinksDue(at: t) where !care && !calm { blinks.pull(to: at) }
         let turn = Self.headTurn(pose)
         pose.add(gaze.pose(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch))
         let (gazeYaw, gazePitch) = gaze.world(at: t)
@@ -199,6 +230,7 @@ public struct MotionDirector: Sendable, Equatable {
         if talking, let face = speech.plan?.face { target = Self.emotion(face) }
         if care { target = [Double](repeating: 0, count: MotionExpression.allCases.count) }
         var blending = false
+        var brow = 0.0, cheek = 0.0
         for e in Self.emotions {
             let i = e.rawValue, diff = target[i] - emotion[i]
             // AIRI's blend times (ideas only): towards an emotion at its own pace, back to neutral at neutral's.
@@ -223,6 +255,17 @@ public struct MotionDirector: Sendable, Equatable {
                 let cap = careFrom[e.rawValue] * left
                 emotion[e.rawValue] = min(emotion[e.rawValue], cap)
                 expressions[e.rawValue] = emotion[e.rawValue]
+            }
+        }
+        // Her brows go up with her accents and her cheeks lift a little in a lively phrase, under whatever face she
+        // has: less the more it already shows, none over a tone or a sad one.
+        if !calm, performing > 0, toned == nil, input.state != .sad, speech.plan?.face != .sad {
+            let room = performing * (1 - (Self.emotions.map { emotion[$0.rawValue] }.max() ?? 0))
+            brow = room * speech.performance.brow(at: t) * (0.7 + 0.6 * energy)
+            cheek = room * speech.performance.cheek(at: t)
+            for (e, add) in [(MotionExpression.surprised, VoicePerformance.browShare * brow),
+                             (.happy, VoicePerformance.cheekShare * cheek)] {
+                expressions[e.rawValue] = min(1, expressions[e.rawValue] + add)
             }
         }
         // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last
@@ -263,7 +306,7 @@ public struct MotionDirector: Sendable, Equatable {
                            trace: MotionTrace(phase: phase, baseClip: calm ? MotionClip.rest.name : idle.baseName,
                                               variant: calm ? nil : variantName, gesture: gestureName,
                                               gazeYaw: gazeYaw, gazePitch: gazePitch, lid: floor,
-                                              voiceHead: kicked))
+                                              voiceHead: kicked, brow: min(1, brow), cheek: cheek))
     }
 
     private mutating func resync(at t: TimeInterval) {
@@ -275,7 +318,7 @@ public struct MotionDirector: Sendable, Equatable {
         idle.resync(at: t)
         nods.removeAll()
         reactions.removeAll()
-        if let plan = speech.plan, plan.end < t { speech.clear() }
+        if let plan = speech.plan, plan.end < t { speech.clear(at: t) }
         last = t
     }
 

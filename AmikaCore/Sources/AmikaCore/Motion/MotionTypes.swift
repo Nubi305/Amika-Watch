@@ -19,11 +19,14 @@ public enum MotionBone: Int, CaseIterable, Sendable {
     case leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot
 
     /// The bone on the other side (itself for the bones down the middle).
-    public var mirror: MotionBone {
-        let name = vrmName
-        if name.hasPrefix("left") { return MotionBone.allCases.first { $0.vrmName == "right" + name.dropFirst(4) }! }
-        if name.hasPrefix("right") { return MotionBone.allCases.first { $0.vrmName == "left" + name.dropFirst(5) }! }
-        return self
+    public var mirror: MotionBone { Self.mirrors[rawValue] }
+
+    /// Read from the names once: a mirrored pose asks for all of them, every frame.
+    private static let mirrors: [MotionBone] = allCases.map { bone in
+        let name = bone.vrmName
+        if name.hasPrefix("left") { return allCases.first { $0.vrmName == "right" + name.dropFirst(4) }! }
+        if name.hasPrefix("right") { return allCases.first { $0.vrmName == "left" + name.dropFirst(5) }! }
+        return bone
     }
 
     /// The VRM humanoid bone name (VRMC_vrm humanBones).
@@ -217,6 +220,10 @@ public struct MotionTrace: Sendable, Equatable {
     public var lid: Double = 0
     /// Her head's pitch from her voice's loudness peaks (take 6), radians, + down; 0 when not talking.
     public var voiceHead: Double = 0
+    /// How far her brows are up with her words, and her cheeks, 0...1 (VoicePerformance). They show through small
+    /// `surprised` and `happy` weights; a model with brow or cheek shapes of its own can read these instead.
+    public var brow: Double = 0
+    public var cheek: Double = 0
 }
 
 /// One frame for the 3D stage.
