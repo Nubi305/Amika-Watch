@@ -1,8 +1,8 @@
-# bar-fix step 1 (docs/briefs/bar-fix.md): evidence for her mind's download stalling at 3% on the simulator (runs
-# 50845376292 and 50885508426). It builds nothing of the app: it takes the Release products run 50885508426 packed
-# (build 47), replays the download journey and prints what the app, nsurlsessiond and the disk did. A tiny probe
-# app (.github/bar-probe) fetches the same file with a default and a background session, built with and without an
-# ad hoc signature. Sizes, codes and times only. Started by a push that changes docs/bar/REQUEST.md.
+# bar-fix (docs/briefs/bar-fix.md): why her mind's download stalled at 3% on the simulator (runs 50845376292 and
+# 50885508426). It builds nothing: it takes the Release products run 50885508426 packed (build 47), signs the app ad hoc,
+# replays the download journey and prints what the app, nsurlsessiond and the disk did. Run 50947146163 was the same
+# with the app as built (refused, NSURLErrorDomain -1), beside a probe app that failed unsigned and worked signed.
+# Sizes, codes and times only. Started by a push that changes docs/bar/REQUEST.md.
 name: Bar probe
 on:
   push:
@@ -39,23 +39,6 @@ jobs:
           models = json.load(open("PhoneModels/phone_models.json"))["models"]
           print("MIND_URL=" + next(m for m in models if m["id"] == "mind")["files"][0]["url"])
           PY
-      - name: The host from the runner (100 MB)
-        run: |
-          curl -sS -L -r 0-104857599 -o /dev/null --max-time 120 \
-            -w 'BARPROBE runner http=%{http_code} bytes=%{size_download} seconds=%{time_total}\n' "$MIND_URL" || true
-      - name: The probe app, unsigned then signed ad hoc
-        continue-on-error: true
-        run: |
-          cd .github/bar-probe && xcodegen > /dev/null
-          for how in unsigned adhoc; do
-            if [ "$how" = unsigned ]; then SIGN=(CODE_SIGNING_ALLOWED=NO); else SIGN=(CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES); fi
-            xcodebuild build -project BarProbe.xcodeproj -scheme BarProbe -destination "id=$SIM" \
-              -derivedDataPath "$RUNNER_TEMP/$how" "${SIGN[@]}" 2>&1 | grep -E "error:|BUILD" || true
-            xcrun simctl uninstall "$SIM" com.yourname.barprobe 2>/dev/null || true
-            xcrun simctl install "$SIM" "$RUNNER_TEMP/$how/Build/Products/Debug-iphonesimulator/BarProbe.app"
-            xcrun simctl launch --console-pty "$SIM" com.yourname.barprobe "$MIND_URL" 2>&1 | grep --line-buffered BARPROBE | sed "s/^/$how /" || true
-          done
-          xcrun simctl uninstall "$SIM" com.yourname.barprobe || true
       - uses: actions/download-artifact@v4
         with:
           name: storm-release-products
@@ -70,6 +53,9 @@ jobs:
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
           APP=build/dd/Build/Products/Release-iphonesimulator/Amika.app
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          # Built with CODE_SIGNING_ALLOWED=NO, so only the linker signed it, and nsurlsessiond drops its background
+          # sessions (run 50947146163). Signed ad hoc here, the one thing changed from that run.
+          codesign --force --deep --sign - "$APP" 2>&1 | tail -2
           codesign -dv "$APP" 2>&1 | sed 's/^/BARPROBE sign /' | grep -E "Signature|flags|Identifier" || true
           xcrun simctl install "$SIM" "$APP"
           echo "START=$(date '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
