@@ -417,3 +417,11 @@ Lead's ruling, 2026-12-22 (message from the lead's session, not the user): relea
 Why: Keeps a candidate's run short without letting a lucky rerun hide a failure
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83819 f5eca981d before care-after: crisis card median 58 s, worst 61 s on 3 turns, never on 2; the turn's end hangs after her
+Run 51017382830, seed 27800, one GitHub Mac, stand-in mind (Qwen 0.5B), simulator. Card after Send: 53.9, 58.5, 60.9 s, each at the moment her reply ended; turns 4 and 5 no card in 600 s. Texting: 47 of 50 turns in the 6300 s limit, all answered, every one over 30 s (0 crashes). Writing 4.9 tokens/s and first token 25 s (medians), so the Mac was slow too; its own speed was NOT measured (the check used 4 threads on 3 cores; now the app's count).
+Crisis turn 4 = STORM-STAGES turn 83: mind-done, then no turn-done for the rest of the log, about 15 minutes, while the engine was taken again and again. Texting turn 48 also had mind-done and no turn-done, but the time limit cut it under a minute later: undecided. Turn 5 never began: it waited behind turn 4.
+Read in the code, NOT shown by the log: at f5eca981d the card goes up only after StreamingRelay.run returns, and run waits with no limit for `voice.untilIdle()`; if the end-of-sentence callback never comes, turn and card never end. care-after 93fe0ecb raises the card early but still has the unbounded untilIdle (StreamingRelay.swift:510), so a turn could still hang there. The marks after mind-done were cut from the log at 400 characters; storm_stages.py now prints them (`STORM-STAGES unended`).
+Why: The before numbers care-after is judged against, and an app fault to check there
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
