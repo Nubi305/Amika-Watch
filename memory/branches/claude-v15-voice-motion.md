@@ -91,3 +91,13 @@ A Bash command that ran `rm` on a scratchpad folder after `cd` was refused by th
 On `tools/live3d/TestRig.vrm` with the 60 s talk line (talk60), from `score.py` in the scratchpad: right-hand jerk p95 337.51 m/s3 today vs 65.30 (no audio) and 63.42 (with audio); strokes per minute 91.27 vs 30.12 and 32.48; stroke within 50 ms of a stress 100% vs 88.83% and 89.10%; blinks per minute 24.13 vs 27.40 and 25.77. Linux only; phone frame cost and battery not measured. The final run on five lines (talk60, long, question1, question2, happy) is pending in final_scores.txt.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L431 tool","1063e2fc:L440 tool","1063e2fc:L565 tool","1063e2fc:L587 tool","1063e2fc:L720 agent"],"by":["claude-code"]} -->
+
+## F-art-11203 Flow-matching motion model step time on this Linux CPU (not phone)
+Benchmark of a small flow-matching transformer (audio features 82 + noisy pose 78 + time) on 4 CPU cores: d192 n4 (1.86M params) 192 ms per step; d256 n4 (3.26M) 251 ms; d256 n6 (4.85M) 373 ms; d384 n5 (9.03M) 604 ms. 8-step sample of 4.3 s: 26 to 80 ms. Linux only; phone not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L822 agent","1063e2fc:L828 tool"],"by":["claude-code"]} -->
+
+## F-build-11203 springcheck Swift tests run about 100 s here; build first, then test
+`tools/live3d/springcheck` has 19 tests in 6 suites. Run with PATH=/opt/swift/usr/bin:$PATH swift build --build-tests (unverified), then `swift test --skip-build`, in the background: the test run took about 102 s on this 4-core Linux box. Its 'tuned rig fails: ...' lines are the test's own printout, not failures.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L784 agent","1063e2fc:L828 tool","1063e2fc:L782 agent"],"by":["claude-code"]} -->
