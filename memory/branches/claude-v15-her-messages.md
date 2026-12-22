@@ -93,7 +93,7 @@ Why: my type name `Thread` collides with Foundation's `Thread` and with a source
 ## F-tests-46501 The DeleteAll source-scan test lists every file where a turn's task can leave; a new file with such stems fails it
 The test 'No stem of his words is made off her turn's task: every place that leaves the task is known' (AmikaCoreTests/DeleteAllDuringLearnTests.swift:308) failed when HerMessages.swift and HerMessagesThread.swift were in the scanned set: 'found → [...] == Set(known.keys) → [...]'. After the rename to Conversation (L1358), `swift test --filter "HerMessages|DeleteAll|Hands"` passed: 659 tests in 130 suites.
 
-<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1342 tool","a9cf9f7b:L1346 agent","a9cf9f7b:L1359 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1342 tool","a9cf9f7b:L1346 agent","a9cf9f7b:L1359 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## D-46506 her-messages step 3: a held reply is sent only after the person confirms in Shortcuts
 Decision: the 'Next Message to Send' intent asks the person to confirm with requestConfirmation before a held reply is sent; a no ends the run with nothing sent and the reply stays held. Held-reply and due-send notifications get their own categories, `amika.herMessages.held` and `amika.herMessages.due`.
@@ -306,3 +306,15 @@ Tried: the test flaggedWorriedAndUnreadMessagesNeverReachHerDrafts in AmikaCore/
 Method: a script (mut.py in the session scratchpad) reverts one guard at a time in the Swift source, runs the her-messages tests, and restores the file in a finally block. Result: all 11 guards (hush off; outbox not cancelled and kept; held drafts stay; next text not held; pushed out; looked at any; approve; hand/give; no model = clear; unread text = clear; time-out = clear) each made at least one named test fail (exit 1).
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4879 agent","a9cf9f7b:L4892 tool","a9cf9f7b:L4894 tool","a9cf9f7b:L4895 tool"],"by":["claude-code"]} -->
+
+## D-46518 her-messages merge keeps the lead's one daily budget and dial
+Decision: when her-messages merged the lead (7704343e7 into ed1b76d73), both branches had a setting for her daily message budget. Kept the lead's version (ProactiveGate / Settings, the Quiet / Balanced / Proactive dial, `ProactiveBudget.standard`) and removed her-messages' own `proactiveBudget` stepper in HeartRelay.swift.
+Why: the agent's own words: "The lead's version is fuller (the Quiet / Balanced / Proactive dial), so I'll take theirs and remove my duplicate."
+Rejected: her-messages' own budget setting (0...8, default 4, Settings > Moments stepper).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4953 agent","a9cf9f7b:L4959 agent","a9cf9f7b:L4968 agent","a9cf9f7b:L4985 agent"],"by":["claude-code"]} -->
+
+## F-tests-46507 Her-messages r10: the DeleteAll stem test fails when a new file leaves her turn's task unlisted
+The gate's `DeleteAllDuringLearnTests` stem test failed on claude/v15-her-messages with `"No stem of his words is made off her turn's task: every place that leaves the task is known" recorded an issue at DeleteAllDuringLearnTests.swift:308:9`. Cause: the crisis screen's detached read of a contact's text (HerMessages.swift, CrisisScreen.fullRead) was not listed. Fix: add the file with its reason to the list in DeleteAllDuringLearnTests.swift (commit b5af8c8c). The gate rerun is on ed1b76d73.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4925 tool","a9cf9f7b:L4931 tool","a9cf9f7b:L4939 agent"],"by":["claude-code"]} -->
