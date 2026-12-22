@@ -373,3 +373,13 @@ Linux `swift test` passed code that the Apple iPhone build rejects: `AmikaPhone/
 Review-67 B at 6259be38a, scored once on a fresh set from a writer that never saw the rules: wrongly changed or hidden 6 of 60 (f5eca981d 14, c1df72603 24); real changes read right 14 of 20 (8 and 15). Held-out sets score 0.547–0.616 correct against the 0.85 bar. The 6 were fixed after this score and the set was not re-scored. Crisis notes and leaks are 0 on all six sets. Still missed: changes told loosely, such as 'just read the last page'.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6612 agent"],"by":["claude-code"]} -->
+
+## D-54323 Review-67 A fix: a spoken 'Forget that' deletes only what that one message made
+Decision: the spoken "Forget that." removes the last thing told and only that message's own traces. The Python side (amika-brain/amika_brain/memory.py, brain.py) is rewritten on claude/v15-forget-fix; the broad delete path and `_CHANGED_LIFE` are removed. Why: review 67 found faults in the earlier Forget code, so the lead asked for a bounded fix. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6719 agent","87e2473a:L6869 agent","87e2473a:L6926 agent","87e2473a:L6936 agent"],"by":["claude-code"]} -->
+
+## F-tests-54308 ForgetSaidTests.theAppPassesItOn pin broke after ca3064365 and is fixed on batch67
+Commit ca3064365's compile fix changed `let store` to `let (store, asked)` in ForgetSaidTests.theAppPassesItOn, so that test fails on claude/v15-forget-fix. The lead fixed it on claude/v15-batch67; do not fix it on forget-fix. Also: a lints-only rerun after a fix did not catch it, so a full gate is needed after a fix.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6687 tool","87e2473a:L6690 agent"],"by":["claude-code"]} -->
