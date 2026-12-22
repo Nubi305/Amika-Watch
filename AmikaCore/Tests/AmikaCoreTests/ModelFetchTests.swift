@@ -21,6 +21,8 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         case ignoreRange
         /// A 302 the client followed: the bytes come from this URL.
         case redirect(String)
+        /// As iOS hands a resumed download over: the whole file, its last answer a 206 for the rest only.
+        case resumedAs206
         /// iOS never ran the transfer (URLSession's code, no bytes, no resume data).
         case refuse(code: Int)
     }
@@ -67,6 +69,10 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         try bytes.write(to: file)
         var final: URL?
         if case .redirect(let target) = step { final = URL(string: target) }
+        if case .resumedAs206 = step {
+            start = ModelTransfer.start(status: 206, contentRange: "bytes \(from)-\(end - 1)/\(body.count)",
+                                        fileBytes: bytes.count, asked: 0)
+        }
         return ModelTransfer(file: file, startsAt: start, finalURL: final)
     }
 
@@ -210,6 +216,32 @@ struct ModelFetchTests {
         // A fresh or ranged transfer is never a refused resume.
         #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: -1005) == .interrupted(resumeData: nil))
         #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false, code: -1005) == .interrupted(resumeData: data))
+    }
+
+    /// bar-fix: a resumed download's file is kept, not fetched again (2.5 GB twice after a Resume, run 50983076882).
+    @Test func aResumedDownloadIsNotFetchedAgain() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let server = FakeModelServer(body: body)
+        server.script = [.cutAfter(50_000, resumeData: true), .resumedAs206]
+        let fetcher = Self.fetcher(manifest, file, dir, server)
+        #expect(await fetcher.run() == .interrupted)
+        #expect(await fetcher.run() == .ready(fetcher.target))
+        #expect(server.requests.count == 2)
+        #expect(server.sent == body.count)
+    }
+
+    @Test func whereAFinishedFileStarts() {
+        func start(_ status: Int, _ range: String?, _ bytes: Int?, asked: Int = 0) -> Int {
+            ModelTransfer.start(status: status, contentRange: range, fileBytes: bytes, asked: asked)
+        }
+        #expect(start(200, nil, 2_500) == 0)
+        #expect(start(206, "bytes 1000-2499/2500", 1_500, asked: 1_000) == 1_000)  // a Range request: only the rest
+        #expect(start(206, "bytes 1000-2499/2500", 2_500) == 0)  // resumed from the first byte: all of it
+        #expect(start(206, "bytes 1800-2499/2500", 1_500) == 1_000)  // a Range request, cut and resumed
+        #expect(start(206, "bytes 1000-2499/*", 2_500) == 0)
+        #expect(start(206, nil, 1_500, asked: 1_000) == 1_000 && start(206, "bytes */2500", 9, asked: 7) == 7)
+        #expect(start(206, "bytes 1000-2499/2500", nil) == 1_000 && start(206, "bytes 1000-2499/2500", 9_999) == 1_000)
     }
 
     /// bar-fix: a transfer iOS never ran ends with its own reason (the card then offers Try again), not as a pause.

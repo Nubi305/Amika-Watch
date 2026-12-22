@@ -418,6 +418,19 @@ public struct ModelTransfer: Sendable {
         self.startsAt = startsAt
         self.finalURL = finalURL
     }
+
+    /// Where a finished file's bytes start. 200: at 0. 206: the answer's last byte tells, with the file's own size.
+    /// "Content-Range: bytes 1000-2499/2500" is what the last request brought; after a resume from resume data the
+    /// file also holds the bytes that came before the cut (2,500 here, so it starts at 0). Read as starting at 1000,
+    /// a whole file was thrown away and all 2.5 GB fetched again after every Resume (bar-fix, run 50983076882).
+    /// `asked`: the offset asked for, when the answer has no such header.
+    public static func start(status: Int, contentRange: String?, fileBytes: Int?, asked: Int) -> Int {
+        guard status == 206 else { return 0 }
+        guard let range = contentRange?.split(separator: " ").last?.split(separator: "/").first?.split(separator: "-"),
+              range.count == 2, let from = Int(range[0]), let to = Int(range[1]), from >= 0, to >= from else { return asked }
+        guard let fileBytes, fileBytes > 0, to - fileBytes + 1 >= 0 else { return from }
+        return to - fileBytes + 1
+    }
 }
 
 public enum ModelTransportError: Error, Equatable, Sendable {

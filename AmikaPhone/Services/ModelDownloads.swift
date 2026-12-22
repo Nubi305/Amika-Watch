@@ -221,9 +221,11 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         do {
-            // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
-            // that ignored the range).
-            let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
+            // A resumed transfer's last answer is a 206 for the rest, but its file holds every byte (ModelTransfer.start).
+            let size = (try? FileManager.default.attributesOfItem(atPath: location.path)[.size] as? NSNumber)?.intValue
+            let startsAt = ModelTransfer.start(
+                status: status, contentRange: (downloadTask.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
+                fileBytes: size, asked: entry?.startsAt ?? 0)
             // Where the bytes came from after HF's 302 to its CDN: AmikaCore refuses any host but hf.co and
             // huggingface.co (PhoneModelManifest.allowsRedirect). A background session follows redirects itself.
             let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url
@@ -276,13 +278,6 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         entry.continuation.resume(with: result.mapError { $0 as Error })
-    }
-
-    /// "Content-Range: bytes 1000-2499/2500" -> 1000.
-    static func rangeStart(_ response: URLResponse?) -> Int? {
-        guard let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
-              let range = header.split(separator: " ").last?.split(separator: "-").first else { return nil }
-        return Int(range)
     }
 }
 
