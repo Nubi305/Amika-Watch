@@ -31,3 +31,13 @@ On the her-messages trial merge, HerNotesTests.swift:248 `withTheDaysTwoSpentThe
 A fresh `git worktree add` has no `amika-watch-bridge/.venv`, because git ignores it (`!! amika-watch-bridge/.venv/`). Symlink it from the main checkout (ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv <worktree>/amika-watch-bridge/.venv (unverified)) before running `PATH=/opt/swift/usr/bin:$PATH bash .github/scripts/check_all.sh`. Checked: the venv imports cryptography, bandit, pip_audit, pytest and fastapi.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f0c6046e:L80 tool","f0c6046e:L84 agent"],"by":["claude-code"]} -->
+
+## F-ci-89301 Compile 50900506930 on claude/v15-her-messages at d608c63 completed success
+Read with gh api repos/nubi305/amika-watch/actions/runs/50900506930 --jq '[.name,.head_sha[0:9],.status,.conclusion]|@tsv' (unverified): Compile, d608c63, completed, success. Used as the her-messages review-65 round's green Compile before the trial merge into the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L485 tool"],"by":["claude-code"]} -->
+
+## F-merge-89300 A git add -A during a conflicted merge commits the conflict markers
+Tried: in a scratch worktree merging `origin/claude/v15-her-messages` into the lead, `git add -A` and git commit (unverified) ran while `AmikaPhone/AmikaPhoneApp.swift` and `docs/compile/REQUEST.md` were still `UU`, so the file with `<<<<<<< HEAD` markers was committed. Found on a grep for conflict markers. Fixed by deleting the marker lines (keeping both sides in `AmikaPhone/AmikaPhoneApp.swift`) and committing again as 'resolve app file: keep both' (grep count 0). Check `git status` for UU and grep for `^<<<<<<< ` before any `git add -A` on a merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L490 agent","f0c6046e:L493 tool","f0c6046e:L503 tool","f0c6046e:L506 agent"],"by":["claude-code"]} -->
