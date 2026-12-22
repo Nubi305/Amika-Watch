@@ -149,9 +149,9 @@ def test_an_analytics_import_fails(repo):
 @pytest.mark.parametrize("line", ["import FirebaseAnalytics", "@preconcurrency import Sentry", "private import KSCrashSinks",
                                   "import class KSCrashInstallations.CrashInstallation"])
 def test_a_forbidden_import_fails_on_any_line(repo, first, line):
-    # The second of two import lines was swallowed by a \s that crossed the newline (review-58).
+    # The second of two import lines was swallowed by a \s that crossed the newline (review-58).  (plant adds an empty first line.)
     plant(repo, "AmikaPhone/Track.swift", f"{first}\n{line}\nimport UIKit\n")
-    assert any("Track.swift:2:" in p for p in g.no_remote_packages_or_analytics(repo))
+    assert any("Track.swift:3:" in p for p in g.no_remote_packages_or_analytics(repo))
 
 
 def test_kscrash_is_pinned_to_the_version_that_was_read(repo):
