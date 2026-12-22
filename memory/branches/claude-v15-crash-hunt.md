@@ -698,3 +698,13 @@ A `#expect` calling the mutating seen.isNew(...) (unverified) on a let in Latest
 check_all.sh on `9f1b2b73e` exited 1 with `FAILED: AmikaCore swift test`: 4804 tests in 822 suites, 5 issues (1 known). Failing: ShareLearnTests `theAppMarksBeforeTheTurnAndStepsAtTheKeep` (ShareLearnTests.swift:141:9, a source-text check), and SoulParityTests `theTurnOrderRunsScreenThenSoulThenMind` (2 issues) and `theSoulScreensFlagChangesTheSoulAndTheMind` (1 issue), where the 30 s limit ran out under load. Nothing was pushed.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8666 agent","b6165ddf:L8689 tool","b6165ddf:L8704 agent"],"by":["claude-code"]} -->
+
+## F-crash-56400 Swift refuses a default that makes a main-actor object and awaits on the main actor inside
+"default argument cannot be both main actor-isolated and nonisolated" (Compiles 50884777287, 51038705817): a property's or parameter's default that both makes a @MainActor object (VoiceWatch) and holds a `@MainActor in` closure with an `await` in it. Either alone compiles; `lazy` and `static` do not help. Make the object in init. swiftc 6.2.4 on Linux gives the same error with -emit-sil (-typecheck does not show it). `.github/scripts/lint_isolation.py` (lint_defaults) catches it, with tests.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-56401 Apple: MPMusicPlayerController is for the main thread only
+Apple's page for MPMusicPlayerController says: "Only use a music player on the app's main thread." (developer.apple.com/tutorials/data/documentation/mediaplayer/mpmusicplayercontroller.json, read 2026-12-22). So PhoneMusic's player calls (setQueue, play, playbackState) cannot move off main; only the library read can, and it already has. Candidate for the wait itself: prepareToPlay() async before play(). Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

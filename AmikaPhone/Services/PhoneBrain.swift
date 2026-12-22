@@ -48,9 +48,11 @@ final class PhoneBrain {
         // His facts and his turns: in files out of backups (PhonePrivateFiles), moved once from UserDefaults.
         cache = PhonePrivateFiles.read(PrivateFiles.memoryCache, migrating: PhoneMemoryCache.storageKey)
             .flatMap { try? JSONDecoder().decode(PhoneMemoryCache.self, from: $0) } ?? PhoneMemoryCache()
-        outbox = PhonePrivateFiles.read(PrivateFiles.outbox, migrating: PhoneTurnOutbox.storageKey)
-            .flatMap { try? JSONDecoder().decode(PhoneTurnOutbox.self, from: $0) } ?? PhoneTurnOutbox()
-        outbox.prune()  // older than a week: gone, also with no Mac to take them
+        // Older than a week, or queued by an older build with no Mac set up: gone (Chat and her memory keep the turns).
+        let opened = PhoneTurnOutbox.opened(PhonePrivateFiles.read(PrivateFiles.outbox, migrating: PhoneTurnOutbox.storageKey),
+                                            macSetUp: Self.macSetUp)
+        outbox = opened.outbox
+        if opened.cleared { PhonePrivateFiles.write(PrivateFiles.outbox, nil) }
     }
 
     // MARK: - the choice
@@ -182,9 +184,15 @@ final class PhoneBrain {
     /// A chunk of turn `id` goes out only while the turn is current (WipeFence.forward).
     func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) { fence.forward(id, item, send) }
 
+    /// A Mac was set up on this iPhone (or a UI test's stand-in Bridge is).
+    private static var macSetUp: Bool {
+        PhoneWiring.uiTestBridge != nil || BridgePairing.isSetUp(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"))
+    }
+
+    /// Waits for the Mac; with none set up it is not queued.
     func file(_ turn: PhoneTurn) {
         guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
-        outbox.append(turn)
+        guard outbox.file(turn, macSetUp: Self.macSetUp) else { return }
         saveOutbox()
     }
 

@@ -121,27 +121,112 @@ struct MindDownloadSection: View {
         }
     }
 
-    @ViewBuilder private var status: some View {
-        if download.ready {
-            Text(MindDownloadText.ready).accessibilityIdentifier("mindDownloadStatus")
-        } else if let failure = download.failure {
-            // Easy setup review E2 (fable-review-app N1): every stopped download says what it was, as the Setup
-            // card does, with the card's own Try again (a full disk: the space looked at again first).
-            Text(SetupMind.failedLine(failure, shortBy: nil)).font(.footnote).accessibilityIdentifier("mindDownloadStatus")
-            Button("Try again") { PhoneSetup.shared.perform(.retryMind) }
+    /// Where it stands and the one thing to do (first-run brief): the same words as setup and Home. Every stopped
+    /// download says what it was (review E2), and a full disk looks at the space again before it retries.
+    private var status: some View {
+        MindDownloadStatusView(lineID: "mindDownloadStatus", inForm: true)
+    }
+}
+
+/// Her mind's download in words: what it waits for (Wi-Fi, Low Data or Low Power Mode, the network, space), how far it
+/// is with speed and time left once known, and the one action for that state (AmikaCore MindDownloadState). The same
+/// view in setup, on Home until it is done, and in Settings. "Download on cellular (2.5 GB)" asks first, saying the
+/// size; it turns on the cellular switch for this download only and is never automatic.
+struct MindDownloadStatusView: View {
+    /// The line's identifier where it is shown (Settings: mindDownloadStatus; setup and Home: mindProgressLine).
+    let lineID: String
+    /// Settings' Form: plain rows. Elsewhere: Amika's card text and button.
+    var inForm = false
+    @State private var asking: MindDownloadAction?
+    @Environment(\.amikaPalette) private var palette
+    private var download: MindDownload { .shared }
+    private var state: MindDownloadState { PhoneSetup.shared.mindState }
+    private var total: Int64 { Int64(download.total) }
+
+    var body: some View {
+        let state = state
+        let line = Text(MindDownloadStateText.line(state, restart: download.restart))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(lineID)
+        if inForm {
+            line.font(.footnote)
+            parts(state)
         } else {
-            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total,
-                                           restart: download.restart))
-                .font(.footnote)
-                .accessibilityIdentifier("mindDownloadStatus")
-            if let done = download.done, download.total > 0 {
-                ProgressView(value: Double(done), total: Double(download.total))
+            VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                line.amikaFont(AmikaType.phoneCaption).foregroundStyle(palette.colors.text)
+                parts(state)
             }
-            if download.running {
-                Button("Pause") { download.pause() }
-            } else {
-                Button("Resume") { download.start() }
+        }
+    }
+
+    @ViewBuilder private func parts(_ state: MindDownloadState) -> some View {
+        if let detail = MindDownloadStateText.detail(state) {
+            Group {
+                if inForm {
+                    Text(detail).font(.footnote).foregroundStyle(.amikaText)
+                } else {
+                    Text(detail).amikaFont(AmikaType.phoneCaption).foregroundStyle(palette.colors.text)
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("mindDownloadDetail")
+        }
+        if let fraction = Self.fraction(state) {
+            ProgressView(value: fraction)
+                .accessibilityLabel("Her mind's download")
+                .accessibilityValue("\(Int((fraction * 100).rounded(.down))) percent")
+                .accessibilityIdentifier("mindDownloadProgress")
+        }
+        if let action = state.action {
+            let title = MindDownloadStateText.button(action, total: total)
+            Group {
+                if inForm {
+                    Button(title) { run(action) }
+                } else {
+                    AmikaButton(title, kind: action == .pause ? .secondary : .primary, fullWidth: false) { run(action) }
+                }
+            }
+            .accessibilityIdentifier("mindDownloadAction-\(action.rawValue)")
+            .confirmationDialog(question, isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+                                titleVisibility: .visible) {
+                Button(MindDownloadStateText.button(asking ?? .useCellular, total: total)) {
+                    asking = nil
+                    download.allowCellularForThisDownload()
+                }
+                .accessibilityIdentifier("mindDownloadConfirmCellular")
+                Button("Not now", role: .cancel) { asking = nil }
+            } message: {
+                Text(asking == .downloadAnyway ? MindDownloadStateText.lowDataMessage
+                     : MindDownloadStateText.cellularMessage)
+            }
+        }
+    }
+
+    private var question: String {
+        asking == .downloadAnyway ? MindDownloadStateText.lowDataQuestion(total: total)
+            : MindDownloadStateText.cellularQuestion(total: total)
+    }
+
+    private func run(_ action: MindDownloadAction) {
+        switch action {
+        case .useCellular, .downloadAnyway: asking = action  // the size first, never automatic
+        case .download: PhoneSetup.shared.perform(.downloadMind)
+        case .pause: download.pause()
+        case .resume: download.start()
+        case .retry: PhoneSetup.shared.perform(.retryMind)
+        case .checkSpace: PhoneSetup.shared.perform(.checkSpace)
+        }
+    }
+
+    /// How far, for the bar: while it downloads (from 0), or waits or is paused part way.
+    private static func fraction(_ state: MindDownloadState) -> Double? {
+        switch state {
+        case .downloading(let done, let total, _, _, _) where total > 0:
+            return min(1, Double(done) / Double(total))
+        case .waitingForWiFi(let done, let total), .paused(let done, let total, _), .offline(let done, let total):
+            return done > 0 && total > 0 ? min(1, Double(done) / Double(total)) : nil
+        default:
+            return nil
         }
     }
 }
@@ -175,8 +260,7 @@ struct MindDownloadHomeLine: View {
 
     var body: some View {
         if download.mind != nil, !download.ready {
-            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total,
-                                           restart: download.restart))
+            Text(MindDownloadStateText.line(PhoneSetup.shared.mindState, restart: download.restart))
                 .amikaFont(AmikaType.phoneCaption)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("mindDownloadHome")

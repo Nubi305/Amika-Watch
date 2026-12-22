@@ -74,7 +74,7 @@ struct CryptoHasher: ModelHasher {
 /// One transfer at a time. Every finished file is moved into PhoneModels/landed with a record on disk inside the
 /// delegate callback (AmikaCore LandedTransferStore, fable-review-app item 9), so one that ends while no one waits (the
 /// app was relaunched, or ended before start()) is handed to the next `transfer` call, even after the app ended.
-final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownloadDelegate, @unchecked Sendable {
+final class BackgroundModelTransport: NSObject, ModelTransport, MindSessions, URLSessionDownloadDelegate, @unchecked Sendable {
     /// Two background sessions: a session's network rules are fixed when it is made, and resume data can't carry
     /// new ones. Wi-Fi only (the default), and one that may use cellular once he allowed it.
     static let wifiSessionID = "amika.models.download"
@@ -84,10 +84,17 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private let lock = NSLock()
     private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
     private var resumedTasks: Set<Int> = []  // started from resume data (ModelTransportError.ended reads a refusal)
+    /// Wi-Fi-only transfers cancelled for cellular (SurvivingTransfer): their resume data went on in the cellular
+    /// session, so their ending is not kept as one to resume. Under `lock`.
+    private var discarded: Set<Int> = []
     private var finishEvents: [String: () -> Void] = [:]
     /// Sessions whose events ended before handleEvents was waiting for them (swiftui-pro round 2). Under `lock`.
     private var eventsEndedEarly: Set<String> = []
     private var _allowsCellular = false
+    /// The NSURLErrorDomain code of the last transfer that ended in error (nil: not a URL error), so the line can say
+    /// why it stopped (first-run step 8, MindPause.ended). A code only: no URL, no message. Under `lock`.
+    private var _lastEndCode: Int?
+    var lastEndCode: Int? { lock.withLock { _lastEndCode } }
     var allowsCellular: Bool {
         get { lock.withLock { _allowsCellular } }
         set { lock.withLock { _allowsCellular = newValue } }
@@ -144,22 +151,24 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             case .failure: break
             }
         }
-        // iOS kept the transfer going while the app was gone (it does unless he force-quit it): wait for that one.
-        for session in [wifiSession!, cellularSession!] {
-            if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
-                return try await withCheckedThrowingContinuation { continuation in
-                    // It may have ended between the look above and now, with no one waiting (swiftui-pro round 2: this then
-                    // waited forever). Its file is recorded under the same lock, so either it is here or its callback finds us.
-                    let early = lock.withLock { () -> Result<ModelTransfer, ModelTransportError>? in
-                        if let landedMeanwhile = landed.take() { return landedMeanwhile }
-                        guard running.state == .running || running.state == .suspended else { return .failure(.network) }
-                        waiting[running.taskIdentifier] = (continuation, 0, progress)
-                        return nil
-                    }
-                    if let early { continuation.resume(with: early.mapError { $0 as Error }) }
+        // iOS kept the transfer going while the app was gone (it does unless he force-quit it): wait for that one. Once
+        // cellular is allowed, a Wi-Fi-only one left alive (a relaunch, or an older build's) is cancelled and the bytes
+        // go on in the cellular session (AmikaCore SurvivingTransfer, review-56 M1).
+        let plan = await SurvivingTransfer.plan(request, allowsCellular: allowsCellular, sessions: self)
+        if let adopt = plan.adopt, let running = await liveTask(adopt) {
+            return try await withCheckedThrowingContinuation { continuation in
+                // It may have ended between the look above and now, with no one waiting (swiftui-pro round 2: this then
+                // waited forever). Its file is recorded under the same lock, so either it is here or its callback finds us.
+                let early = lock.withLock { () -> Result<ModelTransfer, ModelTransportError>? in
+                    if let landedMeanwhile = landed.take() { return landedMeanwhile }
+                    guard running.state == .running || running.state == .suspended else { return .failure(.network) }
+                    waiting[running.taskIdentifier] = (continuation, 0, progress)
+                    return nil
                 }
+                if let early { continuation.resume(with: early.mapError { $0 as Error }) }
             }
         }
+        let request = plan.request
         // One that was ending while this looked (iOS hands back a force-quit app's transfer as the sessions are made).
         if lock.withLock({ landed.held() }) != nil { return try await transfer(request, progress: progress) }
         let task: URLSessionDownloadTask
@@ -187,10 +196,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     /// What the next `transfer` takes over: a transfer kept on disk, or one iOS kept going (ModelTransport.held).
     func held() async -> Int? {
         if let bytes = lock.withLock({ landed.held() }) { return bytes }
-        for session in [wifiSession!, cellularSession!] {
-            if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
-                return Int(running.countOfBytesReceived)
-            }
+        for kind in [MindSession.wifi, .cellular] {
+            if let running = await liveTask(kind) { return Int(running.countOfBytesReceived) }
         }
         return nil
     }
@@ -212,6 +219,30 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private func url(of request: ModelRequest) -> URL {
         switch request {
         case .fresh(let url), .resume(_, let url), .range(let url, _): return url
+        }
+    }
+
+    // MARK: MindSessions (AmikaCore SurvivingTransfer)
+
+    private func urlSession(_ kind: MindSession) -> URLSession { kind == .wifi ? wifiSession : cellularSession }
+
+    private func liveTask(_ kind: MindSession) async -> URLSessionDownloadTask? {
+        await urlSession(kind).allTasks.compactMap { $0 as? URLSessionDownloadTask }
+            .first { $0.state == .running || $0.state == .suspended }
+    }
+
+    func hasLiveTask(_ session: MindSession) async -> Bool { await liveTask(session) != nil }
+
+    /// Cancels the session's live transfers; the first one's resume data. No one waits on them (this run never
+    /// started them), so their completion hands nothing on.
+    func cancelLive(_ session: MindSession) async -> Data? {
+        let tasks = await urlSession(session).allTasks.compactMap { $0 as? URLSessionDownloadTask }
+            .filter { $0.state == .running || $0.state == .suspended }
+        guard let first = tasks.first else { return nil }
+        lock.withLock { for task in tasks { discarded.insert(task.taskIdentifier) } }
+        for other in tasks.dropFirst() { other.cancel() }
+        return await withCheckedContinuation { (done: CheckedContinuation<Data?, Never>) in
+            first.cancel(byProducingResumeData: { @Sendable data in done.resume(returning: data) })
         }
     }
 
@@ -260,12 +291,16 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }  // success was handled in didFinishDownloadingTo
-        let (entry, resumed) = lock.withLock { () -> ((continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?, Bool) in
-            (waiting.removeValue(forKey: task.taskIdentifier), resumedTasks.remove(task.taskIdentifier) != nil)
+        let (entry, resumed, dropped) = lock.withLock { () -> ((continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?, Bool, Bool) in
+            (waiting.removeValue(forKey: task.taskIdentifier), resumedTasks.remove(task.taskIdentifier) != nil,
+             discarded.remove(task.taskIdentifier) != nil)
         }
+        // Cancelled for cellular with no one waiting: its bytes went on in the cellular session, so nothing is kept.
+        if dropped && entry == nil { return }
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
+        lock.withLock { _lastEndCode = nsError.domain == NSURLErrorDomain ? nsError.code : nil }
         finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled,
                                      code: nsError.domain == NSURLErrorDomain ? nsError.code : 0)),
                bytes: Int(task.countOfBytesReceived))
@@ -319,17 +354,36 @@ final class MindDownload {
     /// Nonisolated: a constant, read by the debug UITestStart as the app starts.
     nonisolated static let consentKey = "amika.mind.consent"
 
-    private(set) var network: NetworkKind = .offline
+    /// The network as the download sees it, from NWPathMonitor's path (AmikaCore MindNetwork: 5G that iOS does not
+    /// call expensive is still cellular; the first install's "0% of 2.5 GB" waited on it unseen, first-run brief).
+    private(set) var path: MindNetwork = .offline
+    var network: NetworkKind { path.kind }
     /// Bytes so far, as the row shows them: never down without `restart` saying why (AmikaCore MindRow).
     private var row = MindRow()
     var done: Int? { row.done }
     var restart: ModelRestart? { row.restart }
+    /// Low Power Mode (ProcessInfo), read on PhoneSetup's one-second tick.
+    private(set) var lowPower = false
+    /// No bytes for MindSpeed.stallAfter seconds while it runs; set on the tick so the screen follows.
+    private(set) var stalled = false
+    /// The download's speed from the progress callbacks (AmikaCore MindSpeed), on the monotonic clock `now`.
+    @ObservationIgnored private var speed = MindSpeed()
+    @ObservationIgnored private var lastSampleAt: TimeInterval = -1
+    @ObservationIgnored private var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// Cellular was allowed while a Wi-Fi-only transfer ran: it stops with resume data and starts again on the session
+    /// that may use cellular.
+    @ObservationIgnored private var restartAfterStop = false
+    /// Her voice's part of the run (bytes come per whole file): never called stalled (MindVoicePhase.stalled), on the
+    /// tick or in the shown state (state(spaceShortBy:)); observed so the screens follow when her mind's part begins.
+    private(set) var inVoicePart = false
 
     /// A write callback's byte count of her mind's file, kept only when the shown progress moves a tenth of a percent
     /// (swiftui-pro round 1): every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many
-    /// times a second. `done` counts her voice first (all of `voicePart` once it is here), then her mind.
+    /// times a second. `done` counts her voice first (all of `voicePart` once it is here), then her mind. The speed takes
+    /// a sample at most twice a second.
     func noteProgress(_ bytes: Int) {
         let both = VoiceDownloadPlan.done(voiceDone: voicePart, voiceBytes: voicePart, mindDone: bytes, mindBytes: mind?.bytes ?? 0)
+        sampleSpeed(both)
         if row.shown(both, total: total) != nil { row.note(both, total: total) }  // set only when it moves: it is observed
     }
 
@@ -347,8 +401,29 @@ final class MindDownload {
         if voicePart > 0 { return voicePart }
         return Self.seed == nil && !ready ? LiteVoice.shared.missingBytes : 0
     }
+
+    /// Where it stands, in words the screens share (AmikaCore MindDownloadState). `spaceShortBy`: PhoneSetup's.
+    func state(spaceShortBy: Int64?) -> MindDownloadState {
+        MindDownloadState.of(gate: gate, network: path, lowPower: lowPower, ready: ready, running: running,
+                             done: done.map(Int64.init), total: Int64(total), failed: failure,
+                             spaceShortBy: spaceShortBy, speed: speed, now: now(), cut: cut,
+                             inVoicePart: inVoicePart)
+    }
+
+    /// PhoneSetup's tick: Low Power Mode and whether the running download has stalled, written only on a change.
+    func tick() {
+        guard Self.seed == nil else { return }
+        let power = ProcessInfo.processInfo.isLowPowerModeEnabled
+        if power != lowPower { lowPower = power }
+        let stuck = running && MindVoicePhase.stalled(inVoicePart: inVoicePart, speedStalled: speed.stalled(at: now()))
+        if stuck != stalled { stalled = stuck }
+    }
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
+    /// Why the last transfer stopped before it finished (their Pause, the connection, or another cut with its code):
+    /// "Paused" only when they paused it (first-run step 8). nil while running or before any stop.
+    private(set) var cut: MindPause?
+    @ObservationIgnored private var pausedByPerson = false
     private(set) var ready = false
     /// The launch's check of her file (refreshReady): `readyChecked` waits for it.
     @ObservationIgnored private var firstCheck: Task<Void, Never>?
@@ -415,7 +490,10 @@ final class MindDownload {
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept|refused: a made-up 2.5 GB mind and no network at all, so
-    /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
+    /// MindDownloadUITests can audit the card in each state (debug builds only). The first-run brief's states, each
+    /// from a fake (MindDownloadStatesUITests): cellular (on cellular, not allowed: the offer), lowdata, lowpower,
+    /// downloading (5 MB/s on a frozen clock), failed (the network), nospace (with -AmikaUITestLowSpace), offline.
+    /// `-AmikaStartState mindReady`
     /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
         let args = ProcessInfo.processInfo.arguments
@@ -440,16 +518,52 @@ final class MindDownload {
 
     private init() {
         if ReleaseProbe.mind != nil {  // the Release probe (simulator only): her mind from the runner's file, no network
-            network = .wifi
+            path = .wifi
             probeMind = ReleaseProbe.placeMind(in: PhoneModels.directory)
             ready = probeMind != nil
             return
         }
         if let seed = Self.seed {  // UI tests: a fixed state, nothing started, no network watched
-            network = .wifi
-            if seed == "progress" {
-                consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
+            path = .wifi
+            now = { 1_000 }  // a frozen clock: the made-up speed never goes stale while a test reads it
+            let chosen = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
+            switch seed {
+            case "progress":  // on its way, the speed not known yet
+                consent = chosen
+                running = true
                 row.note(1_050_000_000, total: total)
+            case "cellular":
+                consent = chosen
+                path = .cellular
+                row.note(300_000_000, total: total)
+            case "lowdata":
+                consent = chosen
+                path = .lowData
+            case "lowpower":
+                consent = chosen
+                running = true
+                lowPower = true
+                row.note(1_000_000_000, total: total)
+                speed.started(at: 900)  // nothing for 100 s
+                stalled = true
+            case "downloading":
+                consent = chosen
+                running = true
+                speed.add(bytes: 1_000_000_000, at: 990)
+                speed.add(bytes: 1_050_000_000, at: 1_000)  // 5 MB/s
+                row.note(1_050_000_000, total: total)
+            case "failed":
+                consent = chosen
+                failure = .network
+            case "nospace":
+                consent = chosen
+                failure = .disk
+            case "offline":
+                consent = chosen
+                path = .offline
+                row.note(500_000_000, total: total)
+            default:
+                break
             }
             #if DEBUG
             if seed == "ready" {
@@ -462,10 +576,13 @@ final class MindDownload {
         }
         consent = UserDefaults.standard.data(forKey: Keys.consent).flatMap { try? JSONDecoder().decode(MindDownloadConsent.self, from: $0) }
         monitor.pathUpdateHandler = { @Sendable [weak self] path in
-            let kind: NetworkKind = path.status != .satisfied ? .offline
-                : (path.isExpensive || path.isConstrained) ? .cellular : .wifi
+            let kind = MindNetwork.of(satisfied: path.status == .satisfied, wifi: path.usesInterfaceType(.wifi),
+                                      wired: path.usesInterfaceType(.wiredEthernet),
+                                      cellular: path.usesInterfaceType(.cellular), expensive: path.isExpensive,
+                                      constrained: path.isConstrained)
             Task { @MainActor [weak self] in self?.networkChanged(kind) }
         }
+        lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         monitor.start(queue: DispatchQueue(label: "amika.models.network"))
         firstCheck = Task { await refreshReady() }
     }
@@ -489,11 +606,34 @@ final class MindDownload {
         start()
     }
 
+    /// "Download on cellular (2.5 GB)" (or "Download anyway" in Low Data Mode), after its question said the size: the
+    /// existing cellular switch, turned on for this download (this file's consent; a new file asks again). Never
+    /// automatic. A Wi-Fi-only transfer that runs stops with resume data and starts again on the cellular session.
+    func allowCellularForThisDownload() {
+        guard let sha = mind?.files.first?.sha256, consent?.sha256 == sha, consent?.allowCellular == false else { return }
+        consent = MindDownloadConsent(sha256: sha, allowCellular: true)
+        guard Self.seed == nil else {
+            running = true  // UI tests: the state follows the switch; nothing on the network
+            return
+        }
+        if let data = try? JSONEncoder().encode(consent) { UserDefaults.standard.set(data, forKey: Keys.consent) }
+        if running {
+            restartAfterStop = true
+            pause()
+        } else {
+            start()
+        }
+    }
+
     func start() {
         guard Self.seed == nil, !running, !ready, case .go(let cellular) = gate, let manifest = PhoneModels.manifest, let mind,
               let file = mind.files.first else { return }
         running = true
         failure = nil
+        cut = nil
+        pausedByPerson = false
+        stalled = false
+        speed.started(at: now())
         if row.restart != nil { row.runAgain() }
         let voice = LiteVoice.shared
         if voicePart == 0 { voicePart = voice.missingBytes }
@@ -515,13 +655,23 @@ final class MindDownload {
             // on from the files already checked); a failed one says so on its own line and her mind goes on, the
             // line then counting her mind alone.
             if !voice.plan.isComplete {
+                inVoicePart = true
                 let already = max(voicePart - voice.missingBytes, 0)
                 let fetched = await voice.download(bridge: nil, allowCellular: cellular) { bytes in
                     MindDownload.shared.noteVoice(already + bytes)
                 }
+                inVoicePart = false
                 guard wipes == wipesBefore else { running = false; return }
                 if !fetched {
-                    if case .paused = voice.state { running = false; return }
+                    if case .paused = voice.state {
+                        running = false
+                        // "Download on cellular" paused it to go on on the cellular session: on again, else stopped.
+                        if MindVoicePhase.afterPause(restartForCellular: restartAfterStop) == .startAgain {
+                            restartAfterStop = false
+                            start()
+                        }
+                        return
+                    }
                     if !voice.downloading {  // stopped (it says why on its own line); else Settings' own run has it
                         voicePart = 0
                         row.clear()
@@ -531,7 +681,14 @@ final class MindDownload {
             let outcome = await fetcher.run()
             AppCrashShield.shared.end(.download)
             running = false
+            stalled = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
+            if restartAfterStop, outcome == .interrupted {  // cellular allowed mid-transfer: on again, on cellular
+                restartAfterStop = false
+                start()
+                return
+            }
+            restartAfterStop = false
             ended(outcome)
         }
     }
@@ -539,12 +696,14 @@ final class MindDownload {
     private func ended(_ outcome: ModelFetchOutcome) {
         switch outcome {
         case .ready: ready = true; row.clear(); voicePart = 0
-        case .interrupted: break  // resumes when the network allows (networkChanged) or they tap Resume
+        case .interrupted:  // resumes when the network allows (networkChanged) or they tap Resume
+            cut = MindPause.ended(urlErrorCode: BackgroundModelTransport.shared.lastEndCode, pausedByPerson: pausedByPerson)
         case .failed(let reason): failure = reason; row.clear()  // Try again shows what was kept at once
         }
     }
 
     func pause() {
+        pausedByPerson = true
         LiteVoice.shared.pause()
         BackgroundModelTransport.shared.pause()
     }
@@ -552,7 +711,17 @@ final class MindDownload {
     /// Her voice's bytes so far, while it comes first in this download.
     func noteVoice(_ bytes: Int) {
         let both = VoiceDownloadPlan.done(voiceDone: bytes, voiceBytes: voicePart, mindDone: nil, mindBytes: mind?.bytes ?? 0)
+        sampleSpeed(both)
         if row.shown(both, total: total) != nil { row.note(both, total: total) }
+    }
+
+    /// The speed counts her voice and her mind together, as `done` does: bytes of her voice are progress too, so its
+    /// part of the download never reads as a stall (MindSpeed.stallAfter).
+    private func sampleSpeed(_ both: Int) {
+        let at = now()
+        guard at - lastSampleAt >= 0.5 else { return }
+        lastSampleAt = at
+        speed.add(bytes: Int64(both), at: at)
     }
 
     /// Her mind is here and her voice is not (an iPhone that had the voice in an older build, or a voice download that
@@ -634,8 +803,11 @@ final class MindDownload {
     /// download's failure goes too (S3): the next first run starts clean.
     func wipe() {
         wipes += 1
+        restartAfterStop = false
+        speed.reset()
         pause()
         failure = nil
+        cut = nil
         consent = nil
         voicePart = 0
         UserDefaults.standard.removeObject(forKey: Keys.consent)
@@ -655,8 +827,8 @@ final class MindDownload {
         row.clear()
     }
 
-    private func networkChanged(_ kind: NetworkKind) {
-        network = kind
+    private func networkChanged(_ kind: MindNetwork) {
+        path = kind
         if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }
         fetchVoiceIfDue()
     }

@@ -282,6 +282,9 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES,
             if f"{app}/THIRD_PARTY_NOTICES.md" not in names:
                 problems.append(f"iPhone app: no THIRD_PARTY_NOTICES.md at {app} (Settings > About > Licenses shows it; "
                                 "the MIT and Apache-2.0 notices must go with the app)")
+            if f"{app}/PRIVACY.md" not in names:
+                problems.append(f"iPhone app: no PRIVACY.md at {app} (the first-run disclaimer shows it; App Review "
+                                "5.1.1 wants the privacy policy reachable in the app)")
             packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")

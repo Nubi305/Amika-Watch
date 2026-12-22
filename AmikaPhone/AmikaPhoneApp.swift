@@ -16,6 +16,7 @@ struct AmikaPhoneApp: App {
         ReleaseProbe.startStageLog()  // crash-hunt stall step 1: her turn's stages in the probe's log (simulator only)
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         PhoneCrashShield.shared.start()
+        ArtPackFiles.finishStopped()  // a delete or a switch of her pack that was stopped half way, before anything reads it
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import

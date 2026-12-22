@@ -3,7 +3,7 @@
 A UI-test failure in a deciding run used to cost another deciding run (about 100 minutes) to read more evidence; a
 probe runs the named tests alone after compile.yml's build (lead run 47514814572: one Dynamic Type audit and one
 Pairing test). Only the request file's last non-empty line counts, so an older request never runs again. It asks for a
-probe by ending in "probe:" and one to six names, each AmikaPhoneUITests/Class or AmikaPhoneUITests/Class/testMethod,
+probe by ending in "probe:" and one to MOST names, each AmikaPhoneUITests/Class or AmikaPhoneUITests/Class/testMethod,
 or the same in AmikaPhoneTests, the unit tests hosted in the app (round 20: GivenNamesShipTests), or
 AmikaWatchUITests/Class[/testMethod], the Watch's UI tests, which compile.yml runs on the Ultra and the smallest Watch
 (ci-green, lead run 50629755956: StreamingUITests failed on the Ultra, and only a deciding run could run it):
@@ -38,7 +38,10 @@ STARTED = re.compile(r"Test Case '-\[(AmikaPhone(?:UI)?Tests|AmikaWatchUITests)\
 
 NAME = re.compile(r"(?:AmikaPhone(?:UI)?Tests|AmikaWatchUITests)/[A-Z][A-Za-z0-9]*(/test[A-Za-z0-9_]*)?")
 MARK = "probe:"
-MOST = 6
+# A slip guard, not the time limit: compile.yml stops the iPhone's tests at 31 minutes (the Watch's at 16) and --started
+# then fails for each named test that never began. It was 6 while one branch asked at a time; one run for a joined batch
+# names single tests of about a minute each (run 51024203473: 25 of its 26 tests took 14 minutes, the other waited out 11).
+MOST = 16
 
 
 class Refused(ValueError):

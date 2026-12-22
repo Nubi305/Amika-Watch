@@ -95,6 +95,9 @@ final class PhoneSetup {
 
     var status: SetupStatus { SetupStatus(inputs, now: Date()) }
 
+    /// Her mind's download as the screens say it (setup, Home, Settings): what it waits for, in words (first-run brief).
+    var mindState: MindDownloadState { MindDownload.shared.state(spaceShortBy: inputs.spaceShortBy) }
+
     /// Later and no Mac, after a first run that ended live: the one line above every tab (LiteBanner).
     var showsLiteBanner: Bool {
         guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }
@@ -139,11 +142,18 @@ final class PhoneSetup {
             spaceReadAt = now
             refreshFreeSpace()
         }
+        MindDownload.shared.tick()  // Low Power Mode and a stalled transfer, for the download's line
         noticeMindReady()
         pushStage()
     }
 
     private static func readLink(uiTest: Bool) -> WatchLink {
+        #if DEBUG
+        // UI tests: a made-up Watch, paired with Amika not installed, so the Watch step's install ways show (review-56).
+        if uiTest, ProcessInfo.processInfo.arguments.contains("-AmikaUITestWatchNoApp") {
+            return WatchLink(supported: true, activated: true, paired: true, appInstalled: false, reachable: false)
+        }
+        #endif
         guard WCSession.isSupported() else {
             return WatchLink(supported: false, activated: false, paired: false, appInstalled: false, reachable: false)
         }

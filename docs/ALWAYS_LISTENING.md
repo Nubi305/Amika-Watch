@@ -142,7 +142,7 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
 - **The iPhone answers on the Watch when reachable**, else records the request (ends 1.5 s after speech, max 10 s)
   and answers on the iPhone by the same route and order as Chat's Talk button (talk-flow item 1,
   `PhoneModel.answerWakeOnPhone` → `turn(source: .wake)`): her mind on the iPhone first, the Mac only where that path asks it
-  (a Look, mail, her tools, or the "Bigger brain (Mac)" setting with a Mac paired). The Home Talk button takes the same
+  (a Look, mail, her tools, or the "Mac" setting with a Mac paired). The Home Talk button takes the same
   route. A person who never paired a Mac is never shown or told a Mac or Bridge line on that turn (AmikaCore
   `NoMacText`, on lines the app made only: an error line or the Bridge's own fallback; never Lite's or her mind's
   words, so "the Brooklyn Bridge" in an answer stays). The wake enters by the iPhone's one turn door

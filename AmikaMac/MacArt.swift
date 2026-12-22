@@ -62,7 +62,7 @@ final class MacArtSync {
         generation += 1
         lastCheck = nil
         problem = nil
-        ArtPackFiles.deleteAll()
+        ArtPackFiles.deleteAll(stillWriting: syncing)
         AliveArtLibrary.shared.reload()
         look()
     }

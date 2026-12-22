@@ -12,6 +12,9 @@ struct CrisisCardView: View {
     var announceKey: String? = nil
     /// The Watch's card stays until the person closes it (AmikaCore WristCard): its Close button. nil: no button.
     var onClose: (@MainActor () -> Void)? = nil
+    /// Chat's scroll target for the card's first number (first-run step 8: a flagged turn brings the numbers into
+    /// view first, also at the largest text size, where the title and its lines alone fill the screen). nil: none.
+    var firstRowID: String? = nil
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -39,13 +42,17 @@ struct CrisisCardView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
+            let rows = amikaOnWatch ? card.compactRows : card.rows
+            ForEach(rows) { row in
                 // The Watch has no browser: a web row is shown as words to read, not a button that does nothing.
-                if amikaOnWatch, row.opensWebPage {
-                    CrisisRowText(row: row)
-                } else {
-                    CrisisRowButton(row: row)
+                Group {
+                    if amikaOnWatch, row.opensWebPage {
+                        CrisisRowText(row: row)
+                    } else {
+                        CrisisRowButton(row: row)
+                    }
                 }
+                .id(row.id == rows.first?.id ? firstRowID : nil)
             }
             #if DEBUG
             // UI-test probe only (D-76): one line that fails contrast on purpose, so CrisisUITests can prove that a
