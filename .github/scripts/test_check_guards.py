@@ -154,6 +154,11 @@ def test_a_forbidden_import_fails_on_any_line(repo, first, line):
     assert any("Track.swift:3:" in p for p in g.no_remote_packages_or_analytics(repo))
 
 
+def test_a_forbidden_import_after_a_semicolon_fails(repo):
+    plant(repo, "AmikaPhone/Track.swift", "import Foundation; import Sentry")
+    assert any("Track.swift:" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
 def test_kscrash_is_pinned_to_the_version_that_was_read(repo):
     assert g.no_remote_packages_or_analytics(repo) == []
     pin = "KSCrash.git\n    exactVersion: 2.6.1"

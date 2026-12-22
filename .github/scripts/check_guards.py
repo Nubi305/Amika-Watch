@@ -44,8 +44,8 @@ KSCRASH_MODULES = {"KSCrashRecording", "KSCrashRecordingCore"}
 KSCRASH_VERSION = "2.6.1"
 
 # An import line and its module. Spaces and tabs only: a \s would cross the newline and swallow the next import.
-IMPORT = re.compile(r"^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+"
-                    r"(?:(?:typealias|struct|class|enum|protocol|let|var|func)[ \t]+)?(\w+)", re.M)
+IMPORT = re.compile(r"(?:^|;)[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+"
+                    r"(?:(?:typealias|struct|class|enum|actor|protocol|let|var|func)[ \t]+)?(\w+)", re.M)
 
 # docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
 # the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's

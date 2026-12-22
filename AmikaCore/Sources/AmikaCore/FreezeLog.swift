@@ -56,7 +56,8 @@ public struct Freeze: Codable, Sendable, Equatable {
     public var samples: [FreezeSample]
 
     /// The launch itself, before the main run loop's first turn: said as such, and never a report by itself.
-    public var isLaunch: Bool { startedAt < 0.1 }
+    public var isLaunch: Bool { Self.isLaunch(startedAt: startedAt) }
+    public static func isLaunch(startedAt: Double) -> Bool { startedAt < 0.1 }
 
     public init(startedAt: Double, seconds: Double, ended: Bool, samples: [FreezeSample]) {
         self.startedAt = startedAt
@@ -129,6 +130,73 @@ public struct FreezeLog: Codable, Sendable, Equatable {
             }
         }
         return out
+    }
+}
+
+/// What the main run loop's observers note, and when the probe's thread may park. The app holds it in a lock; main and the
+/// probe's thread both use it. Seconds of uptime throughout.
+public struct FreezeClock: Sendable {
+    /// When the main run loop's pass now running began, nil while it waits.
+    public private(set) var running: Double?
+    /// How many passes have begun.
+    public private(set) var passes = 0
+    /// The probe's thread waits to be signalled by the next pass to begin.
+    public private(set) var parked = false
+    private var stops: [(from: Double, to: Double)] = []
+    private var wokenAt: Double?
+
+    public init() {}
+
+    /// A pass begins. true: the probe is parked and must be signalled, once.
+    public mutating func begin(_ now: Double) -> Bool {
+        close(now)
+        running = now
+        passes &+= 1
+        guard parked else { return false }
+        parked = false
+        wokenAt = now
+        return true
+    }
+
+    /// The pass ends: main waits for work.
+    public mutating func end(_ now: Double) {
+        close(now)
+        running = nil
+    }
+
+    private mutating func close(_ now: Double) {
+        guard let running, now - running >= FreezeLog.threshold, stops.count < 50 else { return }
+        stops.append((running, now))
+    }
+
+    /// The probe's look: the stops since the last one are handed over, and when it was woken.
+    public mutating func look() -> (running: Double?, passes: Int, stops: [(from: Double, to: Double)], wokenAt: Double?) {
+        defer {
+            stops = []
+            wokenAt = nil
+        }
+        return (running, passes, stops, wokenAt)
+    }
+
+    /// true: the probe must now wait for its signal. Only if nothing has begun since the look that saw `passes`; a pass
+    /// that began in between would never signal.
+    public mutating func park(seen passes: Int) -> Bool {
+        parked = running == nil && self.passes == passes && stops.isEmpty
+        return parked
+    }
+
+    /// The pass that began at `pass` is no stop: main turns in a loop inside it. Its clock starts again at `now`, or stops
+    /// (nil). false: that pass is over already, and nothing changed.
+    public mutating func turnedOut(_ pass: Double, now: Double?) -> Bool {
+        guard running == pass else { return false }
+        running = now
+        return true
+    }
+
+    /// Delete All: the stops not yet taken, and the pass it runs in, whose end would write the log again.
+    public mutating func forget() {
+        stops = []
+        running = nil
     }
 }
 

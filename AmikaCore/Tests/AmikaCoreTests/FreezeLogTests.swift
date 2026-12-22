@@ -98,6 +98,56 @@ struct FreezeLogTests {
         #expect(FreezeWatch.judge(loopWaits: false, mode: "SheetMode", watched: watched) == .unwatched(mode: "SheetMode"))
     }
 
+    /// #expect takes no mutating call: each answer is read first.
+    private final class ClockBox {
+        var clock = FreezeClock()
+        func begin(_ now: Double) -> Bool { clock.begin(now) }
+        func end(_ now: Double) { clock.end(now) }
+        func park(seen: Int) -> Bool { clock.park(seen: seen) }
+        func turnedOut(_ pass: Double, now: Double?) -> Bool { clock.turnedOut(pass, now: now) }
+        func look() -> (running: Double?, passes: Int, stops: [(from: Double, to: Double)], wokenAt: Double?) { clock.look() }
+        func forget() { clock.forget() }
+        var parked: Bool { clock.parked }
+        var passes: Int { clock.passes }
+    }
+
+    @Test func theProbeIsSignalledOnceForEachParkAndNeverMissesAPass() {
+        let clock = ClockBox()
+        let first = clock.look()
+        #expect(clock.park(seen: first.passes))
+        #expect(clock.begin(10))  // signalled once
+        #expect(!clock.begin(10.01))
+        clock.end(10.02)
+        #expect(clock.look().wokenAt == 10 && clock.look().wokenAt == nil)
+        // A pass that began and ended between the look and the park: no park, or its successor's stop is seen late.
+        let seen = clock.look().passes
+        #expect(!clock.begin(20))
+        #expect(!clock.park(seen: seen))
+        clock.end(20.01)
+        #expect(!clock.park(seen: seen) && !clock.parked)
+        #expect(clock.park(seen: clock.look().passes))
+    }
+
+    @Test func theClockGivesEachStopOnce() {
+        let clock = ClockBox()
+        _ = clock.begin(10)
+        clock.end(10.24)
+        _ = clock.begin(11)
+        #expect(clock.turnedOut(11, now: 11.2))  // a loop inside it: counted from there
+        clock.end(11.4)
+        _ = clock.begin(12)
+        clock.end(12.6)
+        #expect(!clock.park(seen: clock.passes))  // a stop waits to be taken
+        #expect(!clock.turnedOut(12, now: nil))  // over already: the clock has it, so the probe must not close it too
+        let stops = clock.look().stops
+        #expect(stops.map(\.from) == [12] && stops.map(\.to) == [12.6])
+        #expect(clock.look().stops.isEmpty)
+        _ = clock.begin(20)
+        clock.forget()  // Delete All in the middle of a pass
+        clock.end(25)
+        #expect(clock.look().stops.isEmpty)
+    }
+
     @Test func aStopWithNoSampleSaysSo() {
         var log = FreezeLog()
         log.record(Freeze(startedAt: 5, seconds: 0.26, ended: true, samples: []))

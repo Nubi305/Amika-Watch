@@ -931,9 +931,11 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
     times a second while main works, and stops the main thread while its stack is walked (KSCrash's profiler, a lighter
     walk, says 0.1 to 0.3 ms). Her checkup reports its processor time (bar: 600 ms a minute, a chosen number).
   - **A run loop in a mode of its own** (some system sheets) is no stop: found at the look, then watched. The time from
-    the pass's start to that look, 0.2 s, is not counted for either.
-  - **A name must have the shape of a code name**, or the report says `<hidden>`. A single short word glued into one
-    (`Marisol`) can not be told from a name like `main`. A C++ type with a space in it (`unsigned long`) is hidden.
+    the pass's start to that look is not counted, once for each such mode, even if main was stopped in it. A call that
+    blocks main while it turns such a loop serves no touches and is still not reported as a stop.
+  - **A name must have the shape of a code name**, or the report says `<hidden>`. Short words already joined
+    the way code joins them (`Marisol`, `Dad_died_today`, `SheSaidHello`) can not be told from a name; real ones come
+    from the system's symbol tables, not from what the person wrote. A C++ type with a space in it (`unsigned long`) is hidden.
   - **Not covered:** the Watch (watchOS lets no thread be suspended; MainStallWatch stays), and a stop during which the
     whole app was suspended, or the probe's thread starved, for over 1.5 s (dropped).
 - **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch

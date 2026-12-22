@@ -123,9 +123,10 @@ public struct NativeCrash: Codable, Sendable, Equatable {
     ///   space is kept as a dot (`-[UIView.layout]`), a frame's own spaces part its image, symbol and offset;
     /// - the linker's stubs: `objc_msgSend$initWithFrame:style:`, `DYLD-STUB$$objc_release`;
     /// - what the system says when it has no name, and a bare number of at most three digits (a code).
+    /// The template's part is possessive (`*+`): it holds `<` itself, and a run of them would else be tried in 2^n ways.
     private static let shape = try? NSRegularExpression(pattern: "^(?:"
         + "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.(?:cold|resume|destroy|cleanup|part|isra|constprop|[0-9]{1,6})(?:\\.[0-9]{1,6})?)?"
-        + "|~?[A-Za-z_][A-Za-z0-9_]*(?:::~?[A-Za-z_][A-Za-z0-9_]*|<[A-Za-z0-9_:,<>*&]*>?)+"
+        + "|~?[A-Za-z_][A-Za-z0-9_]*(?:::~?[A-Za-z_][A-Za-z0-9_]*|<[A-Za-z0-9_:,<>*&]*+)+"
         + "|(?:_+[0-9]*_*)?[-+]\\[[A-Za-z_][A-Za-z0-9_$.]*(?:\\([A-Za-z0-9_]*\\)?)?(?:[ .][A-Za-z_:][A-Za-z0-9_$:]*)?\\]?"
         + "(?:_block_invoke(?:_[0-9]{1,4})?)?(?:\\.[a-z]{1,10})?(?:\\.[0-9]{1,6})?"
         + "|objc_msgSend\\$[A-Za-z_][A-Za-z0-9_$:]*|DYLD-STUB\\$\\$[A-Za-z0-9_$]+"
@@ -136,13 +137,13 @@ public struct NativeCrash: Codable, Sendable, Equatable {
     /// What has a name's letters and is none: a phone number's digits, a long hex id (a UUID with or without its
     /// dashes, a device's), a home folder's path without its slashes.
     private static let notCode = try? NSRegularExpression(
-        pattern: "[0-9]{3}[-_.]?[0-9]{3}[-_.]?[0-9]{4}|[0-9A-Fa-f]{8}([-_])[0-9A-Fa-f]{4}\\1|[0-9A-Fa-f]{8}[-_][0-9A-Fa-f]{16}"
-            + "|[0-9A-Fa-f]{32}|[Uu]sers[a-z]")
+        pattern: "[0-9]{3}[-_.:,]?[0-9]{3}[-_.:,]?[0-9]{4}|[0-9A-Fa-f]{8}([-_])[0-9A-Fa-f]{4}\\1|[0-9A-Fa-f]{8}[-_][0-9A-Fa-f]{16}"
+            + "|[0-9A-Fa-f]{32}|[Uu]sers(?:[a-z]|.*(?:Documents|Library|Desktop|Downloads))")
     /// The hash in a private Swift type's mangled name, always written `33_` and its 32 digits (cut short at the end).
     private static let privateHash = try? NSRegularExpression(pattern: "33_[0-9A-F]{1,32}")
 
     /// A name of code, whole and in one of `shape`'s forms, at most `limit` characters; else `hidden`. What this can
-    /// not tell: a single short word shaped like a name (`Marisol`) is one, as `main` is.
+    /// not tell: short words already joined the way code joins them (`Marisol`, `Dad_died_today`) are a name's shape.
     public static func identifier(_ text: String, limit: Int) -> String {
         guard !text.isEmpty else { return "" }
         var name = text
@@ -158,16 +159,16 @@ public struct NativeCrash: Codable, Sendable, Equatable {
 
     static func imageName(_ text: String) -> String {
         guard !text.isEmpty else { return "unknown" }
-        return text.utf8.count <= 60 && isName(text, imageShape) ? text : hidden
+        return text.utf8.count <= 60 && isName(text, imageShape, isImage: true) ? text : hidden
     }
 
-    private static func isName(_ text: String, _ shape: NSRegularExpression?) -> Bool {
+    private static func isName(_ text: String, _ shape: NSRegularExpression?, isImage: Bool = false) -> Bool {
         guard let shape, let notCode, let privateHash else { return false }
         func whole(_ text: String) -> NSRange { NSRange(text.startIndex..., in: text) }
         guard text.utf8.allSatisfy({ $0 >= 32 && $0 < 127 }), shape.firstMatch(in: text, range: whole(text)) != nil else { return false }
         // Words are written apart in code (camelCase, under_scores); a sentence glued together is one long run of small
         // letters. The system's libraries do have long ones (libsystem_networkextension).
-        if !text.hasPrefix("lib") {
+        if !(isImage && text.hasPrefix("lib")) {
             var run = 0
             for byte in text.utf8 {
                 run = (97...122).contains(byte) ? run + 1 : 0

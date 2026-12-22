@@ -113,7 +113,8 @@ struct NativeCrashTests {
     /// symbol, the image and the exception's type alike (review-58).
     @Test(arguments: [
         "she said her sister Marisol is sick", "shesaidhersisterMarisolissick", "she_said her sister",
-        "1 (305) 555-0142", "1(305)555-0142", "+13055550142", "call_305_555_0142", "call3055550142",
+        "1 (305) 555-0142", "1(305)555-0142", "+13055550142", "call_305_555_0142", "call3055550142", "tel<305:555:0142>", "objc_msgSend$a305,555,0142", 
+        "Users_marisolq_Library", "UsersMarisolDocuments",
         "marisol.q@example.com", "marisol.qexample.com", "marisol.q.example.com",
         "/Users/marisolq/Library/Caches", "UsersmarisolqLibraryCaches", "file:///Users/marisolq", "C:marisolq",
         "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0", "turn_0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0_end",
@@ -134,6 +135,24 @@ struct NativeCrashTests {
         for piece in ["marisol", "sister", "305", "example", "4b5a", "89abcdef", "001a2b3c", "10.0.0"] {
             #expect(!text.contains(piece))
         }
+    }
+
+    @Test func onlyAnImageMayHaveALongRunAfterLib() {
+        #expect(NativeCrash.identifier("libshesaidhersisterMarisolissick", limit: 100) == NativeCrash.hidden)
+    }
+
+    /// A crafted name (a corrupt file, the wire) must not hold the launch: 90 `<` once meant 2^90 ways to try.
+    @Test func aCraftedNameIsReadInNoTime() {
+        let started = DispatchTime.now().uptimeNanoseconds
+        for unit in ["<", "a<", "::a", "<a>", "a_", "[", "33_0", "-_"] {
+            for tail in ["!", " x", ""] {
+                _ = NativeCrash.identifier("a" + String(repeating: unit, count: 1300) + tail, limit: 100)
+                _ = NativeCrash.identifier("a" + String(repeating: unit, count: 30) + tail, limit: 100)
+                _ = NativeCrash.imageName("a" + String(repeating: unit, count: 14) + tail)
+            }
+        }
+        #expect(Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9 < 60)
+        #expect(NativeCrash.identifier("Array<Array<Array<int>>>", limit: 100) == "Array<Array<Array<int>>>")
     }
 
     /// Names real stacks hold: kept whole, and kept the same when cut again on the other device.

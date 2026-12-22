@@ -27,16 +27,8 @@ final class PhoneFreezeProbe: @unchecked Sendable {
     static let shared = PhoneFreezeProbe()
 
     private struct Clock {
-        /// When the main run loop's pass now running began (uptime), nil while it waits.
-        var running: Double?
-        /// Passes that ended after `FreezeLog.threshold` or more, not yet taken by the probe's thread.
-        var stops: [(from: Double, to: Double)] = []
-        /// How many passes have begun.
-        var passes = 0
-        /// The probe's thread waits on `wake`; the next pass to begin signals it, once.
-        var parked = false
-        /// When that pass began.
-        var wokenAt: Double?
+        /// The passes, and whether the probe's thread waits on `wake` (AmikaCore, tested there).
+        var passes = FreezeClock()
         /// The probe's own thread, for its processor time.
         var probe: thread_t?
         /// Her checkup's window: the probe's processor time and the uptime when it opened.
@@ -88,37 +80,18 @@ final class PhoneFreezeProbe: @unchecked Sendable {
     /// Delete All (just before the shield's): the stops not yet taken, and the pass it runs in, whose end would write the
     /// log again. The log itself goes when the shield's `freezeGeneration` changes.
     func forget() {
-        clock.withLockUnchecked { clock in
-            clock.stops = []
-            clock.running = nil
-        }
+        clock.withLockUnchecked { $0.passes.forget() }
     }
 
     private func begin() {
         let now = ProcessInfo.processInfo.systemUptime
-        let signals = clock.withLockUnchecked { clock in
-            Self.close(&clock, now)
-            clock.running = now
-            clock.passes &+= 1
-            guard clock.parked else { return false }
-            clock.parked = false
-            clock.wokenAt = now
-            return true
-        }
+        let signals = clock.withLockUnchecked { $0.passes.begin(now) }
         if signals { wake.signal() }  // at most about five times a second: FreezeWatch parks only after a quiet wait
     }
 
     private func end() {
         let now = ProcessInfo.processInfo.systemUptime
-        clock.withLockUnchecked { clock in
-            Self.close(&clock, now)
-            clock.running = nil
-        }
-    }
-
-    private static func close(_ clock: inout Clock, _ now: Double) {
-        guard let from = clock.running, now - from >= FreezeLog.threshold, clock.stops.count < 50 else { return }
-        clock.stops.append((from, now))
+        clock.withLockUnchecked { $0.passes.end(now) }
     }
 
     /// Her checkup (PhoneCheckup): the probe's processor time from here to `closeCheckupWindow`.
@@ -192,13 +165,7 @@ final class PhoneFreezeProbe: @unchecked Sendable {
         addresses.initialize(repeating: 0, count: Self.depth)
         while true {
             let current = AppCrashShield.shared.freezeGeneration  // before the stops: older ones never join a newer log
-            let (running, stops, passes, wokenAt) = clock.withLockUnchecked { clock in
-                defer {
-                    clock.stops = []
-                    clock.wokenAt = nil
-                }
-                return (clock.running, clock.stops, clock.passes, clock.wokenAt)
-            }
+            let (running, passes, stops, wokenAt) = clock.withLockUnchecked { $0.passes.look() }
             if current != generation {  // Delete All
                 generation = current
                 log = FreezeLog()
@@ -222,10 +189,7 @@ final class PhoneFreezeProbe: @unchecked Sendable {
             switch step {
             case .park:
                 // Only if nothing began since the look above; from here on the next pass to begin wakes this thread.
-                let parks = clock.withLockUnchecked { clock in
-                    clock.parked = clock.running == nil && clock.passes == passes && clock.stops.isEmpty
-                    return clock.parked
-                }
+                let parks = clock.withLockUnchecked { $0.passes.park(seen: passes) }
                 if parks { wake.wait() }
             case .wait(let pause):
                 Thread.sleep(forTimeInterval: pause)
@@ -233,14 +197,15 @@ final class PhoneFreezeProbe: @unchecked Sendable {
                 switch FreezeWatch.judge(loopWaits: loop.waits, mode: loop.mode, watched: watched) {
                 case .working: break
                 case .idle:  // in a loop of its own, waiting: its next turn begins a pass
-                    turnedOut(pass, runningNow: nil)
-                    if closeSampled(pass) { save() }
+                    if turnedOut(pass, now: nil), closeSampled(pass) { save() }
                     continue
                 case .unwatched(let mode):
                     watched.insert(mode)
                     loop.watch(mode)
-                    turnedOut(pass, runningNow: loop.waits ? nil : ProcessInfo.processInfo.systemUptime)
-                    if closeSampled(pass) { save() }
+                    let waits = loop.waits
+                    // The launch works in one of its own at most: still the launch, and its length is whole.
+                    if !waits, Freeze.isLaunch(startedAt: pass - launchedAt) { break }
+                    if turnedOut(pass, now: waits ? nil : ProcessInfo.processInfo.systemUptime), closeSampled(pass) { save() }
                     continue
                 }
                 if pass != sampledPass {
@@ -249,7 +214,7 @@ final class PhoneFreezeProbe: @unchecked Sendable {
                 }
                 let count = Int(captureBacktrace(machThread: main, addresses: addresses, count: Int32(Self.depth)))
                 // Main may have moved on between the look at the clock and the walk: that stack is not this freeze's.
-                guard count > 0, clock.withLockUnchecked({ $0.running }) == pass else { continue }
+                guard count > 0, clock.withLockUnchecked({ $0.passes.running }) == pass else { continue }
                 if names.count > 5000 { names = [:] }
                 samples.append(FreezeSample(after: after, stack: (0..<count).map { depth in
                     let address = addresses[depth]
@@ -267,12 +232,8 @@ final class PhoneFreezeProbe: @unchecked Sendable {
         }
     }
 
-    /// The pass that began at `pass` is no stop: main turns in a loop inside it. Its clock starts again, or stops.
-    private func turnedOut(_ pass: Double, runningNow: Double?) {
-        clock.withLockUnchecked { clock in
-            guard clock.running == pass else { return }
-            clock.running = runningNow
-        }
+    private func turnedOut(_ pass: Double, now: Double?) -> Bool {
+        clock.withLockUnchecked { $0.passes.turnedOut(pass, now: now) }
     }
 
     private static func save(_ log: FreezeLog, _ generation: Int) {
