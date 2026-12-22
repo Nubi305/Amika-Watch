@@ -370,16 +370,26 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     case interrupted(resumeData: Data?)
     /// The server would not resume (the file changed, the resume data is stale): start again.
     case resumeRejected
+    /// iOS would not run the transfer at all: its background transfer service was not there for this app.
+    case refused
     case http(Int)
     case network
 
     /// How a transfer that ended in error is read. iOS has no error code of its own for a refused resume (neither
     /// NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists, F-build-72): a transfer started
     /// from resume data that fails without handing back new resume data, and wasn't cancelled, was refused, so the
-    /// fetcher starts over (once). Anything else was cut short, with whatever resume data came back.
-    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool) -> ModelTransportError {
-        resumed && resumeData == nil && !cancelled ? .resumeRejected : .interrupted(resumeData: resumeData)
+    /// fetcher starts over (once). One iOS never ran (`refusals`) says so: read as cut short, the card said
+    /// "Downloading her mind: 3%" for good and Resume did the same again (bar-fix, probe run 50947146163).
+    /// Anything else was cut short, with whatever resume data came back.
+    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool, code: Int) -> ModelTransportError {
+        guard resumeData == nil, !cancelled else { return .interrupted(resumeData: resumeData) }
+        if resumed { return .resumeRejected }
+        return refusals.contains(code) ? .refused : .interrupted(resumeData: nil)
     }
+
+    /// NSURLErrorDomain: unknown (-1, what a background session without its service gives), and the background
+    /// session's own: no shared container (-995), in use by another process (-996), disconnected (-997).
+    static let refusals: Set<Int> = [-1, -995, -996, -997]
 }
 
 /// The URLSession side (the app's background session) or a fake server (tests).
@@ -419,6 +429,8 @@ public enum ModelFetchEvent: Equatable, Sendable {
 
 public enum ModelFetchFailure: String, Codable, Sendable {
     case checksum, network, notAllowed, disk
+    /// iOS did not run the transfer (ModelTransportError.refused): not a lost connection.
+    case refused
 }
 
 public enum ModelFetchOutcome: Equatable, Sendable {
@@ -529,6 +541,9 @@ public actor ModelFetcher {
                 if rejectedResume { return fail(.network) }
                 rejectedResume = true
                 continue
+            } catch ModelTransportError.refused {
+                save(record)
+                return fail(.refused)
             } catch {
                 save(record)
                 return fail(.network)

@@ -21,6 +21,8 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         case ignoreRange
         /// A 302 the client followed: the bytes come from this URL.
         case redirect(String)
+        /// iOS never ran the transfer (URLSession's code, no bytes, no resume data).
+        case refuse(code: Int)
     }
 
     init(body: Data) {
@@ -51,6 +53,9 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         if case .cutAfter(let n, let withData) = step {
             count(n)
             throw ModelTransportError.interrupted(resumeData: withData ? Data("resume:\(from + n)".utf8) : nil)
+        }
+        if case .refuse(let code) = step {
+            throw ModelTransportError.ended(resumed: had > 0, resumeData: nil, cancelled: false, code: code)
         }
         var end = body.count
         if case .shortFromZero(let n) = step { end = n }
@@ -197,14 +202,39 @@ struct ModelFetchTests {
     @Test func aResumedTransferThatFailsWithoutNewResumeDataWasRefused() {
         let data = Data([1, 2, 3])
         // Resumed, nothing handed back, not cancelled: the server refused the resume (start over).
-        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false) == .resumeRejected)
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false, code: -1005) == .resumeRejected)
         // Resumed and cut again with new resume data: carry on from it.
-        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false, code: -1005) == .interrupted(resumeData: data))
         // Resumed and cancelled (pause, Delete All): not a refusal.
-        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true, code: -1005) == .interrupted(resumeData: nil))
         // A fresh or ranged transfer is never a refused resume.
-        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false) == .interrupted(resumeData: nil))
-        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: -1005) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false, code: -1005) == .interrupted(resumeData: data))
+    }
+
+    /// bar-fix: a transfer iOS never ran ends with its own reason (the card then offers Try again), not as a pause.
+    @Test func aTransferTheSystemNeverRanFailsAndTheNextTryWorks() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let server = FakeModelServer(body: body)
+        server.script = [.refuse(code: -1)]
+        let fetcher = Self.fetcher(manifest, file, dir, server)
+        #expect(await fetcher.run() == .failed(.refused))
+        #expect(await fetcher.run() == .ready(fetcher.target))
+        // Paused with resume data, then refused: one fresh start is tried before it says so.
+        let (manifest2, file2, dir2) = Self.setup(body)
+        let second = FakeModelServer(body: body)
+        second.script = [.cutAfter(50_000, resumeData: true), .refuse(code: -997), .refuse(code: -997)]
+        let resumed = Self.fetcher(manifest2, file2, dir2, second)
+        #expect(await resumed.run() == .interrupted)
+        #expect(await resumed.run() == .failed(.refused))
+        #expect(second.requests.count == 3)
+        // A lost connection (-1005, -1009) stays a cut to resume; so does a pause.
+        for code in [-1005, -1009] {
+            #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: code) == .interrupted(resumeData: nil))
+        }
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: true, code: -999) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: Data([1]), cancelled: false, code: -997) == .interrupted(resumeData: Data([1])))
     }
 
     @Test func staleResumeDataStartsOverOnce() async throws {

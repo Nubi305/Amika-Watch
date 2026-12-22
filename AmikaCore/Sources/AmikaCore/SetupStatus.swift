@@ -206,6 +206,7 @@ public enum SetupMind: Sendable, Equatable {
         case .checksum: "The download failed its check. Nothing was kept."
         case .network: "The download stopped: no connection. Try again when this iPhone is online."
         case .notAllowed: "The download's address is not one Amika trusts, so nothing was fetched. Try again later."
+        case .refused: "The download stopped: this iPhone didn't start it. Try again."
         case .disk:
             shortBy.map { "This iPhone ran out of space. Free \(SetupBytes.text($0)), then tap Check again." }
                 ?? "This iPhone ran out of space. Free some space, then try again."

@@ -243,7 +243,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
-        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled)))
+        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled,
+                                     code: nsError.domain == NSURLErrorDomain ? nsError.code : 0)))
     }
 
     /// iOS asks this only outside background sessions (it follows their redirects itself); where it asks, a redirect
@@ -339,7 +340,7 @@ final class MindDownload {
     var mind: PhoneModelEntry? { probeMind ?? (Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind) }
 
     #if DEBUG
-    /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept: a made-up 2.5 GB mind and no network at all, so
+    /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept|refused: a made-up 2.5 GB mind and no network at all, so
     /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
     /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
@@ -406,6 +407,7 @@ final class MindDownload {
         guard Self.seed == nil else {
             #if DEBUG
             if Self.seed == "fakehost" { fakeHostDownload() }  // easy-setup's UI test (FakeModelHost)
+            if Self.seed == "refused" { refusedDownload() }
             #endif
             return
         }
@@ -450,11 +452,15 @@ final class MindDownload {
             AppCrashShield.shared.end(.download)
             running = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
-            switch outcome {
-            case .ready: ready = true; done = nil; voicePart = 0
-            case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
-            case .failed(let reason): failure = reason; done = nil
-            }
+            ended(outcome)
+        }
+    }
+
+    private func ended(_ outcome: ModelFetchOutcome) {
+        switch outcome {
+        case .ready: ready = true; done = nil; voicePart = 0
+        case .interrupted: break  // resumes when the network allows (networkChanged) or they tap Resume
+        case .failed(let reason): failure = reason; done = nil
         }
     }
 
@@ -490,6 +496,29 @@ final class MindDownload {
     }
 
     #if DEBUG
+    /// -AmikaSeedMindDownload refused (MindDownloadUITests): the real fetcher over a transport that ends as iOS ended
+    /// the background session on the simulator (bar-fix, run 50947146163): NSURLErrorDomain -1, no bytes.
+    private struct RefusingTransport: ModelTransport {
+        func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
+            throw ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: NSURLErrorUnknown)
+        }
+    }
+
+    private func refusedDownload() {
+        guard !running, let mind, let file = mind.files.first else { return }
+        running = true
+        done = total / 33
+        let folder = PhoneModels.directory.appendingPathComponent("refused-test", isDirectory: true)
+        let fetcher = ModelFetcher(model: mind.id, file: file,
+                                   manifest: PhoneModelManifest(allowedHosts: ["huggingface.co"], models: [mind]),
+                                   directory: folder, transport: RefusingTransport(), sealer: ModelSealer())
+        Task {
+            let outcome = await fetcher.run()
+            running = false
+            ended(outcome)
+        }
+    }
+
     /// -AmikaSeedMindDownload fakehost (easy-setup's UI test): the made-up mind "downloads" from FakeModelHost in
     /// about three seconds, nothing on the network. The host's log shows each request it was sent.
     private func fakeHostDownload() {

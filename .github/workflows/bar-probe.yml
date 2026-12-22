@@ -1,8 +1,8 @@
-# bar-fix (docs/briefs/bar-fix.md): why her mind's download stalled at 3% on the simulator (runs 50845376292 and
-# 50885508426). It builds nothing: it takes the Release products run 50885508426 packed (build 47), signs the app ad hoc,
-# replays the download journey and prints what the app, nsurlsessiond and the disk did. Run 50947146163 was the same
-# with the app as built (refused, NSURLErrorDomain -1), beside a probe app that failed unsigned and worked signed.
-# Sizes, codes and times only. Started by a push that changes docs/bar/REQUEST.md.
+# bar-fix (docs/briefs/bar-fix.md): her real mind downloaded, paused and resumed on the simulator, by an Amika that
+# xcodebuild signed ad hoc. The product bar builds with CODE_SIGNING_ALLOWED=NO, and nsurlsessiond refuses that app's
+# background sessions ("does not have a bundle ID, rejecting connection", Bar probe 50955429796): the download never
+# started, which was the stall at 3% (runs 50845376292, 50885508426, 50947146163). This branch's app, crash-storm's
+# download test. Sizes, codes and times only. Started by a push that changes docs/bar/REQUEST.md.
 name: Bar probe
 on:
   push:
@@ -13,74 +13,84 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
-  actions: read
 defaults:
   run:
     shell: bash
 jobs:
   download:
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: crash-storm's harness over this branch's app
+        run: |
+          HARNESS=$(git rev-parse origin/claude/v15-crash-storm)
+          git show "$HARNESS:.github/scripts/storm_overlay.sh" > "$RUNNER_TEMP/storm_overlay.sh"
+          bash "$RUNNER_TEMP/storm_overlay.sh" "$GITHUB_SHA" "$HARNESS"
       - name: Toolchain
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
+      - name: Her voice files (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Model files into the app (built or downloaded; SHA-256 checked)
+        run: |
+          .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
+      - name: AmikaPhone in Release with its UI tests, signed ad hoc (build-for-testing, iOS Simulator)
+        run: |
+          set -o pipefail
+          xcodegen
+          mkdir -p build
+          xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+            2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+          APP=build/dd/Build/Products/Release-iphonesimulator/Amika.app
+          codesign -dv "$APP" 2>&1 | sed 's/^/BARPROBE sign /' | grep -E "Signature|flags|Identifier" || true
+      - name: The download journey (StormDownloadUITests)
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
           SIM=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1 || true
           xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" || true
-          python3 - >> "$GITHUB_ENV" <<'PY'
-          import json
-          models = json.load(open("PhoneModels/phone_models.json"))["models"]
-          print("MIND_URL=" + next(m for m in models if m["id"] == "mind")["files"][0]["url"])
-          PY
-      - uses: actions/download-artifact@v4
-        with:
-          name: storm-release-products
-          path: ${{ runner.temp }}
-          run-id: 50885508426
-          github-token: ${{ github.token }}
-      - name: The download journey on the Release app (build 47)
-        timeout-minutes: 20
-        continue-on-error: true
-        run: |
-          mkdir -p build/dd/Build
-          tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
-          APP=build/dd/Build/Products/Release-iphonesimulator/Amika.app
-          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          # Built with CODE_SIGNING_ALLOWED=NO, so only the linker signed it, and nsurlsessiond drops its background
-          # sessions (run 50947146163). Signed ad hoc here, the one thing changed from that run.
-          codesign --force --deep --sign - "$APP" 2>&1 | tail -2
-          codesign -dv "$APP" 2>&1 | sed 's/^/BARPROBE sign /' | grep -E "Signature|flags|Identifier" || true
-          xcrun simctl install "$SIM" "$APP"
           echo "START=$(date '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
-          DEVICE="$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data"
-          # Every 20 s: the files over 1 MB changed since the start, by the last two parts of their path, with sizes.
-          touch "$RUNNER_TEMP/start"
-          ( while sleep 20; do
-              find "$DEVICE" -type f -size +1M -newer "$RUNNER_TEMP/start" \( -path '*nsurlsessiond*' -o -path '*PhoneModels*' -o -path '*LiteModels*' -o -name 'CFNetworkDownload*' \) \
-                -exec stat -f '%z %N' {} + 2>/dev/null | sort -rn | head -4 | awk -F/ '{ split($1, s, " "); print s[1], $(NF-1) "/" $NF }' | sed "s/^/BARPROBE disk $(date +%H:%M:%S) /"
-            done ) > build/disk.log 2>&1 &
-          DISK=$!
-          trap 'kill $DISK 2>/dev/null || true; cat build/disk.log' EXIT
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
-            -only-testing:AmikaPhoneUITests/StormDownloadUITests 2>&1 | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | head -100
+            -only-testing:AmikaPhoneUITests/StormDownloadUITests 2>&1 \
+            | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
       - name: What the app and nsurlsessiond logged
         if: always()
         run: |
           [ -n "${START:-}" ] || exit 0
           xcrun simctl spawn "$SIM" log show --info --style compact --start "$START" \
-            --predicate 'subsystem == "amika.phone" AND category == "models"' 2>/dev/null | tail -60 | sed 's/^/BARPROBE app /'
+            --predicate 'subsystem == "amika.phone" AND category == "models"' 2>/dev/null | tail -60 | sed 's/^/BARPROBE app /' || true
           xcrun simctl spawn "$SIM" log show --info --style compact --start "$START" \
-            --predicate 'process == "nsurlsessiond"' 2>/dev/null | cut -c1-320 > build/nsurl.log || true
-          wc -l build/nsurl.log
-          (head -120 build/nsurl.log; echo ...; tail -60 build/nsurl.log) | sed 's/^/BARPROBE nsurlsessiond /'
-          xcrun simctl spawn "$SIM" log show --info --style compact --start "$START" \
-            --predicate 'process == "Amika" AND subsystem == "com.apple.CFNetwork" AND (eventMessage CONTAINS[c] "background" OR messageType IN {16, 17})' 2>/dev/null \
-            | cut -c1-320 | tail -80 | sed 's/^/BARPROBE cfnetwork /'
+            --predicate 'process == "nsurlsessiond" AND (eventMessage CONTAINS "bundle ID" OR eventMessage CONTAINS "amika.models")' 2>/dev/null \
+            | cut -c1-320 | tail -60 | sed 's/^/BARPROBE nsurlsessiond /' || true

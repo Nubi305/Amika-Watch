@@ -23,3 +23,15 @@ Compile 50923883147 release-probe job (ReleaseProbeUITests, Release app on the i
 With the gate as `guard agreed != nil else`, aMindAlreadyHereIsNeverAskedForAgain fails: `gate(nil, .wifi)` returns `.ask(bytes: 195, licence: "Apache-2.0")` where `.go(allowCellular: false)` is expected, and the suite reports 4 issues. With `guard agreed != nil || ready else`, `swift test --filter "ModelFetchTests|VoiceDownloadPlanTests"` runs 36 tests in 2 suites and passes.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L298 agent","59bbbead:L301 tool"],"by":["claude-code"]} -->
+
+## F-ci-56801 An app built with CODE_SIGNING_ALLOWED=NO cannot use a background URLSession on the simulator
+Checked in Bar probe run 50947146163 (macos-15, build 47's Release products): nsurlsessiond drops the unsigned (linker-signed) app's connection (NSCocoaErrorDomain 4097) and every background download ends at once with NSURLErrorDomain -1 and 0 bytes. Amika logged started at 02:03:05.634 and interrupted at 02:03:05.656. This is the product bar's 3% stall: her voice (an ephemeral session) is the 3%, her mind's background transfer never ran. A probe app failed the same way unsigned; built with CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES the same code fetched all 2,489 MB in about 60 s, Wi-Fi-only rules included. A UI test of her mind's real download must sign the app ad hoc. Not measured: a real iPhone.
+
+**Superseded 2026-12-22:** run 50955429796: signing the finished app ad hoc, without entitlements, did not help; replaced by F-ci-56802
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-56802 Built with CODE_SIGNING_ALLOWED=NO, Amika's background URLSession is refused on the simulator; re-signing ad hoc afterwa
+nsurlsessiond drops the app's connection (NSCocoaErrorDomain 4097) and every background download ends at once with NSURLErrorDomain -1 and 0 bytes: the product bar's 3% stall (her voice, an ephemeral session, is the 3%). Bar probe 50947146163: build 47 as built, refused; a probe app built with CODE_SIGNING_ALLOWED=NO, refused; the same probe built with CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES fetched 2,489 MB in about 60 s. Bar probe 50955429796: build 47 re-signed with `codesign --force --deep --sign -` (no entitlements), still refused. Likely but not proven: the service needs the entitlements xcodebuild adds when it signs (application-identifier). Not measured: Amika itself built signed; a real iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
