@@ -61,3 +61,8 @@ Trial merge of crash-hunt `0fb67f869` into lead `7704343e7` (after removing conf
 `git worktree add -f --detach $S/wt2 7704343e7` failed (`fatal: invalid reference: 7704343e7`), so the `cd $S/wt2` did not run. The chained `ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv` then made `amika-watch-bridge/.venv/.venv` inside the existing venv in the main checkout, and check_all.sh started in the main checkout (killed with pkill, the link removed). Check that `git worktree add` succeeded before cd and before starting the gate.
 
 <!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L409 agent","67315fa1:L410 tool","67315fa1:L415 agent","67315fa1:L420 tool","67315fa1:L425 agent"],"by":["claude-code"]} -->
+
+## F-crash-82403 crash-hunt freeze-fix tests live in 11 AmikaCore test files
+claude/v15-crash-hunt's freeze fixes are covered by new AmikaCore tests: LatestWinsTests.swift (chat file written off main; a wipe drops the waiting job and waits for the running one), FreezeCausesTests.swift, MindCutQueueTests.swift, VoiceBoundTests.swift, MindBoundTests.swift, ScaffoldGateTests.swift, TurnStagesTests.swift and others (11 files, 614 insertions, 14 deletions against 7704343e7). Guard-off baseline: `swift test --filter 'LatestWins|FreezeCauses'` run at e220595 in a scratch worktree.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L588 tool","67315fa1:L591 tool","67315fa1:L620 agent"],"by":["claude-code"]} -->
