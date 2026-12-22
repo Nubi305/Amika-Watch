@@ -305,6 +305,11 @@ an app with the "Show her full body" switch on shows her bust or the placeholder
   clockwise on screen, at most ±45). Her live head (the `body` head parts, with blinks, lip sync, expressions and
   head turn) is drawn on top with its neck there, so her face stays the pack's face and keeps talking. Its bottom
   `feather` pixels (0–64, default 12) fade into the clip's hair and neck.
+- `own_head` (optional, default false): the frames carry her whole figure, head and face included (her `walk` in
+  pack v9: a three-quarter view facing right, her head in profile). No live head, face or mouth is drawn over the
+  clip; her idle head and face fade out with the idle body as the clip fades in. `neck_track` is still one point per
+  frame. Home on the iPhone mirrors the walk for a walk to the left, and she stops walking before she speaks: nothing moves a
+  mouth on a clip with its own head.
 - `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
   underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
 - `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,

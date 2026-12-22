@@ -26,6 +26,18 @@ enum FullBodySwitch {
     }
 }
 
+/// Home's wander this instant (HomeStage sets it; HomeWander in AmikaCore). nil: she stands where she is drawn.
+private struct HomeWalkKey: EnvironmentKey {
+    static let defaultValue: WanderFrame? = nil
+}
+
+extension EnvironmentValues {
+    var homeWalk: WanderFrame? {
+        get { self[HomeWalkKey.self] }
+        set { self[HomeWalkKey.self] = newValue }
+    }
+}
+
 /// Her local hour for the life layer (sleepy late at night, a morning stretch). UI tests pass `-AmikaHour <0...24>`
 /// so no test depends on the real hour (R-024).
 enum AliveHour {
@@ -47,8 +59,11 @@ struct AliveBodyView: View {
     var maxWidth: CGFloat = .infinity
 
     @State private var box = AliveDirectorBox()
+    /// Home's wander this instant (HomeWander; nil elsewhere): she steps, or loops the pack's walk clip.
+    @Environment(\.homeWalk) private var walk
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Her figure's width over its height as drawn: the pack's full-body canvas, its bust's when that is all it has,
     /// else `framing`'s (the rigged body, the 3D model's room and the placeholder).
@@ -84,14 +99,18 @@ struct AliveBodyView: View {
 
     private func rigged(_ art: AliveArtSet) -> some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                           conditions: conditions))
+        let interval = AliveDebug.interval(AliveEnvironment.bodyFrameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         let size = CGSize(width: height * CGFloat(framing.aspect), height: height)
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
-            let alive = box.frame(at: context.date, state: state, conditions: conditions, clips: art.manifest.clipLengths)
+            let alive = box.frame(at: context.date, state: state, conditions: conditions, clips: art.manifest.clipLengths,
+                                  walk: walk)
+            // The pack's walk clip faces right: drawn mirrored while she walks left (only the clip; her front-facing
+            // idle body never is).
+            let mirror = (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk
             HerFigureView(figure: HerLookSource.figure(art, frame: alive, framing: framing), box: size,
-                          dimmed: luminanceReduced, started: started)
+                          dimmed: luminanceReduced, mirrored: mirror, started: started)
         }
         .frame(width: size.width, height: size.height)
         .accessibilityElement()

@@ -110,3 +110,26 @@ Rejected: not stated.
 Unpushed commits can be recreated signed with git commit-tree -S (unverified) using the same tree and parent (git -c user.email=... -c user.name=... commit-tree -S (unverified)). git log --format='%h %G?' (unverified) then prints `N` for unsigned commits and the verify check fails with `error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification`. Already-pushed commits were left unsigned, because rewriting pushed history is ruled out (R-004).
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1329 agent","b5c1150d:L1331 tool","b5c1150d:L1335 tool","b5c1150d:L1337 agent"],"by":["claude-code"]} -->
+
+## D-49209 One-look steps 2-4: drawn Amika deleted; Safe Mode Home shows her look too
+Decision: the drawn Amika (BodyFigure, DrawnMouth, drawn face, and their tests) is deleted. Every surface gets her look from HerLookSource: her 3D model, else her art pack, else a soft glow, never a drawing. Safe Mode's Home is covered by a UI test as well. `lint_one_look` fails the gate if a drawn character comes back.
+Why: the lead's message said release-qa found the drawing on the Safe Mode Home screen (Compile 50945166446), so Safe Mode had to show the same look.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1465 tool","b5c1150d:L1470 agent","b5c1150d:L1499 agent","b5c1150d:L1510 agent"],"by":["claude-code"]} -->
+
+## F-tools-49202 A session restart stops a background check_all gate; its scratchpad logs can be lost
+Tried: a background run of the quick and swift gate (check_all.sh quick plus swift test) was running when the session restarted. The restart stopped it, and the expected log `g_swift.log` in the scratchpad was gone (`tail: cannot open '/tmp/claude-0/s/567937970168/scratchpad/g_swift.log' for reading: No such file or directory`). The commits and the Bridge result survived. Worked: the agent checked what survived, then reran the two lost parts as a detached script that writes its results to disk.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1424 agent","b5c1150d:L1425 agent","b5c1150d:L1426 tool","b5c1150d:L1436 agent"],"by":["claude-code"]} -->
+
+## D-49210 AmikaFace.swift removed in the batch65 merge
+Decision: Shared/AmikaFace.swift is deleted in the batch65 merge resolution; its life-layer behaviour (care, wrist-down pause, Low Power, walking, mirroring) carries over onto the pack players and the glow.
+Why: the drawn face is removed; her look comes only from her approved art (D-49203, R-49200).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1574 agent","b5c1150d:L1575 agent"],"by":["claude-code"]} -->
+
+## F-merge-49200 batch65 merge conflicts: AmikaFace.swift modify/delete and seven content conflicts
+Merging `claude/v15-batch65` (7704343e7) into the lead branch conflicts in AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift, Checkup/CheckupRunner.swift, CHANGELOG.md, Shared/AliveAvatar.swift, Shared/AliveBodyView.swift, docs/compile/REQUEST.md, and a modify/delete on Shared/AmikaFace.swift (deleted in HEAD, modified in 7704343e7). Resolution: the agent removed Shared/AmikaFace.swift with git rm --cached and rm -f, keeping the life-layer behaviour in the pack players.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1540 tool","b5c1150d:L1574 agent","b5c1150d:L1575 agent"],"by":["claude-code"]} -->

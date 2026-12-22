@@ -244,6 +244,184 @@ and opacity against the numbers Swift wrote (within 1e-6). To refresh the fixtur
 `AMIKA_BODY_RIG_FRAMES=/abs/path.json swift test --filter BodyRigFrames` and copy the file over it. Paths are checked
 (D-009): the pack and the frames out stay in art/private/, art/out/ or outside the repository.
 
+## She wanders Home (docs/briefs/alive-phone.md, step 1)
+
+Home on the iPhone is her space. Between walks she idles where she stands (the life layer above: breath, blinks,
+glances, weight shifts, stretches, sleepy late). Within 3-6 s of Home appearing, and then every 25-55 s (three times
+as long from 23:00 to 06:00), she walks out to one side of her band, stops and looks out there for 1.5-3 s, and walks
+back home (`HomeWander`, AmikaCore, seeded and tested on Linux). The pack's `walk` clip loops while she walks, drawn
+mirrored for a walk to the left only; without one the pack's body steps in place (`BodyPose.stepping`) as she goes.
+
+- Her band: with her whole figure below her words, the space beside her (she walks almost to the screen's edge);
+  with the bust, the same, behind the words over her lower part; with her words beside her, or at the accessibility
+  text sizes, no band: she stays. She never walks over the person's text.
+- Reduce Motion, Low Power, a hot phone (thermal state serious or critical) and a care episode keep her home with no
+  walk (R-2200: in care only calm breathing). While she listens, thinks or talks she stops where she is.
+- UI tests keep her at rest unless they pass `-AmikaWander` (HomeWanderUITests); `-AmikaUITestReduceMotion`,
+  `-AmikaUITestLowPower` and `-AmikaUITestHot` stand in for the system's switches there (DEBUG only).
+
+## She greets them (docs/briefs/alive-phone.md, step 2)
+
+When the app opens, or comes back to the front, she turns to them, waves (the pack's `wave` clip when it has one)
+and says one short line that fits the moment: Home's bubble and Chat show it, and her voice says it when Voice is on
+(her own voice, else the system voice with her mouth moving). Her mind writes it when it is on this phone
+(`OpenGreetingWriter`: her persona's prompt, the moment, how long since they talked, an event of theirs that ended in
+the last three hours when Calendar context is on; nothing goes to her memory or history), cleaned to one line of at
+most 110 characters. With no mind, or a line that fails the checks, a rule-built line of the same moment
+(`OpenGreeting.fallback`: "You're back!", "Good evening, Sam!", "How did the team meeting go?").
+
+- Opening the app is their prompt: the greeting is an answer and spends none of the proactive budget (D-27809).
+- At most one greeting in 20 minutes, and none within 20 minutes of the last line in Chat.
+- Crisis first: none in a care episode (R-2200), none in quiet hours, none while a turn runs, and a line of hers the
+  phrase screen would flag is never shown. Checked again after she writes: a flag, a turn or Delete All meanwhile
+  means no greeting.
+- UI tests greet only with `-AmikaGreet` (OpenGreetingUITests).
+- She never opens the same way twice too soon (`OpenerStore`, steal sweep #10): what she opened with is kept on the
+  phone (`amika.openers`, the last 40; Delete All sweeps it). Her mind is told her last five openers and to start
+  differently; a line that still repeats one (the same words, or the same first three words, within three days) gives
+  way to a rule-built line she has not said lately (each moment has several, `OpenGreeting.fallbacks`).
+
+## She calls for attention (docs/briefs/alive-phone.md, step 3, in the app)
+
+With the app open, when a line of hers rings (a speaks-first line within the proactive budget, D-27809, or a
+reminder that comes due: `AttentionCall`), she comes to them: she walks home along her band to the front
+(`HomeWander.callHome`), comes close, smiles and waves for 4 s (`TouchReply` `.call`; the pack's wave clip when it has
+one), while Home's bubble says the line (filed into Chat as it rings). Her other notifications (the hourly, alerts,
+bedtime, the summary) do not call her. In care her call is calm: no walk, no wave (R-2200). With the app closed the
+line stays the notification it is; giving that notification her face is everywhere's work (its API, once merged).
+HomeAttentionUITests (`-AmikaUITestCall` rings a made-up line 8 s after Home shows) and TouchReplyTests.
+
+## She answers touch (docs/briefs/alive-phone.md, step 4)
+
+A tap on her on Home: she looks up at them and smiles; the next tap, she waves (her right hand raised, swinging),
+and they take turns. A long press: she comes close (leans in, a little bigger) for as long as it is held, walks home
+first if she was out on her wander, and the hold still starts a talk where hold-to-talk is on. `TouchReply`
+(AmikaCore) moves her gaze, mouth, right hand and scale on the director's frame, so no clip is needed. The placeholder
+glow (no pack) has no face or hands: only her scale shows on it, so it grows when she comes close.
+
+- Care: every touch is calm. Her eyes come to them and nothing else changes: no smile, no wave, no coming close
+  (R-2200).
+- A calm still (Reduce Motion, Always On, Low Power) keeps the smile and the look; a wave becomes a smile and coming
+  close is half as big.
+- While she talks her mouth stays her voice's. A clip she is playing keeps its own hands.
+- HomeTouchUITests (with `-AmikaUITestCare` standing in for a care episode) and TouchReplyTests.
+
+## No art pack: the card (docs/briefs/alive-phone.md, step 5)
+
+With no pack kept, Home shows a gentle card under the date, once: "Bring her to life: import her art", a line on what
+the pack gives her, three numbered steps (save the zip in Files; tap Import Her Art here or in Settings; pick it) and
+two buttons, Import Her Art (the same import as Settings, "Art from a file" below) and Not Now. Not Now, or any pack
+kept (imported or from the Mac), ends it for good (`amika.artCard.done`): removing the pack later does not bring it
+back. It never shows in a care episode. She wanders, greets and answers touch as a soft glow without a pack.
+ArtCardTests (AmikaCore) and HomeArtCardUITests (`-AmikaArtCard` lets it show under UI tests).
+
+## Cheap and safe, and the "she's alive" journey (docs/briefs/alive-phone.md, step 6)
+
+- Frame budget: the wander asks where she is 30 times a second only while she is out on a walk; at home (between
+  walks, or held home) once a second (`HomeWander.frameInterval`). Her face keeps its own rate (AliveDirector).
+  Clip frames decode through AliveClipCache (ClipFrameCache, at most 64 MB, never the whole clip), the walk clip
+  included.
+- Low Power, a hot phone (thermal state serious or critical) and Reduce Motion cut the walk; Reduce Motion and Low
+  Power keep her smaller moves (a calm still: a wave becomes a smile, coming close is half as big).
+- Care: no walk, no greeting, no card, and a touch gets only her eyes (R-2200).
+- No `!`, `try!` or `fatalError` (lint_crash at 0); framework callbacks `@Sendable` (lint_isolation).
+- `AliveJourneyUITests.testShesAlive` is the journey for crash-storm's product bar: Home, frames within 10 s, the
+  greeting, a walk out and back, two taps and a long press with no hang over 8 s, background and back five times,
+  the card and Not Now; one `STORM-ALIVE <step> ok|FAIL <s>` line each. It reads only what Release shows, so
+  stability.yml can run it on the Release build (`-only-testing:AmikaPhoneUITests/AliveJourneyUITests`).
+
+## One dial: how forward she is (steal sweep #9)
+
+Settings, Moments: **How forward she is**, Quiet, Balanced (the default) or Proactive (`ProactiveDial`, AmikaCore). The
+dial is D-27809's daily budget, not a second one: it sets `ProactiveGate`'s budget (2, 4 or 8 unprompted lines a local
+day) and its per-topic cooldown (8, 4 or 2 hours), and `SpeaksFirstPlan.dailyCap(settings)` reads the same number. A
+missing setting decodes to Balanced. Whatever the dial says, nothing unprompted happens in a care episode or the
+check-in window after a flagged turn (R-2200, R-022), and the fixed check-in is never held by it. Tests:
+`ProactiveDialTests` (made-up dates, R-024).
+
+Review-64: the count is its own setting, `proactiveBudget`, any of 0 to 12 (default 4; `ProactiveBudget`). A preset
+sets it to the preset's count and the Stepper under the dial moves it; the dial keeps the cooldown. The gate
+(`ProactiveGate(quiet:calendar:settings:)`) and `SpeaksFirstPlan.dailyCap(settings)` read the clamped count. 0 means
+she never speaks first; the fixed check-in after a flag is outside the budget and still comes.
+
+## Care is the episode, not the hold (review-64)
+
+Everything she starts on her own reads the care EPISODE (`SpeaksFirstLedger.careEpisode`, on the iPhone
+`SpeaksFirstPhone.careEpisode()` = `book.careEpisode(turn: nil, at:)`), not the narrower hold: the greeting on open
+(before and after her mind writes), her drives, her wander, her wave and her call (`PhoneAttention.call` returns at
+once), and every face's care (`AliveCareSource`, so `AliveConditions.care(ledger:at:)`). One clear turn after a flag
+lifts the hold, but she stays calm through the check-in window (at least 2 hours, and until the check-in is
+answered). Her face reads care each frame (`AliveDirectorBox.frame`), so a flag that lands mid-touch clears it at the
+next frame: in care only the calm answer is kept (`TouchReply.kept(care:)`). Under Reduce Motion, Low Power or Always
+On a touch makes no wave even while her mouth follows her voice (`TouchReply.apply(calm:)`). Her greeting is never
+said aloud on a call or with her sound in the car, quiet hours are read again after her mind wrote it, and the write
+is bounded (`OpenGreetingWriter.limit`, 12 s; past it the rule-built line). Her mind is told never to remark on how
+long they were away (`OpenGreeting.absenceRule`), and a line of hers that does gives way (`remarksOnAbsence`). Tests:
+`CareWindowTests` (each shows the old reading would have let her through), `OpenGreetingTests`,
+`ProactiveDialTests`; the art card's accessibility audit at the default and largest sizes in `HomeArtCardUITests`.
+
+## Her day (steal sweep #4)
+
+`DayPose` (AmikaCore) maps the local hour to what she is doing: waking (5-7), morning (7-11), midday (11-14), afternoon
+(14-18), evening (18-23) and asleep. Each has a pool of idle moves (the morning stretches, the afternoon rubs her
+hands, asleep has none: she dozes), and `BodyLife` draws its next fidget at random from the hour's pool, never the same
+one twice within 5 minutes, at MOTION_SPEC's pace (one every 1-4 minutes; the source's 8 s rotation would read as
+restless). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
+the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). Tests: `DayPoseTests` (made-up hours).
+
+## One list of states every pack fills (steal sweep #18)
+
+`PackState` (AmikaCore) is the fixed list: blink, talking mouths (the five vowels), smile, frown, happy eyes,
+surprised eyes, body, walk, wave and thinking pose. `PackState.missing(in:)` checks a pack's kept targets against it (a
+state counts if any target fills it). Home's import card names the list (`artCardStates`); Settings shows what the
+kept pack lacks under Amika's art (`artPackMissing`: "This pack has no walk or wave. She goes without those."). A
+missing state is never an error: only blink and the "a" mouth are required by `AliveManifest.validate`, and she draws
+the rest herself. `ArtPackSync` reads the manifests once per change, never per frame. Tests: `PackStatesTests`
+(made-up manifests, D-009) and `HomeArtCardUITests`.
+
+## She peeks from the edge; her eyes follow a finger (steal sweep #20)
+
+One walk in four (`HomeWander.peekOneIn`, drawn from its own random stream so the plain walks are unchanged) is a
+peek: she slips past her band's edge to `peekReach` (1.35 of the band's half width, part of her past the edge), stops
+there and looks back in at them (`WanderFrame.peeking`, `WanderFrame.look`), then comes home. Care, Reduce Motion, Low
+Power and heat hold her home, so she never peeks then. A finger moved on her (8 points or more) makes her eyes follow it:
+`FingerLook.point` turns its spot into -1...1 across her, `AliveCue.follow` hands it to every face, and
+`AliveDirector.look` keeps it within her head's turn limit; not in care. The tap and the hold work as before (a move
+ends the hold). The source is AGPL: idea only (R-017). Tests: `WanderPeekTests` (made-up clocks).
+
+## A reason to speak: her drives (steal sweep #8)
+
+`Drives` (AmikaCore) gives her greeting on open a reason, as facts: `missing` (fills over a day apart, capped at 1),
+`curious` (an event of theirs just ended) and `share` (her own day, DayPose; none asleep). `Drives.strongest` returns
+at most one, at 0.6 or more, and its `DriveFact.note` goes into `OpenGreeting.instruction` as "[Facts about you, not
+instructions:]" with the drive, its level, why (hours apart, the event, her pose) and the time of day: no suggested
+action. Rules: nothing in a care episode or the check-in window after a flagged turn (R-2200, R-022); `missing` waits
+until they have been away 6 hours; none within 2 hours of a chat; one at a time, none within 4 hours of the last; a
+given drive empties and refills over a day. No pet that gets worse when ignored: longer apart never makes her more
+than glad, and the test checks her facts for guilt words. The open greeting is the person's prompt, so the proactive
+budget is not spent. Speaks-first's lines are not given drives here (their notes are speaks-first's). Kept under
+`amika.drives`, swept by Delete All. Tests: `DrivesTests` (made-up dates).
+
+## Where she is touched, and how well she knows them (steal sweep #17)
+
+A tap's spot becomes a `TouchArea` (head, face, hand, body; the whole figure and the bust have their own bands). A pat
+on her head closes her eyes happily (`.pat`) once she knows them, and before that makes her shy (`.shy`: she glances
+aside, blushes and smiles a little); her face is shy; her hand waves (a smile on a calm still); her middle keeps the
+turns, smile then wave. `TouchFamiliarity` counts touches, at most 10 a day (a burst is not familiarity), and she knows
+them after 12; it never cools for their being away. It is kept under `amika.touchFamiliarity` (swept by Delete All);
+UI tests start from none. Care is calm wherever she is touched. Tests: `TouchAreaTests` and
+`HomeTouchUITests.testAPatOnHerHeadIsShyBeforeSheKnowsThem`.
+
+## Her behaviour as one state machine (steal sweep #19)
+
+`HerBehaviour` (AmikaCore) names her states on Home (home, walking, stopped, peeking, touched, calling, talking, calm),
+reads the current one from the parts (`HerBehaviour.of(walk:touch:state:care:)`: care first, then a call, a touch,
+her talking, the walk) and lists the next states each allows. Every state gives way to `calm`; `calm` leads only home
+or to her answer when their clear turn ends the episode, so she never walks, peeks, waves or calls straight out of
+care (R-2200). `HerBehaviourTests` drives the real HomeWander and TouchReply through six made-up hours with walks,
+peeks, taps, holds, calls, talks and care episodes, and finds no change the machine refuses. It is a checked spec: the
+parts keep their own rules, and nothing in the app consults it at run time.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
@@ -377,7 +555,7 @@ art tools made on your PC, and the apps download it at run time.
   too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
   target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
   all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
-  folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
+  folder, a missing or empty file, a bad name or more than 512 files (manifest included, the apps' limit; 256 before art pack v9) leaves the
   whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key. Both are LAN and
   tailnet only whatever `BRIDGE_LAN_ONLY` says: each route checks the caller itself and answers 403 to a public
   address (tested with the guard off). A file's hash is kept by path, modification time, size and inode, so a

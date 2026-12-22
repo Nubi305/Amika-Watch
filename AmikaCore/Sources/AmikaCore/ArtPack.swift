@@ -16,7 +16,9 @@ public struct ArtPackIndex: Codable, Sendable, Equatable {
     public static let schemaV1 = "amika-art-pack/1"
     public static let manifestFile = "manifest.json"
     public static let maxFileBytes = 16 * 1024 * 1024
-    public static let maxFiles = 256
+    /// Files in one target, manifest included. 512 since art pack v9 (its phone-full target: 250 files and a walk of
+    /// 64 frames); 256 before. Clip frames are decoded a few at a time (ClipFrameCache), never a whole target.
+    public static let maxFiles = 512
 
     public struct File: Codable, Sendable, Equatable, Hashable {
         public var name: String

@@ -100,6 +100,8 @@ struct HerFigureView: View {
     let figure: HerFigure
     let box: CGSize
     var dimmed = false
+    /// The pack's walk clip faces right: mirrored while she walks left (Home's wander). Only her rigged body.
+    var mirrored = false
     /// When this frame's work began (BodyFrameProbe.start), 0 when nobody measures.
     var started: UInt64 = 0
 
@@ -107,6 +109,10 @@ struct HerFigureView: View {
         switch figure {
         case .rig(let items, let old, let view, let opacity):
             Canvas { context, size in
+                if mirrored {
+                    context.translateBy(x: size.width, y: 0)
+                    context.scaleBy(x: -1, y: 1)
+                }
                 if let old { BodySprites.draw(old, view: view, size: size, in: &context) }
                 context.opacity = opacity * (dimmed ? 0.7 : 1)
                 BodySprites.draw(items, view: view, size: size, in: &context)
@@ -184,11 +190,14 @@ struct HerPlaceholder: View {
     @State private var ownBox = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                       conditions: conditions))
+        let conditions = AliveEnvironment.inCare(
+            AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced), shownInCare)
+        let interval = AliveDebug.interval(AliveEnvironment.frameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             HerGlow(size: min(width, height),
                     frame: (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions),

@@ -42,7 +42,7 @@ TARGETS = ("phone", "watch-40", "watch-41", "watch-42", "watch-44", "watch-45", 
 METHODS = ("layers", "pose")
 MANIFEST = "manifest.json"
 MAX_FILE_BYTES = 16 * 1024 * 1024
-MAX_FILES = 256
+MAX_FILES = 512  # per target, manifest included: the apps' ArtPackIndex.maxFiles (256 before art pack v9)
 _NAME = re.compile(r"[a-z0-9][a-z0-9_\-]{0,95}\.png")
 
 
@@ -107,7 +107,7 @@ def _sha256(data: bytes) -> str:
 
 
 # A file's hash by path, kept while its (mtime, size, inode) stay the same. Bounded: one pack is at most 8 targets of
-# 256 files; anything past that is a folder that keeps changing, and the cache starts over.
+# 512 files (4096, the bound); anything past that is a folder that keeps changing, and the cache starts over.
 _HASHES: dict[str, tuple[tuple[int, int, int], str]] = {}
 _HASHES_MAX = 4096
 

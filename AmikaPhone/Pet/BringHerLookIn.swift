@@ -7,6 +7,25 @@ import SwiftUI
 import UniformTypeIdentifiers
 import AmikaCore
 
+/// Home's place for it: over the upper part of the placeholder, held still while the glow wanders, so a touch on the
+/// middle of her is still a touch on her (TouchReply). One prompt at a time: not while the art card shows
+/// (HomeArtCard), and none in care. Renders nothing otherwise, so it carries no modifier outside (check_guards
+/// no_modifiers_on_views_that_may_be_empty).
+struct HomeBringHerLookIn: View {
+    /// Her height on Home.
+    let size: CGFloat
+    @AppStorage(ArtCard.doneKey) private var cardDone = false
+
+    var body: some View {
+        let care = AliveCareSource.now
+        let card = HomeArtCardSwitch.enabled
+            && ArtCard.shows(packKept: !ArtPackSync.shared.keptTargets.isEmpty, done: cardDone, care: care)
+        if BringHerLookIn.offered, !card, !care {
+            BringHerLookIn().padding(.top, size * 0.14)
+        }
+    }
+}
+
 struct BringHerLookIn: View {
     private enum Kind { case art, model }
 

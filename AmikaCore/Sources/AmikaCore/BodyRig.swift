@@ -319,7 +319,8 @@ extension AliveManifest {
     /// While a clip plays (BodyClip.swift): the idle body stays whole underneath while the clip fades in over it
     /// (fading both would leave her see-through half way), then is gone; the clip frame covers the canvas; her head
     /// parts and face come last, on the clip at that frame's neck point (eased there from the idle head as the clip
-    /// fades in, and back as it fades out), their lower edge feathered.
+    /// fades in, and back as it fades out), their lower edge feathered. A clip with `ownHead` gets no live head: her
+    /// head and face stay with the idle body and go with it.
     public func bodyDrawList(for frame: AliveFrame) -> [BodyDraw]? {
         guard let rig = body else { return nil }
         let joints = BodyJoints.posed(frame)
@@ -329,27 +330,33 @@ extension AliveManifest {
         }
         var out: [BodyDraw] = []
         var head: [BodyDraw] = []
+        // Her live head rides the clip unless the clip carries its own (`own_head`): then her head and face are part
+        // of the idle body, whole under the clip while it fades in and gone with it.
+        let liveHead = playing.map { !$0.clip.ownHead } ?? false
+        let idle = playing.map { $0.shown.opacity < 1 ? 1.0 : 0 } ?? 1
         for (i, part) in rig.parts.enumerated() {
             var t = rig.transform(for: part, joints: joints)
             let skin = rig.armSkin(for: part).flatMap { arm in
                 rig.armBones(for: part, joints: joints).map { BodyDraw.Skin(arm: arm, bones: $0) }
             }
             let isHead = part.bone == "head"
-            if let playing, isHead { t = Self.headOnClip(t, rig: rig, playing.clip, shown: playing.shown, canvas: canvas) }
-            let idle = playing.map { $0.shown.opacity < 1 ? 1.0 : 0 } ?? 1
+            if let playing, isHead, liveHead {
+                t = Self.headOnClip(t, rig: rig, playing.clip, shown: playing.shown, canvas: canvas)
+            }
+            let onClip = isHead && liveHead
             let draw = BodyDraw(file: part.file, rect: VRect(x: part.x, y: part.y, width: part.width, height: part.height),
-                                transform: t, opacity: isHead && playing != nil ? 1 : idle, skin: skin,
-                                feather: isHead && playing != nil ? playing!.clip.feather ?? BodyClip.defaultFeather : 0)
-            if isHead && playing != nil { head.append(draw) } else { out.append(draw) }
+                                transform: t, opacity: onClip ? 1 : idle, skin: skin,
+                                feather: onClip ? (playing?.clip.feather ?? BodyClip.defaultFeather) : 0)
+            if onClip { head.append(draw) } else { out.append(draw) }
             guard i == lastHead else { continue }
             var face: [BodyDraw] = []
             for drawn in drawnPatches(for: frame) {
                 guard let file = drawn.patch.file else { continue }
                 let p = drawn.patch
                 face.append(BodyDraw(file: file, rect: VRect(x: p.x, y: p.y, width: p.width, height: p.height),
-                                     transform: t, opacity: drawn.opacity))
+                                     transform: t, opacity: drawn.opacity * (liveHead ? 1 : idle)))
             }
-            if playing != nil { head += face } else { out += face }
+            if liveHead { head += face } else if playing == nil { out += face } else { out += face.filter { $0.opacity > 0 } }
         }
         if let playing {
             let f = playing.clip.frames[playing.shown.frame]
