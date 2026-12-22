@@ -18,7 +18,6 @@ enum HomeWanderSwitch {
 
     static func conditions(reduceMotion: Bool, state: PetState) -> WanderConditions {
         var c = WanderConditions(reduceMotion: reduceMotion || HerLookSource.stillOnly,  // Safe Mode's still never walks
-                                
                                  lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                  hot: [.serious, .critical].contains(ProcessInfo.processInfo.thermalState),
                                  care: AliveCareSource.now,

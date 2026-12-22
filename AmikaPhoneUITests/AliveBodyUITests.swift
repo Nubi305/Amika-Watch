@@ -48,18 +48,23 @@ final class AliveBodyUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["bodyAuditBait"].firstMatch.waitForExistence(timeout: 600), "no bait")
         AuditRules.settle(app)
         let tabBar = AuditRules.tabBarFrame(app)
-        var failed: [(id: String, what: String)] = []
+        let failed = Judged()
         try app.performAccessibilityAudit { issue in
             if !AuditRules.handle(issue, prefix: "AUDIT-BAIT", screen: "Home", tabBar: tabBar) {
-                failed.append((issue.element?.identifier ?? "", issue.compactDescription))
+                failed.items.append((issue.element?.identifier ?? "", issue.compactDescription))
             }
             return true
         }
         for bait in ["bodyAuditBaitText", "bodyAuditBait"] {
-            let said = failed.filter { $0.id == bait }.map(\.what)
+            let said = failed.items.filter { $0.id == bait }.map(\.what)
             print("AUDIT-BAIT-JUDGED \(bait): \(said.isEmpty ? "nothing" : said.joined(separator: ", "))")
-            XCTAssertFalse(said.isEmpty, "the audit let \(bait) pass: \(failed)")
+            XCTAssertFalse(said.isEmpty, "the audit let \(bait) pass: \(failed.items)")
         }
+    }
+
+    /// What the audit reported: its handler is `sending` (Swift 6), so it can't write a local variable.
+    private final class Judged: @unchecked Sendable {  // only touched on the test's thread
+        var items: [(id: String, what: String)] = []
     }
 
     private func audit(_ app: XCUIApplication) throws {
