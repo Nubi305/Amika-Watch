@@ -576,3 +576,33 @@ On run 50947221124 (storm branch at 52da20af), the stage log has no STAGE start 
 Tried: `git merge --no-commit --no-ff 5ffe331cd` with uncommitted notes. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". Worked: commit the memory notes first (`git add memory; git commit`), then merge. The merge then stopped with a conflict in docs/compile/REQUEST.md, both sides adding a line at the end, which was resolved by hand.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7400 tool","b6165ddf:L7405 agent","b6165ddf:L7411 tool"],"by":["claude-code"]} -->
+
+## D-56439 Apple-model reply bound: 60 s to first word, 30 s quiet
+Decision: a reply from Apple's on-device model is cut if no first word comes within 60 s, or it goes quiet for 30 s, the same way her mind's bound works.
+Why: the simulator cannot run Apple's model, so the limits are the agent's own choice and are not measured on a device.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7703 agent","b6165ddf:L7662 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56425 Apple's on-device model reply had no time limit, so a hung reply held the turn
+LiteAmika.swift (`session.streamResponse`) and PhoneBrain.swift's `LanguageModelSession` reply had no time bound, unlike her mind (MindBound.onDevice, 180 s first token, 30 s quiet). A hung reply would leave the turn open: every later Send only queues, and Stop does nothing on the Lite path. Found by reading the code; not seen happening and not tied to the crash probe. A bound and a `letGo` that drops a cancelled session are written in a worktree, not yet compiled or tested.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7638 agent","b6165ddf:L7649 agent","b6165ddf:L7662 agent","b6165ddf:L7703 agent"],"by":["claude-code"]} -->
+
+## D-56440 Crash-hunt: Delete All waits for the pet snapshot write before it clears
+Decision: Delete All (`PetStore.clear()` in `wipeThisPhone`, AmikaPhone/Models/PhoneModel.swift) waits for the pet writer (`petWriter` in AmikaPhone/Pet/PhonePet.swift) to finish before clearing, so a pre-wipe pet snapshot cannot land after the wipe.
+Why: the Fable review of 9e38fce49 (MUST) found that freeze cause 1 (10d9a1634) moved the pet write off main, and `PetStore.clear()` did not wait for it, so the snapshot (counts, first names, digest) could be written after Delete All.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7820 agent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## D-56441 Crash-hunt: a Lite typed turn waits at most 30 s for the crisis screen's verdict
+Decision: in liteText, `await turnVerdict(id, text)` is bounded at 30 s; past that the turn falls back to the phrase check. A slow screen still gives its own verdict, and actions that cannot be undone still wait for the full screen (the agent cites D-67001).
+Why: the Fable review found that liteText's `await turnVerdict` had no bound, so a hung crisis screen held a Lite typed turn and Send for good.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## D-56442 Crash-hunt: the Apple reply time limit ignores time the app was suspended
+Decision: the MindBound reply watch in AmikaCore/Sources/AmikaCore/MindBound.swift no longer counts time the app spent suspended, so a healthy reply is not cut on resume.
+Why: the Fable review suspected that the watch used systemUptime and so cut a reply after a suspension over 30 s. Not measured on a device or simulator.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->

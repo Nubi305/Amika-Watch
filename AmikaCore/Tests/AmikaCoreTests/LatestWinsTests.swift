@@ -91,6 +91,15 @@ struct LatestWinsTests {
         #expect(flush.lowerBound < read.lowerBound)
     }
 
+    @Test func whatAReplacedJobOwedIsDoneOnceByTheNext() {
+        let owed = OwedOnce()
+        #expect(!owed.take())
+        owed.raise()
+        owed.raise()
+        #expect(owed.take())
+        #expect(!owed.take())
+    }
+
     // The app's side, pinned on Linux (the lead's cause 1): a typed turn's "still thinking" moves her face and the
     // Chat label only, never the pet's publish; the publish writes and reloads on the worker, not on main.
     @Test func stillThinkingOnATypedTurnPublishesNothingAndThePublishIsOffMain() throws {
@@ -101,6 +110,13 @@ struct LatestWinsTests {
         let publish = try AppReviewRound13WatchTests.body(of: "publishPet", in: pet)
         #expect(publish.contains("Self.petWriter.submit {"))
         let writes = publish.components(separatedBy: "Self.petWriter.submit {")
+        // A reload counted for a publish that a newer one replaces is still owed, and Delete All waits for the writer.
+        #expect(publish.contains("Self.petReload.raise()") && writes[1].contains("if Self.petReload.take() {"))
+        let phone = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let wipe = try AppReviewRound13WatchTests.body(of: "wipeThisPhone", in: phone)
+        let waits = try #require(wipe.range(of: "Self.petWriter.discardAndWait()"))
+        let clear = try #require(wipe.range(of: "PetStore.clear()"))
+        #expect(waits.upperBound < clear.lowerBound)
         #expect(!writes[0].contains("PetStore.write(") && !writes[0].contains("reloadTimelines("))
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         #expect(model.contains("self.petStillThinking(true, publish: fromWatch)"))

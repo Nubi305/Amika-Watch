@@ -5,6 +5,17 @@ import Foundation
 // one serial queue off main, where only the newest of the jobs waiting runs (each job writes the whole snapshot, so an
 // older one waiting is worth nothing once a newer one came).
 
+/// Something still owed when the job that would do it is replaced: raised with each job that needs it, taken once by
+/// whichever job runs (the pet's widget reload, which a newer publish would otherwise lose).
+public final class OwedOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var owed = false
+    public init() {}
+    public func raise() { lock.withLock { owed = true } }
+    /// True once after a raise.
+    public func take() -> Bool { lock.withLock { defer { owed = false }; return owed } }
+}
+
 /// A serial worker where the newest job waiting replaces any older one. `submit` returns at once.
 public final class LatestWins: @unchecked Sendable {
     private let lock = NSLock()
