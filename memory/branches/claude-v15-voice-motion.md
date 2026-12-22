@@ -101,3 +101,30 @@ Benchmark of a small flow-matching transformer (audio features 82 + noisy pose 7
 `tools/live3d/springcheck` has 19 tests in 6 suites. Run with PATH=/opt/swift/usr/bin:$PATH swift build --build-tests (unverified), then `swift test --skip-build`, in the background: the test run took about 102 s on this 4-core Linux box. Its 'tuned rig fails: ...' lines are the test's own printout, not failures.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L784 agent","1063e2fc:L828 tool","1063e2fc:L782 agent"],"by":["claude-code"]} -->
+
+## D-11204 Her face: no LAM model; her own small model is planned, nothing trained
+Decision: Do not use LAM_Audio2Expression for her face. Her face and hands follow her voice with the no-model version (b77bb7a). The own small model is planned (start at 3.3M parameters, 6.5 MB) and waits on licensed data from motion-audit; nothing is trained yet.
+Why: The LAM ONNX copy moves only the mouth and a little of the cheeks: brows, blinks and eye squints are 0.00 on all six test lines. Its smallest 8-bit file is about 101 to 146 MB, and the faster 8-bit version takes 133 ms per second of speech on one thread with about 300 MB extra memory. Mouth quality was not compared against ours. One training step of the own model takes 251 ms on 4 cores (measured on Linux, not the phone).
+Rejected: LAM face model (revisit only if her model gets the 52 ARKit face shapes and people prefer LAM's mouth in a blind test).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L946 tool","1063e2fc:L951 agent","1063e2fc:L936 tool","1063e2fc:L1021 agent"],"by":["claude-code"]} -->
+
+## F-ci-11200 Full check_all.sh ran past 30 minutes, so the worker split it into parts
+The full gate (`check_all.sh`) ran past the 30-minute background limit and was killed before its own exit line. The worker ran it in parts: `check_all.sh quick` exit 0 (ALL PASSED); AmikaCore `swift test` exit 0 (4760 tests in 817 suites, 1 known issue at SpeaksFirstCheckInSpaceTests.swift:45); Bridge pytest 4411 passed, 24 skipped, but its exit code was not seen. The app-files step printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` in a clone without that remote branch, so it is not a check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L963 tool","1063e2fc:L1003 agent","1063e2fc:L1006 tool","1063e2fc:L1021 agent"],"by":["claude-code"]} -->
+
+## F-tools-11202 librosa is not in the worker's venv; scipy resample works in its place
+Running a Python script that imports librosa in the worker venv failed with `ModuleNotFoundError: No module named 'librosa'`. What worked: `from scipy.signal import resample_poly` with `resample_poly(a,2,3)` for 24 kHz to 16 kHz. onnxruntime and onnx were installed in the same venv with `pip install -q onnxruntime onnx`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L904 tool","1063e2fc:L909 agent","1063e2fc:L882 agent"],"by":["claude-code"]} -->
+
+## F-voice-11202 LAM-A2E ONNX copy: where it is and what it takes
+The ONNX copy is `chibifire/lam-a2e-onnx` at revision `77a4645` (Apache-2.0; upstream training data not disclosed). Its file `lam_a2e_streaming_fp16w.onnx` is 201,628,094 bytes; sha256 `c0f736292a4b145e53d71213219a276487a4616acf111089b63bcbb94e72921e` (matches the hash motion-audit cleared). Inputs: `audio` [batch, 34133] float; `identity` [batch, 12]; output `expression` [batch, ?, 52]. Local dynamic 8-bit copies: MatMul and Gemm only = 145.7 MB; fp32 = 402.3 MB. Kept outside the repo in the worker's scratchpad.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L882 agent","1063e2fc:L888 tool","1063e2fc:L894 agent","1063e2fc:L895 tool"],"by":["claude-code"]} -->
+
+## F-voice-11203 LAM-A2E ONNX speed on this Linux CPU
+Measured on Linux CPU, not the phone, per second of speech: int8 (`int8.onnx`) 133 ms on 1 thread, peak +285 MB, 99 ms on 2 threads, peak +300 MB; fp16 (`lam_a2e_streaming_fp16w.onnx`) 240 ms on 1 thread, peak +647 MB, 160 ms on 2 threads, peak +720 MB; int8 with convolutions (`int8c.onnx`) 227 ms on 1 thread, peak +244 MB; its mean error against fp16 was 0.0056. The 2-thread runs shared cores with the gate, so they are rough.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L946 tool"],"by":["claude-code"]} -->
