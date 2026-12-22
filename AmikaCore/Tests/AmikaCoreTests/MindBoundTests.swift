@@ -100,6 +100,18 @@ struct MindBoundTests {
         return (tokens, clock.now >= Self.giveUp ? NeverCut() : error, clock.now)
     }
 
+    /// The read's error, or nil when it had to be given up: at `past`, or after 600 s of real time (R-97200), so a guard
+    /// taken out fails its row with a reason and never hangs the run.
+    private func endedOrGivenUp(_ reading: Task<Error?, Never>, past: @escaping @Sendable () -> Bool) async -> Error? {
+        let gaveUp = Task {
+            for _ in 0..<600_000 where !past() && !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000) }
+            if !Task.isCancelled { reading.cancel() }
+        }
+        let error = await reading.value
+        gaveUp.cancel()
+        return error
+    }
+
     /// Polls for the engine's stop (R-97200: a bounded poll, never a fixed wait).
     private func stoppedWithin(_ engine: FakeEngine) async -> Bool {
         for _ in 0..<60_000 where !engine.stopped { try? await Task.sleep(nanoseconds: 10_000_000) }
@@ -157,9 +169,11 @@ struct MindBoundTests {
             clock.advance(by)
             await Task.yield()
         })
-        var caught: Error?
-        do { for try await _ in bounded {} } catch { caught = error }
-        #expect(caught as? MindStalled == MindStalled(kind: .noFirstToken, tokens: 0))
+        let reading = Task { () -> Error? in
+            do { for try await _ in bounded {} ; return nil } catch { return error }
+        }
+        let caught = await endedOrGivenUp(reading) { clock.now >= Self.giveUp }
+        #expect(caught as? MindStalled == MindStalled(kind: .noFirstToken, tokens: 0), "the bound did not cut it")
         output.finish()
     }
 

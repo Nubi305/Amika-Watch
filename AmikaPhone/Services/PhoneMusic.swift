@@ -18,9 +18,10 @@ enum PhoneMusic {
         switch order {
         case .play(let mood, let artist):
             guard await allowed() else { return .notAllowed }
-            let songs = await Deadline.value(within: AwaitBound.library) { () async -> Songs? in
+            let read = await Deadline.value(within: AwaitBound.library) { () async -> Songs? in
                 await Task.detached(priority: .userInitiated) { Songs.find(mood: mood, artist: artist) }.value
-            }?.items ?? []
+            }
+            guard let songs = read?.items else { return .slow }  // not "I couldn't find any": it was never read
             guard !songs.isEmpty else { return .nothingFound }
             // Stop while the library was read: nothing plays (the turn's answer is dropped)
             guard !PhoneHands.shared.stoppedHere else { return .nothingFound }

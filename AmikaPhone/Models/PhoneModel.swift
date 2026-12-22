@@ -2053,6 +2053,12 @@ extension PhoneModel {
     /// yes (PhoneHands.undo); her learner learns nothing of it and takes back what it taught her; her recaps are
     /// planned again without it; a Watch turn gets a second result with the card. A flag that came in time booked
     /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
+    ///
+    /// The order this relies on (care-after rewrites this too; the two merge with no conflict, so read them by hand):
+    /// 1. `wiped`, never `gone`: a turn Stop ended still gets its card (R-022). 2. The exchange leaves Lite's history
+    /// first, before any await, so no upload to the Mac takes it. 3. The undo, bounded by LateFlag.undoWait. 4. The card
+    /// (`lateCard`), whether or not the undo answered, and before 5. her learner and the recap, which may be slow. A wait
+    /// for her running reply (care-after) must not go before 4 for a stopped turn: it has no reply that ends.
     private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !wiped(id) else { return }  // Delete All already took everything of it
         if liteFiled.flaggedLate(id, in: &liteHistory) { saveLiteHistory() }  // review-62 MUST 3: not to the Mac

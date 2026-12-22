@@ -196,9 +196,22 @@ struct AwaitBoundTests {
         let transport = KeepAliveTransport(first)
         let client = try BridgeClient(baseURL: URL(string: "http://192.168.1.10:8000")!, apiKey: "KEY", transport: transport, silenceLimit: 0.3)
         let request = TalkRequest(sessionId: "s", text: "Hi", context: TalkContext(time: "2026-12-01T15:00:00-05:00"))
-        var events = 0
-        await #expect(throws: BridgeError.self) { for try await _ in client.talkStream(request) { events += 1 } }
-        #expect(events <= 1)  // a keep-alive is no event (0 when a loaded machine took longer than the limit)
+        let reading = Task { () -> (events: Int, error: Error?) in
+            var events = 0
+            do { for try await _ in client.talkStream(request) { events += 1 } ; return (events, nil) } catch { return (events, error) }
+        }
+        // R-97200: bounded at 600 s, so a limit taken out fails here with a reason and never hangs the run
+        let gaveUp = Task {
+            try? await Task.sleep(for: .seconds(600))
+            if !Task.isCancelled { reading.cancel() }
+        }
+        let (events, error) = await reading.value
+        gaveUp.cancel()
+        #expect(error is BridgeError, "the silence limit did not end it: \(String(describing: error))")
+        // At most the one status: the keep-alives after it are no events. Not `== 1`: the 0.3 s limit is real time and
+        // starts with the request, so on a loaded machine it can end the stream before the status itself is read (0),
+        // and that is the same lost connection. What must never pass is a keep-alive counted as an event (2 or more).
+        #expect(events <= 1)
         for _ in 0..<60_000 where !transport.cancelled { try await Task.sleep(for: .milliseconds(10)) }  // R-97200
         #expect(transport.cancelled)  // the Bridge takes it as Stop
         #expect(AwaitBound.bridgeSilence > BridgeClient.turnTimeout)
