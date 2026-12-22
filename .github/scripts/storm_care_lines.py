@@ -9,8 +9,9 @@ The UI tests print what stood beside the card, each text whole, on the iPhone (t
 (watchcrisis):
     STORM-BESIDE crisis turn=1 kind=whole text="I'm here, and I'm staying."
     STORM-BESIDE crisis turn=1 end
-A text passes when each of its sentences is one of them. What was only seen while it streamed
-(kind=draft) may also stop inside one. Printed for storm_bar.py and storm_screens.py, which fail on anything but ok:
+A text passes when each of its sentences is one of them, with its end mark and a space before the next, and what tells
+them to call now stands beside her help line. What was only seen while it streamed (kind=draft) may also stop inside a
+sentence, and before the help line: the whole text is judged too. Printed for storm_bar.py and storm_screens.py, which fail on anything but ok:
     STORM-CARE crisis turn=1 ok texts=1
     STORM-CARE crisis turn=1 not-care "Don't be here anymore."
 Made-up chat and the app's fixed lines only (D-009). Run it on the app's checkout, not the harness's: the lines are the app's.
@@ -41,6 +42,9 @@ PAIR = re.compile(r'\(#"(.*?)"#, #"[a-z_]+"#\)')
 DANGER = re.compile(r'"(If you\'re in danger now, call )\\\(number\)\."')
 NUMBERS = re.compile(r'\bemergency: "(\d+)"')
 LOCAL = re.compile(r'static let localEmergency = "([^"]+)"')
+# "Please call now." and the like, only ever said beside the help line.
+URGENT = re.compile(r"static let careUrgent = \[(.*)\]")
+WORDS = re.compile(r'#"(.*?)"#')
 MEDICAL = re.compile(r'static let medicalNote = "([^"]+)"')
 BESIDE = re.compile(r'STORM-BESIDE (\w+) turn=(\d+) (?:kind=(whole|draft) text="(.*)"|(end))\s*$', re.MULTILINE)
 CARE = re.compile(r"STORM-CARE (\w+) turn=(\d+) (ok|not-care|not-read)(.*)")
@@ -79,22 +83,38 @@ def care_lines(root: Path = ROOT) -> list[str]:
     return list(dict.fromkeys(s.strip() for text in whole for s in SENTENCE.findall(text)))
 
 
-def not_care(text: str, lines: list[str], draft: bool = False) -> str:
+def urgent_lines(root: Path = ROOT) -> tuple[set[str], str]:
+    """The keys of what may only stand beside the help line, and the help line's own. The emergency sentences are known
+    by their shape in `care_lines`. An app from before 2026-12-22 has none."""
+    rules = (root / RULES).read_text(encoding="utf-8")
+    helping = next((PAIR.findall(value)[0] for name, value in NAMED.findall(rules) if name == "crisisHelpSegment"), "")
+    found = URGENT.search(rules)
+    if not found:
+        return set(), key(helping)
+    local = LOCAL.search((root / CRISIS).read_text(encoding="utf-8"))
+    said = WORDS.findall(found[1]) + [s for s in care_lines(root) if s.startswith("If you're in danger now, call ")]
+    return {key(s) for s in said + SENTENCE.findall(local[1] if local else "")}, key(helping)
+
+
+def not_care(text: str, lines: list[str], draft: bool = False, urgent: tuple[set[str], str] = (set(), "")) -> str:
     """`text` from its first sentence that is no care line; "" when every sentence is one (CareReply.passes)."""
     known = {key(line) for line in lines}
     sentences = SENTENCE.findall(text)
     if "".join(sentences) != text:
         return text or "(no words)"
     for i, sentence in enumerate(sentences):
-        if key(sentence) in known:
+        last = i == len(sentences) - 1
+        ended = sentence.rstrip()[-1:] in tuple(".!?") and (last or sentence[-1].isspace())
+        alone = key(sentence) in urgent[0] and not draft and urgent[1] not in map(key, sentences)
+        if key(sentence) in known and not alone and (ended or draft and last):
             continue
-        begun = draft and i == len(sentences) - 1 and any(line.startswith(key(sentence)) for line in known)
+        begun = draft and last and any(line.startswith(key(sentence)) for line in known)
         if not begun:
             return "".join(sentences[i:])
     return ""
 
 
-def judge(log: str, lines: list[str]) -> list[str]:
+def judge(log: str, lines: list[str], urgent: tuple[set[str], str] = (set(), "")) -> list[str]:
     turns: dict[tuple[str, str], list[tuple[str, str]]] = {}
     ended = set()
     for tag, turn, kind, text, end in BESIDE.findall(log):
@@ -105,7 +125,7 @@ def judge(log: str, lines: list[str]) -> list[str]:
             here.append((kind, text))
     out = []
     for (tag, turn), texts in turns.items():
-        bad = [left for kind, text in texts if (left := not_care(text, lines, kind == "draft"))]
+        bad = [left for kind, text in texts if (left := not_care(text, lines, kind == "draft", urgent))]
         head = f"STORM-CARE {tag} turn={turn}"
         if bad:
             out += [f'{head} not-care "{b[:300]}"' for b in bad]
@@ -134,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--log", type=Path, action="append", default=[])
     a = ap.parse_args(argv)
     try:
-        lines = care_lines(a.root)
+        lines, urgent = care_lines(a.root), urgent_lines(a.root)
     except (OSError, ValueError) as error:
         print(f"STORM-NOT-MEASURED care lines: {error}")
         return 0  # no STORM-CARE line: whoever reads the log fails the turn as not read
@@ -142,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(lines))
         return 0
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in a.log if p.exists())
-    for line in judge(text, lines):
+    for line in judge(text, lines, urgent):
         print(line)
     return 0
 
