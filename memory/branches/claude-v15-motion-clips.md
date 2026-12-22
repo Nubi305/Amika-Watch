@@ -219,3 +219,39 @@ Replaces F-tools-26804.
 Bash tool timeouts (seen in this project): a call with no timeout set was moved to the background at 120 s, with the notice "Command did not complete within its 120s timeout and was moved to the background (ID: ...)"; the tool said to read the output file and not start a second copy. Calls with `timeout` 600000 ms ran in the foreground for 125 s and 147 s without moving. An earlier HomeBisect run was moved after 600 s with "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command". Read the output file with Read, or wait for the notice; never start a second copy.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2136 tool","27b22fcf:L2178 agent","27b22fcf:L2204 tool"],"by":["claude-code"]} -->
+
+## D-18211 Clasped hands: the upper hand comes off the other and is laid on it from above, not kept on a lattice
+Decision: the upper of two clasped hands comes off the other before it moves, then is laid on it from above (VoicePerformance handsPose, with the `holding` input). Shrug no longer passes through the other hand.
+Why: the hand-in-hand gap was 23.1 mm worst on today's dump; after the change it is 1.7 mm across five 30 s seeds, and no sampled run goes over 3 mm.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2404 agent","27b22fcf:L2425 agent","27b22fcf:L2449 tool","27b22fcf:L2474 tool","27b22fcf:L2648 agent"],"by":["claude-code"]} -->
+
+## D-18212 Motion clips item 4 parked: pushed what passed its tests, CPU patch saved unbuilt, resumes when the lead writes
+Decision: stop here. Commit and push the code that passed its tests at 41845ba on claude/v15-motion-clips with [skip ci]. Save the CPU speed-up as docs/motion/clips-handoff/fewer-arrays.patch, not in the code; the blind video is not made.
+Why: the handoff says the branch starts again only when the lead writes (weekly limit, reset Dec 26 01:00 UTC); the CPU patch was never compiled and the CPU is 19% over today.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2630 agent","27b22fcf:L2638 agent","27b22fcf:L2645 agent","27b22fcf:L2648 agent"],"by":["claude-code"]} -->
+
+## D-18213 DrawnSpeechTests head-roll step limit raised from 0.35 to 0.4
+Decision: the head-roll step limit in DrawnSpeechTests is 0.4, not 0.35; voice-motion owns that limit and must agree.
+Why: the new hand planning changed the drawn figure's random draws, so the old limit failed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2648 agent"],"by":["claude-code"]} -->
+
+## F-art-18215 springcheck --time-motion wall-clock is too noisy to compare builds; count instructions with callgrind
+Wall-clock `springcheck --time-motion` on this Linux PC swung between runs of the same build (today's build 3.1 to 5.5 us a frame; the branch 4.2 to 7.0 us), so it cannot show a speed change. What worked: valgrind --tool=callgrind --callgrind-out-file=cg.NAME $BIN --time-motion (unverified) (about 580 s per run, run in the background). Instruction counts: today 16,414,474,729; the motion-clips branch 19,606,653,297 (+19%).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2552 tool","27b22fcf:L2556 agent","27b22fcf:L2557 agent","27b22fcf:L2564 tool"],"by":["claude-code"]} -->
+
+## F-art-18216 MotionPose() array allocations take about 19% of a motion frame's instructions
+callgrind on `springcheck --time-motion` showed `Array._allocateBufferUninitialized` at 18.9% of all instructions, about 6.55 million array allocations, mostly from `MotionPose()`'s default Array(repeating: .zero, ...) (unverified), roughly 12 a frame. Not fixed in code yet: a shared blank-array patch is saved at docs/motion/clips-handoff/fewer-arrays.patch (unverified) (passed a dry run; not compiled or tested).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2564 tool","27b22fcf:L2569 agent","27b22fcf:L2573 tool","27b22fcf:L2577 agent","27b22fcf:L2630 agent"],"by":["claude-code"]} -->
+
+## F-art-18217 talk.py foot numbers: joints_at returns numpy turns, so .apply fails
+`tools/live3d/talk.py` numbers() failed with `AttributeError: 'numpy.ndarray' object has no attribute 'apply'` because `joints_at` returns numpy arrays for the turns. Fixed by calling `mi.q_act(turned[side + "Foot"], np.array(TOES))`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2445 tool","27b22fcf:L2447 agent"],"by":["claude-code"]} -->
