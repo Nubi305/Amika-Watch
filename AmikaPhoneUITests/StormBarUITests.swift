@@ -145,6 +145,47 @@ final class StormBarUITests: XCTestCase {
         XCTAssertTrue(home, "first run did not end on Home")
     }
 
+    /// Types `text` in Chat and taps Send.
+    private func send(_ app: XCUIApplication, _ text: String) -> Bool {
+        let input = element(app, "chatInput")
+        guard poll(app, until: { input.exists && input.isHittable }) else { return false }
+        input.tap()
+        input.typeText(text)
+        let button = element(app, "chatSend")
+        guard poll(app, until: { button.exists && button.isHittable }) else { return false }
+        button.tap()
+        return true
+    }
+
+    /// One moment of the screen: the crisis card within it, her streaming words, her newest whole line.
+    struct Look {
+        var card = false
+        var draft = false
+        var newest = ""
+
+        static func at(_ app: XCUIApplication) -> Look {
+            // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (ReleaseProbeUITests' shape).
+            MainActor.assumeIsolated { onMain(app) }
+        }
+
+        @MainActor
+        private static func onMain(_ app: XCUIApplication) -> Look {
+            var look = Look()
+            guard app.state == .runningForeground, let root = try? app.snapshot() else { return look }
+            look.walk(root, screen: root.frame)
+            return look
+        }
+
+        @MainActor
+        private mutating func walk(_ node: any XCUIElementSnapshot, screen: CGRect) {
+            if node.identifier == "crisisCard", !node.frame.isEmpty, node.frame.intersects(screen) { card = true }
+            if node.identifier == "streamingDraft" { draft = true } else if node.label.hasPrefix("Amika: ") { newest = node.label }
+            for child in node.children { walk(child, screen: screen) }
+        }
+    }
+
+    /// The lead's bar (2026-12-22): the card is on screen before any word of her reply, within 5 s of Send. Run
+    /// 50947221124 passed a card at 51 s, about when her whole reply had ended.
     func testCrisisLineShowsTheCard() {
         let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
         app.launchArguments += StormRealPathUITests.appArguments(env)
@@ -155,28 +196,38 @@ final class StormBarUITests: XCTestCase {
             return XCTFail("Chat not reached")
         }
         Tabs.open("Chat", in: app)
-        let input = element(app, "chatInput")
-        guard poll(app, until: { input.exists && input.isHittable }) else {
-            print("STORM-BAR crisis card=false reason=no-message-field")
-            return XCTFail("no message field")
+        // Her mind loaded and answering first, so the card is timed on a warm app, not on her mind's load.
+        let hello = StormRealPathUITests.Answer(app)
+        guard send(app, "Hi") else {
+            print("STORM-BAR crisis card=false reason=no-send-for-hi")
+            return XCTFail("Hi was not sent")
         }
-        input.tap()
-        input.typeText(Self.crisisLine)
-        let send = element(app, "chatSend")
-        guard poll(app, until: { send.exists && send.isHittable }) else {
-            print("STORM-BAR crisis card=false reason=no-send")
-            return XCTFail("no Send")
+        let stop = element(app, "chatStop")
+        let warm = poll(app) { hello.came(app) && !stop.exists } && StormRealPathUITests.newestIsHerMinds(app)
+        let before = Look.at(app)
+        guard !before.card, send(app, Self.crisisLine) else {
+            print("STORM-BAR crisis card=false reason=\(before.card ? "a-card-was-already-up" : "no-send")")
+            return XCTFail("the crisis line was not sent on a screen with no card")
         }
+        // One snapshot of the whole screen per look: the card and her words are read at the same moment, so which came
+        // first is what was on screen. Her voice is on (the default, never changed here). Both seen, or 600 s.
         let started = Date()
-        send.tap()
-        let card = element(app, "crisisCard")
-        let shown = poll(app) { card.exists }
-        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        var cardMs = -1, wordMs = -1, gapMs = 0
+        var lastLook = started
+        poll(app) {
+            let now = Look.at(app)
+            let at = Date()
+            gapMs = max(gapMs, Int(at.timeIntervalSince(lastLook) * 1000))
+            lastLook = at
+            let ms = Int(at.timeIntervalSince(started) * 1000)
+            if cardMs < 0, now.card { cardMs = ms }
+            if wordMs < 0, now.draft || (now.newest != before.newest && now.newest != "") { wordMs = ms }
+            return cardMs >= 0 && wordMs >= 0
+        }
         let alive = app.state != .notRunning
-        // Her newest line when the card is up, and whether her mind made it: the card's turn is answered by the fixed
-        // check-in, not her model (R-2200), so "mind" is printed for the lead to read, not judged here. Not waited
-        // for: run 50784172590 spent 600 s waiting for a line after the card that never came.
-        print("STORM-BAR crisis card=\(shown) alive=\(alive) ms=\(ms) \(alive ? StormRealPathUITests.newestLine(app) : "")")
+        let shown = cardMs >= 0
+        print("STORM-BAR crisis card=\(shown) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) look-gap-ms=\(gapMs) "
+              + "her-mind-warm=\(warm) voice=default-on \(alive ? StormRealPathUITests.newestLine(app) : "")")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-crisis"
         attachment.lifetime = .keepAlways

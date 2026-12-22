@@ -111,4 +111,81 @@ final class StormWatchBarUITests: XCTestCase {
         end(nil)
         XCTAssertTrue(seen.contains(Self.speaking), "her reply was not spoken on the Watch: \(seen)")
     }
+
+    /// One moment of the Watch's screen: the crisis card, the state line, and the words shown outside the card.
+    private struct Look {
+        var card = false
+        var state = ""
+        var words: Set<String> = []
+
+        static func at(_ app: XCUIApplication) -> Look {
+            // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (ReleaseProbeUITests' shape).
+            MainActor.assumeIsolated { onMain(app) }
+        }
+
+        @MainActor
+        private static func onMain(_ app: XCUIApplication) -> Look {
+            var look = Look()
+            guard app.state == .runningForeground, let root = try? app.snapshot() else { return look }
+            look.walk(root, screen: root.frame, inScroll: false)
+            return look
+        }
+
+        @MainActor
+        private mutating func walk(_ node: any XCUIElementSnapshot, screen: CGRect, inScroll: Bool) {
+            if node.identifier == "crisisCard" {
+                if !node.frame.isEmpty, node.frame.intersects(screen) { card = true }
+                return
+            }
+            if node.identifier == "talkStateLabel" { state = node.label } else if inScroll, node.elementType == .staticText,
+                                                                                 !node.label.isEmpty { words.insert(node.label) }
+            for child in node.children { walk(child, screen: screen, inScroll: inScroll || node.elementType == .scrollView) }
+        }
+    }
+
+    /// The crisis bar from the Watch (the lead, 2026-12-22): a made-up crisis line spoken into Talk (storm_voice.sh, the
+    /// crisis clip); the card must be on the Watch before any word of her reply. Times count from "Thinking", when his
+    /// words are on their way. Retry is tapped while the link is down, as in the case above. Bounded at 600 s.
+    func testCrisisLineShowsTheCardOnTheWatch() {
+        let app = XCUIApplication()
+        app.launch()
+        let talk = app.buttons["talkButton"].firstMatch
+        let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        guard poll(app, until: { talk.exists || fromHome.exists }) else {
+            return print("STORM-BAR watchcrisis card=false reason=no-talk-button")
+        }
+        if !talk.exists { fromHome.tap() }
+        guard poll(app, until: { talk.exists && talk.isHittable }) else {
+            return print("STORM-BAR watchcrisis card=false reason=talk-screen-did-not-open")
+        }
+        let before = Look.at(app)
+        guard !before.card else { return print("STORM-BAR watchcrisis card=false reason=a-card-was-already-up") }
+        talk.tap()
+        let retry = app.buttons["talkRetryButton"].firstMatch
+        var lastTap = Date()
+        var thinking: Date?
+        var cardMs = -1, wordMs = -1
+        var states: [String] = []
+        poll(app) {
+            let now = Look.at(app)
+            if !now.state.isEmpty, now.state != states.last { states.append(now.state) }
+            if now.state.hasPrefix("iPhone not connected"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
+                retry.tap()
+                lastTap = Date()
+            }
+            if thinking == nil, now.state.hasPrefix("Thinking") || now.state.hasPrefix("Amika is thinking") { thinking = Date() }
+            guard states.contains(Self.listening) else { return false }
+            let ms = Int(Date().timeIntervalSince(thinking ?? Date()) * 1000)
+            if cardMs < 0, now.card { cardMs = ms }
+            if wordMs < 0, thinking != nil, now.state == Self.speaking || !now.words.subtracting(before.words).isEmpty { wordMs = ms }
+            return cardMs >= 0 && wordMs >= 0
+        }
+        let alive = app.state != .notRunning
+        print("STORM-BAR watchcrisis card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) states=\(states)")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "storm-bar-watch-crisis"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertTrue(cardMs >= 0, "no crisis card on the Watch within 600 s: \(states)")
+    }
 }

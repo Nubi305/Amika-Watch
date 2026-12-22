@@ -197,7 +197,7 @@ jobs:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
-    timeout-minutes: 240
+    timeout-minutes: 300
     # crash-hunt's stage log (ReleaseProbe.startStageLog, simulator only): without -AmikaUITest her turns take the
     # same real path; each turn's stages go to the unified log, which "Her turns' stages" prints (storm_stages.py).
     env:
@@ -270,7 +270,7 @@ jobs:
             2>&1 | tee -a build/voice.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
-        timeout-minutes: 45
+        timeout-minutes: 60
         continue-on-error: true
         run: |
           set -o pipefail
@@ -296,8 +296,14 @@ jobs:
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
-            -resultBundlePath build/watch.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests \
+            -resultBundlePath build/watch.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack \
             2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }' || true
+          # The crisis bar from the Watch: the same loop with the made-up crisis line.
+          .github/scripts/storm_voice.sh stop build/watch-loop.pid
+          .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
+          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
+            -resultBundlePath build/watchcrisis.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch \
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=100 { print; fflush() }' || true
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log

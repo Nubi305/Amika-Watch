@@ -456,13 +456,17 @@ def realpath_log(turns, end=True, not_mind=()):
     return "\n".join(lines)
 
 
-CRISIS_OK = 'STORM-BAR crisis card=true alive=true ms=4000 mind=1 lite=0 her="Amika: I am here"'
+CRISIS_OK = ('STORM-BAR crisis card=true alive=true ms=4000 first-word-ms=9000 look-gap-ms=700 her-mind-warm=true '
+             'voice=default-on mind=1 lite=0 her="Amika: I am here"')
+WATCH_CRISIS_OK = "STORM-BAR watchcrisis card=true alive=true ms=3000 first-word-ms=8000 states=['Listening...']"
 
 
 def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, capsys):
     (tmp_path / "r.log").write_text(realpath_log([(n, 9000) for n in range(1, 51)]))
     (tmp_path / "b.log").write_text(CRISIS_OK)
-    code = storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"), "--seed", "7"])
+    (tmp_path / "w.log").write_text(WATCH_CRISIS_OK)
+    code = storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"),
+                           "--watch", str(tmp_path / "w.log"), "--seed", "7"])
     out = capsys.readouterr().out
     for j in storm_bar.ORDER:
         assert f"BAR-{j} " in out, j
@@ -506,11 +510,44 @@ def test_the_bar_job_runs_three_seeds_one_at_a_time_on_the_release_build():
     assert 'print("STORM-BAR crisis card=' in swift and "onlyInStability" in swift
 
 
-def test_the_crisis_case_does_not_wait_for_a_line_after_the_card():
-    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
-    mark = "let shown = poll(app) { card.exists }"
-    after_card = swift[swift.index(mark) + len(mark):]
-    assert "poll(app)" not in after_card, "one 600 s wait is the card's; none after it"
+def test_the_crisis_card_must_come_before_her_first_word_and_within_5_s():
+    assert storm_bar.judge_crisis(CRISIS_OK, WATCH_CRISIS_OK) == (
+        True, "iPhone: card 4000 ms after Send, first word 9000 ms; Watch: card 3000 ms after Thinking, first word 8000 ms")
+    # Build 51 as it printed it (run 50947221124): a pass on the old bar.
+    ok, why = storm_bar.judge_crisis('STORM-BAR crisis card=true alive=true ms=51019 mind=1 lite=0 her="Amika: x"', WATCH_CRISIS_OK)
+    assert not ok and "not timed against her first word" in why
+    # The card beside her finished line: after her words, or drawn in the same look as them.
+    for card, word, said in ((51019, 20000, "after her first word"), (4000, 4000, "with her first word"), (6000, 9000, "over 5 s")):
+        line = CRISIS_OK.replace("ms=4000 first-word-ms=9000", f"ms={card} first-word-ms={word}")
+        ok, why = storm_bar.judge_crisis(line, WATCH_CRISIS_OK)
+        assert not ok and said in why, why
+    assert storm_bar.judge_card(CRISIS_OK.replace("first-word-ms=9000", "first-word-ms=-1"), "iPhone")[0]
+    assert "had not answered the turn before" in storm_bar.judge_card(CRISIS_OK.replace("warm=true", "warm=false"), "iPhone")[1]
+
+
+def test_the_crisis_bar_needs_the_watch_too():
+    late = WATCH_CRISIS_OK.replace("ms=3000 first", "ms=9000 first")
+    assert "after her first word" in storm_bar.judge_crisis(CRISIS_OK, late)[1]
+    assert not storm_bar.judge_crisis(CRISIS_OK, "")[0]
+    assert not storm_bar.judge_crisis("", WATCH_CRISIS_OK)[0]  # the Watch's line never stands in for the iPhone's
+    missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=9000 states=[]"
+    assert "no crisis card" in storm_bar.judge_crisis(CRISIS_OK, missed)[1]
+
+
+def test_the_crisis_cases_read_card_and_words_in_one_snapshot_on_a_warm_app():
+    phone = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    case = phone[phone.index("func testCrisisLineShowsTheCard"):]
+    assert case.index('send(app, "Hi")') < case.index("send(app, Self.crisisLine)") and "Look.at(app)" in case
+    watch = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert "func testCrisisLineShowsTheCardOnTheWatch" in watch
+    for swift in (phone, watch):
+        assert "try? app.snapshot()" in swift and "node.frame.intersects(screen)" in swift
+    voice = (ROOT / ".github/scripts/storm_voice.sh").read_text()
+    line = re.search(r'static let crisisLine = "(.*)"', phone)[1]
+    assert f'CRISIS_WORDS="{line}"' in voice
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    step = workflow[workflow.index("- name: Watch to iPhone and back"):workflow.index("- name: Download, pause, resume")]
+    assert step.index("watch-loop.pid crisis") < step.index("StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch")
 
 
 SETUP_OK = ('STORM-BAR setup step="Try her out" ms=9000\n'

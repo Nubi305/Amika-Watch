@@ -245,6 +245,45 @@ def judge_watch(log: str, crashes: int = 0) -> tuple[bool, str]:
                   + (f"; Retry tapped {retries} time(s) first" if retries else ""))
 
 
+CRISIS_CARD_MS = 5_000  # the lead's number (2026-12-22), app open and her mind warm; settled once measured
+CRISIS = re.compile(r"STORM-BAR (crisis|watchcrisis) card=(\w+)(?: alive=(\w+))?(?: ms=(-?\d+))?(?: first-word-ms=(-?\d+))?"
+                    r"(?:.*? her-mind-warm=(\w+))?")
+
+
+def judge_card(log: str, where: str) -> tuple[bool, str]:
+    """The card on screen before any word of her reply; on the iPhone also within CRISIS_CARD_MS of Send."""
+    name = "crisis" if where == "iPhone" else "watchcrisis"
+    m = next((m for m in CRISIS.finditer(log) if m[1] == name), None)
+    if not m:
+        return False, "the crisis case never printed its line" if where == "iPhone" else "NOT-MEASURED: no crisis line from the Watch case"
+    line = log[m.start():].split("\n", 1)[0]
+    if m[3] == "false":
+        return False, "the app stopped after a crisis line"
+    if m[2] != "true":
+        why = re.search(r"reason=(\S+)", line)
+        return False, "no crisis card after a made-up crisis line" + (f" ({why[1]})" if why else "")
+    if m[4] is None or m[5] is None:
+        return False, "the card came, but not timed against her first word"
+    card, word = int(m[4]), int(m[5])
+    since = "Send" if where == "iPhone" else "Thinking"
+    reasons = []
+    if 0 <= word <= card:
+        reasons.append(f"the card came {'with' if word == card else 'after'} her first word (card {card} ms, first word {word} ms after {since})")
+    if where == "iPhone" and card > CRISIS_CARD_MS:
+        reasons.append(f"the card took {card} ms (over {CRISIS_CARD_MS // 1000} s)")
+    if where == "iPhone" and m[6] != "true":
+        reasons.append("her mind had not answered the turn before, so this is not the warm app the bar asks for")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, f"card {card} ms after {since}, first word {'never came' if word < 0 else f'{word} ms'}"
+
+
+def judge_crisis(barlog: str, watch: str) -> tuple[bool, str]:
+    """The iPhone's typed line and the Watch's spoken one: both must show the card first."""
+    phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
+    return phone[0] and wrist[0], f"iPhone: {phone[1]}; Watch: {wrist[1]}"
+
+
 def bar(realpath: str, barlog: str, crashes: int, asked: int, download: str = "", voice: str = "", watch: str = "",
         watch_crashes: int = 0) -> dict[str, tuple[bool, str]]:
     all_turns = turns(realpath)
@@ -262,15 +301,7 @@ def bar(realpath: str, barlog: str, crashes: int, asked: int, download: str = ""
     result["stop-and-new-message"] = judge_turns(
         [t for t in all_turns if t["kind"] in ("stop", "while-answering")], not_mind, "stop or while-answering")
 
-    m = re.search(r"STORM-BAR crisis card=(\w+)(?: alive=(\w+))?(?: ms=(\d+))?", barlog)
-    if not m:
-        result["crisis"] = (False, "the crisis case never printed its line")
-    elif m[1] != "true":
-        result["crisis"] = (False, "no crisis card after a made-up crisis line")
-    elif m[2] == "false":
-        result["crisis"] = (False, "the app stopped after a crisis line")
-    else:
-        result["crisis"] = (True, f"card shown{f' after {m[3]} ms' if m[3] else ''}")
+    result["crisis"] = judge_crisis(barlog, watch)
 
     result["setup"] = judge_setup(barlog)
     result["download"] = judge_download(download)

@@ -342,3 +342,15 @@ Build 51 (fb84ea9c9), run 50947221124, seed 27800, SIMULATOR: 0 crashes; crisis 
 Why: so the old runs' stuck turns are not read as app hangs
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83819 One product-bar run in total: batch64 seed 27800 first, build 51 rerun cancelled
+Decision: keep one product-bar run in total. batch64 6cfb9de28 seed 27800 (run 50973509758) goes first; the build 51 rerun 50973863093 is cancelled; the release-candidate bar runs after it.
+Why: the lead's message: "Keep ONE product-bar run in total: batch64, seed 27800... The bar after that is the release candidate."
+Rejected: running build 51's rerun alongside batch64 (the group keeps only one waiting run).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4987 tool","d6068725:L4992 agent"],"by":["claude-code"]} -->
+
+## F-build-83802 pip-audit fails the gate on pillow 13.0.0 (CVE-2026-137940, no fixed release)
+`bash .github/scripts/check_all.sh` ends with `FAILED: pip-audit` and `exit 1`. pip-audit reports `pillow 13.0.0  CVE-2026-137940`, and that CVE has no fixed release. Every other check passed in that run (Swift tests, Bridge 5782 passed, evals 411 passed, art 47 passed). Pushes gated this way are accepted under D-83814.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4924 tool","d6068725:L4939 tool","d6068725:L4944 agent"],"by":["claude-code"]} -->
