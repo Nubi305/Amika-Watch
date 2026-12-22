@@ -76,3 +76,8 @@ HandsMemory.swift, HandsMemoryCalendar.swift: before a hand says it cannot see t
 In Swift 'Forget what I said about X' took the memory rows but the session history still gave her next prompt the sentence; the week-sim did not show it, HerSenseTurnTests did. ForgetSpoken.dropTopics (BrainTurn.swift, after memory.keep) is brain.py _drop_forgotten. And the filter 'CoreTests' matches the whole AmikaCoreTests module in swift test --filter.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-her-sense-28701 her-sense at 887553311: gate exit 0, week-sim results
+Full gate exit 0 on 887553311 (lead 5ffe331cd merged). week-sim: every hands miss of the brief fixed; recall 21/31 and 27/45, stale 11/11 and 16/17, false lines stopped 7 of 14 and 7 of 20, all the same as the base. Her own lines on: across the week one line rings (Fri: the dentist appointment, after it was moved), none broken. Not measured: the apps' compile (Compile queued), a real iPhone, her real model, phone-eval's blind sets on the new line builder.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
