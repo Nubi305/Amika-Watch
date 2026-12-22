@@ -133,3 +133,13 @@ Knock-out on the Python memory tests (scratch copy): K2, K3, K5 and K7 each fail
 `OpenGreetingTests.swift:85` asserts a 10 s limit (`ContinuousClock.now - started < .seconds(10)`) on the lead's code. In her-morning's gate it measured 10.5 s while two gates shared the machine: the gate exited 1 with one failure. The suite passed 3 of 3 when run alone with swift test --skip-build --package-path AmikaCore --filter OpenGreetingTests (unverified) (18 tests, about 0.24 s). A fixed wall-clock limit in a test is load-sensitive; wait for the event with a bounded poll as R-97200 says.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1550 tool","fa14f5f7:L1562 agent","fa14f5f7:L1564 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-review-45801 Her-morning 2b375c960: title-shaped opening paths and the Watch word tests (review-69 probe)
+On her-morning `2b375c960` (review-69 probe, 20 hard facts, 20 ordinary plans, 5 extra lines): the title-shaped opening path let through 13 of 20 hard facts as opening-fact(title-shaped) (COUNT line); the new word list blocks 9 of 20 ordinary plans. The Watch word cases (no word, today's, from this morning, yesterday's, twice, late-old over newer) pass. Knock-outs: each of the 18 new guards, removed one at a time, makes a test fail (KO=1 to KO=18; KO=0 is clean). Source: scratch probe in a removed worktree; not in the repo.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1731 tool","fa14f5f7:L1738 tool","fa14f5f7:L1736 agent","fa14f5f7:L1745 agent"],"by":["claude-code"]} -->
+
+## F-tools-45803 Recovering a deleted probe source from the session JSON
+A probe's Swift source was recovered by grepping the session's .jsonl transcript for a unique string and reading the tool_use input. The first search also matched the agent's own search command, so match on the source's definition line (e.g. 'func fortyLines') and length. Works for finding lost scratch files; the transcript holds the exact text as written.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1647 agent","fa14f5f7:L1652 tool","fa14f5f7:L1656 agent","fa14f5f7:L1660 agent","fa14f5f7:L1661 tool"],"by":["claude-code"]} -->
