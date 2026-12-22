@@ -133,3 +133,33 @@ Rejected: not stated.
 Merging `claude/v15-batch65` (7704343e7) into the lead branch conflicts in AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift, Checkup/CheckupRunner.swift, CHANGELOG.md, Shared/AliveAvatar.swift, Shared/AliveBodyView.swift, docs/compile/REQUEST.md, and a modify/delete on Shared/AmikaFace.swift (deleted in HEAD, modified in 7704343e7). Resolution: the agent removed Shared/AmikaFace.swift with git rm --cached and rm -f, keeping the life-layer behaviour in the pack players.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1540 tool","b5c1150d:L1574 agent","b5c1150d:L1575 agent"],"by":["claude-code"]} -->
+
+## D-49211 TestFlight build without the extensions' App Group, with the app telling the person
+Decision: testflight.yml has an `extension_app_group` input. When it is `off`, the App Group is removed from the widgets, watch face and share sheet entitlements, and the built app stamps `AmikaExtensionAppGroup` in its Info.plist. The app's checkup, Settings and the still's VoiceOver then say her art can't show on those surfaces and what fixes it. The fix is for the person to tick App Groups in the developer portal; signing is not touched.
+Why: the lead's review (MUST 1) found the app did not know when its extensions lacked the App Group. The API key cannot tick App Groups in the portal (testflight.yml comment).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1860 tool","b5c1150d:L1823 tool","b5c1150d:L1897 tool"],"by":["claude-code"]} -->
+
+## F-build-49201 Stale AmikaCore build after a merge that changes MindGovernor's init
+Tried: `swift test` in AmikaCore after the batch65 merge. Error: `error: undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'` at link time, with `clang: error: linker command failed with exit code 1`.
+Why: MindGovernor's init gained a parameter in the merge; the old object files still pointed at the previous signature.
+Worked: a clean rebuild (`rm -rf .build` in AmikaCore, then `swift test`) passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1788 tool","b5c1150d:L1794 agent","b5c1150d:L1797 tool","b5c1150d:L1804 agent"],"by":["claude-code"]} -->
+
+## F-tests-49201 Full Swift run: a MeaningSharesAThread test failed by timing under load
+Full `swift test` in AmikaCore on the batch65 merge: `Test run with 4857 tests in 832 suites failed after 489.295 seconds with 2 issues (including 1 known issue)`. The failing test was `aTaskBesideAnEndlessFillRunsOnTheSameThread` (suite "Meaning vectors share a thread with the tasks beside them"), failing after 441.946 seconds with 1 issue. The known issue was `aCasualAskWithNoSubjectIsAKnownGap` (SpeaksFirstCheckInSpaceTests.swift:45:13).
+What happened next: the focused run of the Meaning, Checkup, HomeWander, PackStates and HerLook tests passed (53 tests in 7 suites). Whether the full-run failure is load-only is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1870 tool","b5c1150d:L1882 agent","b5c1150d:L1893 agent"],"by":["claude-code"]} -->
+
+## D-49212 A build missing the App Group says so; Safe Mode glow says her look is resting
+Decision: a build whose widgets and Watch face lack the App Group says so in Settings and in her checkup, with what fixes it; the glow no longer tells VoiceOver that nothing was imported. The same glow in Safe Mode says her look is resting. Why: lead review-68 MUST 1 on the one-look branch (the app must know when its extensions lack the App Group).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2011 agent","b5c1150d:L2015 tool"],"by":["claude-code"]} -->
+
+## F-ci-49203 One-look Compile 50973147304 on 6a48c7b92: apple red on two UI tests
+Run 50973147304 on claude/v15-one-look @ 6a48c7b92: release-probe and core-mac green, apple failed. Failed tests: AmikaPhoneUITests.AliveBodyUITests.testTheAuditFailsWhenATextOnHerCannotBeRead (70.764 s) and AmikaPhoneUITests.OneLookUITests.testSafeModesHomeShowsThePackElseTheGlow (46.766 s). Safe Mode Home showed the glow even with a pack imported. Fix in progress on the worker branch; the lead's review-68 items extend it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1932 tool","b5c1150d:L1940 tool","b5c1150d:L1944 agent"],"by":["claude-code"]} -->
