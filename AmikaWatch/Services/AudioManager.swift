@@ -557,6 +557,11 @@ final class VoicePlayer: NSObject {
     private var finishedScheduling = false
     /// Bumped by reset(): a reply whose voice lookup ends after a stop is not spoken (speak waits for the lookup).
     private var speakTurn = 0
+    /// Crash-hunt (VoiceBound, as the iPhone's PhoneStreamVoice): a sentence the system voice drops without calling back
+    /// must not leave her Speaking until a Stop.
+    /// Made in init (a property default cannot call a main-actor init here: Compiles 50884777287 and 51038705817).
+    private let watch: VoiceWatch
+    private var reading: (text: String, rate: Float)?
     var onFinished: (@MainActor () -> Void)?
     var onFailed: (@MainActor () -> Void)?
     /// watch-real, reviewer round 30-7: told on every reset (a hold for a playback outside a turn lets go).
@@ -564,6 +569,12 @@ final class VoicePlayer: NSObject {
     var volume: Float = 1 { didSet { node.volume = volume } }
 
     override init() {
+        watch = VoiceWatch { seconds, fire in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(max(0, seconds)))
+                fire()
+            }
+        }
         super.init()
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
@@ -571,6 +582,8 @@ final class VoicePlayer: NSObject {
     }
 
     func reset() {
+        watch.ended()
+        reading = nil
         node.stop()
         speech.stopSpeaking(at: .immediate)
         speakTurn += 1
@@ -632,6 +645,8 @@ final class VoicePlayer: NSObject {
     /// The voice is looked up off main (SystemVoice): the lookup held main for 34 s on CI (lead run 47172303568).
     func speak(_ text: String, speed: VoiceSpeed) {
         let turn = speakTurn
+        reading = (text, speed.speechRate)
+        watchReading()  // the lookup is inside the bound
         SystemVoice.withEnglish { [weak self] voice in
             guard let self, self.speakTurn == turn else { return }  // stopped while the voice was looked up
             let utterance = AVSpeechUtterance(string: text)
@@ -644,6 +659,22 @@ final class VoicePlayer: NSObject {
 
     func stop() {
         reset()
+        onFinished?()
+    }
+
+    /// Arms the bound for what the system voice reads now; past it her voice is over and the turn goes on. One the
+    /// system holds paused (a call, Siri) is not stuck: it is given its time again.
+    private func watchReading() {
+        guard let reading else { return }
+        watch.start(VoiceBound.read(reading.text, rate: reading.rate)) { [weak self] in
+            guard let self else { return }
+            if self.speech.isPaused { self.watchReading() } else { self.stop() }
+        }
+    }
+
+    fileprivate func readingEnded() {
+        watch.ended()
+        reading = nil
         onFinished?()
     }
 
@@ -670,12 +701,18 @@ final class VoicePlayer: NSObject {
 
     func pauseForRoute() {
         if node.isPlaying { framesAtPause = playedFrames; node.pause() }
-        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+        if speech.isSpeaking {
+            watch.ended()  // a paused sentence is not stuck; resume arms it again
+            speech.pauseSpeaking(at: .word)
+        }
     }
 
     /// Continues where she paused, on whatever output the system now uses (the Watch speaker).
     func resumeAfterRoute() {
-        if speech.isPaused { speech.continueSpeaking() }
+        if speech.isPaused {
+            watchReading()
+            speech.continueSpeaking()
+        }
         guard scheduled > 0 else { return }
         guard engine.isRunning else {  // a route change can stop the engine
             resumeWhenStarted = true
@@ -751,6 +788,6 @@ private final class EngineHandle: @unchecked Sendable {
 
 extension VoicePlayer: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.onFinished?() }
+        Task { @MainActor in self.readingEnded() }
     }
 }

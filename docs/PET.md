@@ -1,15 +1,15 @@
 # Amika Pet everywhere (v1.5, steal list #7, #19, #21)
 
-Contract: `docs/V15_DESIGN.md` section 8, spec 4.3, 17.7, 19.1, 19.5. Decisions D-006, D-008, D-009: Amika is drawn in code (`AmikaFace`) everywhere; on the Watch and
-iPhone screens a private PNG set (`amika_*`, git-ignored `PrivateAssets.xcassets`) replaces the drawing when present.
-Complications and widgets always use the drawing.
+Contract: `docs/V15_DESIGN.md` section 8, spec 4.3, 17.7, 19.1, 19.5. Decisions D-008, D-009, R-49200: no code draws her.
+Every surface shows what `HerLookSource.now(on:)` (Shared/HerLook.swift) picks: her imported 3D model, else her imported
+art pack, else a soft glow that is no character. `.github/scripts/lint_one_look.py` fails the build on anything else.
 
 ## Where she lives
 
 | Place | File | Notes |
 |---|---|---|
 | State logic | `AmikaCore/Sources/AmikaCore/Pet.swift` | `PetState.derive`, looks, motion, complication snapshot + timeline, Live Activity plan. Tested on Linux (`PetTests.swift`). |
-| The drawing | `Shared/AmikaFace.swift` | SwiftUI shapes in a 100 x 100 space. Compiled into all four Apple targets. |
+| Her look | `Shared/HerLook.swift`, `Shared/AmikaAvatar.swift` | The one source, and her in a square. Compiled into every Apple target that shows her. |
 | Watch home + Talk | `AmikaWatch/Views/WatchViews.swift`, `AmikaWatch/Pet/WatchPet.swift` | Writes the complication snapshot. |
 | Complication + Smart Stack | `AmikaComplication/` | accessoryCircular, Rectangular (the Smart Stack card), Corner, Inline. |
 | iPhone Home (she is the screen) | `AmikaPhone/Views/HomeStageViews.swift`, `AmikaPhone/Views/PhoneViews.swift`, `AmikaPhone/Pet/PhonePet.swift` | At least 0.6 of the window's height (docs/PHONE_HOME.md). |
@@ -35,15 +35,13 @@ listeningForWakeWord > sleeping (quiet hours) > idle. The complication and widge
 | sleeping | closed | small | z z z | **none** (quiet hours) |
 | listeningForWakeWord | open | smile | soft glow | breathe, blink |
 
-Breathing is 1.0 to 1.03 over 2 s, blink 100 ms every 4 s (spec 19.1). With Reduce Motion, in Always-On (dimmed), while
+The table is what each state asks of her art (`PetLook`); how she moves is docs/ALIVE.md. With Reduce Motion, in Always-On (dimmed), while
 asleep, and in widgets she is still.
 
-## Palette (spec 19.1)
+## Colours (spec 19.1)
 
-From `PetPalette` (Pet.swift), after the OpenAmika portrait (D-008): hair `#F7A8C4`, hair shade `#E07BA3`, skin
-`#FFE9DF`, lid line `#2C3E73`, iris `#5DB8EC`, blush `#FFA3BE`, blossoms `#FFE0EB` / `#F27BA4`, ribbons `#A9DCF5`,
-collar `#D7334B` / white, ear glow `#8FE3FF`, gear `#FFD60A`; Amika pink `#FF6FAE` for accents, NEEDS REPLY dot
-`#FF453A`. Background is pure black on the Watch.
+From `PetPalette` (Pet.swift): Amika pink `#FF6FAE` for accents and the placeholder's glow, gear `#FFD60A`. The NEEDS REPLY
+dot is `#FF453A`. The background is pure black on the Watch.
 
 ## How the complication and widgets get their data (brief must 4)
 
@@ -73,8 +71,7 @@ page). The "Share to Amika" extension (hands-more step 5, `<prefix>.amikawatch.s
 
 Talk phases come from `TalkState`; her mood after a reply is the reply's `avatar_state`, which the Bridge derives from
 OpenAmika's emotion (M4, `bridge/emotion.py`): happy -> happy, sad -> sad, anything else -> back to idle
-(`PetOutcome.after(reply:)`). PNG names are the lead's `AvatarState.assetName`/`frame` (`PetState.pngAvatar`), plus the
-amika_blink frame. `GET /avatar-state` (M6) maps with `PetState(avatar:)`; no app polls it yet.
+(`PetOutcome.after(reply:)`). The art's files are named in art/MANIFEST.md. `GET /avatar-state` (M6) maps with `PetState(avatar:)`; no app polls it yet.
 
 ## Live Activity
 

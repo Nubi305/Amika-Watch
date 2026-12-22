@@ -138,12 +138,16 @@ final class PhoneOnboarding {
     }
 
     nonisolated static func alreadyAllowed() async -> Bool {
-        await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            UNUserNotificationCenter.current().getNotificationSettings { settings in
-                let status = settings.authorizationStatus
-                done.resume(returning: status == .authorized || status == .provisional)
+        // review-62: iOS's answer waited for at most AwaitBound.settings; without one the booking is tried, and iOS's
+        // own answer to it (bounded too) says whether it took it: never "you turned it off" on a guess.
+        await Deadline.value(within: AwaitBound.settings) { () async -> Bool? in
+            await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                UNUserNotificationCenter.current().getNotificationSettings { settings in
+                    let status = settings.authorizationStatus
+                    done.resume(returning: status == .authorized || status == .provisional)
+                }
             }
-        }
+        } ?? true
     }
 
     // MARK: - Events

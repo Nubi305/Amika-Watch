@@ -18,7 +18,7 @@ struct ChatFollowsWiringTests {
         #expect(rest.contains("ScrollViewReader { proxy in"))
         #expect(rest.contains("Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)"))
         #expect(rest.contains(".onChange(of: model.chat.last?.id) { follow(proxy) }"))
-        #expect(rest.contains(".onChange(of: model.streaming.draft.text.isEmpty) { follow(proxy) }"))
+        #expect(rest.contains(".onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }"))
         #expect(rest.contains("if reduceMotion { proxy.scrollTo(Self.bottomID, anchor: .bottom) }"))
     }
 

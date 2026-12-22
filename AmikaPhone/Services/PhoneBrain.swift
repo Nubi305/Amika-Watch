@@ -38,7 +38,7 @@ final class PhoneBrain {
     /// His last turn was about mail: "send it" next is mail too (MacNeed.of afterMail, D-422).
     @ObservationIgnored private var mailTurns = MailTurnMemory()
     #if canImport(FoundationModels)
-    @ObservationIgnored private var session: LanguageModelSession?
+    @ObservationIgnored private var held = HeldSession<LanguageModelSession>()
     #endif
 
     private init() {
@@ -135,15 +135,16 @@ final class PhoneBrain {
 
     /// The model's reply as it grows. Fails (throws) on a refusal or an error: the turn then goes to the Mac.
     func snapshots(for text: String, sessionId: String, persona: PersonaSummary, context: LiteContext,
-                   memory: PhoneMemory) -> AsyncThrowingStream<String, Error> {
+                   memory: PhoneMemory, onCut: @escaping @Sendable () -> Void) -> AsyncThrowingStream<String, Error> {
         #if canImport(FoundationModels)
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
-        if fresh || session == nil {
-            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context))
+        if fresh || held.current == nil {
+            held.hold(LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context)))
         }
-        guard let session else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
+        guard let session = held.current else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
         let prompt = PhonePrompt.turn(text, time: context.time, memory: memory)
         let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: LiteBudget.maxReplyTokens)
+        let used = ObjectIdentifier(session)  // a hung reply that ends during a later turn never drops that turn's session
         let (stream, output) = AsyncThrowingStream<String, Error>.makeStream()
         let task = Task { @MainActor [weak self] in
             do {
@@ -152,16 +153,26 @@ final class PhoneBrain {
                 }
                 output.finish()
             } catch {
-                self?.session = nil  // a refused, full or broken session is never reused
+                self?.letGo(used)  // a refused, full or broken session is never reused
                 output.finish(throwing: error)
             }
         }
-        output.onTermination = { _ in task.cancel() }
-        return stream
+        output.onTermination = { @Sendable [weak self] reason in
+            task.cancel()
+            // cut or stopped: the session may still be answering, and one that is takes no new prompt
+            if case .cancelled = reason { Task { @MainActor in self?.letGo(used) } }
+        }
+        return MindBound.apple.stream(stream, onCut: onCut)  // crash-hunt: a model that never answers must not hold the turn for good
         #else
         return AsyncThrowingStream { $0.finish(throwing: LiteError.unavailable(.unknown)) }
         #endif
     }
+
+    #if canImport(FoundationModels)
+    private func letGo(_ used: ObjectIdentifier) {
+        held.letGo(used)
+    }
+    #endif
 
     // MARK: - filing the turn in her brain
 
@@ -240,7 +251,7 @@ final class PhoneBrain {
         budget = LiteBudget()
         mailTurns.wipe()
         #if canImport(FoundationModels)
-        session = nil
+        held.hold(nil)
         #endif
         let defaults = UserDefaults.standard
         for key in [PhoneMemoryCache.storageKey, PhoneTurnOutbox.storageKey, BrainSpeed.storageKey] { defaults.removeObject(forKey: key) }

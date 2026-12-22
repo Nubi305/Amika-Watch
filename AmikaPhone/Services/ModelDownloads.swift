@@ -139,7 +139,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         if let earlier = lock.withLock({ landed.take() }) {
             switch earlier {
             case .success(let transfer): return transfer
-            case .failure(.interrupted(let data?)) where !isResume(request): return try await transfer(.resume(data, url(of: request)), progress: progress)
+            // Newer than any resume data the fetcher has: it was written after that transfer began.
+            case .failure(.interrupted(let data?)): return try await transfer(.resume(data, url(of: request)), progress: progress)
             case .failure: break
             }
         }
@@ -159,6 +160,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
                 }
             }
         }
+        // One that was ending while this looked (iOS hands back a force-quit app's transfer as the sessions are made).
+        if lock.withLock({ landed.held() }) != nil { return try await transfer(request, progress: progress) }
         let task: URLSessionDownloadTask
         var startsAt = 0
         switch request {
@@ -179,6 +182,17 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             }
             task.resume()
         }
+    }
+
+    /// What the next `transfer` takes over: a transfer kept on disk, or one iOS kept going (ModelTransport.held).
+    func held() async -> Int? {
+        if let bytes = lock.withLock({ landed.held() }) { return bytes }
+        for session in [wifiSession!, cellularSession!] {
+            if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
+                return Int(running.countOfBytesReceived)
+            }
+        }
+        return nil
     }
 
     /// Pause: the running transfer ends with resume data (ModelFetcher keeps it on disk).
@@ -209,6 +223,13 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         report?(Int(totalBytesWritten))
     }
 
+    /// A resume: the byte it really carries on from, before the first new one comes.
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didResumeAtOffset fileOffset: Int64,
+                    expectedTotalBytes: Int64) {
+        let report = lock.withLock { waiting[downloadTask.taskIdentifier]?.progress }
+        report?(Int(fileOffset))
+    }
+
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         // The file at `location` is deleted when this returns: move it now.
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
@@ -221,9 +242,11 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         do {
-            // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
-            // that ignored the range).
-            let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
+            // A resumed transfer's last answer is a 206 for the rest, but its file holds every byte (ModelTransfer.start).
+            let size = (try? FileManager.default.attributesOfItem(atPath: location.path)[.size] as? NSNumber)?.intValue
+            let startsAt = ModelTransfer.start(
+                status: status, contentRange: (downloadTask.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
+                fileBytes: size, asked: entry?.startsAt ?? 0)
             // Where the bytes came from after HF's 302 to its CDN: AmikaCore refuses any host but hf.co and
             // huggingface.co (PhoneModelManifest.allowsRedirect). A background session follows redirects itself.
             let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url
@@ -243,7 +266,9 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
-        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled)))
+        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled,
+                                     code: nsError.domain == NSURLErrorDomain ? nsError.code : 0)),
+               bytes: Int(task.countOfBytesReceived))
     }
 
     /// iOS asks this only outside background sessions (it follows their redirects itself); where it asks, a redirect
@@ -267,21 +292,18 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     }
 
     private func finish(_ entry: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?,
-                        _ result: Result<ModelTransfer, ModelTransportError>) {
+                        _ result: Result<ModelTransfer, ModelTransportError>, bytes: Int? = nil) {
         guard let entry else {
             // No one waits (the app was relaunched): a finished file is already recorded on disk; resume data is kept
             // there too. The next run picks either up, even after the app ended.
-            if case .failure(.interrupted(let data?)) = result { lock.withLock { try? landed.keepInterrupted(resumeData: data) } }
+            switch result {
+            case .failure(.interrupted(let data?)), .failure(.noSpace(let data?)):
+                lock.withLock { try? landed.keepInterrupted(resumeData: data, bytes: bytes) }
+            default: break
+            }
             return
         }
         entry.continuation.resume(with: result.mapError { $0 as Error })
-    }
-
-    /// "Content-Range: bytes 1000-2499/2500" -> 1000.
-    static func rangeStart(_ response: URLResponse?) -> Int? {
-        guard let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
-              let range = header.split(separator: " ").last?.split(separator: "-").first else { return nil }
-        return Int(range)
     }
 }
 
@@ -298,15 +320,22 @@ final class MindDownload {
     nonisolated static let consentKey = "amika.mind.consent"
 
     private(set) var network: NetworkKind = .offline
-    private(set) var done: Int?
+    /// Bytes so far, as the row shows them: never down without `restart` saying why (AmikaCore MindRow).
+    private var row = MindRow()
+    var done: Int? { row.done }
+    var restart: ModelRestart? { row.restart }
 
     /// A write callback's byte count of her mind's file, kept only when the shown progress moves a tenth of a percent
     /// (swiftui-pro round 1): every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many
     /// times a second. `done` counts her voice first (all of `voicePart` once it is here), then her mind.
     func noteProgress(_ bytes: Int) {
         let both = VoiceDownloadPlan.done(voiceDone: voicePart, voiceBytes: voicePart, mindDone: bytes, mindBytes: mind?.bytes ?? 0)
-        if let done, !MindProgressStep.moved(from: done, to: both, total: total) { return }
-        done = both
+        if row.shown(both, total: total) != nil { row.note(both, total: total) }  // set only when it moves: it is observed
+    }
+
+    /// The download went back to `bytes` of her mind's file (ModelFetchEvent.startedOver).
+    private func noteRestart(_ why: ModelRestart, at bytes: Int) {
+        row.startOver(why, at: VoiceDownloadPlan.done(voiceDone: voicePart, voiceBytes: voicePart, mindDone: bytes, mindBytes: mind?.bytes ?? 0))
     }
 
     /// Her voice's share of this download (ipa-room), fixed when it starts so the line's total does not move as voice
@@ -375,7 +404,7 @@ final class MindDownload {
         wipes += 1  // a run begun for the other mind ends without setting `ready` or `failure`
         fetcher = nil
         failure = nil
-        done = nil
+        row.clear()
         voicePart = 0
         ready = false
         firstCheck = Task {
@@ -385,7 +414,7 @@ final class MindDownload {
     }
 
     #if DEBUG
-    /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
+    /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept|refused: a made-up 2.5 GB mind and no network at all, so
     /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
     /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
@@ -405,7 +434,7 @@ final class MindDownload {
                                sha256: String(repeating: "0", count: 64), size: 2_500_000_000)])
     /// Her mind and the part of her voice still to come: what the one progress line counts to.
     var total: Int { (mind?.bytes ?? 0) + (mind == nil ? 0 : voiceBytes) }
-    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes) }
+    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes, ready: ready) }
     /// The file to load, once it is there and checked.
     var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
 
@@ -420,13 +449,14 @@ final class MindDownload {
             network = .wifi
             if seed == "progress" {
                 consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
-                done = 1_050_000_000
+                row.note(1_050_000_000, total: total)
             }
             #if DEBUG
             if seed == "ready" {
                 consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
                 ready = true
             }
+            if seed == "kept" { ready = true }  // her files kept through Delete All: here, and no consent on record
             #endif
             return
         }
@@ -451,6 +481,7 @@ final class MindDownload {
         guard Self.seed == nil else {
             #if DEBUG
             if Self.seed == "fakehost" { fakeHostDownload() }  // easy-setup's UI test (FakeModelHost)
+            if Self.seed == "refused" { refusedDownload() }
             #endif
             return
         }
@@ -463,12 +494,18 @@ final class MindDownload {
               let file = mind.files.first else { return }
         running = true
         failure = nil
+        if row.restart != nil { row.runAgain() }
         let voice = LiteVoice.shared
         if voicePart == 0 { voicePart = voice.missingBytes }
         BackgroundModelTransport.shared.allowsCellular = cellular
         let fetcher = fetcher ?? ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
                                               transport: BackgroundModelTransport.shared, sealer: ModelSealer(),
-                                              hasher: { CryptoHasher() }, log: { PhoneModels.record($0) },
+                                              hasher: { CryptoHasher() },
+                                              log: { event in
+                                                  PhoneModels.record(event)
+                                                  guard case .startedOver(_, let why, let from) = event else { return }
+                                                  Task { @MainActor in MindDownload.shared.noteRestart(why, at: from) }
+                                              },
                                               progress: { bytes in Task { @MainActor in MindDownload.shared.noteProgress(bytes) } })
         self.fetcher = fetcher
         let wipesBefore = wipes
@@ -487,7 +524,7 @@ final class MindDownload {
                     if case .paused = voice.state { running = false; return }
                     if !voice.downloading {  // stopped (it says why on its own line); else Settings' own run has it
                         voicePart = 0
-                        done = nil
+                        row.clear()
                     }
                 }
             }
@@ -495,11 +532,15 @@ final class MindDownload {
             AppCrashShield.shared.end(.download)
             running = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
-            switch outcome {
-            case .ready: ready = true; done = nil; voicePart = 0
-            case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
-            case .failed(let reason): failure = reason; done = nil
-            }
+            ended(outcome)
+        }
+    }
+
+    private func ended(_ outcome: ModelFetchOutcome) {
+        switch outcome {
+        case .ready: ready = true; row.clear(); voicePart = 0
+        case .interrupted: break  // resumes when the network allows (networkChanged) or they tap Resume
+        case .failed(let reason): failure = reason; row.clear()  // Try again shows what was kept at once
         }
     }
 
@@ -511,7 +552,7 @@ final class MindDownload {
     /// Her voice's bytes so far, while it comes first in this download.
     func noteVoice(_ bytes: Int) {
         let both = VoiceDownloadPlan.done(voiceDone: bytes, voiceBytes: voicePart, mindDone: nil, mindBytes: mind?.bytes ?? 0)
-        done = both
+        if row.shown(both, total: total) != nil { row.note(both, total: total) }
     }
 
     /// Her mind is here and her voice is not (an iPhone that had the voice in an older build, or a voice download that
@@ -535,6 +576,29 @@ final class MindDownload {
     }
 
     #if DEBUG
+    /// -AmikaSeedMindDownload refused (MindDownloadUITests): the real fetcher over a transport that ends as iOS ended
+    /// the background session on the simulator (bar-fix, run 50947146163): NSURLErrorDomain -1, no bytes.
+    private struct RefusingTransport: ModelTransport {
+        func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
+            throw ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: NSURLErrorUnknown)
+        }
+    }
+
+    private func refusedDownload() {
+        guard !running, let mind, let file = mind.files.first else { return }
+        running = true
+        row.note(total / 33, total: total)
+        let folder = PhoneModels.directory.appendingPathComponent("refused-test", isDirectory: true)
+        let fetcher = ModelFetcher(model: mind.id, file: file,
+                                   manifest: PhoneModelManifest(allowedHosts: ["huggingface.co"], models: [mind]),
+                                   directory: folder, transport: RefusingTransport(), sealer: ModelSealer())
+        Task {
+            let outcome = await fetcher.run()
+            running = false
+            ended(outcome)
+        }
+    }
+
     /// -AmikaSeedMindDownload fakehost (easy-setup's UI test): the made-up mind "downloads" from FakeModelHost in
     /// about three seconds, nothing on the network. The host's log shows each request it was sent.
     private func fakeHostDownload() {
@@ -545,19 +609,20 @@ final class MindDownload {
         Task {
             for step in 1...10 where wipes == wipesBefore {
                 try? await Task.sleep(for: .milliseconds(300))
-                done = total / 10 * step
+                row.note(total / 10 * step, total: total)
             }
             running = false
-            done = nil
+            row.clear()
             if wipes == wipesBefore { ready = true }  // as the real run: not after Delete All (review S1)
         }
     }
     #endif
 
-    /// After two checksum failures: he asks to try again.
+    /// They ask to try again: after a wrong checksum from the first byte, after any other stop from what was kept.
     func retry() {
+        let dropsWhatCame = failure?.dropsWhatCame ?? false
         Task {
-            await fetcher?.reset()
+            if dropsWhatCame { await fetcher?.reset() }
             failure = nil
             start()
         }
@@ -587,7 +652,7 @@ final class MindDownload {
         try? FileManager.default.removeItem(at: PhoneModels.directory)
         fetcher = nil
         ready = false
-        done = nil
+        row.clear()
     }
 
     private func networkChanged(_ kind: NetworkKind) {

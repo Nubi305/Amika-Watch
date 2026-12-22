@@ -169,7 +169,8 @@ private struct MindStep: View {
                 .accessibilityIdentifier("onboardingNext")
         default:
             // Chosen before (a second run of setup, or files kept through Delete All): where it stands, then on.
-            StepText(OnboardingText.mindChosen).accessibilityIdentifier("onboardingMindAsk")
+            StepText(download.ready ? MindDownloadText.ready : OnboardingText.mindChosen)
+                .accessibilityIdentifier("onboardingMindAsk")
             MindProgressLine()
             AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.download)) }
                 .accessibilityIdentifier("onboardingNext")
@@ -336,9 +337,9 @@ private struct WelcomeStep: View {
     let onboarding: PhoneOnboarding
 
     var body: some View {
-        // Her avatar: the private art when the build has it (D-009), else the drawn Amika. She talks while she speaks.
-        Stage(art: nil) {
-            AmikaAvatar(state: onboarding.speaking ? .talking : .happy, size: 200)
+        // Her own look (HerLookSource), else the placeholder. She talks while she speaks.
+        Stage {
+            HerLookStage(surface: .welcome, state: onboarding.speaking ? .talking : .happy, size: 200)
         }
         StepTitle(text: OnboardingFlow.welcomeTitle)
         StepText(OnboardingText.welcomeBody)

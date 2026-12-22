@@ -27,7 +27,9 @@ final class WristCardStore {
         next.after(moment)
         guard next != card else { return }
         let wentDown = card.care != nil && next.care == nil
+        let changed = card.care != next.care
         card = next
+        if changed { AliveCareSource.refresh() }  // her caring picture goes up and down with the card (one-look)
         if keeps { next.save(defaults) }
         if wentDown { IdeaStore.shared.clearCare() }  // the Quick Idea screen shows the same card
     }

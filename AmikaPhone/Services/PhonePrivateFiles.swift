@@ -23,8 +23,12 @@ enum PhonePrivateFiles {
         file(name).write(data, files: PhoneProtectedFolders())
     }
 
-    /// Delete All: every file there.
+    /// Chat's file is written here, off main (PhoneWiring.chatChanged): the newest Chat waiting wins.
+    static let chatWriter = LatestWins(label: "amika.chat.cache")
+
+    /// Delete All: every file there (after Chat's write in progress, if any; the one waiting is dropped).
     static func deleteAll() {
+        chatWriter.discardAndWait()
         try? FileManager.default.removeItem(at: folder())
     }
 }

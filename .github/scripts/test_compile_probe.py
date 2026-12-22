@@ -1,4 +1,4 @@
-"""compile_probe.py: which UI tests a compile request's last line asks compile.yml to run."""
+"""compile_probe.py: which iPhone UI tests a compile request's last line asks compile.yml to run."""
 from __future__ import annotations
 
 import subprocess
@@ -26,14 +26,15 @@ def test_only_the_last_line_counts():
 @pytest.mark.parametrize("bad", [
     "AmikaPhoneUITests/PairingUITests; rm -rf ~",
     "AmikaPhoneUITests/PairingUITests/testX$(curl example.com)",
-    "AmikaWatchTests/DesignUITests",  # no such target
+    "AmikaWatchUITests/DesignUITests; ls",
+    "AmikaWatchTests/SomethingTests",
     "-skip-testing:AmikaPhoneUITests/PairingUITests",
     "AmikaPhoneUITests/PairingUITests/notATest",
     "AmikaPhoneUITests/*",
     "AmikaPhoneUITests/PairingUITests/testA/extra",
     "AmikaPhoneUITests/../AmikaPhoneTests/X",
 ])
-def test_anything_but_a_test_name_is_refused(bad):
+def test_anything_but_an_iphone_ui_test_name_is_refused(bad):
     with pytest.raises(Refused):
         probe_names(f"- lead dddd4444: try probe: {PAIR} {bad}\n")
 
@@ -127,30 +128,26 @@ def test_the_unit_tests_hosted_in_the_app_can_be_probed_too():
     assert never_started([NAMES, "AmikaPhoneUITests/GivenNamesShipTests"], log) == ["AmikaPhoneUITests/GivenNamesShipTests"]
 
 
-WRIST = "AmikaWatchUITests/WristTapUITests"
+STREAM = "AmikaWatchUITests/StreamingUITests/testAStreamedReplyShowsAsItArrives"
 
 
-def test_the_watch_apps_ui_tests_run_apart_from_the_iphones(tmp_path):
-    assert unknown([WRIST, WRIST + "/testHerLineWithHerFace"], SOURCE) == []
-    assert unknown(["AmikaWatchUITests/PairingUITests"], SOURCE) == [
-        "AmikaWatchUITests/PairingUITests: no XCTestCase class PairingUITests in AmikaWatchUITests"]
+def test_the_watch_ui_tests_can_be_probed_and_go_to_their_own_run(tmp_path):
+    # Lead run 50629755956: StreamingUITests failed on the Ultra; a probe runs it there, not a deciding run.
+    assert probe_names(f"- ci-green: stream probe: {STREAM} {PAIR}\n") == [STREAM, PAIR]
+    assert unknown([STREAM, "AmikaWatchUITests/StreamingUITests"], SOURCE) == []
+    assert unknown(["AmikaWatchUITests/StreamingUITests/testNothing"], SOURCE) == [
+        "AmikaWatchUITests/StreamingUITests/testNothing: StreamingUITests declares no testNothing"]
+    both = run(tmp_path, f"- ci-green: probe: {STREAM} {PAIR}\n")
+    assert both.returncode == 0 and both.stdout.split() == [f"-only-testing:{PAIR}"]
     request = tmp_path / "REQUEST.md"
-
-    def printed(names: str, *flags: str) -> subprocess.CompletedProcess:
-        request.write_text(f"- lead 5555ffff: probe: {names}\n", encoding="utf-8")
-        return subprocess.run([sys.executable, str(SCRIPT), *flags, str(request)], capture_output=True, text=True)
-
-    assert printed(PAIR).stdout.split() == [f"-only-testing:{PAIR}"] and printed(PAIR, "--watch").stdout == ""
-    assert printed(WRIST, "--watch").stdout.split() == [f"-only-testing:{WRIST}"] and printed(WRIST).stdout == ""
-    both = printed(f"{PAIR} {WRIST}")  # 18 minutes of builds and two 35-minute probes do not fit the job
-    assert both.returncode == 2 and "two requests" in both.stderr
-
-
-def test_started_reads_the_watch_simulators_log(tmp_path):
-    request, phone, watch = tmp_path / "REQUEST.md", tmp_path / "probe.log", tmp_path / "probe-watch.log"
-    request.write_text(f"- lead 6666aaaa: probe: {WRIST}\n", encoding="utf-8")
-    args = [sys.executable, str(SCRIPT), "--started", str(request), str(phone), str(watch)]
-    missing = subprocess.run(args, capture_output=True, text=True)  # the Watch's step left no log
-    assert missing.returncode == 1 and missing.stdout.strip() == f"probe: named but never started: {WRIST}"
-    watch.write_text("Test Case '-[AmikaWatchUITests.WristTapUITests testHerLineWithHerFace]' started.\n", encoding="utf-8")
-    assert subprocess.run(args, capture_output=True, text=True).returncode == 0
+    watch = subprocess.run([sys.executable, str(SCRIPT), str(request), "--watch"], capture_output=True, text=True)
+    assert watch.returncode == 0 and watch.stdout.split() == [f"-only-testing:{STREAM}"]
+    request.write_text(f"- ci-green: probe: {PAIR}\n", encoding="utf-8")
+    none = subprocess.run([sys.executable, str(SCRIPT), str(request), "--watch"], capture_output=True, text=True)
+    assert none.returncode == 0 and none.stdout == ""
+    log = "Test Case '-[AmikaWatchUITests.StreamingUITests testAStreamedReplyShowsAsItArrives]' started (Iteration 1 of 2).\n"
+    assert never_started([STREAM], log) == []
+    assert never_started([STREAM], log.replace("AmikaWatchUITests", "AmikaPhoneUITests")) == [STREAM]
+    started = subprocess.run([sys.executable, str(SCRIPT), "--started", str(request), "--watch", "/nonexistent"],
+                             capture_output=True, text=True)
+    assert started.returncode == 1  # --watch does not change what --started reads: every name, from the log given

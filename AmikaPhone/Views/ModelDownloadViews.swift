@@ -40,7 +40,7 @@ struct MindChoiceSection: View {
                 .disabled(download.running)
                 .accessibilityIdentifier("mindChoice")
             } header: {
-                Text(HerMindChoiceText.title)
+                Text(HerMindChoiceText.title).foregroundStyle(.amikaText)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if let note = download.memoryNote {
@@ -69,7 +69,7 @@ struct MindDownloadLinkSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(MindDownloadText.title)
                     Text(MindDownloadText.linkLine(gate: download.gate, ready: download.ready, done: download.done,
-                                                   total: download.total))
+                                                   total: download.total, restart: download.restart))
                         .font(.subheadline)
                         .foregroundStyle(.amikaText)
                 }
@@ -115,7 +115,7 @@ struct MindDownloadSection: View {
             Toggle(MindDownloadText.keepFiles, isOn: Bindable(download).keepFiles)
                 .accessibilityIdentifier("modelsKeepOnDelete")
         } header: {
-            Text(MindDownloadText.title)
+            Text(MindDownloadText.title).foregroundStyle(.amikaText)
         } footer: {
             Text(MindDownloadText.keepFilesFooter).foregroundStyle(.amikaText)
         }
@@ -130,7 +130,8 @@ struct MindDownloadSection: View {
             Text(SetupMind.failedLine(failure, shortBy: nil)).font(.footnote).accessibilityIdentifier("mindDownloadStatus")
             Button("Try again") { PhoneSetup.shared.perform(.retryMind) }
         } else {
-            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total))
+            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total,
+                                           restart: download.restart))
                 .font(.footnote)
                 .accessibilityIdentifier("mindDownloadStatus")
             if let done = download.done, download.total > 0 {
@@ -174,7 +175,8 @@ struct MindDownloadHomeLine: View {
 
     var body: some View {
         if download.mind != nil, !download.ready {
-            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total))
+            Text(MindDownloadText.homeLine(gate: download.gate, done: download.done, total: download.total,
+                                           restart: download.restart))
                 .amikaFont(AmikaType.phoneCaption)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("mindDownloadHome")

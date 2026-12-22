@@ -31,8 +31,9 @@ public struct WristCard: Sendable, Equatable {
 
     public init() {}
 
-    /// Only its being up is kept over a relaunch, never why: the helplines come back under the general category.
-    public static let kept = CareNotice(categories: [.distress], sources: ["phrase"])
+    /// Only its being up is kept over a relaunch, never why: with no category known, the card also says what to do if
+    /// someone could get hurt (CrisisCard.make).
+    public static let kept = CareNotice(categories: [], sources: ["phrase"])
 
     public mutating func after(_ moment: Moment) {
         switch moment {

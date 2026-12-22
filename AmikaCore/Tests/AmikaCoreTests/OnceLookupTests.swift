@@ -93,8 +93,8 @@ struct SystemVoiceWiringTests {
                                                          in: try ResilienceAuditTests.source("AmikaWatch/Services/AudioManager.swift"))
         #expect(watchPlayer.contains("SystemVoice.withEnglish") && watchPlayer.contains("speakTurn == turn"))
         let stream = try ResilienceAuditTests.source("AmikaPhone/Services/StreamingRelay.swift")
-        #expect(try ResilienceAuditTests.body(of: "private func playNext()", in: stream).contains("self.readTurn == turn"))
-        #expect(try ResilienceAuditTests.body(of: "func stop()", in: stream).contains("readTurn += 1"))
+        #expect(try ResilienceAuditTests.body(of: "private func playNext()", in: stream).contains("self.reads.current == number"))
+        #expect(try ResilienceAuditTests.body(of: "func stop()", in: stream).contains("reads.begin()"))
         let listening = try ResilienceAuditTests.body(of: "func say(text: String, audio: Data?, speed: VoiceSpeed) async",
                                                       in: try ResilienceAuditTests.source("AmikaPhone/Services/PhoneAlwaysListening.swift"))
         #expect(listening.contains("SystemVoice.withEnglish") && listening.contains("self.generation.current == number"))

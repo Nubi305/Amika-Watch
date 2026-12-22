@@ -1002,7 +1002,7 @@ struct EasySetupReviewTests {
         let stage = SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 2_489_757_856), macPaired: false, readySince: 0)
         let aMonthOn = Date(timeIntervalSince1970: 86_400 * 30)
         #expect(SetupWatchLine.text(stage, now: aMonthOn) != SetupWatchLine.finish)
-        for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk] {
+        for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk, .refused] {
             #expect(SetupStage.of(firstRunDone: true, mind: .failed(failure), macPaired: false, readySince: 5) == .ready(since: 0))
         }
         // Not a nag (the lead): after Later or a stopped download the Watch says nothing at all, even before an hour.
@@ -1056,10 +1056,11 @@ struct EasySetupReviewTests {
             SetupStatus(SetupInputs(mind: .failed(failure), spaceShortBy: short, watch: link, hello: .answered(at: now),
                                     mac: .notPaired, expiry: .unknown), now: now).row(.mind)
         }
-        let lines = [ModelFetchFailure.checksum, .network, .notAllowed, .disk].compactMap { row($0)?.line }
-        #expect(Set(lines).count == 4)
+        let lines = [ModelFetchFailure.checksum, .network, .notAllowed, .disk, .refused].compactMap { row($0)?.line }
+        #expect(Set(lines).count == 5)
         #expect(lines.filter { $0.contains("Nothing was kept") } == [row(.checksum)?.line])
-        #expect(row(.network)?.action == .retryMind && row(.notAllowed)?.action == .retryMind)
+        #expect(row(.network)?.action == .retryMind && row(.notAllowed)?.action == .retryMind
+                && row(.refused)?.action == .retryMind)
         let full = row(.disk, short: 300_000_000)
         #expect(full?.action == .checkSpace && full?.line.contains("Free") == true && full?.line.contains("300") == true)
         #expect(row(.disk)?.action == .retryMind, "room again (or not known): Try again")

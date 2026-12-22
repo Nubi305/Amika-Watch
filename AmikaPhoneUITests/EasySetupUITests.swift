@@ -28,11 +28,17 @@ final class EasySetupUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         taps = 0
+        // The budget's clock starts with each test, not with its instance: XCTest makes every test's instance when it
+        // builds the suite, so the tests that audit without auditNewScreens (low space, low memory) counted from the
+        // run's start (ci-green run 50462183383: "past the 900 s budget at low-space-contrast ... 5556").
+        budgetStarted = Date()
+        budgetSteps = []
+        budget = (Self.auditBudget, 600)
     }
 
-    private func launch(_ arguments: [String]) -> XCUIApplication {
+    private func launch(_ arguments: [String], seed: String = "fakehost") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost"] + arguments
+        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", seed] + arguments
         app.launch()
         return app
     }
@@ -743,6 +749,24 @@ final class EasySetupUITests: XCTestCase {
         print("EASY-SETUP host log on Home: exists \(onHome.exists), '\(onHome.value ?? "none")'")
         XCTAssertFalse((onHome.value as? String).map { $0 != "requests 1" } ?? false, "one request in all: '\(onHome.value ?? "")'")
         print("EASY-SETUP taps: \(Self.tapsToFirstReply) to the first reply, \(taps) to Home; Settings not opened")
+    }
+
+    /// bar-fix: her files kept through Delete All are on this iPhone with no consent on record. First run says her mind
+    /// is here and goes on; it asked for the whole download again (the product bar stopped at this step on build 47).
+    func testAMindAlreadyOnThisIPhoneIsNotAskedForAgain() {
+        let app = launch([], seed: "kept")
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        let words = app.staticTexts["onboardingMindAsk"].firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 600))  // ends on the event (R-97200)
+        XCTAssertEqual(words.label, MindDownloadText.ready)
+        XCTAssertFalse(app.buttons["onboardingMindDownload"].exists, "nothing to download")
+        shot(app, "mind-kept")
+        tap(app, "onboardingNext")
+        waitForTitle(app, "Notifications")
+        XCTAssertFalse(labelled(app, "Demo").exists, "her mind counts as chosen")
     }
 
     /// Later: no request at all, and the progress line is absent (nothing chosen) until the Setup card's Download.

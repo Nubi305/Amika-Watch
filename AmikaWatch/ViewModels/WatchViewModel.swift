@@ -124,8 +124,8 @@ final class WatchViewModel {
         }
     }
     /// A crisis card is up here (her reply's, a late flag's, a flagged idea's or errand's): her face is in care
-    /// (AliveCareSource). A medical note alone counts too, as before.
-    var showsCare: Bool { WristCardStore.shared.care != nil || lastCare != nil }
+    /// (AliveCareSource) with the card and never without it.
+    var showsCare: Bool { WristCardStore.shared.care != nil }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
     /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen, in memory only. Its card
@@ -141,7 +141,6 @@ final class WatchViewModel {
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
-    private var replyMouth: LipSync?  // Lite Amika's Kokoro mouth timing, from voice chunk 0 (docs/LITE.md)
     /// Her text for this talk is complete: a resent chunk carrying it again is ignored (re-review N2).
     private var replyTextFinal = false
     private var lookId = ""
@@ -244,11 +243,6 @@ final class WatchViewModel {
         cardMoment(.turnStarted(id: id))
     }
 
-    /// ways-in: the crisis card for a flagged errand (its own verdict), or nil.
-    var errandCrisisCard: CrisisCard? {
-        CrisisCard.forReply(ErrandStore.shared.careNotice, settings: settings)
-    }
-
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
 
     // MARK: - Talk (spec 4.6)
@@ -306,7 +300,6 @@ final class WatchViewModel {
         uplink = TalkUplink()  // a stopped turn sends nothing more
         player.stop()
         WatchPresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
-        LipSyncClock.shared.stop()
         if !talkId.isEmpty {
             connectivity.send(.talkInterrupted(id: talkId, timestamp: now, heardWords: heard),
                               onError: AmikaLog.sendFailed("talk_interrupted"))
@@ -327,12 +320,10 @@ final class WatchViewModel {
         replyText = ""
         newTurnForCard(talkId)
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()  // per turn: a text-only reply after a voiced one is spoken (re-review N3)
         receiver.begin(talkId, at: now)
         micLive = false
-        LipSyncClock.shared.stop()  // a new turn: the last reply's mouth timing is over
         player.reset()
         replay.clear()  // the last reply is kept only until the next turn starts
         // watch-real: the session's activation and the engine's start run off the main thread (AudioSessionDriver's
@@ -659,7 +650,6 @@ final class WatchViewModel {
         replay.add(audio: ready, isLast: step.finished)  // kept in memory for Replay (watch-screens)
         if !ready.isEmpty {
             if step.isFirstVoice { WatchPresence.shared.herVoiceArrived() }  // presence: the clip fades (< 150 ms)
-            if step.isFirstVoice { LipSyncClock.shared.start(replyMouth) }  // her voice starts now; nil: the mouth flaps
             player.enqueue(ready, isLast: step.finished)
             lab.talkPlaybackStarted(talkId)
             notePlaying(until: step.playsUntil)
@@ -864,7 +854,6 @@ final class WatchViewModel {
             // The iPhone heard you speak over her lite reply (barge-in, docs/LITE.md): her voice stops, the text stays.
             // VoicePlayer.stop() already reports .audioFinished once: a second one would start a second listen in Voice Chat.
             player.stop()
-            LipSyncClock.shared.stop()
         case .talkTimeout(let id, _) where id == talkId && uplink.isHolding:
             linkLost(.notSent)  // words are still here and it stopped waiting for them: it answers nothing of this turn
         case .talkTimeout(let id, _) where id == talkId:
@@ -1508,10 +1497,8 @@ extension WatchViewModel {
         replyText = ""
         newTurnForCard(talkId)
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()
-        LipSyncClock.shared.stop()
         replay.clear()
         event(.typedSent)
         Haptics.play(.success, enabled: settings.haptics)
@@ -1846,12 +1833,15 @@ extension WatchViewModel {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             event(.recordingEnded(hadAudio: true))
-            // Long enough to need more lines than Talk shows (8 or more on the 40 mm Watch), so the test can see the
-            // scroll keep her newest words in sight (the lead's check, watch-ui-green).
+            // Long enough to need more lines than Talk shows on every Watch the tests run on, so the test can see the
+            // scroll keep her newest words in sight (the lead's check, watch-ui-green). The Ultra needs the second
+            // sentence: once her words' size scaled with the text size (swiftui-pro round 1), 180 characters filled
+            // six lines (100.5 pt) under 115 pt of room there, and nothing scrolled (lead run 50387419750).
             let parts: [(String, Bool)] = [
                 ("Hi! ", false), ("Your reply ", false), ("arrives in parts. ", false),
                 ("This one is long on purpose, so it needs more lines than the screen shows, and her newest words must "
-                    + "stay in sight while it grows. That is the end.", true),
+                    + "stay in sight while it grows. On the biggest Watch it still needs more lines than its room, so "
+                    + "the words keep scrolling there too, line after line, until the last one. That is the end.", true),
             ]
             for (text, last) in parts {
                 try? await Task.sleep(for: .seconds(5))
@@ -1887,10 +1877,8 @@ extension WatchViewModel {
         chunkIndex = 0
         replyText = ""
         replyTextFinal = false
-        replyMouth = nil
         replyFallback = false
         voice = ReplyVoiceQueue()
-        LipSyncClock.shared.stop()
         replay.clear()
         lookPhoneLooking = false
         look = .idle  // the turn shows her answer; the Look clock stops
@@ -1984,7 +1972,6 @@ extension WatchViewModel {
            EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {
             replyTextFinal = true
             player.stop()
-            LipSyncClock.shared.stop()
             event(.replyCancelled)
             sendReplyLink(step)  // the confirm names this turn, before the next listen takes a new id
             let bannerBefore = banner
@@ -2015,7 +2002,6 @@ extension WatchViewModel {
                 transcriptTurns[talkId] = transcript.count - 1  // crisis-late: a late flag replaces it
             }
             player.stop()
-            LipSyncClock.shared.stop()
             event(.replyCancelled)
             sendReplyLink(step)  // the confirm names this turn, before a listen Voice Chat opens next takes a new id
             // 38-9: a stop phrase's end says what Voice Chat does next ("stop": listen again; "that's all": end it).
@@ -2034,7 +2020,6 @@ extension WatchViewModel {
             if !step.textNowFinal { event(.replyProgress) }  // v1.5 streaming: she is answering
         }
         if let r, step.take, let audio = r.audioChunk {
-            if r.audioChunkIndex == 0 { replyMouth = r.mouth }  // Lite Amika's Kokoro voice; nil: flap
             // Voice already played before a relaunch, or too old to serve, keeps its number and plays nothing.
             let data = receiver.playsVoice(of: r) ? audio : Data()
             // audio_total_chunks makes a lost final chunk a gap that is asked for and skipped (review B2).
@@ -2139,7 +2124,6 @@ extension WatchViewModel {
         }
         if case .speaking = talk.state, player.isSpeaking { return }  // her voice that came plays to its end
         player.reset()  // no callback: her voice of this turn is over
-        LipSyncClock.shared.stop()
         event(.wholeTextShown(text: replyText))
     }
 

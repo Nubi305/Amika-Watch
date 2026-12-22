@@ -34,15 +34,24 @@ final class MemoryUITests: XCTestCase {
         for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 600), "no What she remembers row in Privacy & Data")
         row.tap()
-        // At the largest text size the search field and the note above the list fill the screen, and List makes no
-        // row off screen (Compile 50522203813: "no fact on the memory screen"): scroll down until the first fact is made.
+        reachFirstFact(app)
+    }
+
+    /// The first fact, polled for up to 600 s (R-97200), with a swipe while it is not built: at accessibilityXXXL the
+    /// screen's notes fill it and the list makes no fact row until it is scrolled to (ci-green, run 50477846239: the
+    /// screen was open, its export note audited at y 818, and no `memoryFact` came within the old 10 s wait).
+    private func reachFirstFact(_ app: XCUIApplication) {
         let first = facts(app).firstMatch
+        let started = Date()
         var swipes = 0
-        while !first.waitForExistence(timeout: 5) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
+        // No swipe while the screen is still coming in: at the default size the first fact is on it, and the other
+        // tests read the list from its top.
+        _ = first.waitForExistence(timeout: 15)
+        while !first.exists, Date().timeIntervalSince(started) < 600 {
+            if swipes < 12 { app.swipeUp(); swipes += 1 } else { _ = first.waitForExistence(timeout: 5) }
         }
-        XCTAssertTrue(first.waitForExistence(timeout: 600), "no fact on the memory screen")
+        print("MEASURE MEMORY-FIRST-FACT after \(swipes) swipe(s), \(Int(Date().timeIntervalSince(started))) s")
+        XCTAssertTrue(first.exists, "no fact on the memory screen")
     }
 
     private func openFromHome(_ app: XCUIApplication) {
@@ -50,7 +59,7 @@ final class MemoryUITests: XCTestCase {
         for _ in 0..<8 where !open.exists || !open.isHittable { app.swipeUp() }
         XCTAssertTrue(open.waitForExistence(timeout: 600), "no What she remembers button on Home")
         open.tap()
-        XCTAssertTrue(facts(app).firstMatch.waitForExistence(timeout: 600), "no fact on the memory screen")
+        reachFirstFact(app)
     }
 
     private func facts(_ app: XCUIApplication) -> XCUIElementQuery {

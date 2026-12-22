@@ -87,7 +87,9 @@ struct WristCardTests {
         #expect(disk.object(forKey: WristCard.key) as? Bool == true)  // that it is up; not why, not her words
         var card = WristCard.load(disk)
         #expect(card.care?.showsCard == true)
-        #expect(CrisisCard.forReply(card.care, settings: AmikaSettings()) != nil)
+        // why is not kept, so the line for a danger to someone else is not lost
+        #expect(CrisisCard.forReply(card.care, settings: AmikaSettings())?.lines.contains(CrisisCard.othersLine) == true)
+        #expect(CrisisCard.forReply(flag, settings: AmikaSettings())?.lines.contains(CrisisCard.othersLine) == false)
         card.after(.replied(turn: "reopened", care: nil, real: true))  // a turn from before the relaunch
         #expect(card.care != nil)
         card.after(.deletedAll)
@@ -115,6 +117,27 @@ struct WristCardTests {
         #expect(try body(of: "private func settle(_ push: ErrandResultPush) {",
                          in: CrisisLateWatchTests.source("AmikaWatch/Interaction/WristErrandWatch.swift"))
             .contains("WristCardStore.shared.after(.flagged(notice))"))
+    }
+
+    /// Her caring picture reads the card alone, and every change of the card has it read again.
+    @Test func herCaringPictureGoesUpAndDownWithTheCard() throws {
+        #expect(try model().contains("    var showsCare: Bool { WristCardStore.shared.care != nil }\n"))
+        let app = try CrisisLateWatchTests.source("AmikaWatch/AmikaWatchApp.swift")
+        #expect(app.contains("AliveCareSource.reading = { [weak model] in model?.showsCare ?? false }"))
+        let after = try body(of: "func after(_ moment: WristCard.Moment) {",
+                             in: CrisisLateWatchTests.source("AmikaWatch/Interaction/WristCardStore.swift"))
+        let compared = try #require(after.range(of: "let changed = card.care != next.care\n"))
+        let set = try #require(after.range(of: "        card = next\n"))
+        let refresh = try #require(after.range(of: "        if changed { AliveCareSource.refresh() }"))
+        #expect(compared.upperBound <= set.lowerBound && set.upperBound <= refresh.lowerBound)
+    }
+
+    /// The errand screen shows the one card, not a copy that its next errand would clear.
+    @Test func theErrandScreenShowsTheOneCard() throws {
+        let errand = try CrisisLateWatchTests.source("AmikaWatch/Interaction/WristErrandWatch.swift")
+        #expect(errand.contains("if let card = model.crisisCard {") && !errand.contains("CrisisCard.forReply("))
+        #expect(errand.contains("onClose: { model.closeCrisisCard() })"))
+        #expect(!(try model()).contains("ErrandStore.shared.careNotice"))
     }
 
     @Test func onlyTheRuleTakesItDown() throws {

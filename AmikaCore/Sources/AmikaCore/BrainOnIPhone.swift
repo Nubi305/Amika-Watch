@@ -182,6 +182,7 @@ extension BrainPhoneTurn {
                                                   extra: extra, turnId: turnId) { event in
                     if closed == nil, let grown = spoken.take(event) { go.yield(grown) }
                 }
+                TurnStages.mark("talk-done")
                 if let closed, result.turn.kept != nil {
                     box.value.session.said(turnId, instead: closed)
                     result.turn.kept = box.value.session.kept(turnId)

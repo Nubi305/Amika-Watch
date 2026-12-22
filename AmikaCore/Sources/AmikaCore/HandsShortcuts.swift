@@ -92,6 +92,11 @@ public enum HandsShortcuts {
     /// AGENT.md ask first: her question before it opens.
     public static func askLine(_ order: ShortcutOrder) -> String { "Run your \(shown(order.name)) shortcut? Say yes and I will." }
 
+    /// iOS has not said whether it opened (AwaitBound.open): asked, never "failed", for it may still open.
+    public static func asked(_ order: ShortcutOrder) -> String {
+        "I asked your iPhone to open your \(shown(order.name)) shortcut, but it hasn't told me whether it did."
+    }
+
     /// Her line once Shortcuts was opened: opened, never "it ran" (iOS does not say what it did).
     public static func opened(_ order: ShortcutOrder) -> String {
         "I've opened your \(shown(order.name)) shortcut in Shortcuts. If you don't have one by that name, Shortcuts will say so."

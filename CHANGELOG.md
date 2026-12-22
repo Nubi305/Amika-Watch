@@ -6,6 +6,26 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### One look: the built-in drawing is gone (docs/briefs/one-look.md)
+- A build whose widgets and Watch face lack the App Group says so in Settings and in her checkup, with what fixes it;
+  their glow no longer tells VoiceOver that nothing was imported.
+- Safe Mode shows one still picture of her pack, small and behind the pack's own crash guard; if that can't load either,
+  the glow, and VoiceOver says "Her art is resting while Amika recovers".
+- After a pack is replaced or removed, and after an app update, the widgets, the Live Activity, the Watch face, the
+  floating window and booked reminders show the new one: decoded pictures are kept by the pack's version.
+- A pack kept by a build without the App Group is drawn from where it is and moved once to the group's folder, so a later
+  build with the group never loses it (the newer of two packs wins; the old copy goes only after the new one is whole).
+- Home: the small dark square beside the message field is gone (the floating window's inline layer is covered with the
+  page's colour, not hidden; whether iOS still starts the window by itself from there is not measured: a simulator can't
+  show it), and her light fades out on its own instead of ending in a pink box around her.
+- A kept pack that can't be read says it is damaged and offers the import.
+- In a crisis episode her still on the Lock Screen, in the widgets and on the Watch face is the calm one, never happy.
+- The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,
+  Mac) shows what one function picks (`HerLookSource.now(on:)`): her imported 3D model, else her imported art pack, else
+  a soft glow that is no character, with "Bring her look in" on Home.
+- Only Home and Welcome can run the 3D model live; the other surfaces show her art pack, or the glow without one.
+- A lint (`lint_one_look.py`) fails the build when any target draws a character from anything else.
+
 ### She's alive on the Apple Watch (docs/briefs/watch-alive.md)
 - Step 1: her Watch face breathes, blinks, glances and moves her mouth with her voice at a rate the Watch can afford
   (15 frames a second idle, 30 while she speaks; every blink still lands on a frame), and is sleepy late at night
@@ -20,7 +40,7 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   with her calm face (R-2200), and kept-off words stay off. Tested on Linux (WristTapTests); not measured on a Watch.
 - Review-64 fixes: on the Watch her face keeps care (still and soft) while a crisis card is up, and the check-in card
   is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
-  Always On, and in Low Power while she is quiet, as the drawn face does. A Watch UI test shows the long look with
+  Always On, and in Low Power while she is quiet, as her placeholder glow does. A Watch UI test shows the long look with
   her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
 - Step 3: talk from the wrist. A raised wrist, or a tap on her line, may wake the app before the iPhone's link is up:
   the person speaks at once, what cannot leave yet is held in memory for that turn, and it goes in order when the link
@@ -33,8 +53,9 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   clock; "not sure it went through" offers no Retry, since the iPhone may still answer.
 - Step 3, review-64: a crisis card on the Watch now stays until the person closes it (it has a Close button) or until
   her own reply to a turn begun after it has arrived and is not care itself. Starting a turn, a timeout, a lost link,
-  idle time and a relaunch no longer take it down (AmikaCore WristCard; only that a card is up is kept on disk, never
-  why). With a card up, Talk's words and the helplines share one scroll. Also: the link's grace is counted in time, not
+  idle time, another errand and a relaunch no longer take it down (AmikaCore WristCard; only that a card is up is kept on disk, never
+  why, so after a relaunch it also shows the line for a danger to someone else). The Errand screen shows this same
+  card, and her caring picture goes up and down with it. With a card up, Talk's words and the helplines share one scroll. Also: the link's grace is counted in time, not
   tries; "not sure" becomes "Not sent" with Retry once the iPhone says it stopped waiting; a Talk asked over another
   screen shows Talk before the mic opens; words still held when the app was killed are said to be unsent, once.
 

@@ -164,7 +164,7 @@ def test_the_workflow_runs_it_only_in_testers_mode_and_never_uploads_then():
     on = wf.get("on", wf.get(True))
     assert on["workflow_dispatch"]["inputs"]["mode"]["default"] == "upload"
     jobs = wf["jobs"]
-    assert "inputs.mode != 'testers'" in jobs["upload"]["if"]
+    assert "inputs.mode == 'upload'" in jobs["upload"]["if"]
     assert "inputs.mode == 'testers'" in jobs["testers"]["if"] and jobs["testers"]["runs-on"] == "ubuntu-latest"
     text = json.dumps(jobs["testers"])
     assert "asc_testers.py" in text and "--apply" in text and "xcodebuild" not in text

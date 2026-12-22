@@ -204,6 +204,34 @@ struct PhoneCheckupProbes: CheckupProbes {
         return out
     }
 
+    /// What each surface shows (HerLookSource, the one that decides for them all). A widget's process reads the pack
+    /// from the App Group: when the app or the extensions lack it (HerLookSharing), it cannot see it. The Watch shows the pack it told this iPhone it keeps.
+    func looks() async -> [CheckupLook] {
+        let watch = await watch()
+        return await MainActor.run {
+            let version = ArtPackFiles.store?.installed()?.version
+            let shared = HerLookSharing.extensionsShare
+            return HerSurface.allCases.compactMap { surface in
+                switch surface {
+                case .home, .welcome, .floatWindow, .notification:
+                    let look = HerLookSource.now(on: surface).look
+                    return CheckupLook(surface, look: look, packVersion: version,
+                                       note: HerLookSource.note(for: look))
+                case .widget, .liveActivity:
+                    return .inExtension(surface, look: HerLookSource.now(on: surface).look, packVersion: version, shared: shared)
+                case .watch, .complication:
+                    guard watch != .none else { return CheckupLook(surface, look: nil, note: .noWatch) }
+                    let kept = ArtPackSync.shared.watchVersion
+                    let look: HerLook = kept == nil ? .placeholder : .artPack
+                    if surface == .watch { return CheckupLook(surface, look: look, packVersion: kept) }
+                    return .inExtension(surface, look: look, packVersion: kept, shared: shared)
+                case .mac:
+                    return nil  // the Mac's own Status page says it
+                }
+            }
+        }
+    }
+
     /// A file's SHA-256, read in 4 MB parts on a thread of its own.
     static func sha256(_ url: URL) async -> String? {
         await withCheckedContinuation { continuation in

@@ -41,19 +41,19 @@ enum PhoneOpenGreeting {
 
     static func opened(model: PhoneModel, now: Date = Date()) async {
         guard allowed, rootShown, !running else { return }
+        running = true  // before the calendar read below: a second opening meanwhile must not greet too
+        defer { running = false }
         let defaults = UserDefaults.standard
         // A UI test's greeting does not hang on the runner's real hour (R-024): no quiet hours there.
         let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
         let quiet = !uiTest && model.settings.quietHours.contains(now, calendar: .current)
         let moment = OpenGreetingMoment(now: now, lastTalk: model.chat.last?.at,
                                         lastGreeting: defaults.object(forKey: lastKey) as? Date,
-                                        endedEvent: endedEvent(model: model, now: now))
+                                        endedEvent: await endedEvent(model: model, now: now))
         let busy = model.phoneTurnActive || model.streaming.isBusy
         // The care episode, not the hold (review-64 MUST 1): after a flag and one clear turn, no greeting in the window.
         let care = SpeaksFirstPhone.careEpisode(at: now)
         guard OpenGreeting.due(moment, careHold: care, busy: busy, quiet: quiet) else { return }
-        running = true
-        defer { running = false }
         defaults.set(now, forKey: lastKey)  // once per opening, even if her mind is slow
         let wiped = DeleteAll.Unfinished.pending(.standard)
         var store = openers(defaults)
@@ -97,11 +97,11 @@ enum PhoneOpenGreeting {
     }
 
     /// An event of theirs that ended within the last three hours, with Calendar context on and access granted.
-    private static func endedEvent(model: PhoneModel, now: Date) -> String? {
+    private static func endedEvent(model: PhoneModel, now: Date) async -> String? {
         guard model.settings.calendarContext, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return nil }
         let source = EventKitCalendarSource()
         guard source.access == .granted else { return nil }
-        let ended = source.events(from: now.addingTimeInterval(-OpenGreeting.eventWindow - 6 * 3600), to: now)
+        let ended = (await source.read(from: now.addingTimeInterval(-OpenGreeting.eventWindow - 6 * 3600), to: now) ?? [])
             .filter { !$0.isAllDay && ($0.end ?? $0.start) <= now && now.timeIntervalSince($0.end ?? $0.start) <= OpenGreeting.eventWindow }
             .max { ($0.end ?? $0.start) < ($1.end ?? $1.start) }
         return ended.flatMap { OpenGreeting.eventWord($0.title) }
