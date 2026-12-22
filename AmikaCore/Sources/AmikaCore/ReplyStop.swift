@@ -20,6 +20,8 @@ public struct ReplyStop: Sendable {
     let lines: [[Unicode.Scalar]]
     /// Lines the prompt writes in brackets, matched only after one: "[He says:]" is ours, "He says" may be hers.
     let bracketed: [[Unicode.Scalar]]
+    /// Example exchanges at the front of her prompt, before the talk itself.
+    private(set) var examples = 0
 
     public init(lines: [String] = []) {
         var (plain, inBrackets) = (Set<String>(), Set<String>())
@@ -34,7 +36,10 @@ public struct ReplyStop: Sendable {
         bracketed = inBrackets.sorted().map { Array($0.unicodeScalars) }
     }
 
-    public init(persona: BrainPersona) { self.init(lines: persona.promptLines()) }
+    public init(persona: BrainPersona) {
+        self.init(lines: persona.promptLines())
+        examples = persona.examples.count
+    }
 
     static let longest = 40
     /// Shorter lines are matched only in their brackets.
@@ -189,7 +194,8 @@ public struct ReplyStopReader: Sendable {
 /// Her model with the gate on each reply: `stop` (turn markers, her prompt's own lines) and PromptLeak (the prompt that
 /// was really sent). Everything of hers comes through here: her turn's session (Chat, her voice, notifications, the
 /// widget, the Watch, Siri, her memory) and the greeting written ahead. A reply with nothing good before the cut is
-/// written once more; nothing good again, she says one plain line. Outside BoundedBrainModel, so a word that waits here
+/// written once more (without the exchange she copied, when it was one of her last replies word for word); nothing good
+/// again, she says one plain line. Outside BoundedBrainModel, so a word that waits here
 /// never counts as a stall. A crisis turn goes through untouched: nothing here may hold or end it (BrainSession cleans
 /// it once whole, before its care lines are put in).
 public final class ReplyStopModel: BrainModel, @unchecked Sendable {
@@ -205,9 +211,15 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
             let task = Task { [stop] in
                 let leak = PromptLeak(messages)
                 do {
+                    // Her last replies; the second try is written without the exchange she copied, and is not compared.
+                    var (sent, earlier) = (messages, PromptLeak.earlier(messages, examples: stop.examples))
                     for _ in 0..<2 {
-                        let good = try await Self.once(model.value.stream(messages), stop: stop, leak: leak) { go.yield($0) }
+                        let (good, copied) = try await Self.once(model.value.stream(sent), stop: stop, reader: PromptLeakReader(leak, earlier: earlier.map(\.words))) { go.yield($0) }
                         if good || Task.isCancelled { return go.finish() }
+                        if let copied {
+                            for exchange in earlier.reversed() where exchange.words == copied { sent.removeSubrange(exchange.at...(exchange.at + 1)) }
+                        }
+                        earlier = []
                     }
                     TurnStages.mark("mind-leak", "plain line")
                     go.yield(PromptLeak.plainReply)
@@ -220,13 +232,13 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
         }
     }
 
-    /// One reply. False: it was cut before a word of hers, and nothing of it was handed on.
-    private static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, leak: PromptLeak,
-                             hand: @escaping @Sendable (String) -> Void) async throws -> Bool {
+    /// One reply. Not `good`: it was cut before a word of hers, and nothing of it was handed on.
+    private static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, reader: PromptLeakReader,
+                             hand: @escaping @Sendable (String) -> Void) async throws -> (good: Bool, copied: [String]?) {
         let upstream = UncheckedBox(reply)
         // Its own task: cancelling it stops the model as a Stop does, and a second try can still follow.
-        let reading = Task { () throws -> Bool in
-            var (marker, prompt) = (ReplyStopReader(stop), PromptLeakReader(leak))
+        let reading = Task { () throws -> (good: Bool, copied: [String]?) in
+            var (marker, prompt) = (ReplyStopReader(stop), reader)
             func give(_ text: String) { if !text.isEmpty { hand(text) } }
             for try await token in upstream.value {
                 give(prompt.feed(marker.feed(token)))
@@ -234,13 +246,13 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
             }
             if !marker.ended, prompt.end == nil { give(prompt.feed(marker.finish())) }
             give(prompt.finish())
-            guard marker.ended || prompt.end != nil else { return true }
+            guard marker.ended || prompt.end != nil else { return (true, nil) }
             TurnStages.mark("mind-gate", prompt.end?.rawValue ?? "marker")
             // Reading on while cancelled ends the model's stream as cancelled.
             withUnsafeCurrentTask { $0?.cancel() }
             var rest = upstream.value.makeAsyncIterator()
             _ = try? await rest.next()
-            return prompt.gaveWords
+            return (prompt.gaveWords, prompt.copied)
         }
         return try await withTaskCancellationHandler { try await reading.value } onCancel: { reading.cancel() }
     }

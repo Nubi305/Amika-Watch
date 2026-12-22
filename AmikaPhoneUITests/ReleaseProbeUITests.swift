@@ -195,7 +195,8 @@ final class ReleaseProbeUITests: XCTestCase {
 
         // Stop while her mind loads (the first message), while it reads the prompt (loaded by then), then once her words
         // come; a new message after each. The app's own times are STAGE stop-tapped, stop-shown and mind-done.
-        for name in ["stop-before-a-word", "stop-while-she-reads", "stop-mid-reply"] {
+        for (name, next) in [("stop-before-a-word", "What should I cook tonight?"), ("stop-while-she-reads", "Which film should I watch?"),
+                             ("stop-mid-reply", "Where should I walk tomorrow?")] {
             let early = name != "stop-mid-reply"
             var hadWords = false
             var tapped: Date?
@@ -226,7 +227,7 @@ final class ReleaseProbeUITests: XCTestCase {
             XCTAssertTrue(ended, "\(name): Stop did not end her reply")
             let last = linesOnScreen(app).last
             XCTAssertFalse(last?.id == "chatHerLine" && Self.fixedLine(last?.label), "\(name): a Stop is not a failure to answer")
-            answers(app, "\(name)-then-a-new-message", text: "What should I cook tonight?")
+            answers(app, "\(name)-then-a-new-message", text: next)
         }
 
         // Home and back while she answers: her reply goes on or ends honestly, never a turn with no end.
@@ -261,11 +262,21 @@ final class ReleaseProbeUITests: XCTestCase {
     }
 
     private func answers(_ app: XCUIApplication, _ name: String, text: String) {
+        // Her last bubble before the message: the answer must be another one, and not that one's words again.
+        let before = linesOnScreen(app).last { $0.id == "chatHerLine" }?.label
         guard send(app, text) else { return XCTFail("\(name): could not send") }
         // Their line first (a turn before it may still be closing): else her line before it reads as the answer.
         let began = poll(app) { linesOnScreen(app).contains { $0.id == "chatHisLine" && $0.label.contains(text) } }
         XCTAssertTrue(began, "\(name): the message never came into Chat")
         settles(app, name, herMind: true)
+        let lines = linesOnScreen(app)
+        let theirs = lines.lastIndex { $0.id == "chatHisLine" && $0.label.contains(text) }
+        let answer = lines.last?.id == "chatHerLine" ? lines.last?.label : nil
+        // Their line may have scrolled off above a long answer; an answer above it is an old one.
+        let after = theirs.map { $0 < lines.count - 1 } ?? true
+        print("PROBE \(name): new-bubble=\(after && answer != nil) same-words-as-the-bubble-before=\(answer != nil && answer == before)")
+        XCTAssertTrue(after && answer != nil, "\(name): no bubble of hers after the message")
+        XCTAssertFalse(answer != nil && answer == before, "\(name): the bubble before, word for word: \(answer ?? "")")
     }
 
     func test2TextWithNoMindAndFullBodyPack() {

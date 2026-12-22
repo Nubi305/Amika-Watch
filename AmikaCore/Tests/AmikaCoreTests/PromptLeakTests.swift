@@ -87,7 +87,7 @@ struct PromptLeakTests {
 
     // MARK: numbers (the lead's bars)
 
-    struct Ordinary: Decodable { let he: String, she: String }
+    struct Ordinary: Decodable { var set = "", id = "", brain = "", turn = 0; let he: String, she: String }
 
     static func ordinary() throws -> [Ordinary] {
         let file = ModelFetchTests.repo.appendingPathComponent("testkit/evals/character/replies/ordinary.json")
@@ -211,6 +211,90 @@ struct PromptLeakTests {
         #expect(Self.read(["No. No. Really? Really? Come on. Come on."], leak).end == nil)
     }
 
+    // MARK: her talk about replying, and her last reply again (run 51019614674)
+
+    @Test func talkAboutHerOwnReplyingIsALeakUnlessTheyAskAboutReplies() throws {
+        let leak = PromptLeak(try Self.prompt("What should I cook tonight?"))
+        for text in ["You're the one who asked for a reply.", "This is how I should respond.", "Here is my response.", "As an AI language model, I can't.",
+                     "My instructions say to be brief.", "The user wants a recipe."] {
+            for chunks in ReplyStopTests.splits(#"[casual_smile]"Rice, then. \#(text)""#) {
+                let (out, end) = Self.read(chunks, leak)
+                #expect(end == .leak && BrainReply.parse(out).map(\.text) == ["Rice, then."], "\(text): \(out)")
+            }
+        }
+        for text in ["You're the one who asked for ideas.", "Sarah asked for a reply.", "I should answer the door.", "I'm your AI companion, not a human.",
+                     "Reply to Ines first.", "You asked for a recipe."] {
+            #expect(Self.read([text], leak).end == nil, "\(text)")
+        }
+        let asked = PromptLeak(try Self.prompt("How would you respond to my boss?"))
+        #expect(Self.read(["This is how I should respond."], asked).end == nil)
+    }
+
+    static let hard = #"[casual_neutral]"It was a bit hard today.""#
+
+    static func talk(_ replies: [String], then text: String) async throws -> (said: String, model: Replies) {
+        let persona = try #require(ReplyStopTests.persona)
+        let model = Replies([#"[casual_smile]"Rice and an egg.""#, hard] + replies)
+        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { clock }
+        _ = await session.turn("What should I cook tonight?", context: "")
+        _ = await session.turn("How was your day?", context: "")
+        let result = await session.turn(text, context: "")
+        return (result.segments.map(\.text).joined(separator: " "), model)
+    }
+
+    @Test func herLastReplyWordForWordIsWrittenAgainWithoutTheExchangeSheCopied() async throws {
+        let (said, model) = try await Self.talk([Self.hard, #"[casual_happy]"Try a short story.""#], then: "And what should I read?")
+        #expect(said == "Try a short story." && model.asked == 4)
+        let (first, second) = (model.prompts[2], model.prompts[3])
+        #expect(first.contains { $0.content == Self.hard } && !second.contains { $0.content == Self.hard })
+        #expect(second.count == first.count - 2 && second.last == first.last && second.first == first.first)
+        #expect(second.contains { $0.content.contains("Rice and an egg.") })
+        // Said once more all the same: hers, never the plain line.
+        let (still, twice) = try await Self.talk([Self.hard, Self.hard], then: "And what should I read?")
+        #expect(still == "It was a bit hard today." && twice.asked == 4)
+    }
+
+    @Test func theSameReplyIsRightWhenTheyAskTheSameOrForItAgain() async throws {
+        for text in ["How was your day?", "Say that again please?", "What did you say?", "Sorry, what?"] {
+            let (said, model) = try await Self.talk([Self.hard], then: text)
+            #expect(said == "It was a bit hard today." && model.asked == 3, "\(text): \(said)")
+        }
+        let (more, model) = try await Self.talk([#"[casual_neutral]"It was a bit hard today. Read something light.""#], then: "And what should I read?")
+        #expect(more == "It was a bit hard today. Read something light." && model.asked == 3)
+    }
+
+    /// The recorded talks, each in its own order: how often a good reply would be written again.
+    @Test func ordinaryTalksAreNotWrittenAgain() throws {
+        var talks: [String: [Ordinary]] = [:]
+        for turn in try Self.ordinary() { talks["\(turn.set) \(turn.id) \(turn.brain)", default: []].append(turn) }
+        var (replies, fired) = (0, [String]())
+        for talk in talks.values {
+            let turns = talk.enumerated().sorted { ($0.element.turn, $0.offset) < ($1.element.turn, $1.offset) }.map(\.element)
+            for i in turns.indices {
+                let messages = try Self.prompt(turns[i].he, history: turns[..<i].map { ($0.he, "[casual_smile]\"" + $0.she + "\"") })
+                let earlier = PromptLeak.earlier(messages, examples: try #require(ReplyStopTests.persona).examples.count).map(\.words)
+                var reader = PromptLeakReader(PromptLeak(messages), earlier: earlier)
+                _ = reader.feed(turns[i].she) + reader.finish()
+                replies += 1
+                if reader.end == .earlier { fired.append("\(turns[i].he) | \(turns[i].she)") }
+            }
+        }
+        print("PROMPT-LEAK talks=\(talks.count) replies=\(replies) written again=\(fired.count) \(fired)")
+        #expect(replies >= 200 && fired.count * 100 <= replies)
+    }
+
+    /// The lead's question: a turn stopped before a word leaves nothing in the next prompt.
+    @Test func aTurnStoppedBeforeAWordIsNotInTheNextPrompt() async throws {
+        let persona = try #require(ReplyStopTests.persona)
+        let model = Replies(["", #"[casual_happy]"Rice.""#])
+        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { Self.clock }
+        _ = await session.turn("I had a long day at work", context: "", turnId: "stopped")
+        session.heard("stopped", words: 0)
+        _ = await session.turn("What should I cook tonight?", context: "")
+        #expect(model.prompts.count == 2 && model.prompts[0].count == model.prompts[1].count)
+        #expect(!model.prompts[1].contains { $0.content.contains("a long day at work") })
+    }
+
     // MARK: her turn
 
     /// Writes each reply in turn, one per call.
@@ -218,9 +302,10 @@ struct PromptLeakTests {
         private let lock = NSLock()
         private var left: [String]
         private(set) var asked = 0
+        private(set) var prompts: [[BrainMessage]] = []
         init(_ replies: [String]) { left = replies }
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-            let reply = lock.withLock { () -> String in asked += 1; return left.isEmpty ? "" : left.removeFirst() }
+            let reply = lock.withLock { () -> String in asked += 1; prompts.append(messages); return left.isEmpty ? "" : left.removeFirst() }
             return AsyncThrowingStream { go in
                 for c in reply { go.yield(String(c)) }
                 go.finish()

@@ -198,6 +198,45 @@ public struct PromptLeak: Sendable {
         return .maybe
     }
 
+    /// Her talk about her own replying, copied from nowhere: "You're the one who asked for a reply. This is how I should
+    /// respond." (run 51019614674). Not on a turn whose words are about replying ("How should I answer him?").
+    func aboutReplying(_ words: [String]) -> Bool {
+        guard Self.replyWords.isDisjoint(with: theirs) else { return false }
+        let sentence = words.joined(separator: " ")
+        return Self.aboutReplying.contains { sentence.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    static let replyWords: Set<String> = [
+        "reply", "replies", "respond", "response", "responses", "answer", "answers", "instruction", "instructions", "prompt", "prompts", "model",
+    ]
+    static let aboutReplying = [
+        #"\b(how|what|as) i (should|must|have to|need to|am supposed to|m supposed to|was told to) (respond|reply|answer)\b"#,
+        #"\byou(re| are|ve| have)? (the one who )?asked (me )?(for (a|my) (reply|response)|to (reply|respond))\b"#,
+        #"\b(this is|heres|here is) (my|a|the|your) (reply|response)\b"#,
+        #"\b(my|the) (instructions|system prompt|prompt) (say|tell|are|is)\b"#, #"\baccording to my (instructions|prompt)\b"#,
+        #"\bas an? (ai |large )?language model\b"#, #"\bthe user (said|says|asked|asks|wants|is asking)\b"#,
+    ]
+
+    /// Her last replies in this talk, each with where its exchange stands in `messages`, and which of them this turn
+    /// may not say again word for word. A small mind copies the reply before it ("It was a bit hard today." to two
+    /// different messages, run 51019614674). Whole replies only: a single sentence comes back rightly ("You deserve
+    /// it."). Their same message again, or an ask to say it again, may have the same reply.
+    static func earlier(_ messages: [BrainMessage], examples: Int) -> [(at: Int, words: [String])] {
+        guard let last = messages.last, last.role == "user" else { return [] }
+        let now = words(split(last.content).words)
+        guard now.count > 2, againWords.isDisjoint(with: now) else { return [] }
+        let first = messages.count - 1 - 2 * earlierReplies
+        return messages.indices.dropLast().compactMap { i in
+            guard i >= max(first, 1 + 2 * examples), messages[i].role == "assistant", messages[i - 1].role == "user",
+                  words(split(messages[i - 1].content).words) != now else { return nil }
+            let said = words(messages[i].content).filter { !$0.contains("_") }
+            return said.count >= PromptLeakReader.repeatWords ? (i - 1, said) : nil
+        }
+    }
+
+    static let earlierReplies = 3
+    static let againWords: Set<String> = ["again", "repeat", "pardon", "say", "said"]
+
     /// A timestamp as only the context writes it.
     func timestamp(_ sentence: String) -> Bool {
         guard let found = sentence.range(of: #"\b\d{4}-\d{2}-\d{2}"#, options: .regularExpression) else { return false }
@@ -209,8 +248,12 @@ public struct PromptLeak: Sendable {
 /// it is known to hold nothing of the prompt. It ends before the sentence a leak starts in, and before a whole sentence
 /// she has said already in this reply (a small mind that loops goes on to its length limit).
 public struct PromptLeakReader: Sendable {
-    public enum End: String, Sendable { case leak, repeated = "repeat" }
+    /// `earlier`: the whole reply was one of her last ones; nothing of it was handed on.
+    public enum End: String, Sendable { case leak, repeated = "repeat", earlier }
     let leak: PromptLeak
+    let earlier: [[String]]
+    /// With `.earlier`: the reply it was.
+    public private(set) var copied: [String]?
     private var waiting: [Unicode.Scalar] = []
     /// Her sentences so far, as words.
     private var said: Set<[String]> = []
@@ -221,7 +264,7 @@ public struct PromptLeakReader: Sendable {
     /// A word of hers was handed on.
     public private(set) var gaveWords = false
 
-    public init(_ leak: PromptLeak) { self.leak = leak }
+    public init(_ leak: PromptLeak, earlier: [[String]] = []) { (self.leak, self.earlier) = (leak, earlier) }
 
     static let repeatWords = 4
 
@@ -296,7 +339,16 @@ public struct PromptLeakReader: Sendable {
                 case .maybe: if !final, words.count - at >= 3 { held = true }
                 }
             }
-            if leak.timestamp(sentence) { return finish(.leak, given) }
+            if leak.timestamp(sentence) || leak.aboutReplying(Array(words[token..<next])) { return finish(.leak, given) }
+            if !gaveWords, !earlier.isEmpty {
+                // Her reply so far, while it is word for word the start of an earlier one, waits: the whole of it may be.
+                let all = words.dropLast(open ? 1 : 0).filter { !$0.contains("_") }
+                if final {
+                    if earlier.contains(all) { copied = all; return finish(.earlier, 0) }
+                } else if earlier.contains(where: { $0.starts(with: all) }) {
+                    held = true
+                }
+            }
             if held { break }
             // A tag ("[casual_smile]") is no word of hers, so the same sentence in another tone is the same.
             let own = words[token..<next].filter { !$0.contains("_") }
@@ -339,7 +391,7 @@ extension PromptLeak {
             let sentences = BrainRecallCare.sentences(text)
             let hers = sentences.filter { sentence in
                 let words = PromptLeak.words(sentence)
-                return !words.indices.contains { leak.match(words, at: $0) == .yes } && !leak.timestamp(sentence)
+                return !words.indices.contains { leak.match(words, at: $0) == .yes } && !leak.timestamp(sentence) && !leak.aboutReplying(words)
             }
             if !marker.ended, hers.count == sentences.count { return segment }
             let kept = hers.joined().pyStrip()
