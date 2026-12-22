@@ -25,6 +25,8 @@ public final class CrisisScreen: @unchecked Sendable {
     var modelLoaded: Bool { held { model != nil } }
     /// Whether the file was read on the main thread (nil: not read). Tests: the launch's load never is.
     var loadRanOnMainThread: Bool? { held { _loadRanOnMainThread } }
+    /// Whether a turn is held as the next turn's turn before (tests: her checkup leaves none).
+    var holdsATurn: Bool { held { last != nil || beforeLast != nil } }
 
     /// Marks every screening for as long as it runs, waiting for `lock` included (docs/MEANING.md, "The screen goes
     /// first"): background work reading the same weights (MeaningEncoder, built with this same gate) starts nothing while
@@ -206,6 +208,7 @@ public final class CrisisScreen: @unchecked Sendable {
         let (model, last, beforeLast, forgotAt) = held { (self.model, self.last, self.beforeLast, self.forgotAt) }
         // Begun before Delete All (TurnVerdicts' start, or this call's): alone, and kept nowhere.
         let stale = (Self.begun.map { $0 < forgotAt } ?? false) || forgotAt != forgotWhenCalled || Self.alone
+            || CheckupSeal.active  // her checkup's made-up lines are read alone and kept nowhere
         let rereading = Self.rereading && last != nil && !stale
         var before = stale ? nil : rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }

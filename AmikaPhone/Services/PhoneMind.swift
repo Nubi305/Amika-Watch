@@ -89,7 +89,8 @@ final class PhoneMind: @unchecked Sendable {
     }()
 
     @MainActor
-    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
+    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable,
+                                                         cores: ProcessInfo.processInfo.activeProcessorCount)) {
         var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
         // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
         // new. Read here, once: a change takes effect at the next launch.
