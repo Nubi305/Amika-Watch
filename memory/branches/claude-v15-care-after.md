@@ -237,3 +237,24 @@ Turning off `task.result():` flag set, the `verdict.flagged(self.screen.model.th
 Running `.github/scripts/check_guards.py` directly fails with `/bin/bash: line 1: .github/scripts/check_guards.py: Permission denied`. Run python3 .github/scripts/check_guards.py (unverified) instead; it printed `check_guards: 18 guards, no problems`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3370 agent","3f48a690:L3382 tool"],"by":["claude-code"]} -->
+
+## D-87817 CareWindowTests: the care episode ends after a talk when the check-in was due, not after a fixed time
+Decision: `oneClearTurnLiftsTheHoldButNotTheEpisode` in AmikaCore/Tests/AmikaCoreTests/CareWindowTests.swift now ends the care episode only when they talk to her after the check-in was due, not after a fixed number of hours.
+Why: the lead's test failed at CareWindowTests.swift:26:9 with Expectation failed: !(AliveConditions.care(ledger: ... (unverified) on the merge run. The agent said the fixed-time expectation contradicts R-27805 as it cited it in the transcript. Rejected: keeping the fixed-hour end.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3548 tool","3f48a690:L3553 agent","3f48a690:L3565 agent"],"by":["claude-code"]} -->
+
+## F-build-87801 Stale test object after a merge gives a link error; a clean build fixes it
+After merging the lead (batch65) into claude/v15-care-after, the link failed with `error: undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'` from Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. The cause was a test object (GovernorTests.swift.o) built before the merge. Deleting only `AmikaCore/.build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build` then broke the next build with error: unable to load output file map ... noEntry (unverified). What worked: `rm -rf AmikaCore/.build/x86_64-unknown-linux-gnu` and a clean build (`Build complete! (462.48s)`). Do not delete a single test target's folder under .build.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3506 tool","3f48a690:L3516 tool","3f48a690:L3522 agent","3f48a690:L3523 agent","3f48a690:L3527 tool","3f48a690:L3534 agent","3f48a690:L3541 tool"],"by":["claude-code"]} -->
+
+## F-crisis-87804 Care hold starts at the flag, not at the card switch
+In PhoneModel.raise (AmikaPhone/Models/PhoneModel.swift), a flagged turn starts the care hold and refreshes her face (AliveCareSource) before the crisis card shows, and it does so even when the Settings crisis card switch is off: the code comment says the switch decides the card, never the hold. Greeting, wander, wave, call, notes, habits and place reminders all read the same care episode (AliveConditions.care). No code change was needed for the lead's batch65 request.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3617 tool","3f48a690:L3624 agent"],"by":["claude-code"]} -->
+
+## F-tests-87805 Full AmikaCore suite on the lead-merged tree: 4912 tests in 835 suites
+After a clean build, the full AmikaCore `swift test` on claude/v15-care-after (merge of lead batch65) ran 4912 tests in 835 suites in about 446 s. It had one failure (CareWindowTests, fixed afterwards) and one known issue (`aCasualAskWithNoSubjectIsAKnownGap` in SpeaksFirstCheckInSpaceTests.swift:45). Bridge `-k "care or crisis or stream"`: 323 passed, 5 skipped, in 60 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3548 tool","3f48a690:L3569 tool"],"by":["claude-code"]} -->
