@@ -135,24 +135,20 @@ def test_the_watch_apps_ui_tests_run_apart_from_the_iphones(tmp_path):
     assert unknown(["AmikaWatchUITests/PairingUITests"], SOURCE) == [
         "AmikaWatchUITests/PairingUITests: no XCTestCase class PairingUITests in AmikaWatchUITests"]
     request = tmp_path / "REQUEST.md"
-    request.write_text(f"- lead 5555ffff: probe: {PAIR} {WRIST}\n", encoding="utf-8")
 
-    def printed(*flags: str) -> list[str]:
-        out = subprocess.run([sys.executable, str(SCRIPT), *flags, str(request)], capture_output=True, text=True)
-        assert out.returncode == 0
-        return out.stdout.split()
+    def printed(names: str, *flags: str) -> subprocess.CompletedProcess:
+        request.write_text(f"- lead 5555ffff: probe: {names}\n", encoding="utf-8")
+        return subprocess.run([sys.executable, str(SCRIPT), *flags, str(request)], capture_output=True, text=True)
 
-    assert printed() == [f"-only-testing:{PAIR}"]  # the iPhone's step never gets a Watch name
-    assert printed("--watch") == [f"-only-testing:{WRIST}"]
-    request.write_text(f"- lead 5555ffff: probe: {WRIST}\n", encoding="utf-8")
-    assert printed() == [] and printed("--watch") == [f"-only-testing:{WRIST}"]
+    assert printed(PAIR).stdout.split() == [f"-only-testing:{PAIR}"] and printed(PAIR, "--watch").stdout == ""
+    assert printed(WRIST, "--watch").stdout.split() == [f"-only-testing:{WRIST}"] and printed(WRIST).stdout == ""
+    both = printed(f"{PAIR} {WRIST}")  # 18 minutes of builds and two 35-minute probes do not fit the job
+    assert both.returncode == 2 and "two requests" in both.stderr
 
 
-def test_started_reads_both_simulators_logs(tmp_path):
+def test_started_reads_the_watch_simulators_log(tmp_path):
     request, phone, watch = tmp_path / "REQUEST.md", tmp_path / "probe.log", tmp_path / "probe-watch.log"
-    request.write_text(f"- lead 6666aaaa: probe: {PAIR} {WRIST}\n", encoding="utf-8")
-    phone.write_text("Test Case '-[AmikaPhoneUITests.PairingUITests testSettingsPairBridgeOpensTheScanner]' started.\n",
-                     encoding="utf-8")
+    request.write_text(f"- lead 6666aaaa: probe: {WRIST}\n", encoding="utf-8")
     args = [sys.executable, str(SCRIPT), "--started", str(request), str(phone), str(watch)]
     missing = subprocess.run(args, capture_output=True, text=True)  # the Watch's step left no log
     assert missing.returncode == 1 and missing.stdout.strip() == f"probe: named but never started: {WRIST}"

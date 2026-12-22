@@ -22,6 +22,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
   Always On, and in Low Power while she is quiet, as the drawn face does. A Watch UI test shows the long look with
   her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
+- Step 3: talk from the wrist. A raised wrist, or a tap on her line, may wake the app before the iPhone's link is up:
+  the person speaks at once, what cannot leave yet is held in memory for that turn, and it goes in order when the link
+  comes back within watch-link's 5 s grace. Past it Talk says what is true, in watch-link's words: "Not sent" when no
+  word left the Watch, "I'm not sure it went through" when some may have (her answer, and its crisis card, is still
+  taken if it comes). A long wait with the iPhone away is no longer called "Amika is taking too long". A Talk asked
+  from outside (her line, Siri, the control) opens the Talk screen, so the live mic is never behind another screen.
+  Tested on Linux (TalkUplinkTests) and in WristTalkUITests; not measured on a Watch.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

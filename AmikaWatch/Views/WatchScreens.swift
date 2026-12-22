@@ -135,6 +135,7 @@ struct HomeRoutes: ViewModifier {
                 switch route {
                 case .digest: DigestListView(model: model)
                 case .settings: WatchSettingsView(model: model)
+                case .talk: TalkView(model: model)
                 }
             }
     }

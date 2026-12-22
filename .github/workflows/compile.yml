@@ -10,7 +10,8 @@
 # tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
-# AmikaWatchUITests names in the same line run on a Watch simulator, in a step of their own (watch-alive).
+# AmikaWatchUITests names in the same line run on a Watch simulator, in a step of their own (watch-alive);
+# one request names one app's tests: two probes do not fit the job's 60 minutes.
 name: Compile
 on:
   push:
@@ -32,7 +33,7 @@ defaults:
 jobs:
   apple:
     runs-on: macos-15
-    timeout-minutes: 95
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       # The job's start, so the crash reports step reads this run's reports only.

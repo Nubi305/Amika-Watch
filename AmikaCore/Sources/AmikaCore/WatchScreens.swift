@@ -121,7 +121,7 @@ extension TalkFailure {
         switch self {
         case .micDenied, .micSilent: .typeInstead
         case .watchNotPaired: nil
-        case .iPhoneNotReachable, .didNotHear, .tooSlow, .bridge: .retry
+        case .iPhoneNotReachable, .didNotHear, .tooSlow, .linkLost, .bridge: .retry
         }
     }
 }
@@ -832,6 +832,8 @@ public enum SwipeDirection: Sendable, Equatable {
 /// Where a screen can be sent from outside its own buttons: a swipe, or "Open Digest" on the hourly (spec 4.4 step 7).
 public enum WatchRoute: String, Sendable, Equatable {
     case digest, settings
+    /// watch-alive step 3: a Talk asked from outside (her line, Siri, the control) shows on the Talk screen.
+    case talk
 }
 
 public enum WatchSwipe {

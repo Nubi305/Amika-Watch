@@ -57,6 +57,8 @@ def probe_names(text: str) -> list[str]:
     for name in names:
         if not NAME.fullmatch(name):
             raise Refused(f"not a test name: {name!r} (AmikaPhoneUITests/Class[/testMethod], AmikaPhoneTests/... or AmikaWatchUITests/...)")
+    if len({name.startswith(WATCH) for name in names}) > 1:
+        raise Refused("one probe runs on one simulator: iPhone and Watch tests go in two requests (the job has 60 minutes)")
     return names
 
 

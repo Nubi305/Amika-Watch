@@ -104,10 +104,11 @@ struct AmikaHomeView: View {
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
-        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
+        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkFromOutside() } }
         // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
+            model.cameToFront()  // watch-alive step 3: the wrist is up; the link gets its grace from here
             IntentInbox.shared.takeFromMailbox()
             // ways-in: the Errand control asked (its intent may have run in the extension): open it and listen.
             if let defaults = PetStore.shared, ErrandRequestMailbox(defaults: defaults).take() {
@@ -195,6 +196,7 @@ struct TalkView: View {
         // The height Talk is given is set by the screen, not by what is in it, so measuring it cannot feed back.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
+        .onDisappear { model.talkOnScreen = false }
         .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
         .navigationTitle(WatchScreenTitle.talk)  // HIG 8 (watch-link step 7)
     }
