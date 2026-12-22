@@ -162,3 +162,8 @@ Decision: a build whose widgets and Watch face lack the App Group says so in Set
 Run 50973147304 on claude/v15-one-look @ 6a48c7b92: release-probe and core-mac green, apple failed. Failed tests: AmikaPhoneUITests.AliveBodyUITests.testTheAuditFailsWhenATextOnHerCannotBeRead (70.764 s) and AmikaPhoneUITests.OneLookUITests.testSafeModesHomeShowsThePackElseTheGlow (46.766 s). Safe Mode Home showed the glow even with a pack imported. Fix in progress on the worker branch; the lead's review-68 items extend it.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1932 tool","b5c1150d:L1940 tool","b5c1150d:L1944 agent"],"by":["claude-code"]} -->
+
+## F-lint-49200 lint_one_look.py flags CGImageDestinationAddImage as a picture
+`.github/scripts/lint_one_look.py` matched `CGImageDestinationAddImage` as a picture other than a plain symbol (AmikaShare/ShareViewController.swift:98), and the share extension failed the lint. Fixed by excluding CG-prefixed names from the picture regex and allow-listing AmikaShare; lint then reports 0 problems and `python3 -m pytest -q .github/scripts/test_lint_one_look.py` passes 72 tests.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2412 tool","b5c1150d:L2415 agent","b5c1150d:L2421 tool"],"by":["claude-code"]} -->
