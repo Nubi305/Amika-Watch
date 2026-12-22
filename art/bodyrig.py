@@ -498,6 +498,7 @@ CLIP_FEATHER = 12.0
 
 
 CLIP_VIDEO_FADE = 3
+CLIP_LONGEST_FADE = 2
 
 
 def clip_frames(clip: dict) -> list[dict]:
@@ -509,10 +510,10 @@ def clip_frames(clip: dict) -> list[dict]:
 
 
 def clip_fades(clip: dict):
-    """Its crossfades in and out, frames: a video clip's default to 3 (BodyClip.fades)."""
-    if clip.get("video"):
-        return clip.get("fade_in", CLIP_VIDEO_FADE), clip.get("fade_out", CLIP_VIDEO_FADE)
-    return clip.get("fade_in"), clip.get("fade_out")
+    """Its crossfades in and out, frames, never over CLIP_LONGEST_FADE: a video clip's default to 3 (BodyClip.fades)."""
+    default = CLIP_VIDEO_FADE if clip.get("video") else None
+    return tuple(None if n is None else min(n, CLIP_LONGEST_FADE)
+                 for n in (clip.get("fade_in", default), clip.get("fade_out", default)))
 
 
 def play_clip(clip: dict, elapsed: float):
@@ -537,8 +538,8 @@ def play_clip(clip: dict, elapsed: float):
 
 
 def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
-    """Her live head on a clip frame (AliveManifest.headOnClip): its neck moved toward the frame's neck point and
-    turned toward its angle, both by how solid the clip is."""
+    """Her live head on a clip frame (AliveManifest.headOnClip): its neck moved by as much as the frame's neck point
+    is off her standing neck, and turned toward its angle, both by how solid the clip is."""
     neck = _pt(rig["joints"], "neck")
     if neck is None or shown[0] >= len(clip["neck_track"]):
         return tuple(idle)
@@ -546,7 +547,7 @@ def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
     at = (n["x"] * canvas["width"] / clip["canvas"]["width"], n["y"] * canvas["height"] / clip["canvas"]["height"])
     live = apply(idle, neck)
     k = shown[1]
-    to = (live[0] + (at[0] - live[0]) * k, live[1] + (at[1] - live[1]) * k)
+    to = (live[0] + (at[0] - neck[0]) * k, live[1] + (at[1] - neck[1]) * k)
     # An angle and a point mixed, never the matrix entries: her head keeps its size all the way.
     return then(then(then(tuple(idle), translation(-live[0], -live[1])), rotation(n["angle"] * k)), translation(*to))
 

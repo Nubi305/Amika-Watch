@@ -220,14 +220,20 @@ struct VoiceLinesTests {
         return nil
     }
 
-    @Test(arguments: [1, 7, 42, 1234, 98765] as [UInt64]) func stopHushesHerWithinAFrame(seed: UInt64) throws {
-        let run = try #require(stopped(seed: seed, into: 0.5) { $0.stopped(owner: $1) })
+    @Test(arguments: [1, 7, 42, 1234, 98765] as [UInt64], [0.1, 0.5, 1.3]) func stopHushesHerWithinAFrame(seed: UInt64, into: Double) throws {
+        let run = try #require(stopped(seed: seed, into: into) { $0.stopped(owner: $1) })
         let at = run.after[0].t
         let shown = try #require(run.before.body.clip)
         let first = try #require(run.after[0].frame.body.clip)
-        #expect(first.name == shown.name && first.left == 1)          // no jump in the frame itself
-        #expect(try #require(run.after[1].frame.body.clip).left < 1)    // and it is on its way out in the next
-        #expect(run.after.allSatisfy { $0.t < at + BodyLife.hushFade || $0.frame.body.clip == nil })
+        // No jump in the frame itself, and in the next she is on her way back, faster than the clip plays.
+        #expect(first.name == shown.name && abs(first.elapsed - shown.elapsed) < 1.5 / hz)
+        let moves = zip(run.after, run.after.dropFirst()).prefix { $0.1.frame.body.clip != nil }
+            .map { $0.1.frame.body.clip!.elapsed - $0.0.frame.body.clip!.elapsed }
+        #expect(!moves.isEmpty && moves.allSatisfy { abs(abs($0) - BodyLife.hushSpeed / hz) < 1e-6 })
+        // Taken back to an end of the clip, where she is upright and only one body shows; still well under a second later.
+        let left = try #require(run.after.last { $0.frame.body.clip != nil }), end = left.frame.body.clip!.elapsed
+        #expect(end < 2 * BodyLife.hushSpeed / hz || end > timings[shown.name]!.length - 2 * BodyLife.hushSpeed / hz, "\(end)")
+        #expect(run.after.allSatisfy { $0.t < at + 0.5 || $0.frame.body.clip == nil })
         var last = run.before
         for (t, f) in run.after {
             #expect(step(last, f) < 0.8, "seed \(seed): she jumps at \(t - at)")
@@ -238,7 +244,7 @@ struct VoiceLinesTests {
     @Test func herVoiceEndingByItselfLetsTheClipEnd() throws {
         let run = try #require(stopped(seed: 7, into: 0.5) { $0.ended(owner: $1) })
         let at = run.after[0].t
-        #expect(run.after.contains { $0.t > at + 2 * BodyLife.hushFade && $0.frame.body.clip?.left == 1 })
+        #expect(run.after.contains { $0.t > at + 0.5 && $0.frame.body.clip != nil })
     }
 
     @Test func aNewLineAfterStopIsFollowed() throws {

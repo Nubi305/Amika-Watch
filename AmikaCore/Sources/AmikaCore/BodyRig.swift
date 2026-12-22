@@ -326,9 +326,7 @@ extension AliveManifest {
         let joints = BodyJoints.posed(frame)
         let lastHead = rig.parts.lastIndex { $0.bone == "head" }
         let playing = frame.body.clip.flatMap { now in
-            clip(now.name).flatMap { c in
-                c.play(elapsed: now.elapsed).map { (clip: c, shown: (frame: $0.frame, opacity: $0.opacity * now.left)) }
-            }
+            clip(now.name).flatMap { c in c.play(elapsed: now.elapsed).map { (clip: c, shown: $0) } }
         }
         var out: [BodyDraw] = []
         var head: [BodyDraw] = []
@@ -374,7 +372,8 @@ extension AliveManifest {
     }
 
     /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),
-    /// its neck moved toward the frame's neck point and turned toward its angle, both by how solid the clip is (an
+    /// its neck moved by as much as the frame's neck point is off her standing neck (so her nods go on in a clip, and
+    /// nothing jumps where it starts) and turned toward its angle, both by how solid the clip is (an
     /// angle and a point mixed, never the matrix's entries, so she never shrinks part way).
     static func headOnClip(_ idle: VTransform, rig: BodyRig, _ clip: BodyClip, shown: (frame: Int, opacity: Double),
                            canvas: Canvas) -> VTransform {
@@ -383,7 +382,7 @@ extension AliveManifest {
         let at = VPoint(n.x * canvas.width / clip.canvas.width, n.y * canvas.height / clip.canvas.height)
         let liveNeck = idle.apply(neck)
         let k = shown.opacity
-        let to = liveNeck.mix(at, k)
+        let to = liveNeck + VPoint((at.x - neck.x) * k, (at.y - neck.y) * k)
         return idle.then(.translation(-liveNeck.x, -liveNeck.y)).then(.rotation(n.angle * k)).then(.translation(to.x, to.y))
     }
 }

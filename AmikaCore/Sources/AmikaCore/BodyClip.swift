@@ -99,11 +99,9 @@ public struct ClipNow: Sendable, Equatable {
     public var name: BodyClipName
     /// Seconds since it started.
     public var elapsed: TimeInterval
-    /// How much of it is left as it goes away before its end (Stop), 1: it plays on. On top of its own fades.
-    public var left: Double
 
-    public init(name: BodyClipName, elapsed: TimeInterval, left: Double = 1) {
-        (self.name, self.elapsed, self.left) = (name, elapsed, left)
+    public init(name: BodyClipName, elapsed: TimeInterval) {
+        (self.name, self.elapsed) = (name, elapsed)
     }
 }
 
@@ -178,10 +176,15 @@ extension AliveManifest {
         public static let videoFade: ClosedRange<Int> = 2...4
         public static let defaultVideoFade = 3
 
-        /// The crossfades it plays with: a video clip's default to 3 frames.
+        /// The crossfades it plays with.
+        /// Never over `longestFade`, whatever the pack asks for: a longer one shows two bodies at once.
         var fades: (in: Int?, out: Int?) {
-            video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            let own = video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            return (own.0.map { min($0, Self.longestFade) }, own.1.map { min($0, Self.longestFade) })
         }
+
+        /// She already stands as the clip's first frame draws her (BodyLife.settleTime), so one half-solid frame is enough.
+        public static let longestFade = 2
 
         /// How long it plays, seconds.
         public var length: TimeInterval { Double(frames.reduce(0) { $0 + max(1, $1.hold) }) / Self.fps }
@@ -189,7 +192,8 @@ extension AliveManifest {
         /// How long it plays, and when its stroke frame shows.
         public var timing: ClipTiming {
             let at = min(frames.count, max(0, strokeFrame ?? frames.count / 2))
-            return ClipTiming(length: length, stroke: Double(frames.prefix(at).reduce(0) { $0 + max(1, $1.hold) }) / Self.fps)
+            return ClipTiming(length: length, stroke: Double(frames.prefix(at).reduce(0) { $0 + max(1, $1.hold) }) / Self.fps,
+                              rewinds: video == nil)
         }
 
         /// The frame shown `elapsed` seconds in and how solid the clip is over the idle body (0...1); nil once over.

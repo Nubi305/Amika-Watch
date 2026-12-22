@@ -137,7 +137,22 @@ Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBo
 Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
 gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
 
-- A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
+- A clip's frames take the place of her body while it plays.
+- One body at a time: a clip is drawn upright with her arms hanging at both ends, while she leans, sways and may have
+  a hand up. She eases to that stance over the 0.25 s before a clip and back over the 0.25 s after it
+  (`BodyLife.settleTime`); a talking clip is told that much sooner, so its stroke stays on its word, and a cue's clip
+  starts 0.25 s after the cue. Then the clip takes over with a fade of 2 frames at most, one of them half solid,
+  whatever the pack asks for. Off by, at her shoulders, hips and feet, in % of her height (ClipSeamTests allows 1):
+
+  | 40 seeds, two lines and two cues each | Before | Now |
+  |---|---|---|
+  | Skeleton, lengths of the v8 clips (120 clips), worst (middle) | 1.77 (1.23) | 0.02 (0.01) |
+  | Skeleton, four talking clips (442 clips), worst (middle) | 1.77 (1.22) | 0.02 (0.01) |
+  | Drawn outline of a made-up figure (66 clips), worst (middle) | 1.40 (0.98) | 0.14 (0.14) |
+
+  Not measured: her own art, whose first frame may itself differ from her rest pose. The walk does not wait for her to
+  ease (she is moving already), and a care turn cuts a clip at once.
+- Her head keeps its small turns and nods on a clip: it sits as far off the frame's neck point as it does off her own neck.
 - Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
   the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
 - A frame can carry a `front`: what lies over her head in that pose (a hand at her hair or chin), drawn after her
@@ -199,7 +214,7 @@ A clip can be one HEVC-with-alpha `.mov` (art/MANIFEST.md "Clips", `video`) in p
 by a video model from her drawings. AmikaCore's `ClipVideo` reads the file's QuickTime boxes (codec, size, frames,
 length) in plain Swift, so Import Her Art checks it before staging: HEVC, at most 6 s and 8 MB, one frame per
 `neck_track` point. On the iPhone and the Mac, `ClipVideoDecoder` (Shared) reads it in order with AVAssetReader
-(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3)
+(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3, played as 2)
 at her rest pose. The Watch keeps PNG clips and drops video clips as the pack loads: whether watchOS decodes HEVC with
 alpha was not checked, because the Watch draws the bust and never plays a clip. Tests: ClipVideoTests (a made-up
 8-frame hvc1 file of ffmpeg's test pattern, no alpha: the Linux ffmpeg cannot encode HEVC alpha) and
@@ -495,7 +510,8 @@ timings. Every face reads it once a frame in `AliveDirectorBox.frame`. The rules
 `LineFollower`. Measuring a line runs off the main thread and never holds the audio.
 
 - **Stop** (and a sentence stuck past its bound): the next frame tells her nothing more, drops the sentences that waited, and
-  fades a clip she is in over 0.25 s. Her head eases back in about a second. A reply that ends by itself lets its clip end.
+  takes a clip she is in back at four times its speed, to its start before its stroke and to its end after it (a video
+  always to its end), so it is over within half a second and nothing fades. Her head eases back in about a second. A reply that ends by itself lets its clip end.
 - **A crisis flag**: in the next frame the line, its queue and any clip are gone; only breath, blinks, mouth and the slow idle
   drift stay, and her voice no longer dips her head. Lines that come later in the episode do not move her.
 - **A pause** (a call, Siri) hushes her; Resume goes on from the same word.

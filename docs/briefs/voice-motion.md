@@ -57,3 +57,16 @@ Full gate exit 0 for anything committed.
   Reduce Motion and Low Power are honoured as today.
 - docs/research/MOTION_SPEC.md is the measure of "moves like a real person". R-002 (say "not measured"), R-003, R-024,
   R-97200, R-28900. Push your own branch with [skip ci] any time. Your FINAL message is your report.
+
+## Parked 2026-12-22 (the lead's word; starts again only when the lead writes)
+
+- `claude/v15-voice-motion` at f18a0a7fa: done, full gate exit 0.
+- `claude/v15-voice-wire`: eafddb3bf (the wiring) has full gate exit 0. The merge of f18a0a7fa on top, where Stop takes a
+  clip back at four times its speed instead of fading it, has 250 focused tests passed; its full gate was stopped in
+  AmikaCore's swift test, every step before that passed. First thing next: that gate.
+- A trial merge with batch67 at c0f9843cd (thrown away, nothing of it pushed): 297 focused tests passed. Files in conflict:
+  - `AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift`: batch67 wins, for the conflicting lines only (`mirror` and its
+    `mirrors` table; both sides made the same speed-up). Never take the whole file: voice-motion's other changes in it are needed.
+  - `memory/branches/claude-v15-batch52.md`: keep both sides.
+  - `StreamingRelay.swift` merges by itself; Stop still drops the queued sentences.
+- Not run: any Compile, `VoiceBodyUITests`, a phone, her own art. The app files are parse-checked only.

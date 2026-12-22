@@ -656,10 +656,10 @@ public struct AliveDirector: Sendable, Equatable {
     }
 
     /// Her voice was stopped (the person cut in, or she was silenced): from this frame on nothing of the line starts,
-    /// what she was doing eases away, and a clip she is in fades out.
+    /// what she was doing eases away, and a clip she is in is taken back.
     public mutating func hush(at t: TimeInterval) {
         speech.stop(at: t)
-        body.hush(at: t)
+        body.hush(at: t, timing: body.clipNow(at: t).flatMap { clipTimings[$0.name] })
     }
 
     /// Whether she moves with a line at `t`: her head and lean ease out of it for a moment after its end.
@@ -857,14 +857,15 @@ public struct AliveDirector: Sendable, Equatable {
         if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
-        if let clip = speech.clipDue(at: t), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
+        if let clip = speech.clipDue(at: t, ahead: BodyLife.settleTime), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
         body.inLine = inLine && t < (speech.plan?.end ?? t)
         if let end = speech.plan?.end { body.lineEnd = end }
         frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
-        let lean = speech.leaning(at: t)
-        frame.body.leanIn += lean.leanIn
-        frame.body.torsoRoll += lean.roll
+        // Her lean gives way while she stands as a clip draws her.
+        let lean = speech.leaning(at: t), own = 1 - body.standing
+        frame.body.leanIn += own * lean.leanIn
+        frame.body.torsoRoll += own * lean.roll
         return frame
     }
 

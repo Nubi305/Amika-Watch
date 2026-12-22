@@ -88,7 +88,7 @@ pauses, her voice's measure) into what a drawing can do, and `AliveDirector` pla
 
 - her head dips on the strongest stress of a phrase, now deep, now light; at times one other stress has a small dip;
   about 3 phrases in 10 have none (never the one with the line's strongest stress). She is held a little differently each
-  phrase, and leans in once, on the strongest stress;
+  phrase, and leans in once, on the strongest stress with no clip around it (a clip is drawn upright);
 - her brows lift where the pack draws `raised` brows, up or down within a few frames (half-way two pairs would show); her
   eyes widen on good news where it draws `surprised` eyes (at a question's end too, in a pack with no raised brows);
 - the next blink moves to a pause, and the time it came early is added to the wait after it; she breathes in before the voice when told in time, and at pauses 3 s apart or more;

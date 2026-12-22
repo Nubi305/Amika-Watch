@@ -6,7 +6,8 @@ import Foundation
 //   - her head dips on the strongest stress of most phrases, and is held a little differently each phrase;
 //   - her brows lift on accents and through a question's end, where the pack draws raised brows; her eyes widen on good
 //     news (or at a question's end, in a pack with no raised brows), where it draws wide eyes;
-//   - she blinks at some of her pauses, breathes in before she speaks, and leans in once, on the strongest stress;
+//   - she blinks at some of her pauses, breathes in before she speaks, and leans in once, on the strongest stress
+//     with no clip around it;
 //   - a talking clip (BodyClip.swift) starts early enough that its stroke frame falls on a stressed word: never two at
 //     once, a rest of a few seconds between them, never the same twice running, none in a short reply.
 //
@@ -103,9 +104,11 @@ public struct SpokenSentence: Sendable, Equatable {
 public struct ClipTiming: Sendable, Equatable {
     public var length: TimeInterval
     public var stroke: TimeInterval
+    /// Whether it can be shown backwards: a video is read in order only (ClipVideoDecoder).
+    public var rewinds: Bool
 
-    public init(length: TimeInterval, stroke: TimeInterval) {
-        (self.length, self.stroke) = (length, stroke)
+    public init(length: TimeInterval, stroke: TimeInterval, rewinds: Bool = true) {
+        (self.length, self.stroke, self.rewinds) = (length, stroke, rewinds)
     }
 }
 
@@ -221,15 +224,20 @@ struct DrawnSpeech: Sendable, Equatable {
         self.plan = plan
         performance.set(plan, now: now, busy: [])
         performance.thinDips(VoicePerformance.phrases(of: plan), after: now)
-        let strongest = performance.accents.filter { $0.time > now + 0.3 }.max { $0.strength < $1.strength }
-        lean = plan.isSad ? nil : strongest.map {
-            VoicePerformance.Bump(at: $0.time, rise: 0.4, hold: 0.25, fall: 0.8, size: random.uniform(0.75...1))
-        }
+        let leanSize = random.uniform(0.75...1)
         leanSide = random.unit() < 0.5 ? -1 : 1
         // In before she speaks, when she was told ahead; then at the pauses (BreathCycle keeps their number down).
         breaths = (plan.start - now > 0.1 ? [max(now, plan.start - SpokenLine.headStart)] : []) + performance.pauses.filter { $0 > now }
         planEyes(plan, now: now, face: face)
         planClips(plan, now: now, timings: timings, last: last, free: free)
+        // A clip is drawn upright: she leans in on the strongest stress that has none around it.
+        let rise = 0.4, hold = 0.25, fall = 0.8, ease = BodyLife.settleTime
+        let clear = performance.accents.filter { a in
+            a.time > now + 0.3 && a.time - rise > free - Self.rest.lowerBound + ease && !clips.contains { a.time + hold + fall > $0.start - ease && a.time - rise < $0.end + ease }
+        }
+        lean = plan.isSad ? nil : clear.max { $0.strength < $1.strength }.map {
+            VoicePerformance.Bump(at: $0.time, rise: rise, hold: hold, fall: fall, size: leanSize)
+        }
         saidBefore += plan.end - plan.start
         lastEnd = plan.end
     }
@@ -285,7 +293,7 @@ struct DrawnSpeech: Sendable, Equatable {
         guard !plan.isSad, saidBefore + plan.end - plan.start >= Self.shortReply, talking.contains(where: { timings[$0] != nil }) else { return }
         var last = last
         // The first words of a reply go by with her at rest.
-        var from = max(now, free, plan.start - SpokenLine.headStart + (saidBefore > 0 ? 0 : random.uniform(0...0.8)))
+        var from = max(now + BodyLife.settleTime, free, plan.start - SpokenLine.headStart + (saidBefore > 0 ? 0 : random.uniform(0...0.8)))
         while true {
             // Each accent she could still reach, with the clips that would land on it and be over in time.
             var able: [(accent: VoicePerformance.Accent, names: [(BodyClipName, Double)])] = []
@@ -356,10 +364,10 @@ struct DrawnSpeech: Sendable, Equatable {
         return due.contains { t - $0 < 0.3 }
     }
 
-    /// The clip to start now, if one is due.
-    mutating func clipDue(at t: TimeInterval) -> Clip? {
-        let due = clips.last { $0.start <= t }
-        clips.removeAll { $0.start <= t }
+    /// The clip that starts within `ahead`, if there is one: she eases into its stance first.
+    mutating func clipDue(at t: TimeInterval, ahead: TimeInterval = 0) -> Clip? {
+        let due = clips.last { $0.start - ahead <= t }
+        clips.removeAll { $0.start - ahead <= t }
         return due.flatMap { t - $0.start <= Self.late ? $0 : nil }
     }
 }

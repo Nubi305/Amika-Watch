@@ -333,7 +333,7 @@ struct DrawnSpeechTests {
                 }
                 let starts = BodyClipTests.starts(frames)
                 switch cue {
-                case .greeting: #expect(starts.map(\.name) == [.wave] && starts[0].t < 3.3)
+                case .greeting: #expect(starts.map(\.name) == [.wave] && starts[0].t < 3.5)
                 case .shy: #expect(starts.count == 1 && starts[0].t >= plan.end && [.hair, .clasped].contains(starts[0].name))
                 default: #expect(starts.isEmpty, "a long line: too late for it")
                 }
@@ -366,7 +366,7 @@ struct DrawnSpeechTests {
                     #expect(abs(b.headRoll) <= HeadMotion.rollLimit && abs(b.headX) <= HeadMotion.xLimit && abs(b.headY) <= HeadMotion.yLimit)
                     #expect(b.scale >= 1 && b.scale <= 1 + AliveDirector.breathAmplitude + 1e-9)
                     let ok = abs(b.headRoll - a.headRoll) < 0.35 && abs(b.headY - a.headY) < 0.3 && abs(b.headX - a.headX) < 0.2
-                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.12 && abs(b.body.leanIn - a.body.leanIn) < 0.15
+                        && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.25 && abs(b.body.leanIn - a.body.leanIn) < 0.15
                     #expect(ok, "seed \(seed) at \(t)")
                 }
             }
@@ -479,7 +479,7 @@ struct DrawnSpeechTests {
         #expect(abs(pulled - free) < 1.2 && (24...27).contains(pulled), "\(pulled) and \(free) a minute")
     }
 
-    @Test func sheLeansInOnceOnTheStrongestStress() {
+    @Test func sheLeansInOnceOnAStressClearOfHerClips() {
         for seed in seeds {
             let p = play([story], seed: seed)
             let lean = p.frames.map(\.frame.body.leanIn)
@@ -488,6 +488,7 @@ struct DrawnSpeechTests {
             let at = p.frames[lean.firstIndex(of: most)!].t
             #expect(p.stresses.contains { abs($0 - at) < 0.05 })
             #expect(lean.filter { $0 > 0.01 }.count < 100, "under 1.7 s of it")
+            #expect(p.frames.allSatisfy { $0.frame.body.clip == nil || $0.frame.body.leanIn == 0 })
         }
     }
 
