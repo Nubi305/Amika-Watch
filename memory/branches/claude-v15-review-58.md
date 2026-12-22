@@ -31,3 +31,16 @@ The reviewer's send_message to the lead's session (session_01E2Fzvjg9MPV57DYBrUA
 Read-only review-58 of `claude/v15-crash-intake` at `a2066e88f` (round 6, supersedes the round-1 NOT YET in F-ship-66500). Verdict: MERGE, no MUSTs. M1 closed: a planted sentence, "Rodny's iPhone" and "9:41 AM" in every free-text field and an own frame reached neither the issue nor the log, except S-b. M2 closed: the createdDate guess over all 86,400 seconds finds nothing; the mark is a hash of the submission id (`crash_watch.py:242-248`). M3 closed: 10 signatures open 3 issues a run (3, 6, 9, 10, then steady). Open SHOULDs: S-a no app record raises ValueError (`crash_watch.py:97`, `:536`) instead of printing TFCRASH-ERROR; S-b frame symbols still pass one plain word or words joined by punctuation (`asc_crashes.py:113-122`); S-c mixed-case opaque ids, 11-digit numbers and bare names still pass; S8 `testflight.yml` still uploads no artifact, so symbolication from runs cannot happen yet. A probe also leaked the mangled team id `$s5Amika4teamZ9Y8X7W6V5Vv`. The 101 tests in six crash and workflow files pass. Not checked: the real API's fields and limit ceiling, and the symbolizer on ubuntu-latest.
 
 <!-- librarian {"since":"2026-12-21","evidence":["9972081d:L178 agent","9972081d:L184 tool","9972081d:L194 tool","9972081d:L200 tool","9972081d:L210 tool","9972081d:L219 tool","9972081d:L246 agent"],"by":["claude-code"]} -->
+
+## D-66500 crash-shield: KSCrash 2.6.1 through its Recording product only, local-only (D-27808)
+Decision: KSCrash 2.6.1 (MIT) is linked only through its Recording product, in the iPhone app and the Watch app (project.yml, compile condition AMIKA_NATIVE_CRASH). Nothing is sent anywhere; the crash report stays in the ShieldReport the person sees first and shares by their own tap.
+Why: not stated in the transcript; the code comments cite D-27808 as the local-only rule.
+Rejected: not stated.
+Status: the reviewer is still checking that the Recording product has no sender (T-268).
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L320 tool","9972081d:L346 tool","9972081d:L353 tool"],"by":["claude-code"]} -->
+
+## F-crash-66500 KSCrash 2.6.1 source and products
+git clone --depth 1 --branch 2.6.1 https://github.com/kstenerud/KSCrash.git (unverified) worked from this session. Its Package.swift products are Reporting, Filters, Sinks, Installations, Recording, RecordingCore, DiscSpaceMonitor, BootTimeMonitor, DemangleFilter, Profiler, Monitors and Report. The reporter records crashes but sends none unless a sink is set (KSCrash.h: 'will not send any crash reports unless a sink is set').
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L329 tool","9972081d:L346 tool","9972081d:L353 tool"],"by":["claude-code"]} -->
