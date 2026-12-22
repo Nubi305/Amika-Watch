@@ -49,6 +49,10 @@ struct RoutinePlainTests {
         ("my alarm's brutal, I wake up at 5 on weekdays then swim", "23456 get up@5:0 | swim"),
         ("Bingo! Every Friday night, 7:30pm, I go with my sister and we never win", "6 bingo with my sister@19:30"),
         ("6am spin class every Tuesday, kills me but I go", "3 spin class@6:0"),
+        ("Choir practice for me is every Thursday at 7:30pm", "5 have choir practice@19:30"),
+        ("I go to pottery on Tuesdays at 7pm, it's the one night I don't look at my phone", "3 pottery@19:0"),
+        ("my weekends are pretty set, I get up at 9 then walk the dog", "17 get up@9:0 | walk the dog"),
+        ("I'm on the early bus at 5:50 every weekday, grim but quiet", "23456 on the early bus@5:50"),
         ("I pick up fish and chips at 6 every Friday", "6 pick up fish and chips@18:0"),
     ]) func saidInPassing(_ told: (String, String)) { #expect(Self.read(told.0) == told.1) }
 
@@ -58,6 +62,7 @@ struct RoutinePlainTests {
         "In the book the old lighthouse keeper climbs the stairs at 8 every night", "Fridays are busy at 5 in the shop",
         "I wake up with a pounding heart at 3am every night and I don't know why", "I shake at 4 every afternoon",
         "In the film, the detective drinks whisky at 9 every night and lights a pipe",
+        "have a drink at 7 every night, that's what the advert said", "I play darts every Thursday at 8, it's cancelled now though",
         "yeah sure, I get up at 4am every day and wrestle a bear before breakfast, obviously",
         "I get phone calls from scammers at 9 every morning", "every Monday at 9 I want to quit my job",
         "Mondays are the worst, I never get going before 10", "I hear the train at 5:40 every morning",

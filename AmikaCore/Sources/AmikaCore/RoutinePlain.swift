@@ -80,11 +80,25 @@ enum RoutinePlain {
     /// "…, and we never win a thing": at the end, and not that it is over.
     static let dontAfter = PyRe(#"\s*(?:,|\band\b|\bbut\b|\bthough\b)\s*(?:and\s+|but\s+|though\s+)?(?:i|we)\s+(?:never|don't|can't|rarely|hardly)\s+(?!(?:do|go|have|make|bother|know|want|feel|sleep|see|remember|cope|manage|understand|think|need|get)\b)(?:(?!\b(?:any\s*more|now|lately|longer|always|every|since)\b)[^,\d])*$"#)
     /// "that's what I do for my knee", at the end.
-    static let thatsWhat = PyRe(#"\s*,\s*(?:and\s+)?that's\s+(?:what\s+(?:i|we)\s+do|my\s+\w+|me|how\s+i\s+\w+)\b[^,\d]*$"#)
+    static let thatsWhat = PyRe(#"\s*,\s*(?:and\s+)?that's\s+(?:what\s+(?:i|we)\s+do|my\s+\w+|me|how\s+i\s+\w+)\b[^,\d]*(?=,|$)"#)
+    /// ", it's the one night I don't look at my phone", at the end, and not that it is over.
+    static let itIs = PyRe(#"\s*,\s*(?:and\s+|but\s+)?(?:it's|that's|which(?:'s|\s+is)?|it|this\s+is)\b(?:(?!\b(?:any\s*more|over|finished|now|lately|last|cancel\w*|stop\w*|longer|said|says?|told|supposed|he|she|they|always|every|used|was|were|until|since)\b)[^,\d])*$"#)
+    /// "Lunch for me is at 12:30", "my yoga class is every Tuesday at 6": they have it.
+    static let mineIs = PyRe(#"(?:^|(?<=[.!,]\s))\s*(?:my\s+(?=[^,.\d]{1,30}\bis\b)|(?=[^,.]{1,60}\bfor\s+me\b))("# + RoutineClause.activity.pattern.dropFirst()
+        + #"(?:\s+(?:class|lesson|practi[cs]e|session|club|training|group|rehearsal))?)\s+(?:for\s+me\s+)?is\s+(?:always\s+|usually\s+)?(?=(?:at|every|on|each)\b)"#)
+    /// "Got my Spanish lesson every Wednesday".
+    static let gotMine = PyRe(#"^\s*(?:(?:i've\s+)?got\s+(?=(?:my|a|an)\b)|have\s+(?=my\b))"#)
+    /// "my weekends are pretty set, I get up at 9": the days, and what follows.
+    static let daysAre = PyRe(#"^\s*my\s+(weekends|weekdays|mornings|evenings|"# + RoutineTold.dayPlural + #")\s+(?:are|go|look)\b[^,\d:]*[,:]\s*(?=(?:i|we)\b)"#)
     /// "Bingo! Every Friday night, 7:30pm, I go with my sister".
     static let topicLater = PyRe(#"^\s*([a-z]+(?:\s+[a-z]+)?)\s*[!:]+\s*([^.!]*?\b(?:i|we)\s+)(do|have|play|go)(?=\s+(?:with|every|each|on|at)\b|\s*(?:,|$))"#)
     static func topics(_ s: String) -> String {
-        topicLater.sub(topic.sub(s) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }) {
+        var t = gotMine.sub(mineIs.sub(s) { " i have \($0.group(1) ?? "") " }, "i have ")
+        t = daysAre.sub(t) { m in
+            let day = m.group(1) ?? ""
+            return day == "mornings" || day == "evenings" ? "every \(day.dropLast()) " : day + " "
+        }
+        return topicLater.sub(topic.sub(t) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }) {
             "\($0.group(2) ?? "")\($0.group(3) ?? "")\($0.group(3) == "go" ? " to" : "") \($0.group(1) ?? "")"
         }
     }
@@ -120,7 +134,7 @@ enum RoutinePlain {
         t = before.sub(t) { RoutineTold.recurring.found($0.group(0) ?? "") ? ($0.group(0) ?? "") : "" }
         t = dont.sub(t) { RoutineTold.recurring.found($0.group(1) ?? "") ? ($0.group(0) ?? "") : "" }
         t = trade.sub(t, "")
-        t = thatsWhat.sub(dontAfter.sub(topics(t), "")) { m in  // "that's me Monday to Friday" still says the days
+        t = thatsWhat.sub(dontAfter.sub(itIs.sub(topics(t)) { RoutineTold.recurring.found($0.group(0) ?? "") ? $0.group(0) ?? "" : "" }, "")) { m in  // "that's me Monday to Friday" still says the days
             RoutineTold.recurring.search(m.group(0) ?? "").map { " " + ($0.group(0) ?? "") } ?? ""
         }
         return RoutineClause.past.found(t) || RoutineClause.unreal.found(t) ? t : meanwhile.sub(t, "")

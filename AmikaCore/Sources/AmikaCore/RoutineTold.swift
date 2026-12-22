@@ -154,7 +154,8 @@ public enum RoutineTold {
         var theyDo = false, times = 0
         var chat = false  // the last clause was said in passing, and what follows it may be too
         var another = false  // the last clause was someone else's: a bare one after it may be too
-        for (raw, led) in split.pieces(s) {
+        let pieces = split.pieces(s)
+        for (at, (raw, led)) in pieces.enumerated() {
             var seg = raw
             var hour: Int?, minute: Int?, duration: Int?, offset: Int?
             if let m = later.search(seg) {
@@ -205,7 +206,8 @@ public enum RoutineTold {
                     continue
                 case .bare:
                     // ", me and three friends", ", much to their delight": told in passing, not a step
-                    if hour == nil, !steps.isEmpty, RoutineClause.passing(seg, comma: led == ",") || (chat && !RoutineClause.starts(seg)) {
+                    if hour == nil, !steps.isEmpty, RoutineClause.passing(seg, comma: led == ",") || (led == "," && steps.count == 1 && !wake.found(steps[0].label)
+                        && at == pieces.count - 1 && label.contains(" ") && !RoutineClause.starts(seg)) || (chat && !RoutineClause.starts(seg)) {
                         chat = true
                         continue
                     }
@@ -351,7 +353,7 @@ public enum RoutineTold {
         return mins > 0 && mins <= 12 * 60 ? Int(mins) : nil
     }
 
-    static let eveningStep = PyRe(#"\b(?:dinner|supper|chips|curry|takeaway|pub|wine|beers?|quiz|bingo|bed|sleep|lights|movie|tv|episode|get\s+home|come\s+home|pills|meds|floss|choir|club|pizza|climbing|pilates|cook|cooking)\b"#)
+    static let eveningStep = PyRe(#"\b(?:dinner|supper|chips|curry|takeaway|pub|wine|beers?|quiz|bingo|darts|poker|bowling|drinks|rehearsal|karaoke|salsa|bed|sleep|lights|movie|tv|episode|get\s+home|come\s+home|pills|meds|floss|choir|club|pizza|climbing|pilates|cook|cooking)\b"#)
 
     /// An hour said without am or pm: a morning routine keeps it, an evening one adds 12; 1 to 5 is the afternoon
     /// unless it is morning; a time earlier than the step before (and not by much) is the afternoon too.
@@ -362,7 +364,7 @@ public enum RoutineTold {
         case .evening: pm = !(wakeWords.found(label) && h >= 4 && h <= 9)
         case .morning: pm = false
         case .none:
-            if wakeWords.found(label) { pm = false }
+            if wakeWords.found(label) || PyRe(#"\bearly\b"#).found(label) { pm = false }
             else if let last, last < 6, h > last || h == last { pm = false }  // up at 3am: 3:45 is the night still
             else { pm = eveningStep.found(label) ? h <= 11 : (1...5).contains(h) }
         }
