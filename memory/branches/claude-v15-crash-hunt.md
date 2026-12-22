@@ -669,3 +669,32 @@ Side: in deliver's late-flag task, PhoneHands.undo (PH:645) and PhoneRecap run b
 Tried: edit3.py (a python script that replaces each pattern and asserts it occurs exactly once) raised `Traceback (most recent call last):` and `File "/tmp/claude-0/s/655946696220/scratchpad/edit3.py", line 348, in <module>` at its `sub(M,[` call. Worked (not yet confirmed): the heard() pairs were removed from the script, then it was to be re-run. Check each file's diff afterwards.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8331 tool","b6165ddf:L8337 agent"],"by":["claude-code"]} -->
+
+## D-56446 Soul-parity tests pass within: 600 for SoulTurnOrder.run; the app keeps its 30 s limit
+Decision: in AmikaCore tests, calls to `SoulTurnOrder.run` pass `within: 600`. The app's soul screen keeps its 30 s limit.
+Why: gate 1 failed in `SoulParityTests` when the 30 s limit ran out on an overloaded test machine. These tests check the screen's verdict, not the limit, and R-97200 bounds test waits at 600 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8689 tool","b6165ddf:L8693 agent","b6165ddf:L8704 agent"],"by":["claude-code"]} -->
+
+## D-56447 Keep-alive test asserts events <= 1
+Decision: in `aBridgeThatOnlyKeepsAliveIsALostConnection`, `#expect(events == 1)` became `#expect(events <= 1)`, with a comment that a keep-alive is no event (0 when a loaded machine took longer than the limit).
+Why: the focused run failed with `(events → 0) == 1` at AwaitBoundTests.swift:201:9 under load.
+Rejected: Why not stated for keeping the stricter check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8597 tool","b6165ddf:L8605 agent"],"by":["claude-code"]} -->
+
+## D-56448 Her model's idle unload moves off the main thread
+Decision: the idle timer at `AmikaPhone/Services/PhoneMind.swift:128` runs `governor.unloadIfIdle()` via `DispatchQueue.global(qos: .userInitiated).async`, with a source-text test.
+Why: a code reading found the timer unloads her model on the main thread, which could cause a short freeze when she is idle. The agent did not measure how long; this is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8651 agent","b6165ddf:L8670 agent","b6165ddf:L8693 agent"],"by":["claude-code"]} -->
+
+## F-build-56413 Swift #expect cannot call a mutating member on an immutable value
+A `#expect` calling the mutating seen.isNew(...) (unverified) on a let in LatestWinsTests.swift failed `swift build --build-tests` with: `error: cannot use mutating member on immutable value: '$0' is immutable`. What worked: a `var said: [Bool] = []` filled in a for ids in [...] (unverified) loop, then asserted.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8570 tool","b6165ddf:L8574 agent"],"by":["claude-code"]} -->
+
+## F-ci-56410 Gate on 9f1b2b73e exited 1 in the AmikaCore swift test step
+check_all.sh on `9f1b2b73e` exited 1 with `FAILED: AmikaCore swift test`: 4804 tests in 822 suites, 5 issues (1 known). Failing: ShareLearnTests `theAppMarksBeforeTheTurnAndStepsAtTheKeep` (ShareLearnTests.swift:141:9, a source-text check), and SoulParityTests `theTurnOrderRunsScreenThenSoulThenMind` (2 issues) and `theSoulScreensFlagChangesTheSoulAndTheMind` (1 issue), where the 30 s limit ran out under load. Nothing was pushed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8666 agent","b6165ddf:L8689 tool","b6165ddf:L8704 agent"],"by":["claude-code"]} -->

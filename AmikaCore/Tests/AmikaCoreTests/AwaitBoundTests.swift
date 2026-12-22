@@ -227,6 +227,8 @@ struct AwaitBoundTests {
             #expect(relay.contains("Task.sleep(for: .seconds(\(limit)))"), "\(limit)")
         }
         let model = try ResilienceAuditTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let mind = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneMind.swift")
+        #expect(mind.contains("DispatchQueue.global(qos: .userInitiated).async { _ = governor.unloadIfIdle() }"))
         #expect(model.contains("let plan = stuck ? nil : await Deadline"))  // never asked behind an engine still held
         #expect(model.contains("if marked == nil { sharedNotes = [] }"))    // not marked in time: never in her context
     }
