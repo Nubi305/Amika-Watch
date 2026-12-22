@@ -209,3 +209,8 @@ review-64, watch-alive step 3. AmikaCore WristCard is the one rule; every Watch 
 PhoneModel.checkAssemblers sends talk_timeout when a turn's audio never completed; PhonePocket sends the same message after it heard the words but has no answer coming. The message has no reason field. TalkMachine tells them apart by whether words were held back on the Watch: 'Not sent' only then, else 'taking too long'; both offer Retry.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-32907 compile.yml's Watch probe log filter had to be widened
+`.github/workflows/compile.yml` line 136 filtered the Watch probe log with `WATCH-STREAM|WATCH-SCROLL`, which would drop the wrist tests' prints. Changed to `ALIVE|WATCH-` on the batch67 merge (fb38bc13e) so `WristTapUITests` and `WristTalkUITests` prints reach the log. Not run on a Mac yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2629 agent","065c717f:L2632 tool"],"by":["claude-code"]} -->
