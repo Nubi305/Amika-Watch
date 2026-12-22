@@ -388,8 +388,10 @@ _DATE_PATTERNS = [
 _NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
 _PAST = _Rule(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
 _NOT_DAY = _Rule(r"\b(?:not|isn'?t|wasn'?t|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
-# "The boiler man can't do Monday, he's coming Wednesday instead.": the day he can't is not its day, when another is named
-_CANT_DAY = _Rule(r"\b(?:can'?t|cannot|couldn'?t|won'?t)\s+(?:(?:do|make|come|be|manage|get|have|fit)\s+)?(?:\w+\s+)?(?:on\s+|this\s+|next\s+)?$", re.I)
+# "The boiler man can't do Monday, he's coming Wednesday instead.", "moved from Thursday to Monday": the day he can't, or
+# it moved from, is not its day, when another is named
+_CANT_DAY = _Rule(r"\b(?:can'?t|cannot|couldn'?t|won'?t)\s+(?:(?:do|make|come|be|manage|get|have|fit)\s+)?(?:\w+\s+)?(?:on\s+|this\s+|next\s+)?$|"
+                  r"\b(?:mov|push|shift|switch|swap|chang|bump|reschedul|brought|put)\w*\b[^.!?]*?\bfrom\s+(?:the\s+|this\s+|next\s+)?$", re.I)
 # Said on the day itself, a day is an event only when it is a plan ("I've got my exam today", "my flight is tonight"),
 # not a state or what just happened ("My brain is mush today", "Ruben beat me at chess again tonight": the week run
 # 47288326401 raised both as "how did it go?" threads and crowded out his interview).
@@ -847,7 +849,7 @@ _TAKEN_BACK_DAY = _Rule(r"(?:\bnot|\b(?:is|was)n'?t)\s+(?:on\s+)?" + _DAYS_RX + 
 # moved the poster review to tomorrow morning." moved "...wants the Harbor Festival poster by Thursday.").
 _CHANGE_OBJECT = _Rule(r"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|"
                        r"shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+"
-                       r"(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)"
+                       r"(?:(?:going\s+to|doing|playing)\s+(?:the\s+|my\s+)?)?(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)"
                        r"((?:[\w'-]+\s+){0,3}?[\w'-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)", re.I)
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed changing switch switched switching quit resigned longer anymore instead "
                           "actually used sold broke split cancelled canceled postponed now pushed rescheduled brought "
@@ -906,13 +908,24 @@ _FEW = (r"(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|
 _ACT_OF_CHANGE = (
     r"(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|"
     r"call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|"
-    r"sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up)\b")
+    r"sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up|(?:is|was)\s+off)\b")
 _NOT_REALLY = _Rule(
     r"\b(?:(?:(?:has|have|had|do|does|did|is|are|was|were|ca|wo|could|would|should|must|might)n'?t|not|never|nearly|almost|might|could|would|should|considered|considering|tempted|want(?:s|ed)?|about\s+to|tried|"
     r"trying|threatened|offered)" + _FEW + r"{0,3}?|(?:wish(?:ed)?|thought|think|thinking|hop(?:e|es|ed|ing)|dream(?:t|ed|ing)?|imagin(?:e|ed|ing)|"
-    r"worried|afraid)" + _FEW + r"{0,6}?)\s+" + _ACT_OF_CHANGE, re.I)
+    r"worried|afraid|nightmares?|jok(?:e|ed|ing)|pretend(?:ed|ing)?|rumou?rs?)" + _FEW + r"{0,6}?)\s+" + _ACT_OF_CHANGE
+    + r"|\b(?:want(?:s|ed)?|asked|offered|suggested|tempted|could|hop(?:ed|ing)|wish(?:ed)?)\b[^.!?;]*?\binstead\b", re.I)
+# They say it is another one that changed: "Not the one I'm going to", "Nothing like that from ours.", "Mine's still on."
+_NOT_THIS_ONE = _Rule(r"\bnot\s+(?:the\s+\w+\s+one|the\s+one\s+(?:i|we)(?:\s?'?(?:m|re|ve)|\s+(?:am|are|have))|mine|ours)\b|"
+                      r"\b(?:mine|ours)(?:\s?'?s|\s+is|\s+are)\s+still\b|\bnothing\s+like\s+that\b|\bbut\s+(?:mine|ours)\b", re.I)
 _THEIR_THING = _Rule(r"\b" + _ACT_OF_CHANGE + r"\s+(?:his|her|their)\b", re.I)
 # Someone else's opinion ("Dad thinks coriander is fine.") turns none of their own dislikes round
+# Taken back in the same message: "it's still Friday", "put it back to Saturday" (the day it has), and "it's going ahead"
+_STILL_DAY = _Rule(r"\b(?:still|back\s+to|stay(?:s|ing)?)\s+(?:on\s+|this\s+)?" + _DAYS_RX + r"\b", re.I)
+_STILL_ON = _Rule(r"\b(?:it|he|she|they|we|i|that)(?:\s?'?(?:s|re|m)|\s+(?:is|are|am))\s+(?:still|definitely)\s+(?:on|happening)\b(?!\s+(?:the|my|our|" + _DAYS_RX + r"))|"
+                  r"\bgoing\s+ahead\b", re.I)
+# Heard, and not so: "...got pushed back, but I asked and it's not true"
+_NOT_TRUE = _Rule(r"\bfalse\s+alarm\b|\bturned\s+out\s+to\s+be\s+(?:nonsense|rubbish|wrong|a\s+joke|untrue|not\s+true)\b|"
+                  r"\b(?:it|that)(?:\s?'?s\s+not|\s+is\s+not|\s+isn'?t|\s+wasn'?t)\s+true\b|\b(?:it|that)(?:\s?'?s|\s+is|\s+was)\s+fake\b", re.I)
 _ANOTHERS_VIEW = _Rule(r"\b(?:thinks|says|said|reckons|finds|believes|likes|loves|enjoys)\b", re.I)
 # Only if something else happens ("If it snows the concert is cancelled.", "It's cancelled if it rains."): not so yet
 _IF = _Rule(r"^(?:(?:so|and|but|well|oh|maybe|even)[,.]?\s+)*(?:if|unless|when|once|until)\b|"
@@ -921,18 +934,25 @@ _IF = _Rule(r"^(?:(?:so|and|but|well|oh|maybe|even)[,.]?\s+)*(?:if|unless|when|o
 _SUPPOSED = _Rule(r"\b(?:if|wish|unless|suppose|imagine|dreamt|dreamed|nearly|almost|never)\b", re.I)
 _TOKEN = _Rule(r"[A-Za-z0-9'-]+")
 _ACTS = _Rule(  # what someone does about their own life or their own going: said of someone else, it changes nothing of theirs
-    r"\b(?:pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|can'?t\s+(?:make\s+it|go|do\s+it|run|race|come|play)|"
+    r"\b(?:pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|can'?t\s+(?:make|go|do\s+it|run|race|come|play)|"
     r"won'?t\s+be\s+(?:going|doing|running|racing|coming|able)|(?:out\s+of|not\s+(?:going|doing|running|racing|coming|playing))|"
     r"quit(?:ting)?|g(?:ave|iving|iven)\s+up|stopped|stopping|switch(?:ed|ing)|swapp(?:ed|ing)|chang(?:ed|ing)|resigned|sold|"
     r"no\s+longer|used\s+to|finish(?:ed|ing)|completed)\b", re.I)
-# Another one than theirs: "last year's bake sale", "the rival bake sale", "next door's chimney sweep"
-_OTHER_ONE = _Rule(r"\b(?:last\s+(?:year|month|week|summer|winter|time)'s|next\s+(?:year|door)'s|other|another|rival|else's)\b", re.I)
+# Another one than theirs: "last year's bake sale", "the rival bake sale", "the show last month was cancelled", "a
+# different street"; not another day for the same one ("it's a different day now")
+_OTHER_ONE = _Rule(r"\b(?:last\s+(?:year|month|week|summer|winter|time)'s|next\s+(?:year|month|door)'s|last\s+(?:year|month|week|summer|winter|time)\s+(?:got|was|were|had)|different(?!\s+(?:day|date|time|week|place|venue|room)s?\b)|"
+                   r"other|another(?!\s+one)|rival|else's)\b", re.I)
 _IS_DOING = _Rule(r"^(?:my\s+)?([\w-]+?)(?:'s|\s+(?:is|has|can'?t|goes|comes))\s+\w", re.I)
 _OURS = _Rule(r"\b(?:i|me|my|we|us|our)\b", re.I)
 _CLAUSE_MARK = _Rule(r"[,;:]\s+|\s+-+\s+", re.I)
 _CHANGES_A_DAY = _Rule(r"^(?:switch|swapp|chang)", re.I)
 _KIN = frozenset(_RELATIONS) - {"doctor", "therapist", "coach", "teacher", "landlord", "team lead", "best friend"} | {
     "parents", "parent", "grandparents", "kids", "kid", "sisters", "brothers", "mate", "in-laws", "baby"}
+# Whose a thing is without a mark for it: "the kids lesson", "the boys final"
+_GROUPS = frozenset("kids boys girls children men women mens womens ladies lads juniors under-tens seniors".split())
+_KIN |= _GROUPS
+_A_WEEKDAY = _Rule(r"\b" + _DAYS_RX + r"\b", re.I)
+_SOME = frozenset("someone somebody one two three four some half most people everyone everybody nobody another".split())
 _OTHERS = frozenset("he she everyone everybody someone somebody nobody".split())
 _THEIR_OWN = frozenset("i we i've we've i'm we're ive im".split())
 _HELPERS = frozenset("has have had is are was were been being just finally now also already really actually suddenly even both all "
@@ -952,10 +972,22 @@ _HERS = _Rule(r"\b(?:his|her|their)\b", re.I)
 _HAS_HERS = _Rule(r"^\s+\w+\s+(?:his|her|their)\b", re.I)
 
 
+# What happened last year changes nothing now ("Last year I gave up choir after a week.")
+_LAST_YEAR = _Rule(r"(?<!since )\blast\s+(?:year|spring|summer|autumn|winter)\b", re.I)
+
+
 def _really(text: str) -> str:
-    """`text` without the changes in it that did not happen; "" when all of it hangs on an "if"."""
+    """`text` without the changes in it that did not happen; "" when all of it hangs on an "if" or was last year's."""
     text = straight(text)
-    return "" if _IF.search(text) else _NOT_REALLY.sub(" ", text)
+    return "" if _IF.search(text) or _LAST_YEAR.search(text) else _NOT_REALLY.sub(" ", text)
+
+
+def _day_called_off(text: str, said: date) -> Optional[str]:
+    """The day named beside what they call off ("The concert on Saturday has been cancelled"), or None. "Today" may be
+    the day they called it off, so it is none unless its weekday is said."""
+    part = next((p for p in _PARTS.split(text) if _CANCEL.search(p)), "")
+    day = event_date(part, said)
+    return None if day is None or (day == said and not _A_WEEKDAY.search(part)) else day.isoformat()
 
 
 def _person_word(word: str, first: bool, known: Iterable[str] = ()) -> bool:
@@ -987,14 +1019,18 @@ def _owners(text: str, about: Iterable[str], known: Iterable[str] = ()) -> set[s
                 if stem(n) in about:
                     held = True
                     break
-            if near and near[0].endswith("'s") and stem(near[0][:-2]) in about:
-                held = True  # "my physio's been moved"
+            if near and (near[0].endswith("'s") and stem(near[0][:-2]) in about
+                         or near[0].endswith("s'") and {stem(near[0]), stem(near[0][:-1])} & about):
+                held = True  # "my physio's been moved", "its parents' evening"
             if w in ("my", "our"):
                 if held:
                     found.add("mine")
-            elif w in ("his", "her", "their", "your"):
+            elif w in ("his", "her", "their", "your", "its"):
                 if held:
                     found.add("~")
+            elif w in _GROUPS:
+                if near and stem(near[0]) in about:
+                    found.add(stem(w))
             elif w.endswith("'s") or w.endswith("s'"):
                 who = toks[i][:-2] if w.endswith("'s") else toks[i][:-1]
                 if not _person_word(who, i == 0, known):
@@ -1028,6 +1064,8 @@ def _someone(text: str, known: Iterable[str] = (), hers: bool = False) -> set[st
                 break
             word = m.group(0)[:-2] if m.group(0).endswith("'s") else m.group(0)
             low = word.lower()
+            if hers and word != m.group(0) and (of := _TOKEN.search(sentence[m.end():])) and of.group(0).lower() in _KIN:
+                continue  # "Grandad's friend has cancelled his trip": the friend's
             if low in _KIN or low in known or (word[:1].isupper() and low not in _NOBODY and (
                     i or _folded(low) in _given_names() or _HAS_HERS.search(sentence[m.end():]))):
                 found.add(stem(low))
@@ -1088,6 +1126,8 @@ def _another(new: str, old: Fact, known: Iterable[str] = ()) -> bool:
                     continue
             if not before or before[-1].lower() in _THEIR_OWN:
                 continue
+            if before[0].lower() in _SOME:
+                return True  # "someone in my cooking class quit tonight"
             who = before[-1][:-2] if before[-1].lower().endswith("'s") else before[-1]
             if old.event_on and _CHANGES_A_DAY.search(m.group(0)):
                 continue  # who changed the day of an event is only who moved it
@@ -1101,6 +1141,8 @@ def _another(new: str, old: Fact, known: Iterable[str] = ()) -> bool:
 
 # What is finished is said of all of it, by them, at the start of a clause ("I finished Dune", "Finally finished Saltmarsh
 # Letters.", "The poster is done."): anything else before it ("nearly", "haven't", "Ferg", "I thought") is no finish.
+_IN_PROGRESS = _Rule(r"\b(?:i\s?'?m|i\s+am|we\s?'?re|we\s+are)\s+(?:\w+ly\s+|still\s+)?\w+ing\b", re.I)
+_NOW_WORDS = _Rule(r"\b(?:now|nowadays|these\s+days)\b", re.I)
 _FINISH_WORD = _Rule(r"\bfinished\b", re.I)
 _LEAD_IN = (r"^(?:(?:so|and|but|then|well|oh|right|anyway|hey|yay|phew|hooray|yes|yeah|ok(?:ay)?|amika|today|yesterday|last\s+night|"
             r"this\s+(?:morning|afternoon|evening)|guess\s+what|good\s+news)\b[\s,.!:;-]*)*")
@@ -1138,7 +1180,7 @@ def _thing(text: str) -> tuple[list[str], frozenset[str]]:
     """The stems of what a phrase names, in order, up to where its name ends ("the fog book at last": fog, book), and
     every stem of the phrase to its first stop."""
     phrase = re.split(r"[.,!;:?()\"]", straight(text))[0]
-    toks = re.findall(r"[a-z0-9'-]+", phrase.lower())
+    toks = [m.group(0) for m in _TOKEN.finditer(phrase.lower())]
     if len(toks) > 1 and toks[0].endswith("ing") and toks[1] in ("the", "my", "our", "a", "an", "that"):
         if toks[0] not in _ALL_OF_IT:
             return [], frozenset()  # "finished digging the pond" is a part of it
@@ -2112,7 +2154,15 @@ class MemoryStore:
         a move of house, something finished, and a day put right (`_changed_too`). `turn_id`: their turn, which a moved
         event's new words carry; `into`: the key their new words are kept under (what a move or a finish closed is
         its window before)."""
+        if own and (_NOT_THIS_ONE.search(self._chunk_text or text) or _NOT_TRUE.search(self._chunk_text or text)):
+            return False
         text, whole = _really(text), text  # what did not happen changes nothing (review-67 B)
+        said = self._chunk_text or whole
+        if own and _CANCEL.search(text) and _STILL_ON.search(said):
+            return False
+        if own and (still := _STILL_DAY.search(said)):
+            on = _WEEKDAYS.index(still.group(1).lower())  # an event of the day they say it still has is as it was
+            keep = keep | {f.key for f in self.facts() if f.event_on and date.fromisoformat(f.event_on).weekday() == on}
         if own and text and self._changed_too(text, before, keep, turn_id, into, whole):
             return True
         cancel = bool(_CANCEL.search(text))
@@ -2130,6 +2180,11 @@ class MemoryStore:
                  and not (taste and not _carries_liking(f.text))]  # someone else's day or doing (review-67 B)
         if cancel:
             today = date.fromtimestamp(before).isoformat()
+            on = _day_called_off(text, date.fromtimestamp(before))
+            if on is not None and any(topic & stems(f.text) and f.event_on and f.event_on != on for f in facts):
+                facts = [f for f in facts if f.event_on == on]  # "They cancelled the Wednesday meeting" is not Thursday's
+                if not facts:
+                    return False
             coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
             top = max((n for n, _f in coming), default=0)
             best = [f for n, f in coming if n == top]
@@ -2949,7 +3004,7 @@ class MemoryStore:
         out: set[str] = set()
         known: Optional[dict[str, str]] = None
         for new, held, values in said:
-            if not held or not _NEWS.search(new.text):
+            if not held or not _NEWS.search(new.text) or _NOT_THIS_ONE.search(new.text) or _NOT_TRUE.search(new.text):
                 continue
             # what did not happen is no news (review-67 B), and "finished" only of what they finished
             news = " ".join(_really(s) for s in _sentences(new.text) if not _FINISH_WORD.search(s))
@@ -2963,6 +3018,8 @@ class MemoryStore:
                 if (old.event_on and new.event_on and old.event_on != new.event_on) or (values and was and values != was) \
                         or (not broad and not was and not old.event_on and both - named
                             and (_OVER.search(news) or done)):
+                    if not done and not values and _IN_PROGRESS.search(old.text) and not _OVER.search(_NOW_WORDS.sub(" ", news)):
+                        continue  # "Two walls of the spare room are green now." does not end the painting
                     known = self.people() if known is None else known
                     of = _DOING_OBJECT.search(old.text)
                     if done and not any(set(thing) <= stems(old.text) and (of is None or _own_doing(old, of.start())) for thing in done):

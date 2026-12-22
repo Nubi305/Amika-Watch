@@ -903,7 +903,16 @@ public final class MemoryStore: @unchecked Sendable {
     /// their new words are kept under (what a move or a finish closed is its window before).
     private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil, own: Bool = false,
                           turnId: String? = nil, into: String? = nil) throws -> Bool {
+        if own, MemoryRules.notThisOne.test(chunkText ?? text) || MemoryRules.notTrue.test(chunkText ?? text) { return false }
         let whole = text, text = MemoryRules.really(whole)  // what did not happen changes nothing (review-67 B)
+        var keep = keep
+        if own, MemoryRules.cancel.test(text), MemoryRules.stillOn.test(chunkText ?? whole) { return false }
+        if own, let still = MemoryRules.stillDay.search(chunkText ?? whole)?.group(1)?.pyLower {
+            // an event of the day they say it still has is as it was
+            keep.formUnion(try self.facts().filter { f in
+                MemoryDay.fromISO(f.eventOn ?? "").map { MemoryRules.weekdays[$0.weekday] == still } ?? false
+            }.map(\.key))
+        }
         if own, !text.isEmpty, try changedToo(text, before: before, keep: keep, turnId: turnId, into: into, whole: whole) { return true }
         // "The boiler man can't come Monday, he's coming Wednesday instead." is a move
         let cancel = MemoryRules.cancel.test(text) && !(newDay != nil && MemoryRules.comesAnotherDay.test(text))
@@ -911,7 +920,7 @@ public final class MemoryStore: @unchecked Sendable {
         let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
         if topic.isEmpty { return false }
         let known = try knownNames(), taste = MemoryRules.usedToFeel.test(text)
-        let facts = try self.facts().filter { f in
+        var facts = try self.facts().filter { f in
             ["said", "learned", "core"].contains(f.kind) && f.at < before && !keep.contains(f.key)
                 // someone else's day or doing (review-67 B)
                 && !(!topic.isDisjoint(with: MemoryRules.stems(f.text)) && MemoryRules.another(text, f, known: known))
@@ -919,6 +928,12 @@ public final class MemoryStore: @unchecked Sendable {
         }
         if cancel {
             let today = day(before).iso
+            if let on = MemoryRules.dayCalledOff(text, said: day(before)), facts.contains(where: { f in
+                !(f.eventOn ?? "").isEmpty && f.eventOn != on && !topic.isDisjoint(with: MemoryRules.stems(f.text))
+            }) {
+                facts = facts.filter { $0.eventOn == on }  // "They cancelled the Wednesday meeting" is not Thursday's
+                if facts.isEmpty { return false }
+            }
             let coming = facts.compactMap { f -> (Int, MemoryFact)? in
                 guard let on = f.eventOn, !on.isEmpty, on >= today else { return nil }
                 return (topic.intersection(MemoryRules.stems(f.text)).count, f)
@@ -2200,7 +2215,8 @@ public final class MemoryStore: @unchecked Sendable {
             .map { ($0, asked.intersection(MemoryRules.stemsE($0.text)), MemoryRules.values($0.text)) }
         var out = Set<String>()
         var names: Set<String>?
-        for (new, held, values) in said where !held.isEmpty && MemoryRules.news.test(new.text) {
+        for (new, held, values) in said where !held.isEmpty && MemoryRules.news.test(new.text) && !MemoryRules.notThisOne.test(new.text)
+            && !MemoryRules.notTrue.test(new.text) {
             // what did not happen is no news (review-67 B), and "finished" only of what they finished
             let sentences = MemoryRules.sentences(new.text)
             let news = sentences.filter { !MemoryRules.finishWord.test($0) }.map { MemoryRules.really($0) }.joined(separator: " ")
@@ -2214,6 +2230,10 @@ public final class MemoryStore: @unchecked Sendable {
                 if (!a.isEmpty && !b.isEmpty && a != b) || (!values.isEmpty && !was.isEmpty && values != was)
                     || (!broad && was.isEmpty && a.isEmpty && !both.subtracting(named).isEmpty
                         && (MemoryRules.over.test(news) || !done.isEmpty)) {
+                    if done.isEmpty && values.isEmpty && MemoryRules.inProgress.test(old.text)
+                        && !MemoryRules.over.test(MemoryRules.nowWords.sub(news, " ")) {
+                        continue  // "Two walls of the spare room are green now." does not end the painting
+                    }
                     let known = try names ?? knownNames()
                     names = known
                     if !done.isEmpty {

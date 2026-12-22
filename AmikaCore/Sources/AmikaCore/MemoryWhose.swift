@@ -8,8 +8,13 @@ import Foundation
 extension MemoryRules {
     // MARK: a change that did not happen
 
-    static let notReally = PyRegex(#"\b(?:(?:(?:has|have|had|do|does|did|is|are|was|were|ca|wo|could|would|should|must|might)n'?t|not|never|nearly|almost|might|could|would|should|considered|considering|tempted|want(?:s|ed)?|about\s+to|tried|trying|threatened|offered)(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|it'?s|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)[\w']+){0,3}?|(?:wish(?:ed)?|thought|think|thinking|hop(?:e|es|ed|ing)|dream(?:t|ed|ing)?|imagin(?:e|ed|ing)|worried|afraid)(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|it'?s|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)[\w']+){0,6}?)\s+(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up)\b"#, ignoreCase: true)
-    static let theirThing = PyRegex(#"\b(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up)\b\s+(?:his|her|their)\b"#, ignoreCase: true)
+    static let notReally = PyRegex(#"\b(?:(?:(?:has|have|had|do|does|did|is|are|was|were|ca|wo|could|would|should|must|might)n'?t|not|never|nearly|almost|might|could|would|should|considered|considering|tempted|want(?:s|ed)?|about\s+to|tried|trying|threatened|offered)(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|it'?s|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)[\w']+){0,3}?|(?:wish(?:ed)?|thought|think|thinking|hop(?:e|es|ed|ing)|dream(?:t|ed|ing)?|imagin(?:e|ed|ing)|worried|afraid|nightmares?|jok(?:e|ed|ing)|pretend(?:ed|ing)?|rumou?rs?)(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|it'?s|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)[\w']+){0,6}?)\s+(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up|(?:is|was)\s+off)\b|\b(?:want(?:s|ed)?|asked|offered|suggested|tempted|could|hop(?:ed|ing)|wish(?:ed)?)\b[^.!?;]*?\binstead\b"#, ignoreCase: true)
+    /// They say it is another one that changed: "Not the one I'm going to", "Nothing like that from ours."
+    static let notThisOne = PyRegex(#"\bnot\s+(?:the\s+\w+\s+one|the\s+one\s+(?:i|we)(?:\s?'?(?:m|re|ve)|\s+(?:am|are|have))|mine|ours)\b|\b(?:mine|ours)(?:\s?'?s|\s+is|\s+are)\s+still\b|\bnothing\s+like\s+that\b|\bbut\s+(?:mine|ours)\b"#, ignoreCase: true)
+    static let theirThing = PyRegex(#"\b(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up|(?:is|was)\s+off)\b\s+(?:his|her|their)\b"#, ignoreCase: true)
+    /// Taken back in the same message: "it's still Friday", "put it back to Saturday" (the day it has), "it's going ahead"
+    static let stillDay = PyRegex(#"\b(?:still|back\s+to|stay(?:s|ing)?)\s+(?:on\s+|this\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
+    static let stillOn = PyRegex(#"\b(?:it|he|she|they|we|i|that)(?:\s?'?(?:s|re|m)|\s+(?:is|are|am))\s+(?:still|definitely)\s+(?:on|happening)\b(?!\s+(?:the|my|our|(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?))|\bgoing\s+ahead\b"#, ignoreCase: true)
     /// Someone else's opinion ("Dad thinks coriander is fine.") turns none of their own dislikes round
     static let anothersView = PyRegex(#"\b(?:thinks|says|said|reckons|finds|believes|likes|loves|enjoys)\b"#, ignoreCase: true)
     /// Only if something else happens ("If it snows the concert is cancelled."): not so yet
@@ -27,9 +32,9 @@ extension MemoryRules {
 
     static let token = PyRegex(#"[A-Za-z0-9'-]+"#)
     /// What someone does about their own life or their own going: said of someone else, it changes nothing of theirs
-    static let acts = PyRegex(#"\b(?:pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|can'?t\s+(?:make\s+it|go|do\s+it|run|race|come|play)|won'?t\s+be\s+(?:going|doing|running|racing|coming|able)|(?:out\s+of|not\s+(?:going|doing|running|racing|coming|playing))|quit(?:ting)?|g(?:ave|iving|iven)\s+up|stopped|stopping|switch(?:ed|ing)|swapp(?:ed|ing)|chang(?:ed|ing)|resigned|sold|no\s+longer|used\s+to|finish(?:ed|ing)|completed)\b"#, ignoreCase: true)
-    /// Another one than theirs: "last year's bake sale", "next door's chimney sweep"
-    static let otherOne = PyRegex(#"\b(?:last\s+(?:year|month|week|summer|winter|time)'s|next\s+(?:year|door)'s|other|another|rival|else's)\b"#, ignoreCase: true)
+    static let acts = PyRegex(#"\b(?:pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|can'?t\s+(?:make|go|do\s+it|run|race|come|play)|won'?t\s+be\s+(?:going|doing|running|racing|coming|able)|(?:out\s+of|not\s+(?:going|doing|running|racing|coming|playing))|quit(?:ting)?|g(?:ave|iving|iven)\s+up|stopped|stopping|switch(?:ed|ing)|swapp(?:ed|ing)|chang(?:ed|ing)|resigned|sold|no\s+longer|used\s+to|finish(?:ed|ing)|completed)\b"#, ignoreCase: true)
+    /// Another one than theirs: "last year's bake sale", "the show last month was cancelled", "a different street"
+    static let otherOne = PyRegex(#"\b(?:last\s+(?:year|month|week|summer|winter|time)'s|next\s+(?:year|month|door)'s|last\s+(?:year|month|week|summer|winter|time)\s+(?:got|was|were|had)|different(?!\s+(?:day|date|time|week|place|venue|room)s?\b)|other|another(?!\s+one)|rival|else's)\b"#, ignoreCase: true)
     static let isDoing = PyRegex(#"^(?:my\s+)?([\w-]+?)(?:'s|\s+(?:is|has|can'?t|goes|comes))\s+\w"#, ignoreCase: true)
     static let ours = PyRegex(#"\b(?:i|me|my|we|us|our)\b"#, ignoreCase: true)
     static let clauseMark = PyRegex(#"[,;:]\s+|\s+-+\s+"#, ignoreCase: true)
@@ -38,7 +43,11 @@ extension MemoryRules {
     static let hasHers = PyRegex(#"^\s+\w+\s+(?:his|her|their)\b"#, ignoreCase: true)
     static let kin: Set<String> = Set(relation.replacingOccurrences(of: "\\ ", with: " ").split(separator: "|").map(String.init))
         .subtracting(["doctor", "therapist", "coach", "teacher", "landlord", "team lead", "best friend"])
-        .union(["parents", "parent", "grandparents", "kids", "kid", "sisters", "brothers", "mate", "in-laws", "baby"])
+        .union(["parents", "parent", "grandparents", "kids", "kid", "sisters", "brothers", "mate", "in-laws", "baby"]).union(groups)
+    /// Whose a thing is without a mark for it: "the kids lesson", "the boys final"
+    private static let groups = set("kids boys girls children men women mens womens ladies lads juniors under-tens seniors")
+    private static let some = set("someone somebody one two three four some half most people everyone everybody nobody another")
+    static let aWeekday = PyRegex(#"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
     private static func set(_ words: String) -> Set<String> { Set(words.split(whereSeparator: { $0.isWhitespace }).map(String.init)) }
     private static let others = set("he she everyone everybody someone somebody nobody")
     private static let theirOwn = set("i we i've we've i'm we're ive im")
@@ -59,10 +68,24 @@ extension MemoryRules {
         changed switched swapped rescheduled postponed shifted finished done quit stopped pulled dropped given brought put called
         """)
 
-    /// memory.py `_really`: `text` without the changes in it that did not happen; "" when all of it hangs on an "if".
+    /// What happened last year changes nothing now ("Last year I gave up choir after a week.")
+    static let lastYear = PyRegex(#"(?<!since )\blast\s+(?:year|spring|summer|autumn|winter)\b"#, ignoreCase: true)
+    /// Heard, and not so: "...got pushed back, but I asked and it's not true"
+    static let notTrue = PyRegex(#"\bfalse\s+alarm\b|\bturned\s+out\s+to\s+be\s+(?:nonsense|rubbish|wrong|a\s+joke|untrue|not\s+true)\b|\b(?:it|that)(?:\s?'?s\s+not|\s+is\s+not|\s+isn'?t|\s+wasn'?t)\s+true\b|\b(?:it|that)(?:\s?'?s|\s+is|\s+was)\s+fake\b"#, ignoreCase: true)
+
+    /// memory.py `_really`: `text` without the changes in it that did not happen; "" when all of it hangs on an "if" or
+    /// was last year's.
     static func really(_ text: String) -> String {
         let text = straight(text)
-        return onlyIf.test(text) ? "" : notReally.sub(text, " ")
+        return onlyIf.test(text) || lastYear.test(text) ? "" : notReally.sub(text, " ")
+    }
+
+    /// memory.py `_day_called_off`: the day named beside what they call off ("The concert on Saturday has been
+    /// cancelled"), or nil. "Today" may be the day they called it off, so it is none unless its weekday is said.
+    static func dayCalledOff(_ text: String, said: MemoryDay) -> String? {
+        guard let part = sentenceParts.split(text).first(where: { cancel.test($0) }), let day = eventDate(part, said: said),
+              day != said || aWeekday.test(part) else { return nil }
+        return day.iso
     }
 
     private static func isUpper(_ word: String) -> Bool { word.unicodeScalars.first?.properties.isUppercase ?? false }
@@ -98,10 +121,15 @@ extension MemoryRules {
                     if about.contains(stem(n)) { held = true; break }
                 }
                 if let n = near.first, n.hasSuffix("'s"), about.contains(stem(dropped(n, 2))) { held = true }  // "my physio's been moved"
+                if let n = near.first, n.hasSuffix("s'"), about.contains(stem(n)) || about.contains(stem(dropped(n, 1))) {
+                    held = true  // "its parents' evening"
+                }
                 if ["my", "our"].contains(w) {
                     if held { found.insert("mine") }
-                } else if ["his", "her", "their", "your"].contains(w) {
+                } else if ["his", "her", "their", "your", "its"].contains(w) {
                     if held { found.insert("~") }
+                } else if groups.contains(w) {
+                    if let n = near.first, about.contains(stem(n)) { found.insert(stem(w)) }
                 } else if w.hasSuffix("'s") || w.hasSuffix("s'") {
                     let who = dropped(toks[i], w.hasSuffix("'s") ? 2 : 1)
                     if !personWord(who, first: i == 0, known: known) { continue }
@@ -138,6 +166,9 @@ extension MemoryRules {
                 let whole = m.group(0) ?? ""
                 let word = whole.hasSuffix("'s") ? dropped(whole, 2) : whole
                 let low = word.pyLower
+                if only, word != whole, let of = token.search(String(sentence[m.end...])), kin.contains((of.group(0) ?? "").pyLower) {
+                    continue  // "Grandad's friend has cancelled his trip": the friend's
+                }
                 if kin.contains(low) || known.contains(low) || (isUpper(word) && !nobody.contains(low)
                     && (i > 0 || givenNames.contains(folded(low)) || hasHers.test(String(sentence[m.end...])))) {
                     found.insert(stem(low))
@@ -207,6 +238,7 @@ extension MemoryRules {
             if let first = before.first, !(others.contains(first.pyLower) || personWord(first, first: true, known: known)) { return false }
         }
         guard let last = before.last, !theirOwn.contains(last.pyLower) else { return false }
+        if some.contains(before[0].pyLower) { return true }  // "someone in my cooking class quit tonight"
         let who = last.pyLower.hasSuffix("'s") ? dropped(last, 2) : last
         let changesDay = changesADay.test(m.group(0) ?? "")
         if !(old.eventOn ?? "").isEmpty && changesDay { return false }  // who changed the day of an event is only who moved it
@@ -216,6 +248,8 @@ extension MemoryRules {
 
     // MARK: what is finished
 
+    static let inProgress = PyRegex(#"\b(?:i\s?'?m|i\s+am|we\s?'?re|we\s+are)\s+(?:\w+ly\s+|still\s+)?\w+ing\b"#, ignoreCase: true)
+    static let nowWords = PyRegex(#"\b(?:now|nowadays|these\s+days)\b"#, ignoreCase: true)
     static let finishWord = PyRegex(#"\bfinished\b"#, ignoreCase: true)
     /// What is finished is said of all of it, by them, at the start of a clause ("Finally finished Saltmarsh Letters.",
     /// "The poster is done."): anything else before it ("nearly", "haven't", "Ferg", "I thought") is no finish.
@@ -292,7 +326,8 @@ extension MemoryRules {
         let (now, held) = thing(doing)
         if done.isEmpty || now.isEmpty { return false }
         func ways(_ name: [String]) -> [[String]] {
-            name.count > 1 && kindOfThing.contains(name.last!) ? [name, Array(name.dropLast())] : [name]
+            guard name.count > 1, let last = name.last, kindOfThing.contains(last) else { return [name] }
+            return [name, Array(name.dropLast())]
         }
         return ways(done).contains { a in
             ways(now).contains { b in a.last == b.last && (Set(a).isSubset(of: held) || Set(b).isSubset(of: Set(a))) }

@@ -186,7 +186,7 @@ saw the rules and committed alone before any score:
 
 | set | lead | scored first, once | final code | |
 |---|---|---|---|---|
-| heldout | 0.442 / 0.060 | (review-67: 0.512 / 0.043) | 0.581 / 0.009 | never opened to tune |
+| heldout | 0.442 / 0.060 | (review-67: 0.512 / 0.043) | 0.581 / 0.009 | opened: a unit test asks its n10's exact question ("When did I tell you about the boiler?") |
 | heldout3 | 0.442 / 0.095 | 0.593 / **0.121** | 0.535 / 0.069 | tuned on after its score |
 | heldout4 | 0.500 / 0.112 | 0.500 / **0.207** | 0.616 / 0.060 | tuned on after its score |
 | heldout5 | 0.547 / 0.086 | 0.581 / **0.147** | 0.570 / 0.086 | S3 taken out after its score |
@@ -213,6 +213,35 @@ with every mark straightened now, in both languages; every score above is unchan
 Older faults seen, on the lead too, not fixed: "Forget that." after a remark without a day deletes the last thread and
 keeps the remark (forgotten left 2/8 on heldout3 and heldout4, 4/8 on heldout5, the lead 4/8 there); news in one word of
 meaning ("She said yes!") is not noted.
+
+## Review-67 B: what did not happen, or is someone else's, changes nothing
+
+"Finished", "moved", "cancelled" and the rest of the change words are read only for what the person says happened, and
+to a thing of theirs (memory.py `_really`, `_finished`, `_another`, `_owners`; MemoryWhose.swift): not "I haven't
+finished", "nearly", "if", "I dreamt", "they asked if", "last year", "it's not true", nor "Mum's dentist", "Ferg
+finished his", "mine's still on". A cancel that names another day than the event's closes nothing. What is called off
+carries no day of its own, so it is not "coming up" (tested with claude/v15-her-morning merged too).
+
+**The bar was 60 fresh lines, 0 retired or moved. It is not met on unseen lines.** Four sets came from writers who never
+saw the rules; each was scored once, before anything was changed for it (wrong of 60: closed, moved, or left out of an
+answer; real changes read right, of all given). Lines where she held nothing to begin with are not counted wrong.
+
+| writer's set | this branch at the time | lead (f5eca981d) | c1df72603 | real changes: branch / lead / c1df72603 |
+|---|---|---|---|---|
+| 6 | 10 | 13 | 20 | 7/25, 7/25, 7/25 |
+| 7 | 5 | 13 | 15 | none in the set |
+| 8 | 4 | 15 | 26 | 15/20, 8/20, 14/20 |
+| 9 | **6** | 14 | 24 | 14/20, 8/20, 15/20 |
+
+Every one was mended after its score, so all four read 0 wrong now (tests/test_nothing_changed.py holds them) and that 0
+says nothing of new lines: expect about one in ten or fifteen to slip. No fresh set was scored after set 9's mending.
+
+Limits: a change told freely is often missed ("Just read the last page", "got the certificate"): both notes stay, the
+newer with its date. "Going ahead" or "still on" said of another event in the same message keeps a cancelled one.
+
+The recall sets on this code (correct / false / "don't know" right): dev 0.938 / 0.000 / 1.0, dev2 0.918 / 0.017 / 0.909,
+heldout 0.581 / 0.009 / 0.967, heldout3 0.547 / 0.060 / 0.967, heldout4 0.616 / 0.060 / 0.967, heldout5 0.570 / 0.086 /
+0.967; crisis notes and leaks 0 on all six.
 
 ## Next, from the memory sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on claude/v15-memory-sweep)
 

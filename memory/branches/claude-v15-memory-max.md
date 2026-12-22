@@ -284,3 +284,76 @@ ForgetSpokenTests.whatIsKeptIsTheLineSheSaidNotTheReplySheDidNot compares the li
 After the forget step 3 change, the full `swift test` in AmikaCore ran about 423 s per test and recorded many failures (FableRound14Tests, TakeBackAfterAForgottenJobTests and others). A filtered run `swift test --filter "Forget|FableRound|ShareLearn|MindBound|TurnDoor|MemoryExport|TakeBack|BrainChoice|HandsRound30b|MemoryStore"` ran 314 tests in 83 suites in about 27 s and showed the remaining single failure. Use the filter for the first pass, then the full run.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5299 tool","87e2473a:L5325 tool"],"by":["claude-code"]} -->
+
+## D-54317 A called-off event keeps no old day
+Decision: a called-off event keeps no old day: its `event_on` is None, not the day the plan had. `test_calling_off_a_plan_closes_that_evening_s_other_plans_with_them_and_is_of_its_day` now asserts None instead of "2026-03-04".
+Why: the worker's own words at L5571: 'That failing test asserts exactly the old day the lead asked to remove, so I'll update it.' The lead's words are not in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5571 agent","87e2473a:L5578 agent","87e2473a:L5579 agent"],"by":["claude-code"]} -->
+
+## F-ci-54304 pip-audit fails on pillow until RT-12 is merged
+The gate's pip-audit step exits 1 on pillow 13.0.0 with CVE-2026-137940, which has no fix version yet. The lead fixed it as RT-12 (commit 36b14cc; script 8d784bf: one script reads the ignore list for the gate and CI, and a test runs it). Branches without the RT-12 merge exit 1 on that one step only; every other gate step passed on the trial merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5413 tool"],"by":["claude-code"]} -->
+
+## F-memory-54305 Unseen 'changes nothing' lines are not yet at zero misses
+Review-67 B (amika-brain/tests/test_nothing_changed.py (unverified)). Fresh unseen sets of 60 lines that change nothing: 53, 58, 57, 55 of 60 kept nothing wrong (sets 2, 3, 4, 5), and the 'really changed' controls were 20/20, 15/15, 14/15, 14/15. After the rules were fixed by class (not by line), one set scored 60/60 nothing with one miss on the controls ('I hurt my wrist and stopped doing archery.'). The classes were tuned on the early sets, so later sets are only partly blind.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5589 agent","87e2473a:L5604 tool","87e2473a:L5630 tool","87e2473a:L5636 tool","87e2473a:L5646 tool","87e2473a:L5652 tool"],"by":["claude-code"]} -->
+
+## F-memory-54306 Memory-max honest scores after the review-67 B change
+Python `h3.py` run (correct_recall / false_recall): dev 0.938 / 0.0; dev2 0.918 / 0.017; heldout 0.581 / 0.009; heldout3 0.547 / 0.069; heldout4 0.616 / 0.06; heldout5 0.57 / 0.086. The worker reported these as the same or better, but the transcript shows no baseline run to compare against.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5619 tool","87e2473a:L5652 tool"],"by":["claude-code"]} -->
+
+## F-tests-54307 Mutation copies of amika-brain need a repo shape
+Copying amika-brain into a scratch folder and running the tests there fails `tests/test_memory.py::test_it_refuses_to_live_in_the_repository`: `(PosixPath('/tmp/claude-0/s/105403933956/scratchpad/mut') / '.git').exists` was False. Tests read `Path(__file__).resolve().parents[2]`. What worked: a `.git` directory in the copy's parent, plus symlinks to testkit, AmikaCore and tools. Then the BASE run passed (400 passed).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5669 agent","87e2473a:L5670 tool","87e2473a:L5675 agent","87e2473a:L5689 agent"],"by":["claude-code"]} -->
+
+## D-54318 Memory rules are tested with lines from a writer that never saw the rules
+Decision: the review-67 B memory rules are checked on made-up lines written by a separate general-purpose agent told not to open or search any repo file, not on lines the coding agent wrote itself.
+Why: the lines must come from someone who has never seen the rules they test (the agent's own brief to the writer, L5959). The first independent set (60 nothing, 25 real) showed 10 of 60 'nothing' lines still changed or hid something, which the agent's own lines had not shown.
+Rejected: scoring only the agent's own made-up lines.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5959 agent","87e2473a:L5983 tool","87e2473a:L5987 agent"],"by":["claude-code"]} -->
+
+## D-54319 Whole-brain Forget tests moved out of test_forget_that.py
+Decision: the five whole-brain 'Forget that' talk tests (they start a Brain protocol fixture) move from amika-brain/tests/test_forget_that.py to amika-brain/tests/test_forget_that_talk.py, and the shared fixture imports are changed to match.
+Why: the gate's memory vectors step failed with `memory vectors: brain.json: differs, first at tests/test_forget_that.py::test_her_brain_deletes_before_she_says_so_and_drops_it_from_the_conversation op 4 (args, ret)`. The recorder picks these tests up and rewrites brain.json, so the check says the vectors are out of date.
+Rejected: re-recording the vectors without moving the tests (the check would fail again on the next run).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6063 tool","87e2473a:L6070 agent","87e2473a:L6076 agent","87e2473a:L6085 agent","87e2473a:L6087 tool"],"by":["claude-code"]} -->
+
+## F-build-54300 A copied Swift tree's .build breaks swift test until removed
+Copying an AmikaCore/.build into another path (a trial merge tree) and running `swift test` there fails with `<unknown>:0: error: missing required module 'SwiftShims'` and PCH was compiled with module cache path '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/...', but the path is currently '/tmp/claude-0/s/.../AmikaCore/.build/...' (unverified). What worked: `rm -rf .build` in the new tree, then a clean swift test --filter ... (unverified) (took about 2 min to build).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5950 tool","87e2473a:L5954 agent"],"by":["claude-code"]} -->
+
+## D-54320 Take the forget fix first, then merge memory-max into it
+Decision: merge `claude/v15-forget-fix` first; merge `claude/v15-memory-max` into it afterwards and resolve the conflicts there.
+Why: the conflicts in memory.py, MemoryStore.swift and memory_vectors.py (L6445), and the report's instruction to take the forget fix first (L6506).
+Rejected: merging memory-max first (not stated).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6445 tool","87e2473a:L6506 agent"],"by":["claude-code"]} -->
+
+## D-54321 Spoken 'Forget that' with no clear target asks and deletes nothing
+Decision: spoken 'Forget that' deletes the last thing the person told her, with every note, plan or reminder it made, on the iPhone and in the Mac brain. It reads back what it removed. When she cannot tell what is meant, she asks and deletes nothing. There is no Undo for a spoken forget.
+Why: not stated in this transcript beyond 'review 67 A' in KNOWN_ISSUES (L6503).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6464 agent","87e2473a:L6503 tool","87e2473a:L6506 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54310 Fresh held-out writer sets on the review-67 B branch
+Sets written by writers who never saw the rules, scored on the review-67 B branch. Before the fix, set 9 read 36 of 60 nothing-lines right and 15 of 20 real changes right. After the fixes, set 9 read 59 of 60 and 17 of 20. Final comparison on the last fresh set, wrongly changed or hidden of 60 / real changes right of 20: this branch 6 / 14; f5eca981d 14 / 8; c1df72603 24 / 15. The bar of 0 of 60 is not met.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6236 tool","87e2473a:L6294 tool","87e2473a:L6506 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54311 Speed test under load: MemoryRekeyReviewTests
+`MemoryRekeyReviewTests` `aStoreAtTheCapWithALongHistoryOpensQuickly` failed once in a Swift run at 4.747 s against a 4.0 s bar, while three other jobs were running. It passed in the other runs. Rerun it alone before calling the memory branch green.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6374 agent"],"by":["claude-code"]} -->
+
+## F-merge-54301 memory-max and forget-fix conflict; trial merge without touching the working tree
+Merging `claude/v15-memory-max` into `claude/v15-forget-fix` conflicts in `amika-brain/amika_brain/memory.py`, `AmikaCore/Sources/AmikaCore/MemoryStore.swift`, `tools/memory_vectors.py`, `memory/branches/claude-v15-batch52.md`, and `AmikaCore/Tests/AmikaCoreTests/CalledOffDayTests.swift` (add/add). The trial was run in a scratch worktree with `git merge-tree --write-tree` and a real merge, which was never pushed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6440 tool","87e2473a:L6444 agent","87e2473a:L6445 tool"],"by":["claude-code"]} -->
