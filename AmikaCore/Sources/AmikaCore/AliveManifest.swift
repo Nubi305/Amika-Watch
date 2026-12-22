@@ -453,7 +453,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     /// The patches to draw, in order, with the mouth's cross-fade: eyes, brows, the mouth being left, the mouth, blush.
     public func drawnPatches(for frame: AliveFrame) -> [DrawnPatch] {
         var out: [DrawnPatch] = []
-        for patch in [eyes(frame.eyes), brows(frame.brows)] { if let patch { out.append(DrawnPatch(patch: patch, opacity: 1)) } }
+        if let patch = eyes(frame.eyes) { out.append(DrawnPatch(patch: patch, opacity: 1)) }
+        if let patch = brows(frame.brows) { out.append(DrawnPatch(patch: patch, opacity: min(1, max(0, frame.browMix)))) }
         let mix = min(1, max(0, frame.mouthMix))
         let to = mouth(frame.mouth)
         if let from = frame.mouthFrom, mix < 1, let old = mouth(from), old != to {

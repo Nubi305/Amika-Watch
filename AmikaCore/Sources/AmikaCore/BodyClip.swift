@@ -7,7 +7,7 @@ import Foundation
 // end, and her LIVE head (blinks, lip sync, expressions, head turn) is drawn on top at each frame's neck point, its
 // lower edge feathered into the clip's hair and neck. The director picks a clip from what is happening: a greeting,
 // a touch or thanks, shyness, teasing, thinking, a question back, "I don't know". At most one every 20–40 s; never
-// in a care turn; never as a calm still (Reduce Motion, Always On, Low Power). The skinned arms keep only small sways.
+// in a care turn; as she talks, talking clips land on her stressed words (DrawnSpeech.swift); never as a calm still (Reduce Motion, Always On, Low Power). The skinned arms keep only small sways.
 
 /// A whole-figure gesture a pack can draw (`clips[].name`).
 public enum BodyClipName: String, Sendable, CaseIterable, Codable {
@@ -27,6 +27,25 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case clasped
     /// A walk cycle, looped while she walks across Home (HomeWander). No cue plays it.
     case walk
+    /// Moves of talking hands, played on her stressed words (DrawnSpeech.swift): both hands lift, her left hand lifts
+    /// across her, her right hand presses down. The names are the pose sheets' (docs/reports/pose-sheets).
+    case talkBoth = "talk_both_hands"
+    case talkLeft = "talk_left_lifts"
+    case talkRight = "talk_right_presses"
+    /// A laugh behind her fingers, for good news.
+    case laugh
+
+    /// The clips any sentence can carry.
+    public static let talking: [BodyClipName] = [.talkBoth, .talkLeft, .talkRight]
+
+    /// Whether it may start while she says a line. A hair tuck, her hands on her hips or clasped in front are ways to
+    /// stand and listen: they say nothing on a word, so they wait until she is quiet.
+    public var playsWhileTalking: Bool {
+        switch self {
+        case .hair, .hips, .clasped, .walk: false
+        case .wave, .chest, .chin, .shrug, .talkBoth, .talkLeft, .talkRight, .laugh: true
+        }
+    }
 }
 
 /// What just happened that a gesture can answer.
@@ -112,6 +131,9 @@ extension AliveManifest {
         /// v9: a three-quarter view facing right, her head in profile, which a front-facing live head would spoil.
         /// `neck_track` is still one point per frame (the decoder's rule); nothing places a head on it.
         public var ownHead: Bool = false
+        /// Where the move reaches its far point (`"stroke_frame"`: an index into `frames`, for a video its frame): it falls
+        /// on a stressed word when the clip plays as she talks. Absent: the middle frame.
+        public var strokeFrame: Int? = nil
 
         public struct Frame: Codable, Sendable, Equatable {
             public var file: String
@@ -140,6 +162,7 @@ extension AliveManifest {
             case name, frames, canvas, feather, video
             case neckTrack = "neck_track"
             case ownHead = "own_head"
+            case strokeFrame = "stroke_frame"
             case fadeIn = "fade_in"
             case fadeOut = "fade_out"
         }
@@ -160,6 +183,12 @@ extension AliveManifest {
 
         /// How long it plays, seconds.
         public var length: TimeInterval { Double(frames.reduce(0) { $0 + max(1, $1.hold) }) / Self.fps }
+
+        /// How long it plays, and when its stroke frame shows.
+        public var timing: ClipTiming {
+            let at = min(frames.count, max(0, strokeFrame ?? frames.count / 2))
+            return ClipTiming(length: length, stroke: Double(frames.prefix(at).reduce(0) { $0 + max(1, $1.hold) }) / Self.fps)
+        }
 
         /// The frame shown `elapsed` seconds in and how solid the clip is over the idle body (0...1); nil once over.
         public func play(elapsed: TimeInterval) -> (frame: Int, opacity: Double)? {
@@ -216,6 +245,7 @@ extension AliveManifest {
             }
             if let n = fadeIn, !(0...24).contains(n) { return "clip \(name): fade_in" }
             if let n = fadeOut, !(0...24).contains(n) { return "clip \(name): fade_out" }
+            if let n = strokeFrame, !frames.indices.contains(n) { return "clip \(name): stroke_frame" }
             if let f = feather, !(0...64).contains(f) { return "clip \(name): feather" }
             return nil
         }
@@ -334,6 +364,7 @@ extension AliveManifest.BodyClip {
         feather = try c.decodeIfPresent(Double.self, forKey: .feather)
         video = try c.decodeIfPresent(String.self, forKey: .video)
         ownHead = try c.decodeIfPresent(Bool.self, forKey: .ownHead) ?? false
+        strokeFrame = try c.decodeIfPresent(Int.self, forKey: .strokeFrame)
         if let given = try c.decodeIfPresent([Frame].self, forKey: .frames) {
             frames = given
         } else if let video {
@@ -352,6 +383,7 @@ extension AliveManifest.BodyClip {
         try c.encodeIfPresent(fadeOut, forKey: .fadeOut)
         try c.encodeIfPresent(feather, forKey: .feather)
         if ownHead { try c.encode(true, forKey: .ownHead) }
+        try c.encodeIfPresent(strokeFrame, forKey: .strokeFrame)
         if let video { try c.encode(video, forKey: .video) } else { try c.encode(frames, forKey: .frames) }
     }
 }

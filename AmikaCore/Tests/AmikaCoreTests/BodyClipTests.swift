@@ -114,7 +114,7 @@ struct BodyClipTests {
         #expect(BodyCue.playful.clips == [.hips] && BodyCue.dontKnow.clips == [.shrug])
         #expect(BodyCue.thinking.clips == [.chin] && BodyCue.askBack.clips == [.chin])
         // Every clip but the walk (Home's wander plays that one while she walks) answers some cue.
-        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk]))
+        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk, .laugh] + BodyClipName.talking))
     }
 
     // MARK: the director

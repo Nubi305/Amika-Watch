@@ -254,6 +254,15 @@ def test_the_painted_arm_only_sways():
         assert bodyrig.SWAY_ELBOW[0] - 1e-9 <= sign * turn(fore, upper) <= bodyrig.SWAY_ELBOW[1] + 1e-9
 
 
+def test_brows_are_drawn_as_solid_as_the_frame_says():
+    raised = {"file": "brows_raised.png", "x": 0, "y": 0, "width": 4, "height": 2}
+    layers = {"brows": {"default": None, "states": {"raised": raised}}}
+    look = {"eyes": "open", "brows": "focused", "mouth": "closed", "blush": False}
+    assert bodyrig.drawn_patches(layers, look) == [(raised, 1.0)]
+    assert bodyrig.drawn_patches(layers, {**look, "brow_mix": 0.4}) == [(raised, 0.4)]
+    assert bodyrig.drawn_patches(layers, {**look, "brow_mix": 0.0}) == []
+
+
 def test_the_face_rides_the_head_part():
     data = _swift_frames()
     seen = set()

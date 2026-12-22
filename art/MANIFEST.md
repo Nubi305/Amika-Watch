@@ -312,9 +312,14 @@ an app with the "Show her full body" switch on shows her bust or the placeholder
   mouth on a clip with its own head.
 - `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
   underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `stroke_frame` (optional): the index in `frames` (for a video, its frame) where the move reaches its far point. As she
+  talks, the clip starts early enough that this frame falls on a stressed word. Absent: the middle frame. An index
+  outside the clip is refused.
 - `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
-  `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
+  `clasped` (hands clasped: shy). As she talks: `talk_both_hands`, `talk_left_lifts`, `talk_right_presses` (any
+  sentence), and `laugh` (good news). At most one clip every 20–40 s for what happens, and as she talks one every few
+  seconds, never the same twice running, none in a short, sad or soft reply; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.
 - `front` (optional, per frame): a plain PNG name, the clip's canvas size, mostly transparent, holding only what
   lies over her head in that frame (a hand at her hair, a hand at her chin). It is drawn after her live head and its

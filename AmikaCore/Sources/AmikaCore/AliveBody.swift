@@ -302,6 +302,11 @@ public struct BodyLife: Sendable, Equatable {
     private var clipLength: TimeInterval = 0
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
+    /// She says a line now (DrawnSpeech): only a clip that suits talking may start.
+    var inLine = false
+    /// When her last line ended, or will.
+    var lineEnd: TimeInterval = -.infinity
+    private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
@@ -382,6 +387,23 @@ public struct BodyLife: Sendable, Equatable {
         cued = (cue, t)
     }
 
+    /// A clip of her talking (DrawnSpeech), begun at `start` so its stroke lands on a word. Not while another plays or she
+    /// walks. A cue's own clip keeps its pace (`clipEvery`) and leaves her a rest after this one.
+    mutating func play(_ name: BodyClipName, length: TimeInterval, start: TimeInterval, at t: TimeInterval) {
+        guard !walking, clipNow(at: t) == nil, length > 0 else { return }
+        // A cue's clip came in between: she has her rest after it too, and not the same move again.
+        if let l = lastPlayed, l.name == name || start < l.end + DrawnSpeech.rest.lowerBound - 1e-6 { return }
+        clip = name
+        clipAt = start
+        clipLength = length
+        nextClipAllowed = max(nextClipAllowed, start + length + DrawnSpeech.rest.lowerBound)
+        nextWeightAt = max(nextWeightAt, start + length)
+        fidget = nil
+    }
+
+    /// The clip she played last, and when it was over (nil: none yet).
+    var lastClip: (name: BodyClipName, end: TimeInterval)? { lastPlayed }
+
     /// Where a recent touch draws her gaze, or nil (no touch, or it is over).
     public func attentionGaze(at t: TimeInterval) -> (x: Double, y: Double)? {
         guard let a = attention, t >= a.at, t - a.at < Self.attentionTime else { return nil }
@@ -403,6 +425,10 @@ public struct BodyLife: Sendable, Equatable {
     /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
     public static let clipEvery: ClosedRange<Double> = 20...40
     public static let cueWait: TimeInterval = 3
+    /// A cue whose clips are all for when she is quiet waits this long for her line to end.
+    static let quietCueWait: TimeInterval = 12
+    /// In a talk with her, the move she made last is not cued again this soon after it ended. (Your touch always may.)
+    static let sameClipAfter: TimeInterval = 60
     /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
     /// then; a care turn plays nothing).
     public static let thinkingCueAfter: TimeInterval = 1.5
@@ -517,9 +543,15 @@ public struct BodyLife: Sendable, Equatable {
         } else if clip == .walk {
             clip = nil
         }
-        if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }
-        if let c = cued, clip == nil, t >= nextClipAllowed {
-            let choices = c.cue.clips.filter { clipLengths[$0] != nil }
+        if let c = cued {
+            let drawn = c.cue.clips.filter { clipLengths[$0] != nil }
+            let quietOnly = !drawn.isEmpty && !drawn.contains(where: \.playsWhileTalking)
+            if care || t - c.at > (quietOnly ? Self.quietCueWait : Self.cueWait) || t < c.at { cued = nil }
+        }
+        if let c = cued, clip == nil, t >= nextClipAllowed,
+           !inLine || c.cue.clips.contains(where: { clipLengths[$0] != nil && $0.playsWhileTalking }) {
+            let again = lastPlayed.flatMap { c.cue != .touched && t - lineEnd < Self.sameClipAfter && t - $0.end < Self.sameClipAfter ? $0.name : nil }
+            let choices = c.cue.clips.filter { clipLengths[$0] != nil && $0 != again && (!inLine || $0.playsWhileTalking) }
             if !choices.isEmpty {
                 let name = choices[min(choices.count - 1, Int(clipRandom.unit() * Double(choices.count)))]
                 clip = name
@@ -534,6 +566,7 @@ public struct BodyLife: Sendable, Equatable {
         }
         if care { clip = nil }
         let playing = clipNow(at: t)
+        if playing != nil, let c = clip { lastPlayed = (c, clipAt + clipLength) }
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)

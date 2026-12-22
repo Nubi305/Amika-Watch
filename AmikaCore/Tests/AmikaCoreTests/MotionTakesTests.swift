@@ -420,7 +420,8 @@ struct CareCalmTests {
         let busy = run(care: false, plan: plan(face: nil, stresses: [10.95, 11.4]), cues: [(.lowPitchStretch, 10.5)],
                        careAt: 11)
         let still = run(care: false, plan: plan(face: nil, stresses: []), careAt: 11)
-        for ((t, a), (_, b)) in zip(busy, still) where t >= 11 {
+        // Eased out over careClear, as her face is: her hands are not snapped down.
+        for ((t, a), (_, b)) in zip(busy, still) where t >= 11 + MotionDirector.careClear {
             for bone in [MotionBone.rightUpperArm, .rightLowerArm, .rightHand, .leftLowerArm, .neck, .head] {
                 #expect(a.pose[bone] == b.pose[bone], "\(bone) at \(t)")
             }

@@ -469,9 +469,10 @@ def drawn_patches(layers: dict, look: dict) -> list[tuple[dict, float]]:
     eyes = _pick(layers, "eyes", [EYE_NAMES.get(look["eyes"], "open")] + EYE_FALLBACKS.get(look["eyes"], []))
     brow_name = BROW_NAMES.get(look["brows"])
     brows = layers.get("brows", {}).get("states", {}).get(brow_name) if brow_name else None
-    for patch in (eyes, brows if brows and brows.get("file") else None):
-        if patch:
-            out.append((patch, 1.0))
+    if eyes:
+        out.append((eyes, 1.0))
+    if brows and brows.get("file"):
+        out.append((brows, min(1.0, max(0.0, look.get("brow_mix", 1.0)))))
 
     def mouth(name):
         return _pick(layers, "mouth", [name] + MOUTH_FALLBACKS.get(name, []))

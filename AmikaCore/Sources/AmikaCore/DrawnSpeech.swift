@@ -1,0 +1,378 @@
+import Foundation
+
+// Her drawn figure follows what she is saying (docs/briefs/voice-motion.md, "the drawn figure"): the same line, the
+// same stresses, phrases and pauses as the 3D body's (VoicePerformance), turned into what a drawing can do:
+//
+//   - her head dips on the strongest stress of most phrases, and is held a little differently each phrase;
+//   - her brows lift on accents and through a question's end, where the pack draws raised brows; her eyes widen on good
+//     news (or at a question's end, in a pack with no raised brows), where it draws wide eyes;
+//   - she blinks at some of her pauses, breathes in before she speaks, and leans in once, on the strongest stress;
+//   - a talking clip (BodyClip.swift) starts early enough that its stroke frame falls on a stressed word: never two at
+//     once, a rest of a few seconds between them, never the same twice running, none in a short reply.
+//
+// What a sentence means leans the choice of clip (LineMeaning): sad lines have none at all, soft sentences none in
+// them. Seeded, and planned once when the line is set, so a frame only reads it. Nothing here in a care turn or as a
+// calm still: AliveDirector plays her as it does without a line.
+
+/// What a sentence of hers does, as far as her clips go. English words only; the first that fits, most careful first.
+public enum LineMeaning: String, Sendable, CaseIterable, Codable {
+    case sad, soft, dontKnow, question, goodNews, list, plain
+
+    /// The clips that suit it best; another talking clip may still play. Empty for `sad` and `soft`: she is still.
+    public var clips: [BodyClipName] {
+        switch self {
+        case .sad, .soft: []
+        case .dontKnow: [.shrug]
+        case .question: [.chin, .talkLeft]
+        case .goodNews: [.laugh, .talkBoth]
+        case .list: [.talkRight]
+        case .plain: BodyClipName.talking
+        }
+    }
+
+    private static let sadWords = ["sorry", "sad", "hurt", "hurts", "hurting", "lonely", "grief", "died", "funeral", "cry",
+                                   "crying", "miss them", "miss you", "miss her", "miss him", "passed away", "hard day",
+                                   "rough day", "awful", "heartbroken", "scared", "afraid"]
+    private static let softWords = ["here with you", "here for you", "take your time", "get some rest", "rest well",
+                                    "sleep well", "good night", "goodnight", "deep breath", "breathe", "be gentle", "gently",
+                                    "take it easy", "it's okay", "it's ok", "no rush", "quiet"]
+    private static let unsureWords = ["i don't know", "i dont know", "not sure", "no idea", "hard to say", "who knows",
+                                      "i can't tell", "can't say"]
+    private static let goodWords = ["congratulations", "congrats", "you did it", "we did it", "proud of you", "good news",
+                                    "great news", "amazing", "wonderful", "fantastic", "awesome", "yay", "hooray", "well done",
+                                    "so happy", "so glad", "that's great", "brilliant"]
+    private static let listWords = ["first", "second", "then", "after that", "finally", "next"]
+
+    private static let openers: Set<String> = ["so", "well", "okay", "ok", "oh", "anyway", "now", "yes", "no", "and", "but", "hey", "wait"]
+
+    public static func of(_ sentence: String) -> LineMeaning {
+        let words = BodyCue.words(sentence)
+        func has(_ phrases: [String]) -> Bool {
+            phrases.contains { p in
+                guard let at = words.range(of: " \(p) ") else { return false }
+                // "not great news", "wasn't amazing": the word before turns it round.
+                let before = words[..<at.lowerBound].split(separator: " ").last ?? ""
+                return before != "not" && before != "no" && before != "never" && !before.hasSuffix("n't")
+            }
+        }
+        if has(sadWords) { return .sad }
+        if has(unsureWords) { return .dontKnow }
+        if has(softWords) { return .soft }
+        if sentence.trimmingCharacters(in: CharacterSet(charactersIn: " \n\t\"'\u{201D}\u{2019})")).hasSuffix("?") { return .question }
+        if has(goodWords) { return .goodNews }
+        // Three parts or more, an opener ("So,", "Okay,") not counted.
+        var parts = sentence.split(whereSeparator: { $0 == "," || $0 == ";" }).map { $0.split(whereSeparator: \.isWhitespace) }
+        if let first = parts.first, first.count == 1, openers.contains(first[0].lowercased()) { parts.removeFirst() }
+        if parts.count >= 3, let last = parts.last?.first, last == "and" || last == "or" { return .list }
+        if listWords.filter({ has([$0]) }).count >= 2 { return .list }
+        return .plain
+    }
+
+    /// `text` in sentences, each with its meaning and how many words it has.
+    static func sentences(_ text: String) -> [(meaning: LineMeaning, words: Int)] {
+        var out: [(LineMeaning, Int)] = []
+        var open = ""
+        func close() {
+            let words = open.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }.count
+            if words > 0 { out.append((of(open), words)) }
+            open = ""
+        }
+        var last: Character = " "
+        for c in text {
+            // A sentence ends at the space after its mark ("3.5" and "?!" do not end one).
+            if c.isNewline || (c.isWhitespace && ".!?\u{2026}\"\u{201D}".contains(last)) { close() } else { open.append(c) }
+            last = c
+        }
+        close()
+        return out
+    }
+}
+
+/// A sentence of a line, when it is said, and what it does.
+public struct SpokenSentence: Sendable, Equatable {
+    public var start: TimeInterval
+    public var end: TimeInterval
+    public var meaning: LineMeaning
+
+    public init(start: TimeInterval, end: TimeInterval, meaning: LineMeaning) {
+        (self.start, self.end, self.meaning) = (start, end, meaning)
+    }
+}
+
+/// How long a clip of the pack's plays and when its stroke (the far point of the move) falls in it.
+public struct ClipTiming: Sendable, Equatable {
+    public var length: TimeInterval
+    public var stroke: TimeInterval
+
+    public init(length: TimeInterval, stroke: TimeInterval) {
+        (self.length, self.stroke) = (length, stroke)
+    }
+}
+
+/// What the pack's face can show while she speaks (AliveManifest.speechFace).
+public struct SpeechFace: Sendable, Equatable {
+    public var raisedBrows: Bool
+    public var wideEyes: Bool
+
+    public init(raisedBrows: Bool = false, wideEyes: Bool = false) {
+        (self.raisedBrows, self.wideEyes) = (raisedBrows, wideEyes)
+    }
+}
+
+/// One line of hers, measured as soon as its audio is made and before it plays. Making one reads the whole audio
+/// (`VoiceProsody.measure`): do it off the main thread.
+public struct SpokenLine: Sendable, Equatable {
+    /// Her body needs this long before the voice: she breathes in, and her first move can start. Told this much ahead
+    /// of the audio she has it; told as it starts she does without the breath and moves a little later. Never delay
+    /// the audio for it.
+    public static let headStart: TimeInterval = 0.5
+
+    public let text: String
+    /// Its plan, as if its audio started at 0.
+    public let plan: SpeechPlan
+
+    /// Audio Kokoro made: every token's phoneme and predicted duration, and the samples (16-bit, one channel).
+    public init(text: String, tokens: [String], durations: [Int], samples: [Int16], rate: Double) {
+        self.text = text
+        let seconds = rate > 0 ? Double(samples.count) / rate : 0
+        plan = SpeechPlanner.kokoro(text: text, tokens: tokens, durations: durations, audioSeconds: seconds > 0 ? seconds : nil, start: 0)
+            .voiced(by: VoiceProsody.measure(samples, rate: rate))
+    }
+
+    /// Audio with no timings (another voice's): the spelling's estimate stretched to it.
+    public init(text: String, samples: [Int16], rate: Double) {
+        self.text = text
+        plan = SpeechPlanner.systemVoice(text: text, start: 0).stretched(to: rate > 0 ? Double(samples.count) / rate : 0)
+            .voiced(by: VoiceProsody.measure(samples, rate: rate))
+    }
+
+    /// The system voice, which gives no audio ahead: the spelling's estimate at its pace.
+    public init(systemVoice text: String, lettersPerSecond: Double = SpeechPlanner.systemLettersPerSecond) {
+        self.text = text
+        plan = SpeechPlanner.systemVoice(text: text, start: 0, lettersPerSecond: lettersPerSecond)
+    }
+
+    /// The plan with its audio starting at `t` on the director's clock.
+    public func starting(at t: TimeInterval) -> SpeechPlan { plan.moved(to: t) }
+}
+
+/// A line as her drawn figure plays it.
+struct DrawnSpeech: Sendable, Equatable {
+    /// A reply this short, or its first words, brings no clip.
+    static let shortReply: TimeInterval = 4
+    /// Lines closer together than this are one reply (it plays sentence by sentence).
+    static let sameReply: TimeInterval = 1.5
+    /// She is at rest this long between one clip's end and the next one's start.
+    static let rest: ClosedRange<Double> = 2.2...4.2
+    /// A clip may end this long after her voice, no more.
+    static let tail: TimeInterval = 0.8
+    /// The strongest stress within this long of the first one she could make takes the clip.
+    static let choice: TimeInterval = 2.2
+    /// A clip whose start was missed by more than this (the screen was away) does not play: its stroke would be late.
+    static let late: TimeInterval = 0.15
+    /// Hundredths of the face's width her head moves down, and sideways, for a degree of the 3D head's nod and turn.
+    static let nodShare = 0.5
+    static let turnShare = 0.22
+    /// Her lean on the strongest stress: this many of the listening lean, her shoulders turned this many degrees.
+    static let leanSize = 1.6
+    static let leanRoll = 1.1
+
+    struct Clip: Sendable, Equatable {
+        var name: BodyClipName
+        var start: TimeInterval
+        var length: TimeInterval
+        /// When its stroke falls: a stressed syllable.
+        var stroke: TimeInterval
+        var end: TimeInterval { start + length }
+    }
+
+    private var random: AliveRandom
+    private(set) var performance: VoicePerformance
+    private(set) var plan: SpeechPlan?
+    private(set) var clips: [Clip] = []
+    private(set) var lean: VoicePerformance.Bump?
+    private var leanSide = 1.0
+    private(set) var wide: [ClosedRange<TimeInterval>] = []
+    /// Where she takes a breath in.
+    private(set) var breaths: [TimeInterval] = []
+    /// How long this reply's voice was before the line, and when that ended.
+    private var saidBefore: TimeInterval = 0
+    private var lastEnd: TimeInterval = -.infinity
+
+    init(seed: UInt64) {
+        random = AliveRandom(seed: seed ^ 0xD4A3)
+        performance = VoicePerformance(seed: seed ^ 0xD4A3)
+    }
+
+    /// Takes a line at `now`. `last`: the clip she played last, and `free`: when she is at rest after it.
+    mutating func set(_ plan: SpeechPlan, now: TimeInterval, timings: [BodyClipName: ClipTiming], face: SpeechFace,
+                      last: BodyClipName?, free: TimeInterval) {
+        saidBefore = plan.start - lastEnd <= Self.sameReply ? saidBefore : 0
+        self.plan = plan
+        performance.set(plan, now: now, busy: [])
+        performance.thinDips(VoicePerformance.phrases(of: plan), after: now)
+        let strongest = performance.accents.filter { $0.time > now + 0.3 }.max { $0.strength < $1.strength }
+        lean = plan.isSad ? nil : strongest.map {
+            VoicePerformance.Bump(at: $0.time, rise: 0.4, hold: 0.25, fall: 0.8, size: random.uniform(0.75...1))
+        }
+        leanSide = random.unit() < 0.5 ? -1 : 1
+        // In before she speaks, when she was told ahead; then at the pauses (BreathCycle keeps their number down).
+        breaths = (plan.start - now > 0.1 ? [max(now, plan.start - SpokenLine.headStart)] : []) + performance.pauses.filter { $0 > now }
+        planEyes(plan, now: now, face: face)
+        planClips(plan, now: now, timings: timings, last: last, free: free)
+        saidBefore += plan.end - plan.start
+        lastEnd = plan.end
+    }
+
+    /// She stops mid-line: what shows eases away; a clip that plays is left to end.
+    mutating func stop(at t: TimeInterval) {
+        guard plan != nil else { return }
+        performance.stop(at: t)
+        if let l = lean { let v = l.value(t); lean = v > 0 ? VoicePerformance.Bump(at: t, rise: 1e-3, fall: 0.5, size: v) : nil }
+        plan = plan.map { p in var p = p; p.end = min(p.end, max(t, p.start)); return p }
+        clips = []
+        wide = []
+        breaths = []
+        lastEnd = min(lastEnd, t)
+    }
+
+    /// The audio starts later (or sooner) than she was told: everything still to come moves with it.
+    mutating func move(by d: TimeInterval) {
+        guard let p = plan else { return }
+        plan = p.moved(to: p.start + d)
+        performance.move(by: d)
+        lean?.at += d
+        clips = clips.map { var c = $0; c.start += d; c.stroke += d; return c }
+        wide = wide.map { $0.lowerBound + d...$0.upperBound + d }
+        breaths = breaths.map { $0 + d }
+        lastEnd += d
+    }
+
+    /// Nothing of the line is left (a care turn); a lean she was in eases away.
+    mutating func drop(at t: TimeInterval) {
+        guard plan != nil else { return }
+        stop(at: t)
+        plan = nil
+    }
+
+    private mutating func planEyes(_ plan: SpeechPlan, now: TimeInterval, face: SpeechFace) {
+        wide = []
+        guard face.wideEyes, !plan.isSad else { return }
+        for s in plan.sentences where s.end > now {
+            if s.meaning == .goodNews, let a = performance.accents.filter({ $0.time > now && $0.time >= s.start - 0.05 && $0.time < s.end })
+                .max(by: { $0.strength < $1.strength }) {
+                wide.append(a.time - 0.08...a.time + random.uniform(0.45...0.7))
+            } else if s.meaning == .question, !face.raisedBrows, s.end - s.start > 0.6 {
+                wide.append(s.end - random.uniform(0.4...0.55)...s.end + 0.2)
+            }
+        }
+    }
+
+    private mutating func planClips(_ plan: SpeechPlan, now: TimeInterval, timings: [BodyClipName: ClipTiming],
+                                    last: BodyClipName?, free: TimeInterval) {
+        clips = []
+        let talking = BodyClipName.talking + [.laugh, .shrug, .chin]
+        guard !plan.isSad, saidBefore + plan.end - plan.start >= Self.shortReply, talking.contains(where: { timings[$0] != nil }) else { return }
+        var last = last
+        // The first words of a reply go by with her at rest.
+        var from = max(now, free, plan.start - SpokenLine.headStart + (saidBefore > 0 ? 0 : random.uniform(0...0.8)))
+        while true {
+            // Each accent she could still reach, with the clips that would land on it and be over in time.
+            var able: [(accent: VoicePerformance.Accent, names: [(BodyClipName, Double)])] = []
+            for a in performance.accents where a.strength > 0.4 {
+                let meaning = plan.meaning(at: a.time)
+                guard !meaning.clips.isEmpty else { continue }
+                let names = talking.compactMap { n -> (BodyClipName, Double)? in
+                    guard n != last, let c = timings[n], c.length > 0 else { return nil }
+                    let start = a.time - c.stroke
+                    guard start >= from, start + c.length <= plan.end + Self.tail else { return nil }
+                    // The meaning leans the draw; a gesture with a meaning of its own plays only where it belongs.
+                    if meaning.clips.contains(n) { return (n, meaning == .plain ? 1 : 4) }
+                    return BodyClipName.talking.contains(n) ? (n, 1) : nil
+                }
+                // A clip runs into no sentence she says softly.
+                .filter { n, _ in
+                    let c = timings[n].map { a.time - $0.stroke...a.time - $0.stroke + $0.length }
+                    return !plan.sentences.contains { s in s.meaning == .soft && (c?.overlaps(s.start...max(s.start, s.end)) ?? false) }
+                }
+                if !names.isEmpty { able.append((a, names)) }
+                if let first = able.first, a.time > first.accent.time + Self.choice { able.removeAll { $0.accent.time > first.accent.time + Self.choice }; break }
+            }
+            guard let best = able.max(by: { $0.accent.strength < $1.accent.strength }) else { return }
+            var u = random.unit() * best.names.reduce(0) { $0 + $1.1 }
+            let name = best.names.first { u -= $0.1; return u < 0 }?.0 ?? best.names[0].0
+            guard let c = timings[name] else { return }
+            let clip = Clip(name: name, start: best.accent.time - c.stroke, length: c.length, stroke: best.accent.time)
+            clips.append(clip)
+            last = name
+            from = clip.end + random.uniform(Self.rest)
+        }
+    }
+
+    // MARK: Reading a frame
+
+    /// She is in the line, or easing out of it.
+    func plays(at t: TimeInterval) -> Bool { plan.map { t < $0.end + 1.2 } ?? false }
+
+    /// The turn, shift and dip of her head (degrees, hundredths of the face's width).
+    func head(at t: TimeInterval) -> (roll: Double, x: Double, y: Double) {
+        let p = performance.bodyPose(at: t)
+        let neck = p[.neck], head = p[.head]
+        // The 3D chin comes up as the chest leans in; a drawing has no such lean to make up for.
+        let pitch = neck.pitch + head.pitch + 2 * p[.spine].pitch / 1.2
+        return (neck.roll + head.roll, Self.turnShare * (neck.yaw + head.yaw), Self.nodShare * pitch)
+    }
+
+    /// Her lean: how far in (in listening leans) and her shoulders' turn, degrees.
+    func leaning(at t: TimeInterval) -> (leanIn: Double, roll: Double) {
+        let v = lean?.value(t) ?? 0
+        return (Self.leanSize * v, Self.leanRoll * leanSide * v)
+    }
+
+    /// How solid her raised brows are drawn, 0...1: they come and go quickly, so the drawing never shows two pairs long.
+    func brow(at t: TimeInterval) -> Double {
+        guard plan?.isSad == false else { return 0 }
+        return performance.drawnBrow(at: t)
+    }
+
+    func wideEyes(at t: TimeInterval) -> Bool { wide.contains { $0.contains(t) } }
+
+    /// The blinks and breaths that fell due since the last call (one long missed is forgotten).
+    mutating func blinksDue(at t: TimeInterval) -> [TimeInterval] { performance.blinksDue(at: t).filter { t - $0 < 0.3 } }
+
+    mutating func breathDue(at t: TimeInterval) -> Bool {
+        let due = breaths.filter { $0 <= t }
+        breaths.removeAll { $0 <= t }
+        return due.contains { t - $0 < 0.3 }
+    }
+
+    /// The clip to start now, if one is due.
+    mutating func clipDue(at t: TimeInterval) -> Clip? {
+        let due = clips.last { $0.start <= t }
+        clips.removeAll { $0.start <= t }
+        return due.flatMap { t - $0.start <= Self.late ? $0 : nil }
+    }
+}
+
+extension SpeechPlan {
+    /// A sad line: she is still in it (LineMeaning.sad, or her mind's own sad face).
+    public var isSad: Bool { face == .sad || sentences.contains { $0.meaning == .sad } }
+
+    /// What the sentence at `t` does.
+    public func meaning(at t: TimeInterval) -> LineMeaning { (sentences.last { $0.start <= t + 0.02 } ?? sentences.first)?.meaning ?? .plain }
+}
+
+extension AliveManifest {
+    /// When each of the pack's clips has its stroke, for the talking clips (DrawnSpeech). A clip with its own head is
+    /// left out: no mouth of hers would move on it.
+    public var clipTimings: [BodyClipName: ClipTiming] {
+        var out: [BodyClipName: ClipTiming] = [:]
+        for c in clips ?? [] where !c.ownHead { if let n = BodyClipName(rawValue: c.name) { out[n] = c.timing } }
+        return out
+    }
+
+    /// Whether the pack draws raised brows and wide eyes.
+    public var speechFace: SpeechFace {
+        SpeechFace(raisedBrows: brows(.focused) != nil, wideEyes: layers["eyes"]?.states["surprised"]?.file != nil)
+    }
+}
