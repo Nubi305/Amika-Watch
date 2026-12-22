@@ -191,7 +191,7 @@ struct ReplyStopTests {
         let (good, _) = try await ReplyStopModel.once(reply, stop: try Self.stop(), reader: PromptLeakReader(PromptLeak(messages))) { piece in
             said.add(piece)
         }
-        #expect(good && BrainReply.parse(said.all.joined().replacingOccurrences(of: BrainSegmentStream.over, with: "")).map(\.text) == ["I had tea."])
+        #expect(good && BrainReply.parse(BrainSegmentStream.unmarked(said.all.joined())).map(\.text) == ["I had tea."])
         #expect(calls.all.count == 2)
     }
 
