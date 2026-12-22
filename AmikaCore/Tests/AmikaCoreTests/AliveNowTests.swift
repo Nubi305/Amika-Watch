@@ -265,6 +265,22 @@ struct FeelingTests {
         #expect(!FeltFace(.happy, at: 0, for: 2).kept(care: true))
     }
 
+    @Test func sadWordsAreNeverSaidThroughASmile() {
+        // Her open mouths are drawn as smiles (a, i, e); said sadly they are small, and between words her mouth is down.
+        let wide: Set<AliveMouth> = [.a, .i, .e, .smile, .closed], down: Set<AliveMouth> = [.closed, .smile, .frown]
+        var plain = AliveDirector.still(.talking)
+        plain.still = false
+        plain.mouthOpen = 0.6
+        for mouth in AliveMouth.allCases {
+            (plain.mouth, plain.mouthFrom, plain.mouthMix) = (mouth, .a, 0.5)
+            let sad = FeltFace(.sad, at: 0, for: 2).apply(to: plain, at: 1)
+            #expect(!wide.contains(sad.mouth) && sad.mouthFrom == .o && sad.mouthMix == 0.5, "\(mouth)")
+            #expect((sad.mouth == .frown) == down.contains(mouth) && sad.jaw == (sad.mouth == .frown ? 0 : 0.6))
+            #expect(!wide.contains(FeltFace(.sad, at: 0, for: 2).apply(to: plain, at: 0.05).mouth), "the first word, \(mouth)")
+            #expect(FeltFace(.tender, at: 0, for: 2).apply(to: plain, at: 1).mouth == mouth)
+        }
+    }
+
     @Test func itComesAndGoesAndLetsGo() {
         var felt = FeltFace(.happy, at: 10, for: 2)
         #expect(felt.strength(at: 9.9) == 0 && felt.strength(at: 11) == 1 && felt.strength(at: 14) > 0.9)

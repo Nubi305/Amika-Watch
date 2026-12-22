@@ -238,6 +238,13 @@ public struct FeltFace: Sendable, Equatable {
             out.mouthMix = 1
             out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
         }
+        if feeling == .sad, frame.state == .talking {
+            // Her open mouths are drawn as smiles: sad words are said small from the first, and her mouth rests turned
+            // down.
+            out.mouth = Self.saidSadly(frame.mouth)
+            out.mouthFrom = frame.mouthFrom.map(Self.saidSadly)
+            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
+        }
         if e >= 0.3 {
             switch feeling {
             case .shy, .tender, .laughing: out.blush = true
@@ -270,6 +277,15 @@ public struct FeltFace: Sendable, Equatable {
         // A laugh shakes her a little, and dies down.
         if feeling == .laughing { out.bobY -= abs(sin(2 * .pi * 2.1 * u)) * 1.6 * exp(-u / 1.1) * e }
         return out
+    }
+
+    /// The mouth for a sound said sadly: the round shapes in place of the wide ones.
+    static func saidSadly(_ mouth: AliveMouth) -> AliveMouth {
+        switch mouth {
+        case .a, .o: .o
+        case .i, .e, .u: .u
+        case .closed, .smile, .frown: .frown
+        }
     }
 
     private static func clamp(_ x: Double, _ limit: Double) -> Double { min(limit, max(-limit, x)) }
