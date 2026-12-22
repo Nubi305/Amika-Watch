@@ -67,6 +67,12 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("social.post", ASK, "Post or reply for you, with a preview"),
     ("history.recent", ASK, "What you've been looking for online"),
     ("news.today", ON, "News and today's trends"),
+    # web-act (amika-watch-bridge bridge/eyes/act.py, docs/WEB_EYES.md): her browser acts on sites they turned on.
+    # Everything that acts asks first; web.submit (a press that leaves a mark) asks even when on.
+    ("web.open", ASK, "Open a site you turned on and work there"),
+    ("web.look", ON, "Look at the page she has open"),
+    ("web.step", ASK, "Type, pick and follow links on that site"),
+    ("web.submit", ASK, "Press a button that sends or changes something, with a card first"),
     # docs/briefs/hands-more.md: each new door asks first until the person says otherwise.
     ("health.read", ASK, "Read your sleep, steps and heart rate"),
     ("contacts.read", ASK, "Find people in your contacts"),
@@ -86,7 +92,8 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
             "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
-            "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today", "contacts.read"),
+            "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today", "contacts.read",
+            "web.open", "web.look", "web.step", "web.submit"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
               "shortcuts.run", "health.read", "contacts.read", "share.receive", "home.read", "home.control", "places.remind"),
 }

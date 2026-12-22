@@ -21,15 +21,20 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     jobs = load()["jobs"]
     assert jobs["tests"]["if"] == "github.event_name == 'push'"
     assert "ollama" not in str(jobs["tests"]["steps"]).replace("test_ollama.py", "").lower()
-    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'"
+    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes' && inputs.set != 'web-act'"
     assert jobs["run"]["needs"] == "plan" and jobs["plan"]["needs"] == "pick"
-    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'")
+    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes' && inputs.set != 'web-act'")
     assert jobs["week"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'"
     assert jobs["memory"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'"
     assert jobs["follow"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'"
     assert "follow-up" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
     assert jobs["learn"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'learn-shapes'"
     assert "learn-shapes" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
+    # web-act: her model plans the 20 made-up website tasks; by hand only, her model only, the site on the runner
+    web = jobs["web-act"]
+    assert web["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'web-act'"
+    assert "web-act" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
+    assert "--model gemma3:4b" in str(web["steps"]) and "qwen" not in str(web["steps"])
     # learn-shapes: one job a brain (pick's), the Swift brain built from the frozen tree's own script, not this checkout's
     learn = jobs["learn"]
     assert learn["needs"] == "pick" and learn["strategy"]["matrix"]["mind"] == "${{ fromJson(needs.pick.outputs.models) }}"

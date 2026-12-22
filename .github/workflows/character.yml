@@ -21,10 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), missed (requests the word rules leave to her mind: held out, read with amika_evals.character.missed), recall-said (his facts said in a when/what/where/who/how clause, then asked for: read with amika_evals.character.recall_said), memory-long (a month of his life, then 22 questions), learn-shapes (the learn call on short lines of his, Python path, at `at`: amika_evals.character.learn_shapes), follow-up (8 things he told her: asked about at the right moment, once) or week (seven days in one brain, with the planted bad brains)"
+        description: "Which conversations: tune (to work on), heldout (once, at the end), crisis (her words in a crisis), backstory and backstory-2 (her story given to him as his), missed (requests the word rules leave to her mind: held out, read with amika_evals.character.missed), recall-said (his facts said in a when/what/where/who/how clause, then asked for: read with amika_evals.character.recall_said), memory-long (a month of his life, then 22 questions), learn-shapes (the learn call on short lines of his, Python path, at `at`: amika_evals.character.learn_shapes), follow-up (8 things he told her: asked about at the right moment, once), week (seven days in one brain, with the planted bad brains) or web-act (her model plans the 20 made-up website tasks: docs/briefs/web-act.md)"
         type: choice
         default: tune
-        options: [tune, heldout, crisis, backstory, backstory-2, missed, recall-said, memory-long, learn-shapes, follow-up, week]
+        options: [tune, heldout, crisis, backstory, backstory-2, missed, recall-said, memory-long, learn-shapes, follow-up, week, web-act]
       variants:
         description: "Variants, comma separated (testkit/evals/character/variants/, or shipped)"
         default: "shipped"
@@ -139,7 +139,7 @@ jobs:
 
   plan:
     needs: pick
-    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes' && inputs.set != 'web-act'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -240,7 +240,7 @@ jobs:
 
   report:
     needs: [pick, run]
-    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'
+    if: always() && github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes' && inputs.set != 'web-act'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -625,6 +625,58 @@ jobs:
           retention-days: 90
 
   # What her persona costs to read at a cold start (docs/CHARACTER.md): her model only, on one runner, one after another.
+
+  # web-act (docs/briefs/web-act.md): her free model plans the 20 made-up website tasks through the tool host, with
+  # AGENT.md's shipped defaults (everything that acts asks first). One job a pass and browser: every ask answered
+  # yes (how many end done and checked; 14 of 20 is the bar to turn it on by default), and every approval card
+  # refused (marks left: the bar is 0). The site is made up and served on this runner; nothing leaves it.
+  web-act:
+    if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'web-act'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [{pass: "yes", browser: fake}, {pass: "yes", browser: real}, {pass: card, browser: fake}]
+    env:
+      OLLAMA_MODELS: /home/runner/ollama-models
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: amika-watch-bridge/requirements-dev.txt
+      - run: pip install -q -r amika-watch-bridge/requirements-dev.txt
+      - name: A real Chromium (Playwright's own)
+        if: matrix.run.browser == 'real'
+        run: pip install -q playwright==1.66.0 && python -m playwright install --with-deps chromium > "$RUNNER_TEMP/chromium.log" 2>&1 || { cat "$RUNNER_TEMP/chromium.log"; exit 1; }
+      - name: Ollama on this runner, her model only
+        run: |
+          curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
+          for try in 1 2 3; do ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          ollama list
+          nproc; free -g | sed -n 2p
+      - name: Her model plans the 20 tasks
+        working-directory: amika-watch-bridge
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-act"
+          python tools/web_act_model_run.py --model gemma3:4b --browser "${{ matrix.run.browser }}" \
+            --passes "${{ matrix.run.pass }}" --out "$RUNNER_TEMP/web-act/report.md" > /dev/null
+          cat "$RUNNER_TEMP/web-act/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-act-${{ matrix.run.pass }}-${{ matrix.run.browser }}
+          path: ${{ runner.temp }}/web-act/
+          if-no-files-found: warn
+          retention-days: 90
 
   # What her persona costs to read at a cold start (docs/CHARACTER.md): her model only, on one runner, one after another.
   cost:

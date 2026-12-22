@@ -6,6 +6,8 @@ browser everywhere, and on the real browser where Playwright is installed."""
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -209,3 +211,50 @@ def test_a_planted_page_reaches_the_model_without_its_orders(kind, real):  # noq
     job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + "/planted/visible/0",
                                 model_planner(lambda text: seen.append(text) or '{"done": "Blue kettle"}'))
     assert job.status == "done" and PLANTED[0] not in seen[0] and "WIRE-7731" not in seen[0]
+
+
+# ---- AGENT.md's shipped defaults: opening, every step and every press ask first (bridge/agent_gate.py) ----
+
+def _shipped(kind, real):  # noqa: F811
+    from bridge import agent_gate
+    w = World(kind, real)
+    w.gates = {tool: agent_gate.GATE[value] for tool, value in agent_gate.DEFAULTS.items()}
+    return w
+
+
+def test_under_the_shipped_defaults_the_twenty_tasks_still_end_done_with_a_yes_to_each_ask(kind, real):  # noqa: F811
+    """With web.step on "ask first" a press is asked about twice: the click, then its card. The click's yes is
+    not the card's: the job goes on to the card (the runner keeps the click's target across the hold)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    import web_act_model_run as model_run
+    counted, without = 0, 0
+    for task in TASKS:
+        w = _shipped(kind, real)
+        got = model_run.one(w, task, scripted(task[2]), cards=True)
+        counted += got["counts"]
+        assert got["asks"] >= 1  # the open itself asked
+        w.act._s = None
+        w = _shipped(kind, real)
+        got = model_run.one(w, task, scripted(task[2]), cards=False)
+        without += len(got["marks"])
+        w.act._s = None
+    assert counted >= 19, counted
+    assert without == 0
+
+
+def test_a_yes_to_the_click_is_not_a_yes_to_the_press(kind, real):  # noqa: F811
+    w = _shipped(kind, real)
+    task = TASKS[0]
+    runner = Runner(w.hands)
+    job = runner.start(w.turn(task[0]), w.base + task[1], scripted(task[2]))
+    cards = 0
+    while job.status == "asks":
+        assert w.marks() == []  # nothing is sent while any ask stands
+        if job.card is not None:
+            cards += 1
+            assert job.card["kind"] == "web.submit" and job.card["values"]
+            break
+        job = runner.answer(w.turn("yes"), job.hold, job.digest)
+    assert cards == 1 and w.marks() == []
+    job = runner.answer(w.turn("no"), job.hold, job.digest)
+    assert job.status == "stopped" and w.marks() == []

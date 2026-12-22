@@ -276,7 +276,9 @@ HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortc
 def test_defaults_are_todays_behaviour():
     # Ask first by default: adding to their calendar, the Mac's hands that read or act, web-eyes' post (a write) and
     # their browsing history, and hands-more's new doors
-    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", "home.read", "places.remind", *HANDS_ASK}
+    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", "home.read", "places.remind", *HANDS_ASK,
+            # web-act (docs/WEB_EYES.md): everything that acts asks first; only the look is on
+            "web.open", "web.step", "web.submit"}
     # docs/briefs/smart-home.md: changing their Apple Home starts off (read only until they opt in)
     offs = {"home.control"}
     assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)

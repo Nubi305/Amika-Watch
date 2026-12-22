@@ -186,6 +186,26 @@
    "News and today's trends"
   ],
   [
+   "web.open",
+   "ask first",
+   "Open a site you turned on and work there"
+  ],
+  [
+   "web.look",
+   "on",
+   "Look at the page she has open"
+  ],
+  [
+   "web.step",
+   "ask first",
+   "Type, pick and follow links on that site"
+  ],
+  [
+   "web.submit",
+   "ask first",
+   "Press a button that sends or changes something, with a card first"
+  ],
+  [
    "health.read",
    "ask first",
    "Read your sleep, steps and heart rate"
@@ -257,6 +277,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -302,6 +326,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -312,7 +340,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "reminders: off\nmail.send: ask first\nhome: off",
@@ -354,6 +382,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -399,6 +431,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -409,7 +445,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
@@ -451,6 +487,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -496,6 +536,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -506,7 +550,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "reminders: off\nreminders: on",
@@ -548,6 +592,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -593,6 +641,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -603,7 +655,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "mail.send on\nmail.send:off",
@@ -645,6 +697,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -690,6 +746,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -700,7 +760,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
@@ -742,6 +802,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "on",
@@ -787,6 +851,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "run",
@@ -797,7 +865,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   },
   {
    "text": "share.receive: ask first\nshortcuts.run: ask first",
@@ -839,6 +907,10 @@
     "social.post": "ask first",
     "history.recent": "ask first",
     "news.today": "on",
+    "web.open": "ask first",
+    "web.look": "on",
+    "web.step": "ask first",
+    "web.submit": "ask first",
     "health.read": "ask first",
     "contacts.read": "ask first",
     "share.receive": "off",
@@ -884,6 +956,10 @@
     "social.post": "ask",
     "history.recent": "ask",
     "news.today": "run",
+    "web.open": "ask",
+    "web.look": "run",
+    "web.step": "ask",
+    "web.submit": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
     "share.receive": "refuse",
@@ -894,7 +970,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: off\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\nweb.open: ask first\nweb.look: on\nweb.step: ask first\nweb.submit: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: off\nhome.read: ask first\nhome.control: off\nplaces.remind: ask first\n"
   }
  ],
  "enforced": {
@@ -928,7 +1004,11 @@
    "social.post",
    "history.recent",
    "news.today",
-   "contacts.read"
+   "contacts.read",
+   "web.open",
+   "web.look",
+   "web.step",
+   "web.submit"
   ],
   "phone": [
    "reminders",

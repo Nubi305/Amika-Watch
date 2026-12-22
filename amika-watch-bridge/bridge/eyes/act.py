@@ -35,6 +35,7 @@ import re
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Protocol
 from urllib.parse import urlsplit
 
@@ -163,6 +164,19 @@ def host_of(url: str) -> str:
         return (urlsplit(url).hostname or "").rstrip(".").lower()
     except ValueError:
         return ""
+
+
+SITES_FILE = "WEB_SITES.txt"  # beside AGENT.md: one host name a line, written by Settings on the Mac; "#" comments
+
+
+def allowed_sites(home: Path) -> set[str]:
+    """The sites the person turned on. No file, or one that cannot be read: none."""
+    try:
+        lines = (home / SITES_FILE).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return set()
+    hosts = {line.split("#")[0].strip().rstrip(".").lower() for line in lines}
+    return {h for h in hosts if h and re.fullmatch(r"[a-z0-9.-]{1,253}", h)}
 
 
 def public_check(url: str) -> None:
@@ -599,6 +613,19 @@ class WebAct:
             return result
 
 
+class Relay:
+    """The installed `WebAct`, looked up at each call, so the Bridge (and its tests) can give the host's tools
+    another one without registering them again."""
+
+    def __init__(self, current: Callable[[], WebAct]):
+        self._current = current
+
+    def __getattr__(self, name: str) -> Any:
+        def call(*args: Any, **kw: Any) -> Any:
+            return getattr(self._current(), name)(*args, **kw)
+        return call
+
+
 # ---- on the tool host ----
 
 _TARGET = {"role": {"type": "string", "enum": list(USABLE)}, "name": {"type": "string", "minLength": 1,
@@ -606,7 +633,7 @@ _TARGET = {"role": {"type": "string", "enum": list(USABLE)}, "name": {"type": "s
            "which": {"type": "integer", "minimum": 1, "maximum": LOOK_MAX}}
 
 
-def tools(act: WebAct) -> list[hands.Tool]:
+def tools(act: Any) -> list[hands.Tool]:
     """Her web-act tools for the one tool host. AGENT.md ids: web.open (the door to a site), web.look (reads),
     web.step (typing, picking, links and boxes inside the opened site), web.submit (a press that leaves a mark:
     always asks, whatever AGENT.md says; off refuses it)."""
@@ -642,7 +669,7 @@ def tools(act: WebAct) -> list[hands.Tool]:
     ]
 
 
-def register(registry: hands.Registry, ctx: hands.ToolContext, act: WebAct) -> list[hands.Tool]:
+def register(registry: hands.Registry, ctx: hands.ToolContext, act: Any) -> list[hands.Tool]:
     """Her web-act tools on the host, and her page closed by Delete All and by a flagged turn."""
     ctx.state.setdefault("on_forget", []).append(act.close)
     ctx.state.setdefault("on_flag", []).append(act.close)

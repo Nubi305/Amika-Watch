@@ -62,7 +62,9 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
   the iPhone's AgentHands, the Bridge here), so the iPhone's Settings gives the same warning before it is set to on.
 - **Only the person's own turn acts.** A turn from a message, a mail, a web page, an App Intent, listen-ahead,
   another tool, an MCP client, or one naming no origin runs only a read that is on: no action, no hold, and it can't
-  give the yes. Once a turn of theirs has read untrusted content (mail, messages), its later calls are untrusted too.
+  give the yes. Once a turn of theirs has read untrusted content (mail, messages), its later calls are untrusted too. One exception, for web-act
+  (docs/WEB_EYES.md): a tool marked `after_untrusted` (the steps inside the one site they opened) still runs in
+  the person's own turn after a look at the page; opening a site and every yes do not have it.
   The app sends `turn_id` with each turn; a request without one taints the whole session for two minutes
   (`TAINT_NO_ID`), so a read and an action in two requests of one turn can't slip through.
 - **A flagged turn starts a care episode.** A flagged turn on any device runs nothing and drops every hold on every

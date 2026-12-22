@@ -186,3 +186,21 @@ Gate, run in this session on Linux: `check_all.sh quick` exit 0 and the Bridge's
 skipped (both ran while steps 2 to 4 were being written, so on the working tree of that hour, not on this
 exact sha); after them only `plan.py` and its three tests were added (the tasks file: 15 passed; bandit 0).
 No Compile, no CI run: every push here was `[skip ci]`.
+
+### After the lead's yes, 2026-12-22: the AGENT.md ids, the Bridge's wiring, the model run's harness
+
+- **Ids** `web.open` (ask first), `web.look` (on), `web.step` (ask first), `web.submit` (ask first) in
+  `amika-brain/amika_brain/agent_policy.py`, `AmikaCore/Sources/AmikaCore/AgentPolicy.swift`,
+  `amika-watch-bridge/bridge/agent_gate.py` and the shared fixture (`tools/soul_fixtures.py --check`: 0). This
+  replaces decision 5 above: every id that acts asks first. The Swift side was not compiled or run here.
+- **Wired on the Bridge**: `bridge/eyes/routes.py` registers the tools on the one host; each id off is refused
+  before the tool is called (`tests/test_agent_gate.py`); the sites turned on are the lines of `WEB_SITES.txt`
+  beside AGENT.md, none by default (tested).
+- **A fault found on the way and fixed**: with `web.step` asking first, a click on a button was asked about, said
+  yes to, and then the job lost the press (the runner sent a click on as `web_submit` only when the click had not
+  been held). The runner now keeps the click's target across the hold; the 20 tasks run under the shipped
+  defaults in the tests on both browsers (at least 19 done, 0 marks with every card refused).
+- **The model run**: `tools/web_act_model_run.py` and the Character workflow's `web-act` set (by hand only,
+  gemma3:4b through Ollama, AGENT.md's defaults, three jobs: every ask answered yes on the made-up browser and on
+  a real Chromium, and every card refused on the made-up browser). The count is below once it has run.
+

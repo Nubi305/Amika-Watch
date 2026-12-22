@@ -83,9 +83,28 @@ def install(state: dict, parts: Parts, storage=None, now: Optional[Callable[[], 
     host(state)
 
 
+def install_act(state: dict, web_act) -> None:
+    """Web-act (bridge/eyes/act.py) does its work with this `WebAct` from now on (tests give one on a made-up
+    browser); its tools are on the host once."""
+    state["web_act"] = web_act
+    host(state)
+
+
+def default_act(state: dict):
+    """Her real browser, and the sites the person turned on (WEB_SITES.txt beside AGENT.md, read at each call)."""
+    from .. import agent_gate
+    from .act import WebAct, allowed_sites
+    from .act_browser import PlaywrightActBrowser
+    return WebAct(PlaywrightActBrowser(), allowed=lambda: allowed_sites(agent_gate._home(state)))
+
+
 def host(state: dict):
-    """The Bridge's tool host, with web-eyes' tools on it."""
+    """The Bridge's tool host, with web-eyes' tools on it, and web-act's."""
     hands = hands_of(state)
+    if "web_act" in state and hands.registry.get("web_open") is None:
+        from . import act
+        current = lambda: state["web_act"]  # noqa: E731 - the tools reach whichever WebAct is installed now
+        act.register(hands.registry, hands.ctx, act.Relay(current))
     if "eyes_parts" in state:
         register_tools(hands.registry, state["eyes_parts"], lookup=lambda: state.get("eyes_tools", {}),
                        remember=lambda result: state.get("eyes_remember", lambda _r: None)(result))
@@ -243,5 +262,6 @@ def register(app: FastAPI, ctx) -> None:
 
     storage.register(StoreSpec("eyes_notes", SCHEMA, purge=purge, wipe=wipe))
     install(ctx.state, default_parts(ctx.now), storage, ctx.now)
+    install_act(ctx.state, default_act(ctx.state))
     # A flagged live turn on any route (/talk, /live, /brain/screen ...), card on or off, starts the host's care
     # episode through crisis.CrisisScreen.on_flag, which bridge/hands registers: web-eyes adds no hook of its own.

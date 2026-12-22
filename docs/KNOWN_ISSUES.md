@@ -837,10 +837,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Web-act (her browser clicks, types and fills a form; docs/WEB_EYES.md, docs/WEB_ACT_CARD.md)
 
-- **Not switched on:** the tools exist and are tested, but the Bridge does not register them yet, AGENT.md has no
-  lines for them (`web.open`, `web.look`, `web.step`, `web.submit`: they need AmikaCore's AgentPolicy.swift, the
-  brain's agent_policy.py and the shared fixtures, which is app code and a Compile), and the Mac's Settings has no
-  list of sites to turn on. Nothing Amika does today changes.
+- **Registered, with every site off:** the Bridge registers the tools and AGENT.md has their four lines
+  (`web.open`, `web.step`, `web.submit` ask first; `web.look` on; the same ids in AmikaCore's AgentPolicy.swift, the
+  brain's agent_policy.py and the shared fixtures). The Swift side was not compiled or run here (the lead's Compile).
+  The sites turned on are the lines of `WEB_SITES.txt` beside AGENT.md, and the Mac's Settings has no screen for
+  that list yet, so the list is empty unless the person writes the file. Nothing in `/talk` starts a job yet: the
+  tools answer on `/hands/call` and `/mcp` only.
+- **Two asks for one press:** with `web.step` on "ask first" a click on a button asks, and then its card asks. It is
+  safe and clumsy; a job of eight steps is up to nine yeses.
 - **Her model has not planned a job:** the 20 made-up tasks ran with a scripted planner only (20 of 20). The run
   with her free model, and its bar of 14 of 20 to turn web-act on by default, is not done.
 - **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);

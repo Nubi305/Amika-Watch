@@ -57,6 +57,11 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "social.post", defaultValue: ask, label: "Post or reply for you, with a preview"),
         AgentTool(id: "history.recent", defaultValue: ask, label: "What you've been looking for online"),
         AgentTool(id: "news.today", defaultValue: on, label: "News and today's trends"),
+        // web-act (docs/WEB_EYES.md): her browser acts on sites they turned on, on the Mac. What acts asks first.
+        AgentTool(id: "web.open", defaultValue: ask, label: "Open a site you turned on and work there"),
+        AgentTool(id: "web.look", defaultValue: on, label: "Look at the page she has open"),
+        AgentTool(id: "web.step", defaultValue: ask, label: "Type, pick and follow links on that site"),
+        AgentTool(id: "web.submit", defaultValue: ask, label: "Press a button that sends or changes something, with a card first"),
         AgentTool(id: "health.read", defaultValue: ask, label: "Read your sleep, steps and heart rate"),
         AgentTool(id: "contacts.read", defaultValue: ask, label: "Find people in your contacts"),
         AgentTool(id: "share.receive", defaultValue: on, label: "Things you share to her from other apps"),
@@ -72,7 +77,8 @@ public struct AgentPolicy: Sendable, Equatable {
                                      "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add",
                                      "capture.photo", "capture.screen", "capture.audio", "presence",
                                      "web.search", "web.read", "social.trending", "social.feed",
-                                     "social.search", "social.post", "history.recent", "news.today", "contacts.read"]
+                                     "social.search", "social.post", "history.recent", "news.today", "contacts.read",
+                                     "web.open", "web.look", "web.step", "web.submit"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
                                        "shortcuts.run", "health.read", "contacts.read", "share.receive", "home.read", "home.control", "places.remind"]
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask

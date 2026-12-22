@@ -582,3 +582,56 @@ def test_parse_aria():
     assert by[("link", 'Next "page"', 0)].value == "" and by[("button", "Sold out", 0)].disabled
     assert by[("paragraph", "Write to us.", 0)] and by[("text", "Note: plain", 0)]
     assert all(not n.role.startswith("/") and n.role != "option" for n in nodes)
+
+
+# ---- on the Bridge, with AGENT.md's own defaults ----
+
+def test_on_the_bridge_everything_that_acts_asks_first(client, auth, log_dir):
+    """/hands/call with AGENT.md as it ships: the look is on, opening asks, a step asks, a press asks with its card;
+    nothing of the page reaches the Bridge's log."""
+    from bridge.eyes.routes import install_act
+    from conftest import read_log
+    site = Site()
+    browser = FakeActBrowser(site)
+    host = web.host_of(browser.base)
+    install_act(client.app.state.ctx.state, web.WebAct(browser, allowed=lambda: {host}, check=lambda _url: None))
+
+    def call(name, arguments, turn):
+        return client.post("/hands/call", json={"name": name, "arguments": arguments, "origin": "typed",
+                                                "text": "buy the blue kettle", "turn_id": turn}, headers=auth).json()
+
+    def yes(held, turn):
+        return client.post("/hands/answer", json={"text": "yes", "origin": "typed", "turn_id": turn,
+                                                  "hold": held["data"]["hold"], "digest": held["data"]["digest"]},
+                           headers=auth).json()
+
+    listed = {t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]}
+    assert {"web_open", "web_look", "web_check", "web_click", "web_type", "web_pick", "web_back", "web_submit"} <= listed
+    held = call("web_open", {"url": browser.base + "/"}, "t1")
+    assert held["status"] == "held" and host in held["text"] and site.seen == []
+    assert yes(held, "t2")["status"] == "done"
+    assert call("web_look", {}, "t2")["status"] == "done"  # a read: on
+    held = call("web_click", T("link", "Shop"), "t2")
+    assert held["status"] == "held" and site.seen == ["/"]  # a step asks too
+    assert yes(held, "t3")["data"]["title"] == "Shop"
+    held = call("web_submit", T("button", "Buy now"), "t3")
+    assert held["status"] == "held" and held["data"]["card"]["button"] == "Buy now" and site.marks == []
+    assert yes(held, "t4")["status"] == "done" and [p for p, _ in site.marks] == ["/shop/buy"]
+    logged = read_log(log_dir)
+    for private in (host, "Buy now", "blue kettle", "Order placed", "/shop"):
+        assert private not in logged
+
+
+def test_the_sites_they_turned_on_come_from_a_file_and_none_by_default(tmp_path):
+    assert web.allowed_sites(tmp_path) == set()
+    (tmp_path / web.SITES_FILE).write_text("# my sites\nKettles.Example.test.\n\n  shop.example.test  # the shop\n"
+                                           "http://not-a-host/\n", encoding="utf-8")
+    assert web.allowed_sites(tmp_path) == {"kettles.example.test", "shop.example.test"}
+    (tmp_path / web.SITES_FILE).write_bytes(b"\xff\xfe\x00bad")
+    assert web.allowed_sites(tmp_path) == set()
+
+
+def test_the_bridge_starts_with_no_site_turned_on(client, auth):
+    held = client.post("/hands/call", json={"name": "web_open", "arguments": {"url": "https://example.com/"},
+                                            "origin": "typed", "text": "open it", "turn_id": "t1"}, headers=auth).json()
+    assert (held["status"], held["text"]) == ("error", web.NOT_ON)

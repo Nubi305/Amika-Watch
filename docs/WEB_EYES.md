@@ -82,19 +82,19 @@ digest it got are kept on the Bridge, so a call another caller put on hold is ne
   (`python -m bridge.eyes logout` removes those, and only from her profile's expected folder: an
   `AMIKA_BROWSER_PROFILE` pointing anywhere else is refused, nothing removed).
 
-## Web-act: her browser clicks, types and fills a form (not switched on yet)
+## Web-act: her browser clicks, types and fills a form (registered; every site off until the person turns one on)
 
 The brief: docs/briefs/web-act.md. Code: `bridge/eyes/act.py` (the layer and its tools), `act_browser.py` (her real
 browser), `job.py` (a job of a few steps). The idea is microsoft/playwright-mcp's (Apache-2.0): the page is read as
 its accessibility tree and acted on by role and name, never by coordinates, a screenshot or raw HTML. It is her own
 thin layer over the Playwright she already uses: no Node server, no new dependency.
 
-| Tool | AGENT.md id (proposed) | What it does |
+| Tool | AGENT.md id | What it does |
 |---|---|---|
 | `web_open` | `web.open`, ask first | Opens a site the person turned on, and looks at it |
 | `web_look` | `web.look`, on | The page as a short list of what can be used: role, name, value, state; at most 40 things and 12 lines of its text |
 | `web_check` | `web.look` | Reads the page again and says whether it shows the given words (the deed rule) |
-| `web_click` | `web.step`, on | Follows a link, ticks a box. Refuses every button and every link named like a deed |
+| `web_click` | `web.step`, ask first | Follows a link, ticks a box. Refuses every button and every link named like a deed |
 | `web_type` | `web.step` | Types the person's own words into a field |
 | `web_pick` | `web.step` | Picks one of a list's choices |
 | `web_back` | `web.step` | Goes back a page |
@@ -125,6 +125,12 @@ Floors (each with a test that fails when the floor is taken out: `tools/web_act_
 - **The deed rule.** A job is "done" only when `web_check` saw the words on the page after the last act; else she
   says she can't say it worked.
 - **Logs:** none. Neither module logs or prints; a page, a field's value and an address never reach a log.
+
+On the Bridge the tools are registered on the one host (`bridge/eyes/routes.py`, `install_act`), behind AGENT.md:
+`web.open`, `web.step` and `web.submit` ask first, `web.look` is on, and each id set to off is refused before the
+tool is called (`tests/test_agent_gate.py`). The sites the person turned on are the lines of `WEB_SITES.txt` beside
+AGENT.md (one host a line, `#` comments; `act.allowed_sites`): no file, no site. With `web.step` on "ask first" a
+press is asked about twice, the click and then its card; a yes to the first is never a yes to the second.
 
 The one change to the tool host: `Tool.after_untrusted` (docs/MAC_HANDS.md's rule "after an untrusted read a turn
 runs nothing but reads" has this one exception, for the person's own turn, for the steps above; `web_open` does not

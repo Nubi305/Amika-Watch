@@ -266,8 +266,29 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
         assert name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
         assert not search.queries and not browser.visited and not browser.sent and not seen
         assert state["hands"].holding("phone") is None
+    elif tool in WEB_ACT:  # web-act (bridge/eyes/act.py) on the same host: off, nothing opened, nothing listed
+        from bridge.eyes import act as web
+        from bridge.eyes.routes import install_act
+        from web_act_fakes import FakeActBrowser, Site
+        state = client.app.state.ctx.state
+        browser = FakeActBrowser(Site())
+        install_act(state, web.WebAct(browser, allowed=lambda: {"kettles.example.test"}, check=lambda _url: None))
+        for name, args in WEB_ACT[tool].items():
+            got = client.post("/hands/call", json={"name": name, "arguments": args, "origin": "voice",
+                                                   "text": "made-up ask"}, headers=auth).json()
+            assert (got["status"], got["text"]) == ("off", agent_gate.OFF_REPLY), name
+            assert name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
+        assert browser.site.seen == [] and state["hands"].holding("phone") is None
     else:
         pytest.fail(f"{tool} is shown on the Mac with no check here")
+
+
+_BUTTON = {"role": "button", "name": "Buy now"}
+WEB_ACT = {"web.open": {"web_open": {"url": "http://kettles.example.test/shop"}},
+           "web.look": {"web_look": {}, "web_check": {"text": "Order placed"}},
+           "web.step": {"web_click": {"role": "link", "name": "Shop"}, "web_type": {"role": "textbox", "name": "Note", "text": "hi"},
+                        "web_pick": {"role": "combobox", "name": "Topic", "option": "Billing"}, "web_back": {}},
+           "web.submit": {"web_submit": _BUTTON}}
 
 
 EYES_ARGS = {"web.search": {"query": "night trains"}, "web.read": {"url": "https://news.example/article"},

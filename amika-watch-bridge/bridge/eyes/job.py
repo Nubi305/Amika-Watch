@@ -42,12 +42,12 @@ class Job:
 class Runner:
     def __init__(self, host: hands.Hands):
         self.host = host
-        self._jobs: dict[str, tuple[Planner, str, dict, list, int]] = {}  # per device: the job a hold paused
+        self._jobs: dict[str, tuple[Planner, str, Optional[dict], list, int]] = {}  # per device: the job a hold paused
 
     def start(self, turn: hands.Turn, url: str, planner: Planner) -> Job:
         self._jobs.pop(turn.session, None)
         out = self.host.call("web_open", {"url": url}, turn)
-        return self._go(turn, planner, turn.text, out, [], 0)
+        return self._go(turn, planner, turn.text, out, [], 0, None)
 
     def answer(self, turn: hands.Turn, hold: Optional[str], digest: Optional[str]) -> Job:
         """The person's answer to a job's ask. Anything but their plain yes for that hold ends the job."""
@@ -55,16 +55,20 @@ class Runner:
         out = self.host.answer(turn, hold, digest)
         if paused is None or out is None:
             return Job("stopped", hands.DROPPED)
-        planner, request, _look, history, plans = paused
-        return self._go(turn, planner, request, out, history, plans)
+        planner, request, last, history, plans = paused
+        return self._go(turn, planner, request, out, history, plans, last)
 
     def _go(self, turn: hands.Turn, planner: Planner, request: str, out: hands.Outcome, history: list,
-            plans: int) -> Job:
+            plans: int, last: Optional[dict]) -> Job:
+        """`last`: the args of the call `out` answers, kept across a hold so a click that was itself asked about
+        (AGENT.md's "ask first" for web.step) and then turns out to need the card is still sent on as the press."""
         look: dict = {}
         while True:
+            if out.tool == "web_click" and out.status == "error" and out.text == web.NEEDS_YES and last is not None:
+                out, last = self.host.call("web_submit", last, turn), None  # held for their yes, with the card
             history.append({"tool": out.tool, "status": out.status, "said": out.text})
             if out.status == "held":
-                self._jobs[turn.session] = (planner, request, look, history, plans)
+                self._jobs[turn.session] = (planner, request, last, history, plans)
                 data = out.data or {}
                 return Job("asks", out.text or "", data.get("hold"), data.get("digest"), data.get("card"), history)
             if out.status == "done" and isinstance(out.data, dict):
@@ -83,12 +87,10 @@ class Runner:
                 return Job("unsure" if len(history) > 1 else "stopped", UNSURE if len(history) > 1 else STOPPED,
                            history=history)
             if "done" in step:
-                out = self.host.call("web_check", {"text": str(step["done"])}, turn)
+                out, last = self.host.call("web_check", {"text": str(step["done"])}, turn), None
                 continue
             name, args = TOOLS.get(str(step.get("tool"))), step.get("args")
             if name is None or not isinstance(args, dict):
-                out = hands.Outcome("error", hands.INVALID, str(step.get("tool")))
+                out, last = hands.Outcome("error", hands.INVALID, str(step.get("tool"))), None
                 continue
-            out = self.host.call(name, args, turn)
-            if name == "web_click" and out.status == "error" and out.text == web.NEEDS_YES:
-                out = self.host.call("web_submit", args, turn)  # held for the person's yes, with the card
+            out, last = self.host.call(name, args, turn), dict(args)

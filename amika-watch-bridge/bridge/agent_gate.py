@@ -24,6 +24,10 @@ The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.o
               /hands/call and the /talk turns it answers: off runs nothing (her OFF_REPLY); ask first holds the call
               for the person's plain yes naming that hold; social.post always confirms, with its preview.
 
+- web.open, web.look, web.step, web.submit   web-act (bridge/eyes/act.py, docs/WEB_EYES.md), on the same tool
+              host when the Bridge registers it: off runs nothing; ask first holds each call for the person's yes;
+              web.submit always confirms, with its card (docs/WEB_ACT_CARD.md).
+
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
 Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
@@ -54,6 +58,8 @@ DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mai
             # web-eyes (bridge/eyes/): on the same tool host (Hands.call), which gates them here
             "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
             "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON,
+            # web-act (bridge/eyes/act.py): what acts asks first; web.submit asks even when on (Tool.confirm)
+            "web.open": ASK, "web.look": ON, "web.step": ASK, "web.submit": ASK,
             # docs/briefs/hands-more.md: the iPhone's new doors; contacts.read is also the Mac's lookup (bridge/hands/imessage)
             "health.read": ASK, "contacts.read": ASK, "share.receive": ON,
             # docs/briefs/smart-home.md: their Apple Home, on the iPhone only; the Bridge never reads or changes a home
@@ -64,7 +70,7 @@ GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
                 "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today",
-                "contacts.read")
+                "contacts.read", "web.open", "web.look", "web.step", "web.submit")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 # agent_policy.py ASK_AS_OFF["phone"]: no turn of theirs to ask in, so "ask first" is kept as off (parse).
