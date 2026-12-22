@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// Her 3D mouth on the same recorded speech the drawn mouth is judged on (LipSyncMeasureTests; take sheet live-3d
+// Her 3D mouth on the same recorded speech the art pack's mouth is judged on (LipSyncMeasureTests; take sheet live-3d
 // take 2). The recording's own phoneme timings become a Kokoro plan at start 0; SpeechLayer.mouth is sampled at
 // 30 fps on fixed times, and a frame is open when any mouth weight is above `openAbove`.
 @Suite("3D lip-sync on recorded speech")

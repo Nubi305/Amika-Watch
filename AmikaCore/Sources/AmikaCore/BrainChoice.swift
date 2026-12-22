@@ -667,14 +667,18 @@ public struct PhoneTurn: Codable, Sendable, Equatable {
     public var user: String
     public var amika: String
     public var at: String
+    /// A spoken Forget (review 67 A): the ids of the turns that went here ([]: she asked, or nothing went). Her brain on
+    /// the Mac deletes those and never works out "that" again by itself. nil: any other turn.
+    public var forgot: [String]?
 
-    enum CodingKeys: String, CodingKey { case turnId = "turn_id", sessionId = "session_id", user, amika, at }
+    enum CodingKeys: String, CodingKey { case turnId = "turn_id", sessionId = "session_id", user, amika, at, forgot }
 
-    public init(turnId: String, sessionId: String, user: String, amika: String, at: String) {
+    public init(turnId: String, sessionId: String, user: String, amika: String, at: String, forgot: ForgetSaid? = nil) {
+        self.forgot = forgot.map { $0.turns.prefix(200).map { String($0.prefix(80)) } }
         self.turnId = String(turnId.prefix(80))
         self.sessionId = String(sessionId.prefix(128))
         self.user = String(user.prefix(2_000))
-        self.amika = String(amika.prefix(2_000))
+        self.amika = forgot?.keptLine ?? String(amika.prefix(2_000))  // with nothing named
         self.at = at
     }
 }
@@ -724,6 +728,29 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
         }
     }
 
+    /// Files a turn for the Mac. With none set up nothing waits: no Mac will ever take it (the lead, from
+    /// release-gate's pictures: "Turns waiting for your Mac: 4" with no Mac). Chat and her memory here keep the turn
+    /// either way. `macSetUp`: BridgePairing.isSetUp. Returns whether it was queued.
+    @discardableResult
+    public mutating func file(_ turn: PhoneTurn, macSetUp: Bool, now: Date = Date()) -> Bool {
+        guard macSetUp else { return false }
+        append(turn, now: now)
+        return true
+    }
+
+    /// The outbox as this launch opens it, from its file (`saved`). What older builds queued with no Mac set up is
+    /// cleared, once: `cleared` says to remove the file (this file only: Chat's and her memory's are others). A file
+    /// that can't be read (before the iPhone's first unlock, when the Mac's address can't be read either) clears nothing.
+    public static func opened(_ saved: Data?, macSetUp: Bool, now: Date = Date()) -> (outbox: PhoneTurnOutbox, cleared: Bool) {
+        guard let saved, var box = try? JSONDecoder().decode(PhoneTurnOutbox.self, from: saved) else { return (PhoneTurnOutbox(), false) }
+        guard macSetUp else { return (PhoneTurnOutbox(), true) }
+        box.prune(now: now)
+        return (box, false)
+    }
+
+    /// What Settings says of them: nothing with no Mac paired.
+    public func waitingCount(macPaired: Bool) -> Int? { macPaired ? pending.count : nil }
+
     /// The turns older than `maxAge` go (at load and before an upload); they count as dropped.
     public mutating func prune(now: Date = Date()) {
         let before = pending.count
@@ -764,15 +791,24 @@ public enum PhonePrompt {
         + "not there. Here you cannot see through the camera, read his mail or messages, or use your tools: if he asks for "
         + "one of those, say you will do it from the Mac. Keep replies to one to three short spoken sentences, no lists, no "
         + "emoji, no stage directions."
+    /// With no Mac paired: no Mac to be quicker than or to do things from, and they/them (review-56).
+    static let phoneNoMacNote = "Right now you are answering on their iPhone. You are yourself. "
+        + "Under their message you may find what you remember about them: use it naturally, and do not invent memories that "
+        + "are not there. Here you cannot see through the camera, read their mail or messages, or use your tools: if they ask "
+        + "for one of those, say plainly that you cannot do it on this iPhone yet. Keep replies to one to three short spoken "
+        + "sentences, no lists, no emoji, no stage directions."
     static let honestyNote = "You are an AI. If he sincerely asks whether you are an AI or a real person, say that you are an AI."
+    static let honestyNoMacNote = "You are an AI. If they sincerely ask whether you are an AI or a real person, say that you are an AI."
     static let quietNote = "it is his quiet hours, so be brief and calm"
 
     /// The instructions for the on-device session: her persona excerpts (verbatim, from the Bridge), the note above,
     /// her rules, and what the iPhone knows right now. Never longer than `maxChars`; the persona part shrinks first.
     public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
+        let person = PromptPerson.of(c)
+        let persona = persona.forPrompt(macPaired: c.macPaired)
         var facts = ["time \(LiteText.clean(c.time, limit: 64))",
-                     "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
-        if c.quietHours { facts.append(quietNote) }
+                     "\(person.talking) \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
+        if c.quietHours { facts.append(c.macPaired ? quietNote : person.quiet) }
         if c.healthContextEnabled {  // spec 2.7: only when the user turned Health Context on
             if let hr = c.heartRate { facts.append("heart rate \(hr)") }
             if let steps = c.stepsToday { facts.append("steps today \(steps)") }
@@ -780,14 +816,16 @@ public enum PhonePrompt {
         }
         var outside: [String] = []
         // D-59: only the digest's own summary line, as Lite gets it; no subject or body of any mail reaches this prompt.
-        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
+        if let digest = LiteText.untrusted(person.waiting, c.digestSummary, limit: 200) {
             let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
             outside.append(digest + age)
         }
-        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
+        if let look = LiteText.untrusted(person.camera, c.lastLookDescription, limit: 160) {
             outside.append(look)
         }
-        var tail = phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+        var tail = c.macPaired
+            ? phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+            : phoneNoMacNote + " " + honestyNoMacNote + " " + person.medicalNote
         tail += "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
         if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
         let name = LiteText.clean(persona.personaName, limit: 40)
@@ -1066,21 +1104,27 @@ public enum PhoneBrainTurn {
     /// - `voice`: her voice for one sentence (base64 PCM16, 24 kHz mono), nil when there is none.
     /// - `care`: the Bridge's verdict on his words (POST /brain/screen), nil when it has none or cannot be asked. It is
     ///   awaited only after her last sentence went out: her words never wait for it.
+    /// - `tone`: how her mind said a sentence (LineTones); nil: guessed from its marks, as her mind does untagged. It
+    ///   goes out with the sentence, so her face shows it while it is heard (Feeling.swift).
     public static func run(snapshots: AsyncThrowingStream<String, Error>, holdWhole: Bool = false,
                            repair: (@Sendable (String) -> (text: String, fired: Bool))? = nil,
+                           tone: @Sendable (String) -> String? = { _ in nil },
                            voice: @Sendable (String) async -> String?,
                            care: @Sendable () async -> StreamCare?,
                            emit: @Sendable (StreamEvent) async -> Void) async -> Ending {
         var stream = PhoneReplyStream(holdWhole: holdWhole)
         var latest = ""
         var sent = false
+        var felt = ReplyFeeling()
         func send(_ pieces: [PhoneReplyStream.Piece]) async {
             for piece in pieces {
                 sent = true
                 switch piece {
                 case .text(let delta): await emit(.text(delta))
                 case .sentence(let index, let text):
-                    await emit(.sentence(StreamSentence(index: index, text: text, audioBase64: await voice(text))))
+                    let how = felt.takes(text, tone: tone(text) ?? BrainReply.guessTone(text))
+                    await emit(.sentence(StreamSentence(index: index, text: text, emotion: how,
+                                                        avatarState: Feeling.avatarState(tone: how), audioBase64: await voice(text))))
                 }
             }
         }
@@ -1095,14 +1139,18 @@ public enum PhoneBrainTurn {
             if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
+        TurnStages.mark("snapshots-done")
         let end = stream.finish(latest, repair: repair)
         guard !end.text.isEmpty else {
             if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
         await send(end.pieces)
+        TurnStages.mark("voiced")
         var done = StreamDone(text: end.text)
         done.care = await care()
+        TurnStages.mark("cared")
+        if done.care == nil { (done.emotion, done.avatarState) = (felt.last, felt.ending) }
         await emit(.done(done))
         return .answered(text: end.text, honestyFired: end.fired)
     }

@@ -24,6 +24,11 @@ public struct MemoryForgotten: Sendable, Equatable {
     let rows: [String: [[MemoryValue]]]
     /// The distinctive words it took (MemoryStore.forgetNeedles): a copy elsewhere that holds them goes too.
     public internal(set) var needles = ForgetNeedles()
+    /// A spoken Forget: every key that went with it (`key` is the first), and the turn that asked, which stays.
+    public internal(set) var keys: [String] = []
+    public internal(set) var asking: String?
+    /// The turns that went because they asked aloud ([]: the screen's Forget): what else those turns left goes too.
+    public internal(set) var spokenTurns: [String] = []
     /// How many things it removed that the sheet listed: the facts (a thread with no fact counts once) and the lines
     /// of talk ("Removed 3.").
     public var removed: Int {
@@ -542,13 +547,15 @@ public struct MemoryLimits: Sendable, Equatable {
 extension MemoryStore {
     /// memory-see's tables, outside `tables` (and the parity dump): ids and keys only, never the person's words. They
     /// travel in Keep her memory's file and come back with it (importForget).
-    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns"]
+    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns", "care_turns", "care_flags"]
 
     static let forgetSchema = """
         CREATE TABLE IF NOT EXISTS fact_source (key TEXT NOT NULL, turn_id TEXT NOT NULL, source TEXT NOT NULL,
             UNIQUE (key, turn_id));
         CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS forgotten_turns (turn_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);
         """
     /// After takeBackLog (it makes `recording`). A key that moves (MemoryStore.rekeyMarks) takes its sources along.
     static let forgetLog = """
@@ -666,7 +673,7 @@ extension MemoryStore {
     }
 
     /// What turn `turnId` newly kept or changed (its rules and her learn call), from the take-back record (so within
-    /// CrisisScreen.pairWindow of the write): the "She learned" card. A fact only said again is not in it.
+    /// `takeBackKept` of the write): the "She learned" card. A fact only said again is not in it.
     public func keptBy(turnId: String) throws -> [MemoryEntry] {
         lock.lock(); defer { lock.unlock() }
         // nothing from a flagged turn (either half of a flagged pair) is offered (MS-4)
@@ -779,10 +786,39 @@ extension MemoryStore {
         return (MemoryRules.keyFor(words, kind), text)
     }
 
-    /// "Forget that" (MemoryStore.forgetThread, `forgetsTranscript`): the turns that held the thread's words go, in
-    /// its transaction, before its fact and history do. The log is emptied once that transaction commits.
-    func forgetTurns(ofKey key: String, words: [String]) throws {
-        _ = try Self.memoized { try forgetRows(key: key, words: words, turnsOnly: true) }
+    /// A spoken Forget's own rows here (MemoryForgetSaid.swift), in its transaction: the turns that went by id with their
+    /// owed marks and take-back rows, the sources of what went, and every other turn that says it by its words when
+    /// `forgetsTranscript`. `but`: the message that asks, which stays. The listeners hear of it once it commits.
+    func forgetTurnsSaid(keys: [String], words: [String], turnIds: Set<String>, but asking: String?) throws {
+        try Self.memoized {
+            var needles = Self.forgetNeedles(words)
+            needles.naming = try namingTerms()
+            var ids = turnIds
+            if transcriptWords, !turnIds.isEmpty {
+                for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
+                    if let id = row[0].text, row[1...3].contains(where: { needles.matches($0.text ?? "") }) { ids.insert(id) }
+                }
+            }
+            if let asking { ids.remove(asking) }
+            var rows: [String: [[MemoryValue]]] = [:]
+            for id in ids.sorted() {
+                try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
+                for table in ["turns", "owed", "takeback", "fact_source"] {
+                    let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
+                    rows[table, default: []] += try read("SELECT \(columns) FROM \(table) WHERE turn_id = ?", [.text(id)])
+                    try write("DELETE FROM \(table) WHERE turn_id = ?", [.text(id)])
+                }
+            }
+            for key in keys { try write("DELETE FROM fact_source WHERE key = ?", [.text(key)]) }
+            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where needles.matches(row[1].text ?? "") {
+                try write("DELETE FROM takeback WHERE rowid = ?", [row[0]])
+            }
+            var out = MemoryForgotten(key: keys.first ?? "said", turnIds: ids.sorted(), rows: rows)
+            (out.needles, out.epoch, out.keys) = (needles, ForgetListeners.shared.epoch(self), keys)
+            (out.asking, out.spokenTurns) = (asking, turnIds.sorted())
+            forgetOwed = true
+            ForgetListeners.shared.hold(self, out)
+        }
     }
 
     /// Undo within the screen's 10 seconds: the rows go back as they were (their ids too).
@@ -1176,7 +1212,7 @@ extension MemoryStore {
     func fingerprint() throws -> String {
         var parts: [String] = []
         for (table, text) in [("facts", "text"), ("threads", "text"), ("fact_history", "text"), ("turns", "user_text"),
-                              ("fact_source", "turn_id"), ("flagged_turns", "turn_id")] {
+                              ("fact_source", "turn_id"), ("flagged_turns", "turn_id"), ("care_turns", "turn_id")] {
             let r = try read("SELECT count(*), coalesce(max(rowid), 0), total(length(\(text))) FROM \(table)").first ?? []
             parts.append(r.map { $0.int.map(String.init) ?? $0.real.map { String($0) } ?? "" }.joined(separator: ","))
         }
@@ -1235,14 +1271,13 @@ extension MemoryStore {
             + (try read("SELECT text FROM fact_history WHERE key = ?", [.text(key)])).compactMap { $0[0].text }
     }
 
-    /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
-    /// sources pointing at them) only; the fact, thread and history are forgetThread's own to delete.
+    /// Inside a transaction, with nothing recorded: removes and returns the rows.
     /// `planning`: inside forgetPlan's savepoint, which is rolled back; nobody hears of it and the log owes nothing.
     /// `byWords` false (the sheet's Forget and Fix, the lead's ruling after blind round 69): only rows the store ties
     /// to the fact go (its key's rows, its source turns, rows copying a sentence of them, rows whose whole text is one
     /// of its texts); a row that only says it by its words is the first group of the second heading, and goes only
     /// when ticked (`alsoTurns`, `alsoKeys`, `alsoHistory`).
-    func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true,
+    func forgetRows(key: String, words: [String], keywords: Bool = true,
                     planning: Bool = false, alsoTurns: Set<String> = [], alsoKeys: [String] = [],
                     alsoHistory: [MemoryValue] = [], byWords: Bool = true) throws -> MemoryForgotten {
         var needles = Self.forgetNeedles(words, keywords: keywords)
@@ -1278,7 +1313,7 @@ extension MemoryStore {
             }
         }
         try take("fact_source", "key = ?", [.text(key)])
-        if !turnsOnly {
+        do {
             try take("facts", "key = ?", [.text(key)])
             try take("fact_history", "key = ?", [.text(key)])
             try take("threads", "key = ?", [.text(key)])
@@ -1359,6 +1394,14 @@ extension MemoryStore {
         }
         if present.contains("flagged_turns") {
             try write("INSERT OR IGNORE INTO main.flagged_turns (turn_id) SELECT turn_id FROM mac.flagged_turns")
+        }
+        // care-after: the file's, added to the ones here. A flag here is no older than the import: its episode stays on.
+        try write("DELETE FROM main.care_turns")
+        if present.contains("care_turns") {
+            try write("INSERT OR IGNORE INTO main.care_turns (turn_id) SELECT turn_id FROM mac.care_turns")
+        }
+        if present.contains("care_flags") {
+            try write("INSERT OR IGNORE INTO main.care_flags (turn_id, at) SELECT turn_id, at FROM mac.care_flags")
         }
         if present.contains("forgotten_turns") {
             try write("INSERT OR IGNORE INTO main.forgotten_turns (turn_id) SELECT turn_id FROM mac.forgotten_turns")

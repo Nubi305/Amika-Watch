@@ -36,7 +36,11 @@ enum PhoneFacts {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.setValue(HandsFacts.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpShouldHandleCookies = false
-        guard let (data, response) = try? await session.data(for: request),
+        let asked = request
+        let answer = await Deadline.value(within: AwaitBound.web) { @MainActor () async -> Handed<(Data, URLResponse)>? in
+            (try? await session.data(for: asked)).map { Handed($0) }
+        }
+        guard let (data, response) = answer?.value,
               let status = (response as? HTTPURLResponse)?.statusCode else { return .failed }
         if status == 404 { return .missing }
         return status == 200 ? .ok(data) : .failed

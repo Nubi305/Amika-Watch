@@ -583,8 +583,8 @@ struct MemoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             memory.refresh()
-            dates = PhoneBirthdays.shown()
             notes = PhoneHerNotes.shown()
+            dates = await PhoneBirthdays.shown()
         }
         .onDisappear { memory.leave() }
         .sheet(item: $forget.asking, onDismiss: { forget.handled() }) { asking in

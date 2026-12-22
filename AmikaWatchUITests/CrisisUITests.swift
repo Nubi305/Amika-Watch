@@ -25,3 +25,40 @@ final class CrisisUITests: XCTestCase {
         }
     }
 }
+
+/// care-after: the iPhone's screen flags the words, and the card comes to the Watch alone. No word of hers ever comes here
+/// (-AmikaSeedCrisisFirst): the card must be on Talk, readable, all the same.
+final class CrisisBeforeHerWordsUITests: XCTestCase {
+    func testTheCardIsReadableOnTalkBeforeAnyOfHerWords() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisisFirst"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        let open = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 60))
+        open.tap()
+        let talk = app.buttons["talkButton"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 60))
+        talk.tap()
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "the crisis card must come up with no word of hers")
+        XCTAssertFalse(app.descendants(matching: .any)["streamingText"].firstMatch.exists, "no word of hers has come")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "watch-crisis-card-before-her-words"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // The card's top shows, in at least three lines' room, above her face's row.
+        let window = app.windows.firstMatch.frame
+        let state = app.descendants(matching: .any)["talkStateLabel"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 60))
+        let shown = min(card.frame.maxY, state.frame.minY) - max(card.frame.minY, window.minY)
+        print("WATCH-CRISIS-FIRST window=\(window) card=\(card.frame) state=\(state.frame) shown=\(shown)")
+        XCTAssertGreaterThanOrEqual(shown, 3 * 17, "too little of the card shows")
+        XCTAssertGreaterThanOrEqual(card.frame.minY, window.minY, "its title is on screen")
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            print("AUDIT-CRISIS [watch talk, before her words] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(element?.frame ?? .zero) | \(issue.detailedDescription)")
+            return false
+        }
+    }
+}

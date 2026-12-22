@@ -22,7 +22,7 @@ on the user's Mac. See "Not measured" at the end.
 
 | Face | What it does | Where |
 |---|---|---|
-| On the desk | A small borderless window that floats above other apps' windows (while her own full window is the active one, it lets that window come above her, so she never covers its buttons on a small screen): her drawn face, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
+| On the desk | A small borderless window that floats above other apps' windows (while her own full window is the active one, it lets that window come above her, so she never covers its buttons on a small screen): her, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
 | Full window | Amika and the conversation (talk, type, chat history), Messages (NEEDS REPLY / WAITING), Approvals, Status (Bridge and OpenAmika, pairing), Settings. | `AmikaMac/MacMainView.swift`, `MacSettingsView.swift` |
 | Menu bar | Show Amika, On the desk, Talk, Quiet until tomorrow, Settings, Quit. | `AmikaMac/AmikaMacApp.swift` |
 
@@ -131,7 +131,7 @@ backstop makes one, the full window opens on Home with the card showing (`MacCar
   clears the Mac: memory, the session id, "quiet until", delivered notifications. The furniture and the pairing stay,
   as on the iPhone. If the Bridge cannot be reached the Mac is cleared anyway and says so.
   `DeleteAllTests` now also scans `AmikaMac/` for storing calls.
-- Her face is the code-drawn one (`Shared/AmikaFace.swift`). No likeness or private art is in the app or the
+- Her look is the art pack from the Bridge, else a soft glow (`Shared/HerLook.swift`). No likeness or private art is in the app or the
   screenshots (D-009).
 
 ## CI
@@ -153,7 +153,7 @@ Messages in dark) and on the desk window, and attach screenshots.
 | The main and desk windows are AppKit windows hosting SwiftUI; the only SwiftUI scene is the menu bar extra. | They must be opened from places with no SwiftUI environment: the hotkey, a notification click, a double-click on the desk. | SwiftUI `Window` scenes with `openWindow`. |
 | The Talk button is press-to-start, press-to-send; only the hotkey is hold-to-talk. | Hold gestures are hard with VoiceOver and Switch Control. | Hold-to-talk everywhere. |
 | Resampling to 24 kHz is done in AmikaCore (average when going down). | Tested on Linux; no `AVAudioConverter` state on the audio thread. | `AVAudioConverter`. |
-| From `Shared/` the target takes `AmikaFace.swift`, `AmikaDesign.swift`, `AmikaComponents.swift` and the alive runtime they draw with (`AliveAvatar.swift`, `ArtPackDisplay.swift`, `LipSyncClock.swift`, `PetStore.swift`). Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
+| From `Shared/` the target takes `AmikaAvatar.swift`, `HerLook.swift`, `AmikaDesign.swift`, `AmikaComponents.swift` and the alive runtime they draw with (`AliveAvatar.swift`, `ArtPackDisplay.swift`, `PetStore.swift`). Two edits there for macOS Sequoia (D-61): the glass button style falls back to bordered below macOS 26, and the scroll edge effect is skipped on macOS. iOS and watchOS get the same code as before. | The rest is WidgetKit, the App Group and the Live Activity. | Compiling all of `Shared/`. |
 
 ## Her art (the art pack)
 
@@ -163,7 +163,7 @@ checked against its SHA-256, a pack is kept whole or not at all, and art taken o
 It asks when it connects and then at most every five minutes, off the window's path. The pack is kept in the app's own
 Application Support folder (`ArtPack`), excluded from backup. The players (`Shared/AliveAvatar.swift`) draw it as on
 the iPhone; the images are decoded with AppKit (`AmikaPlatformImage` in `Shared/ArtPackDisplay.swift`). With no pack,
-or one whose base image does not decode, she is the drawn face. Status shows which under "Amika's art". Delete All
+or one whose base image does not decode, the placeholder shows. Status shows which under "Amika's art". Delete All
 removes the pack from the Mac.
 
 ## Not built yet
@@ -180,7 +180,7 @@ Nothing below has been tried; each needs the user's Mac, except the first, which
 - What a `tel:` or `sms:` row of the crisis card opens on a Mac (FaceTime, Messages, or nothing).
 - A real art pack on the Mac: the UI test uses three made-up flat-colour images, so how her real art looks and how
   heavy the sprite player is on an Intel Mac are not measured.
-- How the windows look on macOS Sequoia (no Liquid Glass there), and how heavy the drawn face is on an Intel Mac.
+- How the windows look on macOS Sequoia (no Liquid Glass there), and how heavy her art is on an Intel Mac.
 
 - The real microphone, the recording quality and the 24 kHz conversion by ear.
 - The global hotkey: that Control+Space registers, that hold and release arrive, and what happens when macOS's own

@@ -63,7 +63,7 @@ public enum Viseme: String, Sendable, CaseIterable {
 
     public var isVowel: Bool { [.ai, .e, .i, .o, .u].contains(self) }
 
-    /// The drawn mouth and how open it is at nominal loudness 1.
+    /// The mouth shape and how open it is at nominal loudness 1.
     public var drawn: (mouth: AliveMouth, open: Double) {
         switch self {
         case .rest, .mbp: (.closed, 0)

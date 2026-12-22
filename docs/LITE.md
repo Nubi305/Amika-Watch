@@ -162,7 +162,7 @@ A lite answer is synthesized on the iPhone (24 kHz, PCM16) and goes to the Watch
 plays her voice instead of the system voice. Lip-sync: AmikaCore `LipSync` turns `synthesizeDetailed`'s per-token
 `predictedDurations` (25 ms frames) and the token's phoneme into a mouth openness per 25 ms (vowels open, p/b/m
 closed, other consonants half, pauses shut), stretched to the real audio length; it rides the reply's first chunk
-(optional `mouth` key, bytes) and the Watch's code-drawn face follows it (`LipSyncClock`). The PNG avatar still flaps.
+(optional `mouth` key, bytes) and the Watch decodes it, but her mouth follows the audio itself (`VoiceMouth`), as on every path.
 
 **Model files come from the Bridge, pinned.** `bridge/model_manifest.json` lists 53 files (95.9 MB): the Kokoro
 CoreML chain, `vocab.json`, `af_heart.bin`, the G2P pair and `us_lexicon_cache.json` from

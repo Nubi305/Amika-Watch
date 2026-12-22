@@ -1839,7 +1839,7 @@ and others. Contracts and ownership: `docs/V15_DESIGN.md`. P0 for v1.5 (the list
    16.4 forbids always-on listening). Instead: Siri App Intent ("Hey Siri, talk to Amika"), the Action Button
    (Ultra), Double Tap on Talk, and in-app Voice Chat mode.
 6. **Three voice modes** (#6, #26): Hold-to-Talk (default), Tap-to-Talk, Voice Chat (continuous).
-7. **Amika Pet everywhere** (#7): code-drawn Amika (D-006) on the complication, Smart Stack, Watch home, iPhone
+7. **Amika Pet everywhere** (#7): Amika, from her imported art only (docs/briefs/one-look.md), on the complication, Smart Stack, Watch home, iPhone
    Live Activity (Dynamic Island, Lock Screen, StandBy) and widgets. States: idle, listening, thinking, talking,
    working, waiting for you, happy, sad, sleeping (quiet hours).
 8. **Bots home** (#8): her helpers (Hermes, nanoMuse) as portraits on the iPhone Home. The Watch shows only Amika.

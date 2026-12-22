@@ -69,9 +69,9 @@ struct TurnAnswererTests {
     }
 
     @Test func theSettingSaysBiggerBrainOnceHerMindIsHere() {
-        #expect(BrainSetting.mac.title(herMind: true) == "Bigger brain (Mac)")
-        #expect(BrainSetting.mac.title(herMind: false) == "Mac" && BrainSetting.auto.title(herMind: true) == "Auto")
-        #expect(BrainSetting.auto.explanation(herMind: false) == BrainSetting.auto.explanation)
+        // said under the picker; the picker's own word is "Mac" (the long label was cut)
+        #expect(BrainSetting.mac.explanation(herMind: true, macPaired: true).contains("bigger brain"))
+        #expect(BrainSetting.auto.explanation(herMind: false, macPaired: true) == BrainSetting.auto.explanation)
         #expect(BrainChoice(brain: .iPhone, reason: .herMind).line == "iPhone: her own mind is on this iPhone")
     }
 }

@@ -257,7 +257,7 @@ import Testing
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "lists: lists, careEpisode: careEpisode,",  // the lead's re-review of MUST 1: lookups held for the care episode
                          "calendar: calendar, bridge: care, id: id, among: among,",
-                         "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
+                         "guard var reply = await decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
                          // the lead's review, SHOULD 2: a refusal and an errand's answer are told apart (`finish`)
                          "let acted = await act(reply)",
                          "if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }",
@@ -359,6 +359,9 @@ import Testing
         #expect(mirror.routines.draft == nil)
         #expect(mirror.route(told, now: Self.monday + 60).route.path == .her)
         #expect(mirror.routines.draft == nil)
-        #expect(mirror.route(told, now: Self.monday + 3 * 3600).actions == ["routine_draft"])
+        // The episode lasts until its check-in is answered or a day has passed since it was due, not a few hours.
+        #expect(mirror.route(told, now: Self.monday + 3 * 3600).route.path == .her)
+        #expect(mirror.routines.draft == nil)
+        #expect(mirror.route(told, now: Self.monday + 4 * 86400).actions == ["routine_draft"])
     }
 }

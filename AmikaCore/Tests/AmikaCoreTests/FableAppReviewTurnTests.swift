@@ -49,9 +49,12 @@ private final class ReviewEvents: @unchecked Sendable {
         #expect(ending == .failed(sentAnything: true))
         var relay = StreamRelay(id: "t1", sessionId: "s")
         relay.userText = words
-        for event in events.all { _ = relay.consume(event, now: 1) }
-        let closing = relay.streamBroke(now: 2)
-        #expect(!closing.isEmpty)
+        var closing: [TalkReplyChunk] = []
+        for event in events.all { closing = relay.consume(event, now: 1) }
+        // care-after: her words had no help line, so the flag itself ends the turn with the fixed line that has it
+        closing += relay.streamBroke(now: 2)
+        #expect(closing.last?.textIsFinal == true && closing.last?.care?.showsCard == true)
+        #expect(relay.careReplaced && relay.text == CareReply.line && !relay.isRunning)
         #expect(relay.careNotice != nil, "the turn closed with no crisis card though the screen flagged his words")
     }
 }

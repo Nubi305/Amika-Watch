@@ -100,7 +100,7 @@ struct ThreadScreen: View {
                 Text(item.snippet)
                 ItemBadges(item: item)
             } header: {
-                Text("\(item.senderName) - \(item.subject)")
+                Text("\(item.senderName) - \(item.subject)").foregroundStyle(.amikaText)
             }
             if let note = DigestWarningText.note(for: item) {  // D-53 suspicious / D-59 a sender never written to
                 Section { Label(note, systemImage: "exclamationmark.shield.fill").accessibilityIdentifier("threadWarning") }
@@ -160,7 +160,7 @@ struct ThreadScreen: View {
                     }
                 }
             }
-            Section("Actions") {
+            Section(amika: "Actions") {
                 ForEach(ThreadAction.allCases) { action in
                     Button(action.title, systemImage: action.symbol) { run(action) }
                         .accessibilityIdentifier("threadAction-\(action.rawValue)")

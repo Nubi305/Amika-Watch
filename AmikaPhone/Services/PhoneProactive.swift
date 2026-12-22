@@ -34,7 +34,9 @@ enum PhoneProactive {
     static func admit(_ item: ProactiveItem, settings: AmikaSettings, careEpisode: Bool, latest: Date? = nil,
                       now: Date = Date()) -> ProactiveVerdict {
         var book = ledger
-        let verdict = gate(settings).settle(item, ledger: book, now: now, careEpisode: careEpisode, presence: presence, latest: latest)
+        // An episode that ended unanswered: her own questions and remarks wait until they talk to her again.
+        let held = careEpisode || (item.kind.heldUntilTheyTalk && SpeaksFirstPhone.book.ledger.endedUnanswered(at: now))
+        let verdict = gate(settings).settle(item, ledger: book, now: now, careEpisode: held, presence: presence, latest: latest)
         if case .pass(let at, _, _) = verdict.decision {
             var reserved = item
             reserved.at = at

@@ -67,7 +67,7 @@ struct MemoryRoutinesSection: View {
                     .accessibilityIdentifier("memoryRoutine")
                 }
             } header: {
-                Text("Your routines")
+                Text("Your routines").foregroundStyle(.amikaText)
             }
             .accessibilityIdentifier("memoryRoutines")
             .sheet(item: $editing) { r in
@@ -88,11 +88,11 @@ struct RoutineEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Name") {
+                Section(amika: "Name") {
                     TextField("Name", text: $routine.name)
                         .accessibilityIdentifier("routineEditName")
                 }
-                Section("Days") {
+                Section(amika: "Days") {
                     HStack {
                         ForEach(1...7, id: \.self) { day in
                             let on = routine.days.contains(day)
@@ -104,7 +104,7 @@ struct RoutineEditSheet: View {
                         }
                     }
                 }
-                Section("Alarm") {
+                Section(amika: "Alarm") {
                     Toggle("Alarm", isOn: Binding(
                         get: { routine.alarm != nil },
                         set: { on in
@@ -121,7 +121,7 @@ struct RoutineEditSheet: View {
                                    displayedComponents: .hourAndMinute)
                     }
                 }
-                Section("Steps") {
+                Section(amika: "Steps") {
                     ForEach($routine.steps) { $step in
                         VStack(alignment: .leading) {
                             TextField("Step", text: $step.label)

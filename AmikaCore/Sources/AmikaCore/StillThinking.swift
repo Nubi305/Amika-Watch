@@ -10,6 +10,10 @@ public enum StillThinking {
     /// Seconds with no words of hers on screen before she shows she is still thinking.
     public static let after: Double = 12
 
+    /// She thinks as soon as she has something to think about: her face shows it after this long with no words (an
+    /// answer that comes at once needs no thinking look). It was `after`, so she stood idle while she thought.
+    public static let faceAfter: Double = 1
+
     /// Set once her first words are on screen. Read from the waiting task, set from the main actor.
     public final class Words: @unchecked Sendable {
         private let lock = NSLock()

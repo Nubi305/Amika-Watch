@@ -5,7 +5,7 @@ import Foundation
 // held, and walks home if she was out (HomeWander.callHome). A tap in a care episode gets calm, not play: she looks
 // at them softly, with no smile and no wave (R-2200: nothing animates in care but calm breathing).
 //
-// Drawn on the drawn body as much as on a pack: it moves the gaze, the mouth, her right hand and her scale on the
+// Works on any pack, with or without clips: it moves the gaze, the mouth, her right hand and her scale on the
 // frame the director made, so it needs no clip. Pure: the face passes the time, and reads the frame back.
 //
 // Rules, each tested in TouchReplyTests:

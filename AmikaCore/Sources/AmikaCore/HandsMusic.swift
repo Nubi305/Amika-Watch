@@ -19,6 +19,7 @@ public enum MusicOrder: Codable, Sendable, Equatable {
 public enum HandsMusic {
     public static let notAllowed = "I can't play music without access to your music library; you can allow it for Amika in Settings."
     public static let nothingPlaying = "Nothing is playing right now."
+    public static let slow = "Your music library isn't answering right now. Ask me again in a moment."
     public static let unavailable = "I couldn't reach the music player just now."
 
     /// Moods, each the genres in their library it plays (genre names as the Music app gives them, matched in part).
@@ -113,6 +114,8 @@ public enum HandsMusic {
     public enum Played: Sendable, Equatable {
         case playing(count: Int)
         case nothingFound
+        /// Their library did not answer in time: nothing is known of what is in it.
+        case slow
         case notAllowed
         case done
         case nothingPlaying
@@ -124,6 +127,7 @@ public enum HandsMusic {
         switch result {
         case .notAllowed: return notAllowed
         case .failed: return unavailable
+        case .slow: return slow
         case .nothingPlaying: return nothingPlaying
         case .nothingFound:
             switch order {
@@ -147,9 +151,10 @@ public enum HandsMusic {
     }
 
     /// The genres a mood plays: a library song's genre matches when it contains one of these.
-    /// The lead's review, SHOULD 2: a denied library is a refusal; anything else is her answer, all her own words.
+    /// The lead's review, SHOULD 2: a denied library is a refusal, and so is one that did not answer in time; anything
+    /// else is her answer, all her own words.
     public static func result(_ order: MusicOrder, _ played: Played) -> HandsErrandResult {
-        played == .notAllowed ? .failed(line(order, played)) : .answered(line(order, played))
+        played == .notAllowed || played == .slow ? .failed(line(order, played)) : .answered(line(order, played))
     }
 
     public static func matches(mood: String, genre: String?) -> Bool {
