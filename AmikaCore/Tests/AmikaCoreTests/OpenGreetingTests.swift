@@ -80,9 +80,10 @@ private func session(_ model: BrainModel) throws -> BrainSession {
         let quick = await OpenGreetingWriter.bounded(.seconds(5)) { }
         #expect(quick)
         let started = ContinuousClock.now
-        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) { try? await Task.sleep(for: .seconds(30)) }
+        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) { try? await Task.sleep(for: .seconds(3600)) }
         #expect(!slow, "past the limit the rule-built line is used")
-        #expect(ContinuousClock.now - started < .seconds(10), "and it does not wait for the write")
+        // 600 s, not 10 (R-97200): a loaded Mac took 12.7 s to come back here (Compile 51040901148); the write takes an hour.
+        #expect(ContinuousClock.now - started < .seconds(600), "and it does not wait for the write")
         #expect(OpenGreetingWriter.limit <= .seconds(15))
     }
 
