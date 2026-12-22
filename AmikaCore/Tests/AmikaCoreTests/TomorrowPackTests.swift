@@ -195,6 +195,7 @@ struct TomorrowPackTests {
             let to = try #require(text.range(of: end, range: from.upperBound..<text.endIndex), "\(file): \(end)")
             return text[from.lowerBound..<to.lowerBound]
         }
+        #expect(try body("Services/PhoneTomorrow.swift", from: "static func clear()", to: "\n    }").contains("PhoneLockVisit.drop()"))
         let clear = "PhoneTomorrow.clear()"
         #expect(try body("Models/PhoneModel.swift", from: "private func wipeThisPhone()", to: "PhonePrivateFiles.deleteAll()").contains(clear))
         #expect(try body("Models/PhoneModel.swift", from: "func memoryReplaced()", to: "\n    }").contains(clear))

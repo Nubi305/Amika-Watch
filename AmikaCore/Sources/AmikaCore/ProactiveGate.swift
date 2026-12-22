@@ -25,6 +25,8 @@ import Foundation
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
+    /// her-morning step 4: she comes to the Lock Screen at the time they chose (LockVisit). Counted (the brief, D-27809).
+    case visit
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
@@ -34,7 +36,7 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     public var counted: Bool {
         switch self {
         case .leave, .recap, .habit, .herNoteAsked: false
-        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn: true
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .visit: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and

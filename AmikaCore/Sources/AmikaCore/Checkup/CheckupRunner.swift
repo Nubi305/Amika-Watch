@@ -55,7 +55,9 @@ public struct CheckupDiagnostics: Sendable, Equatable {
 public struct CheckupNight: Sendable, Equatable {
     public var byIOS: Double?
     public var any: Double?
-    public init(byIOS: Double?, any: Double?) { (self.byIOS, self.any) = (byIOS, any) }
+    /// Since iOS last started her visit to the Lock Screen (LockVisit); nil when never, or their switch is off.
+    public var visit: Double?
+    public init(byIOS: Double?, any: Double?, visit: Double? = nil) { (self.byIOS, self.any, self.visit) = (byIOS, any, visit) }
 }
 
 public enum CheckupWatch: Sendable, Equatable { case none, unreachable, reachable }
@@ -393,7 +395,7 @@ public final class CheckupRunner: Sendable {
         if !cancelled() {
             let bar = CheckupBar.atMost(CheckupBars.nightPassHours)
             if case .value(let night) = await CheckupWait.bounded(limits.quick, { await probes.nightPass() }) {
-                for (check, hours) in [(CheckupCheck.nightPass, night.byIOS), (.nightAny, night.any)] {
+                for (check, hours) in [(CheckupCheck.nightPass, night.byIOS), (.nightAny, night.any), (.lockVisit, night.visit)] {
                     results.append(CheckupResult(check, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
                 }
             } else {

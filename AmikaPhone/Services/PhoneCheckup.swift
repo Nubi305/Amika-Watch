@@ -218,7 +218,8 @@ struct PhoneCheckupProbes: CheckupProbes {
         func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
         let store = await MainActor.run { PhoneHerMind.shared.memory() }
         let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
-        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))))
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))),
+                            visit: hours(await PhoneLockVisit.lastSeen))
     }
 }
 

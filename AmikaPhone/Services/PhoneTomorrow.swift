@@ -42,6 +42,7 @@ enum PhoneTomorrow {
     static func clear() {
         epoch += 1
         PhonePrivateFiles.file(PrivateFiles.tomorrow).remove()
+        PhoneLockVisit.drop()  // step 4: made from it
     }
 
     private static func inCare(_ now: Date) -> Bool { SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) }
@@ -53,6 +54,7 @@ enum PhoneTomorrow {
         guard let settings = PhoneIntentDoor.model?.settings else { return }
         guard await build(day: Tomorrow.day(for: now, calendar: calendar), settings: settings, weather: true, now: now) != nil else { return }
         await SpeaksFirstPhone.refreshMornings(settings: settings, now: now, olderThan: 0)
+        await PhoneLockVisit.refresh(settings: settings, now: now)
     }
 
     /// Reads the day and keeps the pack. nil in a care episode, while Delete All runs, or when it was cleared meanwhile.

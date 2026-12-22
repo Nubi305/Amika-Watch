@@ -57,6 +57,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case diagnosticsHangs = "hangs over 8 s since last checkup"
     case nightPass = "since iOS last ran her nightly pass"
     case nightAny = "since her memory was last tidied, by iOS or an automation"
+    case lockVisit = "since she last came to the Lock Screen at their time"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {

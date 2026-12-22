@@ -57,8 +57,17 @@ struct MomentsSettingsSection: View {
     /// Round 3: birthdays and our dates (on by default), and contacts' birthdays (off until they turn it on).
     @AppStorage(PhoneBirthdays.switchKey) private var remindDates = true
     @AppStorage(PhoneBirthdays.contactsKey) private var datesFromContacts = false
+    /// her-morning step 4: her visit to the Lock Screen (off until they turn it on), and its time.
+    @AppStorage(LockVisit.switchKey) private var lockVisit = false
+    @AppStorage(LockVisit.minutesKey) private var visitMinutes = LockVisit.defaultMinutes
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
+
+    private var visitTime: Binding<Date> {
+        Binding(get: { Calendar.current.date(bySettingHour: visitMinutes / 60, minute: visitMinutes % 60, second: 0, of: Date()) ?? Date() },
+                set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                       visitMinutes = (c.hour ?? 8) * 60 + (c.minute ?? 0) })
+    }
 
     private var showsReminderWords: Binding<Bool> {
         Binding(get: { !HerReminder.hidesWords(setting: reminderWords, iosShowsPreviews: !iosHidesPreviews, keepOffAll: false) },
@@ -70,6 +79,12 @@ struct MomentsSettingsSection: View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            Toggle(LockVisit.switchTitle, isOn: $lockVisit)
+                .accessibilityIdentifier("lockVisitToggle")
+            if lockVisit {
+                DatePicker(LockVisit.timeTitle, selection: visitTime, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("lockVisitTime")
+            }
             NavigationLink(WakeGuide.title) { WakeGuideScreen() }
                 .accessibilityIdentifier("wakeGuideLink")
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
@@ -109,6 +124,7 @@ struct MomentsSettingsSection: View {
             VStack(alignment: .leading, spacing: AmikaSpacing.s) {
                 Text(MomentText.limitFooter).foregroundStyle(.amikaText)
                 Text(SpeaksFirstPlan.footer).foregroundStyle(.amikaText)  // speaks-first
+                if lockVisit { Text(LockVisit.footer).foregroundStyle(.amikaText) }
             }
         }
         .task {  // remind-me: the switch's default is iOS's Show Previews
@@ -117,6 +133,9 @@ struct MomentsSettingsSection: View {
         .onChange(of: keepWordsOff) { Task { await PhoneHands.shared.rewritePending() } }
         .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather]) {
             Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
+        }
+        .onChange(of: [lockVisit ? 1 : 0, visitMinutes, keepWordsOff ? 1 : 0]) {
+            Task { await PhoneLockVisit.plan(settings: model.settings) }
         }
         .onChange(of: remindDates) { _, on in
             if !on { datesFromContacts = false }  // review-53: the contacts switch goes off with it
