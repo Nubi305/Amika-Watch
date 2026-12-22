@@ -185,3 +185,18 @@ Bash tool moves commands to the background: a call with no timeout was moved to 
 markLaunching is called only in AmikaPhone/Services/PhoneCrashShield.swift:44 (phone, unless ActivePrewarm is set). The Watch sets its marker from WatchResilience.sceneChanged, via WatchCrashShield, and does not call WKApplication from App.init. A test comment saying 'both apps' call markLaunching first was wrong and was corrected.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2581 tool","b5c1150d:L2584 agent","b5c1150d:L2591 tool","b5c1150d:L2609 agent"],"by":["claude-code"]} -->
+
+## D-49214 In AmikaPhoneUITests/AliveBodyUITests.swift the failures are collected in a Judged class instance,…
+Decision: in AmikaPhoneUITests/AliveBodyUITests.swift the failures are collected in a `Judged` class instance, so the audit closure does not capture a local `var`. Why: the Swift 6 build error sending value of non-Sendable type ... risks causing data races (unverified) at line 52 (Compile 50998758663). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2697 agent","b5c1150d:L2720 agent"],"by":["claude-code"]} -->
+
+## F-ci-49204 Compile 50998758663 on claude/v15-one-look at 2ae6fb975: apple failed at build-for-testing with…
+Compile 50998758663 on claude/v15-one-look at 2ae6fb975: apple failed at build-for-testing with `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaPhoneUITests/AliveBodyUITests.swift:52:17: error: sending value of non-Sendable type '(XCUIAccessibilityAuditIssue) -> Bool' risks causing data races`. Cause: the performAccessibilityAudit handler captured a local `var` (failed). Fix tried: a `Judged` class (reference type) holding the failures. Not yet gated at the end of the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2680 tool","b5c1150d:L2684 tool","b5c1150d:L2697 agent","b5c1150d:L2720 agent"],"by":["claude-code"]} -->
+
+## F-ci-49205 core-mac in Compile 50998758663 printed SWIFT-TEST-STALLED (no output for 150 s, 317 s into the…
+core-mac in Compile 50998758663 printed SWIFT-TEST-STALLED (no output for 150 s, 317 s into the run) and stopped the run; the thread dump showed 2890 threads at MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing. Earlier passing runs on the same tests: 50973147304 SWIFT-TEST-BUILD done in 424 s; 50960637048 passed 4732 tests in 501 s. Whether the code or the runner caused the stall is not shown: not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2699 agent","b5c1150d:L2709 agent","b5c1150d:L2711 tool"],"by":["claude-code"]} -->
