@@ -51,6 +51,11 @@ final class CheckupUITests: XCTestCase {
             XCTAssertTrue(text.contains("ordinary line brings no card #\(i): - PASS"), text)
         }
         XCTAssertTrue(text.contains("errors caught: 0"), text)
+        // Floating's three lines, what it did on this phone (docs/briefs/float.md): read where the person sees them.
+        for label in ["float: window opened on leaving the app:", "float: frame draw time, average:",
+                      "float: battery per hour while floating:"] {
+            XCTAssertTrue(text.contains(label), "no \(label) line: \(text)")
+        }
         XCTAssertFalse(text.contains("2026") || text.contains("2027"), "a date in the report: \(text)")
         let share = element(app, "checkupShare")
         reach(app, share)  // below the report's lines: a lazy list makes it only once it is scrolled to
