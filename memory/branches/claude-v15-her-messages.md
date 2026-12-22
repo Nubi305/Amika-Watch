@@ -278,3 +278,31 @@ Rejected: not stated.
 check_guards.py's non_goals check flags the names whatsapp, telegram, instagram, discord, wechat, snapchat and messenger in AmikaCore Swift sources (DM source is v2, spec 16.16). The her-messages reading layer's word list tripped it at AmikaCore/Sources/AmikaCore/HerMessagesReading.swift:317 ('instagram'). Fixed by removing those names from the list with sed; then `python3 .github/scripts/check_guards.py` printed 'check_guards: 19 guards, no problems'.
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4744 tool","a9cf9f7b:L4750 agent","a9cf9f7b:L4752 tool"],"by":["claude-code"]} -->
+
+## D-46516 Her-messages: a reply goes alone only on small talk; a worried or unread text holds; no model screen holds
+Decision: A reply goes alone only when their whole text reads as small talk or known good news and every piece of hers is a known kind phrase. A worried or unread text cancels her drafts for that contact, approved or not, and holds their next texts until the person looks. With no crisis-model screen (missing, not loaded, still loading, timed out or errored) nothing is sent and the person is told.
+Why: the lead's crisis-audit round 10 message: "24 of the auditor's 48 fresh worrying texts were answered that way. No model screen, no auto-send: hold and tell the person."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4784 tool","a9cf9f7b:L4905 agent"],"by":["claude-code"]} -->
+
+## D-46517 claude/v15-her-messages may push with [skip ci] during macOS runs
+Decision: the her-messages worker may push to `claude/v15-her-messages` with [skip ci] at any time, and the commit subject carries the true gate state. The lift covers that branch only.
+Why: the lead's cross-session message: "You may push to your own branch with [skip ci] at any time (R-010/R-011 lifted for that), so your work isn't only in the container; put the true gate state in the subject."
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4784 tool","a9cf9f7b:L4905 agent"],"by":["claude-code"]} -->
+
+## F-build-46506 AmikaCore: CrisisScreenModel.LoadError.bad needs a String argument in tests
+Tried: `throw CrisisScreenModel.LoadError.bad` in AmikaCore/Tests/AmikaCoreTests/HerMessagesLookTests.swift. Error from the test build: `error: thrown expression type '@Sendable (String) -> CrisisScreenModel.LoadError' does not conform to 'Error'` at HerMessagesLookTests.swift:125:116. Worked: `throw CrisisScreenModel.LoadError.bad("made up")`; the 158-test her-messages run then passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4865 tool","a9cf9f7b:L4870 agent","a9cf9f7b:L4875 tool"],"by":["claude-code"]} -->
+
+## F-her-messages-46507 A worried or unread text holds the next text, so a test must dismiss held items first
+Tried: the test flaggedWorriedAndUnreadMessagesNeverReachHerDrafts in AmikaCore/Tests/AmikaCoreTests/HerMessagesConversationTests.swift sent 'anyway how was work' after a flagged text. Error: `Expectation failed: (prompt → "").contains("anyway how was work")` at HerMessagesConversationTests.swift:101:9. Cause: crisis-audit round 10 holds the next text until the person looks. Worked: the test calls `for held in state.held { state.dismiss(held: held.id) }` before the next text; the suite then passes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4875 tool","a9cf9f7b:L4884 agent"],"by":["claude-code"]} -->
+
+## F-tests-46506 Guard check: switch each new her-messages guard off in turn, run the suite, restore the file
+Method: a script (mut.py in the session scratchpad) reverts one guard at a time in the Swift source, runs the her-messages tests, and restores the file in a finally block. Result: all 11 guards (hush off; outbox not cancelled and kept; held drafts stay; next text not held; pushed out; looked at any; approve; hand/give; no model = clear; unread text = clear; time-out = clear) each made at least one named test fail (exit 1).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4879 agent","a9cf9f7b:L4892 tool","a9cf9f7b:L4894 tool","a9cf9f7b:L4895 tool"],"by":["claude-code"]} -->
