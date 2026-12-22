@@ -862,7 +862,9 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   the moment anything flags it, whatever her reply is doing: the phrase backstop at Send or as the words are heard,
   before the model screen, her hands and her first word (`PhoneModel.readNow`); any verdict when it lands (`raise`); the
   Bridge's own flag by a `care` event in the stream (`Screening.flagged_now`), which her last event still repeats. The
-  care hold starts then. The Watch gets the care alone, before her first text; a wrist errand gets its fixed crisis line
+  care hold starts then. The Watch gets the care alone, before her first text, queued again at once if that message
+  does not reach it (`TurnCards.goesAgain`), and Talk gives the card the room her words would have
+  (`WatchTalkLayout.room`): before, the 40 mm Watch had about 21 pt left for it. A wrist errand gets its fixed crisis line
   at once and nothing after it; the Mac app does the same as the iPhone. Chat draws one list of rows
   (`TurnCards.rows`), so her line takes the same card over: no second card, no second announcement. A turn that ends
   with no line of hers puts the card beside a fixed one. From the moment a card is up until Chat's file holds the line

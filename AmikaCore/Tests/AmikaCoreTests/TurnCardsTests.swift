@@ -250,6 +250,51 @@ struct TurnCardsTests {
         #expect(cardAt == 0 && textAt == 1 && text == "I'm here." && ended && receiver.settled)
     }
 
+    /// The card alone is all the Watch needs: her reply slow, failed or never coming, it is there and stays.
+    @Test func theWatchHasTheCardWhenHerReplyIsSlowFailsOrNeverComes() {
+        var ledger = ReplyLedger()
+        let card = ledger.stamp(TurnCards.watchChunk(id: "t", sessionId: "s", care: Self.phrase, timestamp: 1), at: 1).chunk
+        var never = ReplyReceiver()
+        never.begin("t", at: 0)
+        let first = never.receive(card, at: 1)
+        #expect(first.careArrived?.showsCard == true && first.textDelta.isEmpty && !first.textNowFinal && never.care?.showsCard == true)
+        for now in stride(from: 2.0, through: 120, by: 0.5) { #expect(never.tick(at: now).endWithText == nil) }  // slow, or never
+        #expect(never.care?.showsCard == true && never.shownText.isEmpty)
+        var fails = never
+        let error = fails.receive(TalkReplyChunk(id: "t", sessionId: "s", textChunk: "", textIsFinal: true, audioChunk: nil,
+                                                 audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle",
+                                                 fallback: false, error: "timeout", timestamp: 121), at: 121)
+        #expect(!error.otherTurn && fails.care?.showsCard == true, "an end with an error takes no card away")
+        // the iPhone keeps nothing more of the turn
+        _ = never.phoneGone(id: "t", at: 130)
+        #expect(never.care?.showsCard == true)
+    }
+
+    /// The card's own message lost: the Watch, with no part yet, asks for nothing, so the iPhone sends it again at once.
+    @Test func aCardThatDidNotReachTheWatchGoesAgainAtOnce() throws {
+        var ledger = ReplyLedger()
+        let card = ledger.stamp(TurnCards.watchChunk(id: "t", sessionId: "s", care: Self.phrase, timestamp: 1), at: 1).chunk
+        var receiver = ReplyReceiver()
+        receiver.begin("t", at: 0)
+        for now in stride(from: 1.0, through: 60, by: 0.5) { #expect(receiver.tick(at: now).ask == nil) }  // why it must go again
+        #expect(TurnCards.goesAgain(.talkReply(card)))
+        guard case .talkReply(let queued)? = WCMessage(dictionary: WCMessage.talkReply(card).dictionary()) else { Issue.record("not a talk_reply"); return }
+        #expect(receiver.receive(queued, at: 61).careArrived?.showsCard == true && receiver.care?.showsCard == true)
+        let twice = receiver.receive(card, at: 62)
+        #expect(twice.duplicate && receiver.care?.showsCard == true, "come twice, it is one card")
+        let words = ledger.stamp(TalkReplyChunk(id: "t", sessionId: "s", textChunk: "I'm here.", textIsFinal: true, audioChunk: nil,
+                                                audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle",
+                                                fallback: false, error: "", timestamp: 63), at: 63).chunk
+        #expect(!TurnCards.goesAgain(.talkReply(words)), "only the card alone")
+        #expect(receiver.receive(words, at: 63).textDelta == "I'm here." && receiver.settled)
+        var medical = TurnCards.watchChunk(id: "t", sessionId: "s", care: Self.phrase, timestamp: 1)
+        medical.care = nil
+        #expect(!TurnCards.goesAgain(.talkReply(medical)))
+        let sends = try Self.source("AmikaPhone/Services/PhoneServices.swift")
+        #expect(Self.inOrder(sends, ["func sendWholeTextIfDue(after message: WCMessage", "TurnCards.goesAgain(message)",
+                                     "transferUserInfo(message.dictionary())", "keeper.ledger.dropped("]) == nil)
+    }
+
     // MARK: an errand's result
 
     @Test func aFlaggedErrandsResultIsReadyTheMomentItIsFlagged() throws {

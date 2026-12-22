@@ -25,6 +25,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   moment it lands. The same on the iPhone's Chat and Home, the Watch, a wrist errand and the Mac app, by every mind.
   Her calm face starts then too, and her voice waits for the card. One card, which her line takes over; a Stop, a lost
   connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
+- On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
+  it), and if the message that brings it does not get through, the iPhone sends it again at once.
 - Not measured: a real evening with a real person, on a device.
 
 ### She's alive on the Apple Watch (docs/briefs/watch-alive.md)

@@ -225,6 +225,7 @@ final class WatchViewModel {
             micLive = true  // UI tests have no mic: "Listening" shows at once, as before
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
+            if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisisFirst") { uiTestSeedCrisisFirst() }
             return
         }
         // Spec 23.5: a second tap while the permission answer is out must not start the recorder twice.
@@ -1678,6 +1679,24 @@ extension WatchViewModel {
 // MARK: - v1.5 streaming: a seeded streamed reply for the UI test
 
 extension WatchViewModel {
+    /// -AmikaUITest -AmikaSeedCrisisFirst: after Talk is tapped, the iPhone's crisis card alone comes, by the app's own
+    /// path, and no word of hers ever does (care-after).
+    fileprivate func uiTestSeedCrisisFirst() {
+        let id = "ui-crisis-first"
+        talkId = id
+        receiver.begin(id, at: now)
+        replyText = ""
+        replyTextFinal = false
+        streaming = StreamingText()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            event(.recordingEnded(hadAudio: true))
+            guard talkId == id else { return }
+            handle(.talkReply(TurnCards.watchChunk(id: id, sessionId: sessionId, care: CareNotice(categories: [.distress], sources: ["user"]),
+                                                   timestamp: now)))
+        }
+    }
+
     /// -AmikaUITest -AmikaSeedStream: after Talk is tapped, her reply arrives in parts with no iPhone and no mic
     /// (text only), slowly enough for a UI test to see the words so far with the cursor, then the whole reply.
     fileprivate func uiTestSeedStream() {

@@ -136,9 +136,9 @@ struct TalkView: View {
     @State private var visibleHeight: Double = 0
 
     var body: some View {
-        let streamUp = WatchTalkLayout.showsStream(streamText: model.streaming.text)
-        VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
-            if streamUp {
+        let room = WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)
+        VStack(spacing: room == .lines ? AmikaSpacing.s : AmikaSpacing.xs) {
+            if room == .words {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight, announcesWhenFinal: !model.settings.voice) {
                     // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
@@ -162,6 +162,27 @@ struct TalkView: View {
                         .accessibilityAddTraits(.isStaticText)
                         .accessibilityIdentifier("talkStateLabel")
                 }
+            } else if room == .card, let card = model.crisisCard {
+                // care-after: the card came before any of her words. It has their room, its title at the top, and her face
+                // gives way beside the state line; what she said before is under it.
+                ScrollView {
+                    VStack(spacing: AmikaSpacing.xs) {
+                        CrisisCardView(card: card, announceKey: model.crisisCardKey)  // crisis care, D-31
+                        if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+                        ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
+                            ChatBubble(text: line, fromAmika: true)
+                        }
+                    }
+                }
+                .frame(minHeight: streamMinHeight)
+                .focusable()  // the Crown scrolls the card
+                .layoutPriority(1)
+                HStack(spacing: AmikaSpacing.s) {
+                    TalkStage(model: model, faceSize: WatchTalkLayout.smallestStreamFace)
+                    Text(model.talkLabel).amikaFont(AmikaType.watchCaption).lineLimit(2).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("talkStateLabel")
+                }
+                .frame(maxWidth: .infinity)
             } else {
                 ScrollView {
                     VStack(spacing: AmikaSpacing.xs) {
@@ -169,7 +190,6 @@ struct TalkView: View {
                             ChatBubble(text: line, fromAmika: true)
                         }
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     }
                 }
                 .defaultScrollAnchor(.bottom)

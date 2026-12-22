@@ -348,8 +348,8 @@ struct TurnDoorTests {
         #expect(try JSONDecoder().decode(CachedChatLine.self, from: Data(old.utf8)).turnId == nil)
         let wiring = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Models/PhoneWiring.swift"),
                                 encoding: .utf8)
-        #expect(wiring.contains("mode: cached.mode, turnId: cached.turnId)"))
-        #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId)"))
+        #expect(wiring.contains("mode: cached.mode, care: care, turnId: cached.turnId)"))
+        #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId, card: fromAmika"))
     }
 
     /// 32-4 (the lead's check): a Watch turn's hold ends on every exit. The app ends it in a `defer` right after it

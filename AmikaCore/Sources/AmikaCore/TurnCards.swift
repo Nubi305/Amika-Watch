@@ -116,6 +116,14 @@ public struct TurnCards: Sendable, Equatable {
         return chunk
     }
 
+    /// A card sent alone (`watchChunk`) that did not reach the Watch goes again at once, queued (transferUserInfo), under
+    /// its own part number. The Watch asks only for parts it knows it misses, and with none come yet it knows of none: a
+    /// reply that is slow, or never comes, would leave the wrist with no card. Come twice, the second is a duplicate.
+    public static func goesAgain(_ message: WCMessage) -> Bool {
+        guard case .talkReply(let chunk) = message, chunk.care?.showsCard == true else { return false }
+        return chunk.textChunk.isEmpty && chunk.audioChunk == nil && !chunk.textIsFinal && !chunk.lateFlag && chunk.error.isEmpty
+    }
+
     // MARK: A relaunch mid-reply
 
     /// Kept from the moment a card is up until the line that carries it is on disk (`Marks`): which turns, and since
