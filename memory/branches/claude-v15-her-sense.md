@@ -151,3 +151,8 @@ After the batch67 merge, swift build failed with `error: cannot find 'opener' in
 Run cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests (unverified). A full run took 279 s: 6084 passed, 2 skipped, 1 xfailed. Running with -x stopped at the first failure after 207 s (1 failed, 3175 passed), so a failing run still costs minutes.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1809 agent","d044ffb1:L1817 tool","d044ffb1:L1840 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-28703 A day told within 30 minutes of opening the app books no line until a later pass
+Read in code at 6fed3bad0, not run on a device. SpeaksFirstPhone.writeAhead (HeartRelay.swift) runs when the app comes to the front and after each turn, but at most every writeEvery (30 min). The pass at opening sets lastWrite even when no line was written (the next morning is always planned, and has no words when nothing is told). So 'I have an exam tomorrow' said minutes after opening is booked only by a turn or a return to the front 30 min or more later; with neither, she is silent next morning. Not fixed: the lead asked for nothing new in this merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
