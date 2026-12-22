@@ -63,3 +63,13 @@ Every pack version is written to the same folder (AmikaCore/Sources/AmikaCore/Ar
 Tried: `git merge --no-commit --no-ff origin/claude/v15-batch65` in the scratch checkout at 6a48c7b92. Conflicts: CHANGELOG.md, Shared/AliveAvatar.swift, Shared/AliveBodyView.swift, docs/compile/REQUEST.md; modify/delete on Shared/AmikaFace.swift (deleted in HEAD by one-look, modified in batch65, which left batch65's copy in the tree). The lint on that tree reported 44 problems. Aborted with `git merge --abort`. Worked: nothing merged; the merge must delete AmikaFace.swift and drop or move what watch-alive added there.
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L306 agent","c7113a4b:L308 tool","c7113a4b:L318 agent"],"by":["claude-code"]} -->
+
+## F-tools-52201 Read of a large saved tool output fails over 25,000 tokens
+Reading a saved tool-output file in one go failed with 'File content (30802 tokens) exceeds maximum allowed tokens (25000)'. Reading with offset 22 and limit 560 worked. The error suggests a limit of 835 or less for that range.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L371 tool","c7113a4b:L373 agent"],"by":["claude-code"]} -->
+
+## F-tools-52202 git cat-file -t takes one object per call
+`git cat-file -t 2ae6fb975 726c051fc f5eca981d 2bd5c74ad f802c1caf` failed with 'fatal: too many arguments'. Run git cat-file once per object.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L346 tool"],"by":["claude-code"]} -->
