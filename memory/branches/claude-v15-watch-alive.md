@@ -87,3 +87,47 @@ At L1240 gh api .../compile.yml/runs?status=in_progress (unverified) listed only
 With the lead's merged watch-link step 9 (439fe3452), a re-sent quick idea is deduped only after the iPhone's crisis screen has read it. Putting back the old gate (isAcked(type: type) && type != "quick_idea" (unverified)) made 3 WatchReplyLinkTests fail: anUnreadIdeaIsScreenedWhenTheWatchSendsItAgain (L188 to L189), aTakenIdeaIsAckedAgainAndNotScreenedAgain (L199), theLinkGateLetsQuickIdeasThroughAndDedupesTheRest (L217, L225). Restored from git; 18 of 18 pass on the merged tree.
 
 <!-- librarian {"since":"2026-12-21","evidence":["065c717f:L971 tool","065c717f:L976 agent","065c717f:L982 tool","065c717f:L989 tool","065c717f:L993 agent"],"by":["claude-code"]} -->
+
+## D-32904 Watch check-in keeps one ordinary haptic
+Decision: the fixed check-in after a flagged turn (R-2200) keeps one ordinary haptic at the notification's normal level, never time-sensitive, once per episode.
+Why: the lead's ruling after the agent asked whether to skip it: 'it's the one line meant to reach them after a hard moment.' The gate already hard-codes .active for the check-in.
+Rejected: skipping the haptic.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1341 agent","065c717f:L1357 tool","065c717f:L1439 agent","065c717f:L1548 agent"],"by":["claude-code"]} -->
+
+## D-32905 Compile probe runs Watch UI tests in their own step
+Decision: compile_probe.py accepts AmikaWatchUITests names as well as the iPhone's, and compile.yml runs them in a separate Watch probe step after the iPhone's, so one request can name both apps' tests.
+Why: 'Watch tests can't be probed today: the script refuses any name outside the iPhone targets.' (L1407)
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1407 agent","065c717f:L1440 agent","065c717f:L1737 agent"],"by":["claude-code"]} -->
+
+## D-32906 Watch talk from the wrist: words held while the link comes up
+Decision: a raised wrist or a tap on her line may start the Talk before the iPhone link is up (WristTalk.mayStart). The words are held in memory for that turn only while the link comes up inside LinkGrace, then sent in order. Past the grace, the failure says 'not sure' (linkLost(.unknown)) when the request may have reached the iPhone, never 'not sent' for that case; 'not sent' is only for linkLost(.notSent).
+Why: watch-alive brief step 3, talk from the wrist, and the watch-link rule that a request that may have reached the iPhone is 'not sure'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1570 agent","065c717f:L1653 tool","065c717f:L1716 tool"],"by":["claude-code"]} -->
+
+## F-build-32902 ChunkAssembler reads chunks with next(at:), not poll
+In AmikaCore, ChunkAssembler.next(at:) (unverified) is a mutating func (AudioChunks.swift). A test that called turn.phone.poll(at:) (unverified) failed with "value of type 'ChunkAssembler' has no member 'poll'". Calling a mutating member inside #expect fails with "cannot use mutating member on immutable value". Use let next = phone.next(at:) (unverified) before the #expect.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1626 tool","065c717f:L1630 agent","065c717f:L1635 tool","065c717f:L1639 agent"],"by":["claude-code"]} -->
+
+## F-ci-32903 Apple job timeout is pinned at 60 minutes by a guard test
+`.github/scripts/test_compile_workflow.py` asserts the macOS job runs-on macos and timeout-minutes <= 60. Raising the apple job to 95 failed the gate with 'assert (True and 95 <= 60)'. Keep timeout-minutes at 60 in `.github/workflows/compile.yml`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1689 tool","065c717f:L1716 tool"],"by":["claude-code"]} -->
+
+## F-ci-32904 pip-audit flags Pillow CVE-2026-137940 on branches before the RT-12 fix
+The gate's pip-audit step failed with 'Found 1 known vulnerability in 1 package': pillow 13.0.0, CVE-2026-137940. The lead's RT-12 fix (`36b14ccb2`, then `8d784bf42`, merged in `5ffe331cd`) ignores it with a guard test. Merge the lead before reading pip-audit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1685 tool","065c717f:L1698 tool"],"by":["claude-code"]} -->
+
+## R-32902 delete the built-in drawn artwork; her look comes only from her 3D model or approved art pack
+Lead's relay of the person's rule: "the built-in drawn artwork is deleted everywhere, the Watch included; her look comes only from her imported 3D model or her approved art pack (the Watch gets the pack's frames from the iPhone), else a neutral non-character placeholder." Do not add any drawing or fallback art on the Watch. Route the Watch face through the one look-source function that the one-look worker (claude/v15-one-look) adds.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1322 tool","065c717f:L1357 tool"],"by":["claude-code"]} -->
+
+## F-tests-32901 Watch-alive gate: one known-gap Swift test recorded, not failed
+On branch claude/v15-watch-alive at 73afebf25 (session 065c717f, not pushed yet), the Swift run gave 4771 tests in 821 suites passed after 420.656 s with 1 known issue. The known issue is `aCasualAskWithNoSubjectIsAKnownGap()` at SpeaksFirstCheckInSpaceTests.swift:45:13 (`SpeaksFirstSpace.asks("need some space")`). springcheck exited 0. The Bridge tests were still running at the last read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1777 tool"],"by":["claude-code"]} -->
