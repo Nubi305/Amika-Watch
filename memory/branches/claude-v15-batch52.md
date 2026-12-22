@@ -325,3 +325,20 @@ Not on TestFlight. The next build needs: one-look with its App Group fix (review
 Why: Gate exit 0 (4870 Swift, 1 known issue; Bridge 4412), Compile 50960637048 green on the exact sha, 2026-12-22 05:03 UTC.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27808 The drawn Amika is the one look; no 3D body
+The person turned down the 3D test character on 2026-12-22 and chose the drawn Amika they already approved: 'She is the one we need her alive'. Her life comes from the drawn figure: her approved key drawings, private video takes made from them, and the drawn-body motion in the app. The live 3D track of D-605 (her-3d, motion-clips' 3D playback, a VRoid model of her) is stopped; its code stays off and isn't built on. Don't offer another 3D character unless the person asks.
+Why: The person, 2026-12-22, on the 3D test picture: 'No I don't like', then 'Look at what we have already', then on her draw
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27825 Her head turns from the one approved drawing (rounded warp), up to 12 degrees
+Her flat head group (face, eyes, mouth, fringe) is warped as a rounded shape: the middle of the face moves most, the outline not at all, and the head's own shift fades out through the neck and hair. The idea is zaffre001/woora's 'volume' (MIT, credited), rebuilt in our own code; no code taken. Being built on claude/v15-voice-wire as a push of its own. From the user's repo file of 2026-12-22 (third pass) also kept for after the release: twostraws/Vortex (MIT, iOS and watchOS) as the model for hearts and sparkles, hindsight's 'keep the evidence with the belief' for memory. Left out: everything 3D or realistic (MPFB2, OpenVibeModel, VRoid tools, facefit).
+Why: She was stiff: her head could only tilt 1.8 degrees. Tried on her art 2026-12-22 at 14 degrees with no smears; needs no
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27800 The half-closed eyes in pack v8 are a grey smudge; a clean pair is ready for v10
+eyes_half.png (made by a 50% blend) shows as grey lids for a frame or two in every blink, on every pack so far. The lead's private folder now makes the half-open eyes from her own open and closed pictures (open eye drawn at 72% and 45% height over the closed picture's lid, hair kept in front). Goes into pack v10.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
