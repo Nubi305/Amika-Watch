@@ -708,3 +708,14 @@ check_all.sh on `9f1b2b73e` exited 1 with `FAILED: AmikaCore swift test`: 4804 t
 Apple's page for MPMusicPlayerController says: "Only use a music player on the app's main thread." (developer.apple.com/tutorials/data/documentation/mediaplayer/mpmusicplayercontroller.json, read 2026-12-22). So PhoneMusic's player calls (setQueue, play, playbackState) cannot move off main; only the library read can, and it already has. Candidate for the wait itself: prepareToPlay() async before play(). Not measured on an iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56428 The 4 stalls >= 3 s in Compile 50960220952: no code of ours seen holding main; asleep where a sample exists
+All four fall while the UI test types its second message, with her engine running on the 3-vCPU simulator:
+- 3.1 s, ending 03:59:26 (mind-nopet): sample late-035923 was taken for the 1.2 s stall just before: 116 of 222 samples asleep in the run loop, 86 in its observers; no app frame over 30%.
+- 17.2 s, ending 04:03:37 (mind-novoice): no sample inside it. Thread state waiting at 1, 2, 4, 8 and 16 s, 0.12 s of CPU; her tokens came at a steady pace throughout.
+- 5.5 s, ending 04:09:29 (mind-nopoll): no sample inside it (late-040921 is the 2.0 s stall before it: asleep 221 of 223). State waiting 18 of 18.
+- 8.2 s, ending 04:09:43 (mind-nopoll): sample 040934 (2 s, may have begun just before it): asleep 232 of 232.
+A learning window's 11.9 s stall has a sample inside it (late-040634): asleep 410 of 410.
+At each end the beats queued on the main queue all ran within milliseconds: blocks for main waited while main slept. Idea, NOT proven: a low-priority thread parked by the busy processors halfway through handing its block to the main queue, so nothing wakes main. The probe's own beat queue ran at the default priority and could be one; now userInteractive. The next release-probe tells: `main-loop-answered`, the loop and mode on `main-late`, and `handing to main` in the stacks. No product change was made for these four. The music player is in none of the samples. Not an iPhone measurement.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
