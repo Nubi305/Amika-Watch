@@ -31,7 +31,8 @@ final class StormVoiceUITests: XCTestCase {
     }
 
     func testTalkTurnToHerFirstSound() {
-        let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
+        let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
+        app.launchArguments += StormRealPathUITests.appArguments(env)
         app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launch()

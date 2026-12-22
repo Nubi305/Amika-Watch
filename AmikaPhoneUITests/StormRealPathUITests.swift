@@ -72,7 +72,15 @@ final class StormRealPathUITests: XCTestCase {
         return out
     }
 
+    /// Launch arguments the job asks for, space-separated in STORM_APP_ARGS (TEST_RUNNER_STORM_APP_ARGS): the product
+    /// bar passes -AmikaProbeRealTurn, which on the simulator only turns on crash-hunt's stage log (ReleaseProbe
+    /// .startStageLog; without -AmikaUITest her turns take the same real path). Empty elsewhere: no arguments.
+    static func appArguments(_ env: [String: String]) -> [String] {
+        (env["STORM_APP_ARGS"] ?? "").split(separator: " ").map(String.init)
+    }
+
     private func launch(_ app: XCUIApplication) {
+        app.launchArguments += Self.appArguments(env)
         app.launchEnvironment.merge(Self.appEnvironment(env)) { _, new in new }
         app.launch()
         addUIInterruptionMonitor(withDescription: "system alerts") { alert in
@@ -212,7 +220,7 @@ final class StormRealPathUITests: XCTestCase {
         let first = max(1, Int(env["STORM_FIRST_TURN"] ?? "") ?? 1)
         guard first <= turns else { return }
         print("STORM-REALPATH start turns=\(turns) first=\(first) seed=\(seed)")
-        let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
+        let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
         launch(app)
         var crashes = 0, unanswered = 0, slowest = 0, notHerMind = 0
         for n in first...turns {

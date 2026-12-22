@@ -595,7 +595,9 @@ def test_the_download_step_removes_the_seeded_mind_then_runs_last_and_the_bar_re
     assert job.index("StormBarUITests") < job.index("StormDownloadUITests"), "setup and crisis use the seeded mind"
     assert "--download build/download.log" in job
     swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
-    assert "launchArguments" not in swift, "the Release app with no test switches"
+    # The Release app with no test switches: only what the job passes (STORM_APP_ARGS, the stage log).
+    assert "-AmikaUITest" not in swift and swift.count("launchArguments") == 1
+    assert "app.launchArguments += StormRealPathUITests.appArguments(env)" in swift
     assert 'print("STORM-BAR download end ready=' in swift and "STORM-NOT-MEASURED download cellular" in swift
     assert "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
     assert "status.label" not in swift.replace("status.exists ? status.label", ""), "an absent label fails the test"
@@ -637,7 +639,8 @@ def test_the_voice_words_are_one_made_up_line_and_the_loop_plays_only_to_the_loo
     assert f'static let clipWords = "{words}"' in swift
     assert '-t coreaudio "$DEVICE"' in script and "SwitchAudioSource -t output" not in script, "her voice must not loop back"
     assert "exit 0" in script[script.index("not_measured()"):script.index("case ")], "a missing device does not fail the job"
-    assert "launchArguments" not in swift and "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
+    assert "-AmikaUITest" not in swift and swift.count("launchArguments") == 1  # only STORM_APP_ARGS (the stage log)
+    assert "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
     assert 'print("STORM-BAR voice end heard=' in swift and "brainLabLink" in swift
 
 
@@ -745,3 +748,60 @@ def test_every_iphone_step_finds_the_iphones_own_test_plan():
     turns = (ROOT / ".github/scripts/storm_turns.sh").read_text()
     assert "Products/*.xctestrun" not in workflow and "Products/*.xctestrun" not in turns
     assert "AmikaPhone*.xctestrun" in turns
+
+
+import storm_stages  # noqa: E402
+
+STAGES = """2026-12-22 01:00:00.100 Df Amika[1:2] [amika.phone:stage] STAGE launch case=? mind=false
+2026-12-22 01:00:05.000 Df Amika[1:2] [amika.phone:stage] STAGE turn t=0.000
+2026-12-22 01:00:05.010 Df Amika[1:2] [amika.phone:stage] STAGE screened t=0.010
+2026-12-22 01:00:05.020 Df Amika[1:2] [amika.phone:stage] STAGE mind-request t=0.020
+2026-12-22 01:00:06.000 Df Amika[1:2] [amika.phone:stage] STAGE main-gap max=0.120 beats=50
+2026-12-22 01:00:09.000 Df Amika[1:2] [amika.phone:stage] STAGE engine-loaded t=4.000
+2026-12-22 01:00:12.000 Df Amika[1:2] [amika.phone:stage] STAGE mind-done t=7.000 tokens=31
+2026-12-22 01:00:12.100 Df Amika[1:2] [amika.phone:stage] STAGE turn-done t=7.100
+2026-12-22 01:01:00.000 Df Amika[1:2] [amika.phone:stage] STAGE turn t=0.000
+2026-12-22 01:01:00.020 Df Amika[1:2] [amika.phone:stage] STAGE mind-request t=0.020
+2026-12-22 01:01:10.000 Df Amika[1:2] [amika.phone:stage] STAGE main-gap max=2.500 beats=20
+2026-12-22 01:04:00.020 Df Amika[1:2] [amika.phone:stage] STAGE mind-cut t=180.000 no first token
+2026-12-22 01:04:00.500 Df Amika[1:2] [amika.phone:stage] STAGE lite-route t=180.500
+2026-12-22 01:05:00.000 Df Amika[1:2] [amika.phone:stage] STAGE turn t=0.000
+2026-12-22 01:05:00.010 Df Amika[1:2] [amika.phone:stage] STAGE turn-wait-busy t=0.010
+"""
+
+
+def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, capsys):
+    log = tmp_path / "stages.log"
+    log.write_text(STAGES)
+    assert storm_stages.main([str(log)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith('STORM-STAGES turn=1 at=01:00:05 path=mind marks=5 last="turn-done t=7.100" end=mind-done')
+    assert 'end-detail="tokens=31"' in out[0] and "gap-max=0.120" in out[0]
+    assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
+    assert 'end-detail="no first token"' in out[1]
+    assert 'turn=3 at=01:05:00 path=none marks=1 last="turn-wait-busy t=0.010" end=-' in out[2]
+    assert out[3] == "STORM-STAGES turns=3"
+    assert "main-gap" not in out[0].split("marks-list=")[1] and "launch" not in out[0]
+
+
+def test_stages_say_not_measured_without_a_turn(tmp_path, capsys):
+    assert storm_stages.main([str(tmp_path / "missing.log")]) == 0
+    assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED stages:")
+
+
+def test_the_product_bar_uses_crash_hunts_chat_model_and_its_stage_log():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    assert "qwen2.5-0.5b-instruct-q4_0.gguf" in workflow and "stories260K.gguf\n" not in workflow
+    assert "PROBE_MIND_SHA: 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed" in workflow
+    compile_yml = (ROOT / ".github/workflows/compile.yml").read_text()
+    if "qwen2.5-0.5b-instruct-q4_0" in compile_yml:  # the same pin as crash-hunt's probe, where it has it
+        assert "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed" in compile_yml
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    assert "TEST_RUNNER_STORM_APP_ARGS: -AmikaProbeRealTurn" in job
+    assert "TEST_RUNNER_STORM_APP_ARGS" not in workflow.replace(job, "")  # the other jobs launch with no arguments
+    assert 'category == "stage"' in job and "storm_stages.py build/stages.log" in job
+    assert 'log config --subsystem amika.phone --mode "level:info,persist:info"' in job
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    assert 'env["STORM_APP_ARGS"]' in swift and "app.launchArguments += Self.appArguments(env)" in swift
+    for name in ("StormBarUITests", "StormVoiceUITests", "StormDownloadUITests"):
+        assert "StormRealPathUITests.appArguments(env)" in (ROOT / f"AmikaPhoneUITests/{name}.swift").read_text(), name

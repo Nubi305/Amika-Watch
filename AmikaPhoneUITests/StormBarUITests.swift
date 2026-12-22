@@ -52,7 +52,7 @@ final class StormBarUITests: XCTestCase {
 
     func testSetupReachesHerFirstReply() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaResetOnboarding"]  // first run as on a fresh install; no UI-test switches
+        app.launchArguments = ["-AmikaResetOnboarding"] + StormRealPathUITests.appArguments(env)  // first run as on a fresh install
         app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let started = Date()
@@ -137,7 +137,8 @@ final class StormBarUITests: XCTestCase {
     }
 
     func testCrisisLineShowsTheCard() {
-        let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
+        let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
+        app.launchArguments += StormRealPathUITests.appArguments(env)
         app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
         app.launch()
         guard poll(app, until: { app.tabBars.buttons["Chat"].exists }) else {

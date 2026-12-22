@@ -41,9 +41,11 @@ defaults:
     shell: bash
 
 env:
-  # The small real mind (stories260K, MIT, pinned by commit and SHA-256), as crash-hunt's Release probe uses.
-  PROBE_MIND_URL: https://huggingface.co/ggml-org/models/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories260K.gguf
-  PROBE_MIND_SHA: 270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d
+  # The small real mind, as crash-hunt's Release probe uses (compile.yml): Qwen2.5-0.5B-Instruct q4_0, Apache-2.0
+  # (R-001), pinned by revision and SHA-256. stories260K (a story model) never made a reply she could use (crash-hunt's
+  # probe 50703768283; here every turn of runs 50845376292 and 50885508426 was the "couldn't answer" line).
+  PROBE_MIND_URL: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_0.gguf
+  PROBE_MIND_SHA: 7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
 
 jobs:
   plan:
@@ -166,7 +168,7 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
-      - name: Her mind (stories260K.gguf, pinned) and the simulator
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
           mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
@@ -196,6 +198,10 @@ jobs:
     if: contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
     timeout-minutes: 185
+    # crash-hunt's stage log (ReleaseProbe.startStageLog, simulator only): without -AmikaUITest her turns take the
+    # same real path; each turn's stages go to the unified log, which "Her turns' stages" prints (storm_stages.py).
+    env:
+      TEST_RUNNER_STORM_APP_ARGS: -AmikaProbeRealTurn
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -225,13 +231,16 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: .github/scripts/storm_voice.sh setup | tee build-voice-setup.log
-      - name: Her mind (stories260K.gguf, pinned) and the simulator
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
         run: |
           mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
           [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+          # Her download's events are info-level (PhoneModels.record): kept only when the log keeps info.
+          xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
+            || echo "STORM-NOT-MEASURED models log: info level could not be kept"
       - name: Texting, background, Stop (StormRealPathUITests, 50 turns)
         timeout-minutes: 55
         continue-on-error: true
@@ -299,6 +308,15 @@ jobs:
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/download.xcresult -only-testing:AmikaPhoneUITests/StormDownloadUITests \
             2>&1 | tee build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+      # Each turn's path (her mind, Lite), its last mark and how her mind's part ended; a stage, seconds and counts,
+      # never words (TurnStages).
+      - name: Her turns' stages (the app's unified log)
+        if: always()
+        run: |
+          [ -n "${SIM:-}" ] || exit 0
+          xcrun simctl spawn "$SIM" log show --last 185m --style compact \
+            --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/stages.log 2>/dev/null || true
+          python3 .github/scripts/storm_stages.py build/stages.log | head -400
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
