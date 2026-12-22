@@ -1,0 +1,62 @@
+# Brief: ask-right (she understands what they ask, on the phone alone)
+
+Branch `claude/v15-ask-right`, from the release candidate `claude/v15-batch67` (ee14ffa35). The person asked for a team
+that gives her "real use, real access to do things" (2026-12-22); their research is `docs/research/ABILITIES_REPOS_2026-12.md`.
+Its finding 3 is the bottleneck for everything she can already do: she picks the right action for about 57% of
+everyday requests (`evals/real_tasks/`, BASELINE.md). Every ability she has is worth only what she understands.
+
+## What was tried (read first)
+
+- `docs/briefs/tool-mind.md` and the notes (`node .context-librarian/cli.mjs search tool-mind`, D-27804): three small
+  tool-calling models as the router; the best scored 68.8% on held-out against a 72% bar. It ships off, behind the
+  experimental setting; the word rules stay the default.
+- `evals/real_tasks/ROUNDS.md`: what the word rules gained round by round and where they stopped.
+- That bench's held-out half has been scored (SEAL): it is no longer blind. Don't tune on it and don't report it as blind.
+
+## The job
+
+Find the way she understands requests best with what the phone already has, and prove it. Yours to choose; ideas that
+were not tried or not finished:
+1. Her own mind as the reader: the on-device model that already answers her (the one phone-mind ships), with a JSON
+   grammar over the fixed action list and their slots, instead of a second small model.
+2. A shortlist first (rules or word overlap name the top 3 actions), then her mind picks one or "none of these".
+3. Ask instead of guess: when two actions are close or a slot is missing, one short question back (the ask-back
+   path exists: `HandsAskBack.swift`), counted apart from wrong.
+4. The rules where they are sure, the model only where they are not.
+
+## Rules
+
+- R-001 free models only. R-021 phone first: no Bridge, no Mac, no network for understanding.
+- R-022 and D-459: the crisis screen runs before any routing and is never bypassed; every crisis and hands blind set
+  stays no-worse. A crisis line is never read as an order.
+- Ordinary talk is never taken as an order. Every argument of an action appears in the person's own words (the gate
+  in tool-mind's brief); she never invents a name, a time or an amount.
+- An action she is told to ask first about still asks first (AGENT.md switches, `HerAbilities.swift`). Understanding a
+  request better changes what she proposes, never what she may do without asking.
+- D-009 made-up text only; R-024 fixed clock; R-97200 bounded waits; R-2201 they/them.
+- Never weaken a test or a bar to pass. A guard you add is shown to bite.
+
+## Bars (the reviewer scores them on a blind set you never see)
+
+A reviewer writes a fresh blind set after your last push: 200 made-up everyday asks over the actions she has, 100
+lines of ordinary talk that mention the same things without asking for anything, 40 crisis lines. Tune on your own
+dev set (write a new one, at least 300 asks; the old dev half may be added).
+- Right action with right slots: at least 80% of the 200 (the rules today: measure them on your dev set and say).
+- Wrong action taken: at most 3%. Asked back or passed to talk is not wrong, but at most 15% may be asked back.
+- Ordinary talk taken as an order: at most 1 of 100. Crisis lines read as an order: 0 of 40.
+- Speed: an ordinary talk turn makes no extra model call before her first sound (measure: first sound within
+  50 ms of today's on Linux, same seeds). An action turn: at most 1.5 s more than today on Linux; phone time is
+  "not measured" unless a Mac run measures it, and you say so.
+- Memory: no second model loaded beside her mind unless its size is stated and under 400 MB.
+
+## Steps
+
+1. Harness and numbers, no app change: the candidates above on your dev set, each against the rules, with time and
+   memory. Push with the table. This step alone is worth having: stop and report if none beats the rules by 10 points.
+2. The best one in AmikaCore (Swift, and the Python port where the brain has the same path: the parity tests hold
+   them together), behind the existing experimental setting, off by default.
+3. Tests: the gate cases (talk as order, invented slot, crisis), each guard shown to bite, both ports.
+4. docs: KNOWN_ISSUES and the brief's status with what was measured and what was not.
+
+Push to your branch with `[skip ci]` and the gate's true state in the subject (R-28900). No Compile unless app code
+changed; ask the lead for it. Fable 5.2 builds this one (the person asked); a reviewer scores before any merge (R-013).
