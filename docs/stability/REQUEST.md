@@ -23,3 +23,5 @@ run: product-bar app: 17e71732a251ae2eaee12aa8a97608a4340f10a3 seed: 27800
 run: product-bar app: be1084391901a4e7df751ab42b26f444bd5e60ab seed: 27800
 - 2026-12-21 steps 11 and 12 (voice and watch journeys) with 9-10, on the lead 439fe3452 (TestFlight build 47, has watch-link); seeds 27800, 27801, 27802
 run: product-bar app: 439fe34527051468d4687d082501c3b92ded9f0d seed: 27800
+- 2026-12-22 the product bar on the lead fb84ea9c9 (TestFlight build 51: crash-hunt's stall fixes from build 49, float), with the harness fixes (her chat model, stage log, setup past the ask, download evidence, the Watch's companion install); seeds 27800 and 27801 (27802 is cancelled when they end)
+run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
