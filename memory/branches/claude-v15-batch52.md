@@ -289,3 +289,9 @@ Lead may still fast-forward after gate + Compile (integration branch), but TestF
 Why: R-27807 (the user's rule, 2026-12-22).
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-security-27800 inject-redteam: other people's words can make her send, keep and reveal things; her-messages held until fixed
+MUSTs: crisis text past 2,000 chars unscreened (HerMessages.swift:305); hold rules English-only and not normalized (zero-width, look-alikes, other languages: AI denial, passwords, addresses, money, legal/medical all sent); no harm/tone screen on her drafts; contact text unfenced in her prompt (forged orders and forged 'You:' lines); calendar titles spoken unscreened (MorningDay/LeaveTime); photographed text learned as the person's facts (Bridge look_turn.py:78); web reads with a model-chosen URL after hostile text (hands/__init__.py:501); mail draft a turn later with no question; intent turns cancel the check-in. Held: texts can't change settings, hard holds on plain English, crisis texts in several encodings, group threads held, Bridge sends bound by digest. Routed: her-messages (1-4 + SHOULDs), her-skills (model plan asks, acts ask by default, approval bound to skill+args), her-morning (calendar titles), care-after (door turns can't cancel the check-in), inject-guard new (Bridge + phone doors).
+Why: inject-redteam (Fable) report, 2026-12-22, with a drafter/planner that returns what an attacker wants; no real model or
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
