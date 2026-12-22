@@ -214,7 +214,12 @@ struct PhoneCheckupProbes: CheckupProbes {
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
     }
 
-    func nightPassHours() async -> Double? { MemoryNightTask.lastByIOS.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+    func nightPass() async -> CheckupNight {
+        func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+        let store = await MainActor.run { PhoneHerMind.shared.memory() }
+        let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))))
+    }
 }
 
 /// The kept reports: Application Support/Checkups, out of backups (DeleteAll.Store.checkups).

@@ -71,6 +71,11 @@ BGProcessingTask from 03:00, with `requiresExternalPower`, at most once in 20 ho
    is filed under its key, so forgetting it takes the copy too.
 4. Drops promise marks whose turn is gone.
 
+iOS may not grant the task. The second road is "Tidy Her Memory" in Shortcuts (`AmikaPhone/Intents/TidyMemoryIntent.swift`),
+for an automation on the charger or at bedtime. It is the same pass with the same 20-hour gap, so running both, or either
+twice, tidies nothing twice. Built with the iOS 27 SDK it is a `LongRunningIntent`; with Xcode 26 it has an intent's 30
+seconds.
+
 After it, tomorrow's pack is made (AmikaCore `TomorrowPack.swift`, `AmikaPhone/Services/PhoneTomorrow.swift`): the coming
 day's events, reminders, routines, weather and birthdays, the follow-up due, and what they told her about that day or the
 people in its events.

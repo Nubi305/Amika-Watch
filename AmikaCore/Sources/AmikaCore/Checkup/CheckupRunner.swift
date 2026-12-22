@@ -52,6 +52,12 @@ public struct CheckupDiagnostics: Sendable, Equatable {
     public init(crashes: Int, hangs: Int) { (self.crashes, self.hangs) = (crashes, hangs) }
 }
 
+public struct CheckupNight: Sendable, Equatable {
+    public var byIOS: Double?
+    public var any: Double?
+    public init(byIOS: Double?, any: Double?) { (self.byIOS, self.any) = (byIOS, any) }
+}
+
 public enum CheckupWatch: Sendable, Equatable { case none, unreachable, reachable }
 
 /// What the checkup asks of the device. Each call is bounded by the runner; a throw is counted as an error caught
@@ -79,8 +85,9 @@ public protocol CheckupProbes: Sendable {
     /// Stops it; how many it counted.
     func stopHangWatch() async -> Int?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
-    /// Hours since iOS last ran her nightly pass by itself; nil when it never has (her-morning: only the device knows).
-    func nightPassHours() async -> Double?
+    /// Hours since iOS last ran her nightly pass by itself, and since it last ran at all (iOS's task or the "Tidy Her
+    /// Memory" automation); nil when never (her-morning: only the device knows).
+    func nightPass() async -> CheckupNight
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -385,8 +392,10 @@ public final class CheckupRunner: Sendable {
         // episode, and this report can be sent).
         if !cancelled() {
             let bar = CheckupBar.atMost(CheckupBars.nightPassHours)
-            if case .value(let hours) = await CheckupWait.bounded(limits.quick, { await probes.nightPassHours() }) {
-                results.append(CheckupResult(.nightPass, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
+            if case .value(let night) = await CheckupWait.bounded(limits.quick, { await probes.nightPass() }) {
+                for (check, hours) in [(CheckupCheck.nightPass, night.byIOS), (.nightAny, night.any)] {
+                    results.append(CheckupResult(check, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
+                }
             } else {
                 results.append(.timedOut(.nightPass, unit: .hours, bar: bar))
             }

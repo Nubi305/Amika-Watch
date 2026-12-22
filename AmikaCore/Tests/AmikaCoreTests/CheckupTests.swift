@@ -54,7 +54,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func startHangWatch() async { note("hangStart") }
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
-    func nightPassHours() async -> Double? { note("night"); return nightHours }
+    func nightPass() async -> CheckupNight { note("night"); return CheckupNight(byIOS: nightHours, any: 2) }
 }
 
 /// A clock that moves 1 ms each time it is read.
@@ -103,6 +103,7 @@ struct CheckupTests {
             let probes = FakeCheckupProbes()
             probes.nightHours = hours
             #expect(await run(probes).text.contains("since iOS last ran her nightly pass: " + line))
+            #expect(await run(probes).text.contains("by iOS or an automation: 2.0 h (bar <= 30.0 h) PASS"))
         }
     }
 
