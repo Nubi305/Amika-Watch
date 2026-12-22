@@ -825,7 +825,8 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   does not end it.
 - *The check-in.* Talking to her the same evening does not cancel it (R-27805, was R-2200): "Sorry, forget I said that"
   is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
-  ends it. Her other unprompted lines wait until the episode ends.
+  ends it. Her other unprompted lines wait until the episode ends. A Mac that answers later takes her other lines over
+  and leaves a booked check-in, because it sends none.
 - *What is kept.* The turns of the episode and of the 60 minutes before the flag stay in the transcript and are never a
   fact, moment, thread, promise or name; what the hour before had taught her is taken back when the flag lands, also a
   late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,

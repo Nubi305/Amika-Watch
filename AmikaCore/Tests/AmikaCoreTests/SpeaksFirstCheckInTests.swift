@@ -92,6 +92,21 @@ struct SpeaksFirstCheckInTests {
         }
     }
 
+    /// A Mac that answers takes her ordinary lines over, and sends no check-in: the one booked here stays.
+    @Test func aMacThatAnswersLeavesIt() throws {
+        let center = FakeCenter()
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+        book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        let slot = try #require(decide(book.ledger, now: at(2026, 12, 7, 15, 30)).slots.first)
+        for (id, kind, date) in [(slot.identifier, slot.kind, slot.fireDate), ("made-up-line", .followUp, at(2026, 12, 9, 18, 10))] {
+            book.book(SpeaksFirstBooking(identifier: id, kind: kind, fireDate: date, hers: false, text: "made up"), now: at(2026, 12, 7, 15, 30))
+            center.pending[id] = "made up"
+        }
+        book.macAnswered(now: at(2026, 12, 7, 16, 0))
+        #expect(book.ledger.pending(at: at(2026, 12, 7, 16, 0)).map(\.kind) == [.checkIn])
+        #expect(Array(center.pending.keys) == [slot.identifier])
+    }
+
     /// The episode lasts until the check-in rang and was answered, and no other line of hers comes before that.
     @Test func theEpisodeLastsUntilItIsAnswered() {
         var ledger = SpeaksFirstLedger()

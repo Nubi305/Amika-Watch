@@ -1266,6 +1266,10 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         }  // any other turn leaves the check-in as it is (R-27805)
     }
 
+    /// The Mac answered: its scheduler counts again, and the phone's pending lines go. A hard moment's check-in stays:
+    /// the Mac sends none, so dropping it here would leave them with no word the next morning (R-27805).
+    public func macAnswered(now: Date) { cancelPending(now: now, keepingCheckIn: true) }
+
     /// Every pending line goes: its request and its words (it never existed). `keepingCheckIn`: the plan's cancel
     /// during a care hold keeps the episode's check-in.
     public func cancelPending(now: Date, keepingCheckIn: Bool = false) {

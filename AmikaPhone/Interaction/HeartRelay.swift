@@ -264,10 +264,11 @@ enum SpeaksFirstPhone {
     /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
     static var careHolds: Bool { AliveConditions.care(ledger: book.ledger, at: Date()) }
 
-    /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
+    /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters), but not a
+    /// hard moment's check-in, which the Mac never sends.
     static func macAnswered(now: Date = Date()) {
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: macAnsweredKey)
-        book.cancelPending(now: now)
+        book.macAnswered(now: now)
     }
 
     static func macCounts(model: PhoneModel, now: Date) -> Bool {
