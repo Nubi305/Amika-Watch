@@ -16,6 +16,12 @@ On 2026-12-19 the person installed Amika from TestFlight for the first time (bui
 The bar is a first day a professional app would ship: every waiting state says what it waits for and what to do, and
 her real look is one tap away.
 
+**Changed on 2026-12-22 (one-look, `docs/briefs/one-look.md`; the person asked for the drawing to go):** the built-in
+drawing is deleted. Without her art a soft glow stands in her place, on every surface, from `HerLookSource`. Setup's
+step says so in place of "the stand-in". Step 2's Home card is gone: one-look's "Bring her look in", over the glow on
+Home, does the same and takes her 3D model too, so first-run's card would have asked twice. "Is she working?" and
+setup's step count her 3D model as her look.
+
 ## Do (each step: tests first, gate exit 0, one Compile, the run id in your report)
 
 1. **Her look in setup.** Add one optional step after the greeting: "Her look".

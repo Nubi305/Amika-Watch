@@ -221,8 +221,13 @@ public enum MindDownloadAction: String, Sendable, Equatable {
 // MARK: - Words
 
 public enum MindDownloadStateText {
-    /// The state's line.
-    public static func line(_ state: MindDownloadState) -> String {
+    /// The state's line. `restart`: the percentage went back while it downloads, and why (said with it, bar-fix).
+    public static func line(_ state: MindDownloadState, restart: ModelRestart? = nil) -> String {
+        guard case .downloading = state, let restart else { return line(of: state) }
+        return line(of: state) + ". " + MindDownloadText.startedOver(restart)
+    }
+
+    private static func line(of state: MindDownloadState) -> String {
         switch state {
         case .notOffered:
             return MindDownloadText.notChosen

@@ -119,26 +119,29 @@ struct HerLookStepTests {
         #expect(HerLookStep.of(choice: .added, importing: false, problem: refused) == .added)
     }
 
-    @Test func homeCardShowsOnlyWhileTheStandInShows() {
-        #expect(HerLookCard.shows(packKept: false, dismissed: false, firstRunOnScreen: false))
-        #expect(!HerLookCard.shows(packKept: true, dismissed: false, firstRunOnScreen: false), "gone with a pack")
-        #expect(!HerLookCard.shows(packKept: false, dismissed: true, firstRunOnScreen: false), "dismissed for good")
-        #expect(!HerLookCard.shows(packKept: false, dismissed: false, firstRunOnScreen: true))
-        #expect(!DeleteAll.keptKeys.contains(HerLookCard.dismissedKey), "Delete All forgets the dismissal")
+    /// one-look on first-run: setup shows her as every surface does, is not offered once her pack or her 3D model is
+    /// here, and Home asks once ("Bring her look in"), not twice.
+    @Test func setupShowsHerFromTheOneSourceAndHomeAsksOnce() throws {
+        let views = EasySetupSourceTests.source("AmikaPhone/Onboarding/OnboardingViews.swift")
+        let step = try #require(views.components(separatedBy: "struct HerLookSetupStep: View {").dropFirst().first)
+        #expect(step.prefix(700).contains("HerLookStage(surface: .welcome, state: .happy, size: 200)"))
+        let flow = EasySetupSourceTests.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
+        #expect(flow.contains("static var lookKept: Bool { !ArtPackSync.shared.keptTargets.isEmpty || Her3DModel.shared.kept }"))
+        #expect(flow.contains("offersLook: !Self.lookKept"))
+        #expect(!EasySetupSourceTests.source("AmikaPhone/Views/PhoneViews.swift").contains("HerLookHomeCard"))
     }
 
     /// D-009: the words say where her look comes from, never what it is.
     @Test func noWordNamesOrDescribesThePrivateArt() {
         let all = HerLookText.paragraphs + [HerLookText.add, HerLookText.later, HerLookText.laterNote, HerLookText.adding,
-                                            HerLookText.added, HerLookText.homeCard, HerLookText.homeCardDetail,
-                                            HerLookText.dismiss, HerLookText.settingsFooter]
+                                            HerLookText.added, HerLookText.settingsFooter]
         let describing = ["hair", "eyes", "face", "dress", "skin", "blonde", "brunette", "anime", "photo", "girl", "woman",
                           "cute", "pretty", "outfit"]
         for text in all {
             for word in describing { #expect(!text.lowercased().contains(word), "\(text) says \(word)") }
             #expect(!text.contains("\u{2019}"), "straight apostrophes only")
         }
-        #expect(HerLookText.paragraphs[0].contains("stand-in") && HerLookText.paragraphs[1].contains("privately"))
+        #expect(HerLookText.paragraphs[0].contains("a soft glow") && HerLookText.paragraphs[1].contains("privately"))
     }
 }
 
@@ -234,6 +237,10 @@ struct MindDownloadStateTests {
         let early = Self.state(done: 10_000_000, speed: speed, now: 101)
         #expect(early == .downloading(done: 10_000_000, total: Self.total, bytesPerSecond: nil, secondsLeft: nil, stalled: false))
         #expect(MindDownloadStateText.line(early) == "Downloading her mind: 0% of 2.5 GB")
+        // The percentage went back (bar-fix's MindRow): why, on the same line, only while it downloads.
+        #expect(MindDownloadStateText.line(early, restart: .nothingKept)
+                == "Downloading her mind: 0% of 2.5 GB. " + MindDownloadText.startedOver(.nothingKept))
+        #expect(MindDownloadStateText.line(.ready, restart: .nothingKept) == MindDownloadStateText.line(.ready))
         #expect(MindDownloadStateText.detail(early) == nil, "nothing until the speed is known")
         speed.add(bytes: 50_000_000, at: 110)  // 5 MB/s over 10 s
         let known = Self.state(done: 50_000_000, speed: speed, now: 110)

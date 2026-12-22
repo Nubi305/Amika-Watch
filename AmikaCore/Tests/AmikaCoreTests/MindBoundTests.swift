@@ -100,6 +100,18 @@ struct MindBoundTests {
         return (tokens, clock.now >= Self.giveUp ? NeverCut() : error, clock.now)
     }
 
+    /// The read's error, or nil when it had to be given up: at `past`, or after 600 s of real time (R-97200), so a guard
+    /// taken out fails its row with a reason and never hangs the run.
+    private func endedOrGivenUp(_ reading: Task<Error?, Never>, past: @escaping @Sendable () -> Bool) async -> Error? {
+        let gaveUp = Task {
+            for _ in 0..<600_000 where !past() && !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000) }
+            if !Task.isCancelled { reading.cancel() }
+        }
+        let error = await reading.value
+        gaveUp.cancel()
+        return error
+    }
+
     /// Polls for the engine's stop (R-97200: a bounded poll, never a fixed wait).
     private func stoppedWithin(_ engine: FakeEngine) async -> Bool {
         for _ in 0..<60_000 where !engine.stopped { try? await Task.sleep(nanoseconds: 10_000_000) }
@@ -157,9 +169,11 @@ struct MindBoundTests {
             clock.advance(by)
             await Task.yield()
         })
-        var caught: Error?
-        do { for try await _ in bounded {} } catch { caught = error }
-        #expect(caught as? MindStalled == MindStalled(kind: .noFirstToken, tokens: 0))
+        let reading = Task { () -> Error? in
+            do { for try await _ in bounded {} ; return nil } catch { return error }
+        }
+        let caught = await endedOrGivenUp(reading) { clock.now >= Self.giveUp }
+        #expect(caught as? MindStalled == MindStalled(kind: .noFirstToken, tokens: 0), "the bound did not cut it")
         output.finish()
     }
 
@@ -319,6 +333,12 @@ struct MindBoundWiringTests {
         #expect(model.components(separatedBy: "cut: { ending.cut }").count == 4)
         #expect(!model.contains("text: MindCut.partLine"))
         let lite = try PhoneHandsTurnBeginsWiringTests.body(of: "liteText", in: model)
+        let caught = try #require(lite.range(of: "} catch LiteError.stalled {"))
+        #expect(lite[caught.upperBound...].prefix(300).contains("await relayLite(MindCut.aloneLine"))
+        let service = try source("AmikaPhone/Services/LiteAmika.swift")  // and only a cut is said to be one
+        let cutHere = try #require(service.range(of: "} catch is MindStalled {"))
+        #expect(service[cutHere.upperBound...].prefix(90).contains("throw LiteError.stalled"))
+        #expect(service.components(separatedBy: "throw LiteError.stalled").count == 2)
         #expect(lite.contains("} catch LiteError.stalled {"))  // a cut Lite reply says so, never "the Mac is away"
         #expect(lite.contains("lead.map { \"\\($0) \\(answer)\" } ?? answer"))
         #expect(lite.components(separatedBy: "if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }").count == 3)

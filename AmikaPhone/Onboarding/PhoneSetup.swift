@@ -90,7 +90,7 @@ final class PhoneSetup {
         }
         return SetupInputs(mind: mind, spaceShortBy: short, watch: link, hello: hello.state, mac: mac,
                            expiry: SideloadExpiry.status(expiresAt: InstallProfile.expiresAt, now: Date()),
-                           abilitiesWalked: abilitiesWalked)
+                           abilitiesWalked: abilitiesWalked, mindRestart: MindDownload.shared.restart)
     }
 
     var status: SetupStatus { SetupStatus(inputs, now: Date()) }

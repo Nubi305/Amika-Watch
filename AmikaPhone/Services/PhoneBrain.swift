@@ -38,7 +38,7 @@ final class PhoneBrain {
     /// His last turn was about mail: "send it" next is mail too (MacNeed.of afterMail, D-422).
     @ObservationIgnored private var mailTurns = MailTurnMemory()
     #if canImport(FoundationModels)
-    @ObservationIgnored private var session: LanguageModelSession?
+    @ObservationIgnored private var held = HeldSession<LanguageModelSession>()
     #endif
 
     private init() {
@@ -140,10 +140,10 @@ final class PhoneBrain {
                    memory: PhoneMemory, onCut: @escaping @Sendable () -> Void) -> AsyncThrowingStream<String, Error> {
         #if canImport(FoundationModels)
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
-        if fresh || session == nil {
-            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context))
+        if fresh || held.current == nil {
+            held.hold(LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context)))
         }
-        guard let session else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
+        guard let session = held.current else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
         let prompt = PhonePrompt.turn(text, time: context.time, memory: memory)
         let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: LiteBudget.maxReplyTokens)
         let used = ObjectIdentifier(session)  // a hung reply that ends during a later turn never drops that turn's session
@@ -172,7 +172,7 @@ final class PhoneBrain {
 
     #if canImport(FoundationModels)
     private func letGo(_ used: ObjectIdentifier) {
-        if let session, ObjectIdentifier(session) == used { self.session = nil }
+        held.letGo(used)
     }
     #endif
 
@@ -259,7 +259,7 @@ final class PhoneBrain {
         budget = LiteBudget()
         mailTurns.wipe()
         #if canImport(FoundationModels)
-        session = nil
+        held.hold(nil)
         #endif
         let defaults = UserDefaults.standard
         for key in [PhoneMemoryCache.storageKey, PhoneTurnOutbox.storageKey, BrainSpeed.storageKey] { defaults.removeObject(forKey: key) }

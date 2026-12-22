@@ -1235,7 +1235,7 @@ def test_a_pack_in_downloads_is_offered_and_a_no_leaves_it_alone(mac):
     no = run(mac, typed="n\nn\nn\nn\n")
     assert "Found amika-art-pack.zip in your Downloads folder" in no.stdout
     assert not art_dir(mac).exists() and "ART_PACK_DIR=\n" in bridge_env(mac)
-    assert line(no, "Her look").split()[2] == "drawn" and "no art pack found" in line(no, "Her look")
+    assert line(no, "Her look").split()[2] == "missing" and "no art pack found" in line(no, "Her look")
     yes = run(mac, typed="y\nn\nn\nn\n")
     assert (art_dir(mac) / "layers" / "watch-49" / "manifest.json").exists()
     assert "her own art (8 sizes)" in yes.stdout
@@ -1243,10 +1243,10 @@ def test_a_pack_in_downloads_is_offered_and_a_no_leaves_it_alone(mac):
     assert "Found amika-art-pack.zip" not in later.stdout and "her art is on this Mac already" in later.stdout
 
 
-def test_without_a_pack_the_drawn_face_is_named_with_how_to_change_it(mac):
+def test_without_a_pack_the_missing_look_is_named_with_how_to_change_it(mac):
     result = run(mac, "--yes")
     assert "no art pack yet" in result.stdout and "--art-pack PATH_TO_ZIP" in result.stdout
-    assert line(result, "Her look").startswith("Her look      drawn     the drawn face (no art pack found:")
+    assert line(result, "Her look").startswith("Her look      missing   a soft glow (no art pack found:")
     assert not art_dir(mac).exists()
 
 

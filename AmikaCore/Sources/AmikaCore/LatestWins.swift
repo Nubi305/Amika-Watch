@@ -5,15 +5,53 @@ import Foundation
 // one serial queue off main, where only the newest of the jobs waiting runs (each job writes the whole snapshot, so an
 // older one waiting is worth nothing once a newer one came).
 
-/// Something still owed when the job that would do it is replaced: raised with each job that needs it, taken once by
-/// whichever job runs (the pet's widget reload, which a newer publish would otherwise lose).
+/// Something still owed when the job that would do it is replaced: raised for the job that needs it, taken once by that
+/// job or a newer one (the pet's widget reload, which a newer publish would otherwise lose). Never by an older job still
+/// running: it has only the older snapshot to show, and the newer one would then come with no reload (review-62's nit).
 public final class OwedOnce: @unchecked Sendable {
     private let lock = NSLock()
-    private var owed = false
+    private var last = 0
+    private var owed: Int?
     public init() {}
-    public func raise() { lock.withLock { owed = true } }
-    /// True once after a raise.
-    public func take() -> Bool { lock.withLock { defer { owed = false }; return owed } }
+    /// The number of a new job, asked in the order the jobs are submitted.
+    public func job(owes: Bool) -> Int {
+        lock.withLock {
+            last += 1
+            if owes { owed = last }
+            return last
+        }
+    }
+    /// True once, for the job that owes it or one after it.
+    public func take(_ job: Int) -> Bool {
+        lock.withLock {
+            guard let owes = owed, owes <= job else { return false }
+            owed = nil
+            return true
+        }
+    }
+}
+
+/// The one session a model answers in, let go only by the reply that used it: a hung reply that ends during a later
+/// turn never drops that turn's session.
+public struct HeldSession<Session: AnyObject> {
+    public private(set) var current: Session?
+    public init() {}
+    public mutating func hold(_ session: Session?) { current = session }
+    public mutating func letGo(_ used: ObjectIdentifier) {
+        if let current, ObjectIdentifier(current) == used { self.current = nil }
+    }
+}
+
+/// Which of the things shown are new since the last look (Chat's lines with a card, written at once when one comes).
+public struct NewOnes<ID: Hashable & Sendable>: Sendable {
+    private var seen: Set<ID> = []
+    public init() {}
+    /// Whether `ids` holds one the last call did not.
+    public mutating func isNew(_ ids: [ID]) -> Bool {
+        let now = Set(ids)
+        defer { seen = now }
+        return !now.isSubset(of: seen)
+    }
 }
 
 /// A serial worker where the newest job waiting replaces any older one. `submit` returns at once.

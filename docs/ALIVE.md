@@ -10,7 +10,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 | AliveDirector: blink, breath, sway, gaze, emotion crossfade, calm stills, frame rate | `AmikaCore/Sources/AmikaCore/AliveDirector.swift` | `AliveTests.swift` (injected clock and seed) |
 | LipSync: mouth shape from her voice | `AmikaCore/Sources/AmikaCore/LipSync.swift`, `ULipSync.swift` (uLipSync port), `LipSyncTimings.swift` | `AliveTests.swift`, `ULipSyncTests.swift` (synthesized vowels and tones) |
 | Art manifest (schema `amika-alive/1`, defined by the art tooling) | `AmikaCore/Sources/AmikaCore/AliveManifest.swift`, `art/MANIFEST.md` (art branch) | `AliveTests.swift` |
-| Players: drawn face, sprite compositor, voice mouth | `Shared/AliveAvatar.swift` | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
+| Players: sprite compositor, voice mouth | `Shared/AliveAvatar.swift` (what is shown: `Shared/HerLook.swift`) | CI UI test `AliveBlinkUITests` (Watch and iPhone) |
 | Lab check (frame time, CPU) | `AmikaCore/.../AliveLab.swift`, `Shared/AliveLabRunner.swift` | `AliveTests.swift`; numbers come from your devices (docs/LAB.md check 11) |
 | Live2D switch | `AmikaPhone/Pet/Live2DStage.swift`, `AmikaCore/.../Live2DSwitch.swift`, `amika-watch-bridge/bridge/live2d.py` | `Live2DSwitchTests.swift`, `tests/test_live2d.py` |
 
@@ -24,7 +24,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   of it; scale 1.00 to 1.03. She catches a breath as you finish speaking, before she answers.
 - **Sways**: gradient noise at 0.2, 0.35 and 0.6 Hz (not a sine), at most 1.2 degrees, around her chin (flat art: the
   whole picture turns; her full body: hips and torso).
-- **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; the drawn face and grouped art): her head turns
+- **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; grouped art): her head turns
   about the neck and shifts while her shoulders stay and breathe. Idle, a slow drift from seeded value noise (never
   the same movement twice: tested over a minute). Listening, a tilt of about 5.5 degrees to her side and a little lean
   in; thinking, chin up and turned the other way; waiting, a tilt; sad, head down. The head follows her eyes, a few
@@ -34,7 +34,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   limits 8 degrees, 3 % across, 2.5 % up or down. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
   degrees when absent; more only for hair bands whose seam check, `head.seam_turn_deg`, allows it;
   art/MANIFEST.md): the whole turn (tilt, sway, speech, nod) is scaled to fit under it, and the
-  shifts stay as they are. The drawn face keeps 8. Calm stills keep the head at rest and ease out of it afterwards.
+  shifts stay as they are. Without one, 8. Calm stills keep the head at rest and ease out of it afterwards.
 - **Nod cue**: `AliveCue.nod()` (Shared/AliveAvatar.swift, main actor): every face on screen nods once (she has heard
   you). A calm still does not; a cue older than a second is dropped.
 - **Gaze**: the eyes jump (a saccade of 25 ms + 2.4 ms a degree) and hold; idle, a new place every 2–5 s, from you to
@@ -67,14 +67,13 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 
 ## Her full body (step 1 of docs/briefs/alive-body.md)
 
-Behind the switch "Show her full body" (FullBodySwitch, off by default until the person's verdict on the preview,
-docs/previews/alive-body-step1.png). AmikaCore draws her as one vector scene (VectorScene.swift, BodyFigure.swift):
-the bust's face shape for shape on a body with a skeleton (BodySkeleton), two-bone reach for arms and legs (TwoBone)
-and springs for twin tails, sleeves and skirt (BodySpring). AliveDirector's BodyLife puts a BodyPose in every
+Behind the switch "Show her full body" (FullBodySwitch). AmikaCore holds a skeleton (BodySkeleton), two-bone reach for
+arms and legs (TwoBone) and springs for twin tails, sleeves and skirt (BodySpring); her art's rig follows it. The vector
+body once drawn on it was deleted (docs/briefs/one-look.md). AliveDirector's BodyLife puts a BodyPose in every
 AliveFrame: breath, weight shifts, idle fidgets in quiet states, a morning stretch, a sleepy late night (the hour is
 passed in, AliveConditions.hour), leaning in while the person speaks, and `attend(x:y:at:)` for a touch (wired to
 gestures in step 2). `AliveConditions.care` (a flagged turn) keeps her body still and soft: no fidget, stretch,
-weight shift or touch glance, only breath and blinks (the app sets it in step 2). Shared/AliveBodyView.swift draws the scene in a Canvas at 60 fps (bodyFrameInterval); calm
+weight shift or touch glance, only breath and blinks (the app sets it in step 2). Shared/AliveBodyView.swift draws her art at up to 60 fps (bodyFrameInterval); calm
 conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Watch, step 3), .threeQuarter (iPhone
 Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
 docs/research/ALIVE_BODY_2026-12.md.
@@ -92,12 +91,11 @@ Arms do not move yet (they need pre-rendered clips).
 
 ### Her own art on the full body (decision D-2701)
 
-The person's verdict on the step-1 preview: the drawn body is not her. Her likeness comes only from the private art
+Her likeness comes only from the private art
 pack (D-009), so the pack's manifest can now carry `body` (art/MANIFEST.md "Body"): her joints on the canvas and her
-parts (tails, legs, skirt, torso, arms, hands, head). `BodyJoints.posed` (AmikaCore BodyRig.swift) gives the joints
-the vector body is drawn with; `AliveManifest.BodyRig.transform` turns, stretches and moves each part with its bone,
-the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
-draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
+parts (tails, legs, skirt, torso, arms, hands, head). `BodyJoints.posed` (AmikaCore BodyRig.swift) gives the joints; `AliveManifest.BodyRig.transform` turns, stretches and moves each part with its bone,
+the head and torso exactly with the skeleton's; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
+draws that list when the pack has a body and every image is there, else the placeholder. `art/bodyrig.py` cuts one
 standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
 
 ### How far a painted part turns (step 3)
@@ -114,9 +112,9 @@ keeps each bone's turn from rest inside these ranges (constants on `AliveManifes
 | Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
 | Thighs, shins | not limited | the skeleton barely bends them |
 | Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
-| Torso | not limited (it is the drawn upper body: a lean of a few degrees) | |
+| Torso | not limited (a lean of a few degrees) | |
 
-The drawn body is not limited; only the painted parts are. A pose past a limit keeps the part at the limit, so the
+Only the painted parts are limited, not the skeleton. A pose past a limit keeps the part at the limit, so the
 hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverTurnsPastItsLimits`,
 `herHeadNeverTurnsPastTwelveDegrees`).
 
@@ -252,7 +250,7 @@ Home on the iPhone is her space. Between walks she idles where she stands (the l
 glances, weight shifts, stretches, sleepy late). Within 3-6 s of Home appearing, and then every 25-55 s (three times
 as long from 23:00 to 06:00), she walks out to one side of her band, stops and looks out there for 1.5-3 s, and walks
 back home (`HomeWander`, AmikaCore, seeded and tested on Linux). The pack's `walk` clip loops while she walks, drawn
-mirrored for a walk to the left only; without one the drawn body steps in place (`BodyPose.stepping`) as she goes.
+mirrored for a walk to the left only; without one the pack's body steps in place (`BodyPose.stepping`) as she goes.
 
 - Her band: with her whole figure below her words, the space beside her (she walks almost to the screen's edge);
   with the bust, the same, behind the words over her lower part; with her words beside her, or at the accessibility
@@ -297,9 +295,9 @@ HomeAttentionUITests (`-AmikaUITestCall` rings a made-up line 8 s after Home sho
 
 A tap on her on Home: she looks up at them and smiles; the next tap, she waves (her right hand raised, swinging),
 and they take turns. A long press: she comes close (leans in, a little bigger) for as long as it is held, walks home
-first if she was out on her wander, and the hold still starts a talk where hold-to-talk is on. All of it is drawn on
-the drawn body too: `TouchReply` (AmikaCore) moves her gaze, mouth, right hand and scale on the director's frame, so
-no clip is needed.
+first if she was out on her wander, and the hold still starts a talk where hold-to-talk is on. `TouchReply`
+(AmikaCore) moves her gaze, mouth, right hand and scale on the director's frame, so no clip is needed. The placeholder
+glow (no pack) has no face or hands: only her scale shows on it, so it grows when she comes close.
 
 - Care: every touch is calm. Her eyes come to them and nothing else changes: no smile, no wave, no coming close
   (R-2200).
@@ -314,7 +312,7 @@ With no pack kept, Home shows a gentle card under the date, once: "Bring her to 
 the pack gives her, three numbered steps (save the zip in Files; tap Import Her Art here or in Settings; pick it) and
 two buttons, Import Her Art (the same import as Settings, "Art from a file" below) and Not Now. Not Now, or any pack
 kept (imported or from the Mac), ends it for good (`amika.artCard.done`): removing the pack later does not bring it
-back. It never shows in a care episode. She wanders, greets and answers touch with the drawn body either way.
+back. It never shows in a care episode. She wanders, greets and answers touch as a soft glow without a pack.
 ArtCardTests (AmikaCore) and HomeArtCardUITests (`-AmikaArtCard` lets it show under UI tests).
 
 ## Cheap and safe, and the "she's alive" journey (docs/briefs/alive-phone.md, step 6)
@@ -376,7 +374,7 @@ the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). 
 `PackState` (AmikaCore) is the fixed list: blink, talking mouths (the five vowels), smile, frown, happy eyes,
 surprised eyes, body, walk, wave and thinking pose. `PackState.missing(in:)` checks a pack's kept targets against it (a
 state counts if any target fills it). Home's import card names the list (`artCardStates`); Settings shows what the
-kept pack lacks under Amika's art (`artPackMissing`: "This pack has no walk or wave. She draws those herself."). A
+kept pack lacks under Amika's art (`artPackMissing`: "This pack has no walk or wave. She goes without those."). A
 missing state is never an error: only blink and the "a" mouth are required by `AliveManifest.validate`, and she draws
 the rest herself. `ArtPackSync` reads the manifests once per change, never per frame. Tests: `PackStatesTests`
 (made-up manifests, D-009) and `HomeArtCardUITests`.
@@ -490,8 +488,9 @@ synthetic audio only.
 
 ## The players
 
-- **Drawn face** (`AliveFace`): what every install has, and what CI tests. AmikaFace with the director's numbers:
-  eye openness, gaze, vowel mouths, breath; the collar is her shoulders and the head turns and shifts on them.
+- **One source** (`HerLookSource.now(on:)`, Shared/HerLook.swift): her imported 3D model, else her imported art pack,
+  else a soft glow that is no character, with "Bring her look in" on Home. No code draws her (the drawn face and body were
+  deleted; docs/briefs/one-look.md). CI tests the made-up pack of Shared/HerLookTestPack.swift.
 - **Private art** (`AliveSpritePlayer`): the art tooling writes one set per target (`watch-40` ... `watch-49`,
   `phone` at 1024 px) in the schema `amika-alive/1` it defined (art/MANIFEST.md): a base image plus small RGBA patches
   for eyes, brows, mouth and blush. Bundled in the git-ignored private catalog as `amika_alive_<target>_<file stem>`
@@ -501,18 +500,18 @@ synthetic audio only.
   shows it), scaled to the face's size, with breath and sway as transforms around the manifest's `pivot`. Pose art's
   `sequences.sway` frames are validated but not drawn (the patches are cut against the neutral head), so sway is
   always the rotation. The manifest's `emotions` table is decoded but the director's
-  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites as on the drawn face.
+  own choice of eyes and mouth is what is drawn. Emotion changes cross-fade on the sprites.
   **Grouped art** (art/MANIFEST.md "Groups", made by `python art/alive.py group ...`): the body breathes and stays,
   back hair, head and front hair take their share of the head's movement about `head.pivot`, the patches are drawn
   inside the head's piece so they move with it (tested: no patch drifts off the head by more than a pixel at any pose
   on any target, jaw included), the chin drops with the jaw (the head drawn lower under an elliptical mask), and the
-  result is clipped to the canvas. A manifest whose groups are wrong is drawn flat, never as the drawn face. On real
+  result is clipped to the canvas. A manifest whose groups are wrong is drawn flat. On real
   art, on the simulator and on a device: not measured. No image or description of her art is in this repository (D-008/D-009).
 - **Complications and widgets**: still frames (WidgetKit cannot animate them): `AmikaStill`, the art's base with the
-  state's patches when a pack or catalog is there, else the drawn face. Live Activities keep the drawn face.
+  state's patches when a pack or catalog is there, else the placeholder. Live Activities do the same.
 
 Where the art comes from, first found wins: the pack downloaded from your PC (next section), the bundled catalog (a
-local Xcode build with the private assets), the drawn face.
+local Xcode build with the private assets), the placeholder.
 
 ## Art from a file (iPhone, no Mac)
 
@@ -576,7 +575,7 @@ art tools made on your PC, and the apps download it at run time.
   are discarded after an hour.
 - **On disk**: `Library/Application Support/ArtPack` in the App Group container, so the widgets and the complication
   can draw her stills. When the group is not provisioned, the app's own Application Support is used and the widgets
-  keep the drawn face. The store makes every folder on the way itself (on a fresh install
+  keep the placeholder. The store makes every folder on the way itself (on a fresh install
   nothing has made `Library/Application Support` yet; tested from an empty folder) and hands each one, then every
   folder and file under it, staged files included, to the protect hook before any file is written. The pack's own
   folder and everything in it are excluded from backup and protected until first unlock; a parent folder the store
@@ -599,7 +598,7 @@ art tools made on your PC, and the apps download it at run time.
   read and parsed here, not compiled: the macOS CI is its check.
 - **Not measured**: a download over Wi-Fi or Tailscale; WatchConnectivity file transfer time to a real Watch; the
   widget and complication drawing the pack's stills on a device; memory for the 1024 px phone target in a widget.
-  CI has no pack, so CI shows the drawn face, as before.
+  CI has no pack, so CI shows the placeholder, or the made-up pack where a test asks for it.
 
 ## Proof on a simulator
 
@@ -609,7 +608,7 @@ made-up pack, because the real art can never be in CI (D-009).
 - **The pack**: `art/proofpack.py` draws it in code (standard library only): a green block head, all 8 targets,
   valid amika-alive/1 by the art tools' own validator. Every eye state and every mouth state is one flat colour, so
   a screenshot says which art is on screen and which state is drawn. `art/test_proofpack.py` checks it against
-  `alive.validate_manifest`, and that no colour is near the drawn face's palette.
+  `alive.validate_manifest`, and that no colour is near her accent colours.
 - **The Bridge**: the real one (`python main.py`, mock brain, a made-up key) on the runner at 127.0.0.1:8765 with
   `ART_PACK_DIR` set. Nothing stands in for it.
 - **iPhone** (`AmikaPhoneUITests/ArtProofUITests`): the app is launched with `-amika.bridgeURL` (its own saved
@@ -617,7 +616,7 @@ made-up pack, because the real art can never be in CI (D-009).
   key comes from the Keychain). The test taps Settings > Save & Test Connection, then reads Home's screenshot
   (`ArtProofCheck`): the pack's head, an eye state; with `-AmikaAliveBlinkTest` both the open and the closed eye
   layers and `AliveBlinkCheck` (only the eye region changes); with `-AmikaPetState talking` the mouth layer opening
-  and closing; after Delete All My Amika Data, the drawn face again.
+  and closing; after Delete All My Amika Data, the placeholder again.
 - **The check can fail**: phase 1 of the run starts the Bridge with an empty folder. There the "no pack" test must
   pass and the pack test must fail with its own assertion (`art_proof.py must-fail`); the job fails otherwise.
 - **Watch** (`AmikaWatchUITests/ArtProofUITests`): the workflow downloads what the Bridge serves for the Watch
@@ -632,12 +631,12 @@ made-up pack, because the real art can never be in CI (D-009).
 - **What it showed** (run 47012074203, commit 06055dc, the first all-green run):
   - iPhone: 5 of 5 tests passed. Home showed the pack from the real Bridge and Settings said "From your Mac". She
     blinked (open and closed eye layers both seen). While talking her mouth was open in 15 of 24 looks. Delete All
-    brought the drawn face back.
+    brought the look without a pack back.
   - The check can fail: in the no-pack phase the pack test failed with "Home does not show the pack's art", and
     the Bridge answered the index 404 each time.
   - Watch (41 mm): 6 of 6 tests passed. 77 files were fetched and every SHA-256 matched. The pack was drawn and
     survived a relaunch. She blinked, her mouth was open in 18 of 24 looks while talking, and a delete brought the
-    drawn face back. Her whole face is on the first screen (72 pt, bottom at about 167 of 197 pt).
+    look without a pack back. Her whole face is on the first screen (72 pt, bottom at about 167 of 197 pt).
   - Earlier runs found test-side problems only, no app bug:
     - On the small Watch her mouth was below the screen before design's face-fit (D-041).
     - A drag that starts on her face is a hold, not a scroll.
@@ -683,7 +682,7 @@ the log line `ALIVE-HEAD` says that part is not measured.
 ## Live2D switch (D-28), off by default
 
 iPhone **Settings > Amika > OpenAmika Live2D model**. When on, Home shows OpenAmika's own Live2D model instead of
-the drawn Amika:
+her art pack, else the placeholder:
 
 1. The iPhone opens a web view (WKWebView) on our own page (`Live2DScheme.pageHTML`).
 2. The page loads OpenAmika's runtime scripts and model files from `amika-live2d://bridge/live2d/...`. A Swift
@@ -695,7 +694,7 @@ the drawn Amika:
    the model's `beforeModelUpdate` so OpenAmika's Idle motion does not overwrite it (as OpenAmika's own
    ui/live2d-engine.js does). OpenAmika serves model files as `<file>?v=<hash>`; the handler drops that query for
    `/live2d/files/` only (tested). Whether the mouth survives every motion: not measured.
-5. Until the page reports ready, or if OpenAmika is down or has no model, the drawn Amika shows. After a failure it
+5. Until the page reports ready, or if OpenAmika is down or has no model, her art pack (else the placeholder) shows. After a failure it
    tries again after 60 s, when the switch is turned on again, and when Home appears.
 
 ### Licenses, and how we comply

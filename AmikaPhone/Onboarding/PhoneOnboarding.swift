@@ -63,12 +63,7 @@ final class PhoneOnboarding {
         if OnboardingGate.resets(arguments: arguments) {
             defaults.removeObject(forKey: OnboardingGate.defaultsKey)
             defaults.removeObject(forKey: OnboardingGate.finishedKey)
-            defaults.removeObject(forKey: HerLookCard.dismissedKey)  // a fresh first run: Home's look card again
         }
-        #if DEBUG
-        // FirstRunUITests: Home's look card as on a fresh install, without the first run on screen.
-        if arguments.contains("-AmikaUITestFreshHerLookCard") { defaults.removeObject(forKey: HerLookCard.dismissedKey) }
-        #endif
         var saved = Self.load()
         endedLive = saved?.endsLive ?? false  // an old Demo install (before her mind's step) is live now (N3)
         // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
@@ -80,7 +75,7 @@ final class PhoneOnboarding {
         if finished, enabled { defaults.set(true, forKey: OnboardingGate.finishedKey) }
         guard OnboardingGate.shows(finished: finished, arguments: arguments, simulator: Self.isSimulator) else { return }
         saved?.resumed()  // the Bridge is tested again before [Continue]
-        if Self.packKept { saved?.lookIsKept() }  // her look came another way meanwhile: nothing to offer
+        if Self.lookKept { saved?.lookIsKept() }  // her look came another way meanwhile: nothing to offer
         if let saved {
             flow = saved
             runChecks()
@@ -93,7 +88,7 @@ final class PhoneOnboarding {
     /// answered comes back at once with that answer.
     func begin() {
         guard let model else { return }
-        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: !Self.packKept)
+        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: !Self.lookKept)
         fresh.skipChecksScreen()
         lookProblem = nil
         endedLive = false  // first run again (Show setup again, Delete All): it decides anew
@@ -146,12 +141,16 @@ final class PhoneOnboarding {
     }
 
     nonisolated static func alreadyAllowed() async -> Bool {
-        await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            UNUserNotificationCenter.current().getNotificationSettings { settings in
-                let status = settings.authorizationStatus
-                done.resume(returning: status == .authorized || status == .provisional)
+        // review-62: iOS's answer waited for at most AwaitBound.settings; without one the booking is tried, and iOS's
+        // own answer to it (bounded too) says whether it took it: never "you turned it off" on a guess.
+        await Deadline.value(within: AwaitBound.settings) { () async -> Bool? in
+            await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                UNUserNotificationCenter.current().getNotificationSettings { settings in
+                    let status = settings.authorizationStatus
+                    done.resume(returning: status == .authorized || status == .provisional)
+                }
             }
-        }
+        } ?? true
     }
 
     // MARK: - Events
@@ -199,8 +198,9 @@ final class PhoneOnboarding {
 
     // MARK: - Her look (docs/briefs/first-run.md)
 
-    /// An art pack is kept on this iPhone (from a file or the Mac): her look's step has nothing to offer.
-    static var packKept: Bool { !ArtPackSync.shared.keptTargets.isEmpty }
+    /// Her art pack is kept on this iPhone (from a file or the Mac), or her 3D model is: her look's step has nothing
+    /// to offer.
+    static var lookKept: Bool { !ArtPackSync.shared.keptTargets.isEmpty || Her3DModel.shared.kept }
 
     /// The step's refusal: the importer's own sentence (ArtPackImport.sentence), or nil.
     private(set) var lookProblem: String?

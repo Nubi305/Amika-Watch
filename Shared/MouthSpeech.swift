@@ -31,8 +31,14 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
         synthesizer.delegate = self
     }
 
-    var isSpeaking: Bool { synthesizer.isSpeaking }
-    var isPaused: Bool { synthesizer.isPaused }
+    /// What was asked of her (AmikaCore SpeechLine), kept at the call: the work below runs a moment later on `audio`,
+    /// so the synthesizer's own `isSpeaking` is still false right after `speak` (review-62: a Stop then was lost).
+    private let line = SpeechLine { job in MouthSpeech.audio.async { job() } }
+
+    /// Something was asked and has not ended (queued, being said, or paused).
+    var isSpeaking: Bool { line.isSpeaking }
+    /// She was asked to pause, or the system paused her, with something still to say.
+    var isPaused: Bool { line.isPaused }
 
     /// The system voice's work and the audio session's changes, off the main thread, in the order they were asked
     /// (crash-hunt freeze-root cause 4: the synthesizer and the session held the iPhone's main thread; D-139 sampled
@@ -40,11 +46,12 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     static let audio = DispatchQueue(label: "amika.voice.audio", qos: .userInitiated)
 
     /// Speaks `utterance`; when nothing else is being said her mouth starts on its plan now (the synthesizer's own
-    /// didStart re-anchors it), so it moves even when that callback is late. Returns at once.
+    /// didStart re-anchors it), so it moves even when that callback is late. Returns at once. Stopped before its turn
+    /// on the queue: never said, and the owner's `didCancel` is called for it.
     func speak(_ utterance: AVSpeechUtterance) {
         let owner = ObjectIdentifier(self)
         let box = UtteranceBox(utterance)
-        Self.audio.async { [self] in  // self is Sendable (above); the synthesizer is reached through it
+        line.speak(ObjectIdentifier(utterance), start: { [self] in  // self is Sendable (above)
             let utterance = box.utterance
             let started = TurnStages.started()
             defer { TurnStages.markSlow("speech-speak", from: started) }  // proof C, on this queue
@@ -57,26 +64,24 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
                 }
             }
             synthesizer.speak(utterance)
-        }
+        }, dropped: { [self] in
+            speechSynthesizer(synthesizer, didCancel: box.utterance)
+        })
     }
 
-    /// Stops after what was asked before it. Returns at once.
+    /// Stops: what is being said and what waits. Returns at once.
     func stopSpeaking(at boundary: AVSpeechBoundary) {
-        Self.audio.async { [self] in _ = synthesizer.stopSpeaking(at: boundary) }
+        line.stop { [self] in _ = synthesizer.stopSpeaking(at: boundary) }
     }
 
-    /// Pauses after what was asked before it. Returns at once.
+    /// Pauses, also a sentence that has not started yet (it waits for `continueSpeaking`). Returns at once.
     func pauseSpeaking(at boundary: AVSpeechBoundary) {
-        Self.audio.async { [self] in _ = synthesizer.pauseSpeaking(at: boundary) }
+        line.pause { [self] in synthesizer.pauseSpeaking(at: boundary) }
     }
 
-    /// Continues after what was asked before it; `then` gets whether it did, on the main actor.
-    func continueSpeaking(then: (@MainActor @Sendable (Bool) -> Void)? = nil) {
-        Self.audio.async { [self] in
-            let resumed = synthesizer.continueSpeaking()
-            guard let then else { return }
-            Task { @MainActor in then(resumed) }
-        }
+    /// Continues. A sentence the synthesizer has lost meanwhile gets the owner's `didCancel`, so the owner goes on.
+    func continueSpeaking() {
+        line.resume { [self] in synthesizer.continueSpeaking() || synthesizer.isSpeaking }
     }
 
     /// The word at `range` and whether a sentence ends right after it (. ? ! before the next word).
@@ -97,6 +102,7 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     // MARK: AVSpeechSynthesizerDelegate (on the synthesizer's thread)
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        line.began(ObjectIdentifier(utterance), pause: { [self] in self.synthesizer.pauseSpeaking(at: .immediate) })
         let owner = ObjectIdentifier(self)
         let text = utterance.speechString
         let rate = Double(utterance.rate)
@@ -123,6 +129,7 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        line.ended(ObjectIdentifier(utterance))
         let owner = ObjectIdentifier(self)
         Task { @MainActor in
             VoiceMouth.shared.ended(owner: owner)
@@ -132,6 +139,7 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        line.ended(ObjectIdentifier(utterance))
         let owner = ObjectIdentifier(self)
         Task { @MainActor in
             VoiceMouth.shared.stop(owner: owner)
@@ -141,6 +149,7 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
+        line.paused(again: { [self] in self.synthesizer.continueSpeaking() })
         let owner = ObjectIdentifier(self)
         Task { @MainActor in
             VoiceMouth.shared.wordsPaused(owner: owner)
@@ -150,6 +159,7 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
+        line.continued()
         let owner = ObjectIdentifier(self)
         Task { @MainActor in VoiceMouth.shared.wordsContinued(owner: owner) }
         delegate?.speechSynthesizer?(synthesizer, didContinue: utterance)

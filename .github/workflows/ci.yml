@@ -82,7 +82,10 @@ jobs:
       - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
       - run: python3 .github/scripts/lint_ui_links.py  # a UI test's link goes through AppLinks: XCUIApplication.open starts a new process
       - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
+      - run: python3 .github/scripts/lint_section_headers.py  # iPhone section headers in palette text: the system grey failed the contrast audit (ci-green)
+      - run: python3 .github/scripts/lint_reflection_names.py  # no name built by reflection per call in AmikaCore: MotionBone's held the macOS test pool (ci-green)
       - run: python3 .github/scripts/lint_int32_literals.py  # a literal over the real Watch's 32-bit Int: a compile error only its device build meets (F-ci-147)
+      - run: python3 .github/scripts/lint_one_look.py  # every target shows her from the one source, never a drawing of our own (docs/briefs/one-look.md)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
@@ -103,14 +106,18 @@ jobs:
     runs-on: macos-15
     # 140: the iOS step is 115 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
     timeout-minutes: 140
-    # Two shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
-    # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). "dynamic" runs
-    # the classes listed in SLOW, "rest" skips exactly those, so every test class runs in one shard and a new class
-    # lands in "rest" by itself. Each shard builds the app for itself. Both must be green (D-019).
+    # Shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
+    # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). The classes are
+    # packed into six shards by their minutes in runs 50445764852 and 50462183383 and Compile apple jobs (a sixth since the
+    # merge of the lead at 7704343e7: five would plan 90 minutes each; .github/scripts/phone_shards.py),
+    # EasySetupUITests test by test, "dynamic" holding the classes in SLOW (ci-green: one "rest" ran into its 115-minute step on every full run on the lead from
+    # 2026-12-05 to run 50387419750; split by name, A-L ran out again in EasySetupUITests and M-Z took 97 minutes of
+    # tests). Every test class runs in one shard and a new class lands in one by itself. Each shard builds the app for
+    # itself. All must be green (D-019).
     strategy:
       fail-fast: false
       matrix:
-        shard: [dynamic, rest]
+        shard: [dynamic, rest, late, more, extra, tail]
     env:
       SLOW: DynamicTypeUITests PhoneWiringUITests PairingUITests
     steps:
@@ -126,9 +133,16 @@ jobs:
           .github/scripts/metal_toolchain.sh
       # Watched (.github/scripts/swift_test_watch.sh): scheduled run 47668427792 went silent 78 s into the tests and
       # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
+      # In two parts on two shards (ci-green): lead run 50629755956 (batch55) ran out of this 15-minute step still
+      # printing, and on macOS the whole run took 947 s (build 390 s, 4260 tests 557 s; Compile 50651509568).
+      # batch55's MotionDirector suites simulate minutes of frames: "motion" (38 tests, 169 s on Linux) runs on
+      # "extra", the shard with the fewest UI-test minutes; "others" (4271 tests, 200 s there) on "rest". Each part
+      # builds the package (about 390 s) and runs its half.
       - name: AmikaCore swift test
-        if: matrix.shard == 'rest'
+        if: matrix.shard == 'rest' || matrix.shard == 'extra'
         timeout-minutes: 15
+        env:
+          SWIFT_TEST_PART: ${{ matrix.shard == 'extra' && 'motion' || 'others' }}
         run: .github/scripts/swift_test_watch.sh
       # Her live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
       # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the test rig again and must choose
@@ -182,11 +196,8 @@ jobs:
           mkdir -p build
           # The shard's test classes (see SLOW at the job). grep and awk flush every line: run 47474147288 was stopped
           # at its limit with its lines still in their buffers, so its log showed 10 of the tests that had run.
-          PICK=""
-          for c in $SLOW; do
-            if [ "${{ matrix.shard }}" = dynamic ]; then PICK="$PICK -only-testing:AmikaPhoneUITests/$c"; else PICK="$PICK -skip-testing:AmikaPhoneUITests/$c"; fi
-          done
-          echo "shard ${{ matrix.shard }}:$PICK"
+          PICK=$(python3 .github/scripts/phone_shards.py "${{ matrix.shard }}")
+          echo "shard ${{ matrix.shard }}: $PICK"
           xcodebuild test -scheme AmikaPhone -destination "id=$IPHONE" -resultBundlePath build/ios.xcresult \
             -retry-tests-on-failure -test-iterations 2 $PICK \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios.log | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE" | awk 'NR<=2500 { print; fflush() }'
@@ -229,7 +240,8 @@ jobs:
     if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # The Watch app and its UI tests, beside the iPhone job (same toolchain, D-61).
     runs-on: macos-15
-    timeout-minutes: 100
+    # 110: the main step's 55, the Ultra's 25 and the pet step's 15, plus about 15 for setup, stalls and the export.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -267,11 +279,13 @@ jobs:
           # Where main is stuck when the app's watchdog logs a stall (printed by the WATCH-STALL step).
           .github/scripts/watch_stall_sampler.sh "$WATCH" build/stall-40mm & SAMPLER=$!
           trap 'kill $SAMPLER 2>/dev/null || true' EXIT  # also when the tests fail and the step stops
+          # grep and awk flush every line, as in the iPhone step: lead runs 50223094197 and 50387419750 hit this step's
+          # limit with every line still in their buffers, so their logs showed no test at all (ci-green).
           # D-170, as the iPhone step: a failed test runs once more (run 47259536886: DesignUITests failed once to tap
           # the Back button, the step took 18.5 of its 55 min).
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH" -resultBundlePath build/watch.xcresult \
             -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|ALIVE|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE|NEEDS-YOU" | awk 'NR<=1500 { print; fflush() }'
       - name: Watch main-thread stalls (WATCH-STALL)
         if: always()
         timeout-minutes: 5
@@ -287,7 +301,9 @@ jobs:
           done
       - name: watchOS design screenshots on Ultra
         if: always()
-        timeout-minutes: 15
+        # 25 (ci-green): the step took 14 of its 15 minutes in run 50428334251 and ran past 15 in StreamingUITests in
+        # run 50445764852: about 7 minutes to build and boot, DesignUITests 2 to 5.5, StreamingUITests about 2.
+        timeout-minutes: 25
         run: |
           set -o pipefail
           mkdir -p build
@@ -299,7 +315,7 @@ jobs:
           xcodebuild test -scheme AmikaWatch -destination "id=$WATCH_ULTRA" -only-testing:AmikaWatchUITests/DesignUITests \
             -only-testing:AmikaWatchUITests/StreamingUITests -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/watch-ultra.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-ultra.log \
-            | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500'
+            | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error|AUDIT|WATCH-FACE|WATCH-SCROLL|WATCH-HIERARCHY|WATCH-STREAM|WATCH-SAMPLE" | awk 'NR<=1500 { print; fflush() }'
           xcrun simctl spawn "$WATCH_ULTRA" log show --last 30m --style compact --info \
             --predicate 'eventMessage CONTAINS "WATCH-STALL" AND process == "Amika"' 2>&1 | tail -60 || true
           for f in build/stall-ultra/stall-sample-*.txt; do
@@ -314,9 +330,12 @@ jobs:
           mkdir -p build
           for udid in $(python3 .github/scripts/pick_watch_sizes.py); do
             xcrun simctl bootstatus "$udid" -b
-            xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
+            # On a failure, the end of the whole log: runs 50428334251 and 50445764852 failed here with no error: line.
+            if ! xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
               -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
-              | grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | awk 'NR<=500'
+              | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | awk 'NR<=500 { print; fflush() }'; then
+              echo "== the last 80 lines of build/watch-pet.log"; tail -80 build/watch-pet.log; exit 65
+            fi
           done
       - name: Export screenshots
         if: always()
@@ -703,15 +722,26 @@ jobs:
     if: needs.changes.outputs.apple == 'true'
     runs-on: ubuntu-24.04
     container: swift:6.2-noble
-    timeout-minutes: 30
+    # The release build alone took 17 to 21 minutes of a 25-minute step in every green run from 50428334251 to
+    # 50518864115, and ran past it in 50568450737 once AmikaCore grew (the tests never started: no numbers). So the
+    # build is a step of its own with room, and the tests' step is timed alone; the bars are unchanged (D-27800).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: SQLite (the system library MemoryStore links)
         run: apt-get update -qq && apt-get install -y -qq libsqlite3-dev > /dev/null
+      - name: MemoryStore release build (tests included)
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          cd AmikaCore
+          start=$(date +%s)
+          swift build -c release --build-tests -Xswiftc -enable-testing 2>&1 | tail -20
+          echo "MEMORY-BUILD release build with tests: $(( $(date +%s) - start )) s"
       - name: MemoryStore parity and speed, release
-        timeout-minutes: 25
+        timeout-minutes: 10
         shell: bash  # -eo pipefail: the tests' own failure fails the step through the tee
         run: |
           cd AmikaCore
-          swift test -c release --filter "MemoryStoreTests|MemoryParity" 2>&1 | tee /tmp/memory.log | tail -40
-          grep -E "MEMORY-(SPEED|PARITY|PROTECTION)" /tmp/memory.log
+          swift test -c release --filter "MemoryStoreTests|MemoryParity" --skip-build 2>&1 | tee /tmp/memory.log | tail -40
+          grep -E "MEMORY-(SPEED|SPREAD|SLOW|PARITY|PROTECTION)|::warning" /tmp/memory.log

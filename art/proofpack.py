@@ -2,7 +2,7 @@
 """A made-up art pack for the art-pack proof (.github/workflows/art-proof.yml, docs/ALIVE.md "Proof on a simulator").
 
 D-009: Amika's real art is private and never reaches git or CI. This draws a stand-in that nobody could take for
-her or for the drawn fallback face: a green block head with flat, pure-colour eyes and mouths, one colour per state,
+her: a green block head with flat, pure-colour eyes and mouths, one colour per state,
 so a UI test can tell from a screenshot which art is on screen and which eye and mouth state is drawn
 (Amika*UITests/ArtProofCheck.swift holds the same colours; art/test_proofpack.py keeps the two in step).
 
@@ -26,7 +26,7 @@ TARGETS = {"phone": 1024, "watch-40": 240, "watch-41": 260, "watch-42": 276, "wa
 WATCH_BUDGET_BYTES = 200_000
 
 RGB = tuple[int, int, int]
-# The head: no colour of the drawn fallback (AmikaCore PetPalette) is near it.
+# The head: her accent colours (AmikaCore PetPalette) are not near it.
 HEAD: RGB = (0, 200, 0)
 # One flat colour per state. A UI test names the state on screen by the colour it finds.
 EYES: dict[str, RGB] = {
@@ -46,7 +46,7 @@ MOUTHS: dict[str, RGB] = {
 }
 
 # Boxes in the unit square (x0, y0, x1, y1). The eye box lies inside AliveBlinkCheck.eyes (x 0.24-0.76, y 0.44-0.76),
-# so the drawn face's blink judge works on this art unchanged.
+# so the UI tests' blink judge works on this art.
 HEAD_BOX = (0.12, 0.10, 0.88, 0.96)
 EYE_BOX = (0.28, 0.50, 0.72, 0.62)
 MOUTH_BOX = (0.34, 0.76, 0.66, 0.90)

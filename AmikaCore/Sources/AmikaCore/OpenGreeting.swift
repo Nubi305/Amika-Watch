@@ -83,12 +83,15 @@ public enum OpenGreeting {
         return head == head.uppercased() ? t : first.lowercased() + t.dropFirst()
     }
 
+    /// The first line of `instruction`: PromptLeak knows by it that what follows is ours, not theirs.
+    static let instructionLead = "[They just opened the app to see you. This is not something they said.]"
+
     /// The instruction her mind answers (the user turn after her persona and the moment).
     /// `avoid`: her recent openers (OpenerStore.recent): she is told not to start the same way.
     /// `drive`: the facts of her strongest drive (Drives, steal sweep #8), given as facts, never as an action.
     public static func instruction(_ m: OpenGreetingMoment, calendar: Calendar, avoid: [String] = [],
                                    drive: DriveFact? = nil) -> String {
-        var lines = ["[They just opened the app to see you. This is not something they said.]",
+        var lines = [instructionLead,
                      "Greet them in one short, warm sentence (at most 12 words), as yourself, in plain words.",
                      away(m, calendar: calendar)]
         switch part(m.now, calendar: calendar) {
@@ -225,7 +228,7 @@ public enum OpenGreetingWriter {
             do {
                 for try await piece in session.model.stream(messages) {
                     if Task.isCancelled { return }
-                    raw += piece
+                    raw += piece.replacingOccurrences(of: BrainSegmentStream.over, with: "")
                     if raw.count > 600 { break }
                 }
             } catch {

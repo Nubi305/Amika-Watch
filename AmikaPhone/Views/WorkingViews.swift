@@ -36,7 +36,7 @@ enum WorkingRead {
         return WorkingInputs(mind: setup.mindState, lite: LiteAmika().availability, voice: LiteVoice.shared.workingState,
                              crisis: PhoneCrisisScreen.shared.status, microphone: microphone(), speech: speech(),
                              notifications: await notifications(), watch: setup.link, mac: setup.mac,
-                             packKept: !ArtPackSync.shared.keptTargets.isEmpty,
+                             lookKept: PhoneOnboarding.lookKept,
                              version: info?["CFBundleShortVersionString"] as? String ?? "-",
                              build: info?["CFBundleVersion"] as? String ?? "-", onDeviceSpeech: onDeviceSpeech())
     }

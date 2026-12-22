@@ -25,7 +25,7 @@ struct BrainSettingsSection: View {
                 LabeledContent("Turns waiting for your Mac", value: "\(waiting)").accessibilityIdentifier("brainTurnsWaiting")
             }
         } header: {
-            Text("Her mind")
+            Text("Her mind").foregroundStyle(.amikaText)
         } footer: {
             Text(BrainSetting.keptLine(herMind: herMind, macPaired: model.macPaired))
             .foregroundStyle(.amikaText)  // palette text, not the system footer grey (run 47514814572: Settings footers 3.33:1)
@@ -54,14 +54,14 @@ struct BrainLabScreen: View {
 
     var body: some View {
         List {
-            Section("Auto now") {
+            Section(amika: "Auto now") {
                 Text(model.brainLabAutoNow).accessibilityIdentifier("brainAutoNow")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Measured on this iPhone, from the end of your message. Probe rows are your Mac timed in the background (her brain's first token for a short fixed prompt, no voice).")
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(BrainKind.allCases, id: \.rawValue) { kind in
-                Section(kind.name) {
+                Section(amika: kind.name) {
                     Text(BrainLab.summary(kind, speed: brain.speed)).fixedSize(horizontal: false, vertical: true)
                     ForEach(BrainLab.turns(kind, speed: brain.speed)) { row in
                         VStack(alignment: .leading) {

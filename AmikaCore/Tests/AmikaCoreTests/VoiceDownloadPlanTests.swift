@@ -188,7 +188,7 @@ struct VoiceDownloadPlanTests {
         let mind = try #require(source.range(of: "let outcome = await fetcher.run()"))
         #expect(voice.lowerBound < mind.lowerBound)
         #expect(source.contains("LiteVoice.shared.pause()\n        BackgroundModelTransport.shared.pause()"))
-        #expect(source.contains("MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes)"))
+        #expect(source.contains("MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes, ready: ready)"))
         // A paused voice ends the run (Resume goes on), unless "Download on cellular" paused it to start again on the
         // cellular session (MindVoicePhase, first-run's freeze); a failed one says so and her mind goes on.
         let paused = try #require(source.components(separatedBy: "if case .paused = voice.state {").dropFirst().first)

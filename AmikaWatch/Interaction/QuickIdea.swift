@@ -35,7 +35,9 @@ final class IdeaStore {
     /// idea-care: the care of an idea the crisis screen flagged, here (QuickIdeaDoor) or on the iPhone (its late care
     /// line). In memory only, never saved: the Quick Idea screen and Home show its card (WatchViewModel.crisisCard),
     /// until a new session or Delete All.
-    private(set) var care: CareNotice?
+    private(set) var care: CareNotice? {
+        didSet { if (care == nil) != (oldValue == nil) { AliveCareSource.refresh() } }
+    }
     /// Ids of ideas sent in this run, so the iPhone's late care for one is taken (bounded).
     @ObservationIgnored private var recentIds: [String] = []
 

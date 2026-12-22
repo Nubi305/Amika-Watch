@@ -146,7 +146,8 @@ struct MindCutQueueTests {
         let root = PhoneHandsTurnBeginsWiringTests.root
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         #expect(model.contains("let stuck = herMind.engineStuck"))
-        #expect(model.contains("let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow()) && !stuck"))
+        #expect(model.contains("let plan = stuck ? nil : await Deadline.value("))
+        #expect(model.contains("let herReady = plan.map { PocketTurn.herMindReady(mindMade: herMind.ready, plan: $0) } ?? false"))
         let mind = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
         #expect(mind.contains("var engineStuck: Bool { mind?.governor.stuck ?? false }"))
     }

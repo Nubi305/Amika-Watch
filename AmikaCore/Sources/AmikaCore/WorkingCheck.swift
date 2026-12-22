@@ -60,17 +60,17 @@ public struct WorkingInputs: Sendable, Equatable {
     public var notifications: WorkingPermission
     public var watch: WatchLink
     public var mac: SetupMac
-    public var packKept: Bool
+    public var lookKept: Bool
     /// "1.5" and "26" (CFBundleShortVersionString, CFBundleVersion).
     public var version: String
     public var build: String
 
     public init(mind: MindDownloadState, lite: LiteAvailability, voice: WorkingVoice, crisis: CrisisScreen.Status,
                 microphone: WorkingPermission, speech: WorkingPermission, notifications: WorkingPermission, watch: WatchLink,
-                mac: SetupMac, packKept: Bool, version: String, build: String, onDeviceSpeech: Bool = true) {
+                mac: SetupMac, lookKept: Bool, version: String, build: String, onDeviceSpeech: Bool = true) {
         (self.mind, self.lite, self.voice, self.crisis) = (mind, lite, voice, crisis)
         (self.microphone, self.speech, self.notifications, self.onDeviceSpeech) = (microphone, speech, notifications, onDeviceSpeech)
-        (self.watch, self.mac, self.packKept, self.version, self.build) = (watch, mac, packKept, version, build)
+        (self.watch, self.mac, self.lookKept, self.version, self.build) = (watch, mac, lookKept, version, build)
     }
 }
 
@@ -230,7 +230,7 @@ public enum WorkingCheck {
         case .notifications: return notifications(i.notifications)
         case .watch: return watch(i.watch)
         case .mac: return mac(i.mac, phoneCanAnswer: phoneCanAnswer(i))
-        case .look: return look(packKept: i.packKept)
+        case .look: return look(lookKept: i.lookKept)
         case .build: return WorkingLine(.build, .green, "Version \(i.version) (build \(i.build))")
         }
     }
@@ -437,10 +437,10 @@ public enum WorkingCheck {
     /// The import button's own title in Settings → Appearance (ArtPackRow in the app).
     public static let lookButton = "Import Her Art"
 
-    static func look(packKept: Bool) -> WorkingLine {
-        packKept
-            ? WorkingLine(.look, .green, "Her art pack is kept")
-            : WorkingLine(.look, .amber, "The stand-in look",
+    static func look(lookKept: Bool) -> WorkingLine {
+        lookKept
+            ? WorkingLine(.look, .green, "Her look is imported")
+            : WorkingLine(.look, .amber, HerLookText.notImported,
                           fix: "\(inAmika("Appearance")), tap \(lookButton) and choose her art pack (.zip).")
     }
 }
@@ -454,20 +454,20 @@ extension WorkingInputs {
         switch name {
         case "green":
             return WorkingInputs(mind: .ready, lite: .available, voice: .inApp, crisis: .on, microphone: .granted, speech: .granted,
-                                 notifications: .granted, watch: watchOK, mac: .notPaired, packKept: true, version: "1.5", build: "99")
+                                 notifications: .granted, watch: watchOK, mac: .notPaired, lookKept: true, version: "1.5", build: "99")
         case "amber":
             return WorkingInputs(mind: .waitingForWiFi(done: 420_000_000, total: 2_100_000_000), lite: .appleIntelligenceNotEnabled,
                                  voice: .notDownloaded(bytes: 94_800_000), crisis: .missing, microphone: .denied, speech: .granted,
                                  notifications: .denied,
                                  watch: WatchLink(supported: true, activated: true, paired: true, appInstalled: false, reachable: false),
-                                 mac: .paired(reachable: false), packKept: false, version: "1.5", build: "99")
+                                 mac: .paired(reachable: false), lookKept: false, version: "1.5", build: "99")
         case "firstMinute":
             return WorkingInputs(mind: .downloading(done: 630_000_000, total: 2_100_000_000, bytesPerSecond: nil, secondsLeft: nil,
                                                     stalled: false),
                                  lite: .available, voice: .inApp, crisis: .on, microphone: .notAsked, speech: .notAsked,
                                  notifications: .notAsked,
                                  watch: WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: false),
-                                 mac: .notPaired, packKept: false, version: "1.5", build: "99")
+                                 mac: .notPaired, lookKept: false, version: "1.5", build: "99")
         default:
             return nil
         }

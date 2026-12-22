@@ -56,7 +56,7 @@ struct PetComplicationView: View {
                 AccessoryWidgetBackground()
                 // Replies first (red); with none, the approvals waiting (pink, dark text): ApprovalsSummary.badge.
                 let badge = snap.circularBadge
-                AmikaStill(state: snap.state, size: 40).offset(y: badge != nil ? -4 : 0)
+                AmikaStill(state: snap.state, size: 40, care: snap.care).offset(y: badge != nil ? -4 : 0)
                 if let badge {
                     // A hand before an approval count: on a tinted face both badges are one colour, and only the
                     // glyph tells "to approve" from "needs a reply" (swiftui-pro round 3, B20).
@@ -72,7 +72,7 @@ struct PetComplicationView: View {
         case .accessoryRectangular:
             // The Smart Stack card: its own layout, not a stretched circle (spec 17.7).
             HStack(spacing: 6) {
-                AmikaStill(state: snap.state, size: 46)
+                AmikaStill(state: snap.state, size: 46, care: snap.care)
                 VStack(alignment: .leading, spacing: 1) {
                     // The lead's stale label ("2h ago") once the digest is older than one cycle: never stale as fresh.
                     Text("\(snap.hourLabel) · Amika" + (snap.entry.staleLabel.map { " · \($0)" } ?? ""))
@@ -95,7 +95,7 @@ struct PetComplicationView: View {
             }
         case .accessoryCorner:
             // Spec 4.3: the time, and a dot when something needs a reply.
-            AmikaStill(state: snap.state, size: 30)
+            AmikaStill(state: snap.state, size: 30, care: snap.care)
                 .overlay(alignment: .topTrailing) {
                     if let approvals = snap.approvalsBadge {
                         // Something to approve: its count (pink, dark text), also before any digest has arrived.

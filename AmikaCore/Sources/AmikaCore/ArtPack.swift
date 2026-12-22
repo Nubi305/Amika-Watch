@@ -4,7 +4,7 @@ import Foundation
 // the private art (D-009), so the iPhone downloads the pack the Bridge serves (GET /art/manifest, /art/file/...),
 // keeps the phone target and the paired Watch's target, and sends the Watch its target with WatchConnectivity. Every
 // file is checked against its SHA-256 before it is kept; a pack is switched to only whole. The players then load the
-// downloaded pack first, then the bundled catalog, then the drawn face.
+// downloaded pack first, then the bundled catalog, then the placeholder (HerLook.swift).
 //
 // Everything here is plain Foundation, tested on Linux: what to download, the hashes, staging and committing files,
 // deleting. The app layer adds what only Apple's platforms have: file protection, backup exclusion, the transfer.
@@ -198,9 +198,23 @@ public struct ArtPackStore: Sendable {
         guard let url = fileURL(target: target, name: ArtPackIndex.manifestFile), let data = try? Data(contentsOf: url),
               var manifest = try? AliveManifest.decode(data) else { return nil }
         if manifest.target == nil { manifest.target = target }
-        // A clip with a frame the pack does not keep is left out (her figure would flip to the drawn body there).
+        // A clip with a frame the pack does not keep is left out (her figure would vanish there).
         let kept = Set(installed()?.targets[target]?.files.map(\.name) ?? [])
         return manifest.keepingClips { kept.contains($0) }
+    }
+
+    /// A pack was committed here, whether or not it can still be read (a damaged pack is not "not imported").
+    public var keepsPack: Bool {
+        !((try? FileManager.default.contentsOfDirectory(atPath: current.path)) ?? []).isEmpty
+    }
+
+    /// The kept file is there at the size it was checked at: a file cut short is not drawn. (Bytes changed at the same
+    /// size are not seen: hashing on every look would cost too much.)
+    public func isWhole(target: String, name: String) -> Bool {
+        guard let listed = installed()?.targets[target]?.files.first(where: { $0.name == name }),
+              let url = fileURL(target: target, name: name) else { return false }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+        return size?.intValue == listed.bytes
     }
 
     /// Makes `folder` and every folder missing on the way to it, outermost first, and hands each one made to the

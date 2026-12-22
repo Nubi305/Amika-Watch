@@ -161,6 +161,8 @@ public final class PlaceReminders {
     /// Said once after a reminder is set (Precise Location on only for now): `takeNote` gives it, then forgets it.
     private var note: PlaceProblem?
     private let monitor: any PlaceMonitoring
+    /// How long iOS may take over one watch (a test's own is shorter).
+    var watchWait: TimeInterval = AwaitBound.placeWatch
     private let permission: any PlaceAccessing
     private let save: @MainActor (Data?) -> Void
 
@@ -223,11 +225,9 @@ public final class PlaceReminders {
         // In the book before iOS is asked (review-53): an event that comes while it is armed finds it (its first
         // event is where they are), and is never taken for a watch she does not keep.
         book.watches = others + [watch]
-        do {
-            try await monitor.watch(id: order.id, latitude: order.spot.latitude, longitude: order.spot.longitude, radius: radius)
-        } catch {
+        if !(await armed(watch)) {
             book.watches.removeAll { $0.id == order.id }  // rolled back: nothing watched, nothing kept
-            await monitor.stop(id: order.id)
+            await stopWatching(order.id)
             persist()
             return fail(.unavailable)
         }
@@ -248,6 +248,32 @@ public final class PlaceReminders {
         return note?.line
     }
 
+    // review-62: CLMonitor is opened once and every call waits for that; one that never opens must not hold a turn.
+
+    /// Watches it, waited for at most `watchWait`. An answer that comes after that is taken back: she said she couldn't.
+    private func armed(_ w: PlaceWatch) async -> Bool {
+        let wait = HandsWait()
+        let took = await Deadline.value(within: watchWait) { [monitor] () async -> Bool? in
+            do {
+                try await monitor.watch(id: w.id, latitude: w.order.spot.latitude, longitude: w.order.spot.longitude, radius: w.radius)
+                if wait.gaveUp { await monitor.stop(id: w.id) }
+                return true
+            } catch {
+                return false
+            }
+        }
+        if took == nil { wait.giveUp() }
+        return took == true
+    }
+
+    private func stopWatching(_ id: String) async {
+        _ = await Deadline.value(within: watchWait) { [monitor] () async -> Bool? in await monitor.stop(id: id); return true }
+    }
+
+    private func watchedIds() async -> [String] {
+        await Deadline.value(within: watchWait) { [monitor] in await monitor.identifiers() } ?? []
+    }
+
     private func fail(_ p: PlaceProblem) -> String {
         problem = p
         note = nil  // nothing was set: only the problem is said
@@ -258,7 +284,7 @@ public final class PlaceReminders {
     /// line rings instead of her usual one; it still rings.
     public func event(_ id: String, _ event: PlaceEvent, now: Date, careEpisode: Bool) async -> PlaceFire? {
         guard let i = book.watches.firstIndex(where: { $0.id == id }) else {
-            await monitor.stop(id: id)  // a watch she no longer keeps (Delete All raced it): stop it
+            await stopWatching(id)  // a watch she no longer keeps (Delete All raced it): stop it
             return nil
         }
         var watch = book.watches[i]
@@ -311,16 +337,12 @@ public final class PlaceReminders {
     /// what iOS watches that she does not keep is stopped. Her line when one could not be watched again, else nil.
     public func reconcile(watching present: [String]) async -> String? {
         let present = Set(present), keep = Set(book.watches.map(\.id))
-        for id in present.subtracting(keep) { await monitor.stop(id: id) }
+        for id in present.subtracting(keep) { await stopWatching(id) }
         var failed: PlaceProblem?
         for (i, w) in book.watches.enumerated() where !present.contains(w.id) {
             book.watches[i].baselined = false  // armed again: its first event is where they are
             book.watches[i].leftAt = nil
-            do {
-                try await monitor.watch(id: w.id, latitude: w.order.spot.latitude, longitude: w.order.spot.longitude, radius: w.radius)
-            } catch {
-                failed = .unavailable
-            }
+            if !(await armed(w)) { failed = .unavailable }
         }
         guard let failed else { return nil }
         return fail(failed)
@@ -336,7 +358,7 @@ public final class PlaceReminders {
     private func ring(_ watch: PlaceWatch, careEpisode: Bool) async -> PlaceFire {
         book.watches.removeAll { $0.id == watch.id }
         persist()
-        await monitor.stop(id: watch.id)
+        await stopWatching(watch.id)
         return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line,
                          turns: LateFlag.turns(turnId: watch.order.turnId, startedBy: watch.order.startedBy))
     }
@@ -377,7 +399,7 @@ public final class PlaceReminders {
     public func remove(_ id: String) async {
         book.watches.removeAll { $0.id == id }
         persist()
-        await monitor.stop(id: id)
+        await stopWatching(id)
     }
 
     /// Delete All: every watch stops (what iOS watches for the app too, kept or not), home and work are forgotten,
@@ -388,7 +410,7 @@ public final class PlaceReminders {
         problem = nil
         note = nil
         save(nil)
-        for id in ids.union(await monitor.identifiers()) { await monitor.stop(id: id) }
+        for id in ids.union(await watchedIds()) { await stopWatching(id) }
     }
 
     /// AGENT.md's places.remind turned off (review-53): every watch stops (iOS's too) and the reminders are dropped;
@@ -399,7 +421,7 @@ public final class PlaceReminders {
         problem = nil
         note = nil
         persist()
-        for id in ids.union(await monitor.identifiers()) { await monitor.stop(id: id) }
+        for id in ids.union(await watchedIds()) { await stopWatching(id) }
     }
 
     /// What Settings shows under the place reminders: why they cannot ring, in her words; nil when nothing is wrong.

@@ -105,4 +105,31 @@ struct VoiceBoundTests {
         #expect(body[stop.upperBound...].prefix(500).contains("releaseWaiters()"))
         #expect(file.contains("TurnStages.mark(\"voice-idle\")"))
     }
+
+    /// The Watch's system voice has the same bound: SpeechLine says she speaks until a callback comes, and one that never
+    /// came left the Watch in Speaking until a Stop.
+    @Test func theWatchsSystemVoiceKeepsTheBoundToo() throws {
+        let file = try ResilienceAuditTests.source("AmikaWatch/Services/AudioManager.swift")
+        let arm = try ResilienceAuditTests.body(of: "private func watchReading()", in: file)
+        #expect(arm.contains("watch.start(VoiceBound.read(reading.text, rate: reading.rate))"))
+        #expect(arm.contains("if self.speech.isPaused { self.watchReading() } else { self.stop() }"))
+        let speak = try ResilienceAuditTests.body(of: "func speak(_ text: String, speed: VoiceSpeed)", in: file)
+        let armed = try #require(speak.range(of: "watchReading()")).lowerBound
+        #expect(armed < (try #require(speak.range(of: "SystemVoice.withEnglish"))).lowerBound)
+        #expect(try ResilienceAuditTests.body(of: "func reset()", in: try #require(file.components(separatedBy: "final class VoicePlayer").last)).contains("watch.ended()"))
+        #expect(try ResilienceAuditTests.body(of: "func pauseForRoute()", in: file).contains("watch.ended()"))
+        #expect(try ResilienceAuditTests.body(of: "func resumeAfterRoute()", in: file).contains("watchReading()"))
+        #expect(try ResilienceAuditTests.body(of: "func stop()", in: try #require(file.components(separatedBy: "final class VoicePlayer").last)).contains("onFinished?()"))
+        #expect(file.contains("Task { @MainActor in self.readingEnded() }"))
+    }
+
+    /// Apple's compiler refuses a property default that calls VoiceWatch's main-actor init, and Linux never builds these
+    /// two files, so the same mistake cost two Compiles (50884777287, 51038705817).
+    @Test func neitherVoiceMakesItsWatchInAPropertyDefault() throws {
+        for path in ["AmikaPhone/Services/StreamingRelay.swift", "AmikaWatch/Services/AudioManager.swift"] {
+            let file = try ResilienceAuditTests.source(path)
+            #expect(file.contains("private let watch: VoiceWatch\n"), "\(path)")
+            #expect(!file.contains("let watch = VoiceWatch"), "\(path)")
+        }
+    }
 }

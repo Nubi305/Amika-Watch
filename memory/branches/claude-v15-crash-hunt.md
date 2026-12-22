@@ -606,3 +606,95 @@ Decision: the MindBound reply watch in AmikaCore/Sources/AmikaCore/MindBound.swi
 Why: the Fable review suspected that the watch used systemUptime and so cut a reply after a suspension over 30 s. Not measured on a device or simulator.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## F-build-56411 Parse-check Swift test files without a full build
+Parse-check Swift test files without building: `export PATH=/opt/swift/usr/bin:$PATH`, then swiftc -frontend -parse <file>... (unverified). It prints `PARSE OK` when the files parse. Used on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift and MindBoundTests.swift.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7896 agent","b6165ddf:L7902 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56426 MindBound's reply limit stretches when the task pool is starved (reviewer's reading, not measured)
+MindBound.swift:88 counts time watched, capped at `2 * tick` per tick, so a starved task pool stretches the limit: with 10 s ticks a 60 s limit can take about 300 s. Still finite. Found by reading (Fable review of 8b475a13f); not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7948 subagent","b6165ddf:L7955 agent"],"by":["claude-code"]} -->
+
+## F-tests-56406 A sed fix that did not match left the test build failing
+Tried: a sed on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift to add a closing parenthesis on line 120. The pattern did not match, so the file still failed to compile and no test ran. Error: `error: expected ')' in expression list` at LatestWinsTests.swift:121:9. Worked: a second sed on line 120, a check with `sed -n 120p`, then the parse check (see the build finding on parse-checking).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7891 tool","b6165ddf:L7895 agent","b6165ddf:L7896 agent"],"by":["claude-code"]} -->
+
+## D-56443 review-62 fixes get no Compile of the worker's own; the queued Compile was stopped
+Decision: the review-62 fixes on ec4d60be3 get no Compile from this worker. It stopped its queued Compile (task bn6dbsprd); the lead's macOS Compile of ec4d60be3 is the check.
+Why: the lead's message: 'No Compile of your own: first-run merges ec4d60be3 now and its Compile checks your code on macOS; I'll send you what it finds.'
+Rejected: keep the queued Compile running alongside the lead's.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7997 tool","b6165ddf:L8002 agent","b6165ddf:L8003 agent","b6165ddf:L8004 tool"],"by":["claude-code"]} -->
+
+## F-general-56400 The Bridge's Lite history lives under amika-watch-bridge/, not bridge/ at the repo root
+Tried: `sed -n 1,80p bridge/lite_history.py` to read the Bridge's Lite history; it failed with `sed: can't read bridge/lite_history.py: No such file or directory`. Worked: `git ls-files | grep "lite_history.py$"` found `amika-watch-bridge/bridge/lite_history.py`, with its tests at `amika-watch-bridge/tests/test_lite_history.py`. Use the full path from the repo root.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8048 tool","b6165ddf:L8055 agent","b6165ddf:L8057 tool"],"by":["claude-code"]} -->
+
+## D-56444 Review-62 MUST 1: a Stop, pause or resume asked just after speak is held at the call (SpeechLine)
+Decision: AmikaCore's SpeechLine keeps what was asked of her voice at the call, so a Stop drops the sentence that waits, and a pause holds it, even before the synthesizer has been told. Shared/MouthSpeech.swift and AmikaPhone/Services/StreamingRelay.swift use PlaybackGeneration `reads` in place of `readTurn`.
+Why: review-62 MUST 1, as the agent wrote it in the code: "the system voice's work runs on one queue off main (Shared/MouthSpeech.swift), so for a moment after `speak` the synthesizer has not been told yet."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8152 agent","b6165ddf:L8161 agent","b6165ddf:L8162 tool"],"by":["claude-code"]} -->
+
+## D-56445 Review-62 MUST 2 and MUST 3: bound the awaits the trace lists, with no short limit on the late-yes booking path
+Decision: wait limits are added for the awaits in the hang trace (AwaitBound.swift, from edit3.py), but no short limit is put on a booking that could still land late.
+Why: the trace said: "Don't put a short limit on these. A late 'yes' after she said it failed is the double-booking risk."
+Rejected: a short limit on the booking path.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8182 subagent","b6165ddf:L8193 agent","b6165ddf:L8320 agent"],"by":["claude-code"]} -->
+
+## F-build-56412 Editing a file during swift build --build-tests fails the build
+Tried: `swift build --build-tests` in AmikaCore while a test file was being edited failed with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift' was modified during the build` and then `error: fatalError`. Worked: rerun the build after the edit is finished; the rerun gave `BUILD EXIT 0`. Do not edit source or test files while a build runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8314 tool","b6165ddf:L8319 agent","b6165ddf:L8325 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56427 Awaits that can hang on the iPhone (code reading, not measured)
+Subagent trace at e6323a284, code reading only; not built or run. Unbounded or weakly bounded:
+- planNow() can wait forever: PocketMindAdapter uses one serial queue, and MindGovernor.load waits `while busy` with no limit (MindGovernor.swift:451).
+- PH:590 awaits follow-up bookings with no limit before the ledger is saved.
+- The Bridge's 5 s keep-alives defeat the app's 20 s idle timeout (streaming.py:463-468, BridgeClient.streamIdleTimeout).
+- The timeout in AnalyzerSpeech.transcripts is a task-group child, so it cannot return past a child that ignores cancellation.
+- ModelFetcher.isReady() does not hash the model file; it reads a record and the size (dead end).
+- PM:2336's comment says the hands' deed wait has no limit; the code bounds it at 30 s (LateFlag.verdictBound).
+Side: in deliver's late-flag task, PhoneHands.undo (PH:645) and PhoneRecap run before the late crisis card is shown; a hang there keeps the card from appearing. Show the card first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8182 subagent"],"by":["claude-code"]} -->
+
+## F-tools-56403 A python edit script that asserts each match once stopped partway
+Tried: edit3.py (a python script that replaces each pattern and asserts it occurs exactly once) raised `Traceback (most recent call last):` and `File "/tmp/claude-0/s/655946696220/scratchpad/edit3.py", line 348, in <module>` at its `sub(M,[` call. Worked (not yet confirmed): the heard() pairs were removed from the script, then it was to be re-run. Check each file's diff afterwards.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8331 tool","b6165ddf:L8337 agent"],"by":["claude-code"]} -->
+
+## D-56446 Soul-parity tests pass within: 600 for SoulTurnOrder.run; the app keeps its 30 s limit
+Decision: in AmikaCore tests, calls to `SoulTurnOrder.run` pass `within: 600`. The app's soul screen keeps its 30 s limit.
+Why: gate 1 failed in `SoulParityTests` when the 30 s limit ran out on an overloaded test machine. These tests check the screen's verdict, not the limit, and R-97200 bounds test waits at 600 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8689 tool","b6165ddf:L8693 agent","b6165ddf:L8704 agent"],"by":["claude-code"]} -->
+
+## D-56447 Keep-alive test asserts events <= 1
+Decision: in `aBridgeThatOnlyKeepsAliveIsALostConnection`, `#expect(events == 1)` became `#expect(events <= 1)`, with a comment that a keep-alive is no event (0 when a loaded machine took longer than the limit).
+Why: the focused run failed with `(events → 0) == 1` at AwaitBoundTests.swift:201:9 under load.
+Rejected: Why not stated for keeping the stricter check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8597 tool","b6165ddf:L8605 agent"],"by":["claude-code"]} -->
+
+## D-56448 Her model's idle unload moves off the main thread
+Decision: the idle timer at `AmikaPhone/Services/PhoneMind.swift:128` runs `governor.unloadIfIdle()` via `DispatchQueue.global(qos: .userInitiated).async`, with a source-text test.
+Why: a code reading found the timer unloads her model on the main thread, which could cause a short freeze when she is idle. The agent did not measure how long; this is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8651 agent","b6165ddf:L8670 agent","b6165ddf:L8693 agent"],"by":["claude-code"]} -->
+
+## F-build-56413 Swift #expect cannot call a mutating member on an immutable value
+A `#expect` calling the mutating seen.isNew(...) (unverified) on a let in LatestWinsTests.swift failed `swift build --build-tests` with: `error: cannot use mutating member on immutable value: '$0' is immutable`. What worked: a `var said: [Bool] = []` filled in a for ids in [...] (unverified) loop, then asserted.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8570 tool","b6165ddf:L8574 agent"],"by":["claude-code"]} -->
+
+## F-ci-56410 Gate on 9f1b2b73e exited 1 in the AmikaCore swift test step
+check_all.sh on `9f1b2b73e` exited 1 with `FAILED: AmikaCore swift test`: 4804 tests in 822 suites, 5 issues (1 known). Failing: ShareLearnTests `theAppMarksBeforeTheTurnAndStepsAtTheKeep` (ShareLearnTests.swift:141:9, a source-text check), and SoulParityTests `theTurnOrderRunsScreenThenSoulThenMind` (2 issues) and `theSoulScreensFlagChangesTheSoulAndTheMind` (1 issue), where the 30 s limit ran out under load. Nothing was pushed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8666 agent","b6165ddf:L8689 tool","b6165ddf:L8704 agent"],"by":["claude-code"]} -->

@@ -215,9 +215,11 @@ final class PhoneHerMind {
         // crash-hunt stall step 2: a reply with no first token, or no new one, within her bound is cut (MindBound).
         let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
         let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
+        // bar-fix: a turn marker or a line of her prompt ends her reply there, before Chat, her voice and her memory.
+        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona))
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
-        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: hers, screen: PhoneCrisisScreen.shared,
                                   learnsAtKeep: false) { @Sendable in
             BrainClock.at(Date(), timeZone: .current)
         }
@@ -270,13 +272,16 @@ final class PhoneHerMind {
 
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
     func heard() async {
-        await learner?.turnStarted()
+        guard let learner else { return }
+        _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await learner.turnStarted(); return true }  // review-62
     }
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
-        await learner?.turnEnded(kept, verdict: verdict)
+        guard let learner else { return }
+        // review-62: the turn's end never waits for good on her memory's write; it goes on behind the turn.
+        _ = await Deadline.value(within: AwaitBound.learnerKeep) { () async -> Bool? in await learner.turnEnded(kept, verdict: verdict); return true }
     }
 
     /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her

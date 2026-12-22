@@ -342,9 +342,9 @@ private struct WelcomeStep: View {
     let onboarding: PhoneOnboarding
 
     var body: some View {
-        // Her avatar: the private art when the build has it (D-009), else the drawn Amika. She talks while she speaks.
-        Stage(art: nil) {
-            AmikaAvatar(state: onboarding.speaking ? .talking : .happy, size: 200)
+        // Her own look (HerLookSource), else the placeholder. She talks while she speaks.
+        Stage {
+            HerLookStage(surface: .welcome, state: onboarding.speaking ? .talking : .happy, size: 200)
         }
         StepTitle(text: OnboardingFlow.welcomeTitle)
         StepText(OnboardingText.welcomeBody)
@@ -359,9 +359,9 @@ private struct WelcomeStep: View {
     }
 }
 
-// MARK: - Her look (docs/briefs/first-run.md): optional, after the greeting, only while no pack is kept
+// MARK: - Her look (docs/briefs/first-run.md): optional, after the greeting, only while nothing of hers is kept
 
-/// The stand-in on its stage, where her real look comes from, Add her look (the Files picker, the Settings import with
+/// The glow on its stage, where her look comes from, Add her look (the Files picker, the Settings import with
 /// all its checks) or Later. A refused zip says the importer's own sentence; a kept one shows her new look right here,
 /// then Continue. No Mac and no network: the zip is read from Files on this iPhone.
 private struct HerLookSetupStep: View {
@@ -370,9 +370,9 @@ private struct HerLookSetupStep: View {
 
     var body: some View {
         let shown = onboarding.lookStep
-        // The stand-in until a pack is kept; then AliveArtLibrary has her art and the same avatar draws it.
-        Stage(art: nil) {
-            AmikaAvatar(state: .happy, size: 200)
+        // Her look as every surface shows it (HerLookSource): the glow until a pack is kept, then her.
+        Stage {
+            HerLookStage(surface: .welcome, state: .happy, size: 200)
         }
         StepTitle(text: HerLookText.title)
         switch shown {

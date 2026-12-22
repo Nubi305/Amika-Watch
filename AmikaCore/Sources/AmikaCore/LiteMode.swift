@@ -534,6 +534,45 @@ public struct LiteHistory: Codable, Sendable, Equatable {
         pending = []
         dropped = 0
     }
+
+    /// A turn whose crisis flag came after it was kept: it does not go to the Bridge. False when it was not waiting.
+    @discardableResult
+    public mutating func remove(_ turn: LiteTurn) -> Bool {
+        let before = pending.count
+        pending.removeAll { $0 == turn }
+        return pending.count != before
+    }
+}
+
+/// Which Lite turn each turn id kept (review-62 MUST 3), so a crisis flag that comes later takes it out of what waits
+/// for the Bridge, an upload that failed meanwhile included. In memory only: a late screen ends with the app too.
+/// A turn the Bridge already has stays there (POST /chat/history takes nothing back).
+public struct LiteFiled: Sendable {
+    private var turns: [(id: String, turn: LiteTurn)] = []
+    private var flagged: [LiteTurn] = []
+
+    public init() {}
+
+    /// Keeps turn `id` for the Bridge unless `care` shows the card. Returns whether it was kept.
+    public mutating func file(_ id: String, _ turn: LiteTurn, care: CareNotice?, in history: inout LiteHistory) -> Bool {
+        guard care?.showsCard != true else { return false }
+        history.append(turn)
+        turns = Array((turns + [(id, turn)]).suffix(LiteHistory.maxTurns))
+        return true
+    }
+
+    /// Turn `id` was flagged after it was kept. Returns whether `history` changed.
+    public mutating func flaggedLate(_ id: String, in history: inout LiteHistory) -> Bool {
+        let gone = turns.filter { $0.id == id }.map(\.turn)
+        turns.removeAll { $0.id == id }
+        flagged = Array((flagged + gone).suffix(LiteHistory.maxTurns))
+        return gone.reduce(false) { changed, turn in history.remove(turn) || changed }
+    }
+
+    /// What of a failed upload waits again: never a turn flagged while it was on its way.
+    public func stillKept(_ upload: [LiteTurn]) -> [LiteTurn] { upload.filter { !flagged.contains($0) } }
+
+    public mutating func wipe() { turns = []; flagged = [] }
 }
 
 extension TalkResponse {

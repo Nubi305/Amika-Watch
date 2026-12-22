@@ -143,8 +143,15 @@ public final class BrainSegmentStream {
 
     public func finish() -> [BrainSegment] { give(read(final: true)) }
 
+    /// Written by PromptLeakReader after her first sentence and the space behind it: the sentence is over, though the
+    /// next one is still being read against the prompt. Without it `firstSentence` would wait for that whole sentence.
+    static let over = "\u{2060}"
+
     private func give(_ segments: [BrainSegment]) -> [BrainSegment] {
-        let fresh = Array(segments.prefix(max(0, cap - count)))
+        var fresh = Array(segments.prefix(max(0, cap - count)))
+        for i in fresh.indices where fresh[i].text.contains(Self.over) {
+            fresh[i].text = fresh[i].text.replacingOccurrences(of: Self.over, with: "").pyStrip()
+        }
         count += fresh.count
         return fresh
     }

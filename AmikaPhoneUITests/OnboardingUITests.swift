@@ -142,9 +142,9 @@ final class OnboardingUITests: XCTestCase {
         tap(app, "onboardingHearHer")
         tap(app, "onboardingNext")
 
-        // First-run brief: with no pack kept, her look's step, with the stand-in and both ways on.
+        // First-run brief: with no pack kept, her look's step, with the glow and both ways on.
         if lookOffered(app) {
-            XCTAssertTrue(labelled(app, "This is the stand-in look").exists, "it says the look shown is the stand-in")
+            XCTAssertTrue(labelled(app, "a soft glow stands in her place").exists, "it says what stands in her place")
             XCTAssertTrue(app.buttons["onboardingLookAdd"].exists && app.buttons["onboardingLookLater"].exists)
             try check("look")
             tap(app, "onboardingLookLater")

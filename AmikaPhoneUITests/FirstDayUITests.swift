@@ -873,8 +873,8 @@ final class FirstDayUITests: XCTestCase {
             remove.tap()
             let confirm = again.buttons.matching(NSPredicate(format: "label == %@", "Remove Downloaded Art")).allElementsBoundByIndex.last
             if let confirm, confirm.exists { confirm.tap() }
-            let back = wait(until: { (kept.label + " " + (kept.value as? String ?? "")).contains("Drawn face") })
-            say("[her look] Remove Downloaded Art -> '\(kept.label) \(kept.value as? String ?? "")' back to the drawn face=\(back)")
+            let back = wait(until: { (kept.label + " " + (kept.value as? String ?? "")).contains("Not imported") })
+            say("[her look] Remove Downloaded Art -> '\(kept.label) \(kept.value as? String ?? "")' back to not imported=\(back)")
         }
     }
 

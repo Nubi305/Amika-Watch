@@ -46,7 +46,7 @@ enum WorkingFixture {
         for n in WorkingPermission.allCases { add { $0.notifications = n } }
         for w in watches { add { $0.watch = w } }
         for mac in macs { add { $0.mac = mac } }
-        for kept in [false, true] { add { $0.packKept = kept } }
+        for kept in [false, true] { add { $0.lookKept = kept } }
         add { $0.onDeviceSpeech = false }
         return out
     }
@@ -198,9 +198,12 @@ struct WorkingCheckTests {
             #expect(WorkingCheck.crisis(c).fix?.contains("phrase check") == true, "never silent: the phrases still run")
         }
         // The button Settings → Appearance really shows (ArtPackRow), not the setup step's "Add her look" (review-56).
-        #expect(WorkingCheck.look(packKept: false).fix == "In Amika: Settings \u{2192} Appearance, tap Import Her Art and choose her art pack (.zip).")
+        #expect(WorkingCheck.look(lookKept: false).fix == "In Amika: Settings \u{2192} Appearance, tap Import Her Art and choose her art pack (.zip).")
         #expect(HerLookText.laterNote.contains("Settings > Appearance > \(WorkingCheck.lookButton)"))
-        #expect(WorkingCheck.look(packKept: true).tone == .green)
+        #expect(WorkingCheck.look(lookKept: true).tone == .green)
+        // Her pack or her 3D model: the words fit both, and with neither they are the glow's own (one-look).
+        #expect(WorkingCheck.look(lookKept: true).state == "Her look is imported")
+        #expect(WorkingCheck.look(lookKept: false).state == HerLookText.notImported)
         #expect(WorkingCheck.line(.build, WorkingFixture.green).state == "Version 1.5 (build 99)")
     }
 
@@ -211,7 +214,7 @@ struct WorkingCheckTests {
         let summary = WorkingCheck.summary(amber)
         #expect(summary.hasPrefix("9 things to check: Her mind, Apple Intelligence"))
         var one = WorkingFixture.green
-        one.packKept = false
+        one.lookKept = false
         #expect(WorkingCheck.summary(WorkingCheck.lines(one)) == "1 thing to check: Her look.")
     }
 
@@ -227,7 +230,7 @@ struct WorkingCheckTests {
         #expect(lines.allSatisfy { $0.tone == .green || !$0.needsYou })
         #expect(WorkingCheck.summary(lines) == "Nothing to check now.")
         #expect(lines.first?.word == "Nothing to do")
-        i.packKept = false
+        i.lookKept = false
         #expect(WorkingCheck.summary(WorkingCheck.lines(i)) == "1 thing to check: Her look.")
         i.mind = .notOffered
         #expect(WorkingCheck.summary(WorkingCheck.lines(i)) == "1 thing to check: Her look.")

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// docs/briefs/alive-body.md step 1: her full body (BodyFigure), its skeleton and springs (AliveBody.swift) and the
+// docs/briefs/alive-body.md step 1: her full body: its skeleton and springs (AliveBody.swift) and the
 // life layer AliveDirector now drives (BodyLife). Every hour here is made up and passed in (R-024).
 @Suite("Alive body")
 struct AliveBodyTests {
@@ -143,7 +143,7 @@ struct AliveBodyTests {
         #expect(AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)
     }
 
-    // MARK: the drawing
+    // MARK: the framings
 
     /// Frames worth checking: every state over 40 s (fidgets, a stretch, weight shifts), at a morning hour.
     static func sampleFrames() -> [AliveFrame] {
@@ -158,121 +158,30 @@ struct AliveBodyTests {
         return out
     }
 
+    /// Her joints, not a drawing: her head's 100-unit box (hair included, 8 to 92) and her wrists.
     @Test func herHeadIsNeverCutOffAndHerHandsStayInFrame() {
-        let frames = Self.sampleFrames()
         for framing in BodyFraming.allCases {
-            for f in frames {
-                let scene = BodyFigure.scene(f)
-                guard let head = scene.bounds(of: "head") else { Issue.record("no head"); return }
-                #expect(framing.view.contains(head), "\(framing) \(f.state) head \(head)")
-                if framing.showsHands, let hands = scene.bounds(of: "hand") {
-                    #expect(framing.view.contains(hands), "\(framing) \(f.state) hands \(hands)")
+            for f in Self.sampleFrames() {
+                let joints = BodyJoints.posed(f)
+                for corner in [VPoint(12, 8), VPoint(88, 8), VPoint(12, 88), VPoint(88, 88)] {
+                    let p = joints.head.apply(corner)
+                    #expect(framing.view.contains(VRect(x: p.x, y: p.y, width: 0, height: 0)), "\(framing) \(f.state) head \(p)")
+                }
+                guard framing.showsHands else { continue }
+                for p in [joints.wristLeft, joints.wristRight] {
+                    #expect(framing.view.contains(VRect(x: p.x - 8, y: p.y - 8, width: 16, height: 16)), "\(framing) \(f.state) hand \(p)")
                 }
             }
         }
     }
 
-    @Test func herWholeBodyFitsTheFullFrame() {
+    @Test func herFeetAreInTheFullFrame() {
         for f in Self.sampleFrames().prefix(400) {
-            let scene = BodyFigure.scene(f)
-            let all = scene.shapes.compactMap(\.bounds).reduce(nil as VRect?) { $0?.union($1) ?? $1 }
-            #expect(all.map { BodyFraming.full.view.contains($0) } == true, "\(f.state) \(String(describing: all))")
-        }
-    }
-
-    @Test func everyHandShapeIsDrawn() {
-        for shape in HandShape.allCases {
-            for mirror in [false, true] {
-                let hand = BodyFigure.hand(shape, mirror: mirror)
-                #expect(!hand.shapes.isEmpty)
-                let box = hand.bounds(of: "hand")
-                #expect(box.map { $0.width > 8 && $0.width < 30 && $0.height > 10 && $0.height < 30 } == true, "\(shape)")
+            let joints = BodyJoints.posed(f)
+            for p in [joints.ankleLeft, joints.ankleRight] {
+                #expect(BodyFraming.full.view.contains(VRect(x: p.x - 10, y: p.y, width: 20, height: 24)), "\(f.state) \(p)")
             }
         }
-    }
-
-    @Test func everyPartIsThere() {
-        let scene = BodyFigure.scene(AliveDirector.still(.idle))
-        for part in ["head", "neck", "torso", "sash", "skirt", "leg.left", "leg.right", "foot.left", "foot.right",
-                     "arm.left", "arm.right", "sleeve.left", "sleeve.right", "hand"] {
-            #expect(scene.bounds(of: part) != nil, "\(part)")
-        }
-    }
-
-    @Test func herFaceIsTheBustFacePlacedOnTheNeck() {
-        // The head's face ellipse (19, 28, 62, 60 in the bust's space) lands at headOrigin with no motion.
-        let scene = BodyFigure.scene(AliveDirector.still(.idle))
-        let face = scene.shapes.first { $0.part == "head" && $0.fill == PetPalette.skin }?.bounds
-        let o = BodySkeleton.headOrigin
-        #expect(face.map { abs($0.x - (19 + o.x)) < 1e-6 && abs($0.y - (28 + o.y)) < 1e-6 && abs($0.width - 62) < 1e-6 } == true)
-    }
-
-    @Test func everyStateDrawsOnEveryFramingAsWellFormedSVG() {
-        for state in PetState.allCases {
-            let scene = BodyFigure.scene(AliveDirector.still(state))
-            for framing in BodyFraming.allCases {
-                let svg = scene.svg(view: framing.view, width: 200, height: Int(200 / framing.aspect))
-                #expect(svg.hasPrefix("<svg ") && svg.hasSuffix("</svg>\n"))
-                #expect(!svg.contains("nan") && !svg.contains("inf"))
-                #expect(svg.components(separatedBy: "<path ").count - 1 == scene.shapes.count)
-            }
-        }
-    }
-
-    /// The snapshot: her standing at rest (idle, the calm still) against the committed SVG, number by number within a
-    /// small tolerance (sin and cos may differ in the last digits between Linux and macOS).
-    @Test func restSnapshotMatchesTheCommittedOne() throws {
-        let svg = Self.previewSVG()
-        if let out = ProcessInfo.processInfo.environment["AMIKA_BODY_PREVIEW"], out.hasPrefix("/") {
-            try svg.write(toFile: out, atomically: true, encoding: .utf8)
-        }
-        let url = try #require(Bundle.module.url(forResource: "alive-body-rest", withExtension: "svg", subdirectory: "Fixtures"))
-        let committed = try String(contentsOf: url, encoding: .utf8)
-        #expect(Self.sameWithin(svg, committed, tolerance: 0.05))
-    }
-
-    /// With AMIKA_BODY_SHEET=<absolute folder>, writes one SVG per arm pose and framing, for a person to look at.
-    /// Off in CI; nothing is checked.
-    @Test func writesPoseSheetWhenAsked() throws {
-        guard let dir = ProcessInfo.processInfo.environment["AMIKA_BODY_SHEET"], dir.hasPrefix("/") else { return }
-        for arms in ArmPose.allCases {
-            var f = AliveDirector.still(.idle)
-            f.body = BodyPose(weight: 1, arms: arms)
-            f.body.hipX = BodyLife.hipShift
-            f.body.hipDrop = BodyLife.hipDropMax
-            f.body.torsoRoll = -BodyLife.torsoLean
-            for framing in BodyFraming.allCases {
-                let svg = BodyFigure.scene(f).svg(view: framing.view, width: 300, height: Int(300 / framing.aspect),
-                                                  background: "#FFF0F5")
-                try svg.write(toFile: "\(dir)/\(arms.rawValue)-\(framing.rawValue).svg", atomically: true, encoding: .utf8)
-            }
-        }
-        for shape in HandShape.allCases {
-            let svg = BodyFigure.hand(shape, mirror: false).svg(view: VRect(x: -15, y: -5, width: 30, height: 30), width: 120,
-                                                                height: 120, background: "#FFF0F5")
-            try svg.write(toFile: "\(dir)/hand-\(shape.rawValue).svg", atomically: true, encoding: .utf8)
-        }
-    }
-
-    static func previewSVG() -> String {
-        BodyFigure.scene(AliveDirector.still(.idle)).svg(view: BodyFraming.full.view, width: 480, height: 924,
-                                                          background: "#FFF0F5")
-    }
-
-    /// Same text, except numbers may differ by `tolerance`.
-    static func sameWithin(_ a: String, _ b: String, tolerance: Double) -> Bool {
-        func tokens(_ s: String) -> [String] {
-            s.split(whereSeparator: { " \n\"=<>/".contains($0) }).map(String.init)
-        }
-        let ta = tokens(a), tb = tokens(b)
-        guard ta.count == tb.count else { return false }
-        for (x, y) in zip(ta, tb) where x != y {
-            let strip: (String) -> String = { $0.trimmingCharacters(in: CharacterSet(charactersIn: "MLCZ")) }
-            guard x.first == y.first, let dx = Double(strip(x)), let dy = Double(strip(y)), abs(dx - dy) <= tolerance else {
-                return false
-            }
-        }
-        return true
     }
 }
 

@@ -40,7 +40,7 @@ struct MindChoiceSection: View {
                 .disabled(download.running)
                 .accessibilityIdentifier("mindChoice")
             } header: {
-                Text(HerMindChoiceText.title)
+                Text(HerMindChoiceText.title).foregroundStyle(.amikaText)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if let note = download.memoryNote {
@@ -69,7 +69,7 @@ struct MindDownloadLinkSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(MindDownloadText.title)
                     Text(MindDownloadText.linkLine(gate: download.gate, ready: download.ready, done: download.done,
-                                                   total: download.total))
+                                                   total: download.total, restart: download.restart))
                         .font(.subheadline)
                         .foregroundStyle(.amikaText)
                 }
@@ -115,7 +115,7 @@ struct MindDownloadSection: View {
             Toggle(MindDownloadText.keepFiles, isOn: Bindable(download).keepFiles)
                 .accessibilityIdentifier("modelsKeepOnDelete")
         } header: {
-            Text(MindDownloadText.title)
+            Text(MindDownloadText.title).foregroundStyle(.amikaText)
         } footer: {
             Text(MindDownloadText.keepFilesFooter).foregroundStyle(.amikaText)
         }
@@ -145,7 +145,7 @@ struct MindDownloadStatusView: View {
 
     var body: some View {
         let state = state
-        let line = Text(MindDownloadStateText.line(state))
+        let line = Text(MindDownloadStateText.line(state, restart: download.restart))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(lineID)
         if inForm {
@@ -260,7 +260,7 @@ struct MindDownloadHomeLine: View {
 
     var body: some View {
         if download.mind != nil, !download.ready {
-            Text(MindDownloadStateText.line(PhoneSetup.shared.mindState))
+            Text(MindDownloadStateText.line(PhoneSetup.shared.mindState, restart: download.restart))
                 .amikaFont(AmikaType.phoneCaption)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("mindDownloadHome")

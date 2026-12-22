@@ -74,15 +74,17 @@ extension PhoneModel {
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
-                                   approvals: petApprovals, updatedAt: now)
+                                   approvals: petApprovals, updatedAt: now, care: AliveCareSource.now)
         let quietHours = settings.quietHours
         // The guard counts the reload now; a newer publish may replace this job, so the reload is owed to whichever runs.
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
-            Self.petReload.raise()
-        }
+        let job = Self.petReload.job(owes: petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current,
+                                                                       clock: .preferred(), now: now))
         Self.petWriter.submit {
+            // Care beginning or ending is drawn now, whatever is left of the hour's reloads: read before the write, in
+            // the job that runs, so a care change in a publish that was replaced is still seen.
+            let careChanged = PetStore.read()?.snapshot.care != snapshot.care
             PetStore.write(snapshot, quietHours: quietHours)
-            if Self.petReload.take() { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
+            if Self.petReload.take(job) || careChanged { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
         }
         updateLiveActivity(now: now)
     }
@@ -90,6 +92,17 @@ extension PhoneModel {
     /// One serial worker for the pet's snapshot: a newer one waiting replaces an older one (AmikaCore LatestWins).
     nonisolated static let petWriter = LatestWins(label: "amika.pet.publish")
     nonisolated private static let petReload = OwedOnce()
+
+    /// Her art pack was replaced or removed, or a new build runs: what other processes drew of her is drawn again. The
+    /// widgets are reloaded by the caller; the Live Activity is updated by its content's `look`; one that an earlier run
+    /// of the app left up has no owner to update it, so it ends.
+    func herLookChanged() {
+        publishPet()
+        let mine = petActivity?.id
+        for id in Activity<AmikaPetAttributes>.activities.map(\.id) where id != mine {
+            inOrder { await Self.liveActivity(id)?.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
 
     nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
         Activity<AmikaPetAttributes>.activities.first { $0.id == id }
@@ -99,7 +112,8 @@ extension PhoneModel {
         guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
                                           quietHours: settings.quietHours.contains(now, calendar: .current),
-                                          lastOutcome: petOutcome, now: now)
+                                          lastOutcome: petOutcome, now: now, care: AliveCareSource.now,
+                                          look: ArtPackFiles.store?.installed()?.version)
         switch action {
         case .start(let content):
             // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is
