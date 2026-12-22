@@ -149,6 +149,36 @@ struct MindBoundTests {
         _ = await reading.value  // ends once cancelled: the read's guard can always stop it
     }
 
+    /// Lite and the phone brain have no BrainModel: the same bound on a bare stream ends one that never answers.
+    @Test func aBareReplyThatNeverAnswersIsCut() async {
+        let clock = Clock()
+        let (silent, output) = AsyncThrowingStream<String, Error>.makeStream()
+        let bounded = Self.bound.stream(silent, tick: 0.25, now: { clock.now }, pause: { by in
+            clock.advance(by)
+            await Task.yield()
+        })
+        var caught: Error?
+        do { for try await _ in bounded {} } catch { caught = error }
+        #expect(caught as? MindStalled == MindStalled(kind: .noFirstToken, tokens: 0))
+        output.finish()
+    }
+
+    /// Every reply the app reads from Apple's model is bounded: an unbounded one that hung held the turn for good, and
+    /// every later Send only queued. The wiring, pinned on Linux; Apple's model runs on a device only.
+    @Test func everyReplyFromApplesModelIsBounded() throws {
+        let app = PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        var reads = 0
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            let asks = source.components(separatedBy: ".streamResponse(").count - 1
+            guard asks > 0 else { continue }
+            reads += asks
+            #expect(source.components(separatedBy: "MindBound.apple.stream(").count - 1 == asks, "\(url.lastPathComponent)")
+        }
+        #expect(reads == 2)
+    }
+
     @Test func aSlowEngineThatKeepsMovingIsNeverCut() async {
         // 40 tokens 0.5 s apart: 19.5 s in all, many times each limit, and never 1 s without a token.
         let words = (0..<40).map { "w\($0) " }

@@ -49,8 +49,20 @@ public final class BoundedBrainModel: BrainModel, @unchecked Sendable {
     }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-        let upstream = UncheckedBox(inner.stream(messages))
-        let (bound, tick, now, pause) = (bound, tick, now, pause)
+        bound.stream(inner.stream(messages), tick: tick, now: now, pause: pause)
+    }
+}
+
+extension MindBound {
+    /// Any model's reply with this bound (Apple's on-device model has no BrainModel to wrap: Lite and the phone brain).
+    public func stream(_ upstream: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<String, Error> {
+        stream(upstream, tick: min(1, min(firstToken, quiet) / 4), now: { ProcessInfo.processInfo.systemUptime },
+               pause: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) })
+    }
+
+    func stream(_ reply: AsyncThrowingStream<String, Error>, tick: Double, now: @escaping @Sendable () -> Double,
+                pause: @escaping @Sendable (Double) async -> Void) -> AsyncThrowingStream<String, Error> {
+        let (upstream, bound) = (UncheckedBox(reply), self)
         return AsyncThrowingStream { go in
             let progress = ReplyProgress()
             let reader = Task {
@@ -177,4 +189,9 @@ extension MindBound {
     /// token is never cut. Once tokens came, ten of them took 35-59 s (3.5-5.9 s each); 30 s of quiet is 5x the
     /// slowest average gap. Neither reply ever stopped moving: those were slow, not stalled.
     public static let onDevice = MindBound(firstToken: 180, quiet: 30)
+
+    /// Apple's on-device model (Lite, and the phone brain without her mind): it had no bound, so a reply that never
+    /// came held the turn open and every later Send only queued. Chosen, not measured (the simulator can't run it):
+    /// far past the second or so a reply should take to begin, short enough that Chat comes back.
+    public static let apple = MindBound(firstToken: 60, quiet: 30)
 }

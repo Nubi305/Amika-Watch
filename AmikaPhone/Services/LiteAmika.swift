@@ -64,8 +64,19 @@ final class LiteAmika {
         let prompt = LitePrompt.turn(text, time: context.time)
         do {
             var latest = ""
-            for try await snapshot in session.streamResponse(to: prompt, options: options) {
-                latest = snapshot.content
+            // crash-hunt: bounded. A model that never answers must not hold the turn (and Send) for good.
+            let (raw, output) = AsyncThrowingStream<String, Error>.makeStream()
+            let model = Task { @MainActor in
+                do {
+                    for try await snapshot in session.streamResponse(to: prompt, options: options) { output.yield(snapshot.content) }
+                    output.finish()
+                } catch {
+                    output.finish(throwing: error)
+                }
+            }
+            output.onTermination = { _ in model.cancel() }
+            for try await partial in MindBound.apple.stream(raw) {
+                latest = partial
                 onPartial(latest)
             }
             let clipped = LiteBudget.clip(latest)

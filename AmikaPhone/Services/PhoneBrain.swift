@@ -156,12 +156,23 @@ final class PhoneBrain {
                 output.finish(throwing: error)
             }
         }
-        output.onTermination = { _ in task.cancel() }
-        return stream
+        let used = ObjectIdentifier(session)
+        output.onTermination = { @Sendable [weak self] reason in
+            task.cancel()
+            // cut or stopped: the session may still be answering, and one that is takes no new prompt
+            if case .cancelled = reason { Task { @MainActor in self?.letGo(used) } }
+        }
+        return MindBound.apple.stream(stream)  // crash-hunt: a model that never answers must not hold the turn for good
         #else
         return AsyncThrowingStream { $0.finish(throwing: LiteError.unavailable(.unknown)) }
         #endif
     }
+
+    #if canImport(FoundationModels)
+    private func letGo(_ used: ObjectIdentifier) {
+        if let session, ObjectIdentifier(session) == used { self.session = nil }
+    }
+    #endif
 
     // MARK: - filing the turn in her brain
 
