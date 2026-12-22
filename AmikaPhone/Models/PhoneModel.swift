@@ -2442,11 +2442,11 @@ extension PhoneModel {
             // this one; when her memory does not hold it (the hands, a Look, the Mac) she asks what "that" is.
             var closing: (@Sendable () -> ForgetSaid?)?
             if turnVerdict?.showsCard != true {
-                let store = PhoneHerMind.shared.memory()
+                let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)
                 let before = chat.last { !$0.fromAmika && $0.turnId != id }.map { $0.turnId ?? "chat" }
                 closing = {
-                    guard let store else { return ForgetSpoken.isStrict(mindHeard) ? ForgetSaid(state: .failed) : nil }
-                    return store.closeForget(mindHeard, turnId: id, before: before)
+                    guard let store else { return ForgetSpoken.isStrict(asked) ? ForgetSaid(state: .failed) : nil }
+                    return store.closeForget(asked, turnId: id, before: before)
                 }
             }
             snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
