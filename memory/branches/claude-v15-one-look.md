@@ -325,3 +325,22 @@ Why: the lead's merge resolution (one conflict with first-run), which the worker
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3835 agent","b5c1150d:L3846 agent"],"by":["claude-code"]} -->
+
+## D-49225 Her pack version is read from memory, not from disk, when her state is published
+Decision: publishPet takes the installed art pack's version from `ArtPackFiles.kept` (new `KeptPack.swift`), which the store sets itself at a commit, a finished pack switch and a Delete All. It is read once at launch off the main thread, and again when the phone comes to the front if it was locked at launch.
+Why: publishPet read and decoded pack.json on the main thread at every publish (commit message at L4075).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L4075 agent","b5c1150d:L4088 agent"],"by":["claude-code"]} -->
+
+## D-49226 Pack-stamp fix pushed with [skip ci] and no Compile or full gate of its own
+Decision: the worker pushed `82af2a7af` with [skip ci], ran only the focused tests and lints, and stopped until the lead writes.
+Why: the lead's cross-session message: "The account is at 94% of its weekly limit (reset Dec 26 01:00 UTC): push the pack-stamp cache fix after its focused tests and the lints with [skip ci], without a full gate of your own (the joined gate covers it), then stop until I write."
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L4054 tool","b5c1150d:L4075 agent"],"by":["claude-code"]} -->
+
+## F-tests-49204 Kept-pack guard tests were checked by mutation: each fix removed in turn must fail a test
+Finding: a Python script (scratchpad `mut.py`) removed each fix line in turn (commit silent, switch silent, delete silent, overtaken read wins, unreadable = no pack, no read at Watch launch, folder change unheard) and ran the focused Swift tests. All 12 mutants failed at least one test; the clean tree passed 6 tests in 1 suite.
+Command used: swift test --filter "KeptPack|ArtPack|LatestWins|HerLook|OneLook" (unverified) from AmikaCore/ with `export PATH=/opt/swift/usr/bin:$PATH` ran 91 tests in 15 suites in about 28 s, and 166 tests in 31 suites with the wider filter. The app-side wiring (AmikaPhone) is checked by reading the source, not by running it on Linux.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3975 tool","b5c1150d:L3987 agent","b5c1150d:L3988 agent","b5c1150d:L4028 tool","b5c1150d:L4066 tool"],"by":["claude-code"]} -->
