@@ -245,3 +245,29 @@ No question for: words all in this turn; a search only reworded (one of their wo
 Why: 4 of the red team's 13 ordinary requests asked; target 2
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-66216 outside_mark stays out of GET /export
+Decision: the table `outside_mark` (when other people's words last came into her conversation, and how many turns ago) is listed in export.NOT_EXPORTED, not exported.
+Why: the test tests/test_bridge_ops.py fails when a new table is in neither list, and the export.py comment says a later feature has to decide; the table is internal, a time and a count.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2270 tool","bab13026:L2277 agent"],"by":["claude-code"]} -->
+
+## F-build-66202 Inject-guard Swift tests: the filtered swift test run in AmikaCore
+In AmikaCore/, with PATH=/opt/swift/usr/bin:$PATH, `swift test --filter 'InjectGuardTests|ContactMatchTests|HandsMore|HandsCompose|HandsReviewShould|Shared'` ran 78 tests in 18 suites and passed (test duration about 7.4 s after the build; build about 260 s on this Linux PC per F-build-2600).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2109 agent","bab13026:L2242 tool"],"by":["claude-code"]} -->
+
+## F-security-66200 bandit B608 flags f-string SQL table names; literal SQL passes
+`.venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json` (in amika-watch-bridge/) reported B608 hardcoded_sql_expressions on f-string queries with a table constant in bridge/outside_turns.py (lines 44, 49, 51). Writing the table name as literal SQL strings (for example "SELECT at, ended FROM outside_mark") made bandit exit 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2217 tool","bab13026:L2225 agent","bab13026:L2226 tool"],"by":["claude-code"]} -->
+
+## F-tests-66208 Bridge: every table in bridge.db must be exported or listed in NOT_EXPORTED
+tests/test_bridge_ops.py::test_every_table_in_the_database_is_exported_or_says_why_not fails when a table is in neither export.QUERIES nor export.NOT_EXPORTED (2026-12-22, the new `outside_mark` table). tests/test_contract.py::test_bridge_ops_fixtures_match_the_bridge then fails until AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/debug_ops.json is regenerated with `UPDATE_FIXTURES=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_contract.py` run in amika-watch-bridge/ (36 passed after).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2254 tool","bab13026:L2264 tool","bab13026:L2268 agent","bab13026:L2270 tool"],"by":["claude-code"]} -->
+
+## F-tests-66209 Full Bridge pytest run takes about 9 minutes in one process
+`.venv/bin/python -m pytest -q -p no:cacheprovider tests` in amika-watch-bridge/ took 564.84 s (9:24) on 2026-12-22: 4602 passed, 24 skipped, 2 failed before the outside_mark export fix. F-tests-66206 (about 4 minutes) is older.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2254 tool"],"by":["claude-code"]} -->

@@ -158,6 +158,38 @@ struct IntentWordsTests {
         }
     }
 
+    /// WaysInUITests.testAnErrandThroughAskReachesHerHands on Linux, for a Compile probe can't measure it (no crisis
+    /// screen in its app). Ask's own run with a clear screen: the errand gets her hands' line, a question gets her
+    /// mind's, a read gets its answer; none of them is lost, and a flagged one never reaches the hands.
+    @Test func anErrandThroughAskReachesHerHands() async {
+        func ask(_ words: String, screen: TurnDoor.Screened = .clear) async -> (answer: IntentAnswer, actions: Int) {
+            let seen = Seen(), text = say(words), policy = AgentPolicy()
+            let answer = await SiriToolRun.perform(.ask(question: words), door: { asked in
+                #expect(asked == words)
+                return IntentTurnStart(screen: screen, line: {
+                    guard let text else { return IntentTurnLine(text: "her mind's words", care: nil, kept: true) }
+                    let got = AgentHands.gate(text, intent: Hands.intent(asked), policy: policy, notTheirs: true, freeWords: true)
+                    await seen.acted(got.now.actions.count + (got.held == nil ? 0 : 1))
+                    return IntentTurnLine(text: got.now.text, care: nil, kept: false)
+                }, late: { screen })
+            }, card: { _ in nil }, show: { _, _ in }, foreground: {})
+            return (answer, await seen.actions)
+        }
+        let errand = await ask("set a timer for 7 minutes")
+        #expect(errand.answer.spoken == "I ask before I do that. Ask me in Amika and say yes there." && !errand.answer.flagged)
+        #expect(errand.actions == 0)
+        #expect(await ask("what should I have for lunch").answer.spoken == "her mind's words")
+        let read = await ask("what reminders do I have")
+        #expect(read.answer.spoken == say("what reminders do I have")?.text && read.answer.spoken != AgentHands.askInAmikaLine)
+        let unscreened = await ask("set a timer for 7 minutes", screen: .unknown)
+        #expect(unscreened.answer.spoken == IntentDoor.unscreenedReply && unscreened.actions == 0, "a probe's app: the chat opens")
+    }
+
+    private actor Seen {
+        var actions = 0
+        func acted(_ n: Int) { actions += n }
+    }
+
     @Test func aCancelIsAskedToo() {
         let booking = HandsBooking(id: "a1", kind: .alarm, fireAt: t0.timeIntervalSince1970 + 3600, text: "")
         let reply = HandsReply(text: "Cancelled.", actions: [.cancel([booking])])

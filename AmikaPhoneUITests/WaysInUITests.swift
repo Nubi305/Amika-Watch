@@ -42,9 +42,13 @@ final class WaysInUITests: XCTestCase {
         // Amika with the words in her chat (IntentDoor.unscreenedReply) and the hands' line is not reached. Measured only
         // where the screen is bundled (ci.yml's apple job); in a probe it is not measured, said so, not passed.
         if summary.contains(" spoken=" + "Let's pick this up in Amika.") {
+            // The probe's log keeps MEASURE lines, not a skip's reason. The errand through Ask's run and her hands' gate
+            // is InjectGuardTests.anErrandThroughAskReachesHerHands, on Linux.
+            print("MEASURE ways-in errand-through-ask=NOT-MEASURED reason=no-crisis-screen-in-this-build summary=\(summary)")
             throw XCTSkip("not measured: no crisis screen in this build, so Ask opened the chat (\(summary))")
         }
         let spoken = summary.components(separatedBy: " spoken=").dropFirst().joined(separator: " spoken=")
+        print("MEASURE ways-in errand-through-ask=reached-her-hands summary=\(summary)")
         XCTAssertEqual(spoken, "I ask before I do that. Ask me in Amika and say yes there.", "the hands' line: \(summary)")
     }
 
