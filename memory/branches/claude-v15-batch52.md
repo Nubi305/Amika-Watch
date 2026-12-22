@@ -252,3 +252,9 @@ Replaces R-2200.
 After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27818 week-sim findings routed: care-after (crisis M1-M4), memory-max (M5 + memory SHOULDs), routines, her-sense (hands + spea
+care-after (Opus, new): no model line between the fixed care lines unless a care check passes; care tone on every turn of the episode; R-27805 (talking that evening doesn't cancel the check-in); nothing kept from the minutes around a flag. memory-max: M5 (moved event drops the new time) + quoting a fabricated sentence, wrong-fact corrections, recall crowding, never-retired changes, over-eager facts. routines: gym read-back, switch/skip, vitamins/Sunday-call, nudges counted in budget, habit before 7 waits, routines into the eval channel. her-sense (Opus, new): hands answer from memory before 'I can't' (calendar, Wikipedia, news, shopping list, Forget); speaks first by default with real sentences. Batch64 = lead fb84ea9c9 + crash-shield 95c69ab6e (review-58 MERGE) + audit-pillow 36b14ccb2; gate and Compile running.
+Why: week-sim (Fable) ran a made-up week through the lead and two branches; the crisis evening failed worst (4 on the lead, 1
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
