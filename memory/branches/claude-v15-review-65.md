@@ -58,6 +58,17 @@ On her-messages at 1a53c1dd0 (code d608c6322), with the phrase screen and a draf
 <!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L753 agent"],"by":["claude-code"]} -->
 
 ## F-tests-89301 Guard switches N4, N5 and M27 fail no her-messages test
-In the review-65 round 2 mutation run (AMIKA_MUT switches in a scratch copy), N4 and N5 and M27 switched off still passed every HerMessages test (exit 0). N4 and N5 are the signature and exact-words branches of isEcho; M27 is the "?" is-never-an-order check in HerMessagesOutbox.swift:94, which `aQuestionIsNeverAnOrderToSend` does not cover (it only uses "can you..." forms). 45 of 49 switches fail a named test. MUST 8 has no test.
+In the review-65 mutation runs (AMIKA_MUT switches in a scratch copy), N5 and M27 switched off still pass every HerMessages test (exit 0), at round 2 and again at round 3 (f867096c0). M27 is the "?" is-never-an-order check in HerMessagesOutbox.swift, which `aQuestionIsNeverAnOrderToSend` does not cover (it only uses "can you..." forms). N4 now fails a named test. At round 3, also switched off with no failing test: the stale-drop in `handNext`, the non-small-talk word check in her draft (HerMessagesDraftGate.swift), and the disguised-text and foreign-language holds (each caught by another layer or by none).
 
-<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L686 agent","f0c6046e:L687 tool","f0c6046e:L753 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["f0c6046e:L686 agent","f0c6046e:L687 tool","f0c6046e:L753 agent","f0c6046e:L996 tool","f0c6046e:L1015 tool","f0c6046e:L1043 agent"],"by":["claude-code"]} -->
+
+## D-89300 her-messages: a reply is sent only after the crisis model read the text clear
+Decision: her-messages answers a text only when the crisis model read it clear; with no model reading nothing is sent on the phrase screen alone. Small talk goes alone; a worrying or unread text cancels her drafts for that person until the person looks at it (lead's round-3 change).
+Why: review-65 round 2 found 4 of 28 round-1 worrying texts and 43 of 87 fresh made-up ones were sent a reply on the phrase screen alone ("im at the bridge" got "Okay, thanks!"). Round-3 probes: 0 of 28, 0 of 87 and 0 of 19 worrying texts sent with a screen that clears everything; 0 of 43 ordinary texts sent with no model. Not measured: the bundled crisis model itself was not run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L773 agent","f0c6046e:L974 tool","f0c6046e:L1043 agent"],"by":["claude-code"]} -->
+
+## F-tests-89302 noVerdictInTimeSendsNothing uses a real 50 ms bound and failed once under load
+HerMessagesTests.swift:166 (`noVerdictInTimeSendsNothing`) uses a real `within: 0.05` bound. In a guard-switch run it failed once with: `Expectation failed: (Self.held(late)?.reasons → [AmikaCore.HerMessages.HoldReason.unsure]) == ([.unscreened] → [AmikaCore.HerMessages.HoldReason.unscreened])` at HerMessagesTests.swift:169. About 1 failure in 60 runs under load. A clock should be an input in tests (R-24); this bound is not one yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1013 agent","f0c6046e:L1015 tool","f0c6046e:L1043 agent"],"by":["claude-code"]} -->
