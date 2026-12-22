@@ -180,3 +180,20 @@ The `plant` helper in `.github/scripts/test_check_guards.py` adds an empty first
 `namesOfCodeAreKept` failed on `ggml_metal_graph_compute.llvm.1234567890123456789`: (NativeCrash.identifier(name, limit: 100) → "<hidden>") == (name → ...) (unverified) at NativeCrashTests.swift:152. The regex in `AmikaCore/Sources/AmikaCore/NativeCrash.swift` was changed; the filtered suite then passed 159 tests in 35 suites.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3742 tool","f944ee1c:L3749 agent","f944ee1c:L3750 tool","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## D-33611 Freeze probe's park/wake clock moved into AmikaCore (FreezeClock) and unit-tested
+Decision: the probe's pass/park/wake rules (begin/end/look/park/turnedOut/forget) live in `AmikaCore/Sources/AmikaCore/FreezeLog.swift` as FreezeClock, so AmikaCore's tests cover them; `AmikaPhone/Services/PhoneFreezeProbe.swift` calls it.
+Why: the reviewer showed that deleting the lost-wakeup guard `clock.passes == passes` (at PhoneFreezeProbe.swift:226 before the move) or the `parked` reset in begin() left every test green, because the logic was only in the untestable iOS probe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3825 agent","f944ee1c:L3832 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33609 NativeCrash.shape's C++ template alternative backtracks exponentially on runs of `<`
+In `AmikaCore/Sources/AmikaCore/NativeCrash.swift:128` the C++ alternative `(?:::~?ident|<[A-Za-z0-9_:,<>*&]*>?)+` lets a run of `<` be split between group iterations in about 2^n ways when the final `$` fails. Measured on Linux Foundation with `NativeCrash.identifier("a" + n×"<" + "!", limit: 100)`: n=14 0.03 s, n=16 0.21 s, n=18 1.5 s, n=20 9.8 s (about x2.6 per character). Fixed by making the template part possessive (`*+`); a crafted-name test now runs in 0.4 s. Also noted by the reviewer: the phone pattern in `notCode` allows only `-_.` separators, so `tel<555:123:4567>` passes `identifier`; the lowercase-run limit is 15, so camelCase or shorter glued runs pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3826 agent","f944ee1c:L3846 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33610 Freeze probe's cost on a real iPhone and the launch run-loop mode are not measured
+Not measured: the probe's processor cost on an iPhone; which run loop mode the launch callout runs in on iOS (it matters for `isLaunch` after the `.unwatched` restart); Apple's ICU timing (the reviewer assumed it matches Linux Foundation). The probe type-checks on Linux only against stubs (swift -swift-version 6 -typecheck (unverified) with scratch darwin.swift), not the real Apple APIs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3852 agent"],"by":["claude-code"]} -->
