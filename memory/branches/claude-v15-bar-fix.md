@@ -110,3 +110,31 @@ Bar probe 50983076882 (Amika signed by xcodebuild, simulator): paused at 49%, re
 Decision: when a model download resumes, the bytes already on disk are kept and the download is not started again from zero (commit b6a690d on claude/v15-bar-fix, gate exit 0). Why: after a Resume the server answers 206 for the rest, but the file already holds every byte (F-phone-56800). Tested on Linux only; the signed-build Bar probe 50999910098 must show no second download from zero after a pause before this counts as done.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L936 agent","59bbbead:L947 agent"],"by":["claude-code"]} -->
+
+## F-ci-56804 Her mind's download: pause, Try again, a second whole fetch (bar-fix)
+ModelFetcher logged bytes 0 on a pause because it counted only the .part file; the resume data did hold the bytes (row 49% -> 50% after Resume, run 50983076882). The second whole fetch came from reading a resumed file's start off the last 206 answer (fixed in b6a690d). Try again also deleted everything that came after ANY failure (MindDownload.retry reset the fetcher); now only after a wrong checksum. Events now: interrupted(bytes kept), resumed(from), carriedOn(at), startedOver(why). The row goes down only with a reason (AmikaCore MindRow, ModelRestart). .github/scripts/download_judge.py judges the app's log and the row; it fails on run 50983076882's log. Unit tested with a fake server; not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-56800 A turn marker or a prompt line ends her reply (ReplyStop, bar-fix)
+A small mind wrote <end_of_turn> as words and went on with our prompt; cleanSpoken strips underscores and brackets, so Chat showed <endofturn>. ReplyStopModel (outside BoundedBrainModel, in PhoneHerMind) ends the reply at any marker spelling or a line of BrainPersona.promptLines(), and stops the model. The Device day and checkup call the governor directly and do not go through it.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56808 Try again keeps downloaded bytes; it wipes them only after a failed checksum
+Decision: the Try again button on her mind's download deletes the partial file only when the checksum failed. After a lost connection, a pause or a full disk the kept bytes stay and the download carries on from them.
+Why: Try again deleted everything downloaded so far, even after a lost connection or a full disk (bar-fix worker, L1249).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1249 agent"],"by":["claude-code"]} -->
+
+## D-56809 Her reply ends at any turn marker or line of her own prompt
+Decision: her reply is cut at any turn marker or any line of her prompt (ReplyStop in AmikaCore), before Chat, her voice and her memory see it. The model is stopped there. MindBound and MindCut are unchanged.
+Why: turn markers reached her replies; the worker set out to stop them (L1069), and the fix ends a reply at the first marker (L1249).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1069 agent","59bbbead:L1249 agent"],"by":["claude-code"]} -->
+
+## D-56810 The download bar check judges the app's own log and the card's row, not the test's word
+Decision: .github/scripts/download_judge.py judges one pause and resume of her mind's download from the app's ModelFetchEvent log lines and the card's row, not from the test's STORM-BAR line.
+Why: run 50983076882's test passed while the app kept no count and fetched the whole file twice (L1153).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1153 agent"],"by":["claude-code"]} -->
