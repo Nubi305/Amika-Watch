@@ -400,3 +400,35 @@ Rejected: not stated.
 On claude/v15-first-run at eb7268d3f (lead 7704343e7 and crash-hunt 0fb67f869 merged), the full check_all gate exited 0. Its Swift step printed `Test run with 5002 tests in 856 suites passed after 600.243 seconds with 1 known issue`, and the live3d springcheck passed (19 tests in 6 suites).
 
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7453 tool"],"by":["claude-code"]} -->
+
+## D-12232 Crash-hunt ec4d60be3 merged into first-run: Lite waits at most 30 s for the crisis screen
+Decision: Lite waits at most 30 s (lateWait) for the crisis screen. If the screen hangs, the built-in phrase backstop's verdict decides, never none. The crisis screen still runs before her hands, the 'can't answer' line and Lite's reply.
+Why: the merge commit's subject: 'Apple's model has a time limit, Delete All waits for the pet's writer'. Pushed as `b7f9ad608` with the FirstMinuteTests pin fix.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7524 agent","fe57f5e4:L7547 tool","fe57f5e4:L7556 agent","fe57f5e4:L7562 agent"],"by":["claude-code"]} -->
+
+## D-12233 No-Mac settings: no 'Turns waiting for your Mac' line and no queue for a Mac that is not paired (untested, local)
+Decision: with no Mac paired, the turn outbox (`PhoneTurnOutbox`, via PhoneBrain.shared.file(...) (unverified) with `macPaired`) queues nothing for a Mac, and the 'Turns waiting for your Mac' line in `AmikaPhone/Views/PhoneBrainViews.swift` is gone; the text around it no longer names 'your Mac'. The picker choices are 'Auto', 'Mac' and 'iPhone', one per row at accessibility sizes; with a Mac paired and 'Mac' selected, explanation(herMind:macPaired:) (unverified) says it is her bigger brain. Turns already queued still drop after a week. Lite's own list of up to 50 turns stays, because her honesty check reads it.
+Why: the lead's message: 'Settings, Her Mind shows "Turns waiting for your Mac: 4" to someone who never paired a Mac ... Without a paired Mac: no such line, and nothing should queue for a Mac that doesn't exist.' and 'The picker there cuts "Bigger brain (M..."'.
+Status: on local branch `local/no-mac`, not tested or pushed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7603 tool","fe57f5e4:L7614 agent","fe57f5e4:L7615 agent","fe57f5e4:L7678 tool","fe57f5e4:L7684 agent"],"by":["claude-code"]} -->
+
+## D-12234 Quick Ideas from the Watch with no Mac: left unchanged, proposed for the lead
+Decision (proposal, the lead decides): the Watch's Quick Ideas, up to 200 kept 'waiting for the Bridge' when no Mac is paired, are left as they are. No screen shows the person what they said.
+Why: dropping them would lose their words. Proposed: give ideas a place on the iPhone, as separate work.
+Rejected: dropping the ideas (loses their words).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7684 agent"],"by":["claude-code"]} -->
+
+## F-merge-12201 Trial merge of claude/v15-bar-fix into first-run conflicts in four files
+A trial `git merge --no-commit origin/claude/v15-bar-fix` in a temporary worktree conflicted in `AmikaCore/Tests/AmikaCoreTests/VoiceDownloadPlanTests.swift`, `AmikaPhone/Services/ModelDownloads.swift`, `AmikaPhoneUITests/ReleaseProbeUITests.swift` and `docs/compile/REQUEST.md`. The setup step 3 sentence change itself merged cleanly. The trial was discarded with `git worktree remove --force`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7639 tool","fe57f5e4:L7643 agent","fe57f5e4:L7645 tool","fe57f5e4:L7684 agent"],"by":["claude-code"]} -->
+
+## F-tests-12209 FirstMinuteTests pins the exact text of Lite's crisis-screen call, so crash-hunt's change fails it
+`FirstMinuteTests.theCrisisScreenStillRunsFirst` pinned the exact line `let screened = await turnVerdict(id, text)` in Lite's source. After crash-hunt ec4d60be3 changed that line to a bounded call, the test failed with Expectation failed: (liteText → ...) (unverified) at FirstMinuteTests.swift:192:27. Editing the pin to the new call then failed at :199:9 with `(verdict.lowerBound < unavailable.lowerBound → false)`. Fix: the pin names the bounded call and still fails if the screen moves after the reply. In the full Swift run before the fix, 5006 tests in 856 suites had this one failure plus one known issue.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7542 tool","fe57f5e4:L7545 agent","fe57f5e4:L7547 tool","fe57f5e4:L7556 agent","fe57f5e4:L7557 tool"],"by":["claude-code"]} -->
