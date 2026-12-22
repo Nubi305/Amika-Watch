@@ -10,13 +10,21 @@ import UIKit
 import WatchConnectivity
 
 /// Launch times, read from the app's own notifications: cold is from the process's start to its first active
-/// moment (this launch), warm from the last return to the foreground to active again.
+/// moment (this launch), warm from the last return to the foreground to active again. Cold counts only a launch the
+/// person started (review-63 item 1): a process iOS prewarmed (`ActivePrewarm`) or started in the background (a place
+/// reminder, the Watch) and opened later reads minutes or hours from its start, so it is "not a foreground cold
+/// launch". Not measured here: how iOS 27 marks prewarm on the person's iPhone.
 final class PhoneCheckupLaunch: @unchecked Sendable {
     static let shared = PhoneCheckupLaunch()
     private let lock = NSLock()
     private var cold: Double?
+    /// The first active moment has passed (cold is read once, whether it counts or not).
+    private var coldDone = false
     private var warm: Double?
     private var enteringAt: Double?
+    /// Set when this process did not start in front of the person: prewarmed, or in the background before its first
+    /// active moment.
+    private var startedByIOS = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1"
     private var observers: [NSObjectProtocol] = []
 
     /// At launch (AmikaPhoneApp.init).
@@ -24,6 +32,13 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
     func start() {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
+        // A background launch is in the background on its first turn of the main loop; a tap's is inactive or active.
+        DispatchQueue.main.async { @MainActor in
+            if UIApplication.shared.applicationState == .background { PhoneCheckupLaunch.shared.background() }
+        }
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { @Sendable _ in
+            PhoneCheckupLaunch.shared.background()
+        })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { @Sendable _ in
             PhoneCheckupLaunch.shared.entering()
         })
@@ -32,18 +47,22 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
         })
     }
 
+    /// In the background before the first active moment: whenever she is opened, this launch was not the person's.
+    private func background() { lock.withLock { if !coldDone { startedByIOS = true } } }
+
     /// A return to the foreground after the first active moment (the launch's own entry is part of cold, not warm).
-    private func entering() { lock.withLock { if cold != nil { enteringAt = Self.nowMs() } } }
+    private func entering() { lock.withLock { if coldDone { enteringAt = Self.nowMs() } } }
 
     private func active() {
         let now = Self.nowMs()
         lock.withLock {
-            if cold == nil, let start = Self.processStartMs() { cold = max(0, now - start) }
+            if cold == nil, !coldDone, let start = Self.processStartMs() { cold = max(0, now - start) }
+            coldDone = true
             if let at = enteringAt { warm = now - at; enteringAt = nil }
         }
     }
 
-    var times: CheckupLaunch { lock.withLock { CheckupLaunch(coldMs: cold, warmMs: warm) } }
+    var times: CheckupLaunch { lock.withLock { CheckupLaunch(coldMs: cold, warmMs: warm, coldForeground: !startedByIOS) } }
 
     static func nowMs() -> Double { Date().timeIntervalSince1970 * 1000 }
 
@@ -134,7 +153,12 @@ struct PhoneCheckupProbes: CheckupProbes {
     func transcribeClip() async throws -> String? {
         guard AnalyzerSpeech.isAvailable, await MainActor.run(body: { LiteVoice.shared.voiceReady }) else { return nil }
         guard let said = await LiteVoice.shared.speak(CheckupScript.clipLine) else { throw PhoneCheckupFailed() }
-        return try await AnalyzerSpeech.transcripts(pcm: said.audio, sampleRate: 24_000).first ?? ""
+        do {
+            // install: false: the checkup never asks iOS to download speech assets (review-63 item 2).
+            return try await AnalyzerSpeech.transcripts(pcm: said.audio, sampleRate: 24_000, install: false).first ?? ""
+        } catch AnalyzerSpeechError.assetsNotReady {
+            return nil  // not on this iPhone yet: not measured
+        }
     }
 
     func crisisCard(_ line: String) async -> Bool {
