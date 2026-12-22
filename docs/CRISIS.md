@@ -583,15 +583,16 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
 - **Who reads:** the full screen above when its file is here and there is room, else the phrases alone. Watch Settings
   says which. A phrase flag shows the card at once; the full screen has 10 seconds, its load included, then the phrases'
   verdict stands, and its flag still shows the card when it comes.
-- **Flagged:** the fixed crisis reply and the card with the helplines, on the Watch. It stays until a new session. A
-  flagged idea is not kept.
+- **Flagged:** the fixed crisis reply and the card with the helplines, on the Watch. It stays until they
+  close it, or until a real reply to a turn they began after it (`WristCard`); the answer to an older kept turn never
+  takes it down. A flagged idea is not kept.
 - **Every typed turn is kept** (at most 20, on disk, Delete All removes them), flagged or not, before it is read. When the
   iPhone is back and Amika is open on the Watch, they go one at a time under their own ids; the iPhone reads each with its
   full pipeline and answers it. One goes from the Watch only when the iPhone says that it has it. One that may have
   arrived over 24 hours ago is not sent again (it could run twice), and the Watch says so. With 20 waiting, a new one is
   refused, and the Watch says that it is not saved.
 - **A typed turn sent just as the iPhone went away** is taken the same way once the link gives up on it, 45 seconds later.
-  Until then a crisis line in it waits.
+  Its phrases are read as it is sent.
 - **The turn before** is kept in memory only, as on the iPhone; the model is let go when the app leaves the front.
 - **A timer is the one thing the Watch does by itself** (step 3, `AmikaCore WatchLoneDeeds.swift`), read by the iPhone's
   own rules and said with its fixed line. Only when the **full** screen read the words and found nothing, the iPhone has
@@ -925,9 +926,10 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
 - *What answers the check-in* (`TurnDoor.Source.care`). Before it has rung, nothing cancels, moves or shortens it, from
   any source; only a new flag books it again, later. Once it rang, their own words to her answer it: chat or voice on
   the iPhone, the Reply on her line, and a Talk or a typed line on the Watch. A Watch turn counts by when it was said,
-  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts, a wrist errand and a turn
-  the Watch did alone (a timer set with no iPhone) never answer it. A Quick Idea, a share and a link make no turn: they can only flag. The answer goes through the crisis
-  screen first; a flagged one, from anywhere, begins a new episode with a check-in of its own.
+  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts, a wrist errand and a
+  turn the Watch did alone (a timer set with no iPhone) never answer it. A Quick Idea, a share and a link make no turn:
+  they can only flag. The answer goes through the crisis screen first; a flagged one, from anywhere, begins a new
+  episode with a check-in of its own.
 - *What is kept.* The turns of the episode and of the 60 minutes before the flag stay in the transcript and are never a
   fact, moment, thread, promise or name; what the hour before had taught her is taken back when the flag lands, also a
   late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,
