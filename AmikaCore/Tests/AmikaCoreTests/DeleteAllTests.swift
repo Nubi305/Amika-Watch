@@ -95,7 +95,20 @@ struct DeleteAllTests {
             return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
         }
         #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("PhoneCrashShield.shared.deleteAll()"))
-        #expect(try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch").contains("AppCrashShield.shared.deleteAll()"))
+        #expect(try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch").contains("AppCrashShield.deleteAll()"))
+        #expect(try body("AmikaPhone/Services/PhoneCrashShield.swift", of: "deleteAll").contains("AppCrashShield.deleteAll()"))
+        // KSCrash's reports (local-only, inside the shield's folder) go with them.
+        let both = try body("Shared/AppCrashShield.swift", of: "deleteAll")
+        #expect(both.contains("shared.deleteAll()") && both.contains("NativeCrashCatcher.deleteAll()"))
+        #expect(try body("Shared/NativeCrashCatcher.swift", of: "deleteAll").contains("deleteReport(with: id)"))
+        // Never KSCrash's deleteAllReports: in 2.6.1 it empties this run's sidecars too, and the next launch then
+        // reads "first launch" and sees no memory kill (review of the native catcher).
+        let code = try String(contentsOf: Self.repo.appendingPathComponent("Shared/NativeCrashCatcher.swift"), encoding: .utf8)
+            .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        #expect(!code.contains("deleteAllReports"))
+        #expect(code.contains("cleanupOrphanedRunSidecars()"))
+        #expect(try String(contentsOf: Self.repo.appendingPathComponent("Shared/NativeCrashCatcher.swift"), encoding: .utf8)
+            .contains("config.installPath = folder(in: shieldFolder).path"))
         #expect(DeleteAll.knownStoringCalls.values.contains(.crashShield))
     }
 
