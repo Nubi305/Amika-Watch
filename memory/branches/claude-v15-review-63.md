@@ -118,7 +118,7 @@ In a Swift test, let first = Task { await session.turn(...) } (unverified) faile
 ## F-tools-58800 git cat-file takes one object per call
 `git cat-file -t $B $L 3b63dca3a 7a4c2c217` failed with `fatal: too many arguments`. Run one object per call.
 
-<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L862 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L862 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## D-58803 bar-fix `cb44d3f24` review verdict: NOT YET, with three MUSTs
 Decision: the review of `claude/v15-bar-fix` at `cb44d3f24` returns NOT YET. Three MUSTs: (1) a sentence of four or more words seen earlier in the reply ends her reply and drops the helpline on an unflagged turn (`PromptLeak.swift:303`); (2) facts about a third person are cut as leaks (`PromptLeak.swift:163-172`); (3) `PromptLeak(messages)` build time grows quadratically with their message length (`PromptLeak.swift:86`), 139 ms at 300 words and 392-448 ms at 1,000 words in debug, bar 100 ms. One SHOULD: 11 of 201 good replies cut against a bar of 1 in 200.
@@ -179,3 +179,18 @@ Replaces F-tools-26804.
 Bash tool moves a foreground command to the background. With no timeout set, a call that runs past 120 s returns "Command did not complete within its 120s timeout and was moved to the background (ID: ...)" (bar-fix re-check, L1473). A `swift build --build-tests` in a fresh worktree ran 416.65 s and was not blocked by that limit once set to run in the background (L1534). With a timeout of 600000 ms set, the earlier note's 600 s limit applies. Either way read the output file rather than start a second copy; a background run can be stopped with TaskStop (task bai7urjc1 stopped at L1494).
 
 <!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1473 tool","2ebe795a:L1494 tool","2ebe795a:L1534 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-58806 Re-check of bar-fix 0c2d761b4 after the care-after base: MERGE, no MUST
+Re-check of `claude/v15-bar-fix` at `0c2d761b4` against care-after `2091027cf` (focused debug runs on Linux, scratch harness, no Compile): MERGE, no MUST. A looping mind is stopped after 34 tokens; a leaking one is written again after 53 (measured 59 per try on a prompt-line case). Deliberate short repeats ('No, no, no.', 'I told you so. I told you so!') are kept. Care and crisis turns give the same stream and final segments as the ungated session in all 12 hostile cases. Not bounded: a loop with no sentence end ('and then and so' x300) is handed on whole (1,207 tokens); only the model's own length limit ends it. SHOULD left: a double of six or more words keeps one; a third time is cut; a refrain that returns later is cut; a repeat in the next segment leaves an empty `[casual_smile]""` (not checked what the segment reader does with it). Bar-fix's own PromptLeakTests, ReplyStopTests, TurnCardsTests and StreamCareTests pass (82 tests in 4 suites). Not run: full Swift suite, springcheck, evals/art/tools pytest on 0c2d761b4.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1731 agent","2ebe795a:L1651 tool","2ebe795a:L1675 tool","2ebe795a:L1697 tool","2ebe795a:L1617 tool","2ebe795a:L1626 tool"],"by":["claude-code"]} -->
+
+## F-tests-58803 Nine gate reds present on care-after 2091027cf too (not bar-fix's)
+On both `2091027cf` (care-after, without bar-fix) and `0c2d761b4` (bar-fix) the same nine failures show: `lint_apostrophes` (`test_lint_apostrophes.py::test_the_repository_passes`), `lint_one_look` (`test_lint_one_look.py::test_this_repository_shows_her_from_the_one_source_only`), amika-brain `tests/test_parity_nonascii.py::test_parity_vectors_cover_each_class_and_both_answers` ("1 failed, 6057 passed"), and Bridge `tests/test_crisis_screen.py::test_a_reminder_to_hurt_someone_books_nothing` and `tests/test_reminders.py::test_a_flagged_reminder_books_nothing_and_goes_to_her_brain` and `tests/test_reminders.py::test_with_the_backstop_alone_what_is_to_be_reminded_is_screened_too`, each on `[/talk]` and `[/talk/stream]` ("6 failed, 4453 passed"). Bar-fix does not cause them; they belong to the base.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1681 tool","2ebe795a:L1700 agent","2ebe795a:L1701 tool","2ebe795a:L1707 agent","2ebe795a:L1710 tool"],"by":["claude-code"]} -->
+
+## F-tools-58803 Scratch gate on a detached worktree works for re-checks
+To re-check a commit without touching the lead's tree: git worktree add -q --detach <scratch dir> <sha> (unverified), symlink the Bridge venv into it (`amika-watch-bridge/.venv`), then run the lint scripts and pytest there in the background. Swift: `export PATH=/opt/swift/usr/bin:$PATH`, then `swift build --build-tests` (about 114 s in the worktree), then swift test --skip-build --filter "<Suite>/<test>|..." (unverified) to run focused tests. Remove the worktrees with `git worktree remove --force` and `git worktree prune` when done.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1603 agent","2ebe795a:L1613 agent","2ebe795a:L1646 tool","2ebe795a:L1650 agent","2ebe795a:L1724 agent"],"by":["claude-code"]} -->
