@@ -171,12 +171,14 @@ final class PhoneHerMessages {
         // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.ask)
         let contact = state.settings.contact(for: sender)?.id
         let thread = contact.flatMap { state.threads[$0] } ?? HerMessages.Conversation()
+        let busy = contact == nil ? nil : await Self.busy(now: came)
+        guard !PhoneIntentDoor.deleting, kept.wipes == since else { return .done }
         // their text before this one, whose reply had not gone yet: both are one now
         var before: String?
         if let contact { update { before = $0.takeParked(contact: contact) } }
         let decision = await HerMessages.decide(
             incoming: message, sender: sender, now: came, calendar: .current, settings: state.settings, ledger: state.ledger,
-            thread: thread, personName: name, busy: Self.busy(now: came), before: before,
+            thread: thread, personName: name, busy: busy, before: before,
             waiting: contact.map { state.waits(on: $0) } ?? false,
             waited: contact.map { state.waited(contact: $0, sender: sender) } ?? [], recipients: recipients, screen: Self.screen,
             draft: Self.drafter(mind: PhoneHerMind.shared.textDrafter(
@@ -245,12 +247,15 @@ final class PhoneHerMessages {
 
     /// Step 5: when the person is busy today and tomorrow, as times only (HerMessages.busy), only when they turned
     /// Calendar on in Settings and allowed it; nil otherwise. Read from EventKit on this iPhone; it never leaves it.
-    private static func busy(now: Date) -> [String]? {
+    /// Off the main thread and at most 2 s: their text is read for a crisis right after, and without an answer she drafts
+    /// as if she didn't know.
+    private static func busy(now: Date) async -> [String]? {
         guard PhoneIntentDoor.model?.settings.calendarContext ?? PhoneModel.loadSettings().calendarContext else { return nil }
         let source = EventKitCalendarSource()
         guard source.access == .granted,
-              let end = Calendar.current.date(byAdding: .day, value: 2, to: Calendar.current.startOfDay(for: now)) else { return nil }
-        return HerMessages.busy(source.events(from: now.addingTimeInterval(-86_400), to: end), now: now, calendar: .current)
+              let end = Calendar.current.date(byAdding: .day, value: 2, to: Calendar.current.startOfDay(for: now)),
+              let events = await Deadline.value(within: 2, { await source.read(from: now.addingTimeInterval(-86_400), to: end) }) else { return nil }
+        return HerMessages.busy(events, now: now, calendar: .current)
     }
 
     /// Step 5: her mind first (when it is made; in the background only when her model is already loaded), then Apple's
