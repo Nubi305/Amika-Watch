@@ -38,7 +38,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     var speed = VoiceSpeed.normal
     /// Crash-hunt (VoiceBound): each sentence's bound. A sentence that never calls back stops her voice for the turn,
     /// so her turn ends (`untilIdle` returns) with her words on screen, never a Stop that stays up.
-    /// Made in init (a property default cannot call a main-actor init here: Compile 50884777287).
+    /// Made in init (a default may not both make a main-actor object and await on the main actor inside: Compile 50884777287, lint_isolation.py).
     private let watch: VoiceWatch
     /// The sentence the system voice is reading, for its bound after a pause.
     private var readingText = ""

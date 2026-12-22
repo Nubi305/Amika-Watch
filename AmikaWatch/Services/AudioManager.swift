@@ -559,7 +559,7 @@ final class VoicePlayer: NSObject {
     private var speakTurn = 0
     /// Crash-hunt (VoiceBound, as the iPhone's PhoneStreamVoice): a sentence the system voice drops without calling back
     /// must not leave her Speaking until a Stop.
-    /// Made in init (a property default cannot call a main-actor init here: Compiles 50884777287 and 51038705817).
+    /// Made in init (a default may not both make a main-actor object and await on the main actor inside: Compile 51038705817, lint_isolation.py).
     private let watch: VoiceWatch
     private var reading: (text: String, rate: Float)?
     var onFinished: (@MainActor () -> Void)?
