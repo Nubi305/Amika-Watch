@@ -458,4 +458,11 @@ Rejected: not stated.
 ## F-her-messages-46511 her-messages round 3: pushed, gate not run, what is still open
 review-65 round 3's eight points are pushed: code at `d4ad60a04`, status and notes at `e6ce4cebd` on `claude/v15-her-messages`. NOT cleared: 190 related tests pass on Linux; the full gate has not run (the lead said on 2026-12-22 not to start one until they write); the iPhone and Watch code of this round has not been compiled. Mutation run (`mut2.log`, 54 guards broken one at a time, each restored in a finally block): 50 caught, 4 caught by no test: finish() returning nothing when the person wrote during the wait (HerMessagesWait), the per-sender check of the twice drop in decide (HerMessages), the question-mark guard of the send order (HerMessagesOutbox line 105), a thumbs-up draft offered (offerable, englishWords(mine).isEmpty). Crisis numbers: 90 new indirectly worded worrying texts, 0 sent, 53 read as worrying; but 2 of them came with a draft and were fixed using those same 90, so that zero is not a fresh result. Cost of point 3: 65 of 90 ordinary texts reach the person with no draft. Not measured: whether Shortcuts gives a recipient count, and whether it is 1 for a one-to-one text.
 
-<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["a9cf9f7b:L5817 tool","a9cf9f7b:L5819 agent","a9cf9f7b:L5849 agent","a9cf9f7b:L5865 tool","a9cf9f7b:L5869 agent","a9cf9f7b:L5871 tool","a9cf9f7b:L5878 agent"],"by":["agent","claude-code"]} -->
+**Superseded 2026-12-22:** batch67 merged, the four guards tested, full gate exit 0; replaced by F-her-messages-46512
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["a9cf9f7b:L5817 tool","a9cf9f7b:L5819 agent","a9cf9f7b:L5849 agent","a9cf9f7b:L5865 tool","a9cf9f7b:L5869 agent","a9cf9f7b:L5871 tool","a9cf9f7b:L5878 agent"],"by":["claude-code","agent"]} -->
+
+## F-her-messages-46512 her-messages on batch67: full gate exit 0 at ddeb0cefb, waits for the reviews
+claude/v15-batch67 (ee14ffa35) is merged and the full gate exits 0 at ddeb0cefb. Each of the four guards that had no test has one that fails with the guard off. A contact's text never reaches the person's check-in (R-27805; pinned by a test). Her calendar look runs off the main thread, 2 s at most. The iPhone and Watch code is parsed and linted, not compiled. Next: review-65 and the crisis audit look, then the lead's joint Compile (batch68).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
