@@ -45,7 +45,7 @@ from openamika_protocol.brain import Brain, Turn
 from .learn_hold import LearnHold
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
-from .memory import MemoryStore, stated_name
+from .memory import MemoryStore, forget_line, stated_name
 from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
 from .soul import mind_text as soul_mind_text, pet_rest as soul_pet_rest
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
@@ -152,10 +152,12 @@ class AmikaBrain(Brain):
         # The lead's review 4: only the confirm of that very turn (`person_turn` with `confirms`: its turn id) counts
         # as one; a later count from another turn (a /talk that counts before it interrupts) never does.
         self._confirmed: collections.OrderedDict[str, None] = collections.OrderedDict()
+        # turn id -> the Bridge's count of it: a gap before a "forget that" is a turn it answered itself (`_forget_said`)
+        self._turn_n: collections.OrderedDict[str, int] = collections.OrderedDict()
         self.soul_screen: Callable[[list[str]], Awaitable[Optional[bool]]] = self._screen_via_bridge
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
-        self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
+        self._to_learn: collections.deque[tuple[str, str, str]] = collections.deque(maxlen=5)
         self._learning: Optional[asyncio.Task] = None
         self._learn_stop = threading.Event()
         # Reading ahead (OllamaMind.preread) once her reply is out and her voice and ears have been quiet for
@@ -204,6 +206,8 @@ class AmikaBrain(Brain):
                     self._verdict_ids.pop(next(iter(self._verdict_ids)))
             self._bridge_sid = sid
             provisional = isinstance(data, dict) and data.get("provisional") is True and bool(data.get("turn_id"))
+            if isinstance(data, dict) and not provisional:
+                self._turn_count(data.get("turn_id"), data.get("person_turn"))
             if self.soul_talk is not None:  # a turn of theirs began: the Bridge's count, else counted here
                 n = data.get("person_turn") if isinstance(data, dict) else None
                 if provisional:  # not counted until confirmed: its count is the one the Bridge sends then
@@ -234,6 +238,7 @@ class AmikaBrain(Brain):
             confirms = data.get("confirms") if isinstance(data, dict) else None
             if isinstance(confirms, str) and confirms:
                 self._confirmed[confirms] = None
+                self._turn_count(confirms, n)
                 while len(self._confirmed) > 64:
                     self._confirmed.popitem(last=False)
             if self.soul_talk is not None and isinstance(n, int) and not isinstance(n, bool):
@@ -318,7 +323,7 @@ class AmikaBrain(Brain):
             return
         if self.learn or getattr(self.store, "embed", None) is not None:
             if self.learn:
-                self._to_learn.append((words, turn.reply))
+                self._to_learn.append((words, turn.reply, turn.turn_id))
             with contextlib.suppress(RuntimeError):  # no loop (a shutdown after it stopped): the rules' facts stand
                 self._learn_later()
 
@@ -371,12 +376,12 @@ class AmikaBrain(Brain):
         try:
             await asyncio.sleep(self.learn_idle_s)
             while self._to_learn and epoch == self.epoch:
-                user, reply = self._to_learn[0]
+                user, reply, turn_id = self._to_learn[0]
                 found = await asyncio.to_thread(self.mind.facts, user, reply, stop)
                 if stop.is_set() or epoch != self.epoch:
                     return
                 self._to_learn.popleft()
-                self.store.learn_inferred(found, said=user)  # what only her reply holds is not his
+                self.store.learn_inferred(found, said=user, turn_id=turn_id)  # what only her reply holds is not his
             if getattr(self.store, "embed", None) is not None and epoch == self.epoch and not stop.is_set():
                 await asyncio.to_thread(self.store.fill_vectors)  # recall by meaning: what is new gets its vector
         except asyncio.CancelledError:
@@ -448,6 +453,12 @@ class AmikaBrain(Brain):
             self._archive(turn)
         return "cut"
 
+    def _turn_count(self, turn_id, n) -> None:
+        if turn_id and isinstance(n, int) and not isinstance(n, bool):
+            self._turn_n[str(turn_id)] = n
+            while len(self._turn_n) > 64:
+                self._turn_n.popitem(last=False)
+
     def _counted(self, n: Optional[int]) -> None:
         """A turn of theirs is counted (`n`: the Bridge's count); a provisional turn waiting for its count wakes."""
         if self.soul_talk is None:
@@ -462,6 +473,10 @@ class AmikaBrain(Brain):
         waits, and nothing was written."""
         if self.soul_talk is None or turn.turn_id not in self._count_at:
             return False
+        return await self._confirm(turn)
+
+    async def _confirm(self, turn: Turn) -> bool:
+        """Waits for the Bridge's confirm of this very provisional turn (`_soul_confirmed`)."""
         deadline = time.monotonic() + SOUL_CONFIRM_WAIT_S
         while turn.turn_id not in self._confirmed:
             left = deadline - time.monotonic()
@@ -810,9 +825,10 @@ class AmikaBrain(Brain):
             # their words ask for an edit) waits for its confirmed count first; not confirmed, her soul is left alone
             # (no save, no proposal, the waiting one untouched) and the turn goes to her mind.
             soul_now = self.soul_talk is not None and not proactive and not images
+            confirmed = turn.turn_id not in self._provisional
             if soul_now and turn.turn_id in self._provisional and (
                     self.soul_talk.pending is not None or asked_line(turn.text)[0]):
-                soul_now = await self._soul_confirmed(turn)
+                soul_now = confirmed = await self._soul_confirmed(turn)
                 self._count_at.pop(turn.turn_id, None)
                 if not soul_now:
                     log.info("soul: a provisional turn was not confirmed in time; her soul is left as it is")
@@ -844,6 +860,13 @@ class AmikaBrain(Brain):
                     return
             elif self.soul_talk is not None and (proactive or images):
                 self.soul_talk.forget()  # her own note or a Look: a proposal waiting for their yes is dropped
+            # "Forget that.", or their answer to her "which one?": deleted and read back before she says a word of it
+            # (memory.py `forget_spoken`). Never on a flagged turn (crisis care's), nor before a provisional one is confirmed.
+            if not proactive and not images and not (crisis_care.flagged(context) or soul_flagged) and self.store.is_forget(turn.text):
+                line = await self._forget_said(turn, confirmed or await self._confirm(turn))
+                if line is not None:
+                    await self._soul_answer(turn, line, emit, surface, said)
+                    return
             # a pet ask refused inside a longer message: every care rule reads the rest, not the refused clause
             mind_heard = turn.text if proactive else (mind_text or turn.text)
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
@@ -1106,6 +1129,38 @@ class AmikaBrain(Brain):
                 return None
             flagged = flagged or got.get("flagged") is True
         return flagged
+
+    async def _forget_said(self, turn: Turn, confirmed: bool) -> Optional[str]:
+        """Does what `turn` asks to forget, in her memory and in what this session still holds; her line for it."""
+        before = next((t.turn_id for t in reversed(self.history) if t is not turn and getattr(t, "kind", "talk") == "talk"), None)
+        now, last = self._turn_n.get(turn.turn_id), self._turn_n.get(before or "")
+        if now is not None and last is not None and now - last > 1:
+            before = f"count:{now - 1}"  # a message the Bridge answered itself came in between: she asks what "that" is
+        if not confirmed:
+            return forget_line("failed")
+        try:
+            done = await asyncio.to_thread(lambda: self.store.forget_spoken(turn.text, turn_id=turn.turn_id, before=before))
+        except Exception as exc:
+            log.warning("forget failed: %s", type(exc).__name__)
+            return forget_line("failed")
+        if done is None:
+            return None
+        if done.state == "gone":
+            gone, cut = set(done.turns), set(done.cut)
+            self.history[:] = [t for t in self.history if t is turn or t.turn_id not in gone]
+            for t in self.history:
+                t.sent = None  # type: ignore[attr-defined]  # his message with that moment's recall in it
+                if t.turn_id in cut:
+                    t.reply = t.raw = ""  # type: ignore[attr-defined]
+            for turn_id in gone:
+                self.hold.drop(turn_id)
+            kept = [entry for entry in self._to_learn if entry[2] not in gone]
+            self._to_learn.clear()
+            self._to_learn.extend(kept)
+            if self.persona is not None and self.persona.user_name in {_plain_name(stated_name(t)) for t in done.texts if stated_name(t)}:
+                self.persona.user_name = ""
+                self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in self.store.facts() if f.key == "name"), ""))
+        return done.line
 
     async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment]) -> None:
         """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the

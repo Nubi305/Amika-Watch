@@ -952,7 +952,7 @@ _PRIVATE = _Rule(
     r"violen\w*|hit|drunk|drinking|alcohol\w*|drugs?|cocaine|weed|addict\w*|rehab|gambl\w*|debts?|owe[sd]?|bankrupt\w*|"
     r"loans?|salar\w*|wages?|sacked|fired|redundan\w*|arrest\w*|police|court|prison|jail|crim\w*|lawyer\w*|solicitor\w*|"
     r"immigra\w*|asylum|visa|religi\w*|church|mosque|synagogue|temple|funeral\w*|died|dead|death|die|dying|kill\w*|"
-    r"suicid\w*|secret\w*|asham\w*|embarrass\w*|passed away|laid off)\b", re.I)
+    r"suicid\w*|secret\w*|asham\w*|embarrass\w*|passed away|laid off|bab(?:y|ies)|ex|lie[ds]?|lying|cr(?:y|ied|ying)|mortgage|vot(?:e|ed|ing))\b", re.I)
 _THING = _Rule(r"\b(my|our|your|his|her|their|the|a|an)\s+((?:[a-z][a-z'-]*\s*){1,4})", re.I)
 _THING_END = frozenset(
     "is are was were be been am will would has have had having got gets get goes go going went can can't could should may might must do does "
@@ -960,7 +960,7 @@ _THING_END = frozenset(
     "this these those which who when where while until till after before than then now not just really always never again "
     "today tomorrow tonight yesterday next last every each all i i'm i've i'll he she it we they you my our your his her "
     "their the a an into over under up down out off near behind inside starts start started ends opens closes needs wants "
-    "keeps comes came runs sits lives moved moves changed called named monday tuesday wednesday thursday friday saturday "
+    "keeps comes came runs sits lives expires ran broke fell died leaks smells looks feels seems moved moves changed called named monday tuesday wednesday thursday friday saturday "
     "sunday january february march april may june july august september october november december".split())
 _THING_NOT = frozenset("bit lot few couple way time thing things day week month year morning evening afternoon night moment "
                        "while minute hour weekend idea fact".split())
@@ -1034,6 +1034,7 @@ class ForgetSaid:
     choice: bool = False      # ask: there are two
     left: int = 0             # gone: how many other things they said still hold a sentence of it
     turns: tuple[str, ...] = ()  # the turns that went
+    cut: tuple[str, ...] = ()  # the turns that stay without her reply, which held it
     texts: tuple[str, ...] = ()  # their words that went (copies elsewhere are found by them)
 
     @property
@@ -1904,7 +1905,9 @@ class MemoryStore:
             assert self.db is not None
             if turn_id and self._meta("forget_done") == turn_id:
                 return ForgetSaid("none")  # this very message was done already (before she answered it)
-            asked = self._forget_asked(at)
+            # a message learned from later (learn_hold.py) answers only what she had asked when it was said
+            row = self.db.execute("SELECT at FROM turns WHERE turn_id = ? LIMIT 1", (turn_id,)).fetchone() if turn_id else None
+            asked = self._forget_asked(row[0] if row else at)
             picked: Optional[list[_Told]] = None
             strict = asks_forget(text)
             if asked:
@@ -1934,6 +1937,14 @@ class MemoryStore:
             except Exception as exc:  # a full or locked disk: nothing went (one transaction), and she says so
                 log.warning("forget failed: %s", type(exc).__name__)
                 return ForgetSaid("failed")
+
+    def is_forget(self, text: str, at: Optional[float] = None) -> bool:
+        """Whether `forget_spoken` would take this message (it changes nothing)."""
+        if asks_forget(text):
+            return True
+        with self.lock:
+            asked = self._forget_asked(self.clock() if at is None else at)
+        return bool(asked) and _forget_answer(text, [c.text for c in asked]) is not None
 
     def _forget_in_talk(self, text: str, at: float, turn_id: Optional[str]) -> None:
         """"Never mind that" or "don't bring it up" inside a longer message: the notes of what it means go when that is
@@ -1992,8 +2003,9 @@ class MemoryStore:
         """What "that" can mean, and whether she can tell."""
         assert self.db is not None
         used = float(self._meta("forgot_at") or "-inf")
-        rows = self.db.execute("SELECT turn_id, at, user_text FROM turns WHERE kind = 'talk' AND at <= ? ORDER BY id DESC LIMIT 200",
-                               (at,)).fetchall()
+        own = self.db.execute("SELECT id FROM turns WHERE turn_id = ? LIMIT 1", (turn_id,)).fetchone() if turn_id else None
+        rows = self.db.execute("SELECT turn_id, at, user_text FROM turns WHERE kind = 'talk' AND at <= ? AND id < ? ORDER BY id DESC LIMIT 200",
+                               (at, own[0] if own else 2 ** 62)).fetchall()
         rows = [r for r in rows if r[0] != turn_id]
         if turn_id is None and rows and rows[0][2] == text:
             rows = rows[1:]  # this message, kept already
@@ -2053,6 +2065,7 @@ class MemoryStore:
                 for tid in sorted(ids):
                     self.db.execute("DELETE FROM turns WHERE turn_id = ?", (tid,))
                     self.db.execute("DELETE FROM promise_marks WHERE turn_id = ?", (tid,))
+            cut = self._forget_replies(gone, min(t.at for t in picked), turn_id, ids) if turns else set()
             left, still = self._forget_left(gone, turn_id, turns)
             if still:
                 raise RuntimeError("still there")
@@ -2066,7 +2079,28 @@ class MemoryStore:
         if not self.db.in_transaction:
             self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         return ForgetSaid("gone", _name_of_all(picked[0].text) if len(picked) == 1 else "", left=left,
-                          turns=tuple(sorted(ids)), texts=tuple(gone))
+                          turns=tuple(sorted(ids)), cut=tuple(sorted(cut)), texts=tuple(gone))
+
+    def _forget_replies(self, gone: list[str], since: float, turn_id: Optional[str], ids: set[str]) -> set[str]:
+        """Her replies since that say it back ("Got it, 4471."): the exchange goes when their side of it told nothing
+        ("Thanks", "What was the code?"), else only her reply. Adds the first to `ids`, returns the second."""
+        assert self.db is not None
+        topic = frozenset().union(*(_topic(t) for t in gone)) if gone else frozenset()
+        numbers = {n for t in gone for n in re.findall(r"\d{2,}", t)}
+        cut = set()
+        for tid, said, reply in self.db.execute("SELECT turn_id, user_text, reply_text FROM turns WHERE kind = 'talk' AND at >= ?",
+                                                (since,)).fetchall():
+            if tid == turn_id or tid in ids:
+                continue
+            number = bool(numbers & set(re.findall(r"\d{2,}", reply)))
+            if not _tells(said) and (number or (_topic(said) | _topic(reply)) & topic):
+                ids.add(tid)
+                self.db.execute("DELETE FROM turns WHERE turn_id = ?", (tid,))
+                self.db.execute("DELETE FROM promise_marks WHERE turn_id = ?", (tid,))
+            elif number or len(_topic(reply) & topic) >= 2:
+                cut.add(tid)
+                self.db.execute("UPDATE turns SET reply_text = '', reply_raw = '' WHERE turn_id = ?", (tid,))
+        return cut
 
     def _forget_left(self, gone: list[str], turn_id: Optional[str], turns: bool) -> tuple[int, bool]:
         """(how many other things they said hold a sentence of it, whether any note still is one of the texts)."""
@@ -2095,6 +2129,11 @@ class MemoryStore:
         made = {r[0] for r in db.execute("SELECT key FROM facts WHERE turn_id = ? AND kind != 'list'", (tid,))} if tid else set()
         keys = [r[0] for r in db.execute("SELECT key FROM facts WHERE kind != 'list' ORDER BY id") if r[0] in own | slots | made]
         topic = _topic(told.text)
+        for key, text in db.execute("SELECT key, text FROM facts WHERE kind = 'learned' AND turn_id IS NULL AND at >= ? AND at <= ?",
+                                    (told.at, at)).fetchall():  # what her mind drew from it (an older store: no message id)
+            if len(_topic(text) & topic) >= min(2, len(topic)) > 0:
+                made.add(key)
+                keys.append(key)
         if tid:  # an event it moved, filed with no message id (an older store): its words changed with this message
             for key, was in db.execute("SELECT h.key, h.text FROM fact_history h JOIN facts f ON f.key = h.key WHERE f.turn_id IS NULL "
                                        "AND f.kind = 'said' AND h.replaced_at = f.at AND f.at >= ? AND f.at <= ? ORDER BY h.id", (told.at, at)):
