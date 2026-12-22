@@ -47,6 +47,26 @@ struct LivingIdleTests {
         #expect(BodyLife.tooSoon(3, after: -.infinity) == nil)
     }
 
+    /// They pause as they speak: she plays the pack's drawn nod, once for the pause; not in care or calm, nor when nobody speaks.
+    @Test func aDrawnNodAnswersTheirPause() {
+        func names(_ c: AliveConditions, state: PetState = .listening, pack: [BodyClipName: TimeInterval] = [.listenNod: 1.6]) -> [(t: Double, name: BodyClipName)] {
+            var d = AliveDirector(seed: 7, start: 0)
+            d.clipLengths = pack
+            return starts((0..<360).map { i in
+                let t = Double(i) / 60
+                d.hear(level: AliveMotionSpecTests.voice(pause: 4, stop: 30)(t), at: t)
+                return (t, d.frame(at: t, state: state, conditions: c))
+            })
+        }
+        let s = names(AliveConditions(hour: 15))
+        #expect(s.map(\.name) == [.listenNod] && s.allSatisfy { $0.t > 4 && $0.t < 5.5 }, "\(s)")
+        for c in [AliveConditions(hour: 15, care: true), AliveConditions(reduceMotion: true, hour: 15), AliveConditions(lowPower: true, hour: 15)] {
+            #expect(names(c).isEmpty)
+        }
+        #expect(names(AliveConditions(hour: 15), state: .idle).isEmpty)
+        #expect(names(AliveConditions(hour: 15), pack: v8).isEmpty)
+    }
+
     @Test func shePlaysThePacksQuietClipsByHerself() {
         for seed in seeds {
             let s = starts(idle(seed: seed, seconds: 120, pack: v8))

@@ -248,6 +248,10 @@ struct AliveArtSet {
                 #else
                 let manifest = kept
                 #endif
+                if !kept.skippedClips.isEmpty {
+                    let names = kept.skippedClips.map(\.name).joined(separator: ", ")
+                    AmikaLog.art.notice("art pack: \(kept.skippedClips.count, privacy: .public) clips this app has no name for, left out: \(names)")
+                }
                 let set = AliveArtSet(manifest: manifest, source: .pack(folder), version: installed?.version)
                 if set.hasBase { return set }
             }

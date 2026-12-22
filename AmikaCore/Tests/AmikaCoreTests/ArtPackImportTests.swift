@@ -212,6 +212,30 @@ struct ArtPackImportTests {
         #expect(sentence.contains("over 512 files") && sentence.contains("newer Amika"))
     }
 
+    /// A newer pack may bring clips this build has no name for: they are left out, files and all, and the rest is used.
+    @Test func clipsWithAnUnknownNameAreLeftOutAndThePackIsKept() throws {
+        func clip(_ body: String) throws -> AliveManifest.BodyClip { try JSONDecoder().decode(AliveManifest.BodyClip.self, from: Data(body.utf8)) }
+        let neck = "{\"x\": 320, \"y\": 240, \"angle\": 0}"
+        let drawn = try clip("""
+        {"name": "cartwheel", "canvas": {"width": 600, "height": 1000}, "frames": [{"file": "cart_1.png", "hold": 1}], "neck_track": [\(neck)]}
+        """)
+        let video = try clip("""
+        {"name": "moonwalk", "canvas": {"width": 600, "height": 1000}, "video": "moon.mov", "neck_track": [\(neck)]}
+        """)
+        // `pack` puts every file the clips name in the zip; the video is no video.
+        let zip = try Self.pack {
+            $0.clips = ($0.clips ?? []) + [drawn, video]
+        }
+        #expect(Set(zip.entries.map(\.name)).isSuperset(of: ["layers/phone-full/cart_1.png", "layers/phone-full/moon.mov"]))
+        let store = store()
+        let kept = try ArtPackImport.run(zip: try zip.data(), into: store)
+        let m = try #require(store.manifest(target: "phone-full"))
+        #expect(m.skippedClips.map(\.name) == ["cartwheel", "moonwalk"])
+        #expect(m.clips?.isEmpty == false && m.clips?.contains { BodyClipName(rawValue: $0.name) == nil } == false)
+        let files = Set((kept.targets["phone-full"]?.files ?? []).map(\.name))
+        #expect(!files.contains("cart_1.png") && !files.contains("moon.mov") && files.isSuperset(of: ArtPackImport.drawnFiles(m).files))
+    }
+
     @Test func zipSlipLinksAndHiddenFilesAreRefusedBeforeAnythingIsWritten() throws {
         let store = store()
         let before = try keptBefore(store)

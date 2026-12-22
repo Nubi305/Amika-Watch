@@ -753,7 +753,10 @@ public struct AliveDirector: Sendable, Equatable {
 
         // Listening: a nod after their pauses, and readying to answer once they stop (ListenCues).
         if listeningNow {
-            if let at = listen.takeNod(at: t) { head.nod(at: at, depth: 0.7) }
+            if let at = listen.takeNod(at: t) {
+                head.nod(at: at, depth: 0.7)
+                body.cue(.listening, at: t)   // the pack's drawn nod, where it has one; her live head nods on it
+            }
             if let ready = listen.readying, !conditions.care {
                 if ready > readySeen {
                     readySeen = ready

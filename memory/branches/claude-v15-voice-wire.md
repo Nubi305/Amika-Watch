@@ -144,3 +144,20 @@ BodyLife.pose hung for ever in tests: (last + 8) - last < 8 can stay true throug
 Number tests all passed; one rendered strip showed it (shrug, 25 px at the hem, 2 px at the knee). Skirt gain 2.6 to 1.5 and limit 10 to 6 degrees, the hem's swing spread down to her ankles, none for a rig without a skirt; test herLegsNeverKinkInAMovedClip.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-42210 Clip skirt swing: gain 1.5 and limit 6 degrees; the hem's swing spreads down to the ankles
+Decision: in a clip, her skirt swings 1.5 degrees per unit of her hips' path (was 2.6) and at most 6 degrees (was 10). The hem's swing is spread down to her ankles; a rig with no skirt gets none. Test herLegsNeverKinkInAMovedClip.
+Why: a drawn strip of the shrug clip at 12.4 s showed her legs kinking sharply, because the hem band dragged the legs sideways with the skirt. The seam test measured a hem bend of 25.8 against a bar of 15 before the change, and 16.6 with knee 1.1 after it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3049 agent","1063e2fc:L3103 agent","1063e2fc:L3114 agent","1063e2fc:L3154 agent"],"by":["claude-code"]} -->
+
+## F-build-42201 Drawn-figure render tool takes about 370 to 380 s to build on this Linux box
+`swift build -c release --scratch-path .rel --product dump` in the scratchpad w/drawn folder built in 378 s and then 370 s on this Linux box; rebuild only when the Swift sources change, then run the dump binary to write the clip timeline and frames.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3030 tool","1063e2fc:L3122 tool"],"by":["claude-code"]} -->
+
+## F-tests-42201 A Swift test that never returns: find it with lldb backtrace; the filtered run hung about 25 minutes
+Tried: a filtered swift test --filter "Living|ClipSeam|..." (unverified) in AmikaCore/ ran for 25+ minutes at 200% CPU with no further test output. Found by lldb -p <pid> --batch -o "thread backtrace all" (unverified) on AmikaCorePackageTests.xctest: two tests stopped at the same instant inside BodyLife.pose (AliveBody.swift) and AliveRandom.unit. Cause: the weight planner loop `while t >= nextWeightAt` could not advance (rounding with next - last < gap). Worked: compare as the time it is set to (`tooSoon`); the filtered 235 tests then pass in about 13 s. The rule is already F-alive-body-42200.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2966 agent","1063e2fc:L2973 tool","1063e2fc:L2977 agent","1063e2fc:L3001 agent","1063e2fc:L3014 tool"],"by":["claude-code"]} -->

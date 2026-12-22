@@ -321,7 +321,8 @@ an app with the "Show her full body" switch on shows her bust or the placeholder
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
   `clasped` (hands clasped: shy). As she talks: `talk_both_hands`, `talk_left_lifts`, `talk_right_presses` (any
   sentence), and `laugh` (a joke). By herself, when nothing happens: `hair`,
-  `clasped`, `hips`, `chin` and `stand_shift` (her weight to the other foot), one every 12–30 s. A pack without the three
+  `clasped`, `hips`, `chin` and `stand_shift` (her weight to the other foot), one every 12–30 s. As she listens: `listen_nod`,
+  after one of their pauses. A clip with any other name is left out, with a line in the log, and the rest of the pack is used. A pack without the three
   `talk_*` clips talks with `chest`, `chin`, `hips` and `clasped`. At most one clip every 8–16 s for what happens, and as she talks one every few
   seconds, never the same twice running, none in a short, sad or soft reply; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.

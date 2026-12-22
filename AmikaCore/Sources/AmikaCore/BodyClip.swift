@@ -36,6 +36,8 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case laugh
     /// Her weight goes to the other foot, drawn (docs/reports/pose-sheets): an idle move.
     case standShift = "stand_shift"
+    /// She nods as she listens, drawn: after one of their pauses.
+    case listenNod = "listen_nod"
 
     /// The clips any sentence can carry.
     public static let talking: [BodyClipName] = [.talkBoth, .talkLeft, .talkRight]
@@ -48,7 +50,7 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     /// stand and listen: they say nothing on a word, so they wait until she is quiet.
     public var playsWhileTalking: Bool {
         switch self {
-        case .hair, .hips, .clasped, .walk, .standShift: false
+        case .hair, .hips, .clasped, .walk, .standShift, .listenNod: false
         case .wave, .chest, .chin, .shrug, .talkBoth, .talkLeft, .talkRight, .laugh: true
         }
     }
@@ -56,7 +58,7 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
 
 /// What just happened that a gesture can answer.
 public enum BodyCue: String, Sendable, CaseIterable, Codable {
-    case greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow
+    case greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow, listening
 
     /// The clips that suit it (one is picked among those the pack has).
     public var clips: [BodyClipName] {
@@ -68,6 +70,7 @@ public enum BodyCue: String, Sendable, CaseIterable, Codable {
         case .playful: [.hips]
         case .thinking, .askBack: [.chin]
         case .dontKnow: [.shrug]
+        case .listening: [.listenNod]
         }
     }
 

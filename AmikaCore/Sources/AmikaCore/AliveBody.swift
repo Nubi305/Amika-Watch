@@ -534,6 +534,8 @@ public struct BodyLife: Sendable, Equatable {
     public static let cueWait: TimeInterval = 3
     /// A cue whose clips are all for when she is quiet waits this long for her line to end.
     static let quietCueWait: TimeInterval = 12
+    /// A nod as she listens answers their pause, or is not made.
+    static let nodWait: TimeInterval = 0.5
     /// In a talk with her, the move she made last is not cued again this soon after it ended. (Your touch always may.)
     static let sameClipAfter: TimeInterval = 60
     /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
@@ -704,7 +706,9 @@ public struct BodyLife: Sendable, Equatable {
         if let c = cued {
             let drawn = c.cue.clips.filter { clipLengths[$0] != nil }
             let quietOnly = !drawn.isEmpty && !drawn.contains(where: \.playsWhileTalking)
-            if care || t - c.at > (quietOnly ? Self.quietCueWait : Self.cueWait) || t < c.at { cued = nil }
+            let wait = c.cue == .listening ? Self.nodWait : quietOnly ? Self.quietCueWait : Self.cueWait
+            let over = c.cue == .listening && state != .listening && state != .listeningForWakeWord
+            if care || over || t - c.at > wait || t < c.at { cued = nil }
         }
         if let c = cued, clip == nil, t >= nextClipAllowed,
            !inLine || c.cue.clips.contains(where: { clipLengths[$0] != nil && $0.playsWhileTalking }) {

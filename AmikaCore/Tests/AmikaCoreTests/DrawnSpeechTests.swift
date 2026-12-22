@@ -327,7 +327,7 @@ struct DrawnSpeechTests {
 
     /// Tucking her hair, hands on hips or clasped: never begun while she talks; they wait for a short line to end.
     @Test func restingGesturesWaitUntilSheIsQuiet() {
-        #expect(BodyClipName.allCases.filter { !$0.playsWhileTalking } == [.hair, .hips, .clasped, .walk, .standShift])
+        #expect(BodyClipName.allCases.filter { !$0.playsWhileTalking } == [.hair, .hips, .clasped, .walk, .standShift, .listenNod])
         for seed in seeds {
             for (cue, text) in [(BodyCue.shy, "Oh, that is kind of you to say."), (.teased, story), (.greeting, "Hey, there you are, the kettle is on.")] {
                 var director = AliveDirector(seed: seed, start: 0)

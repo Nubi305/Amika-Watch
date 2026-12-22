@@ -146,6 +146,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     /// Her gestures as whole-figure clips, her live head on top (BodyClip.swift, art/MANIFEST.md "Clips"). Optional
     /// and additive; they need `body` (its head is drawn on them).
     public var clips: [BodyClip]?
+    /// Clips this build has no name for (a newer pack's), left out by `decode`: never drawn, and no reason to refuse the pack.
+    public internal(set) var skippedClips: [BodyClip] = []
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -171,12 +173,15 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     /// Decodes and checks the manifest. A manifest the runtime cannot draw is rejected whole (the apps then
     /// show the placeholder), never drawn half. Unknown keys are ignored (the schema grows additively).
     public static func decode(_ data: Data) throws -> AliveManifest {
-        let manifest: AliveManifest
+        var manifest: AliveManifest
         do {
             manifest = try JSONDecoder().decode(AliveManifest.self, from: data)
         } catch {
             throw Problem.notJSON
         }
+        let known = { (c: BodyClip) in BodyClipName(rawValue: c.name) != nil }
+        manifest.skippedClips = (manifest.clips ?? []).filter { !known($0) }
+        manifest.clips = manifest.clips?.filter(known)
         try manifest.validate()
         return manifest
     }
