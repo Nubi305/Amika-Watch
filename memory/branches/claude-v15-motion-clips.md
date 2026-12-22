@@ -94,3 +94,40 @@ python3 tools/her3d/make.py --design standin --out <file.vrm> (unverified) write
 `tools/live3d/test_pose_sheet.py::test_the_figure_is_drawn_where_its_joints_are` failed with `assert np.float64(nan) > 0.4`: the raised hand's pixel was outside the 200-px-wide view, so the ink slice was empty. Fix: view size (400, 380) and `assert x > 200`. The rerun result is not yet shown.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L728 tool","27b22fcf:L736 agent"],"by":["claude-code"]} -->
+
+## D-18204 Talk's beats and the director's clips follow the lead's voice-motion plan
+Decision: when motion items 4 and 5 start, merge claude/v15-voice-motion (b77bb7a98) first and give Talk's beats to its plan: it decides when a stroke comes and how big; the clips are the shapes. No second timing path. The foot-slide fix stays with the worker (the lead measured 5.2 cm of slide unchanged).
+Why: the lead's message: 'When you reach item 4 and 5 ... merge that branch first and give your beats to its plan ... Don't write a second timing path.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L822 tool","27b22fcf:L829 agent"],"by":["claude-code"]} -->
+
+## D-18205 Pose sheets and idles are drawn on her3d's stand-in, not Amika's model
+Decision: the pose sheets and the wave and idles are drawn on her3d's made-up stand-in (`/home/user/her3d/standin.vrm`, from claude/v15-her-3d at b889558). The stand-in is not copied into the motion branch.
+Why: the figure is a made-up stand-in, not Amika, and her reference stays out of git (D-009).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L815 agent","27b22fcf:L840 tool"],"by":["claude-code"]} -->
+
+## F-art-18208 Motion clips: a straight leg cannot reach the floor in the hip stance on the stand-in
+On her3d's made-up stand-in (`/home/user/her3d/standin.vrm`), a straight leg can't reach the floor in the hip stance, so the free foot floats. Fixed in `tools/live3d/author.py`: the hips drop (y about -0.012 to -0.017 m) until both legs reach the floor. After the fix the feet slide 0.0 cm/s between steps (bar: under 1 cm/s).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L976 agent","27b22fcf:L1015 tool"],"by":["claude-code"]} -->
+
+## F-art-18209 Motion clips: the free knee bends out through the hanging skirt in the hip stance
+In the hip stance the free knee showed through the hanging skirt; leg-through-skirt rose from 4.2 to 6.1 cm once the hips could sink (seed 7). Turning the free foot out less (right (-0.020, 0.022, 13)) and bringing it closer brought our idles to 4.0 cm (today's idle 0.3). A knee still shows through the skirt for under a second in the filmed minute; not fixed. The skirt hangs still in these pictures (no springs in pose_sheet.py).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1003 tool","27b22fcf:L1012 agent","27b22fcf:L1013 agent","27b22fcf:L1029 tool","27b22fcf:L1064 agent"],"by":["claude-code"]} -->
+
+## F-art-18210 Motion clips: OpenSakura's Talk clip gives three distinct moves
+Talk in OpenSakura's clips gives three distinct moves: both hands, left lifts, right presses (talk_both_hands, talk_left_lifts, talk_right_presses in docs/reports/pose-sheets/). A fourth stretch looked the same as talk_left_lifts, so Talk has no more clip-based moves; other beats have to be authored.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L815 agent"],"by":["claude-code"]} -->
+
+## F-art-18211 Motion clips: repeat check on our idles
+The repeat check (head and hips correlation over 60 s, bar 0.95) gives 0.88 in the worst 60 s window of ten minutes for our idles. Hands repeat up to 0.99 in some windows, and the spec has no bar for hands. The 30-second loop test has not been watched by anyone yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1029 tool","27b22fcf:L1064 agent"],"by":["claude-code"]} -->
+
+## F-art-18212 pose_sheet: the wave keys cut the waving hand off the picture
+The whole-body picture cut off the waving hand in the 'hand out' keys. `pose_sheet.py` page() now takes an `across` offset; the wave sheet shifts the frame by 60 px so the hand shows. Checked on the rendered wave sheet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1039 agent","27b22fcf:L1040 agent","27b22fcf:L1047 tool"],"by":["claude-code"]} -->
