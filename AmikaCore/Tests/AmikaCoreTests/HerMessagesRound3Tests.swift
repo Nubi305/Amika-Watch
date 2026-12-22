@@ -275,6 +275,60 @@ struct HerMessagesRound3Tests {
         #expect(HerMessagesOutboxTests.order("text Sam I'm on my way") != nil)
         #expect(HerMessagesOutboxTests.order("text Sam I'm on my way?") == nil)
         #expect(HerMessagesOutboxTests.order("text Mom at 6 that dinner is ready?") == nil)
+        for end in ["?!", "?.", "?)", "?\"", "\u{FF1F}"] {
+            #expect(HerMessagesOutboxTests.order("text Sam I'm on my way" + end) == nil, "\(end)")
+        }
+        #expect(HerMessagesOutboxTests.order("text Sam I'm on my way!") != nil)
+    }
+
+    /// R-27805: a contact's text is another person's words. On its way in it reaches no turn of the person's and nothing of
+    /// their care: it never answers, moves or ends her check-in, and a worrying one flags no episode of theirs.
+    @Test func aContactsTextNeverReachesThePersonsCheckIn() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let service = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMessages.swift"), encoding: .utf8)
+        let intent = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/ReplyForMeIntent.swift"), encoding: .utf8)
+        let start = try #require(service.range(of: "func reply(to message: String"))
+        let end = try #require(service.range(of: "// MARK: - The person's notifications"))
+        let way = service[start.lowerBound..<end.lowerBound] + intent
+        for name in ["SpeaksFirst", "turnRead", "turnBegins", "ReadsAsCrisis", ".turn(", "PhoneNeedsYou", "showCrisis", "herReply"] {
+            #expect(!way.contains(name), "\(name)")
+        }
+        #expect(way.contains("HerMessages.decide("))
+    }
+
+    /// The person wrote to them while her reply waited its 30 seconds: hers never goes after theirs.
+    @Test func herReplyIsDroppedWhenThePersonWroteWhileItWaited() async throws {
+        for wrote in [true, false] {
+            var state = HerMessagesConversationTests.state()
+            let (parked, d) = await HerMessagesWaitTests.receive("we won the game!!", "Yay congrats!", into: &state)
+            let item = try #require(parked)
+            if wrote { state.wrote(to: "c-sam", at: Self.noon.addingTimeInterval(10)) }
+            let end = state.finish(item, d, now: Self.noon.addingTimeInterval(HerMessages.waitForMore))
+            #expect(end == (wrote ? .nothing : .send("Yay congrats!")))
+            #expect(state.held.isEmpty && state.sentLog.isEmpty == wrote)
+        }
+    }
+
+    /// Delivered twice is one sender's text: the same words from another address of that contact are a text of their own.
+    @Test func theSameWordsFromAnotherSenderAreNotADoubleDelivery() async {
+        var state = HerMessagesConversationTests.state()
+        if let i = state.settings.contacts.firstIndex(where: { $0.id == "c-sam" }) { state.settings.contacts[i].handles.append("+15550100199") }
+        state.apply(await Self.read("we won the game!!", "Yay congrats!", state))
+        let soon = Self.noon.addingTimeInterval(2)
+        #expect(await Self.read("we won the game!!", "Yay congrats!", state, at: soon).outcome == .ignored(.twice))
+        let other = await Self.read("we won the game!!", "Yay congrats!", state, at: soon, from: "+15550100199")
+        #expect(other.contactId == "c-sam" && other.outcome.reply == "Yay congrats!")
+    }
+
+    /// A thumbs up answers anything, so it is never one tap away, even to small talk.
+    @Test func aThumbsUpIsNeverOfferedForOneTap() async throws {
+        for draft in ["\u{1F44D}", "\u{2764}\u{FE0F}"] {
+            let held = try #require(HerMessagesTests.held(await Self.read("how are you", draft, HerMessagesConversationTests.state())))
+            #expect(held.draft == draft && !HerMessages.offerable(held, now: Self.noon), "\(held.reasons)")
+        }
+        let words = try #require(HerMessagesTests.held(await Self.read("how are you", "Good, how about you?", HerMessagesConversationTests.state())))
+        #expect(HerMessages.offerable(words, now: Self.noon))
     }
 
     @Test func aWordThatIsNoSmallTalkIsHeldByTheWordsAlone() {

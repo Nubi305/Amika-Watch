@@ -54,6 +54,14 @@ final class PhoneHands {
     /// crisis-late (D-67001): turns a crisis flag reached after their 2 s wait. A booking iOS confirms after the flag
     /// is cancelled as it lands.
     private var lateFlagged = LateFlagged()
+    /// Whether Stop ended a turn (PhoneModel sets it). A stopped turn does no deed it has not begun; one begun is
+    /// finished whole (a move never stops between the new and the old) and said (`stoppedEnd`).
+    var stopped: @MainActor (String) -> Bool = { _ in false }
+    /// The turns `line` is at work on, and what each did.
+    private var working: Set<String> = []
+    /// The newest turn that came to `line`: what waits for an answer is its, not an older stopped turn's.
+    private var lastWorked: String?
+    private var done = HandsDone()
     /// The turn the slot last read (the Fable re-audit, item 7): an order it composes on the next turn is that turn's too.
     private var lastReadTurn: String?
     /// crisis-late: the turns a crisis flag reached (the recap and "Did you …?" leave their reminders out).
@@ -89,7 +97,10 @@ final class PhoneHands {
     /// "Keep her words off the locked screen", or iOS's Show Previews with the switch unset) hides them.
     func herStyle(now: Date) async -> HerReminder.Style {
         let defaults = UserDefaults.standard
-        let previews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
+        // review-62: no answer in time counts as words hidden, never as shown
+        let previews = await Deadline.value(within: AwaitBound.settings) { () async -> UNShowPreviewsSetting? in
+            await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
+        } ?? .never
         let hide = HerReminder.hidesWords(setting: defaults.string(forKey: HerReminder.wordsKey),
                                           iosShowsPreviews: previews == .never ? false : true,
                                           keepOffAll: defaults.bool(forKey: LockScreenWords.keepOffKey))
@@ -164,6 +175,7 @@ final class PhoneHands {
             if let item { PhoneNeedsYou.shared.closeReminder(item, now: now) }
             line = said
             outcomes.record(turnId, .acted)
+            done.record(turnId, said)
         case .move(let again, let said):
             let again = LateFlag.stamped(again, turn: turnId)  // crisis-late: the move is this turn's, undone with it
             let result = await book(again)
@@ -172,6 +184,7 @@ final class PhoneHands {
                 if let item { PhoneNeedsYou.shared.closeReminder(item, now: now) }
                 line = said
                 outcomes.record(turnId, .acted)
+                done.record(turnId, said)
             } else {
                 line = HandsLine.acted([(again, result)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil,
                                        clock: HandsClock(now: Date(), timeZone: .current)) ?? HandsLine.notAllowed
@@ -193,6 +206,10 @@ final class PhoneHands {
     func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?,
               fullScreen: @escaping HandsFullScreen.Screen, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
+        if let turnId { working.insert(turnId) }
+        lastWorked = turnId
+        defer { if let turnId { working.remove(turnId) } }
+        if isStopped(turnId) { return nil }
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
@@ -206,12 +223,14 @@ final class PhoneHands {
         // flagged one (crisis care answers that)
         if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
            let said = PhoneHabits.shared.line(for: text, turnId: turnId) {
+            done.record(turnId, said, plain: true)
             return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
         }
         // round 3: they ask her to bring something up later ("ask me tomorrow how the interview went"), her fixed
         // line; the same doors as the habit above ("remind me" stays theirs: a reminder, not her note)
         if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
            let said = PhoneHerNotes.line(for: text, turnId: turnId) {
+            done.record(turnId, said, plain: true)
             return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
         }
         // remind-me: the reminder they just opened from its notification reads their turn first
@@ -344,12 +363,14 @@ final class PhoneHands {
             case .flagged: flagged = true
             case .unfinished: PhoneHome.shared.forgetPending(); return unfinished(turnId)
             }
+            if isStopped(turnId) { return nil }  // Stop: their home is not touched
             if let home = await PhoneHome.shared.turn(text, flagged: flagged,
                                                       source: source,
                                                       careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
                 after.forget()
                 slot.forget()
                 outcomes.record(turnId, home.handsOutcome)
+                if !home.reports.isEmpty { done.record(turnId, home.line, plain: home.outcome != .verified) }
                 if let turnId { histories.answered(turnId, HandsReply(text: home.line)) }
                 return home.line
             }
@@ -370,8 +391,13 @@ final class PhoneHands {
         }
         // The crisis audit's hole 3: an order the slot composed from an earlier turn ("send the goodbye letters" with
         // "tonight at 11") is read whole by the turn's full screen before anything is booked (HandsFullScreen.care).
-        let care = await HandsFullScreen.care(heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
-                                              screen: fullScreen)
+        guard case .care(let care) = await HandsFullScreen.boundedCare(
+            heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
+            pastBound: turnId.flatMap { pastBound?($0) }, screen: fullScreen) else {
+            slot.forget()  // review-62: no reading in time: nothing is booked, and she says so
+            after.forget()
+            return LateFlag.couldNotFinish
+        }
         let id = UUID().uuidString
         // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
         // (no permission asked, nothing read) until their yes
@@ -389,19 +415,29 @@ final class PhoneHands {
         // own clear verdict (a typed turn awaits it) lifts the hold and cancels a pending check-in; it never ends the
         // episode for this turn's lookups, only for a later turn's (SpeaksFirstBook.careEpisode(turn:at:)).
         let careEpisode = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
-        func decide() -> HandsReply? {
+        func decide() async -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
-            return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
-                        lists: lists, careEpisode: careEpisode,
-                        calendar: calendar, bridge: care, id: id, among: among,
-                        places: PhonePlaceReminders.shared.anchors,
-                        placeAskFirst: PhoneSoul.policy().gate("places.remind") != .run)
+            let ledger = ledger, calendar = calendar, places = PhonePlaceReminders.shared.anchors
+            let placeAskFirst = PhoneSoul.policy().gate("places.remind") != .run
+            let make: @Sendable () -> HandsReply? = {
+                Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                            lists: lists, careEpisode: careEpisode,
+                            calendar: calendar, bridge: care, id: id, among: among,
+                            places: places, placeAskFirst: placeAskFirst)
+            }
+            guard intent == .calendar else { return make() }
+            // their calendar is read inside: off the main thread, and bounded
+            if ProcessInfo.processInfo.arguments.contains("-AmikaUITestSlowHands") {  // StreamingUITests: time to press Stop
+                try? await Task.sleep(for: .seconds(20))
+            }
+            return await OffMain.read(within: AwaitBound.personalRead, make) ?? HandsReply(text: HandsLine.calendarSlow)
         }
-        guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
+        guard var reply = await decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
+        if isStopped(turnId) { return nil }  // Stop while it was read: no prompt of iOS's comes up after it
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
-            reply = decide() ?? reply
+            reply = await decide() ?? reply
         }
         // A lookup held for the episode is not flagged again: that would cancel the episode's pending check-in and
         // could book it 8 h or more later (D-443). Nothing is looked up; the episode itself keeps the hold.
@@ -445,17 +481,22 @@ final class PhoneHands {
                         turnId: String?) -> String {
         if let failed = acted.failed {
             outcomes.record(turnId, .refused)
+            if didSome { done.record(turnId, failed, plain: true) }  // her line says which part went
             if let turnId { histories.answered(turnId, HandsReply(text: failed)) }
             return failed
         }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
         // Real tasks round 3: a two-part ask with one errand: her line for the other part, then the errand's answer.
+        // care-after: in the episode a booking her yes made is said by its time alone too (AmikaCore HandsCare)
+        let reply = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
+            ? HandsCare.plain(reply, clock: HandsClock(now: Date(), timeZone: .current)) : reply
         var filed = acted.answered?.reply() ?? reply
         if acted.answered != nil, let before = reply.before {
             filed.text = before + " " + filed.text
             filed.history = filed.history.map { before + " " + $0 }
         }
         if let turnId { histories.answered(turnId, filed) }
+        if HandsDone.changes(reply, answered: acted.answered) { done.record(turnId, filed.text) }
         return filed.text
     }
 
@@ -470,6 +511,9 @@ final class PhoneHands {
         var addFailed: String?  // errands steps 1 and 2: her own line, when iOS did not save the event or the list
         var errand: HandsErrandResult?  // errands steps 3 to 7: what the errand gave (SHOULD 2: an answer is not a failure)
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
+        var listChanged = false
+        // an event iOS did not answer for in time may be saved: said too
+        defer { didSome = !booked.isEmpty || !cancelledNow.isEmpty || listChanged || addFailed == HandsCalendarAdd.unconfirmed }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
         for action in reply.actions {
@@ -492,7 +536,7 @@ final class PhoneHands {
                 addFailed = await calendar.add(draft)
             case .listAdd, .listRemove, .listClear:
                 // errands step 2: their list, changed in her memory store (PhoneLists.swift).
-                if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
+                if PhoneMemoryLists.apply(action) { listChanged = true } else { addFailed = HandsLists.unavailable }
             case .weather(let ask):
                 // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
                 errand = await PhoneWeather.result(ask)
@@ -627,7 +671,18 @@ final class PhoneHands {
                 UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [booking.rewriteNotificationId])
             }
             // research idea #3: a persistent reminder comes back until it is marked done (capped); Done takes them back
-            for again in booking.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: tag, picture: nil) }
+            // review-62: the reminder itself is booked, so it goes into her list however long iOS takes over these; one
+            // that lands after that, for a reminder cancelled meanwhile, is taken back.
+            let again = booking.followUps(of: note), late = HandsWait(), bookingId = booking.id
+            let done = await Deadline.value(within: AwaitBound.followUps) { @MainActor [weak self] () async -> Bool? in
+                for next in again {
+                    let took = await ReminderBooking.bookWaiting(next, tag: tag, picture: nil)
+                    guard took, late.gaveUp, let self, !self.ledger.items.contains(where: { $0.id == bookingId }) else { continue }
+                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [next.identifier])
+                }
+                return true
+            }
+            if done == nil { late.giveUp() }
             if booking.strength == .firm { PhoneReminderCountdown.start(booking, now: Date()) }
             return .booked
         case false?: return .refused
@@ -705,10 +760,26 @@ final class PhoneHands {
         return (undid, kinds)
     }
 
+    /// review 67 A: "Forget that." took these turns: what they booked goes with them, the notification and the words. What
+    /// iOS would not cancel (an alarm AlarmKit kept) stays listed under Reminders. No crisis line, no flag.
+    func forgot(turns: [String]) async {
+        for turn in turns {
+            let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
+            UNUserNotificationCenter.current().removeDeliveredNotifications(
+                withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger) + undo.placeReminders.map(LateFlag.placeNotificationId))
+            let refused = undo.bookings.isEmpty ? [] : await cancel(undo.bookings)
+            if !ledger.forget(turn: turn, keeping: Set(refused.map(\.id))).isEmpty { save() }
+            for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
+        }
+    }
+
     /// crisis-late: false when `reply` holds a deed that cannot be taken back and the turn's own verdict, awaited with
     /// no limit, flags it. Nothing then runs, and the turn is her brain's with the card.
     /// The turn's own screen, with no time limit (PhoneModel.turnVerdict: once per turn id), set by the model at launch.
     var fullVerdict: (@MainActor (_ turnId: String, _ text: String) async -> CareNotice?)?
+
+    /// What is told a flag that comes after a wait here was given up (LateFlag.PastBound), for a turn; set with fullVerdict.
+    var pastBound: (@MainActor (_ turnId: String) -> LateFlag.PastBound?)?
 
     private func waitsCleared(_ reply: HandsReply, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
         await verdictClears(LateFlag.waitsForVerdict(reply), turnId: turnId, text: text, said: said)
@@ -719,8 +790,45 @@ final class PhoneHands {
     private func verdictClears(_ waits: Bool, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
         var verdict: (@Sendable (String, String) async -> CareNotice?)?
         if let full = fullVerdict { verdict = { id, words in await full(id, words) } }
-        return await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),
-                                            verdict: verdict)
+        let cleared = await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),
+                                                   pastBound: turnId.flatMap { pastBound?($0) }, verdict: verdict)
+        // Every deed passes here just before it is done. Stop: as a flag, nothing runs and nothing waits.
+        return isStopped(turnId) ? .flagged : cleared
+    }
+
+    private func isStopped(_ turnId: String?) -> Bool {
+        guard let turnId else { return false }
+        return stopped(turnId)
+    }
+
+    /// The turn this task runs for was stopped (an errand about to open or play something asks).
+    var stoppedHere: Bool { isStopped(TurnAtWork.id) }
+
+    /// Something else turn `id` did before Stop (a change of her soul they said yes to), said by `stoppedEnd`.
+    func did(_ id: String, _ line: String) { done.record(id, line) }
+
+    /// Her hands are on turn `id` now (the Watch's Stop asks).
+    func isWorking(_ id: String) -> Bool { working.contains(id) }
+
+    /// Turn `id` was stopped and its work has ended: her line for what she had already done, nil when nothing. What
+    /// it asked them was never shown, so no answer is waited for; an act done keeps its undo.
+    func stoppedEnd(_ id: String) -> String? {
+        let newest = lastWorked == id  // a later turn's question or Undo is not this one's to take back
+        if newest {
+            slot.forget()
+            agentHeld.forget()
+            placeWait.forget()
+            PhoneHome.shared.forgetPending()
+        }
+        guard let did = done.take(id) else {
+            if newest {
+                after.forget()
+                undoableLine = nil
+            }
+            return nil
+        }
+        if undoableLine == did.line { undoableLine = did.said }  // the Undo button sits beside the line shown
+        return did.said
     }
 
     /// No verdict within the bound: nothing was done, and she says so plainly (filed as a refusal).
@@ -742,6 +850,8 @@ final class PhoneHands {
 
     /// needs-you: the bookings the last `act` tried, and iOS's answer to each.
     private var triedLast: [(HandsBooking, HandsBookResult)] = []
+    /// Whether the last `act` booked or cancelled anything, though another part failed.
+    private var didSome = false
 
     /// needs-you: when a booking their own words asked for (not a confirm or an undo) was not taken, it waits on them.
     private func noteCouldNot(turn: String, asked text: String, byTheirWords asked: Bool, ifNotAllowed: String?, wipes: Int) {
@@ -826,6 +936,7 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         lateFlagged.forget()
+        done = HandsDone()
         lastReadTurn = nil
         undoneBookings = []
         watchTurns = []

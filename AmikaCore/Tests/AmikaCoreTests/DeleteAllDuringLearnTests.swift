@@ -305,6 +305,8 @@ struct DeleteAllDuringLearnTests {
             "CrashShieldBreadcrumbs.swift": "crash-shield's breadcrumb file written on its own queue; a crumb has no text field",
             "HerMessages.swift": "the crisis screen (CrisisScreen.fullRead) on a contact's text, outside any turn of hers; no stem",
             "SoulTurnOrder.swift": "the crisis screen over the soul screen texts, off main, before her turn is asked; no stem",
+            "TurnsAtWork.swift": "calendar and contacts reads on a queue of their own (OffMain); it runs closures it is given and stems nothing",
+            "LatestWins.swift": "a serial worker for the app's pet snapshot and Chat file writes; it runs closures it is given and makes no text",
         ]
         #expect(found == Set(known.keys), "a new place leaves the turn's task: read it for stems of his words, then list it")
         // The stems are made in these files only; none is in the list above.

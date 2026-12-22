@@ -431,11 +431,13 @@ final class PhoneHerMessages {
            let handle = chosen.handles.first(where: { HandsCompose.number($0) != nil }) {
             (name, to, contactId) = (chosen.name, handle, chosen.id)
         } else {
-            switch await PhoneCompose.lookUp(order.to) {
+            let match: HandsCompose.Match?
+            do { match = try await PhoneCompose.lookUp(order.to) } catch { return HandsCompose.contactsSlow }
+            switch match {
             case .number(let n)?: to = n
             // the name as they said it: her line is filed in her history, and carries no name from their contacts
             case .one(_, let number)?: to = number
-            case .several(let names)?: return HandsCompose.several(order.to, names)
+            case .several?: return HandsCompose.several(order.to)
             case .none?: return HandsCompose.notFound(order.to)
             case nil: return HandsCompose.contactsDenied
             }

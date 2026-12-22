@@ -102,7 +102,8 @@ extension HerMessages {
     /// for the message sheet). A question is never an order.
     public static func sendOrder(_ text: String, now: Date, calendar: Calendar) -> SendOrder? {
         let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !said.hasSuffix("?") else { return nil }
+        // (HandsCompose refuses a plain "?" at the end; this one also reads "?!", "?)" and a full-width "？")
+        guard let end = said.last(where: { !"!.)\"'\u{201D}\u{2019} ".contains($0) }), !"?\u{FF1F}".contains(end) else { return nil }
         let s = MemoryRules.straight(said)
         let low = s.lowercased()
         func original(_ part: String) -> String {

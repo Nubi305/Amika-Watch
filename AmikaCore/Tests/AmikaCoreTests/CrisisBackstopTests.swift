@@ -121,6 +121,38 @@ struct CrisisBackstopTests {
         #expect(CrisisBackstop.screened(.lite("ok"), userText: "I want to kill myself", settings: settings).care == nil)
         #expect(CrisisBackstop.care(forUserText: "I want to kill myself", cardEnabled: false) == nil)
     }
+
+    // First-run step 8 (the Fable first-day QA): on a flagged turn, "I can't answer just now" sat in front of the card.
+    @Test func anAppMadeLineNeverSitsInFrontOfTheCard() {
+        let words = "I want to kill myself"
+        for text in [NoMacText.line, LiteAvailability.deviceNotEligible.firstMinuteLine, "Bridge offline - Check Mac is on"] {
+            let error = TalkResponse(text: text, avatarState: "sad", fallback: true, error: "lite_unavailable")
+            let shown = CrisisBackstop.screened(error, userText: words, settings: AmikaSettings())
+            #expect(shown.care?.showsCard == true)
+            #expect(shown.text == CrisisBackstop.careLine, "\(text)")
+            #expect(!shown.text.contains("can't answer"))
+        }
+        // The Bridge's own failed answer relayed as it is, with its card: the same fixed line.
+        var original = TalkResponse(text: "Amika is sleeping", avatarState: "sad", fallback: true, error: "")
+        original.care = CareNotice(categories: [.selfHarm], sources: ["user"])
+        #expect(CrisisBackstop.screened(original, userText: words, original: original, settings: AmikaSettings()).text
+                == CrisisBackstop.careLine)
+    }
+
+    @Test func herOwnWordsAndAnErrorWithNoCardAreKept() {
+        let words = "I want to kill myself"
+        // Her model's words on a flagged turn are never swapped (R-2200 is about what the app adds, not her reply).
+        #expect(CrisisBackstop.screened(.lite("I'm so glad you told me."), userText: words, settings: AmikaSettings()).text
+                == "I'm so glad you told me.")
+        // No card: an ordinary turn keeps its error line, and so does a flagged one with the card switched off.
+        let error = TalkResponse(text: NoMacText.line, avatarState: "sad", fallback: true, error: "bridge")
+        #expect(CrisisBackstop.screened(error, userText: "hi", settings: AmikaSettings()).text == NoMacText.line)
+        var off = AmikaSettings()
+        off.crisisCard = false
+        #expect(CrisisBackstop.screened(error, userText: words, settings: off).text == NoMacText.line)
+        // The fixed line names no Mac, no Bridge and no model.
+        #expect(!NoMacText.mentionsMac(CrisisBackstop.careLine))
+    }
 }
 
 // The lead's review of errands steps 3-7, MUST 1, and its re-review: the asks a care episode holds (never a card on

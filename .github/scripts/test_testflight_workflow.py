@@ -56,15 +56,18 @@ def test_with_every_secret_it_would_go_on(tmp_path):
 def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
-    assert jobs["upload"]["needs"] == "gate"
-    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers' && inputs.mode != 'crashes'"
+    assert jobs["upload"]["needs"] == ["gate", "release-check"]
+    assert jobs["upload"]["if"] == ("needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' "
+                                    "&& needs.release-check.outputs.sha != ''")
+    assert jobs["release-check"]["if"] == "inputs.mode == 'upload' || inputs.mode == 'check'"
+    assert jobs["release-check"]["runs-on"].startswith("ubuntu")
     assert jobs["rehearsal"]["needs"] == "gate"
-    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes'"
+    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes' && inputs.mode != 'check'"
     assert jobs["testers"]["needs"] == "gate"
     assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
     assert jobs["crashes"]["needs"] == "gate" and jobs["crashes"]["runs-on"].startswith("ubuntu")
     assert jobs["crashes"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'"
-    assert set(jobs) == {"gate", "rehearsal", "upload", "testers", "crashes"}
+    assert set(jobs) == {"gate", "rehearsal", "release-check", "upload", "testers", "crashes"}
 
 
 def test_the_crash_reader_removes_the_key_and_uploads_nothing():
@@ -375,6 +378,27 @@ with open(path, "wb") as f: plistlib.dump(d, f)
     assert has["AmikaPhone"] and has["AmikaWatch"]
     assert not has["AmikaShare"] and not has["AmikaWidgets"] and not has["AmikaComplication"]
     assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")
+
+
+def test_a_build_without_the_extensions_group_tells_the_app():
+    """one-look: the app keeps the group when only the extensions lose it, so the build stamps the app's Info.plist."""
+    import subprocess, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    start = step.index("EXTENSION_GROUP=YES")
+    block = step[start:step.index("for f in Config/Entitlements", start)] + "fi"
+    for switch, want in (("on", "YES"), ("off", "NO")):
+        script = block.replace("${{ inputs.extension_app_group }}", switch) + '\necho "$EXTENSION_GROUP"'
+        out = subprocess.run(["bash", "-c", "\n".join(l for l in script.splitlines())], check=True, capture_output=True, text=True).stdout
+        assert out.strip() == want
+    archive = step[step.index("xcodebuild archive"):step.index("tee build/archive.log")]
+    assert 'AMIKA_EXTENSION_GROUP="$EXTENSION_GROUP"' in archive
+    root = Path(__file__).resolve().parents[2]
+    with open(root / "AmikaPhone/Info.plist", "rb") as f:
+        assert plistlib.load(f)["AmikaExtensionAppGroup"] == "$(AMIKA_EXTENSION_GROUP)"
+    phone = yaml.safe_load((root / "project.yml").read_text())["targets"]["AmikaPhone"]
+    assert phone["settings"]["base"]["AMIKA_EXTENSION_GROUP"] == "YES"
+    assert '"AmikaExtensionAppGroup"' in (root / "Shared/ArtPackDisplay.swift").read_text()
 
 
 def test_homekit_is_off_by_default_and_added_only_when_on():

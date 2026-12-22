@@ -140,7 +140,10 @@ final class PhoneMind: @unchecked Sendable {
         observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { @Sendable _ in
             governor.setThermal(PhoneMind.thermal(ProcessInfo.processInfo.thermalState))
         })
-        idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in governor.unloadIfIdle() }
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+            // crash-hunt: freeing her model is the engine's own work, never the main thread's (how long: not measured)
+            DispatchQueue.global(qos: .userInitiated).async { _ = governor.unloadIfIdle() }
+        }
         idleTimer?.tolerance = 6  // 10% (swiftui-pro round 2): the system may batch this wake with others
     }
 

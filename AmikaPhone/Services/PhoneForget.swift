@@ -30,11 +30,19 @@ enum PhoneForget {
             let dropped = model.forgetChat(gone)
             if !dropped.isEmpty { held[gone.key, default: []] += dropped }
         }
+        PhonePrivateFiles.chatWriter.flush()  // Chat's own write of these lines lands first (it runs off main)
         let saved = PhonePrivateFiles.read(PrivateFiles.chat, migrating: ChatCache.key)
         if saved != nil { PhonePrivateFiles.write(PrivateFiles.chat, ChatCache.forgetting(saved, gone, now: Date())) }
-        // HOOK(speaks-first): a follow-up line booked for this thread (a local notification, its words in
-        // UserDefaults) goes too, by the thread key `gone.key`, through speaks-first's single call once it is named.
-        // Until then the store's test for it is disabled with this reason (MemoryStoreForgetTests.speaksFirstLinesGo).
+        // speaks-first: a follow-up line booked for a thread that went (its notification, its words in UserDefaults).
+        for key in Set(gone.keys + [gone.key]) { SpeaksFirstPhone.book.forget(threadKey: key) }
+        // "Forget that." said aloud: what else the message left. A reminder, timer or alarm it booked, a birthday, a
+        // habit, a note of hers to raise.
+        for turn in gone.spokenTurns {
+            PhoneBirthdays.dropTurn(turn)
+            PhoneHabits.shared.dropTurn(turn)
+            PhoneHerNotes.dropTurn(turn)
+        }
+        if !gone.spokenTurns.isEmpty { Task { await PhoneHands.shared.forgot(turns: gone.spokenTurns) } }
     }
 
     /// Undo on the memory screen, within its 10 s: Chat's lines come back in their places.

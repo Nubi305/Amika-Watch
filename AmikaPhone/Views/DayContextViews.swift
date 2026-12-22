@@ -19,7 +19,7 @@ struct DayContextSettingsSection: View {
                 .accessibilityIdentifier("homeContextToggle")
             DayContextNote(text: DayContextCopy.home, status: model.settings.homeContext ? relay.homeLine : nil)
         } header: {
-            Text("Your day")
+            Text("Your day").foregroundStyle(.amikaText)
         } footer: {
             Text("Amika uses these when you talk to her. \(DayContextCopy.homeOff) \(DayContextCopy.attribution).").foregroundStyle(.amikaText)
         }

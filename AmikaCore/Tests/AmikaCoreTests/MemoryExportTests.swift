@@ -222,8 +222,8 @@ struct MemoryExportTests {
         defer { try? FileManager.default.removeItem(at: home) }
         let store = try Self.store(home, "mine")
         defer { store.close() }
-        try Self.say(store, "t1", "My made-up sister Quillon moves to Brask on Friday.", "Big week.")
         try Self.say(store, "t2", "I am allergic to made-up tarnberries.", "Noted.")
+        try Self.say(store, "t1", "My made-up sister Quillon moves to Brask on Friday.", "Big week.")
         #expect(try store.threads().contains { $0.text.contains("Quillon") })
         // the tarnberry fact as one kept before an update recorded sources
         let old = try #require(try store.facts().first { $0.text.contains("tarnberries") })

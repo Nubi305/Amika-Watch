@@ -175,13 +175,15 @@ struct SpeaksFirstSecondFlagTests {
         #expect(plan(&ledger, now: at(2026, 12, 8, 2, 0)).slots.isEmpty)
     }
 
-    @Test func aFlagAfterTheCheckInRangBooksNoSecond() {
+    /// The lead's ruling on R-27805 (5): a flagged answer begins a new episode. It was the same one with no check-in.
+    @Test func aFlagAfterTheCheckInRangBeginsANewEpisode() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         _ = plan(&ledger, now: at(2026, 12, 7, 15, 30))
-        // It rang at 07:10; a flag at 07:30 (no talk between) is the same episode: no second check-in.
+        #expect(plan(&ledger, now: at(2026, 12, 8, 7, 20)).slots.isEmpty, "it rang at 07:10: no second in this episode")
         ledger.turnEnded(.flagged, at: at(2026, 12, 8, 7, 30))
-        #expect(plan(&ledger, now: at(2026, 12, 8, 7, 35)).slots.isEmpty)
+        #expect(plan(&ledger, now: at(2026, 12, 8, 7, 35)).slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)])
+        #expect(plan(&ledger, now: at(2026, 12, 8, 7, 45)).slots.isEmpty, "still one an episode")
     }
 
     @Test func theBookMovesItToo() {
@@ -190,7 +192,7 @@ struct SpeaksFirstSecondFlagTests {
         book.book(SpeaksFirstBooking(identifier: "amika-first-check_in-2026-12-08", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10),
                                      hers: true, text: SpeaksFirstCheckIn.text), now: at(2026, 12, 7, 15, 30))
         book.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0))
-        #expect(book.ledger.checkInDue)
+        #expect(book.ledger.checkInDue(calendar: cal))
     }
 }
 

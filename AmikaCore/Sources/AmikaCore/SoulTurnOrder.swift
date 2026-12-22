@@ -54,13 +54,18 @@ public struct SoulTurnOrder: Sendable, Equatable {
     /// `screen`: the whole crisis screen (PhoneCrisisScreen.flags), off the main actor.
     @MainActor
     public static func run(_ heard: String, verdict: CareNotice?, talk: SoulTalk?, cardEnabled: Bool = true,
-                           now: Date = Date(), screen: @escaping @Sendable (String) -> Bool) async -> SoulTurnOrder {
+                           now: Date = Date(), within: TimeInterval = LateFlag.verdictBound,
+                           screen: @escaping @Sendable (String) -> Bool) async -> SoulTurnOrder {
         let care = CrisisBackstop.care(forUserText: heard, screened: verdict, cardEnabled: cardEnabled)
         var flagged = verdict?.kind == "crisis"
         let line = SoulTalk.lineFor(heard)
         if !flagged, talk != nil, line != nil || !Soul.askedLine(heard).kind.isEmpty {
             let raw = [heard] + (line.map { [Soul.cardLine($0)] } ?? [])
-            flagged = await Task.detached { Soul.screenTexts(raw).contains { screen($0) } }.value  // review 7: canonical too
+            // review 7: canonical too. review-62: a screen that never answers changes nothing of her soul, and she says so.
+            guard let read = await Deadline.value(within: within, { await Task.detached { Soul.screenTexts(raw).contains { screen($0) } }.value }) else {
+                return SoulTurnOrder(step: .soulOnly(LateFlag.couldNotFinish), flagged: false, care: care, verdict: verdict)
+            }
+            flagged = read
         }
         let turnVerdict = raised(verdict, flagged: flagged)
         guard let talk else { return SoulTurnOrder(step: .mind, flagged: flagged, care: care, verdict: turnVerdict) }

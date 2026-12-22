@@ -136,7 +136,7 @@ struct CrisisLateWaitTests {
         let send = try #require(hands.range(of: "let said = await PhoneHerMessages.shared.queueSend(send)"))
         let sendCleared = try #require(hands.range(of: "switch await verdictClears(true, turnId: turnId, text: text) {", options: .backwards))
         #expect(sendCleared.upperBound < send.lowerBound && orderCleared.lowerBound < sendCleared.lowerBound)
-        #expect(hands.contains("return await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),"))
+        #expect(hands.contains("let cleared = await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),"))
         #expect(!hands.contains("guard await waitsCleared("), "no unbounded Bool wait is left")
         // the ask-back is set only once the turn's verdict cleared it
         let wait = try #require(hands.range(of: "if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }"))

@@ -51,7 +51,7 @@ struct HerMessagesScreen: View {
                 Text("She answers only the people below, and only messages that arrive after setup. She reads each message for signs someone may need help first: then she sends nothing and tells you at once.")
             }
 
-            Section("People She Answers") {
+            Section(amika: "People She Answers") {
                 ForEach(settings.contacts) { contact in
                     ContactRow(contact: contact)
                 }
@@ -88,7 +88,7 @@ struct HerMessagesScreen: View {
             }
 
             if !messages.state.held.isEmpty {
-                Section("Held for You") {
+                Section(amika: "Held for You") {
                     ForEach(messages.state.held.reversed()) { held in
                         HeldRow(held: held, edit: { editing = held }, sendLine: $sendLine)
                     }
@@ -99,7 +99,7 @@ struct HerMessagesScreen: View {
             }
 
             if !messages.state.outbox.isEmpty {
-                Section("Waiting to Send") {
+                Section(amika: "Waiting to Send") {
                     ForEach(messages.state.outbox) { item in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("To \(item.name): \(item.text)")
@@ -113,7 +113,7 @@ struct HerMessagesScreen: View {
 
             if !messages.state.sentLog.isEmpty {
                 // step 4: the She sent log (her own words, a week at most; also in the evening recap and on the Watch)
-                Section("She Sent") {
+                Section(amika: "She Sent") {
                     ForEach(messages.state.sentNewestFirst.prefix(20)) { entry in
                         VStack(alignment: .leading, spacing: 2) {
                             Text("To \(entry.name): \(entry.text)")
@@ -138,7 +138,7 @@ struct HerMessagesScreen: View {
                     Text(line).font(.footnote).accessibilityIdentifier("herMessages.sendLine")
                 }
             } header: {
-                Text("She Sends for Me")
+                Text("She Sends for Me").foregroundStyle(.amikaText)
             } footer: {
                 Text("Tell her \"text Sam I'm on my way\" or \"text Mom at 6 that I'm running late\" and she sends it through your \(HerMessages.sendShortcutName) shortcut, then tells you. A reply she held can be sent as it is from its notification. Off, she opens the message for you to send.")
             }
@@ -148,12 +148,12 @@ struct HerMessagesScreen: View {
                     Text("\(step.offset + 1). \(step.element)")
                 }
             } header: {
-                Text("Set Up in Shortcuts")
+                Text("Set Up in Shortcuts").foregroundStyle(.amikaText)
             } footer: {
                 Text("Shortcuts gives her the message and who sent it. She never sees your other messages.")
             }
 
-            Section("Her Rules") {
+            Section(amika: "Her Rules") {
                 Toggle("Quiet Hours", isOn: binding(\.quietHours.enabled))
                 if settings.quietHours.enabled {
                     Text("No sends from \(settings.quietHours.start.text) to \(settings.quietHours.end.text). What comes in then waits for you.")
@@ -259,8 +259,8 @@ private struct HeldEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("\(HerMessages.writer(held)) wrote") { Text(HerMessages.shown(held.incoming, HerMessages.maxKept)) }
-                Section("Your reply") {
+                Section(amika: "\(HerMessages.writer(held)) wrote") { Text(HerMessages.shown(held.incoming, HerMessages.maxKept)) }
+                Section(amika: "Your reply") {
                     TextField("Reply", text: $text, axis: .vertical)
                         .accessibilityIdentifier("herMessages.editText")
                 }
@@ -383,7 +383,7 @@ struct HerPersonScreen: View {
             }
             if let orderLine { Text(orderLine).font(.footnote) }
         } header: {
-            Text("Your Orders")
+            Text("Your Orders").foregroundStyle(.amikaText)
         } footer: {
             Text("You can also tell her: \"tell \(first) I'm busy until 5\", \"be warm with \(first)\", \"forget my orders for \(first)\". She still holds money, codes, places, new plans and anything worrying for you.")
         }
@@ -404,7 +404,7 @@ struct HerPersonScreen: View {
                 .accessibilityElement(children: .combine)
             }
         } header: {
-            Text("Her Thread")
+            Text("Her Thread").foregroundStyle(.amikaText)
         } footer: {
             Text("Only what arrived after setup, on this iPhone only.")
         }

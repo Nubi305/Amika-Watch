@@ -48,6 +48,10 @@ private func show(_ any: Any?) -> String {
             switch k {
             case "crisis_fine": got = BrainCrisisCare.fine(s0)
             case "crisis_repair": let r = BrainCrisisCare.repair(S(a[0])); got = [J(r.0), r.1] as [Any]
+            case "crisis_tend":
+                let r = BrainCrisisCare.tend(S(a[0]), his: a[1] as? String ?? "", context: a[2] as? String ?? "", n: a[3] as? Int ?? 0,
+                                             lead: S(a[4]), undone: a[5] as? Bool ?? false)
+                got = [J(r.0), r.1] as [Any]
             case "crisis_flagged": got = BrainCrisisCare.flagged(s0)
             case "stems": got = BrainWords.stems(s0).sorted { Array($0.unicodeScalars).lexicographicallyPrecedes(Array($1.unicodeScalars)) }
             case "stem": got = BrainWords.stem(s0)

@@ -102,7 +102,13 @@ struct FableReviewRound2HeardTests {
         reader.cancel()  // Stop while she is still writing
         _ = try? await reader.value
         await turn.settled()
-        for try await _ in turn.snapshots("Are you there?", verdict: nil, context: context, turnId: "c2") { break }
+        // The turn after a flag is care too: like the flagged one it says nothing until her whole reply is checked, and
+        // this model writes until its stream ends. Only its prompt is read here, so it is stopped once it has that.
+        let after = turn.snapshots("Are you there?", verdict: nil, context: context, turnId: "c2")
+        let second = Task { for try await _ in after {} }
+        while model.prompts.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        second.cancel()
+        _ = try? await second.value
         await turn.settled()
         let next = try #require(model.prompts.last).map(\.content).joined(separator: "\n")
         #expect(try store.recentTurns(8).contains { $0.turnId == "c1" }, "her memory has nothing of the flagged turn")

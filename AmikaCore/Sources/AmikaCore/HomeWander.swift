@@ -40,7 +40,7 @@ public struct WanderFrame: Sendable, Equatable {
     public var phase: WanderPhase
     /// Her legs step (walking out or back).
     public var walking: Bool { phase == .out || phase == .back }
-    /// The step cycle, 0..<1, while walking (the drawn body's stride); 0 otherwise.
+    /// The step cycle, 0..<1, while walking (her body's stride); 0 otherwise.
     public var stepPhase: Double
     /// The pack's walk clip is drawn mirrored (it faces right; she walks left).
     public var mirrorClip: Bool { walking && facing == .left }
@@ -235,7 +235,7 @@ public struct HomeWander: Sendable, Equatable {
 }
 
 extension BodyPose {
-    /// The drawn body stepping in place as she walks (no walk clip in the pack): the legs lift in turn, the hips sway
+    /// The pack's body stepping in place as she walks (no walk clip in the pack): the legs lift in turn, the hips sway
     /// toward the standing leg, the arms and skirt swing a little. `phase` is the step cycle, 0..<1; `amount` 0...1.
     public func stepping(phase: Double, amount: Double = 1) -> BodyPose {
         guard amount > 0 else { return self }

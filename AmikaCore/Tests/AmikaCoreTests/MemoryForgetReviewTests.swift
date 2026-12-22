@@ -15,11 +15,11 @@ struct MemoryForgetReviewTests {
         let clock = T.Clock(Self.noon - 9000)
         let store = try T.store(clock)
         try T.filler(store, count: 5, from: Self.noon - 9000)
+        try store.addTurn(turnId: "other", userText: "The granary roof leaks.", replyText: "Oh no.", replyRaw: "Oh no.",
+                          at: Self.noon - 1000)
         try T.say(store, "a", Self.exam, at: Self.noon - 900)
         try store.addTurn(turnId: "q", userText: "Hi again.", replyText: "How did the pottery exam at the granary go?",
                           replyRaw: "How did the pottery exam at the granary go?", at: Self.noon - 600)
-        try store.addTurn(turnId: "other", userText: "The granary roof leaks.", replyText: "Oh no.", replyRaw: "Oh no.",
-                          at: Self.noon - 500)
         clock.set(Self.noon - 300)
         try T.say(store, "b", "Forget that.", at: Self.noon - 300)
         #expect(try store.read("SELECT 1 FROM turns WHERE turn_id IN ('a', 'q')").isEmpty)

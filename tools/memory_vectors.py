@@ -56,12 +56,12 @@ SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
                               "tests/test_follow_up.py", "tests/test_honest_memory.py",
-                              "tests/test_memory_time.py"]),
+                              "tests/test_memory_time.py", "tests/test_forget_that.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
                     "testkit/evals/tests/test_memory_long.py"]),
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
-           "threads", "forget_thread", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
+           "threads", "forget_thread", "forget_spoken", "is_forget", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
            "close", "fill_vectors", "why", "promises", "due_promise", "mark_promise", "nightly")
 FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
              "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",

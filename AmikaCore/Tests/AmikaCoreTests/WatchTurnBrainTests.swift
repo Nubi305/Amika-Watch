@@ -33,9 +33,10 @@ struct WatchTurnBrainTests {
         let answer = TurnAnswerer.decide(setting: .auto, need: nil, herMindReady: true, liteAvailable: true, macAway: away,
                                          speed: BrainSpeed(), now: Self.t0)
         #expect(got.streams && answer.choice.brain == .iPhone && answer.mind == .her && answer.choice.reason == .macAway)
-        // Before her mind is on the iPhone a Mac never paired is not "away" (the app's rule, unchanged): the turn tries
-        // the Mac's route first, which has no address, and Lite answers it on this iPhone after that.
-        #expect(!WatchTurnBrain.macAway(paired: false, lite: LiteSwitch(), herMindReady: false, now: Self.t0))
+        // Before her mind is on the iPhone a Mac never paired is away too (first-run step 6, PhoneOnlyTurn.macAway):
+        // nothing to try first, so Lite answers it on this iPhone at once. A paired Mac without her mind is still tried.
+        #expect(WatchTurnBrain.macAway(paired: false, lite: LiteSwitch(), herMindReady: false, now: Self.t0))
+        #expect(!WatchTurnBrain.macAway(paired: true, lite: LiteSwitch(), herMindReady: false, now: Self.t0))
     }
 
     @Test func aMacHeardFromJustNowIsThere() {
@@ -52,7 +53,8 @@ struct WatchTurnBrainTests {
         #expect(watch.contains("WatchTurnBrain.textRequest(id: talkId"))
         #expect(!watch.contains("let request = TextRequest("))
         let phone = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(phone.contains("var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)"))  // the same rule
+        #expect(phone.contains("var macAway = PhoneOnlyTurn.macAway(paired: paired, liteMode: liteSwitch.mode == .lite, herMindReady: herReady,"))  // the same rule
+        #expect(phone.contains("presence: presence)"))
         #expect(phone.contains("let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)"))
         #expect(phone.contains("if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: nil"))
         #expect(phone.contains("if streams, await answerOnIPhone(id: id, sessionId: sessionId, text: nil, pcm: pcm"))

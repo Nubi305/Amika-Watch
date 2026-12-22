@@ -67,6 +67,9 @@ targets:
         buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
         buildPhase: resources
+      # The privacy policy, shown from the first-run disclaimer (App Review 5.1.1; check_ipa.py fails a build without it).
+      - path: PRIVACY.md
+        buildPhase: resources
       # Silero VAD (MIT), the Watch's 32 ms Core ML conversion (tools/silero_vad), compiled into this app too: the
       # iPhone hears the end of a judged Watch turn with it (voice-turns take 3, AmikaCore SpeechHysteresis). 1.3 MB.
       # Not a duplicate of PhoneModels' silero_vad (ipa-room checked): that one is FluidAudio's v6.2.1 unified 256 ms
@@ -74,14 +77,14 @@ targets:
       # windows with h and c in and out (AmikaCore CoreMLSileroVAD, SpeechGate). Neither code path can read the other's
       # model, so both stay (about 2.4 MB together).
       - path: AmikaWatch/Models/SileroVAD.mlpackage
-      # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
-      # comes from the art pack the person imports (D-009).
+      # A made-up 3D test model (tools/live3d/make_test_humanoid.py), Debug builds only: a UI test asks for it. Never her
+      # own, which stays private (D-009), and never shown to the person: Release excludes it (settings below).
       - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
       # The test rig (make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18 expressions): Debug
       # builds only, for tests and the clip, with its springs as the spring tuner left them (tools/live3d/springcheck
       # --tune): the app applies the stored tuning to the untuned file at load (Live3DModel.tunedRig). Release excludes
-      # both (settings below). Made-up test data, not her model (D-009).
+      # both too. Made-up test data, not her model (D-009).
       - path: tools/live3d/TestRig.vrm
         buildPhase: resources
       - path: tools/live3d/TestRig_tuning.json
@@ -121,10 +124,13 @@ targets:
         # smart-home: YES only in a TestFlight build made with the workflow's `homekit` switch on, which also adds the
         # HomeKit entitlement on the runner (.github/workflows/testflight.yml). NO: she never asks iOS for their home.
         AMIKA_HOMEKIT: "NO"
+        # one-look: NO only in a TestFlight build made with `extension_app_group` off, which strips the App Group from
+        # the extensions (.github/workflows/testflight.yml). The app then says the widgets can't show her, and why.
+        AMIKA_EXTENSION_GROUP: "YES"
       configs:
         Release:
-          # The test rig and its tuning are for Debug builds and tests only.
-          EXCLUDED_SOURCE_FILE_NAMES: TestRig.vrm TestRig_tuning.json
+          # The made-up test models are for Debug builds and tests only: a person never sees one (one-look).
+          EXCLUDED_SOURCE_FILE_NAMES: TestHumanoid.vrm TestRig.vrm TestRig_tuning.json
   AmikaWatch:
     type: application
     platform: watchOS
@@ -268,10 +274,13 @@ targets:
     platform: macOS
     sources:
       - AmikaMac
-      - Shared/AmikaFace.swift
+      - Shared/AmikaAvatar.swift
+      # Her look, one source for every surface (docs/briefs/one-look.md).
+      - Shared/HerLook.swift
+      - Shared/HerLookTestPack.swift
       - Shared/AmikaDesign.swift
       - Shared/AmikaComponents.swift
-      # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
+      # The alive runtime that moves her art (D-27): the same as on the Watch and the iPhone.
       - Shared/AliveAvatar.swift
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
@@ -280,7 +289,6 @@ targets:
       # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
       - AmikaPhone/Pet/ArmSkin.metal
       - Shared/ArtPackDisplay.swift
-      - Shared/LipSyncClock.swift
       - Shared/PetStore.swift
       - Shared/CrisisCardView.swift
     dependencies:

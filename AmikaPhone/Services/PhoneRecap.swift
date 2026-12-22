@@ -73,7 +73,7 @@ enum PhoneRecap {
         let start = kind == .evening ? day : (cal.date(byAdding: .day, value: -6, to: day) ?? day)
         if on(.calendar), settings.calendarContext {
             let ahead = cal.date(byAdding: .day, value: kind == .evening ? 2 : 8, to: day) ?? ring
-            inputs.calendar = PhoneMorningDay.events(from: ring, to: ahead)
+            inputs.calendar = await PhoneMorningDay.events(from: ring, to: ahead)
         }
         if on(.reminders), policy.gate("reminders") == .run {
             let fired = PhoneHands.shared.firedReminders(now: ring).filter { $0.fireAt >= start.timeIntervalSince1970 }

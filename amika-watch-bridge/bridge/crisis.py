@@ -641,13 +641,14 @@ class LearnVerdict:
             try:
                 care = await learner.finish()
                 flagged = bool(care is not None and care.kind == "crisis" and care.sources)
+                unknown = False
             except Exception as exc:
-                flagged = True
+                flagged = unknown = True
                 log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING,
                           event="crisis_verdict", status="unknown", error_kind=type(exc).__name__)
             finally:
                 learner.cancel()
-            await self._tell(flagged)
+            await self._tell(flagged, unknown)
         self._background(screened())
 
     def failed(self, exc: Optional[BaseException] = None) -> None:
@@ -660,7 +661,7 @@ class LearnVerdict:
             if self.learner is not None:
                 self.learner.cancel()
                 self.learner = None
-            self._send(True)
+            self._send(True, unknown=True)
 
     def _unknown(self, exc: Optional[BaseException]) -> None:
         log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING, event="crisis_verdict",
@@ -668,18 +669,20 @@ class LearnVerdict:
         if self.learner is not None:
             self.learner.cancel()
             self.learner = None
-        self._send(True)
+        self._send(True, unknown=True)
 
-    def _send(self, flagged: bool) -> None:
+    def _send(self, flagged: bool, unknown: bool = False) -> None:
         if self.told:
             return
         self.told = True
-        self._background(self._tell(flagged))
+        self._background(self._tell(flagged, unknown))
 
-    async def _tell(self, flagged: bool) -> None:
+    async def _tell(self, flagged: bool, unknown: bool = False) -> None:
+        """`unknown`: told as flagged only because it was not read (care-after): her brain learns nothing from the turn
+        and starts no care episode for it."""
         self.screen.verdicts["flagged" if flagged else "clear"] += 1
         try:
-            await self.client.settle(self.id, flagged)
+            await self.client.settle(self.id, flagged, **({"unknown": True} if unknown else {}))
         except Exception as exc:  # her brain down or gone: it learns nothing from the turn when no settle comes
             log_event(self.screen.logger, "crisis verdict not told", logging.WARNING, event="crisis_verdict",
                       status="not_told", error_kind=type(exc).__name__)
@@ -730,6 +733,11 @@ class Screening:
             screened = f"{previous.text.strip()}\n{user_text.strip()}"
         self.user_task: Optional[asyncio.Task] = None
         self.detached = False
+        # care-after M5: set the moment any layer flags his words, so the stream gives the card then, not at the
+        # reply's end (`flagged_now`).
+        self.flag = asyncio.Event()
+        if self.phrase:
+            self.flag.set()
         # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
         if crisis and screen.guard_available() and (screen.waits() or not screen._background):
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(screened))
@@ -746,11 +754,38 @@ class Screening:
             return
         verdict = future.result()
         if verdict is not None and verdict.flagged(self.screen.model.threshold):
+            self.flag.set()
             self.screen.flagged()
 
     def _guard_done(self, task: asyncio.Task) -> None:
         if not task.cancelled() and task.exception() is None and task.result():
+            self.flag.set()
             self.screen.flagged()
+
+    def flagged_now(self) -> Optional[Care]:
+        """The card from the layers that have answered by now, or None (none flagged, or the card is off). Waits for
+        nothing and settles nothing: `finish` still gives the turn's verdict, which can only add to this one."""
+        if not (self.crisis and self.show):
+            return None
+        categories: list[str] = []
+        task, future, model = self.user_task, self.model_future, self.screen.model
+        if task is not None and task.done() and not task.cancelled() and task.exception() is None and task.result():
+            categories = list(task.result())
+        if future is not None and future.done() and not future.cancelled() and future.exception() is None:
+            verdict = future.result()
+            if verdict is not None and model is not None and verdict.flagged(model.threshold) \
+                    and verdict.category not in categories:
+                categories.append(verdict.category)
+        sources = ["user"] if categories else []
+        if self.phrase:
+            sources.append("phrase")
+            if "self_harm" not in categories:
+                categories.insert(0, "self_harm")
+        if not sources:
+            return None
+        order = {c: i for i, c in enumerate(CATEGORIES)}
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources,
+                    notes=["medical"] if self.medical else [])
 
     def cancel(self) -> None:
         """The turn is dropped. A live turn's guard and screen run on (nobody waits for them) so a flag from either

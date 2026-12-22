@@ -34,12 +34,12 @@ struct PocketLabView: View {
                     .accessibilityIdentifier("pocketStart")
                 }
             }
-            Section("B7-B10") {
+            Section(amika: "B7-B10") {
                 ForEach(PocketDayText.lines(summary ?? PocketDay(startedAt: 0).summary()), id: \.id) { line in
                     Text(line.text).font(.body).accessibilityIdentifier(line.id)
                 }
             }
-            Section("Export") {
+            Section(amika: "Export") {
                 Button("Export the day as JSON") { exported = makeExport() }
                     .disabled(!running)
                     .accessibilityIdentifier("pocketExport")
@@ -54,7 +54,7 @@ struct PocketLabView: View {
                         .accessibilityIdentifier("pocketJSON")
                 }
             }
-            Section("This build") {
+            Section(amika: "This build") {
                 Text(planLine).font(.footnote).accessibilityIdentifier("pocketPlan")
                 Text(entitlementLine()).font(.footnote).accessibilityIdentifier("pocketEntitlements")
                 Text(PhonePocket.shared.uiTestLine).font(.footnote).accessibilityIdentifier("pocketTasks")

@@ -351,6 +351,7 @@ public enum DeleteAll {
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
+        "AmikaPhone/Services/PhoneHerPicture.swift .write(to:": .artPack,  // a cut for one notification, in tmp
         "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
         "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
         "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,

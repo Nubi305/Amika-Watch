@@ -18,12 +18,21 @@ struct CareWindowTests {
     }
 
     @Test func oneClearTurnLiftsTheHoldButNotTheEpisode() {
-        let ledger = flaggedThenClear
+        var ledger = flaggedThenClear
         let inside = t0.addingTimeInterval(600)
         #expect(!ledger.careHold, "the hold lifts on the clear turn: the old reading")
         #expect(AliveConditions.care(ledger: ledger, at: inside), "the episode holds inside the check-in window")
         let after = t0.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum + 60)
-        #expect(!AliveConditions.care(ledger: ledger, at: after), "and ends after it")
+        #expect(AliveConditions.care(ledger: ledger, at: after), "and past it: hours alone never end it (R-27805)")
+        // The check-in is due 8 to 32 hours after the flag (their time zone); they answer it, or a day passes.
+        #expect(AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(31 * 3600)), "nothing answered it yet")
+        #expect(!AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(57 * 3600)), "a day unanswered ends it")
+        let answered = t0.addingTimeInterval(32 * 3600)
+        ledger.turnEnded(.clear, at: answered.addingTimeInterval(-60), source: .typed, saidAt: answered.addingTimeInterval(-60))
+        ledger.askedThem(at: answered.addingTimeInterval(-50))
+        #expect(AliveConditions.care(ledger: ledger, at: answered), "she asked how they are; no answer yet")
+        ledger.turnEnded(.clear, at: answered, source: .typed, saidAt: answered)
+        #expect(!AliveConditions.care(ledger: ledger, at: answered.addingTimeInterval(60)), "their words end it")
     }
 
     @Test func noGreetingInsideTheWindow() {
