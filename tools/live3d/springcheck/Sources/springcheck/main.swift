@@ -6,6 +6,7 @@ import AmikaCore
 // springcheck --tune IN.vrm OUT.json: writes the tune's choices and the SHA-256 of the file they make (SpringTuner.Tuning),
 // which SpringTuner.apply rebuilds from IN.
 // springcheck IN.vrm: prints the checks without tuning.
+// springcheck --dump-motion OUT.json: her motion as the code makes it (MotionDump.swift), for tools/live3d/motion_judge.py.
 
 func line(_ c: SpringTuner.Check) -> String {
     let lag = c.lag.map { String(format: "%4.0f ms", $0 * 1000) } ?? "   - ms"
@@ -38,12 +39,14 @@ do {
         } else {
             try result.tuned.write(to: output)
         }
+    } else if args.count == 2, args[0] == "--dump-motion" {
+        try MotionDump.write(to: URL(fileURLWithPath: args[1]))
     } else if args.count == 1 {
         let checks = try await SpringTuner.measure(try Data(contentsOf: URL(fileURLWithPath: args[0])))
         checks.forEach { print(line($0)) }
         print("Passing: \(checks.filter(\.passes).count)/\(checks.count)")
     } else {
-        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json")
+        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json | springcheck --dump-motion OUT.json")
         exit(2)
     }
 } catch {

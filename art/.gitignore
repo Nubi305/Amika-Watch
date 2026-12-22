@@ -16,6 +16,7 @@
 !test_layers_pose.py
 !MANIFEST.md
 !MODEL_SOURCES.md
+!MOTION_SOURCES.md
 !seethrough.py
 !test_seethrough.py
 !test_groups.py
