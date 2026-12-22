@@ -55,3 +55,39 @@ Rejected: OpenANI-1 as the motion model.
 `python3 -c "import bpy"` fails with `ModuleNotFoundError: No module named 'bpy'`, and `which blender` found nothing. Her 3D model's Blender script (F-art-27) cannot run here.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L243 agent"],"by":["claude-code"]} -->
+
+## D-11202 Voice motion without a model: hands, head, brows and breath follow her voice
+Decision: her hands, head, brows, cheeks and breath follow her words and her voice with no model. VoiceProsody measures her voice every 10 ms, VoicePerformance turns the line's stresses and phrases into tracks, and MotionDirector plays them.
+Why: the brief's step 4 is no-model (docs/briefs/voice-motion.md step 4, quoted in the VoicePerformance header). The first version scored right-hand jerk p95 340.81 m/s3 and 93 strokes a minute on talk60 (L431), which the brief's speech style does not allow.
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L378 agent","1063e2fc:L379 agent","1063e2fc:L389 agent","1063e2fc:L431 tool","1063e2fc:L440 tool"],"by":["claude-code"]} -->
+
+## D-11203 MotionBone.mirror uses a table computed once
+Decision: `MotionBone.mirror` is a table computed once, not a lookup by name on each call.
+Why: the first version cost 187 us a frame against 3.3 us today, which the agent judged too much for the phone (L705). The table brought it to 3.7 us a frame (L714). Mirrored idles get cheaper too.
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L705 agent","1063e2fc:L706 agent","1063e2fc:L712 agent","1063e2fc:L713 agent","1063e2fc:L714 tool"],"by":["claude-code"]} -->
+
+## F-build-11202 Fast iteration on AmikaCore motion code: a mini SwiftPM package
+A full AmikaCore release build takes minutes (`swift build --build-tests` took 319 s and 5m19 in session 1063e2fc). A small SwiftPM package at `/tmp/claude-0/s/514959811495/scratchpad/w/mini/` that symlinks the Motion sources and tests, with a shim file for the types they need (PetState, AliveRandom, Viseme, PhonemeTiming and similar copied from their sources), builds and runs in about 17 s. Types missing from the shim show as cannot find type ... in scope (unverified); add them from the source files, or drop the file that needs them (MotionStageFeed.swift needed ListenCues, so it was left out). Scratch only; the repo is not changed by it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L464 agent","1063e2fc:L480 agent","1063e2fc:L485 agent","1063e2fc:L489 agent","1063e2fc:L499 agent","1063e2fc:L587 tool","1063e2fc:L603 agent"],"by":["claude-code"]} -->
+
+## F-tools-11200 Bash tool: a call with no timeout moves to the background after 120 s
+Replaces F-tools-26804.
+
+A Bash call with no timeout parameter was moved to the background after 120 s: the tool said 'Command did not complete within its 120s timeout and was moved to the background (ID: bc87lj7iu)' and to read the output file with Read rather than start a second copy (L452). Read the output file with Read, or wait for the notice. The 600 s maximum in the older text has not been seen in later sessions; do not count on it. Use a `timeout` under 120 s for runs expected to be short, or run_in_background for longer ones (the session used `timeout 110` to `timeout 118` and background tasks, L583 to L660).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L452 tool","1063e2fc:L456 agent","1063e2fc:L583 agent","1063e2fc:L660 agent"],"by":["claude-code"]} -->
+
+## F-tools-11201 Safety check refuses an rm with a wildcard after cd; use new folders instead
+A Bash command that ran `rm` on a scratchpad folder after `cd` was refused by the built-in safety check: 'Dangerous rm operation detected: 's/*'. Claude Code can't follow the directory changes in this command'. Only a person may approve it. What worked: give each render its own new folder and do not delete. Do not split the removal to get past the check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L541 tool","1063e2fc:L553 agent","1063e2fc:L555 tool"],"by":["claude-code"]} -->
+
+## F-voice-11201 Voice-driven motion scores on the Linux talk rig (not the phone)
+On `tools/live3d/TestRig.vrm` with the 60 s talk line (talk60), from `score.py` in the scratchpad: right-hand jerk p95 337.51 m/s3 today vs 65.30 (no audio) and 63.42 (with audio); strokes per minute 91.27 vs 30.12 and 32.48; stroke within 50 ms of a stress 100% vs 88.83% and 89.10%; blinks per minute 24.13 vs 27.40 and 25.77. Linux only; phone frame cost and battery not measured. The final run on five lines (talk60, long, question1, question2, happy) is pending in final_scores.txt.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L431 tool","1063e2fc:L440 tool","1063e2fc:L565 tool","1063e2fc:L587 tool","1063e2fc:L720 agent"],"by":["claude-code"]} -->
