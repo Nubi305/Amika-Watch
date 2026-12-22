@@ -263,3 +263,15 @@ After 'say goodbye' joined the heavy list, the recap's reminder text left that r
 For fixed-clock AmikaCore tests use `MemoryStoreForgetTests.Clock` (her-morning tests alias it as `Clock`). `HourClock` has the cases `.twelve` and .twentyFour (unverified) (Sources/AmikaCore/TimeText.swift); HourClock.h12 (unverified) does not exist and gives `type 'HourClock' has no member 'h12'`. A Clock(...) (unverified) built directly gives `'any Clock' cannot be constructed because it has no accessible initializers`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2192 tool","7e5dfe6a:L2195 agent","7e5dfe6a:L2196 tool"],"by":["claude-code"]} -->
+
+## D-34717 Wind-down go-ahead travels as its own small message, not in the settings context
+Decision: the Watch's wind-down go-ahead (WindDownWord) is sent as its own small message, not as the `windDown:` payload of the `updateApplicationContext` settings call (AmikaPhone/Services/PhoneServices.swift:180). The Watch keeps the last one. check_guards is left unchanged; the settings context stays untouched.
+Why: check_guards `wc_channels` refused the `windDown:` payload on an updateApplicationContext line (`[wc_channels] AmikaPhone/Services/PhoneServices.swift:180: updateApplicationContext carries settings only (22.1-e)`), and two test_check_guards.py tests failed, so the gate exited 1 and nothing was pushed.
+Rejected: loosening the guard to allow the windDown payload (not taken).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2234 tool","7e5dfe6a:L2240 tool","7e5dfe6a:L2247 tool","7e5dfe6a:L2262 tool","7e5dfe6a:L2276 agent","7e5dfe6a:L2293 agent"],"by":["claude-code"]} -->
+
+## F-tools-34703 Background gate task can exit 0 while the gate printed GATE EXIT 1
+A background run of `ship5.sh` (task output in the tasks folder) reported exit code 0, but its log ended with `GATE EXIT 1 (26 of 26 steps ran, 2 failed)`, with `check_guards` and `scripts pytest` failing. Read the gate's own `GATE EXIT` line in the log before deciding; do not trust the task's exit code. Failure detail is in the lanes folder logs (for example `lanes/scripts_pytest.log`, FAILED .github/scripts/test_check_guards.py::... (unverified)).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2234 tool","7e5dfe6a:L2238 agent","7e5dfe6a:L2240 tool"],"by":["claude-code"]} -->
