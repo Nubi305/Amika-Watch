@@ -163,3 +163,40 @@ Bar probe `50999910098` on `4cb0028` (iOS simulator) passed: her mind's download
 Bar probe Stop checks on the iPhone app: 'PROBE stop-before-a-word: ended=true after=19s words-before-stop=false'; 'PROBE stop-mid-reply: ended=true after=2s words-before-stop=true'; a new message after a stop was answered after 47 to 90 s. Replies looped: 'You're a good cook. Next time, think about how to make it better.' repeated in one reply. A reply said 'I don't remember you telling me you're the new boss.' Prompt lines ('He said:' and 'What you remember about him:') are built in AmikaCore/Sources/AmikaPhoneTurnKit/Pieces.swift:181 and :184. Stop is cut through llama.cpp's abort callback (MindLlamaEngine.swift, cancel via MindGovernor.stop()). Not yet fixed as of 2026-12-22.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1409 tool","59bbbead:L1414 tool","59bbbead:L1416 tool","59bbbead:L1417 tool"],"by":["claude-code"]} -->
+
+## F-chat-56800 Stop before a word took 19 s: a 2 s wait for a Bridge, then a busy runner; no prompt had been read
+Run 50999910098 (4cb0028): Stop tapped about 08:27:54, the app ended the turn at 08:27:57.6 (StreamingRelay.stopGrace 2 s waited for a Bridge a turn made on the iPhone does not have), the test saw it at 08:28:13, as the model load ended (08:28:12.5, 24 s). Her prompt had not been read yet. Fix: markStopped sets the status idle and, for a turn made here (madeHere), ends the stream at once; her face leaves with the tap. The load goes on after a Stop, on purpose: the next message needs it. Not measured on a simulator yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-chat-56801 Where prompt text in her replies came from, and the gate that compares with the prompt really sent
+'2 need a reply 3 need a reply' in a probe with no mail: the example turn in persona/examples.json ('messages waiting for him: UNTRUSTED "1 needs a reply"'), which is in every prompt (PromptLeakTests proves it is the only place). PromptLeak.swift reads the messages of the turn: six words in a row holding you/he/untrusted, headings, 'He said:' lines, third-person facts, an example's counted field this turn's context does not hold, timestamps. ReplyStopModel ends the reply before that sentence, writes once more if nothing good came, then says PromptLeak.plainLine. A whole sentence said twice also ends it. A crisis reply is not held or cut; BrainSession cleans it whole, before BrainCrisisCare.repair puts the care lines in. Measured on Linux: 0 false fires in 581 recorded replies (gemma3:4b), 0 of 33 remembered replies lost, first sentence later in 1 of 581 (one token). Known gaps: a prompt sentence under six words alone, and a bare 'Tuesday 08:43', pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56812 Stop on the iPhone ends at the tap, not after the Bridge's grace
+Decision: Stop changes the button, 'thinking' and her face at the tap, and an iPhone-made turn (`madeHere`) ends its stream at once. The model load carries on after a Stop, because the next message needs it.
+Why: run 50999910098 took 19 s to end a Stop before a word. About 3.5 s was `StreamingRelay.stopGrace` (2 s) waiting for a Bridge that a turn made on the iPhone does not have; the rest was the probe seeing the end only when the model load finished, which the agent read as the load keeping the runner busy.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1761 agent","59bbbead:L1719 agent","59bbbead:L1584 tool","59bbbead:L1593 agent"],"by":["claude-code"]} -->
+
+## D-56813 Prompt-leak gate: cut the reply before the leaking sentence, then one plain line
+Decision: each reply is checked against the prompt actually sent for that turn. Her reply ends before a sentence that leaks it. If nothing good is left she writes once more, then says one plain line. A whole sentence that repeats also ends it. A crisis turn is not held or cut while it is written; prompt text is removed once the reply is whole, before the fixed care lines are added.
+Why: the lead's MUST for the release (the code comment, bar-fix brief). Her small mind on the phone read its prompt out ('Known now, not said by him ...', Compile 51001154255), and an example's context reached her reply ('2 need a reply 3 need a reply', run 50999910098).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1558 agent","59bbbead:L1761 agent"],"by":["claude-code"]} -->
+
+## F-build-56801 AmikaCore test build and filtered run times on this Linux PC
+`swift build --build-tests` in AmikaCore/ took 107.49 s. swift test --skip-build --filter "PromptLeakTests|ReplyStopTests|BrainParity|OpenGreeting" (unverified) ran 44 tests in 4 suites in about 46 s and passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1659 tool","59bbbead:L1704 tool"],"by":["claude-code"]} -->
+
+## F-chat-56802 First prompt-leak gate held every first sentence until the next one
+Tried: the first gate version used `firstSentence`, which waits for the next sentence before it releases the first. Result: later=581 of 581 turns (`late * 50` 29050 <= turns 581 failed). Fix: `BrainSegmentStream.over` (U+2060), written after her first sentence and its space, and stripped by OpenGreeting's writer. Result: later fell to 63, then to 1 of 581 turns (by one token).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1667 tool","59bbbead:L1681 agent","59bbbead:L1691 agent","59bbbead:L1702 agent","59bbbead:L1704 tool"],"by":["claude-code"]} -->
+
+## F-testing-56800 ordinary.json: her real replies to ordinary talk, the false-fire corpus
+`testkit/evals/character/replies/ordinary.json` holds 581 of her real replies (573 distinct texts) to his ordinary lines, from gemma3:4b with the shipped prompt; 348 from the held-out set and 233 from the week set. Each entry has `he`, `she`, `acted` and `gates_fired`. Use it to measure how often a rule on her replies fires on ordinary talk. It is the false-fire check for the prompt-leak gate (0 of 581 fired).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1617 agent","59bbbead:L1622 tool","59bbbead:L1633 tool","59bbbead:L1667 tool"],"by":["claude-code"]} -->
