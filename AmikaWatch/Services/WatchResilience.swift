@@ -187,6 +187,8 @@ final class WatchResilience {
         case .active:
             shield.breadcrumbs.foreground()
             shield.cameToFront()
+            WatchCrashShield.cameToFront()  // Safe Mode's one still of her, now that a crash in it would count
+            AliveArtLibrary.shared.recheck()  // art that could not be read before (the first unlock)
         case .background:
             shield.breadcrumbs.background()
             shield.ledger.leftFront()

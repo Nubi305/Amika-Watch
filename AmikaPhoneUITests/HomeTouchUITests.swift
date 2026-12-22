@@ -2,7 +2,7 @@
 import XCTest
 
 /// She answers touch (docs/briefs/alive-phone.md, step 4; TouchReply): a tap, she smiles, then waves on the next; a
-/// long press while she is out brings her close and walks her home; a tap in care is calm. The drawn body only (the
+/// long press while she is out brings her close and walks her home; a tap in care is calm. The placeholder glow only (the
 /// person has no pack, D-009: never her private art). The hour is fixed (R-024). `-AmikaWander` lets her wander and
 /// shows the probes (DEBUG): "homeTouchProbe" reads "<answer> <count>".
 final class HomeTouchUITests: XCTestCase {

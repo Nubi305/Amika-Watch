@@ -5,7 +5,7 @@ import XCTest
 /// The "she's alive" journey for crash-storm's product bar (docs/briefs/alive-phone.md, Tests): the person opens the
 /// app and she is alive on Home, and nothing in it crashes or hangs. Only what a Release build shows is read (no DEBUG
 /// probe): her picture, where her figure is, Home's bubble and the card. Each step prints `STORM-ALIVE <step> ok|FAIL
-/// <seconds>`; a hang over 8 s after a touch fails. The drawn body only (no pack, D-009); the hour is fixed (R-024).
+/// <seconds>`; a hang over 8 s after a touch fails. The placeholder glow only (no pack, D-009); the hour is fixed (R-024).
 /// Every wait polls for its event, bounded at 600 s (R-97200). The journey stops at its first failed step, so one
 /// failure costs one bound, not the whole probe's time (Compile 50754029314 lost its other classes that way).
 ///

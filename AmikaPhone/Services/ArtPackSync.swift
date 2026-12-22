@@ -50,6 +50,9 @@ final class ArtPackSync {
     /// iPhone does not keep yet starts a download without waiting for the next health check.
     var client: (@MainActor () -> BridgeClient?)?
 
+    /// Set by PhoneModel: the widgets' state and the Live Activity are written again with the pack kept now.
+    var lookChanged: (@MainActor () -> Void)?
+
     private static let watchTargetsKey = "amika.artPack.watchTargets"
     private static let watchVersionKey = "amika.artPack.watchVersion"
     private static let relayKey = "amika.artPack.deleteRelay"
@@ -72,7 +75,7 @@ final class ArtPackSync {
     }
 
     /// The pack version the Watch said it keeps.
-    private var watchVersion: String? {
+    private(set) var watchVersion: String? {
         get { UserDefaults.standard.string(forKey: Self.watchVersionKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.watchVersionKey) }
     }
@@ -274,6 +277,7 @@ final class ArtPackSync {
             transfer.cancel()
         }
         ArtPackFiles.deleteAll()
+        PhoneHerPicture.deleteCopies()
         sendDeleteIfOwed()
         watchVersion = nil
         changed()
@@ -351,7 +355,40 @@ final class ArtPackSync {
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
+        showEverywhere()
+        // A booked reminder carries a copy of the old pack's picture: written again with this one's.
+        PhoneHerPicture.deleteCopies()
+        Task { await PhoneHands.shared.rewritePending() }
+    }
+
+    /// At launch: another build, or another pack than the last launch showed (an app update with the pack kept, a pack
+    /// replaced as the app was closing): what the widgets and the Live Activity drew is drawn again.
+    func launched() {
+        if HerLookStamp.changedSinceLastLaunch() { showEverywhere() }
+        if ArtPackFiles.hasLeftInApp { Task { await moveToGroup() } }
+    }
+
+    /// A build without the App Group kept her pack in the app's own folder: moved once to the group's, where the widgets
+    /// read it too. She is drawn from the old folder until then. Nothing else writes meanwhile (`syncing`).
+    private func moveToGroup() async {
+        guard !syncing else { return }  // a download or an import is at it: the next launch moves it
+        syncing = true
+        let started = generation
+        let outcome = await Task.detached(priority: .utility) { ArtPackFiles.moveToGroup() }.value
+        syncing = false
+        if generation != started {
+            ArtPackFiles.deleteAll()  // Delete All meanwhile: what was copied goes too
+            changed()
+        } else if outcome == .moved || outcome == .droppedOlder {
+            changed()
+            sendWatchIfNeeded()
+        }
+    }
+
+    private func showEverywhere() {
+        HerLookStamp.keep()
         WidgetCenter.shared.reloadAllTimelines()
+        lookChanged?()
     }
 }
 
@@ -388,8 +425,8 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text(sync.keptFromFile ? "She shows the drawn face until you import her art again."
-                                           : "She shows the drawn face until the art downloads again from your Mac.")
+                    Text(sync.keptFromFile ? "Until you import her art again, a soft glow stands in her place."
+                                           : "Until the art downloads again from your Mac, a soft glow stands in her place.")
                 }
         }
     }
@@ -398,6 +435,6 @@ struct ArtPackRow: View {
         if sync.importing { return "Importing..." }
         if sync.syncing { return "Downloading..." }
         if !sync.keptTargets.isEmpty { return sync.keptFromFile ? "From a file" : "From your Mac" }
-        return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
+        return sync.onDisk ? "Not imported (download unfinished)" : "Not imported"
     }
 }

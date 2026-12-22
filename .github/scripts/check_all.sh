@@ -31,6 +31,7 @@ step "lint_section_headers" python3 .github/scripts/lint_section_headers.py
 step "lint_reflection_names" python3 .github/scripts/lint_reflection_names.py
 step "lint_int32_literals" python3 .github/scripts/lint_int32_literals.py
 step "lint_intent_text"     python3 .github/scripts/lint_intent_text.py
+step "lint_one_look"        python3 .github/scripts/lint_one_look.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"

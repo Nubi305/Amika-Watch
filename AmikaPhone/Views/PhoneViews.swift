@@ -99,7 +99,11 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
         }
-        // Her window's inline layer (docs/briefs/float.md): behind Home, where the system floats her from.
+        // The page's own colour, over the layer below: nobody ever sees that small square (it stuck out beside the
+        // message field, Stability 50974316515). It is not hidden, faded or shrunk away: covered.
+        .background { Color(palette.background).ignoresSafeArea() }
+        // Her window's inline layer (docs/briefs/float.md): behind Home, where the system floats her from. Whether iOS
+        // still starts the window by itself from a covered layer: not measured (a simulator can't show it).
         .background(alignment: .bottomLeading) {
             FloatLayerHost().frame(width: 30, height: 40).allowsHitTesting(false)
                 .onAppear { AmikaFloat.shared.inlineChanged(shown: true) }

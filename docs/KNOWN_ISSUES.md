@@ -14,7 +14,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
   for Windows and Amika's art loaded from your PC are in progress. A CI-built app has no private art (D-009), so until
-  then it shows the drawn face.
+  then it shows the placeholder.
 - **Your Mac (D-61):** a 15-inch 2019 MacBook Pro cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs.
   The apps build with it (CI uses the same Xcode). Your iPhone is an iPhone 17 Pro Max on iOS 27 (user, 2026-12-02:
   "iOS 27.2.1 (24B156)"; an earlier note said 26.1). Apps built with the 26.2 SDK run on iOS 27. Whether Xcode 26.3
@@ -834,8 +834,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
   with me" starts it while the app is open.
 - **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
-  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
-  drawn body does, with weight shifts and a lift at each step.
+  The window draws her rig body and its clips, else her still picture, else the placeholder. Her art has no walk clip, so she walks
+  on her rig, with weight shifts and a lift at each step.
 - **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
 - **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
   due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
@@ -851,7 +851,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
   not on the lead yet.
 - **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
-  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). Moving that
   decoding off the main thread is not done.
 - **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
   a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is
@@ -1174,7 +1174,23 @@ real iPhone: not measured there.
   Action Button are not measured on a device (AmikaWatch/Interaction/AppIntents.swift).
 - **Focus status is not read:** its capability was not checked for a free account (AmikaWatch/Interaction/DeviceState.swift).
 - **App Group:** whether automatic signing adds it without trouble is not measured. Without it the complication shows
-  Amika without counts (docs/PET.md).
+  Amika without counts (docs/PET.md). The widgets, Live Activity and complication also read her art pack from there:
+  without it they show the soft glow though Home shows her. TestFlight builds made with `extension_app_group` off are
+  like that: the iPhone and Watch apps keep the group, the extensions lose it. Such a build says so in Settings under
+  "Her look", and her checkup marks widgets, Live Activity and complication "no App Group in this build" (the build
+  stamps `AmikaExtensionAppGroup` in the app's Info.plist). The cure: tick App Groups on the widgets' and the watch
+  face's identifiers in the developer portal, then make a build with `extension_app_group` on.
+- **Only a 3D model imported:** Home shows the model, but the floating window, widgets, Live Activity, notifications,
+  Watch and Mac cannot run it and show the soft glow (notifications: no picture). Import an art pack too and they show
+  her. Her checkup marks these surfaces "not as Home".
+- **A damaged art pack** is noticed when her base picture is gone, cut short or no picture; bytes changed at the same size
+  are not. A damaged pack from the Mac is not downloaded again by itself (same version): importing or removing it heals it.
+- **Her art after changing builds:** a pack kept without the App Group moves into the group's folder when a build has the
+  group. The other way round it can't be reached: a build without the group shows the glow until she is imported again,
+  and Delete All in such a build can't delete what a build with the group kept.
+- **Care on the Watch's own surfaces:** the Watch face's still turns calm while a crisis card is up on the Watch; an
+  episode that is only on the iPhone does not reach it.
+- **Safe Mode is the apps':** a widget's process has no crash guard, so widgets keep showing her pack while the app rests it.
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).

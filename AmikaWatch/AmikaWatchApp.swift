@@ -23,6 +23,9 @@ struct AmikaWatchApp: App {
     init() {
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         WatchCrashShield.start()
+        #if DEBUG || targetEnvironment(simulator)
+        HerLookTestPack.installIfAsked()  // -AmikaUITestLookPack only: a made-up art pack, or none
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
         #if DEBUG && targetEnvironment(simulator)
@@ -36,6 +39,8 @@ struct AmikaWatchApp: App {
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
         // Her face keeps care (still and soft) while a crisis card is up on the Watch (review-64 SHOULD).
         AliveCareSource.reading = { [weak model] in model?.showsCare ?? false }
+        AliveCareSource.refreshed = { [weak model] in model?.publishPet() }  // the complication's still keeps care too
+        ArtPackReceiver.launched()  // an app update or another pack: the complications are drawn again
         MainStallWatch.shared.start { model.stallContext() }  // UI tests only (-AmikaStallWatch): WATCH-STALL lines
         _model = State(initialValue: model)
     }

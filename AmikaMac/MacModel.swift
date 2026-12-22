@@ -97,6 +97,9 @@ final class MacModel {
         syncsArt = !uiTest || arguments.contains("-AmikaUITestArt")
         // UI tests start without kept art (a pack an earlier test downloaded would change every screenshot).
         if uiTest { ArtPackFiles.deleteAll() }
+        #if DEBUG
+        HerLookTestPack.installIfAsked(arguments)  // -AmikaUITestLookPack only: a made-up art pack
+        #endif
         bridgeURLText = defaults.string(forKey: MacDefaults.bridgeURL) ?? MacPairing.defaultBridge
         hotkeyWanted = defaults.string(forKey: MacDefaults.hotkey) ?? MacHotkey.defaultName
         onDesk = defaults.object(forKey: MacDefaults.onDesk) as? Bool ?? true

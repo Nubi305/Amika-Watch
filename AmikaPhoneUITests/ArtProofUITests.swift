@@ -6,7 +6,7 @@ import XCTest
 /// the pack and draws it on Home. Nothing stands in for the Bridge: the requests go over HTTP to 127.0.0.1.
 ///
 /// The workflow runs two phases and says which in AMIKA_ART_PROOF (ArtProofCheck.mode):
-/// - "nopack": the Bridge serves no pack. testA passes (the drawn face), and testB must FAIL: that it can is the
+/// - "nopack": the Bridge serves no pack. testA passes (the placeholder), and testB must FAIL: that it can is the
 ///   proof that the check is real.
 /// - "pack": testB to testE pass.
 /// Anywhere else (ci.yml) every test here is skipped.
@@ -89,7 +89,7 @@ final class ArtProofUITests: XCTestCase {
 
     // MARK: - no pack on the Bridge
 
-    func testA_WithNoPackOnTheBridgeSheIsTheDrawnFace() throws {
+    func testA_WithNoPackOnTheBridgeThePlaceholderShows() throws {
         _ = try ArtProofCheck.skipUnlessProof("nopack")
         let app = launch(["-AmikaPetState", "idle"])
         connect(app)
@@ -99,7 +99,7 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-no-pack", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is on Home though the Bridge serves none: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is on Home though the Bridge serves none: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one")
+        XCTAssertTrue(artRow(app, says: "Not imported"), "Settings does not say her art is not imported")
     }
 
     // MARK: - the pack
@@ -116,8 +116,8 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertTrue(artRow(app, says: "From your Mac"), "Settings does not say the art came from the Mac")
     }
 
-    /// The pack survives a relaunch, and she blinks on it: with -AmikaAliveBlinkTest only the eyes move (the drawn
-    /// face's judge, AliveBlinkCheck, on the pack's art), and both the open and the closed eye layers are drawn.
+    /// The pack survives a relaunch, and she blinks on it: with -AmikaAliveBlinkTest only the eyes move
+    /// (AliveBlinkCheck, on the pack's art), and both the open and the closed eye layers are drawn.
     func testC_SheBlinksOnThePacksArt() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         let app = launch(["-AmikaPetState", "idle", "-AmikaAliveBlinkTest"])
@@ -266,8 +266,8 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertGreaterThan(closed, 0, "her mouth never closed while she talked")
     }
 
-    /// Delete All My Amika Data removes the downloaded pack: the drawn face is back.
-    func testE_DeleteAllBringsTheDrawnFaceBack() throws {
+    /// Delete All My Amika Data removes the downloaded pack: the placeholder is back.
+    func testE_DeleteAllBringsThePlaceholderBack() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         let app = launch(["-AmikaPetState", "idle"])
         _ = try homeWithPack(app, name: "art-proof-phone-before-delete")
@@ -306,7 +306,7 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-after-delete", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on Home after Delete All: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is still on Home after Delete All: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one after Delete All")
+        XCTAssertTrue(artRow(app, says: "Not imported"), "Settings does not say her art is not imported after Delete All")
     }
 }
 

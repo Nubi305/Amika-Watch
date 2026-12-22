@@ -13,8 +13,8 @@ The first screenful is her page (`AmikaPhone/Views/HomeStageViews.swift`, `HomeS
    `no_modifiers_on_views_that_may_be_empty` in `.github/scripts/check_guards.py`).
 2. **Her**, alive (blink, breath, mouth, as before: `HomeAvatar` -> `AmikaAvatar` / the Live2D switch), in a square
    **0.62 of the window's height** at the default text sizes (593 pt on a 956 pt iPhone 17 Pro Max). On a portrait
-   iPhone she is wider than the screen: cropped at the sides (at most 1.45 x the screen width; her drawn face, 0.19 to
-   0.81 of the square, is never cut). Hold on her (0.35 s) to Talk, as the Talk button; VoiceOver has a "Talk" action.
+   iPhone she is wider than the screen: cropped at the sides (at most 1.45 x the screen width; a face within 0.19 to
+   0.81 of the square is never cut). Hold on her (0.35 s) to Talk, as the Talk button; VoiceOver has a "Talk" action.
 3. **The words over her lower part**, starting at 0.90 of her square (below her chin at 0.88 and her hair at 0.90):
    his and her last lines as bubbles (her last Look counts as her line when newer), care notes beside her reply, then
    a messaging bar: the composer (the same draft and send as Chat's) and Talk, Look with me and Chat history as 44 pt
