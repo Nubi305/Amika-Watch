@@ -44,3 +44,28 @@ Status: the reviewer is still checking that the Recording product has no sender 
 git clone --depth 1 --branch 2.6.1 https://github.com/kstenerud/KSCrash.git (unverified) worked from this session. Its Package.swift products are Reporting, Filters, Sinks, Installations, Recording, RecordingCore, DiscSpaceMonitor, BootTimeMonitor, DemangleFilter, Profiler, Monitors and Report. The reporter records crashes but sends none unless a sink is set (KSCrash.h: 'will not send any crash reports unless a sink is set').
 
 <!-- librarian {"since":"2026-12-22","evidence":["9972081d:L329 tool","9972081d:L346 tool","9972081d:L353 tool"],"by":["claude-code"]} -->
+
+## D-66501 Crash-shield review verdict: MERGE claude/v15-crash-shield 95c69ab6e into the lead
+Decision: MERGE claude/v15-crash-shield 95c69ab6e (code 444286d8b) into lead fb84ea9c9 as a fast-forward (0 behind). Six SHOULDs stay open: S1 scrub lets non-code text through (NativeCrash.swift:109-124); S2 import guard skips every second import line (check_guards.py:313); S3 no test for re-cleaning freezes from the wire or a file; S4 no test pins the two config lines that keep memory contents and console text out of KSCrash's report (NativeCrashCatcher.swift:40-41); S5 no guard on the exact KSCrash pin; S6 probe wakes when idle. Why: no MUST found; the gate failed only at pip-audit, which fails on the lead's own pin too (see the pip-audit finding), so the merge waits for the pillow bump, not for this branch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L667 agent"],"by":["claude-code"]} -->
+
+## F-crash-66501 Crash-shield plant test: personal text in symbol and image names gets through, glued
+Planted made-up personal text in every KSCrash field the app does not read (exception reason and userInfo, thread and queue names, user and system sections, console log, diagnosis, object_path, notable addresses): none reached ShieldReport text or JSON. Planted in a symbol or image name, text does get through glued, e.g. `shesaidhersisterMarisolissick…`, `1(305)555-0142`, `marisol.qexample.com`, `UsersmarisolqLibrary…`. Bare UUID, UDID, long hex and IPv4 become `<id>`. Images are the last path component only (AmikaPhone/Services/PhoneFreezeProbe.swift:187 (unverified), KSCrash `object_name`). Test run: 10 issues, `plantedTextNeverReachesTheReport()` at ZZPlantTests.swift:69:17 (scratch copy only, removed afterwards). Open as SHOULD S1 (NativeCrash.swift:109-124).
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L544 tool","9972081d:L552 agent","9972081d:L560 agent","9972081d:L565 agent","9972081d:L667 agent"],"by":["claude-code"]} -->
+
+## F-crash-66502 KSCrash watchdog monitor left off; freeze probe reading
+Reviewer's reading (not measured): the KSCrash watchdog monitor suspends every thread (KSCrashMonitor_Watchdog.c:284) and then notify reaches calloc (KSCrashMonitor.c:175); a suspended thread holding the allocator lock would stop the app for good, so the monitor stays off and the app's freeze log covers stops instead. The freeze probe (iPhone only; no Watch probe) times each main run-loop pass and samples the main thread's stack at 0.25, 0.5, 1, 2 s into a stop. KSCrash's unwinder takes no lock and allocates nothing (KSBacktrace.c:190-214); names are looked up after resume. Not measured: CPU and battery; the thread wakes four times a second for the app's whole life at user-interactive priority (S6: could wait on the pass-begin observer instead).
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L472 tool","9972081d:L523 tool","9972081d:L561 tool","9972081d:L612 tool","9972081d:L667 agent"],"by":["claude-code"]} -->
+
+## F-ship-66503 pip-audit gate step fails on pillow 13.0.0 (CVE-2026-137940) on the lead
+The gate step `pip-audit` (in .github/scripts/check_all.sh) runs `cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt` and fails with `Found 1 known vulnerability in 1 package`, `pillow 13.0.0  CVE-2026-137940`, with an empty Fix Versions column. The crash-shield branch does not touch amika-watch-bridge/, so the lead's own pin fails the same step now. An earlier gate run that passed was before this advisory. Fix: bump pillow in amika-watch-bridge/requirements.txt on the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L640 agent","9972081d:L642 tool","9972081d:L648 tool"],"by":["claude-code"]} -->
+
+## F-tests-66500 Crash-shield hand flips: six guard and test gaps are silent
+Flips made one at a time in a scratch copy of the crash-shield tree. Caught: identifier keeps every character; id scrub off; exception reason read instead of name; thread name added to frames; cleanFrame returns frame as given; ShieldReport keeps native as given; Delete All leaves freezes.json; old generation's log accepted; freeze file read whatever the launch; watchdog monitor on; catcher uses deleteAllReports; Sinks product, sink or send call, Sentry, URLSession, extra Thread.sleep. Silent (no test fails): FreezeSample.cleaned does nothing; ShieldReport keeps freezes as given; enableMemoryIntrospection = true; addConsoleLogToReport = true; `import KSCrashSinks` on the line after another import (check_guards.py:313 misses every second import line, S2); exactVersion: 2.6.1 changed to from: 2.6.1 (no guard on the pin, S5).
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L617 tool","9972081d:L626 tool","9972081d:L642 tool","9972081d:L667 agent"],"by":["claude-code"]} -->
