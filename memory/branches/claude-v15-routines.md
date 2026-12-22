@@ -199,3 +199,18 @@ In the routines week-sim channel (172 turns), the old run scored know given 21 o
 The third routines held-out set (64 made-up utterances, committed as 0dc3030dc before the rules changed) scored once: precision 0.93 (26/28), recall 0.90 (26/29). Misses: 'I swim every Tuesday and Friday at 7 in the morning' read as Friday only; 'We cook together every Thursday at 6' read 6:00 not 18:00; 'I go to the gym on Tuesday and Thursday evenings at 7 now' read nil. After three fixes the set scores 28/29 precision and 28/29 recall. It is no longer blind.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2428 tool","65d3f358:L2434 agent","65d3f358:L2445 tool"],"by":["claude-code"]} -->
+
+## F-ci-97402 compile.yml's release-probe job starts on every Compile, even with no probe asked
+Every Compile run queues a `release-probe` job, even when the request's last line names no probe. In the workflow the probe step runs `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`; when that prints nothing it echoes "no probe asked" and exits 0 (checked on claude/v15-routines: asked-exit 1, compile_probe.py rc 0). The lead says a probe holds a Mac for up to 45 min, so a request without a probe line keeps the job short but it still waits for a runner.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2791 agent","65d3f358:L2795 agent","65d3f358:L2797 tool","65d3f358:L2811 agent"],"by":["claude-code"]} -->
+
+## F-routines-97404 Told-routine parse: reviewer's numbers and the worker's own held-out sets
+Review-66 MUST 4: the reviewer measured the told-routine parse at precision 0.54 and recall 0.64 on 20 fresh hard cases; those cases are not in the repo, so they could not be rerun. The fixture scored 36/36 both ways, and the reviewer found 9 guards not caught by the Routine tests. The worker's second held-out set (`held_out_2` in RoutineToldTests.swift) scored 30 of 30 but was not fully blind: one step was relabelled before scoring. The third held-out set (commit 0dc3030dc, 64 made-up cases) was committed before the rules changed and scored precision 0.93, recall 0.90, both sets written by the worker. Not run: any phone or simulator.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2797 tool","65d3f358:L2807 tool","65d3f358:L2811 agent"],"by":["claude-code"]} -->
+
+## F-tools-97402 send_message from a cloud session to the lead is refused on a trusted-device check
+Sending to the lead's session with mcp__claude-code-remote__send_message failed: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. The owner can send it from the Claude app on a trusted device. Use the final message to report instead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2688 tool"],"by":["claude-code"]} -->
