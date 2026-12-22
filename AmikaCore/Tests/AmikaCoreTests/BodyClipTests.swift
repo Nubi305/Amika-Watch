@@ -133,13 +133,13 @@ struct BodyClipTests {
         #expect(shy.map(\.name) == [.clasped])
     }
 
-    @Test func atMostOneClipEveryTwentyToFortySeconds() {
+    @Test func atMostOneClipEveryNineToSixteenSeconds() {
         for seed in [1, 2, 3] as [UInt64] {
             let cues = stride(from: 0.5, to: 150, by: 1.0).map { ($0, BodyCue.greeting) }
             let s = Self.starts(Self.play(seconds: 150, cues: cues, seed: seed))
-            #expect(s.count >= 4 && s.count <= 8, "seed \(seed)")
+            #expect(s.count >= 9 && s.count <= 17, "seed \(seed)")
             for (a, b) in zip(s, s.dropFirst()) {
-                #expect(b.t - a.t >= 20 - 0.05 && b.t - a.t <= 41, "seed \(seed)")
+                #expect(b.t - a.t >= 9 - 0.05 && b.t - a.t <= 17, "seed \(seed)")
             }
         }
     }

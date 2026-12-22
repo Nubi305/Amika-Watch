@@ -531,8 +531,6 @@ public struct AliveDirector: Sendable, Equatable {
     /// How long her eyes smile shut at a time while she is happy, and how often.
     public static let smileLength: TimeInterval = 1.4
     public static let smileEvery: TimeInterval = 4.5
-    /// Her eyes are wide this long as she turns to listen.
-    public static let perkUp: TimeInterval = 0.45
 
     /// Eyes an emotion holds closed (a blink would make no sense there).
     public static func eyesClosedFor(_ state: PetState) -> Bool {
@@ -544,11 +542,13 @@ public struct AliveDirector: Sendable, Equatable {
     public static func baseEyes(_ state: PetState) -> AliveEyes {
         switch PetLook.of(state).eyes {
         case .open, .focused: .open
-        case .droopy: .half
+        // Sad is in her brows and mouth. Half shut over a small mouth she looked smug, not sad (seen on a person's own
+        // art, 2026-12-22).
+        case .droopy: .open
         case .closed: .closed
         case .happyArcs: .happyClosed
         case .lookUp: .lookUp
-        // Listening she is with them, not startled: her eyes go wide only as she turns to them (`perkUp`).
+        // Listening she is with them, not startled: on real art wide eyes are a stare.
         case .wide: state == .listening ? .open : .surprised
         }
     }
@@ -749,7 +749,6 @@ public struct AliveDirector: Sendable, Equatable {
         let sinceChange = t - changedAt
         let smiling = state == .happy && sinceChange.truncatingRemainder(dividingBy: Self.smileEvery) < Self.smileLength
         if state == .happy, !smiling { (frame.eyes, frame.eyeOpenness) = (.open, 1) }
-        if state == .listening, !conditions.care, sinceChange < Self.perkUp { frame.eyes = .surprised }
         if state == .happy ? !smiling : !Self.eyesClosedFor(state), progress >= 0.5 {
             frame.eyeOpenness = blink
             if blink <= 0.05 {

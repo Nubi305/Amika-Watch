@@ -14,11 +14,15 @@ public enum Feeling: String, Sendable, CaseIterable, Codable {
     /// where a smile would hurt whatever the tag says. nil: neutral.
     public static func of(tone: String, text: String) -> Feeling? {
         if isSorry(text) { return .sad }
-        return byEmotion[emotion(tone)] ?? nil
+        let feeling = byEmotion[emotion(tone)] ?? nil
+        // A plain smile is also what her mind guesses for any "!" or "?" it left untagged: never over bad news.
+        if feeling == .smile || feeling == .happy, isDismayed(text) { return .sad }
+        return feeling
     }
 
-    /// The tag of a sentence said plainly (a flagged turn's: her face stays calm).
-    public static let neutralTone = BrainRules.defaultEmotion
+    /// No tag at all, whatever the words: a sentence said plainly (a flagged turn's, and any in care: her face stays
+    /// calm, also at "I'm sorry").
+    public static let neutralTone = ""
 
     /// The tag's emotion without how close she speaks: "intimate_very_happy" -> "very_happy".
     static func emotion(_ tone: String) -> String {
@@ -46,6 +50,14 @@ public enum Feeling: String, Sendable, CaseIterable, Codable {
     static func isSorry(_ text: String) -> Bool {
         let words = BodyCue.words(text)
         return sorry.contains { words.contains(" \($0) ") }
+    }
+
+    private static let dismay = ["oh no", "ouch", "that's awful", "that's terrible", "that's horrible", "that sucks",
+                                 "how awful", "poor thing"]
+
+    static func isDismayed(_ text: String) -> Bool {
+        let words = BodyCue.words(text)
+        return dismay.contains { words.contains(" \($0) ") }
     }
 
     /// The Bridge's avatar_state for a tag (bridge/emotion.py `avatar_state_for`), so the Watch and the widgets get
@@ -76,6 +88,36 @@ public enum Feeling: String, Sendable, CaseIterable, Codable {
         case .smile, .happy, .laughing, .tender, .shy: true
         case .sad, .surprised, .cross: false
         }
+    }
+}
+
+/// How one reply feels as it goes: the tone each sentence goes out with, and how the reply ends. Once she has said she
+/// is sorry for them, nothing after it in the same reply smiles ("Oh no, I'm sorry. Want to tell me about it?" ended in
+/// ten seconds of a happy bounce: the review of 2026-12-22); being tender is still allowed.
+struct ReplyFeeling {
+    /// The last sentence that was not neutral.
+    private(set) var last = ""
+    private var sorry = false
+
+    /// The tone `text` goes out with; "" when neutral.
+    mutating func takes(_ text: String, tone: String) -> String {
+        guard tone != Feeling.neutralTone else { return "" }
+        var said = tone == BrainRules.defaultEmotion ? "" : tone
+        let feeling = Feeling.of(tone: tone, text: text)
+        if feeling == .sad, Feeling.of(tone: tone, text: "") != .sad { said = "casual_sad" }
+        if Feeling.isSorry(text) || Feeling.isDismayed(text) && feeling == .sad {
+            sorry = true
+        } else if sorry, feeling?.smiles == true, feeling != .tender {
+            said = ""
+        }
+        if !said.isEmpty { last = said }
+        return said
+    }
+
+    /// Her avatar_state as the reply is over. Tender is no ten seconds of a happy bounce: she stays as she is, and the
+    /// tender look her last sentence left fades by itself.
+    var ending: String {
+        Feeling.of(tone: last, text: "") == .tender ? "talking" : Feeling.avatarState(tone: last)
     }
 }
 
@@ -153,7 +195,8 @@ public struct FeltFace: Sendable, Equatable {
         case .smile: return smiling(t - saidBy + 0.15, first: 0, length: 0.9, every: nil)
         case .tender: return window(u, first: 0.2, length: 2.2, every: 5) == nil ? nil : .half
         case .shy: return window(u, first: 0.1, length: 1.7, every: 5) == nil ? nil : .half
-        case .sad: return u >= 0.2 && t < end - 0.3 ? .half : nil
+        // Open: her brows, mouth and lowered head are sad. Half shut she looked smug on a person's own art.
+        case .sad: return nil
         case .surprised: return u < 1.1 ? .surprised : nil
         case .cross: return nil
         }
@@ -195,6 +238,13 @@ public struct FeltFace: Sendable, Equatable {
             out.mouthMix = 1
             out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
         }
+        if feeling == .sad, frame.state == .talking {
+            // Her open mouths are drawn as smiles: sad words are said small from the first, and her mouth rests turned
+            // down.
+            out.mouth = Self.saidSadly(frame.mouth)
+            out.mouthFrom = frame.mouthFrom.map(Self.saidSadly)
+            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
+        }
         if e >= 0.3 {
             switch feeling {
             case .shy, .tender, .laughing: out.blush = true
@@ -227,6 +277,15 @@ public struct FeltFace: Sendable, Equatable {
         // A laugh shakes her a little, and dies down.
         if feeling == .laughing { out.bobY -= abs(sin(2 * .pi * 2.1 * u)) * 1.6 * exp(-u / 1.1) * e }
         return out
+    }
+
+    /// The mouth for a sound said sadly: the round shapes in place of the wide ones.
+    static func saidSadly(_ mouth: AliveMouth) -> AliveMouth {
+        switch mouth {
+        case .a, .o: .o
+        case .i, .e, .u: .u
+        case .closed, .smile, .frown: .frown
+        }
     }
 
     private static func clamp(_ x: Double, _ limit: Double) -> Double { min(limit, max(-limit, x)) }

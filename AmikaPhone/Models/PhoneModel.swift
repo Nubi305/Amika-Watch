@@ -1166,6 +1166,10 @@ final class PhoneModel {
     var petApprovals = 0
     /// The Watch Talk turn as the iPhone sees it (AmikaCore PetPhoneTurn).
     var petPhone = PetPhoneTurn()
+    /// Her thinking look is on in the app only (petStillThinking): the widgets and the Live Activity are not told.
+    var petFaceOnly = false
+    /// `petPhone.token` as the iPhone's own Talk finished recording: a newer one means that turn was answered or stopped.
+    var petTalkToken: Int?
     var petOutcome: PetOutcome?
     var petClock = Date()
     @ObservationIgnored var petReloadGuard = ComplicationReloadGuard()
@@ -2858,7 +2862,7 @@ extension PhoneModel {
         TurnStages.mark("route", "path=\(route.path) mind=\(answerer.mind)")
         if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }  // M1d: her refusal line, then her reply to the rest
         let cardEnabled = settings.crisisCard
-        let (holdWhole, repairing, flagged) = (holds, repair, turnVerdict?.showsCard == true)
+        let (holdWhole, repairing, flagged) = (holds, repair, turnVerdict?.showsCard == true || AliveCareSource.now)
         let turnVerdicts = verdicts
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
@@ -2866,7 +2870,7 @@ extension PhoneModel {
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
                 snapshots: watched, holdWhole: holdWhole, repair: repairing,
-                // A flagged turn is said neutral: her face stays calm.
+                // A flagged turn, and any other while care lasts, is said neutral: her face stays calm.
                 tone: { sentence in flagged ? Feeling.neutralTone : tones.tone(of: sentence) },
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
