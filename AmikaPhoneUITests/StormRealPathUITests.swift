@@ -138,62 +138,74 @@ final class StormRealPathUITests: XCTestCase {
         String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
     }
 
-    /// Her newest whole line and which mind made it: "phone" ("on iPhone" badge), "lite", or "none" (no badge: not
-    /// made on the iPhone, e.g. a fixed line). Run 50728283292 ended five turns with her-mind-lines=0; this says what
-    /// she said instead. Made-up chat on a tiny made-up-story model only (D-009): no one's words.
-    static func newestLine(_ app: XCUIApplication) -> String {
-        guard app.state == .runningForeground else { return "her=none" }
-        let any = app.descendants(matching: .any)
-        let lines = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'"))
-        let count = lines.count
-        let text = count > 0 ? lines.element(boundBy: count - 1).label : ""
-        return "mind=\(any.matching(identifier: "phoneBadge").count) lite=\(any.matching(identifier: "liteBadge").count)"
-            + " her=\"\(short(text, 70))\""
+    /// Chat as one snapshot of the app: every line and badge in it, in reading order. One snapshot, never a count and
+    /// then an index: the list is lazy and moves between the two, and XCTest fails the test ("No matches found for
+    /// Element at index 5", 13 times in run 50973509758). `read` is false when there was no snapshot to read.
+    struct Chat: Sendable {
+        var read = false
+        var nodes: [(id: String, label: String)] = []
+
+        static func now(_ app: XCUIApplication) -> Chat {
+            // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (ReleaseProbeUITests' shape).
+            MainActor.assumeIsolated { onMain(app) }
+        }
+
+        @MainActor
+        private static func onMain(_ app: XCUIApplication) -> Chat {
+            guard app.state == .runningForeground, let root = try? app.snapshot() else { return Chat() }
+            var chat = Chat(read: true)
+            var stack: [any XCUIElementSnapshot] = [root]
+            while let node = stack.popLast() {
+                if ["chatHerLine", "chatHisLine", "phoneBadge", "liteBadge"].contains(node.identifier)
+                    || (node.label.hasPrefix("Amika: ") && node.identifier != "streamingDraft") {
+                    chat.nodes.append((node.identifier, node.label))
+                }
+                stack.append(contentsOf: node.children.reversed())
+            }
+            return chat
+        }
+
+        /// The newest line (hers or his) is hers.
+        var newestIsHers: Bool { nodes.last { $0.id == "chatHerLine" || $0.id == "chatHisLine" }?.id == "chatHerLine" }
+        /// Her newest whole line, and his.
+        var her: String { nodes.last { $0.label.hasPrefix("Amika: ") }?.label ?? "" }
+        var his: String { nodes.last { $0.id == "chatHisLine" }?.label ?? "" }
+        /// Her newest line was made by her own mind: its "on iPhone" badge comes after it (no badge, or Lite's: not hers).
+        var newestIsHerMinds: Bool {
+            nodes.last { ["chatHerLine", "phoneBadge", "liteBadge"].contains($0.id) }?.id == "phoneBadge"
+        }
+
+        func count(_ id: String) -> Int { nodes.filter { $0.id == id }.count }
     }
 
-    /// Whose line is newest in Chat, and her newest words. Chat's list is lazy (PhoneViews LazyVStack): only the lines
-    /// near the screen are in the tree, so a count of them stands still while she answers (run 50947221124, seed 27800:
-    /// the app's stage log had turn 5's two replies done, her newest line had changed, and the count stayed 2 for 600 s).
-    /// The tree is in reading order, so the last line in it is the newest.
-    struct Newest: Equatable {
-        var isHers = false
-        var her = ""
-
-        init(_ app: XCUIApplication) {
-            guard app.state == .runningForeground else { return }
-            let any = app.descendants(matching: .any)
-            let lines = any.matching(NSPredicate(format: "identifier == 'chatHerLine' OR identifier == 'chatHisLine'"))
-            let count = lines.count
-            isHers = count > 0 && lines.element(boundBy: count - 1).identifier == "chatHerLine"
-            let hers = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'"))
-            let herCount = hers.count
-            her = herCount > 0 ? hers.element(boundBy: herCount - 1).label : ""
-        }
+    /// Her newest whole line and how many badges of each mind are on screen: "phone" ("on iPhone" badge) or "lite".
+    /// Run 50728283292 ended five turns with her-mind-lines=0; this says what she said instead. Made-up chat on a tiny
+    /// made-up-story model only (D-009): no one's words.
+    static func newestLine(_ app: XCUIApplication) -> String {
+        let chat = Chat.now(app)
+        guard chat.read else { return "her=none" }
+        return "mind=\(chat.count("phoneBadge")) lite=\(chat.count("liteBadge")) her=\"\(short(chat.her, 70))\""
     }
 
     /// One turn's wait: she has answered when the newest line is hers and it is not the one from before the turn. The
-    /// same words twice (a fixed line) count once his line was seen newest in between.
+    /// newest line, never a count of lines: Chat's list is lazy (PhoneViews LazyVStack), only the lines near the screen
+    /// are in the tree, so a count stands still while she answers (run 50947221124, turn 5: both replies done, the count
+    /// 2 for 600 s). The same words twice (a fixed line) count once his line was seen newest in between.
     final class Answer {
-        private let before: Newest
+        private let before: Chat
         private var sawHis = false
 
-        init(_ app: XCUIApplication) { before = Newest(app) }
+        init(_ app: XCUIApplication) { before = Chat.now(app) }
 
         func came(_ app: XCUIApplication) -> Bool {
-            let now = Newest(app)
-            guard now.isHers else { sawHis = true; return false }
-            return sawHis || now.her != before.her
+            let now = Chat.now(app)
+            guard now.read else { return false }  // nothing seen: not a sign of his line
+            guard now.newestIsHers else { sawHis = true; return false }
+            return sawHis || (before.read && now.her != before.her)
         }
     }
 
-    /// Her newest line was made by her own mind: its "on iPhone" badge comes after it (no badge, or Lite's: not hers).
-    static func newestIsHerMinds(_ app: XCUIApplication) -> Bool {
-        guard app.state == .runningForeground else { return false }
-        let marks = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier IN {'chatHerLine', 'phoneBadge', 'liteBadge'}"))
-        let count = marks.count
-        return count > 0 && marks.element(boundBy: count - 1).identifier == "phoneBadge"
-    }
+    static func newestIsHerMinds(_ app: XCUIApplication) -> Bool { Chat.now(app).newestIsHerMinds }
 
     // MARK: one turn
 

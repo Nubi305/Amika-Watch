@@ -68,9 +68,8 @@ final class StormVoiceUITests: XCTestCase {
         Tabs.open("Chat", in: app)
         let talk = any.matching(identifier: "chatTalk").firstMatch
         guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("no-talk-button") }
-        // The newest line, not a count: Chat's list is lazy (StormRealPathUITests.Newest).
-        let his = any.matching(identifier: "chatHisLine")
-        func hisNewest() -> String { let n = his.count; return n > 0 ? his.element(boundBy: n - 1).label : "" }
+        // The newest line, not a count: Chat's list is lazy (StormRealPathUITests.Chat).
+        func hisNewest() -> String { StormRealPathUITests.Chat.now(app).his }
         let hisBefore = hisNewest()
         let answer = StormRealPathUITests.Answer(app)
         // What Talk says while it waits (Listening, thinking, an error), each time it changes, so a turn that never

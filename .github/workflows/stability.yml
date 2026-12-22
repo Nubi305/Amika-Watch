@@ -117,9 +117,19 @@ jobs:
           set -o pipefail
           xcodegen
           mkdir -p build
-          xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-            2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+          # Signed to run locally: unsigned, the app has no application-identifier and nsurlsessiond refuses her
+          # background download ("does not have a bundle ID, rejecting connection", run 50973509758).
+          build() {
+            xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath build/dd ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym "$@" \
+              2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+          }
+          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= || {
+            echo "STORM-BUILD the locally signed build failed; building unsigned (the download is then not measured)"
+            build CODE_SIGNING_ALLOWED=NO
+          }
+          app=build/dd/Build/Products/Release-iphonesimulator/Amika.app/Amika
+          if grep -aq application-identifier "$app"; then echo "STORM-BUILD application-identifier=yes"; else echo "STORM-BUILD application-identifier=no"; fi
       # The product bar's watch journey (StormWatchBarUITests on a paired iPhone and Watch): the Watch app and its UI tests
       # in Release, beside the iPhone's. A failure here leaves the iPhone's products whole; the bar says watch was not
       # measured.
@@ -178,6 +188,8 @@ jobs:
       - name: Real path, 50 turns (StormRealPathUITests, started again after a crash; storm_turns.sh)
         id: run
         timeout-minutes: 55
+        env:
+          STORM_LIMIT: "3000"
         run: .github/scripts/storm_turns.sh real-path 50 "${{ needs.plan.outputs.seed }}"
       - name: Crash reports (symbolicated) and the app's faults
         if: always()
@@ -245,21 +257,25 @@ jobs:
       - name: Texting, background, Stop (StormRealPathUITests, 50 turns)
         timeout-minutes: 55
         continue-on-error: true
+        env:
+          STORM_LIMIT: "3000"  # under the step's 55 minutes (storm_turns.sh)
         run: .github/scripts/storm_turns.sh product-bar 50 "$BAR_SEED"
       - name: Setup and crisis (StormBarUITests)
         timeout-minutes: 25
         continue-on-error: true
         run: |
           set -o pipefail
+          .github/scripts/storm_clear.sh
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/bar.xcresult -only-testing:AmikaPhoneUITests/StormBarUITests \
-            2>&1 | tee build/bar.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=500 { print; fflush() }'
+            2>&1 | tee build/bar.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=500 { print; fflush() }'
       - name: Voice (StormVoiceUITests, a made-up spoken line through Talk)
         timeout-minutes: 25
         continue-on-error: true
         run: |
           set -o pipefail
+          .github/scripts/storm_clear.sh
           cat build-voice-setup.log > build/voice.log
           xcrun simctl privacy "$SIM" grant microphone "$BUNDLE" || echo "STORM-VOICE microphone not granted by simctl"
           .github/scripts/storm_voice.sh loop build/voice-loop.pid | tee -a build/voice.log
@@ -267,13 +283,14 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/voice.xcresult -only-testing:AmikaPhoneUITests/StormVoiceUITests \
-            2>&1 | tee -a build/voice.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+            2>&1 | tee -a build/voice.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         timeout-minutes: 60
         continue-on-error: true
         run: |
           set -o pipefail
+          .github/scripts/storm_clear.sh
           : > build/watch.log
           WATCH_XCTESTRUN=$(ls build/dd/Build/Products/AmikaWatch*.xctestrun 2>/dev/null | head -1)
           WAPP=build/dd/Build/Products/Release-watchsimulator/Amika.app
@@ -297,20 +314,20 @@ jobs:
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
             -resultBundlePath build/watch.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }' || true
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=300 { print; fflush() }' || true
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
             -resultBundlePath build/watchcrisis.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=100 { print; fflush() }' || true
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=100 { print; fflush() }' || true
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/watchlink.xcresult -only-testing:AmikaPhoneUITests/StormWatchLinkUITests \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=100 { print; fflush() }'
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=100 { print; fflush() }'
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
       # small seeded one: the app is installed fresh first, so the card asks.
       - name: Download, pause, resume (StormDownloadUITests)
@@ -318,6 +335,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
+          .github/scripts/storm_clear.sh
           xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
           MANIFEST="$(dirname "$APP_DSYM")/Amika.app/PhoneModels/phone_models.json"
           # A fresh install: setup's Download saved his consent, so with only the mind's file removed the app was already
@@ -335,7 +353,7 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MIND_URL="$MIND_URL" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/download.xcresult -only-testing:AmikaPhoneUITests/StormDownloadUITests \
-            2>&1 | tee -a build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=400 { print; fflush() }'
+            2>&1 | tee -a build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=400 { print; fflush() }'
       # The app's own download events (PhoneModels.record: ids and byte counts, info level) and what nsurlsessiond did
       # with its background session (amika.models.download), from the download's start.
       - name: Her download's log (the app's events, nsurlsessiond)
@@ -415,7 +433,7 @@ jobs:
           TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MINUTES=20 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
           xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/monkey.xcresult -only-testing:AmikaPhoneUITests/StormMonkeyUITests/testMonkey \
-            2>&1 | tee build/monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
+            2>&1 | tee build/monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
       - name: Crash reports (symbolicated)
         if: always()
         run: |
@@ -464,7 +482,7 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/lifecycle.xcresult -only-testing:AmikaPhoneUITests/StormLifecycleUITests \
-            2>&1 | tee build/lifecycle.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
+            2>&1 | tee build/lifecycle.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
@@ -573,7 +591,7 @@ jobs:
           TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MINUTES=10 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
           xcodebuild test-without-building -scheme AmikaWatch -configuration Release -destination "id=$WATCH" -derivedDataPath build/dd \
             -resultBundlePath build/watch-monkey.xcresult -only-testing:AmikaWatchUITests/StormWatchMonkeyUITests/testWatchMonkey \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
       - name: Crash reports (symbolicated with the Watch's own dSYM)
         if: always()
         run: |

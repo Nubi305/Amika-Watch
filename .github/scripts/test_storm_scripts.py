@@ -181,7 +181,7 @@ import shutil  # noqa: E402
 import subprocess  # noqa: E402
 
 FAKE_XCODEBUILD = """#!/usr/bin/env bash
-first="$TEST_RUNNER_STORM_FIRST_TURN"
+first="$TEST_RUNNER_STORM_FIRST_TURN"; FAKE_ARGS="$*"
 echo "$first:$TEST_RUNNER_STORM_RUN" >> "$FAKE_DIR/firsts"
 report() { printf '{"bundleID":"example.amikawatch"}\\n{}' > "$HOME/Library/Logs/DiagnosticReports/Amika-$1.ips"; }
 case "$FAKE_MODE:$first" in
@@ -193,6 +193,7 @@ case "$FAKE_MODE:$first" in
   stuck:1)  # two turns never ended: the test stopped itself, printed its end line and failed (run 50712293298)
     echo "STORM-REALPATH stopped after 2 turns that did not end"; echo "STORM-REALPATH end crashes=0 unanswered=2"
     echo -1 > /tmp/amika-storm/turn; exit 65 ;;
+  slow:*) echo 5 > /tmp/amika-storm/turn; exec -a "xcodebuild test-without-building $FAKE_ARGS" sleep 50 ;;
   noend:*) echo -1 > /tmp/amika-storm/turn; exit 0 ;;
   *) echo -1 > /tmp/amika-storm/turn; echo "STORM-REALPATH end crashes=0"; echo "** TEST SUCCEEDED **"; exit 0 ;;
 esac
@@ -379,7 +380,7 @@ def test_each_turn_says_which_mind_answered_and_her_first_words():
     assert "newestLine(app)" in turn_line
     body = swift[swift.index("static func newestLine"):]
     body = body[:body.index("\n    }\n")]
-    for said in ("mind=", "lite=", "her=", "phoneBadge", "liteBadge", "short(text, 70)"):
+    for said in ("mind=", "lite=", "her=", "phoneBadge", "liteBadge", "short(chat.her, 70)"):
         assert said in body, said
 
 
@@ -904,11 +905,13 @@ def test_the_watch_step_installs_the_companion_after_the_pair_and_reads_the_ipho
 
 def test_the_end_of_a_turn_is_read_from_the_newest_line_never_a_count_of_a_lazy_list():
     real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
-    newest = real[real.index("struct Newest"):real.index("final class Answer")]
-    assert "chatHerLine" in newest and "element(boundBy: count - 1).identifier" in newest
+    chat = real[real.index("struct Chat"):real.index("static func newestLine")]
+    assert "chatHerLine" in chat and "try? app.snapshot()" in chat
     for name in ("StormRealPathUITests", "StormLifecycleUITests", "StormVoiceUITests", "StormBarUITests"):
         swift = (ROOT / f"AmikaPhoneUITests/{name}.swift").read_text()
         assert "herLines(app) >" not in swift and "mindCounts" not in swift, name
+        # a count and then an index races the lazy list and fails the test (run 50973509758, 13 times)
+        assert not re.search(r"(lines|hers|marks|his)\.element\(boundBy", swift), name
 
 
 def test_the_watch_case_taps_retry_as_a_person_would_and_the_bar_says_so():
@@ -945,3 +948,30 @@ def test_the_log_config_reads_the_simulator_its_own_step_just_wrote():
 def test_a_silence_in_the_stage_log_is_said_and_a_steady_log_has_none():
     assert storm_stages.holes(STAGES)[0][2] == 170
     assert storm_stages.holes("\n".join(STAGES.splitlines()[:8])) == []
+
+
+def test_the_turn_loop_ends_itself_at_its_limit_and_leaves_nothing_running(tmp_path):
+    env = dict(sandbox(tmp_path, "slow"), STORM_LIMIT="2")
+    done = subprocess.run(["bash", ".github/scripts/storm_turns.sh", "limited", "8", "4242"], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=45)
+    assert "STORM-STOPPED limited turn 5: the time limit of 2 s was reached" in done.stdout and done.returncode == 1
+    assert (tmp_path / "firsts").read_text().split() == ["1:1"], "no new run after the limit"
+    assert subprocess.run(["pgrep", "-f", "build/limited-from-[0-9]"], capture_output=True).returncode == 1
+
+
+def test_no_later_step_shares_the_simulator_with_a_run_left_behind():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    bar = workflow[workflow.index("  product-bar:\n"):workflow.index("- name: Her download's log")]
+    for step in bar.split("      - name: ")[1:]:
+        if "xcodebuild test-without-building" in step:
+            assert step.index("storm_clear.sh") < step.index("xcodebuild test-without-building"), step[:60]
+    turns = bar[bar.index("- name: Texting, background"):bar.index("- name: Setup and crisis")]
+    limit, step = int(re.search(r'STORM_LIMIT: "(\d+)"', turns)[1]), int(re.search(r"timeout-minutes: (\d+)", turns)[1])
+    assert limit + 240 <= step * 60
+
+
+def test_the_release_build_is_signed_so_her_background_download_can_run():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    step = workflow[workflow.index("- name: AmikaPhone in Release with its UI tests"):workflow.index("# The product bar's watch journey")]
+    assert step.index("CODE_SIGN_IDENTITY=-") < step.index("build CODE_SIGNING_ALLOWED=NO")
+    assert "STORM-BUILD application-identifier=" in step
