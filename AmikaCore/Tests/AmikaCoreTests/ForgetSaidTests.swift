@@ -2,10 +2,11 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// Review 67 A: "Forget that." is the last thing they told her, whatever kind of note it became, in every store that
-/// holds it. The Mac's twin is amika-brain/tests/test_forget_that.py, and both read Fixtures/forget_that.json (50
-/// forgets, 20 where she can't tell). Every line here is made up.
-@Suite("Forget that: the last thing told, everywhere")
+/// Review 67 A and its follow-up: "Forget that." is always about their last message. She asks, with their words in the
+/// question; only a clear yes deletes it, with what came from it and nothing else. A flagged message, one with words of
+/// crisis and one in a care episode never go by voice. The Mac's twin is amika-brain/tests/test_forget_that.py, and both
+/// read Fixtures/forget_that.json. Every line here is made up.
+@Suite("Forget that: the last message, asked first")
 struct ForgetSaidTests {
     static let plan = "I've got my driving test on Friday.", padlock = "My padlock number is 4471."
 
@@ -18,9 +19,9 @@ struct ForgetSaidTests {
             try store.addTurn(turnId: id, userText: text, replyText: reply, replyRaw: reply, at: clock.now)
             if learn { _ = try store.learnFrom(text, at: clock.now, turnId: id) }
         }
-        func ask(_ text: String = "Forget that.", id: String? = nil, before: String? = nil) throws -> ForgetSaid? {
+        func ask(_ text: String = "Forget that.", id: String? = nil, before: String? = nil, care: Bool = false) throws -> ForgetSaid? {
             clock.set(clock.now + 20)
-            return try store.forgetSpoken(text, at: clock.now, turnId: id, before: before)
+            return try store.forgetSpoken(text, at: clock.now, turnId: id, before: before, care: care)
         }
         /// Every table and column of the memory file, read raw.
         func holding(_ word: String) throws -> [String] {
@@ -35,14 +36,165 @@ struct ForgetSaidTests {
         }
     }
 
-    @Test func anUndatedRemarkGoesAndTheEarlierPlanStays() throws {
+    // MARK: her question
+
+    @Test func aShortLastMessageIsTheOneSheAsksAbout() throws {
+        let short = try Cases.load().short
+        #expect(short.count == 12)
+        for said in short {
+            let her = try Her()
+            try her.tell(Self.plan, "t1", gap: 3600)
+            let before = try her.texts()
+            try her.tell(said, "t2")
+            let asked = try #require(try her.ask(id: "f1"))
+            #expect(asked.state == .ask && asked.shown == "Forget \"\(said)\"?" && !asked.line.contains("forgotten"))
+            #expect(try her.texts().contains("turns: \(said)"))
+            let gone = try #require(try her.ask("Yes.", id: "f2"))
+            #expect(gone.state == .gone && gone.turns == ["f1", "t2"], "\(said): \(gone)")
+            #expect(try her.texts() == before, "\(said)")
+        }
+    }
+
+    @Test func aPrivateMessageIsOnTheScreenAndNotReadAloud() throws {
         let her = try Her()
-        try her.tell(Self.plan, "t1")
+        for (n, said) in ["I'm pregnant.", "My biopsy is on Thursday.", "I owe my cousin money.", Self.padlock].enumerated() {
+            try her.tell(said, "p\(n)")
+            let asked = try #require(try her.ask())
+            #expect(asked.line == "Forget the last thing you said? It's on the screen." && asked.shown.contains(said))
+            _ = try her.ask("No.")
+        }
+        try her.tell("I'm thinking of selling the caravan.", "t1")
+        #expect(try her.ask()?.line == "Forget \"I'm thinking of selling the caravan.\"?")
+        try her.tell("So the caravan came back.\n" + String(repeating: "It rained and rained on the way. ", count: 9), "t2")
+        let long = try #require(try her.ask()).shown
+        #expect(!long.contains("\n") && long.hasSuffix("\u{2026}\"?") && long.count <= ForgetSpoken.quoteLength + 10)
+    }
+
+    @Test func onlyAClearYesDeletes() throws {
+        for (answer, state) in [("Yes.", ForgetSaid.State.gone), ("Yeah.", .gone), ("yes please", .gone), ("Do it.", .gone), ("Forget it.", .gone),
+                                ("No.", .kept), ("Never mind.", .kept), ("Keep it.", .kept)] {
+            let her = try Her()
+            try her.tell(Self.padlock, "t1")
+            _ = try her.ask()
+            #expect(try her.ask(answer)?.state == state, "\(answer)")
+            #expect(try her.holding("4471").isEmpty == (state == .gone), "\(answer)")
+        }
+        for answer in ["Thanks.", "It.", "ok thanks", "Ok.", "Sure.", "Right.", "Please.", "That one.", "Yes?", "Yes, but not yet.", "Ugh, forget it.", "Hmm."] {
+            let her = try Her()
+            try her.tell(Self.padlock, "t1")
+            _ = try her.ask()
+            #expect(try her.ask(answer) == nil, "\(answer) drops the question")
+            #expect(try her.ask("Yes.") == nil && !her.holding("4471").isEmpty, "\(answer)")
+        }
+    }
+
+    // MARK: the guards, each by name
+
+    @Test func guardFiveMinutesALateYesAnswersNothing() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        _ = try her.ask()
+        her.clock.set(her.clock.now + MemoryStore.forgetAskSeconds)
+        #expect(try her.ask("Yes.") == nil && !her.holding("4471").isEmpty)
+    }
+
+    @Test(arguments: ["I told him to forget that.", "I should just forget that.", "Let's forget that.", "Don't let me forget that."])
+    func guardTalkAboutForgettingAsksNothing(talk: String) throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        let before = try her.store.canonicalDump()
+        #expect(try her.ask(talk) == nil && her.ask("Yes.") == nil)
+        #expect(try her.store.canonicalDump() == before)
+    }
+
+    @Test func guardAForgetIsNotAMessageToForget() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        try her.tell("Forget that.", "f0", learn: false)  // kept by an older version, with no mark of its own
+        #expect(try her.ask()?.shown.contains("4471") == true)
+    }
+
+    @Test func guardNothingGoesBeforeSheIsToldYes() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        let before = try her.texts()
+        for _ in 0..<3 { #expect(try her.ask()?.state == .ask) }
+        _ = try her.store.learnFrom("Forget that.", at: her.clock.now, turnId: "f9")
+        #expect(try her.texts() == before)
+    }
+
+    @Test func guardAFactFromAnotherMessageStays() throws {
+        let her = try Her()
+        try her.tell("My sister Orla is a vet. I live in York.", "t1", gap: 3600)
+        let before = try her.texts()
+        try her.tell("Orla and I had soup. I live in York.", "t2")
+        _ = try her.ask()
+        #expect(try her.ask("Yes.")?.state == .gone)
+        #expect(try her.texts() == before)
+    }
+
+    @Test func guardAnOrdinaryMessageAfterHerQuestionDropsIt() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        _ = try her.ask(id: "f1")
+        try her.tell("What's a good film for a rainy evening?", "t2")
+        let before = try her.texts()
+        #expect(try her.ask("Yes.") == nil)
+        #expect(try her.texts() == before)
+    }
+
+    // MARK: the careful time
+
+    /// Words of crisis, a flagged turn, one flagged after her question, one in a care episode, the app's own ledger, and a
+    /// flagged turn when the episode is long over. The store's own notice of a hard day reads the same after.
+    @Test(arguments: ["words", "flagged", "late", "episode", "app", "over"]) func aHardMessageNeverGoesByVoice(how: String) throws {
+        let her = try Her()
+        try her.tell(how == "words" ? "I don't want to be here anymore." : "Goodbye, garden.", "t1")
+        if ["flagged", "over"].contains(how) { try her.store.flagTurn(turnId: "t1") }
+        if how == "episode" { try her.store.flagTurn(turnId: "t0") }
+        if how == "over" { her.clock.set(her.clock.now + 5 * 86_400) }
+        if how == "late" {
+            #expect(try her.ask()?.state == .ask)
+            try her.store.flagTurn(turnId: "t1")
+        }
+        let before = try her.texts(), flagged = try her.store.flaggedLately(her.clock.now)
+        let done = try #require(try her.ask(how == "late" ? "Yes." : "Forget that.", care: how == "app"))
+        #expect(done.state == .later && done.line == BrainRules.careLater.0)
+        #expect(try her.ask("Yes.") == nil)
+        #expect(try her.texts() == before && her.store.flaggedLately(her.clock.now) == flagged)
+    }
+
+    // MARK: what goes
+
+    @Test("What it changed is as it was, with the take-back record and past it", arguments: [
+        (plan, "Actually my driving test is on Monday now."), (plan, "I'm not going to my driving test on Friday anymore."),
+        ("I live in York.", "I moved to Leeds."), ("I work at Harbor Books. My boss there is Priya.", "I'm starting at Halden next Monday."),
+        ("My mum's been ill.", "My cousin Teo keeps bees.")])
+    func whatItChangedIsAsItWas(earlier: String, last: String) throws {
+        for record in [true, false] {
+            let her = try Her()
+            try her.tell(earlier, "t1", gap: 3600)
+            let before = try her.texts(), threads = try her.store.threads()
+            try her.tell(last, "t2")
+            if !record { try her.store.write("DELETE FROM takeback") }
+            _ = try her.ask()
+            #expect(try her.ask("Yes.")?.state == .gone)
+            #expect(try her.texts() == before, "\(record)")
+            #expect(try her.store.threads().map { [$0.text, $0.eventOn ?? "", $0.state] } == threads.map { [$0.text, $0.eventOn ?? "", $0.state] })
+        }
+    }
+
+    /// Only by id: a flagged message with the same words stays in the transcript.
+    @Test func aFlaggedMessageWithTheSameWordsStays() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        try her.store.flagTurn(turnId: "t1")
+        her.clock.set(her.clock.now + 5 * 86_400)
         try her.tell(Self.padlock, "t2")
-        let said = try #require(try her.ask())
-        #expect(said.line == "Okay, I've forgotten what you said about your padlock number.")
-        #expect(try her.holding("4471").isEmpty)
-        #expect(try her.store.threads().map(\.text) == [Self.plan])
+        _ = try her.ask()
+        #expect(try her.ask("Yes.")?.state == .gone)
+        #expect(try her.store.read("SELECT turn_id FROM turns").map { $0[0].text } == ["t1"])
+        #expect(try her.store.read("SELECT turn_id FROM flagged_turns").map { $0[0].text } == ["t1"])
     }
 
     @Test("The learn queue: a message not learned from yet goes, and is owed no more")
@@ -50,12 +202,15 @@ struct ForgetSaidTests {
         let her = try Her()
         try her.tell(Self.plan, "t1")
         try her.tell(Self.padlock, "t2", learn: false)
-        #expect(try her.ask(id: "f1")?.turns == ["t2"])
+        _ = try her.ask(id: "f1")
+        #expect(try her.ask("Yes.", id: "f2")?.turns == ["f1", "t2"])
         #expect(try her.holding("4471").isEmpty)
         #expect(try her.store.read("SELECT 1 FROM owed WHERE turn_id = 't2'").isEmpty)
         #expect(!(try her.store.read("SELECT 1 FROM forgotten_turns WHERE turn_id = 't2'").isEmpty))
         let before = try her.store.canonicalDump()
-        _ = try her.store.learnFrom("Forget that.", at: her.clock.now, turnId: "f1")  // learned from later: done already
+        for (said, id) in [("Forget that.", "f1"), ("Yes.", "f2")] {  // learned from later: done already
+            _ = try her.store.learnFrom(said, at: her.clock.now, turnId: id)
+        }
         #expect(try her.store.canonicalDump() == before)
     }
 
@@ -63,7 +218,8 @@ struct ForgetSaidTests {
         let her = try Her()
         try her.tell("I live in York.", "t1")
         try her.tell("I moved to Leeds.", "t2")
-        #expect(try her.ask()?.state == .gone)
+        _ = try her.ask()
+        #expect(try her.ask("Yes.")?.state == .gone)
         _ = try her.store.takeBack(turnId: "t2")
         #expect(try her.holding("Leeds").isEmpty)
         #expect(try her.store.facts().contains { $0.key == "home" && $0.text.contains("York") })
@@ -72,19 +228,23 @@ struct ForgetSaidTests {
     @Test func aDeleteThatFailsSaysSoAndKeepsEverything() throws {
         let her = try Her()
         try her.tell(Self.padlock, "t1")
-        let before = try her.store.canonicalDump()
+        _ = try her.ask()
+        let before = try her.texts()
         try her.store.write("CREATE TRIGGER full BEFORE DELETE ON turns BEGIN SELECT RAISE(ABORT, 'disk full'); END")
-        let said = try #require(try her.ask())
+        let said = try #require(try her.ask("Yes."))
         #expect(said.state == .failed && said.line.contains("couldn't forget"))
-        #expect(try her.store.canonicalDump() == before)
+        #expect(try her.texts() == before)
+        try her.store.write("DROP TRIGGER full")
+        #expect(try her.ask("Yes.")?.state == .gone, "her question stood")
     }
 
     @Test func aReadThatStillFindsItIsAFailure() throws {
         let her = try Her()
         try her.tell(Self.padlock, "t1")
-        try her.store.write("CREATE TRIGGER back AFTER DELETE ON turns BEGIN INSERT INTO fact_history (key, kind, text, at, replaced_at) "
-                            + "VALUES ('back', 'said', old.user_text, old.at, old.at); END")
-        #expect(try her.ask()?.state == .failed)
+        _ = try her.ask()
+        try her.store.write("CREATE TRIGGER back AFTER DELETE ON turns BEGIN INSERT INTO fact_history (key, kind, text, at, replaced_at, turn_id) "
+                            + "VALUES ('back', 'said', old.user_text, old.at, old.at, old.turn_id); END")
+        #expect(try her.ask("Yes.")?.state == .failed)
         #expect(try her.store.facts().contains { $0.text.contains("4471") })
     }
 
@@ -99,15 +259,19 @@ struct ForgetSaidTests {
         outbox.append(PhoneTurn(turnId: "t1", sessionId: "s", user: Self.padlock, amika: "Mm.",
                                 at: ISO8601.string(now.addingTimeInterval(-60), timeZone: .gmt)), now: now)
         outbox.append(PhoneTurn(turnId: "t2", sessionId: "s", user: Self.plan, amika: "Mm.", at: at), now: now)
-        let said = try #require(try her.ask(id: "f1"))
-        #expect(said.turns == ["t2"] && heard.all.count == 1)
+        _ = try her.ask(id: "f0")
+        #expect(heard.all.isEmpty, "she only asked")
+        let said = try #require(try her.ask("Yes.", id: "f1"))
+        #expect(said.turns == ["f0", "t2"] && heard.all.count == 1)
         let gone = try #require(heard.all.first)
-        #expect(gone.spokenTurns == ["t2"] && gone.asking == "f1")
+        #expect(gone.spokenTurns == ["f0", "t2"] && gone.asking == "f1")
+        #expect(gone.took(Self.plan) && !gone.took(Self.padlock), "a cached copy of the words goes (PhoneBrain.forget)")
+        #expect(gone.reaches(turnId: "f0", text: "Forget \"\(Self.plan)\"?", at: her.clock.now), "her question quotes it: it goes from Chat")
         #expect(gone.keys.contains(thread), "her booked line for the thread goes by its key (SpeaksFirstBook.forget)")
-        at = ISO8601.string(now.addingTimeInterval(20), timeZone: .gmt)
-        outbox.append(PhoneTurn(turnId: "f1", sessionId: "s", user: "Forget that.", amika: said.line, at: at, forgot: said), now: now)
+        at = ISO8601.string(now.addingTimeInterval(40), timeZone: .gmt)
+        outbox.append(PhoneTurn(turnId: "f1", sessionId: "s", user: "Yes.", amika: said.line, at: at, forgot: said), now: now)
         #expect(outbox.forget(gone, now: now) == 1)
-        #expect(outbox.pending.map(\.turnId) == ["t1", "f1"] && outbox.pending.last?.forgot == ["t2"])
+        #expect(outbox.pending.map(\.turnId) == ["t1", "f1"] && outbox.pending.last?.forgot == ["f0", "t2"])
         #expect(outbox.pending.last?.amika == said.keptLine, "the Mac is not told what it was")
         #expect(!gone.reaches(turnId: "f1", text: said.line, at: her.clock.now), "her line stays in Chat")
         #expect(gone.reaches(turnId: "t2", text: Self.plan, at: her.clock.now))
@@ -136,25 +300,26 @@ struct ForgetSaidTests {
         }
         let model = try app("Models/PhoneModel.swift")
         // Every ask to forget stands inside this one condition: `closing` is nil until it, and it is the only place that asks.
-        let guarded = try #require(model.range(of: "var closing: (@Sendable () -> ForgetSaid?)?\n            if turnVerdict?.showsCard != true {\n                let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)"), "a flagged turn forgets nothing")
-        let ask = try #require(model.range(of: "return store.closeForget(asked, turnId: id, before: before)"))
+        let guarded = try #require(model.range(of: "var closing: (@Sendable (Bool) -> ForgetSaid?)?\n            if turnVerdict?.showsCard != true {\n                let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)"), "a flagged turn forgets nothing")
+        let ask = try #require(model.range(of: "return store.closeForget(asked, turnId: id, before: before, care: care)"))
         #expect(guarded.upperBound < ask.lowerBound && model.components(separatedBy: ".closeForget(").count == 2)
         #expect(model.contains("forgot: herEnding.forgot))"))
+        #expect(model.contains("let shownText = relay.careReplaced ? line.text : herEnding.forgot?.shown ?? line.text"), "Chat shows a private message in her question")
     }
 
     // MARK: the bar
 
     struct Cases: Decodable {
         struct Forget: Decodable { var earlier: [String], told: String, since: [String], say: String, gone: [String] }
-        struct Ambiguous: Decodable { var told: [String], since: [String], say: String, raised: Bool }
-        var forgets: [Forget], ambiguous: [Ambiguous]
+        struct After: Decodable { var told: [String], since: [String], say: String, raised: Bool }
+        var forgets: [Forget], after: [After], short: [String], lookalikes: [String]
         static func load() throws -> Cases {
             let url = try #require(Bundle.module.url(forResource: "forget_that", withExtension: "json", subdirectory: "Fixtures"))
             return try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
         }
     }
 
-    @Test func fiftyForgetsTakeTheRightThingAndNothingElse() throws {
+    @Test func fiftyForgetsTakeTheLastMessageAndNothingElse() throws {
         let cases = try Cases.load().forgets
         #expect(cases.count == 50)
         for c in cases {
@@ -162,29 +327,50 @@ struct ForgetSaidTests {
             for (i, said) in c.earlier.enumerated() { try her.tell(said, "e\(i)", gap: 3600) }
             let before = try her.texts()
             try her.tell(c.told, "told")
-            for (i, said) in c.since.enumerated() { try her.tell(said, "s\(i)") }
-            let said = try #require(try her.ask(c.say, id: "forget"), "\(c.told)")
-            #expect(said.state == .gone && said.line.contains("forgotten"), "\(c.told): \(said)")
+            let asked = try #require(try her.ask(c.say, id: "f1"), "\(c.told)")
+            #expect(asked.state == .ask && asked.shown.contains(ForgetSpoken.quote(c.told)), "\(c.told): \(asked)")
+            #expect(try her.ask("Yes.", id: "f2")?.state == .gone, "\(c.told)")
             for word in c.gone { #expect(try her.holding(word).isEmpty, "\(c.told): \(word) left") }
-            let after = try her.texts()
-            #expect(before.isSubset(of: after), "\(c.told): also gone \(before.subtracting(after))")
+            #expect(try her.texts() == before, "\(c.told)")
         }
     }
 
-    @Test func twentyWhereSheCannotTellAreAskedAndNothingGoes() throws {
-        let cases = try Cases.load().ambiguous
+    @Test func whateverWasSaidSinceTheLastMessageIsTheOne() throws {
+        let cases = try Cases.load().after
         #expect(cases.count == 20)
         for c in cases {
-            let her = try Her()
-            for (i, said) in c.told.enumerated() { try her.tell(said, "t\(i)", gap: 3600) }
-            if c.raised {
-                let thread = try #require(try her.store.threads().first { $0.text == c.told[0] }, "\(c.told)")
-                try her.store.markAsked(key: thread.key, at: her.clock.now)
+            let her = try Her(), messages = c.told + c.since
+            var before = Set<String>()
+            for (i, said) in messages.enumerated() {
+                if i == messages.count - 1 {
+                    if c.raised {
+                        let thread = try #require(try her.store.threads().first { $0.text == c.told[0] }, "\(c.told)")
+                        try her.store.markAsked(key: thread.key, at: her.clock.now + 1)
+                    }
+                    before = try her.texts()
+                }
+                try her.tell(said, "t\(i)")
             }
-            for (i, said) in c.since.enumerated() { try her.tell(said, "s\(i)") }
+            #expect(try her.ask(c.say, id: "f1")?.shown.contains(ForgetSpoken.quote(messages[messages.count - 1])) == true, "\(messages)")
+            #expect(try her.ask("Yes.", id: "f2")?.state == .gone, "\(messages)")
+            #expect(try her.texts() == before, "\(messages)")
+        }
+    }
+
+    /// Read off the store, after the ask and after learning from it as the message of its own turn.
+    @Test func aLookAlikeDeletesNothing() throws {
+        let lines = try Cases.load().lookalikes
+        #expect(lines.count == 23)
+        for line in lines {
+            let her = try Her()
+            try her.tell(Self.plan, "t1")
+            try her.tell(Self.padlock, "t2")
             let before = try her.texts()
-            #expect(try her.ask(c.say, id: "forget")?.state == .ask, "\(c.told) \(c.since)")
-            #expect(try her.texts() == before)
+            #expect(try her.ask(line, id: "l1") == nil, "\(line)")
+            try her.tell(line, "l1", gap: 1)
+            _ = try her.ask("Yes.", id: "l2")
+            _ = try her.store.learnFrom("Yes.", at: her.clock.now, turnId: "l2")
+            #expect(try before.isSubset(of: her.texts()), "\(line)")
         }
     }
 

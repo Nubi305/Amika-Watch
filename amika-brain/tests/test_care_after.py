@@ -205,16 +205,18 @@ def test_in_the_episode_the_app_answers_a_plain_ask_and_nothing_of_her_minds_is_
         assert spoken(client.say(his, f"p{n}", SHOWN)) == said
 
 
-def test_forget_that_in_the_episode_names_nothing_of_theirs_and_leaves_the_episode_on(start, clients):
+def test_forget_that_in_the_episode_deletes_nothing_and_leaves_the_episode_on(start, clients):
     _brain, url, store, clock, _mind = start()
     client = clients(url)
     client.say(FLAGGED, "t1", NOTE)
     until = store.care_until()
     clock.now += 60
     client.say("My sister Ines is moving to Lisbon.", "t2", SHOWN)
+    low = store._low_lately(clock.now)
     clock.now += 60
-    said = spoken(client.say("Forget that.", "t3", SHOWN))
-    assert said == "Okay, I've forgotten what you just told me." and "Ines" not in held(store)
+    assert spoken(client.say("Forget that.", "t3", SHOWN)) == crisis_care.LATER.text
+    assert "forgotten" not in spoken(client.say("Yes.", "t4", SHOWN))
+    assert "Ines" in str(store.db.execute("SELECT user_text FROM turns").fetchall()) and store._low_lately(clock.now) == low
     assert until and store.care_until() == until
 
 
@@ -471,8 +473,6 @@ def test_a_forget_is_for_good_whatever_is_taken_back(tmp_path):
     clock = Clock()
     store = MemoryStore(tmp_path / "m.sqlite3", clock=clock)
     try:
-        store.learn_from("I have an interview at the cannery on Friday.", turn_id="old")
-        clock.now += 7200
         store.add_turn("a", "I have an interview at the cannery on Friday.", "Ok.", "Ok.")
         store.learn_from("I have an interview at the cannery on Friday.", turn_id="a")
         assert "cannery" in held(store) and store.forget_thread() and "cannery" not in held(store)

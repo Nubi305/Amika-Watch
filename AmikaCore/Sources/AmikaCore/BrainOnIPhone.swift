@@ -162,7 +162,7 @@ extension BrainPhoneTurn {
     /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
     /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
     public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
-                          closing: (@Sendable () -> ForgetSaid?)? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
+                          closing: (@Sendable (Bool) -> ForgetSaid?)? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
@@ -190,11 +190,10 @@ extension BrainPhoneTurn {
                 // review 67 A: `closing` does what a spoken Forget asks (MemoryStore.closeForget), here in its place in the
                 // chain, so the turn before it has been kept. The line is said after the delete was read back, never
                 // before. Her turn still runs: nothing of her own reply is said, and what is kept is the line with
-                // nothing named, so her next prompt does not hold the thing.
-                let closed = closing?()
-                // care-after: in the careful time her line names nothing of theirs (brain.py does the same).
-                let inCare = closed != nil && ((box.value.inCare?(turnId) ?? false) || box.value.session.memory.inCare())
-                let line = closed.map { inCare ? $0.keptLine : $0.line } ?? ""
+                // nothing named, so her next prompt does not hold the thing. In the careful time nothing is deleted by
+                // voice: `closing` is told (true), and gives crisis_care's careful line (`later`).
+                let closed = closing?((box.value.inCare?(turnId) ?? false) || box.value.session.memory.inCare())
+                let line = closed?.line ?? ""
                 if let closed {
                     box.value.session.forget(said: closed, name: (box.value.session.memory as? MemoryStoreBrainMemory)?.store.statedNameFact())
                     spoken.say(line)
@@ -211,7 +210,7 @@ extension BrainPhoneTurn {
                         box.value.session.said(turnId, instead: closed.keptLine)
                         result.turn.kept = box.value.session.kept(turnId)
                     }
-                    result.turn.segments = [BrainSegment(line, inCare ? "casual_neutral" : "casual_smile")]  // said, also when her mind gave nothing
+                    result.turn.segments = [BrainSegment(line, closed.state == .later ? BrainRules.careLater.1 : "casual_smile")]  // said, also when her mind gave nothing
                 }
                 // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
                 // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).
