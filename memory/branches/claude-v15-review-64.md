@@ -37,3 +37,28 @@ On the Linux gate, AmikaCore's `swift test` took about 657 s with 4629 tests in 
 Method: a script (mutate.py) reads a JSON list of {id, file, old, new} and replaces `old` with `new` only when `old` occurs exactly once; it prints "NOT applied" otherwise. Run in the alive-phone scratch tree, the first batch of 22 guards (A1 to A25 minus some) reported 19 applied guards each failing at least one test (the run failed with 3725 issues). The three guards retested later (A4, A9, A20) were run with a second batch (B2, B5, B22, B26, B27); that run failed 113 tests in 13 suites with 11038 issues. Which test caught each guard is not recorded for those three.
 
 <!-- librarian {"since":"2026-12-21","evidence":["8071e180:L415 agent","8071e180:L419 tool","8071e180:L424 tool","8071e180:L434 agent","8071e180:L435 agent","8071e180:L439 tool"],"by":["claude-code"]} -->
+
+## F-ci-78302 Reading UI test results from a Compile run
+The release-probe job logs 'no release probe asked' unless `docs/compile/REQUEST.md` has a `release-probe` line. The UI test results are in the apple job's log: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), lines Test Case ... passed (unverified) or `failed`. Job ids come from gh api repos/nubi305/amika-watch/actions/runs/<run>/jobs (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L662 tool","8071e180:L667 agent","8071e180:L672 tool","8071e180:L676 agent","8071e180:L681 tool"],"by":["claude-code"]} -->
+
+## F-merge-78301 Merging worker branches into the lead conflicts in docs/compile/REQUEST.md every time
+Merging `claude/v15-alive-phone` and `claude/v15-watch-alive` into lead `claude/epic-brown-wgr4lg` at fb84ea9 stopped on a content conflict in `docs/compile/REQUEST.md`; the other files merged cleanly. The scratch merges were resolved by keeping both sides of the conflict markers and committing locally.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L552 tool","8071e180:L561 agent","8071e180:L568 agent","8071e180:L700 tool"],"by":["claude-code"]} -->
+
+## F-review-78300 Review 64 first pass and re-check: both alive branches NOT YET, then fixes green
+First pass on the lead at be1084391 (scratch trial merges, full gate exit 0 on each: alive-phone 4629 tests, watch-alive 4628). Both NOT YET. alive-phone MUSTs: greeting, wander, wave and come-close read the care hold (`careHold`) rather than the care episode (`careEpisode`) at `AmikaPhone/Interaction/PhoneOpenGreeting.swift:52,63,73` and `AmikaPhone/AmikaPhoneApp.swift:36,38`; `Shared/AliveAvatar.swift:346` answerTouch keeps smiling on care frames after a late flag. watch-alive MUSTs: the re-sent quick_idea drop above, and no Compile on the head. Guards with no failing test: the greeting eventWord screen, drives away minimum, and body walk clip `!care`. Re-check on lead fb84ea9: fix commits bf301a9 (Compile 50905312289 success) and 236979633 (Compile 50907478916 success). Not measured: real iPhone or Watch, VoiceOver, largest Dynamic Type, battery, frame rate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L520 agent","8071e180:L550 agent","8071e180:L552 tool","8071e180:L590 agent","8071e180:L594 tool","8071e180:L650 agent","8071e180:L667 agent"],"by":["claude-code"]} -->
+
+## F-tools-78300 Project hooks do not run in a session started in a scratch worktree
+A session started in a scratch worktree (`/tmp/claude-0/s/397092506203/scratchpad/wt-watch-alive`) gets no brief or focus from context-librarian at compaction: 'no hook of this project has run for this Claude Code session'. Hooks run only when a session starts in the project folder. `node .context-librarian/cli.mjs search <words>` and `show <ID>` still work there.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L608 agent","8071e180:L610 tool"],"by":["claude-code"]} -->
+
+## F-watch-78300 Quick idea is exempt from the link gate's repeat drop
+`LinkPolicy.dedupedAtGate` in `AmikaCore/Sources/AmikaCore/WatchLink.swift:43` returns isAcked(type:) && type != "quick_idea" (unverified), so a re-sent `quick_idea` is not dropped as a repeat. Before the fix, a re-sent idea was dropped for 26 h at `AmikaPhone/Services/PhoneServices.swift:451`, so it was never screened, kept or acked.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L593 tool","8071e180:L599 tool","8071e180:L590 agent"],"by":["claude-code"]} -->
