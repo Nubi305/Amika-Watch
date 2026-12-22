@@ -43,9 +43,9 @@ enum PhoneMindFiles {
     }
 
     /// Each PhoneMind's forget, held weakly (nil once that mind is gone).
-    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    private nonisolated(unsafe) static var minds: [@Sendable () -> (@Sendable () -> Void)?] = []
     private static let lock = NSLock()
-    static func register(_ forget: @escaping () -> (() -> Void)?) {
+    static func register(_ forget: @escaping @Sendable () -> (@Sendable () -> Void)?) {
         lock.lock(); minds.append(forget); lock.unlock()
     }
 }
@@ -54,6 +54,7 @@ enum PhoneMindFiles {
 import AmikaCore
 import MindLlama
 import UIKit
+import os
 
 final class PhoneMind: @unchecked Sendable {
     /// Where her GGUF is and what it must hash to (phone-ship's download manager provides both).
@@ -71,12 +72,27 @@ final class PhoneMind: @unchecked Sendable {
         #if targetEnvironment(simulator)
         false
         #else
-        true
+        crashGuard.rung == .gpu  // crash-hunt: after a crash inside her GPU work on this build, the CPU
         #endif
     }
 
+    /// crash-hunt (AmikaCore MindCrashGuard): the app died inside her mind's work on this build: a rung down each
+    /// time (GPU, CPU, off). crash-shield step 4: her mind's view of the app's one SubsystemGuard (AppCrashShield), so
+    /// one record and one set of markers cover her mind, voice, 3D look and art pack. Read at launch.
+    static let memoryLog = Logger(subsystem: "amika.phone", category: "her-mind")
+
+    static let crashGuard: MindCrashGuard = {
+        let made = MindCrashGuard(subsystems: AppCrashShield.shared.guards,
+                                  breadcrumbs: AppCrashShield.shared.breadcrumbs)
+        if let crashed = made.crashedIn {
+            AmikaLog.app.error("her mind: the last run ended inside \(crashed.rawValue, privacy: .public) work; now \(made.rung.rawValue, privacy: .public)")
+        }
+        return made
+    }()
+
     @MainActor
-    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
+    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable,
+                                                         cores: ProcessInfo.processInfo.activeProcessorCount)) {
         var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
         // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
         // new. Read here, once: a change takes effect at the next launch.
@@ -84,14 +100,29 @@ final class PhoneMind: @unchecked Sendable {
         config.sideSequence = side > 0
         config.sideContextTokens = side
         engine = MindLlamaEngine(config: config)
-        MindLlamaEngine.onPrefixSaved = { url in
+        MindLlamaEngine.onPrefixSaved = { @Sendable url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
-        governor = MindGovernor(engine: engine, policy: policy,
-                                appActive: UIApplication.shared.applicationState == .active)
-        PhoneMindFiles.register { [weak governor] in
-            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        // mind-up's memory guard (review-63 MUST 2), asked before every load of this file, after the governor's own
+        // old model is unloaded: a mind bigger than her current one (the 12B) loads only with its measured peak free.
+        // Refused, nothing reaches llama.cpp (so no crash marker, and her current mind's rung is untouched): the reply
+        // throws, and she goes back to her current mind, Settings saying why.
+        let sha = model.sha256
+        let loadCheck: @Sendable () -> Error? = {
+            let reading = UInt64(os_proc_available_memory())
+            guard case let .stayOnCurrent(needed, available) = MindLoadGuard.verdict(
+                sha256: sha, availableBytes: reading == 0 ? nil : reading) else { return nil }
+            Self.memoryLog.error("her mind: the new mind not loaded, memory short")
+            Task { @MainActor in MindDownload.shared.stayOnCurrent(note: MindLoadGuard.line(needed: needed, available: available)) }
+            return MindLoadShort(needed: needed, available: available)
+        }
+        governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
+                                appActive: UIApplication.shared.applicationState == .active, loadCheck: loadCheck)
+        // crash-read sweep, site 4, hardening: both Delete All callers are @MainActor today (PhoneModel), but the list
+        // is a static any thread can reach; @Sendable, so a later off-main caller is never main-actor checked.
+        PhoneMindFiles.register { @Sendable [weak governor] in
+            governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         let center = NotificationCenter.default

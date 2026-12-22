@@ -22,6 +22,7 @@ step() { local name="$1"; shift; echo "== $name"; if ! ( "$@" ); then fails+=("$
 step "lint_plists"          python3 .github/scripts/lint_plists.py
 step "lint_isolation"       python3 .github/scripts/lint_isolation.py
 step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
+step "lint_crash"           python3 .github/scripts/lint_crash.py
 step "lint_core_access"     python3 .github/scripts/lint_core_access.py
 step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
 step "lint_ui_links"        python3 .github/scripts/lint_ui_links.py
@@ -32,7 +33,9 @@ step "lint_intent_text"     python3 .github/scripts/lint_intent_text.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
-step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt"
+# pip-audit skips only the advisories in amika-watch-bridge/pip-audit-ignore.txt, each with its reason and a test
+# that fails when the reason stops holding (docs/SECURITY.md RT-12); ci.yml runs the same script.
+step "pip-audit"            bash .github/scripts/pip_audit.sh
 step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
 # Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
@@ -67,7 +70,9 @@ if [ "${1:-}" != "quick" ]; then
   # The live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (tools/live3d/springcheck,
   # docs/briefs/live-3d.md step 3): about a minute of simulated drive after the build. The tuner runs on the
   # script-made placeholder only; the test rig's whole re-tune is ci.yml's (LIVE3D_FULL_TUNE, review-52).
-  step "live3d springcheck"  bash -c "cd tools/live3d/springcheck && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -2 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after' \"\$out\" || bad=1; [ \$bad -eq 0 ] && rm -f \"\$out\" || echo \"the whole log: \$out\"; exit \$bad"
+  # Its cached build description lists AmikaCore's files by name, and a file added to AmikaCore since is not in it
+  # ("cannot find 'TurnStages' in scope"): the description is dropped first, so the build reads the folder again.
+  step "live3d springcheck"  bash -c "cd tools/live3d/springcheck && rm -f .build/*/debug/description.json && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -2 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after' \"\$out\" || bad=1; [ \$bad -eq 0 ] && rm -f \"\$out\" || echo \"the whole log: \$out\"; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

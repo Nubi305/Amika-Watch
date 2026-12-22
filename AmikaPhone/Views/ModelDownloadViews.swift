@@ -10,11 +10,50 @@ import AmikaCore
 /// (probe run 47531554516). Alone, the card fits the screen at the default size and the audit has nothing to scroll.
 struct MindDownloadScreen: View {
     var body: some View {
-        Form { MindDownloadSection() }
+        Form {
+            MindChoiceSection()
+            MindDownloadSection()
+        }
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle(MindDownloadText.title)
             .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Which of her two minds she runs (mind-up): shown only when this build's manifest has both. Not while a download
+/// runs: the choice would start another under it. Each mind is named with its file's real size.
+struct MindChoiceSection: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        if !download.choices.isEmpty {
+            Section {
+                Picker(HerMindChoiceText.title, selection: Binding(get: { download.choice }, set: { download.choose($0) })) {
+                    ForEach(download.choices, id: \.self) { choice in
+                        Text(HerMindChoiceText.line(choice, entry: download.entry(for: choice)) ?? choice.rawValue)
+                            .tag(choice)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .disabled(download.running)
+                .accessibilityIdentifier("mindChoice")
+            } header: {
+                Text(HerMindChoiceText.title)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let note = download.memoryNote {
+                        Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindChoiceMemoryNote")
+                    }
+                    if let memory = HerMindChoiceText.memoryLine(entry: download.entry(for: download.choice),
+                                                                 availableBytes: PhonePocket.availableMemory()) {
+                        Text(memory).foregroundStyle(.amikaText)
+                    }
+                    Text(HerMindChoiceText.footer).foregroundStyle(.amikaText)
+                }
+            }
+        }
     }
 }
 
@@ -54,7 +93,9 @@ struct MindDownloadSection: View {
             case .ask(let bytes, let licence):
                 // A row per paragraph: as one text it was 602 pt tall at the largest size, taller than the space
                 // between the bars, and Apple's audit called it clipped (probe run 47550242118).
-                ForEach(Array(MindDownloadText.askParagraphs(bytes: bytes, licence: licence).enumerated()),
+                // Her voice comes with her mind (ipa-room): the size asked for is both, and the first line says so.
+                ForEach(Array(MindDownloadText.askParagraphs(bytes: bytes, licence: licence,
+                                                             voiceBytes: download.voiceBytes).enumerated()),
                         id: \.offset) { index, words in
                     Text(words).font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
@@ -70,6 +111,7 @@ struct MindDownloadSection: View {
             default:
                 status
             }
+            VoiceDownloadLine()
             Toggle(MindDownloadText.keepFiles, isOn: Bindable(download).keepFiles)
                 .accessibilityIdentifier("modelsKeepOnDelete")
         } header: {
@@ -101,6 +143,28 @@ struct MindDownloadSection: View {
             }
         }
     }
+}
+
+/// Her voice's own line under her mind's download, only when its download stopped or is paused (ipa-room): what
+/// happened, that she replies in text meanwhile, and Try again or Resume. Nothing while it comes with her mind or is here.
+struct VoiceDownloadLine: View {
+    private var voice: LiteVoice { .shared }
+
+    var body: some View {
+        switch voice.state {
+        case .failed, .paused:
+            Text(voice.status).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("voiceDownloadStatus")
+            Button(voice.state.isPaused ? "Resume her voice" : "Try again") { MindDownload.shared.retryVoice() }
+                .accessibilityIdentifier("voiceDownloadRetry")
+        default:
+            EmptyView()
+        }
+    }
+}
+
+extension VoiceDownloadState {
+    var isPaused: Bool { if case .paused = self { return true } else { return false } }
 }
 
 /// Home: one line while her mind is chosen but not yet on this iPhone. Nothing while no file is chosen or once it is

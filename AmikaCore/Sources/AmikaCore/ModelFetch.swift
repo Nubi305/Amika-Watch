@@ -30,8 +30,27 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
     public func model(_ id: String) -> PhoneModelEntry? { models.first { $0.id == id } }
 
+    /// The files her checkup reads for a role (review-63 MUST 3): for her mind, only the chosen mind's file (an
+    /// id not in this manifest, as a release probe's placed mind, reads her current one), never both minds as one
+    /// set, which read "checksum bad" for anyone without both; every file of any other role.
+    public func checkupFiles(role: String, chosenMindID: String?) -> [PhoneModelFile] {
+        var entries = models.filter { $0.role == role }
+        if role == "mind" {
+            let id = entries.contains { $0.id == chosenMindID } ? chosenMindID : "mind"
+            entries = entries.filter { $0.id == id }
+        }
+        return entries.flatMap(\.files).filter { $0.size > 0 }
+    }
+
     /// Her mind: nil until phone-bakeoff fills in its file (pending).
     public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
+
+    /// Her mind as the person chose it in Settings (mind-up): the new one when it is in this manifest and filled in,
+    /// else her current one, so a choice never leaves her without a mind a build can fetch.
+    public func mind(for choice: HerMindChoice) -> PhoneModelEntry? {
+        if choice == .new, let new = model(PhoneModelEntry.mindNewID), new.isReady, new.role == "mind" { return new }
+        return mind
+    }
 
     /// Only a filled, safe file on an allowed host over https is ever fetched.
     public func isFetchable(_ file: PhoneModelFile) -> Bool {
@@ -71,6 +90,8 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
 public struct PhoneModelEntry: Codable, Sendable, Equatable {
     public static let mindID = "mind"
+    /// The new mind offered beside her current one (mind-up, docs/MIND_UP.md); the person chooses (HerMindChoice).
+    public static let mindNewID = "mind_new"
 
     public enum Delivery: String, Codable, Sendable { case bundled, downloaded }
 
@@ -131,26 +152,169 @@ public struct PhoneModelFile: Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - which mind: the one she has, or the new one
+
+/// Settings > Her mind (mind-up): her current mind, or the new one the eval found smarter and slower. The default is
+/// the current one until the lead and a reviewer say otherwise. Each mind has its own file on the iPhone: choosing one
+/// does not delete the other's, and choosing back uses it again without a download.
+public enum HerMindChoice: String, Codable, Sendable, CaseIterable {
+    case current
+    case new
+
+    public static let key = "amika.mind.choice"
+    public static let defaultChoice: HerMindChoice = .current
+
+    /// The stored choice, or the default when none is stored or it is not one of these.
+    public static func stored(_ defaults: UserDefaults) -> HerMindChoice {
+        defaults.string(forKey: key).flatMap(HerMindChoice.init(rawValue:)) ?? defaultChoice
+    }
+
+    public func store(_ defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
+
+    /// Delete All (mind-up, the review's pin): the choice and the guard's note go with everything else, so a fresh
+    /// start is on her current mind, the default, and never asks to fetch the 12B again on its own.
+    public static func forget(_ defaults: UserDefaults) {
+        defaults.removeObject(forKey: key)
+        MindLoadGuard.storeNote(nil, defaults)
+    }
+
+    /// The choices Settings offers with this manifest: both when the new mind is in it and filled in, else none
+    /// (no picker is shown).
+    public static func offered(by manifest: PhoneModelManifest?) -> [HerMindChoice] {
+        guard let manifest, manifest.mind != nil, manifest.mind(for: .new)?.id == PhoneModelEntry.mindNewID else { return [] }
+        return allCases
+    }
+}
+
 // MARK: - her voice: bundled, or downloaded from the pinned host
 
-/// Where Lite Amika's voice files come from. The .ipa carries them (PhoneModels/voice, fetched and SHA-256 checked
-/// at build time by phone_models.py, then code-signed with the app); a build without them (a local Xcode build that
-/// skipped the fetch) downloads the same pinned files from Hugging Face, or from the Bridge when one is paired.
+/// Where each part of Lite Amika's voice comes from, asked one role at a time (ipa-room): the VAD ("vad") is in the
+/// .ipa (PhoneModels/voice, fetched and SHA-256 checked at build time by phone_models.py, then code-signed with the
+/// app); her Kokoro voice ("voice") is not (it took the .ipa over 200 MB) and downloads from the pinned Hugging Face
+/// URLs, with her mind or on its own (VoiceDownloadPlan), or from the Bridge when one is paired. A build that still
+/// carries every file of a role uses them from the bundle.
 public enum LiteVoiceSource: Equatable, Sendable {
-    /// Every voice and VAD file is in the app bundle: no download, no Bridge.
+    /// Every file of the asked roles is in the app bundle, at its pinned size: no download, no Bridge.
     case bundle
-    /// Some are missing: download them (`missing`) into Application Support.
+    /// Some are not: download the ones not yet checked (`missing`) into Application Support.
     case download(missing: [PhoneModelFile])
 
+    /// `roles`: the manifest roles asked for ("voice", "vad"). Files built in CI (the crisis screen) never count.
     /// `bundledSizes`: local path -> size of each file found in the bundle's PhoneModels/voice folder.
     /// `verified`: local path -> SHA-256 recorded when a downloaded file was checked (LiteModelPlan's record).
-    public static func choose(manifest: PhoneModelManifest, bundledSizes: [String: Int],
-                              verified: [String: String]) -> LiteVoiceSource {
-        let wanted = manifest.bundledFiles.filter { file in
-            manifest.models.contains { $0.files.contains(file) && ["voice", "vad"].contains($0.role) }
-        }
+    public static func choose(manifest: PhoneModelManifest, roles: Set<String> = ["voice", "vad"],
+                              bundledSizes: [String: Int], verified: [String: String]) -> LiteVoiceSource {
+        let wanted = manifest.files(roles: roles)
         if !wanted.isEmpty, wanted.allSatisfy({ bundledSizes[$0.local] == $0.size }) { return .bundle }
         return .download(missing: wanted.filter { verified[$0.local] != $0.sha256 })
+    }
+}
+
+extension PhoneModelManifest {
+    /// Every downloadable (not built) file of the ready models with one of these roles, whatever their delivery.
+    public func files(roles: Set<String>) -> [PhoneModelFile] {
+        models.filter { roles.contains($0.role) && $0.isReady }.flatMap(\.files).filter { $0.builtBy == nil }
+    }
+}
+
+/// Her Kokoro voice's download (ipa-room, the lead's ruling): not in the .ipa. It comes with her mind (one download,
+/// one progress line, the sizes of both on screen before it starts), or on its own (about 95 MB) when the Mac is her
+/// brain and her mind is not on this iPhone. Until every file is here and checked she replies in text: nothing claims
+/// to speak. The crisis screen, the meaning factors and the VAD are bundled and never part of this plan, so the
+/// crisis card, its helplines and the check-in never wait on it (R-022).
+public struct VoiceDownloadPlan: Equatable, Sendable {
+    /// Voice files still to fetch: not in the bundle and not yet checked on disk.
+    public var missing: [PhoneModelFile]
+    public var bytes: Int { missing.reduce(0) { $0 + $1.size } }
+    /// Her voice is here: from the bundle (a build that still carries it) or downloaded and checked.
+    public var isComplete: Bool { missing.isEmpty }
+
+    public init(missing: [PhoneModelFile]) { self.missing = missing }
+
+    /// What her voice still needs, from the app's manifest, what the bundle holds and what was checked on disk.
+    public static func voice(manifest: PhoneModelManifest, bundledSizes: [String: Int],
+                             verified: [String: String]) -> VoiceDownloadPlan {
+        switch LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: bundledSizes, verified: verified) {
+        case .bundle: return VoiceDownloadPlan(missing: [])
+        case .download(let missing): return VoiceDownloadPlan(missing: missing)
+        }
+    }
+
+    /// The bytes asked for with her mind: her mind's file and the voice files still missing, together.
+    public func withMind(mindBytes: Int) -> Int { mindBytes + bytes }
+
+    /// One progress line for both: her voice first (small: it is quickly here, and she can speak once her mind lands),
+    /// then her mind. `voiceDone`: bytes of her voice fetched so far (all of `voiceBytes` once it is here);
+    /// `mindDone`: bytes of her mind's file. Never more than the total.
+    public static func done(voiceDone: Int, voiceBytes: Int, mindDone: Int?, mindBytes: Int) -> Int {
+        min(min(max(voiceDone, 0), voiceBytes) + min(max(mindDone ?? 0, 0), mindBytes), voiceBytes + mindBytes)
+    }
+}
+
+/// How a reply on this iPhone goes out: in her Kokoro voice only when it is here and not stopped after a crash;
+/// otherwise as text (the Watch may read it in the device's own voice, labelled "system voice", never hers).
+public enum ReplyAudio: Equatable, Sendable {
+    case kokoro
+    case text
+
+    public static func decide(voice: VoiceDownloadPlan, guardDisabled: Bool) -> ReplyAudio {
+        voice.isComplete && !guardDisabled ? .kokoro : .text
+    }
+}
+
+/// Where her voice's own download stands (Settings > Lite Amika, and the line under her mind's download).
+public enum VoiceDownloadState: Equatable, Sendable {
+    case notDownloaded(bytes: Int)
+    case downloading(done: Int, total: Int)
+    case paused(done: Int, total: Int)
+    case failed(VoiceDownloadFailure, done: Int, total: Int)
+    case ready
+    /// Every file came with the app (a build that still bundles it).
+    case inTheApp
+}
+
+public enum VoiceDownloadFailure: Equatable, Sendable {
+    /// No network, or the connection ended.
+    case network
+    /// A file did not match its pinned SHA-256: nothing of it was kept.
+    case checksum
+    /// A file could not be written (a full disk).
+    case disk
+}
+
+/// Her voice's words on screen. Plain: what it is, its size, what she does until it is here.
+public enum VoiceDownloadText {
+    public static func status(_ state: VoiceDownloadState) -> String {
+        switch state {
+        case .inTheApp: return "In the app"
+        case .ready: return "On this iPhone"
+        case .notDownloaded(let bytes):
+            return "Not on this iPhone (\(MindDownloadText.megabytes(bytes))). She replies in text until it is."
+        case .downloading(let done, let total):
+            return "Downloading her voice: \(percent(done, total))% of \(MindDownloadText.megabytes(total))"
+        case .paused(let done, let total):
+            return "Paused at \(percent(done, total))% of \(MindDownloadText.megabytes(total)). She replies in text until it is here."
+        case .failed(let reason, _, _):
+            return "Her voice's download stopped: \(words(reason)) She replies in text until it is here."
+        }
+    }
+
+    /// Settings > Lite Amika's button when the voice is not here: on its own, for when the Mac is her brain.
+    public static func downloadAlone(bytes: Int) -> String { "Download her voice (\(MindDownloadText.megabytes(bytes)))" }
+
+    /// Under the button: why it is there.
+    public static let aloneNote = "Her voice downloads with her mind. With your Mac as her brain and no mind on this iPhone, download it here on its own."
+
+    public static func words(_ reason: VoiceDownloadFailure) -> String {
+        switch reason {
+        case .network: return "the connection ended. Try again."
+        case .checksum: return "a file did not match its checksum and was not kept. Try again later."
+        case .disk: return "this iPhone is out of space. Free some, then try again."
+        }
+    }
+
+    static func percent(_ done: Int, _ total: Int) -> Int {
+        total > 0 ? min(100, Int((Double(done) / Double(total) * 100).rounded(.down))) : 0
     }
 }
 
@@ -210,9 +374,13 @@ public enum MindDownloadGate: Equatable, Sendable {
     case offline
     case go(allowCellular: Bool)
 
-    public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind) -> MindDownloadGate {
+    /// `voiceBytes`: her voice's files still missing (VoiceDownloadPlan): asked for with her mind, in the same size.
+    public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind,
+                              voiceBytes: Int = 0) -> MindDownloadGate {
         guard let mind, let file = mind.files.first else { return .notChosen }
-        guard let consent, consent.sha256 == file.sha256 else { return .ask(bytes: mind.bytes, licence: mind.licence) }
+        guard let consent, consent.sha256 == file.sha256 else {
+            return .ask(bytes: mind.bytes + max(voiceBytes, 0), licence: mind.licence)
+        }
         switch network {
         case .offline: return .offline
         case .cellular where !consent.allowCellular: return .waitForWiFi
@@ -485,7 +653,11 @@ public actor ModelFetcher {
         let writer = try FileHandle(forWritingTo: part)
         defer { try? reader.close(); try? writer.close() }
         try writer.seekToEnd()
-        while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty { try writer.write(contentsOf: chunk) }
+        while try pooled({ () throws -> Bool in
+            guard let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            try writer.write(contentsOf: chunk)
+            return true
+        }) {}
         return true
     }
 
@@ -493,8 +665,22 @@ public actor ModelFetcher {
         guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? reader.close() }
         var hasher = makeHasher()
-        while let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty { hasher.update(chunk) }
+        while pooled({ () -> Bool in
+            guard let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            hasher.update(chunk)
+            return true
+        }) {}
         return hasher.finish()
+    }
+
+    /// One chunk's work in its own autorelease pool on Apple platforms (crash-audit item 8): FileHandle hands back
+    /// autoreleased buffers, and a loop over a model of gigabytes kept every 1 MiB of them until the fetch returned.
+    private func pooled<T>(_ body: () throws -> T) rethrows -> T {
+        #if canImport(Darwin)
+        try autoreleasepool { try body() }
+        #else
+        try body()
+        #endif
     }
 
     private func size(of url: URL) -> Int? {
@@ -525,6 +711,81 @@ public enum ModelKeep {
 
 // MARK: - words on screen
 
+/// Before her mind is made from its file (mind-up, the lead's memory guard): the new mind loads only when the app has
+/// its measured peak free (`MindMemory.needed(forMindSHA256:)`, read from os_proc_available_memory). Short, it is not
+/// loaded: she stays on her current mind and Settings says why. Her current mind is never held back here, and no
+/// reading (0, off a device) loads as before (D-1514: the check warns and never blocks the mind she has).
+public enum MindLoadGuard {
+    public enum Verdict: Sendable, Equatable {
+        case load
+        case stayOnCurrent(needed: UInt64, available: UInt64)
+    }
+
+    /// Asked before each load of a model file (MindGovernor's loadCheck: the first reply, after every idle unload or
+    /// memory warning, after a reload), with what this app may still use now (os_proc_available_memory). A mind whose
+    /// measured peak is above her current mind's (the 12B) loads only with that peak free; no reading, or a reading of
+    /// 0, does not load it. Her current mind, and any file no bigger, is never held back (D-1514: that check warns).
+    public static func verdict(sha256: String?, availableBytes: UInt64?) -> Verdict {
+        let needed = MindMemory.needed(forMindSHA256: sha256)
+        guard needed > MindMemory.needed else { return .load }
+        let available = availableBytes ?? 0
+        return available >= needed ? .load : .stayOnCurrent(needed: needed, available: available)
+    }
+
+    /// What Settings says after the guard kept her current mind.
+    public static func line(needed: UInt64, available: UInt64) -> String {
+        let gave = available == 0 ? "this iPhone didn't say how much memory Amika could use"
+            : "this iPhone gave Amika \(SetupBytes.text(Int64(available)))"
+        return "The new mind needs about \(SetupBytes.text(Int64(needed))) of memory, and \(gave) when she tried to "
+            + "load it, so she went back to her current mind. Closing other apps or restarting the iPhone can free "
+            + "memory; then choose the new mind again."
+    }
+
+    /// Why she stepped back, kept until the person chooses a mind again or Delete All runs, so Settings still says it
+    /// after a relaunch.
+    public static let noteKey = "amika.mind.memoryNote"
+    public static func storedNote(_ defaults: UserDefaults) -> String? { defaults.string(forKey: noteKey) }
+    public static func storeNote(_ note: String?, _ defaults: UserDefaults) {
+        if let note { defaults.set(note, forKey: noteKey) } else { defaults.removeObject(forKey: noteKey) }
+    }
+}
+
+/// A load MindLoadGuard refused: the model file was not loaded (no llama.cpp work began, so no crash marker is set).
+public struct MindLoadShort: Error, Equatable, Sendable {
+    public let needed: UInt64
+    public let available: UInt64
+    public init(needed: UInt64, available: UInt64) { self.needed = needed; self.available = available }
+}
+
+/// Settings > Her mind's choice (mind-up): each mind by name and its file's real size, and what the new one trades.
+public enum HerMindChoiceText {
+    public static let title = "Which mind"
+    /// The models the manifest pins, by their file's SHA-256; another file is named by the choice alone.
+    static let names = ["882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": "Gemma 3 4B",
+                        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": "Gemma 4 12B"]
+
+    /// "Current: Gemma 3 4B, 2.5 GB"; nil when the manifest has no file for it.
+    public static func line(_ choice: HerMindChoice, entry: PhoneModelEntry?) -> String? {
+        guard let entry, let file = entry.files.first else { return nil }
+        let which = choice == .current ? "Current" : "New"
+        let name = names[file.sha256].map { ": \($0)" } ?? ""
+        return "\(which)\(name), \(MindDownloadText.megabytes(entry.bytes))"
+    }
+
+    public static let footer = "The new mind did better than the current one in Amika's own tests of how she talks, "
+        + "and it is slower to answer and needs more space and memory. How fast it is on an iPhone has not been measured yet. "
+        + "Each mind keeps its own file: choosing one does not delete the other."
+
+    /// Under the picker: the memory warning for the chosen mind (its own measured bar, MindMemory.needed(forMindSHA256:)),
+    /// or nil when there is enough or no reading. It never blocks the choice, as the setup's check never blocks.
+    public static func memoryLine(entry: PhoneModelEntry?, availableBytes: UInt64?) -> String? {
+        let bar = MindMemory.needed(forMindSHA256: entry?.files.first?.sha256)
+        let verdict = MindMemory.verdict(availableBytes: availableBytes, needed: bar)
+        guard case .tooLittle = verdict else { return nil }
+        return MindMemory.line(verdict, needed: bar)
+    }
+}
+
 public enum MindDownloadText {
     public static let title = "Her mind on this iPhone"
 
@@ -533,15 +794,18 @@ public enum MindDownloadText {
     }
 
     /// Before the download: size and licence, Wi-Fi unless he allows cellular (App Review 4.2.3(ii)).
-    public static func ask(bytes: Int, licence: String) -> String {
-        askParagraphs(bytes: bytes, licence: licence).joined(separator: " ")
+    public static func ask(bytes: Int, licence: String, voiceBytes: Int = 0) -> String {
+        askParagraphs(bytes: bytes, licence: licence, voiceBytes: voiceBytes).joined(separator: " ")
     }
 
     /// The ask, one short text each: as one text it was 602 pt tall at the largest size, taller than the space
     /// between the bars, and Apple's audit called it clipped (probe run 47550242118). Each stays under
     /// `BridgeDiscovery.maxParagraph`.
-    public static func askParagraphs(bytes: Int, licence: String) -> [String] {
-        ["Amika's mind is a \(megabytes(bytes)) download.",
+    /// `bytes`: everything asked for; `voiceBytes`: the part of it that is her voice (ipa-room: it comes with her mind).
+    public static func askParagraphs(bytes: Int, licence: String, voiceBytes: Int = 0) -> [String] {
+        [voiceBytes > 0
+            ? "Amika's mind and voice are a \(megabytes(bytes)) download (her voice \(megabytes(voiceBytes)))."
+            : "Amika's mind is a \(megabytes(bytes)) download.",
          "Its licence: \(licence).",
          "It downloads once, over Wi-Fi unless you allow cellular.",
          "It stays on this iPhone.",

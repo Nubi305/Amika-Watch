@@ -745,8 +745,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         return true
     }
 
-    /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock).
-    nonisolated(unsafe) public static var onPrefixSaved: ((URL) -> Void)?
+    /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock), on her
+    /// reply's thread: @Sendable, so a literal set from @MainActor code is never main-actor isolated (crash-hunt).
+    nonisolated(unsafe) public static var onPrefixSaved: (@Sendable (URL) -> Void)?
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.
@@ -766,9 +767,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             return chain
         }
         if s.repeatPenalty != 1 {
-            llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, Int32(s.repeatLastN), Float(s.repeatPenalty), 0, 0))
+            llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, Int32(clamping: s.repeatLastN), Float(s.repeatPenalty), 0, 0))
         }
-        if s.topK > 0 { llama_sampler_chain_add(chain, llama_sampler_init_top_k(Int32(s.topK))) }
+        if s.topK > 0 { llama_sampler_chain_add(chain, llama_sampler_init_top_k(Int32(clamping: s.topK))) }
         if s.topP < 1 { llama_sampler_chain_add(chain, llama_sampler_init_top_p(Float(s.topP), 1)) }
         if s.minP > 0 { llama_sampler_chain_add(chain, llama_sampler_init_min_p(Float(s.minP), 1)) }
         llama_sampler_chain_add(chain, llama_sampler_init_temp(Float(s.temperature)))

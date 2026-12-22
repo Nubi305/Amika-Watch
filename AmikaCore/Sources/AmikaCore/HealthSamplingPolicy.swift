@@ -68,7 +68,7 @@ public struct HealthSamplingPolicy: Sendable, Equatable, Codable {
     public static func message(_ reading: HealthReading, id: String, at date: Date) -> WCMessage {
         func whole(_ value: Double?) -> Int? {
             guard let value, value.isFinite, value >= 0 else { return nil }
-            return Int(value.rounded())
+            return WholeNumber.of(value)
         }
         let type = reading.workoutActive ? reading.workoutType.flatMap { $0.isEmpty ? nil : $0 } : nil
         return .healthUpdate(HealthUpdate(id: id, timestamp: date.timeIntervalSince1970, heartRate: whole(reading.heartRate),

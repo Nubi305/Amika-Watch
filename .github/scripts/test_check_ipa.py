@@ -247,9 +247,10 @@ def test_each_part_of_the_iphone_app_is_sized(tmp_path):
     files[f"{APP}/PhoneModels/voice/crisis/screen.bin"] = b"s" * 2000
     files[f"{APP}/Frameworks/llama.framework/llama"] = b"l" * 1000
     summary = "\n".join(check_ipa.check_ipa(ipa(tmp_path, files))[1])
-    for label in ("her voice and VAD", "crisis screen", "llama.framework", "the rest of the iPhone app"):
+    for label in ("bundled models but the crisis screen", "crisis screen", "llama.framework", "the rest of the iPhone app"):
         assert label in summary
-    assert "her voice and VAD (bundled models): " in summary and "0.0 MB compressed, 0.0 MB installed" in summary
+    assert "bundled models but the crisis screen (the VAD, the meaning factors): " in summary
+    assert "0.0 MB compressed, 0.0 MB installed" in summary
     # nothing counted twice: the screen is not in the voice line, and none is missing
     bare = "\n".join(check_ipa.check_ipa(ipa(tmp_path, good(), "bare.ipa"))[1])
     assert bare.count("not in this .ipa") == 3
@@ -336,8 +337,10 @@ def numbers_tree(tmp_path, memory: bool) -> Path:
     (tmp_path / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").write_text(swift)
     (tmp_path / "PhoneModels").mkdir()
     (tmp_path / "PhoneModels/phone_models.json").write_text(check_ipa.json.dumps({"models": [
-        {"role": "voice", "files": [{"size": 5}]},
-        {"role": "mind", "files": [{"size": 2_489_757_856}]}]}))
+        {"id": "voice", "role": "voice", "files": [{"size": 5}]},
+        {"id": "mind", "role": "mind", "files": [{"size": 2_489_757_856}]},
+        # mind-up's opt-in second mind: downloaded only if the person picks it, so not in the bar
+        {"id": "mind_new", "role": "mind", "files": [{"size": 6_975_879_296}]}]}))
     return tmp_path
 
 
@@ -365,7 +368,7 @@ def test_a_build_without_the_memory_check_says_so(tmp_path):
 def test_this_repos_mind_and_space_numbers_are_the_ones_quickstart_gives():
     bars = check_ipa.setup_bars(ROOT)
     mind = [m for m in check_ipa.json.loads((ROOT / "PhoneModels/phone_models.json").read_text())["models"]
-            if m["role"] == "mind"][0]
+            if m["id"] == "mind"][0]
     assert bars["mind"] == sum(f["size"] for f in mind["files"])
     text = (ROOT / "docs/QUICKSTART.md").read_text()
     numbers = [check_ipa.gb(bars["mind"]), check_ipa.gb(bars["mind"] + bars["margin"])]
@@ -417,3 +420,45 @@ def test_only_the_testflight_upload_checks_as_signed():
     upload = flow[flow.index("Archive, sign in the cloud"):]
     assert "check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed" in upload
     assert "--signed" not in (ROOT / ".github/workflows/ipa.yml").read_text()
+
+
+def test_each_app_lists_its_largest_files_and_its_mach_o_binaries(tmp_path):
+    # ipa-room: the next size problem names its cause. A made-up .ipa: two big resources, a framework binary (64-bit
+    # Mach-O), a fat binary in the Watch app, and a text file that merely starts like none of them.
+    files = good()
+    files[f"{APP}/PhoneModels/voice/crisis/screen.bin"] = bytes(range(256)) * 4000
+    files[f"{APP}/Frameworks/VRMKit.framework/VRMKit"] = b"\xcf\xfa\xed\xfe" + bytes(range(256)) * 2000
+    files[f"{APP}/notes.txt"] = b"plain text"
+    files[f"{WATCH}/Frameworks/Fat.framework/Fat"] = b"\xca\xfe\xba\xbe" + bytes(range(256)) * 500
+    summary = check_ipa.check_ipa(ipa(tmp_path, files))[1]
+    text = "\n".join(summary)
+    phone = summary.index(f"  largest files in {APP} (compressed / installed):")
+    first = summary[phone + 1]
+    assert first.endswith("PhoneModels/voice/crisis/screen.bin") and "1.0 MB" in first  # the biggest comes first
+    assert f"  Mach-O binaries in {APP}: 3," in text  # the app, the widget and VRMKit; not notes.txt, not the Watch's
+    macho = summary.index(next(line for line in summary if line.startswith(f"  Mach-O binaries in {APP}:")))
+    assert summary[macho + 1].endswith("Frameworks/VRMKit.framework/VRMKit")  # largest binary first
+    assert not any(line.endswith("notes.txt") for line in summary[macho:macho + 4])
+    assert "Watch/Amika.app/Frameworks/Fat" not in "\n".join(summary[phone:macho + 4])  # the Watch app is listed apart
+    assert f"  Mach-O binaries in {WATCH}: 3," in text and "Frameworks/Fat.framework/Fat" in text
+    assert check_ipa.is_macho  # used by the listing; a one-byte file is never read as one
+    tiny = ipa(tmp_path, {**good(), f"{APP}/x": b"\xcf"}, "tiny.ipa")
+    with zipfile.ZipFile(tiny) as z:
+        assert not check_ipa.is_macho(z, z.getinfo(f"{APP}/x"))
+
+
+def test_a_downloaded_model_file_in_the_ipa_fails_with_models(tmp_path):
+    # Her Kokoro voice is delivery: downloaded (ipa-room): a stale cache that put it back in the app is refused.
+    manifest = {"models": [
+        {"id": "silero_vad", "delivery": "bundled", "files": [{"local": "silero/a.bin", "size": 4,
+                                                               "sha256": hashlib.sha256(b"abcd").hexdigest()}]},
+        {"id": "kokoro_ane", "delivery": "downloaded", "files": [{"local": "kokoro-82m-coreml/ANE/v.bin", "size": 3,
+                                                                  "sha256": "0" * 64}]},
+    ]}
+    files = good()
+    files[f"{APP}/PhoneModels/voice/silero/a.bin"] = b"abcd"
+    assert check_ipa.check_ipa(ipa(tmp_path, files), manifest)[0] == []
+    files[f"{APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/v.bin"] = b"xyz"
+    found = check_ipa.check_ipa(ipa(tmp_path, files, "stale.ipa"), manifest)[0]
+    assert found == [f"downloaded model file in the .ipa: {APP}/PhoneModels/voice/kokoro-82m-coreml/ANE/v.bin "
+                     "(kokoro_ane is delivery: downloaded)"]

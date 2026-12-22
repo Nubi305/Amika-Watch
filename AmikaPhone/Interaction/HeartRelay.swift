@@ -54,6 +54,9 @@ struct MomentsSettingsSection: View {
     @AppStorage(RecapSection.reminders.switchKey) private var recapReminders = RecapSection.reminders.defaultOn
     @AppStorage(RecapSection.health.switchKey) private var recapHealth = RecapSection.health.defaultOn
     @AppStorage(RecapSection.weather.switchKey) private var recapWeather = RecapSection.weather.defaultOn
+    /// Round 3: birthdays and our dates (on by default), and contacts' birthdays (off until they turn it on).
+    @AppStorage(PhoneBirthdays.switchKey) private var remindDates = true
+    @AppStorage(PhoneBirthdays.contactsKey) private var datesFromContacts = false
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
 
@@ -63,10 +66,30 @@ struct MomentsSettingsSection: View {
                        Task { await PhoneHands.shared.rewritePending() } })  // what is booked takes the new words
     }
 
+    /// The dial: choosing a preset also sets the day's count to the preset's (the Stepper then moves it, 0 to 12).
+    private var dialPreset: Binding<ProactiveDial> {
+        Binding(get: { model.settings.proactiveDial },
+                set: { model.settings.proactiveDial = $0; model.settings.proactiveBudget = $0.budget })
+    }
+
     var body: some View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            // steal #9: one dial for how forward she is; a preset sets the day's count, which they can set to any of
+            // 0 to 12 (D-27809's budget, default 4; review-64)
+            Picker("How forward she is", selection: dialPreset) {
+                ForEach(ProactiveDial.allCases, id: \.self) { dial in
+                    Text(dial.title).tag(dial)
+                }
+            }
+            .accessibilityIdentifier("proactiveDialPicker")
+            Stepper("Speaks first: \(ProactiveBudget.clamped(model.settings.proactiveBudget)) a day",
+                    value: $model.settings.proactiveBudget, in: ProactiveBudget.range)
+                .accessibilityIdentifier("proactiveBudgetStepper")
+            Text(ProactiveBudget.line(model.settings.proactiveBudget) + " " + model.settings.proactiveDial.waitLine)
+                .font(.footnote)
+                .foregroundStyle(.amikaText)
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle(HerReminder.switchTitle, isOn: showsReminderWords)
@@ -74,6 +97,12 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("herReminderWordsToggle")
             Toggle(HowItWent.switchTitle, isOn: $asksHowItWent)
                 .accessibilityIdentifier("asksHowItWentToggle")
+            Toggle(PhoneBirthdays.switchTitle, isOn: $remindDates)
+                .accessibilityIdentifier("remindDatesToggle")
+            if remindDates {
+                Toggle(PhoneBirthdays.contactsTitle, isOn: $datesFromContacts)
+                    .accessibilityIdentifier("datesFromContactsToggle")
+            }
             Toggle(RecapKind.evening.switchTitle, isOn: $eveningRecap)
                 .accessibilityIdentifier("eveningRecapToggle")
             Toggle(RecapKind.weekly.switchTitle, isOn: $weeklyRecap)
@@ -107,6 +136,11 @@ struct MomentsSettingsSection: View {
         .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather]) {
             Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
         }
+        .onChange(of: remindDates) { _, on in
+            if !on { datesFromContacts = false }  // review-53: the contacts switch goes off with it
+            Task { await PhoneBirthdays.pass() }  // round 3: booked or taken back now
+        }
+        .onChange(of: datesFromContacts) { _, on in Task { await PhoneBirthdays.contactsSwitched(on) } }  // iOS asks here
         .onChange(of: asksHowItWent) { _, on in
             guard !on else { return }
             let book = SpeaksFirstPhone.book, now = Date()
@@ -234,11 +268,24 @@ enum SpeaksFirstPhone {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
+        // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
+        // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)
+        switch screened {
+        case .clear: if let words { PhoneBirthdays.heard(words, turnId: turnId, at: at) }
+        case .flagged:
+            PhoneBirthdays.dropTurn(turnId)
+            PhoneHabits.shared.dropTurn(turnId)  // a habit that turn named goes too
+            PhoneHerNotes.dropTurn(turnId)  // and a note she took from that turn
+        case .unknown: break
+        }
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 
-    /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
-    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger) }
+    /// Whether care holds now for all she starts on her own: her face and body (AliveCareSource: no clips, no cues, the
+    /// calm idle), the greeting on open, her wander, her wave and her call. The care EPISODE, not the hold: one clear
+    /// turn after a flag lifts the hold, but she stays calm through the check-in window (review-64 MUST 1;
+    /// AliveConditions.care(ledger:at:) is the same reading of the ledger).
+    static func careEpisode(at now: Date = Date()) -> Bool { book.careEpisode(turn: nil, at: now) }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
     static func macAnswered(now: Date = Date()) {

@@ -289,7 +289,9 @@ final class MemoryFixFlow {
     /// Fixed from the sheet: the fact's screen goes once the sheet has (two dismissals at once can leave one undone).
     private(set) var leaveAfterSheet = false
 
-    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done, flagged(CareNotice?) }
+    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done, flagged(CareNotice?), unfinished }
+    /// The Fable re-audit, item 2: the screen did not answer in time, so nothing was saved; said under the Fix.
+    private(set) var couldNotFinish: String?
 
     nonisolated private static func apply(_ store: MemoryStore, key: String, plan: FixPlan, also: Set<String>) -> Step {
         switch try? store.fix(key: key, text: plan.text, shown: plan, also: also) {
@@ -307,9 +309,18 @@ final class MemoryFixFlow {
         // crisis-late (audit hole 11): the turn's full screen reads their typed words before the Fix (the store's
         // backstop is the phrase screen only); flagged, nothing is saved and the card shows
         Task { @MainActor [weak self] in
-            if let care = await PhoneIntentDoor.model?.intentScreen(text), care.showsCard {
-                self?.landed(.flagged(care), entry: entry, model: model)
-                return
+            // the Fable re-audit, item 2: bounded (LateFlag.verdictBound); no reading in time saves nothing
+            if let screen = await PhoneIntentDoor.model?.boundedScreen(text) {
+                switch screen {
+                case .unfinished:
+                    self?.landed(.unfinished, entry: entry, model: model)
+                    return
+                case .read(let care?) where care.showsCard:
+                    self?.landed(.flagged(care), entry: entry, model: model)
+                    return
+                case .read:
+                    break
+                }
             }
             self?.fixNow(store, key: key, text: text, entry: entry, model: model)
         }
@@ -338,9 +349,13 @@ final class MemoryFixFlow {
 
     private func landed(_ step: Step, entry: MemoryEntry, model: MemoryScreenModel, left: [ForgetMaybe] = []) {
         working = false
+        couldNotFinish = nil
         switch step {
         case .nothing:
             return
+        case .unfinished:
+            fixing = nil
+            couldNotFinish = LateFlag.couldNotFinish
         case .ask(let plan, let changed):
             if changed { model.refresh() }
             fixing = MemoryFixAsk(entry: entry, plan: plan, changed: changed)
@@ -406,6 +421,10 @@ struct MemorySettingsSection: View {
 struct MemoryView: View {
     @State private var memory = MemoryScreenModel()
     @State private var forget = MemoryForgetFlow()
+    /// Round 3: the dates she keeps (birthdays, our first day).
+    @State private var dates: [DateToRemember] = []
+    /// Round 3: what she will bring up later (her own notes), each with Forget.
+    @State private var notes: [HerNote] = []
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -485,6 +504,11 @@ struct MemoryView: View {
             }
             // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
             MemoryListsSection()
+            // round 3: birthdays and our dates, each with Forget
+            MemoryDatesSection(dates: $dates)
+            MemoryNotesSection(notes: $notes)
+            // ways-in step 1: her reminders, each with a screen Siri can see ("remind me about this").
+            MemoryRemindersSection()
             // memory-time: what she said she would do, and what became of it
             if !memory.promises.isEmpty {
                 Section {
@@ -555,7 +579,11 @@ struct MemoryView: View {
         .amikaScreenBackground()
         .navigationTitle(MemoryScreenText.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task { memory.refresh() }
+        .task {
+            memory.refresh()
+            dates = PhoneBirthdays.shown()
+            notes = PhoneHerNotes.shown()
+        }
         .onDisappear { memory.leave() }
         .sheet(item: $forget.asking, onDismiss: { forget.handled() }) { asking in
             MemoryForgetFlowSheet(flow: forget, asking: asking, model: memory)
@@ -661,7 +689,7 @@ struct MemoryFactView: View {
                     .amikaFont(AmikaType.phoneHeadline)
                     .foregroundStyle(colors.text)
             } footer: {
-                Text(MemoryScreenText.fixFooter)
+                Text(fix.couldNotFinish ?? MemoryScreenText.fixFooter)
                     .amikaFont(AmikaType.phoneCaption)
                     .foregroundStyle(colors.textSecondary)
             }

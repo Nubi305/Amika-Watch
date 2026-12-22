@@ -227,6 +227,10 @@ extension HomeHands {
                 let why = report.status == .writeFailed ? "Home reported an error" : "Home didn't answer in time"
                 if report.shows, let now { return "\(why), but \(the(device)) now reads \(now)." }
                 let after = now.map { " It reads \($0)." } ?? " I couldn't read it afterwards."
+                // watch-link step 3: no answer in time is `unknown` (the write may still land): never "I couldn't".
+                if report.status != .writeFailed {
+                    return "I'm not sure it went through: Home didn't answer in time when I asked it to \(doingIt).\(after)"
+                }
                 return "I couldn't \(doingIt): \(why).\(after)"
             }
             // Review-54 SHOULD 3: no read back answered, and she says so (above all for unlock, open and disarm).
@@ -292,9 +296,9 @@ extension HomeHands {
         }
 
         static func degrees(_ c: Double, fahrenheit: Bool) -> String {
-            if fahrenheit { return "\(Int((c * 9 / 5 + 32).rounded()))\u{00B0}F" }
+            if fahrenheit { return "\(WholeNumber.of(c * 9 / 5 + 32))\u{00B0}F" }
             let half = (c * 2).rounded() / 2
-            return half == half.rounded() ? "\(Int(half))\u{00B0}C" : "\(half)\u{00B0}C"
+            return half == half.rounded() ? "\(WholeNumber.of(half))\u{00B0}C" : "\(half)\u{00B0}C"
         }
 
         static func state(_ value: HomeValue, fahrenheit: Bool) -> String {

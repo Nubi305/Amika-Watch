@@ -34,6 +34,7 @@ CHECKS = (
     "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
     "wake_false_analyzer", "wake_false_sfspeech",
     "kokoro_synthesis_ms",
+    "talk_first_sound", "talk_answered",  # watch-link step 5: every Watch Talk turn
 )
 Check = Literal[CHECKS]  # type: ignore[valid-type]
 

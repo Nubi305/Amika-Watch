@@ -76,6 +76,30 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her own notes: read from fixed phrasings only** (remind-me round 3, 2026-12-20): she takes a note from "ask me /
+  check in with me / bring up ... <when>"; a note with no time words is not kept, and other wordings are missed. Of her
+  own promises (memory-time's, `MemoryRules.promisesIn`) only one to ask, remind or check in that names a time is
+  booked ("I'll ask you how the exam went tomorrow"); "I'll look into that" or "I'll let you know" stays inside the
+  conversation (review-53). A promise counts as asked for (outside the day's 2) only when a sentence of theirs starts
+  with a request aimed at her and names a time in that same sentence ("remind me to call Ode tomorrow", "can you check
+  in with me after the shift tomorrow?"); "don't remind me", "I have to make sure I…", "Remind me what we said…?" and
+  "Ask me anything" do not. A request whose time sits in another sentence ("Exam on Friday. Could you remind me to rest
+  the night before?") is read as hers and counted: the miss errs toward fewer unprompted lines (review-53 fourth
+  check). Her line quotes her sentence without its time words ("Coming back to what I said: I'll ask you how the exam
+  went.").
+  Booked when the app is opened (memory-time's nightly pass will carry it once it lands); a late crisis flag drops the
+  turn's note (PhoneHands.undo, D-67001). Not measured on a device.
+- **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass
+  books today's and tomorrow's check-ins, so a habit's check-in stops after two days without the app opened (memory-time's
+  nightly pass will carry it once it lands). A late crisis flag on the turn that named one drops it (PhoneHands.undo,
+  D-67001). Not measured on a device: the check-ins ringing, Done on the Lock Screen and the Watch's mirror, the Watch's
+  Habits list.
+- **Birthdays and our dates: booked only once the app has been opened within the week before** (remind-me round 3,
+  2026-12-20): a flagged screen drops what that turn told and withdraws its lines (PhoneBirthdays.dropTurn), and a care
+  episode withdraws every date's line booked. crisis-late's late-flag entry (PhoneHands.undo, D-67001) calls dropTurn
+  too. The dates are read at write time and on return to the front; memory-time's nightly
+  pass is not on the lead yet, so a date ahead is booked only once the app has been opened within the week before it.
+  Not measured on a device: the Contacts read, the lines ringing, the memory screen's list.
 - **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,
   Lite Amika, "Stop her when I talk" turns it on; a choice you already saved is kept. Why it is off:
   - In review-53's trial, with her voice cleaned by LocalVQE: 7 of 54 false stops with the 0.4 s resume check, and
@@ -777,6 +801,168 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   kept); a real HTTPS site reached that way, on the Mac, is not run here.
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
+
+## She floats over the screen (Picture in Picture; docs/briefs/float.md)
+
+- **App Review:** she floats over other apps and the Home Screen through Picture in Picture, the only way iOS lets an
+  app show there. Apple's guidelines expect Picture in Picture for video and calls. App Review may question it for a
+  companion. That does not matter on TestFlight. Before a store release, the person decides whether to keep it, ask
+  Apple, or turn it off.
+- **The audio background mode (guideline 2.5.4):** Picture in Picture needs the `audio` background mode (the app
+  already declares it, in AmikaPhone/Info.plist) and an active playback audio session (mixed with others, so their music carries on). Guideline 2.5.4 allows background
+  modes only for their intended purpose. App Review may say a window that plays no sound of its own is not that
+  purpose. Her spoken lines in the window are the only audio. Not asked of Apple.
+- **"Begin Picture in Picture only in response to user interaction":** Apple's documentation says an app starts it
+  only when the person asks. Here it starts in three ways. The switch (they turned it on). "Amika, come with me"
+  (they asked); when the system can't open the window that moment, she waits up to 4 seconds for it, then says in
+  the chat that she will float when they leave the app. Asked from the Chat tab (Home's small window off screen) she
+  says so at once; an ask never opens the window later. Leaving the app with the switch on: this is Apple's own
+  automatic start from inline (`canStartPictureInPictureAutomaticallyFromInline`), meant for that case. Whether App
+  Review counts a switch turned on once as the person's asking is not known.
+- **The inline layer sits behind Home:** automatic start needs a playing layer on screen. Hers is 30 x 40 points,
+  in Home's background at the bottom left, under Home's own content, so it is mostly hidden. Whether iOS still counts
+  a mostly hidden layer as on screen is not measured. Her frames run only while that layer is on screen with the app
+  in front, or while she floats; in the background (not floating), on another tab, or with the switch off, nothing
+  is drawn.
+- **Battery:** what floating costs is not measured. Only a device can show it (Settings > Battery, or the Lab after a
+  day with her floating). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
+  care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
+  pixels. While the switch is on and Home is open, a small copy of her window plays behind Home at 5 frames a second,
+  so the system can float her when the person leaves the app. The time to draw one frame is not measured yet: no CI
+  step runs the iPhone's unit tests on a simulator with a clock to read.
+- **The system starts it:** iOS decides whether the window opens when the person leaves the app (automatic start
+  from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
+  with me" starts it while the app is open.
+- **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
+  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
+  drawn body does, with weight shifts and a lift at each step.
+- **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
+- **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
+  due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
+  another part of the app's notifications. When the person hides notification previews, the bubble says only that
+  she has something for them. She does nothing during care or the check-in window, or with a line the crisis screen
+  flags, and she skips a line more than 5 minutes old. A flag that comes while she speaks stops her voice with her
+  bubble; so do closing the window, coming back to the app, the switch going off and a pause. With her voice on she
+  says it in the system voice, and her mouth moves with it. That voice plays in the system's own audio session.
+  Whether a phone on silent silences it is not measured.
+- **Paused:** when the phone is very hot or memory is low, no frame is drawn and the window is cleared (it shows no
+  old bubble). The window stays open, empty, until frames come back. Care is read from her book at most every 10
+  seconds, or right after the app's settings change.
+- **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
+  not on the lead yet.
+- **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  decoding off the main thread is not done.
+- **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
+  a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is
+  measured on a device.
+- **Tested in CI:** the frame logic on Linux (FloatLifeTests), and the frames, switch and offer in the simulator
+  (FloatRendererTests, FloatSwitchTests, FloatUITests). The window over the Home Screen is not checked: Picture in
+  Picture shows only on a real device. A line for the TestFlight checkup is proposed in the float report: let her
+  out, leave the app, see her window, tap back.
+
+## Crash intake (crash-watch; docs/TESTFLIGHT_CRASHES.md)
+
+- **No dSYM yet (review-58, S8):** testflight.yml uploads no dSYM artifact, so crash-watch cannot symbolicate from a
+  run: every own frame is as Apple's log names it, and the issue says so. Symbols from runs start once a TestFlight
+  run keeps an artifact whose name holds `dSYM`.
+- **Breadcrumbs:** not read yet; they wait for crash-shield's report format.
+- **The scrub is a second line:** the allow-shapes keep free text out, and the scrub catches identifier shapes left
+  in what passes. A plain all-lower-case word of 10 to 12 letters, or a frame symbol of one plain word, is not
+  blanked (it cannot be told from a code name). An OS version written `NN.NN.NN` reads as a time and is blanked.
+- **Not checked on a real run:** issues opened by `issues=apply` (no run has written one; the schedule writes them
+  once the workflow is on the default branch).
+
+## Crash shield (docs/briefs/crash-shield.md; branch claude/v15-crash-shield)
+
+Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile. Not measured on a real iPhone or Watch.
+
+- **A background launch suspended within 2 s:** the iPhone marks each launch at App.init and clears the mark 2 s on
+  if no scene came and the app is in the background. A launch into the background that iOS suspends sooner and then
+  ends would count as an early bad ending (a card; two in a row, Safe Mode). Not measured how often this happens.
+- **A prewarmed launch:** iOS may run App.init ahead of time (prewarm); that launch is not marked, so a crash
+  before its first scene comes to the foreground is not seen.
+- **Not measured:** whether UIKit connects a scene on this app's background launches; the mark is promoted only when
+  a scene comes to the foreground, so either way a background launch is not counted as in front.
+- **The Watch counts from its first scene:** a crash in the Watch app's init, before a scene is active, is not seen
+  (WKApplication is not touched from App.init).
+- **Not wired yet:** the Bridge's start and finish breadcrumb; Apple's MetricKit payloads are attached to a report
+  but not used to find the crash; Safe Mode holds back the Kokoro voice only (the system voice still speaks); the
+  Watch says nothing when a guard steps something down and has no Try again (its Safe Mode clears after one clean
+  run); few Watch breadcrumbs; a Watch report waiting for the link is kept in memory only.
+- **Not measured:** a report's size with five MetricKit payloads attached; the UI tests' temporary shield folders are
+  left in the simulator's temporary directory; crash-hunt's old `Application Support/MindGuard` folder is no longer
+  read and is left in place.
+- **Blame is a best guess:** with no guard open, the newest unfinished breadcrumb is named, which can be a long download
+  that had nothing to do with it.
+- **The newest open work is blamed, by design (review-59):** if she is speaking while her mind still writes and a GPU
+  crash ends the app, her voice steps down (to the built-in voice), not her mind; the next crash in her mind then
+  steps the mind down. Kept as designed.
+- **Her mind's GPU comes back at the next launch, not the next message:** Try again from the CPU rung clears the
+  record at once, but PhoneMind chose GPU or CPU when it was made (once per launch); the line under Try again says so.
+  From off, her mind answers again from the next message.
+- **KSCrash, the native catcher (D-27808, local-only):** compiled into both apps by Compile run 50866924079 (Debug
+  BUILD SUCCEEDED, release-probe and core-mac passed). In that run the forced crash on the iPhone simulator (an index
+  past the end, EXC_BREAKPOINT) came back at the next launch with the card's report saying "(swift_runtime)", the
+  plain cause and the stack; the whole test passed in run 50880928753. Not run on a real iPhone or Watch.
+  - **Memory, thermal and CPU kills: not measured.** They rest on KSCrash's run records at the next launch; none has
+    been observed yet. An unexplained end adds nothing to the shield's own report.
+  - **The Watch gets less:** KSCrash 2.6.1 has no Mach or signal monitor on watchOS, so a Swift trap (the isolation
+    trap included), a bad access or an abort leaves no native cause there; Objective-C and C++ exceptions and kills
+    do. Its `-AmikaUITestForceCrash` (an index trap) can show no cause on the Watch for that reason.
+  - **Symbols:** what KSCrash finds on the device (dladdr): Swift names stay mangled, and a Release build's internal
+    functions may show as the image alone (the dSYMs are in the archive).
+  - **Not measured:** KSCrash's share of the `.ipa` (check_ipa.py still holds the 200 MB limit); the main-thread time
+    of its install at launch (a small file read and write, as KSCrash requires; its reports are read off main).
+  - **Side effects:** KSCrash's always-on resource monitor turns on battery monitoring
+    (`UIDevice.isBatteryMonitoringEnabled`); its bundled privacy manifest declares crash, performance and other
+    diagnostic data and a device ID as collected (kept on the device here), which shows in the app's privacy report.
+- **The freeze probe (PhoneFreezeProbe, iPhone):** stops of the main thread of 0.25 s or more, sampled at 0.25, 0.5, 1,
+  2, 4, 8, 16 and 32 s, in the report the person can send. A stop of 2 s or more makes a report by itself; shorter
+  ones only count, and ride in that run's report. A slow launch is said there too, and never makes one.
+  - **Checked on the iPhone simulator only** (Compile run 50933418564, Debug): a main thread stopped for 3 s on purpose
+    came back as "Stopped 3.00 s", four samples, each naming the function that did it.
+  - **KSCrash's watchdog monitor is off on purpose:** from its 2.6.1 source, it suspends every thread and then calls
+    `calloc`; if a suspended thread holds the allocator's lock the app never runs again. Read in the code, not seen
+    happen. So KSCrash's own hang reports, and its "hang" termination reason, are not there.
+  - **Release builds name few of the app's own functions:** those frames carry an offset (`+0x1a2b`) to look up in that
+    build's dSYM.
+  - **Not measured:** on a real iPhone; its cost there (it wakes 4 times a second, and stops the main thread while its
+    stack is walked; KSCrash's profiler, a lighter walk, says 0.1 to 0.3 ms).
+  - **Not covered:** the Watch (watchOS lets no thread be suspended; MainStallWatch stays), and a stop during which the
+    whole app was suspended, or the probe's thread starved, for over 1.5 s (dropped).
+- **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
+  turn) is not counted, so a real fault there would repeat on each background turn until it shows in front.
+
+## Watch link (docs/briefs/watch-link.md; branch claude/v15-watch-link)
+
+Built and tested on Linux (AmikaCore, a fake session); the apps are checked by the macOS Compile. Not measured on a real
+iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items and the first four SHOULD items
+(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"); step 9
+fixed the re-check's three MUSTs (a new id after the iPhone said "not sent", "couldn't check" when the approvals list
+could not be read, and Quick Ideas deduped after their crisis screen, not at the gate). Left:
+
+- **The link timer can spin:** `LinkSender.nextWake` returns now for an attempt past its deadline while it is still in
+  flight, so the Watch's timer wakes every 50 ms for up to `attemptTimeout` (30 s) until that attempt times out.
+- **Clock changes:** setting the clock forward by 26 h makes `LinkReceiver` forget every id it has seen (a repeat after
+  that is taken again); a link status heard while the clock was ahead stays "fresh" after it is set back
+  (`LinkFreshness.heard` keeps the later time).
+- **Age-out is memory only:** `LinkFreshness` starts empty at each launch, and the Watch's `bridgeConnected` starts
+  true, so right after a launch the Bridge reads as connected until the iPhone's first status comes.
+- **Seen ids, early and wiped:** the iPhone saves a message's id before the message is handled (an app killed between
+  the two drops the message, and its repeat is dropped too); Delete All clears the seen ids, so a copy of an older
+  action still on its way after a Delete All is taken again.
+- **The Watch-app network scan:** `WatchNetworkRule.bannedInWatchApp` does not list NetService, DNSService,
+  getStreamsToHost or a synchronous `Data(contentsOf:)` on a URL.
+- **Quick Idea ids after a relaunch:** the iPhone dedupes Quick Ideas after their crisis screen (step 9,
+  QuickIdeaArrivals), in memory only: after the iPhone app relaunches, a repeat of an idea it already took is screened
+  and acked again. Its outbox keeps one copy per id while it waits; once forwarded, the Bridge would get it again
+  (not measured whether the Bridge drops a repeat id).
+- **A reply retried after "not sure":** Retry keeps the id then (step 9 gives a new id only after the iPhone itself
+  said "not sent"); when the iPhone already has it, it drops the copy and sends no second `reply_result`, so the thread
+  says "not sure" again until the first result comes (if it ever does). Nothing is sent twice.
+- **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
+  dispatched from this branch (R-011).
 
 ## Not measured
 

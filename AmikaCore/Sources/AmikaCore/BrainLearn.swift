@@ -126,6 +126,10 @@ public actor BrainLearner {
     /// Her mind is loaded and the app is in front (a launch, a return from the background): what waits is asked
     /// after `idle` of quiet.
     public func resume() {
+        // A resume from inside her checkup (a Task {} started there carries the seal) leaves what waits untouched: the
+        // sealed store would refuse each fact after its exchange left the queue, and the person's words would be lost.
+        // The next resume outside the checkup asks them (review B1).
+        guard !CheckupSeal.active else { return }
         paused = false
         if learnsHisWords && !owedLearned { learnOwedAtLaunch() }
         if !queue.isEmpty { learnLater() }
@@ -197,6 +201,7 @@ public actor BrainLearner {
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
     /// `idle` of quiet.
     public func turnEnded(_ kept: BrainKeptTurn?, verdict: CareNotice?) {
+        guard !CheckupSeal.active else { return }  // her checkup's turns teach her nothing (CheckupSeal)
         defer { if !queue.isEmpty { learnLater() } }  // what waited from before this turn is asked in the next quiet
         if verdict?.kind == "crisis" {
             // The screen reads the turn before with this one (fable-review-core C1): neither half of a flagged pair
@@ -418,7 +423,7 @@ public actor BrainLearner {
     }
 
     private func learnLater() {
-        guard running == nil, !paused else { return }
+        guard running == nil, !paused, !CheckupSeal.active else { return }  // sealed: it waits for the next turn (resume)
         let stop = LearnStop()
         self.stop = stop
         let epoch = epoch
@@ -462,6 +467,10 @@ public actor BrainLearner {
             callSeconds = Array((callSeconds + [reply.seconds]).suffix(8))
             if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }  // nothing stored
             if reply.stop == .stopped { counts.cutByPhone += 1; return }  // the governor's cut: it waits as it was (D-1)
+            // It left the queue during the call (a crisis verdict paired it with the turn after, `turnEnded`): nothing
+            // of it is stored, and the exchange now first is not taken for it (crash-proof: removeFirst() on an
+            // emptied queue trapped, and on a longer one dropped the wrong exchange and stored the flagged pair's).
+            guard queue.first?.turnId == first.turnId else { continue }
             queue.removeFirst()
             if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
             guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }

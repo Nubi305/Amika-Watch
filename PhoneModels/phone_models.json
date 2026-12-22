@@ -11,7 +11,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_ane",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [
@@ -239,7 +239,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_g2p",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [
@@ -317,7 +317,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_lexicon",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [
@@ -388,6 +388,24 @@
     }
    ],
    "version": "ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e (gemma-3-4b-it-Q4_K_M, provisional: phone-bakeoff)"
+  },
+  {
+   "id": "mind_new",
+   "name": "Her new mind (GGUF; mind-up picks the file)",
+   "role": "mind",
+   "licence": "Apache-2.0",
+   "licence_url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/blob/29d097773436b69ff9feafd636ab4cf873786537/README.md",
+   "delivery": "downloaded",
+   "owner": "mind-up",
+   "files": [
+    {
+     "local": "mind-new/model.gguf",
+     "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf",
+     "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+     "size": 6975879296
+    }
+   ],
+   "version": "google/gemma-4-12B-it-qat-q4_0-gguf@29d097773436b69ff9feafd636ab4cf873786537 (gemma-4-12b-it-qat-q4_0, mind-up)"
   },
   {
    "id": "smart_turn",

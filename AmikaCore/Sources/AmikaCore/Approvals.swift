@@ -366,12 +366,16 @@ public struct ApprovalDecisionAsk: Sendable, Equatable {
     public var timestamp: TimeInterval
     public var approvalId: String
     public var decision: ApprovalChoice
+    /// watch-link step 2: ApprovalSeal of the card the user saw. The iPhone decides only while it still matches; nil
+    /// from an older Watch app.
+    public var cardSeal: String?
 
-    public init(id: String, timestamp: TimeInterval, approvalId: String, decision: ApprovalChoice) {
+    public init(id: String, timestamp: TimeInterval, approvalId: String, decision: ApprovalChoice, cardSeal: String? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.approvalId = approvalId
         self.decision = decision
+        self.cardSeal = cardSeal
     }
 }
 
@@ -443,7 +447,9 @@ extension WCMessage {
             if let v = m.currentJobTask { d["current_job_task"] = v }
             return d
         case .approvalDecision(let m):
-            return ["id": m.id, "timestamp": m.timestamp, "approval_id": m.approvalId, "decision": m.decision.rawValue]
+            var d: [String: Any] = ["id": m.id, "timestamp": m.timestamp, "approval_id": m.approvalId, "decision": m.decision.rawValue]
+            if let seal = m.cardSeal { d["card_seal"] = seal }
+            return d
         case .jobStop(let m):
             return ["id": m.id, "timestamp": m.timestamp, "server": m.server, "job": m.job]
         case .actionResult(let m):
@@ -474,7 +480,8 @@ extension WCMessage {
             guard let approval = r.string("approval_id"), let decision = ApprovalChoice(rawValue: r.string("decision") ?? "") else {
                 return .some(nil)
             }
-            return .some(.approvalDecision(ApprovalDecisionAsk(id: id, timestamp: ts, approvalId: approval, decision: decision)))
+            return .some(.approvalDecision(ApprovalDecisionAsk(id: id, timestamp: ts, approvalId: approval, decision: decision,
+                                                               cardSeal: r.string("card_seal"))))
         case "job_stop":
             guard let server = r.string("server"), let job = r.string("job") else { return .some(nil) }
             return .some(.jobStop(JobStopAsk(id: id, timestamp: ts, server: server, job: job)))

@@ -29,7 +29,7 @@ struct CrisisLateFlaggedIntentTests {
 
     func run(_ kind: AmikaIntentKind, _ words: String?, list: String? = nil, probe: FlaggedDoorProbe) async -> IntentAnswer {
         await IntentDoor.run(kind, words: words, list: list, door: { await probe.door($0) }, card: { _ in nil },
-                             screen: { CrisisBackstop.care(forUserText: $0, cardEnabled: true) },
+                             screen: { CrisisBackstop.care(forUserText: $0, cardEnabled: true) }, within: 600,
                              flaggedDoor: { probe.flaggedDoor($0, $1) })
     }
 

@@ -14,8 +14,8 @@ import Foundation
 // - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
 //   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
-//   switched on themselves (the recaps, the dates) is asked for: not counted, still held by quiet hours, care and
-//   repeats. A one-shot held until a time is booked at that time (`settle`), not dropped.
+//   switched on themselves (the recaps) is asked for: not counted, still held by quiet hours, care and repeats. The
+//   lead's round 3: a date she marks (a birthday, our first day) is hers, unprompted: counted in the 2. A one-shot held until a time is booked at that time (`settle`), not dropped.
 // - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
 //   so two bookings cannot both take the last place); it is committed once iOS has taken it, and released when iOS
 //   refused it or did not answer in time. A reservation left by a booking that never finished stops counting after
@@ -24,15 +24,17 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, checkIn
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
-    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap and a
-    /// date's reminder are asked for (they switched them on themselves): not counted either.
+    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
+    /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
+    /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
+    /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .birthday: false
-        case .morning, .followUp, .asked, .howItWent, .checkIn: true
+        case .leave, .recap, .habit, .herNoteAsked: false
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -40,6 +42,10 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
+    /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
+    public var repeatsByDesign: Bool { self == .habit }
+    public var replacesUnread: Bool { self != .habit && self != .birthday }
 }
 
 /// How much a line needs them now (the iOS interruption level follows).
@@ -216,17 +222,20 @@ public struct ProactiveGate: Sendable {
 
     public var quiet: QuietHours
     public var budget: Int
+    /// The same topic again no sooner than this (the dial's: ProactiveDial.cooldown; `cooldown` when not given).
+    public var topicCooldown: TimeInterval
     public var calendar: Calendar
 
-    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget) {
-        (self.quiet, self.calendar, self.budget) = (quiet, calendar, budget)
+    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget, topicCooldown: TimeInterval = cooldown) {
+        (self.quiet, self.calendar, self.budget, self.topicCooldown) = (quiet, calendar, budget, topicCooldown)
     }
 
     /// The gate's answer for `item`. `careEpisode`: the speaks-first ledger's (a flagged turn's episode or hold).
     public func check(_ item: ProactiveItem, ledger: ProactiveLedger, now: Date, careEpisode: Bool,
                       presence: ProactivePresence = .free) -> ProactiveVerdict {
         let live = ledger.live(now: now)
-        let replaces = live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id)
+        let replaces = item.kind.replacesUnread
+            ? live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id) : []
         func held(_ reason: ProactiveHold, until: Date?) -> ProactiveVerdict {
             if let until, !item.recurring { return ProactiveVerdict(decision: .wait(until: until, reason: reason), replaces: []) }
             return ProactiveVerdict(decision: .skip(reason), replaces: [])
@@ -237,14 +246,15 @@ public struct ProactiveGate: Sendable {
         }
         if careEpisode && item.kind.heldInCare { return held(.careEpisode, until: nil) }
         let others = live.filter { $0.id != item.id }
-        if others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
+        if !item.kind.repeatsByDesign,
+           others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
             return held(.duplicate, until: nil)
         }
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
         if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
         if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
-           item.at.timeIntervalSince(last) < Self.cooldown {
-            return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))
+           item.at.timeIntervalSince(last) < topicCooldown {
+            return held(.cooldown, until: last.addingTimeInterval(topicCooldown))
         }
         if item.kind.counted {
             let day = HourlyMute.dayKey(item.at, calendar: calendar)
