@@ -258,3 +258,9 @@ care-after (Opus, new): no model line between the fixed care lines unless a care
 Why: week-sim (Fable) ran a made-up week through the lead and two branches; the crisis evening failed worst (4 on the lead, 1
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27819 Wave 5: bar-fix (Opus) for the product bar's app bugs; inject-redteam (Fable) for other people's words steering her
+bar-fix (session_01E2FzvmzUyA2KVcopkdy7o7): setup not seeing a present model file, download Resume with no progress, texting fallback, unended turns, Stop and background; cause with file:line first, a test that fails without each fix, a bar re-run through crash-storm. inject-redteam (session_01E2FzvjdR9BCeKUk3K6GcHQ, Fable, read-only): incoming texts, mail, web, calendar, notifications and links carrying instructions, hidden text, chains through drafts and memory, and crisis-stopping text, on the lead and her-messages/her-skills merged. Asked the person to run Settings > About > Run her checkup on build 51 and share the report (nothing personal in it, review-63).
+Why: The user asked again for maximum ambition. The product bar fails setup, download, texting, Stop and background (build 47
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
