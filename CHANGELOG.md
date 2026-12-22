@@ -10,6 +10,7 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when all
   of it is one of a closed list of kind forms; anything else is dropped (it was the other way round: a list of bad ones).
 - Every turn after it is care too, until the morning check-in: a kind or plain answer, no jokes, plans or new topics.
+- If they never answer the morning check-in, she is back 24 hours after it, with a plain, gentle hello.
 - Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
   has come and been answered.
 - What they say in the hour before a flagged message and until the next morning stays in the conversation and is never

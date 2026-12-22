@@ -170,12 +170,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   that are on no form of the closed list are dropped, so during the episode she often says a fixed line; an ordinary
   question (not a plain ask like the time) gets a gentle line and no answer until the next morning. "Forget that" said
   in the episode is not run by the rules in talk on the Mac (the memory screen's Forget is). A flag on the iPhone's own
-  path is not known to a Mac that answers a later turn, and the other way round. With no check-in booked (her morning
-  lines off, a Mac that counts, the app not opened) the episode ends at their first turn from that morning on. A turn
+  path is not known to a Mac that answers a later turn, and the other way round. After an episode they
+  never answered, her fixed gentle lines are the ones she says first; if they speak first instead, her reply is an ordinary
+  one of her mind's. On the Mac the bridge's own alerts are not in this rule. A turn
   whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
   only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
-  stays settled. A person who only uses Siri, Shortcuts or wrist errands after the check-in rang stays in the
-  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone or the Watch. A
+  stays settled. A person who only uses Siri, Shortcuts or wrist errands after the check-in rang has not
+  answered it: the episode (the care tone, no line of hers first, no place lookups) runs its 24 hours. A
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.

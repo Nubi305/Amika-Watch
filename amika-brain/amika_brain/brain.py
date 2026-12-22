@@ -345,7 +345,7 @@ class AmikaBrain(Brain):
             return None
 
     def _in_care(self) -> bool:
-        """Is a care episode on now (a flagged turn, and the morning after it not come yet: memory.py `care_until`)?"""
+        """Is a care episode on now (a flagged turn whose check-in morning has not come, or was not answered: memory.py `care_until`)?"""
         return self._store_quietly(self.store.care_until) is not None
 
     def _learn_turn(self, turn: Turn) -> None:

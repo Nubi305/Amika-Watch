@@ -10,7 +10,7 @@ from conftest import _build
 from amika_brain import crisis_care
 from amika_brain.brain import AmikaBrain
 from amika_brain.crisis_care import HELP, STAY, tend
-from amika_brain.memory import CARE_BEFORE_S, TAKE_BACK_KEPT_S, MemoryStore
+from amika_brain.memory import CARE_BEFORE_S, CARE_UNANSWERED_S, TAKE_BACK_KEPT_S, MemoryStore
 from amika_brain.persona import Persona, Segment
 
 EVENING = datetime(2026, 11, 18, 21, 0).timestamp()  # a fixed evening, in the machine's own zone
@@ -145,8 +145,44 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     assert crisis_care.AFTER_NOTE in mind.contexts[-1]
     clock.now = (datetime.fromtimestamp(EVENING) + timedelta(days=1)).replace(hour=7, minute=9).timestamp()
     assert "ramen" not in spoken(client.say("Hey", "t3", PLAIN))
-    clock.now += 60  # 7:10, her morning slot
-    assert "ramen" in spoken(client.say("Hey", "t4", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
+    clock.now += 60  # 7:10, her morning slot: their first turn from it answers the check-in, and is still care
+    assert "ramen" not in spoken(client.say("Hey", "t4", PLAIN))
+    clock.now += 60
+    assert "ramen" in spoken(client.say("Hey", "t5", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
+
+
+def _due() -> float:
+    return (datetime.fromtimestamp(EVENING) + timedelta(days=1)).replace(hour=7, minute=10).timestamp()
+
+
+def test_an_episode_never_answered_ends_a_day_after_its_morning(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say(FLAGGED, "t1", NOTE)
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    assert store.care_until(_due() - 1) == _due()
+    assert store.care_until(_due() + 23 * 3600) == _due() + CARE_UNANSWERED_S
+    assert store.care_until(_due() + 25 * 3600) is None
+    clock.now = _due() + 25 * 3600
+    assert "ramen" in spoken(client.say("Hey", "t2", PLAIN))
+
+
+def test_a_note_of_hers_is_no_answer_and_a_flag_at_23_hours_begins_a_new_episode(tmp_path):
+    clock = [EVENING]
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: clock[0])
+    try:
+        store.add_turn("a", FLAGGED, "Ok.", "Ok.")
+        store.flag_turn("a")
+        clock[0] = _due() + 60
+        store.add_turn("n", "", "Hi.", "Hi.", "note")
+        assert store.care_until() is not None
+        clock[0] = _due() + 23 * 3600
+        store.add_turn("b", FLAGGED, "Ok.", "Ok.")
+        assert store.care_until(clock[0] + 1) is None  # answered
+        store.flag_turn("b")
+        assert store.care_until(_due() + 25 * 3600) == _due() + 48 * 3600  # Friday 7:10, a new morning
+    finally:
+        store.close()
 
 
 def test_the_episode_is_on_even_when_the_flagged_turn_was_never_answered(start, clients):

@@ -74,8 +74,10 @@ struct CareAfterTests {
         #expect(sorry.messages.last?.content.contains(BrainRules.careAfterNote) == true)
         clock.set(BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 9 * 60)
         #expect(!Self.words(await session.turn("Hey", context: Self.plain, turnId: "t3")).contains("ramen"))
-        clock.set(clock.now + 60)  // 7:10, her morning slot
-        #expect(Self.words(await session.turn("Hey", context: Self.plain, turnId: "t4")).contains("ramen"))
+        clock.set(clock.now + 60)  // 7:10, her morning slot: their first turn from it answers the check-in, and is still care
+        #expect(!Self.words(await session.turn("Hey", context: Self.plain, turnId: "t4")).contains("ramen"))
+        clock.set(clock.now + 60)
+        #expect(Self.words(await session.turn("Hey", context: Self.plain, turnId: "t5")).contains("ramen"))
     }
 
     @Test("The app's ledger can say the episode is on when her memory does not (the check-in rang, not answered)")

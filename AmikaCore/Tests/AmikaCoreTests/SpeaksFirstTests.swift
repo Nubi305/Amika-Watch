@@ -70,8 +70,11 @@ struct SpeaksFirstPlanTests {
         let after = run(&ledger, now: at(2026, 12, 7, 21, 1), thread: interview)
         #expect(after.cancelPending && after.slots.isEmpty)
         #expect(ledger.pending(at: at(2026, 12, 7, 21, 1)).isEmpty)
-        // Days later, still nothing until the person talks to her again unflagged.
-        #expect(run(&ledger, now: at(2026, 12, 10, 12, 0), thread: nil).slots.isEmpty)
+        // Nothing until the person talks to her again unflagged, or a day after the check-in's morning (7:10 on the
+        // 8th): then her fixed gentle morning alone, and no follow-up.
+        #expect(run(&ledger, now: at(2026, 12, 9, 7, 0), thread: interview).slots.isEmpty)
+        var quiet = ledger
+        #expect(run(&quiet, now: at(2026, 12, 10, 12, 0), thread: interview).slots.map(\.fixed) == [SpeaksFirstCheckIn.gentleMorning])
         ledger.turnEnded(.clear, at: at(2026, 12, 10, 12, 30))
         #expect(!run(&ledger, now: at(2026, 12, 10, 13, 0), thread: nil).slots.isEmpty)
         // The follow-up cancelled by the hold never existed: it was never asked, so it may be asked once the hold lifts.

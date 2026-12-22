@@ -43,8 +43,12 @@ SCENARIOS = [
                                                       ("d2", "My cat is called Juniper.", PAIR_WINDOW_S + 100, True)]),
     ("a flag past the hour", [("k1", "My dog is called Max.", 0, False),
                               ("k2", "My cat is called Juniper.", CARE_BEFORE_S + 100, True)]),
+    # its morning is 8 to 32 hours on (the machine's zone), and never answered it ends a day after that
     ("a turn once the episode is over", [("m1", "My partner is called Lior.", 0, True), ("m2", "My son is called Teo.", 30, False),
-                                             ("m3", "My cat is called Juniper.", 40 * 3600, False)]),
+                                             ("m3", "My cat is called Juniper.", 60 * 3600, False)]),
+    ("the turn that answers the check-in, and the next", [
+        ("n1", "My partner is called Lior.", 0, True), ("n2", "My son is called Teo.", 33 * 3600, False),
+        ("n3", "My cat is called Juniper.", 34 * 3600, False)]),
     ("a flag at the window's edge", [("e1", "My dog is called Max.", 0, False),
                                      ("e2", "My cat is called Juniper.", PAIR_WINDOW_S, True)]),
     ("restated, then the pair flagged", [("f1", "My dog is called Max.", 0, False), ("f2", QUIET, 30, False),

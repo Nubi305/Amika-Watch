@@ -29,6 +29,11 @@ public enum SpeaksFirstCheckIn {
     public static let minimumGap: TimeInterval = 8 * 3600
     /// A care episode lasts at least this long after its newest flagged turn (SpeaksFirstLedger.careEpisode).
     public static let episodeMinimum: TimeInterval = 2 * 3600
+    /// Unanswered, the episode ends this long after its check-in rang (with none booked: after the morning it was due).
+    /// Someone who stays quiet after a hard night must not find that she went silent for good.
+    public static let unansweredFor: TimeInterval = MemoryStore.careUnanswered
+    /// Her own morning line once an episode ended unanswered, until they talk to her again: fixed, never her model's.
+    public static let gentleMorning = "Good morning. I hope today is a kind one."
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
@@ -191,7 +196,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
                 spaceAskedAt = nil
             }
         }
-        if reading == .flagged && !careHold {
+        if reading == .flagged && (!careHold || !careEpisode(at: date, calendar: calendar)) {
             episodeStart = date
             count("holds")
         } else if reading == .flagged, checkInEpisode == episodeStart, !bookings.contains(where: { $0.kind == .checkIn && $0.fireDate > date }) {
@@ -237,20 +242,39 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     }
 
     /// The care episode (the lead's re-review of errands MUST 1): from a flagged turn until the episode's fixed check-in
-    /// has been answered, or `SpeaksFirstCheckIn.episodeMinimum` after the newest flag, whichever is later. Unlike the
+    /// has been answered, or `SpeaksFirstCheckIn.unansweredFor` after it rang when they do not answer (never less than
+    /// `SpeaksFirstCheckIn.episodeMinimum` after the newest flag). Unlike the
     /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear, and so does
     /// "sorry, forget I said that": care-after, R-27805). Her hands hold every place and fact lookup through it
     /// (HandsVet.episodeHeld), every other line of hers waits for its end, and her turns keep the care tone.
     /// The check-in, as this episode has it: not booked yet but still due (`checkInDue`), or booked and not rung, keeps
     /// the episode on; one that rang is answered by any later turn of theirs. With none booked (her morning lines are
-    /// off, a Mac counts, the app was not opened), it ends with their first turn from the morning it was due.
+    /// off, a Mac counts, the app was not opened), the morning it was due stands for the ring. `book` prunes entries older
+    /// than 8 days: a check-in that old rang more than `unansweredFor` ago, so pruning changes no answer here.
     public func careEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
         guard let flagged = lastFlaggedAt else { return false }
-        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue(calendar: calendar) { return true }
-        let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }
-        if checkIns.contains(where: { $0.fireDate > now }) { return true }
-        guard let rang = checkIns.map(\.fireDate).max() else { return false }
-        return (lastTurnAt ?? flagged) <= rang
+        if now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) { return true }
+        let (rings, answered) = checkInState(flagged: flagged, calendar: calendar)
+        return now < rings || (!answered && now < rings.addingTimeInterval(SpeaksFirstCheckIn.unansweredFor))
+    }
+
+    /// The last care episode ran out with no answer, and they have not talked to her since. She speaks first again, but
+    /// only gently: no line of her model's, no question of hers (OpenGreetingMoment.afterCare, `gentleMorning`,
+    /// ProactiveKind.heldUntilTheyTalk).
+    public func endedUnanswered(at now: Date, calendar: Calendar = .current) -> Bool {
+        guard let flagged = lastFlaggedAt, !careEpisode(at: now, calendar: calendar) else { return false }
+        return !checkInState(flagged: flagged, calendar: calendar).answered
+    }
+
+    /// When the newest flag's check-in rings (none booked: the morning it is due), and whether a turn of theirs that was
+    /// not a flag, nor left the hold on, came after it.
+    private func checkInState(flagged: Date, calendar: Calendar) -> (rings: Date, answered: Bool) {
+        let last = lastTurnAt ?? flagged
+        if let rings = bookings.filter({ $0.kind == .checkIn && $0.fireDate > flagged }).map(\.fireDate).max() {
+            return (rings, !careHold && last > rings)
+        }
+        let due = MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
+        return (due, !careHold && last >= due)
     }
 
     /// Booked and not yet due at `now`: what a cancel removes.
@@ -562,7 +586,7 @@ public enum SpeaksFirstPlan {
             return spent(date) + plan.hersOn(date, calendar: calendar) - ledger.hersOn(date, calendar: calendar)
         }
         // the hold, and the rest of the episode (care-after): a turn read clear the same evening ends neither
-        if ledger.careHold || ledger.careEpisode(at: now, calendar: calendar) {
+        if ledger.careEpisode(at: now, calendar: calendar) {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
             case .checkIn:
@@ -630,6 +654,8 @@ public enum SpeaksFirstPlan {
         }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
+        // The last episode ran out unanswered: a fixed gentle morning, and no question of hers, until they talk again.
+        let gentle = ledger.endedUnanswered(at: now, calendar: calendar)
         func room(_ date: Date) -> Bool { used(planned, date) < dailyCap(settings) }
         func take(_ slot: SpeaksFirstSlot) {
             slots.append(slot)
@@ -657,10 +683,11 @@ public enum SpeaksFirstPlan {
             } else if !room(date) {
                 reasons.append("morning: cap")
             } else {
-                take(SpeaksFirstSlot(kind: .morning, fireDate: date, identifier: id, thread: nil))
+                take(SpeaksFirstSlot(kind: .morning, fireDate: date, identifier: id, thread: nil,
+                                     fixed: gentle ? SpeaksFirstCheckIn.gentleMorning : nil))
             }
         }
-        if let thread, !ledger.askedThreads.contains(thread.key),
+        if !gentle, let thread, !ledger.askedThreads.contains(thread.key),
            !ledger.bookings.contains(where: { $0.threadKey == thread.key }) {
             if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
                 let id = identifier(.followUp, on: date, calendar: calendar)
@@ -1149,6 +1176,8 @@ public enum SpeaksFirstWriter {
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
         // An asked follow-up: the frame fixed when it was planned (their words, unchanged). It counts toward the 2.
         if slot.kind == .asked { return SpeaksFirstWritten(slot: slot, text: slot.fixed, hers: true, dropped: slot.fixed == nil ? "no line" : "") }
+        // A morning after an episode that ended unanswered: fixed too (SpeaksFirstCheckIn.gentleMorning).
+        if slot.kind == .morning, let fixed = slot.fixed { return SpeaksFirstWritten(slot: slot, text: fixed, hers: false, dropped: "") }
         let box = UncheckedBox(turn)
         let out = WrittenBox()
         let asked0 = MemoryRules.turnEpoch ?? MemoryRules.forgets

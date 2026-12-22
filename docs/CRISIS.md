@@ -822,7 +822,14 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   flag; `care_until`, `MemoryStore.careUntil`), and on the iPhone until that check-in rang and was answered
   (`SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: kind sentences of hers, the bare
   answer to a plain ask, or a fixed gentle line. No joke, plan, new topic, follow-up, day opener or story. A clear turn
-  does not end it.
+  does not end it. *Never answered*, it ends 24 hours after the check-in rang; with none booked (her morning lines off,
+  a Mac counts, the app not opened), 24 hours after the morning it was due (`SpeaksFirstCheckIn.unansweredFor`, memory.py
+  `CARE_UNANSWERED_S`): someone who stays quiet must not find that she went silent for good. Then, until they talk to
+  her, her own lines are fixed and gentle (`endedUnanswered`: the greeting on open, her morning line), and her questions
+  and remarks (follow-ups, "Did you ...?", her own notes) wait. The first turn that answers is still care; the next is
+  not. In her memory's rule (both languages) any kept talk turn from that morning on answers; a note of hers does not.
+  *Their own reminders, timers and alarms ring all through it*, plainly worded (`HerReminder.Style(plain:)`,
+  ReminderRewriteTests, CareUnansweredTests `theirReminders`).
 - *The check-in.* Talking to her the same evening does not cancel it (R-27805, was R-2200): "Sorry, forget I said that"
   is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
   ends it. Her other unprompted lines wait until the episode ends. A Mac that answers later takes her other lines over

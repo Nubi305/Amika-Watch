@@ -9,13 +9,15 @@ extension MemoryStore {
     public static let careBefore: TimeInterval = 3600
     /// The least time from a flagged turn to its check-in (memory.py CHECK_IN_AFTER_S; SpeaksFirstLedger).
     public static let checkInAfter: TimeInterval = 8 * 3600
+    /// How long past it an episode they never answered lasts (memory.py CARE_UNANSWERED_S; SpeaksFirstCheckIn.unansweredFor).
+    public static let careUnanswered: TimeInterval = 24 * 3600
     /// Her morning slot (memory.py CHECK_IN; SpeaksFirst.morning).
     static let checkInHour = 7, checkInMinute = 10
     /// How long the take-back record is kept: `careBefore`, and ten minutes for a verdict that comes late.
     static let takeBackKept: TimeInterval = 4200
 
-    /// When the care episode of a flagged turn at `flaggedAt` ends if nothing else did: her first morning slot at least
-    /// `checkInAfter` after it, in `calendar`'s zone.
+    /// The morning a flagged turn's check-in is due, the soonest its care episode can end: her first morning slot at least
+    /// `checkInAfter` after `flaggedAt`, in `calendar`'s zone.
     public static func careEnds(flaggedAt: Date, calendar: Calendar) -> Date {
         let ready = flaggedAt.addingTimeInterval(checkInAfter)
         let slot = DateComponents(hour: checkInHour, minute: checkInMinute, second: 0)
@@ -24,7 +26,9 @@ extension MemoryStore {
         return calendar.nextDate(after: ready, matching: slot, matchingPolicy: .nextTime) ?? ready.addingTimeInterval(86400)
     }
 
-    /// While a care episode is on at `at` (now): when it ends. nil: no episode.
+    /// While a care episode is on at `at` (now): the soonest it ends by time alone. nil: no episode. From the morning its
+    /// check-in was due, their first kept turn answers it (that turn is still care); unanswered, it ends
+    /// `careUnanswered` later.
     public func careUntil(at: Double? = nil) -> Double? {
         lock.lock(); defer { lock.unlock() }
         let now = at ?? clock()
@@ -32,7 +36,10 @@ extension MemoryStore {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let ends = Self.careEnds(flaggedAt: Date(timeIntervalSince1970: flagged), calendar: calendar).timeIntervalSince1970
-        return now < ends ? ends : nil
+        if now < ends { return ends }
+        guard now < ends + Self.careUnanswered else { return nil }
+        let answered = !((try? read("SELECT 1 FROM turns WHERE kind = 'talk' AND at >= ? AND at <= ? LIMIT 1", [.real(ends), .real(now)])) ?? []).isEmpty
+        return answered ? nil : ends + Self.careUnanswered
     }
 
     /// A turn of the care episode: in the transcript, never learned from, never brought back as a moment.

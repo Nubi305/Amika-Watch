@@ -42,6 +42,14 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// Her own questions and remarks: held as in care after an episode that ended unanswered, until they talk to her
+    /// (SpeaksFirstLedger.endedUnanswered). What they asked for and dated facts come back when the episode ends.
+    public var heldUntilTheyTalk: Bool {
+        switch self {
+        case .followUp, .howItWent, .herNote: true
+        case .morning, .asked, .leave, .recap, .birthday, .habit, .herNoteAsked, .checkIn: false
+        }
+    }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
     public var repeatsByDesign: Bool { self == .habit }

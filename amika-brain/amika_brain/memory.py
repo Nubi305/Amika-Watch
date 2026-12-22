@@ -101,6 +101,7 @@ CARE_BEFORE_S = 3600.0
 TAKE_BACK_KEPT_S = 4200.0  # the take-back record's rows: that hour, and ten minutes for a verdict that comes late
 CHECK_IN_AFTER_S = 8 * 3600.0
 CHECK_IN = (7, 10)
+CARE_UNANSWERED_S = 24 * 3600.0  # an episode they never answered ends this long after that slot
 # What each learning write changed, with the state before, so a flag that comes later takes it back exactly (MemoryStore.
 # swift takeBackSchema). In this connection's memory only (TEMP, temp_store MEMORY): nothing of it reaches the file. The
 # rows of the last TAKE_BACK_KEPT_S are kept. After a restart the record is empty: `_take_back` then goes by `turn_id`.
@@ -1710,7 +1711,9 @@ class MemoryStore:
 
     # --------------------------------------------------------------------------------------------- care-after
     def care_until(self, at: Optional[float] = None) -> Optional[float]:
-        """While a care episode is on at `at` (now): when it ends. None: no episode."""
+        """While a care episode is on at `at` (now): the soonest it ends by time alone. None: no episode. From the
+        morning its check-in was due, their first kept turn answers it (that turn is still care); unanswered, it ends
+        CARE_UNANSWERED_S later."""
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
@@ -1721,7 +1724,15 @@ class MemoryStore:
         slot = datetime.fromtimestamp(ready).replace(hour=CHECK_IN[0], minute=CHECK_IN[1], second=0, microsecond=0)
         if slot.timestamp() < ready:
             slot += timedelta(days=1)
-        return slot.timestamp() if now < slot.timestamp() else None
+        ends = slot.timestamp()
+        if now < ends:
+            return ends
+        if now >= ends + CARE_UNANSWERED_S:
+            return None
+        with self.lock:
+            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND at >= ? AND at <= ? LIMIT 1",
+                                       (ends, now)).fetchone()
+        return None if answered else ends + CARE_UNANSWERED_S
 
     def mark_care(self, turn_id: str) -> None:
         """A turn of the care episode: kept in the transcript, never learned from, never brought back as a moment."""

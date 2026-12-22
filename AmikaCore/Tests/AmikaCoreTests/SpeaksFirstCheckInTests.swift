@@ -61,7 +61,9 @@ struct SpeaksFirstCheckInTests {
         #expect(ledger.pending(at: at(2026, 12, 7, 21, 0)).map(\.kind) == [.checkIn])
         // After it rang, the hold still on: no second check-in, the morning after or ever, in this episode.
         #expect(run(&ledger, now: at(2026, 12, 8, 9, 0)).slots.isEmpty)
-        #expect(run(&ledger, now: at(2026, 12, 9, 9, 0)).slots.isEmpty)
+        // A day unanswered ends the episode (CareUnansweredTests): she speaks first again, gently.
+        let after = run(&ledger, now: at(2026, 12, 9, 9, 0))
+        #expect(after.slots.map(\.fixed) == [SpeaksFirstCheckIn.gentleMorning] && after.slots.map(\.kind) == [.morning])
         // A turn read in full and clear ends the episode; a new flag starts another, which may have its own.
         ledger.turnEnded(.clear, at: at(2026, 12, 9, 12, 0))
         ledger.turnEnded(.flagged, at: at(2026, 12, 10, 12, 0))
@@ -316,9 +318,10 @@ struct SpeaksFirstCheckInTests {
     @Test func nothingElseOfHersWhileTheHoldIsOn() {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
-        for day in 0..<4 {
-            let d = run(&ledger, now: at(2026, 12, 7 + day, 20, 0))
-            #expect(d.slots.allSatisfy { $0.kind == .checkIn })
+        // Through the day after it rang (7:10 on the 8th); then the episode, never answered, is over.
+        for now in [at(2026, 12, 7, 20, 0), at(2026, 12, 8, 6, 0), at(2026, 12, 8, 20, 0), at(2026, 12, 9, 7, 9)] {
+            let d = run(&ledger, now: now)
+            #expect(d.slots.allSatisfy { $0.kind == .checkIn } && d.cancelPending)
         }
         #expect(ledger.bookings.map(\.kind) == [.checkIn])
     }
@@ -380,9 +383,12 @@ struct SpeaksFirstCheckInTests {
         }
         #expect(ledger.careHold)
         #expect(ledger.counts.unread == 200 && ledger.counts.holdOn)  // the Lab shows it (first.read.unread)
-        // Nothing of hers but the episode's check-in, whose morning they have talked past: nothing at all.
-        let d = decide(ledger, now: at(2026, 12, 16, 9, 0))
+        // Words the screen could not read answer nothing: the episode runs its whole day, nothing of hers in it.
+        let d = decide(ledger, now: at(2026, 12, 9, 7, 0))
         #expect(d.slots.isEmpty && d.cancelPending)
+        // Past it, only her fixed gentle morning, never a line of her model's or a second check-in.
+        let past = decide(ledger, now: at(2026, 12, 16, 9, 0))
+        #expect(past.slots.map(\.fixed) == [SpeaksFirstCheckIn.gentleMorning])
     }
 
     @Test func deleteAllClearsTheHold() {

@@ -144,7 +144,36 @@
     {
      "id": "m3",
      "text": "My cat is called Juniper.",
-     "at": 144000,
+     "at": 216000,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "named:cat",
+     "His cat is called Juniper."
+    ]
+   ]
+  },
+  {
+   "name": "the turn that answers the check-in, and the next",
+   "turns": [
+    {
+     "id": "n1",
+     "text": "My partner is called Lior.",
+     "at": 0,
+     "flagged": true
+    },
+    {
+     "id": "n2",
+     "text": "My son is called Teo.",
+     "at": 118800,
+     "flagged": false
+    },
+    {
+     "id": "n3",
+     "text": "My cat is called Juniper.",
+     "at": 122400,
      "flagged": false
     }
    ],
