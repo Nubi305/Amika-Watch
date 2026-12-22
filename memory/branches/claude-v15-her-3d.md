@@ -147,3 +147,56 @@ standin_drawn after the tuning in this session: front silhouette 0.943 colour 8.
 `rm -f pv_*/*` after a `cd` was denied: "Dangerous rm operation detected: 'pv_*/*'". Claude Code cannot follow the cd, so it cannot see what the target removes. Use the full path with the wildcard, and leave out the cd. Nothing was removed; the agent did not work around the check.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1329 tool"],"by":["claude-code"]} -->
+
+## D-85607 Her-3d leg clearance: slimmer bars across the shins, thigh balls kept
+Decision: leg clearance in tools/her3d/make.py uses bars lying across the shins, thigh balls kept, slimmed so the skirt has room.
+Why: the hanging skirt chains slide off a ball and round the trailing shin (L1541); the bars sit 3 mm from the resting skirt, so when only the hips tilt the skirt lands on the legs at once and hardly swings (L1577). A reduction of 0.03 m kept the leg test at 0 on both characters, and 0.06 m reached 66 and 26 pixels (L1579).
+Rejected: bigger balls on the shins (L1541); full-size bars (L1577).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1541 agent","6ad6c1b4:L1550 agent","6ad6c1b4:L1577 agent","6ad6c1b4:L1579 tool","6ad6c1b4:L1592 agent"],"by":["claude-code"]} -->
+
+## D-85608 Her-3d back hair lock lengths follow the built locks
+Decision: drawings.py lengthens each back lock to the length it is given, up to three passes, and hair.drape takes behind=True for back locks.
+Why: the code assumed the longest lock always reaches its random extreme, and no lock does (L1730); the comment in drawings.py says each lock is shortened by chance and by its place, so it is measured then made up (L1746). The back hair ends where drawn after this (L1781).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1730 agent","6ad6c1b4:L1746 agent","6ad6c1b4:L1769 agent","6ad6c1b4:L1781 agent"],"by":["claude-code"]} -->
+
+## D-85609 Her-3d test_offline spring bar loosened to 7 missed springs
+Decision: tools/her3d/test_offline.py allows up to 7 of the 60 springs to miss the check (it was 5, then 6). This loosens a bar; it is not a fix.
+Why: the Swift springcheck itself misses six of the sixty on this file, so the test is set to match it (L1795). Whether the gate's springcheck step fails on these is not verified.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1645 agent","6ad6c1b4:L1786 tool","6ad6c1b4:L1795 agent"],"by":["claude-code"]} -->
+
+## D-85610 check_all.sh runs the her-3d tests in the gate
+Decision: .github/scripts/check_all.sh adds tools/her3d to its Python test list, next to tools/live3d.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1658 agent"],"by":["claude-code"]} -->
+
+## F-art-85612 Her-3d tools/her3d tests take about 5 minutes; preview pictures about 2.5 minutes each
+Run from /home/user/Amika-Watch with OPENBLAS_NUM_THREADS=1: `python -m pytest -q -p no:cacheprovider tools/her3d --durations=8` gave `34 passed in 304.91s`. An earlier run gave `1 failed, 30 passed in 208.09s`, the failure being `test_she_comes_close_to_the_drawings_in_every_view` on untuned springs. `tools/her3d/preview.py` through pv.sh took about 2 to 2.5 minutes per character. Run these in the background and read the output file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1466 tool","6ad6c1b4:L1489 agent","6ad6c1b4:L1594 agent","6ad6c1b4:L1608 tool","6ad6c1b4:L1799 tool"],"by":["claude-code"]} -->
+
+## F-art-85613 Her-3d leg parts are named LegLeft and BootLeft; a name filter on 'leg' hides nothing
+A leg-hiding script that filtered parts by 'leg' read 0 on every file, which proved nothing. The leg parts are named `LegLeft` and `BootLeft`. test_offline.legs_through (unverified) counts pixels where a leg shows through the skirt: it read up to 372 on the old `standin.vrm` without the shin colliders and 68 with them, and 146 and 19 on two older builds; with the bars in make.py it reads 0 on both `standin.vrm` and `standin_drawn.vrm`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1510 tool","6ad6c1b4:L1515 agent","6ad6c1b4:L1520 tool","6ad6c1b4:L1524 agent","6ad6c1b4:L1564 tool","6ad6c1b4:L1567 agent"],"by":["claude-code"]} -->
+
+## F-art-85614 Bigger colliders on the shins do not stop the hanging skirt chains; bars across the shin do
+Bigger balls on the shins did not help: the hanging chains slide sideways off a ball and round the leg. A bar lying across the leg cannot be slid round. Bars across the shins, with the thigh balls kept, cut the leg-through total from about 500 to 165 pixels on `standin.vrm` and from 408 to 183 on `standin_drawn.vrm`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1541 agent","6ad6c1b4:L1546 tool","6ad6c1b4:L1550 agent"],"by":["claude-code"]} -->
+
+## F-art-85615 Her-3d spring tuner and Swift springcheck now name the same failing springs (within a frame)
+`tools/her3d/tune.py` and `tools/live3d/springcheck` were compared spring by spring: lag readings differ by about 1 to 2 ms. After the tuner's upper lag limit was set to `LATEST = 0.25 - 2 * DT`, the FAIL lists match. Final step 2 count by springcheck: 54 of 60 on `standin_drawn`, 55 of 60 on `standin`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1635 tool","6ad6c1b4:L1639 agent","6ad6c1b4:L1641 tool","6ad6c1b4:L1644 agent","6ad6c1b4:L1786 tool"],"by":["claude-code"]} -->
+
+## F-art-85616 Her-3d step 2 measured on Linux: likeness, triangles and springs
+`standin_drawn` (Ione, drawn): triangles 32174, 7 images, 20 springs. Likeness (silhouette / colour): front 0.944 / 8.2, side 0.93 / 12.0, back 0.942 / 9.3. `standin` (Wren): triangles 34808, under the test bar of 40,000. Phone cost (triangles, textures, outlines) not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1681 tool","6ad6c1b4:L1748 tool","6ad6c1b4:L1786 tool","6ad6c1b4:L1799 tool"],"by":["claude-code"]} -->
