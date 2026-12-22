@@ -93,7 +93,8 @@ struct HomeStage: View {
                                                         aspect: aspect)
                 if plan.beside {
                     HStack(alignment: .center, spacing: AmikaSpacing.s) {
-                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight))
+                        // Her words beside her: she keeps to her own column (no wander lane).
+                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight), lane: 0)
                         words(maxHeight: geo.size.height)
                             .frame(width: CGFloat(plan.besideWidth))
                     }
@@ -106,7 +107,10 @@ struct HomeStage: View {
                         GeometryReader { rest in
                             let fit = PhoneHomeLayout.fullBodyFit(width: Double(rest.size.width),
                                                                   height: Double(rest.size.height), aspect: aspect)
-                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h))
+                            // She wanders her band below her words, across the screen and back
+                            // (HomeWander): never over the person's text.
+                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h),
+                                   lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
                                 .frame(width: rest.size.width, height: rest.size.height)
                         }
                     }
@@ -124,9 +128,10 @@ struct HomeStage: View {
     }
 
     /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open.
-    private func figure(width: CGFloat, height: CGFloat) -> some View {
+    private func figure(width: CGFloat, height: CGFloat, lane: CGFloat) -> some View {
         HomeFace(model: model, size: height, windowWidth: width, bodyWidth: width)
             .frame(width: width, height: height)
+            .homeWander(lane: lane, state: model.petState)
             .background { HomeGlow(size: height) }
             .overlay(alignment: .topTrailing) {
                 if look.isOpen {
@@ -161,6 +166,9 @@ struct HomeStage: View {
 
             HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
+                // Her bust glides along her band too (HomeWander), behind the words over her lower part. Only
+                // where the words lie over her: at the accessibility sizes the words stack below and she stays.
+                .homeWander(lane: stage.overlays ? max(0, width / 2 - min(face, width) * 0.3) : 0, state: model.petState)
                 .background { HomeGlow(size: face) }
                 .overlay(alignment: .topTrailing) {
                     if stage.overlays, look.isOpen {
@@ -207,6 +215,8 @@ struct HomeStage: View {
                 // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
                 // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
                 LinkBanners(macPaired: model.macPaired)
+                // No art pack: "Bring her to life: import her art", once (alive-phone step 5). Nothing otherwise.
+                HomeArtCard()
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.bottom, AmikaSpacing.s)
@@ -225,6 +235,8 @@ private struct HomeFace: View {
     let windowWidth: CGFloat
     /// Her whole figure's width (HomeStage.wholeFigure): her body's own box, not her square. nil: her square.
     var bodyWidth: CGFloat? = nil
+    /// Her view's size, for FingerLook (a finger's point as -1...1 across her).
+    @State private var faceSize = CGSize.zero
 
     var body: some View {
         let talk = model.wiring.talk
@@ -232,10 +244,29 @@ private struct HomeFace: View {
         HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, bodyWidth: bodyWidth,
                    client: { try? model.client() })
             .contentShape(Rectangle())
+            // She answers touch (TouchReply, alive-phone step 4): a tap, she looks up and smiles or waves; held, she
+            // comes close (and walks home if she was out) while it is held, and the hold still starts a talk where
+            // hold-to-talk is on. In care she only looks at them, calmly.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { faceSize = $0 }
+            // A finger moved on her: her eyes follow it (FingerLook, steal #20). Alongside the tap and the hold; a
+            // move of 8 points or more ends the hold, as before.
+            .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { drag in
+                guard let point = FingerLook.point(x: drag.location.x, y: drag.location.y,
+                                                   width: faceSize.width, height: faceSize.height) else { return }
+                AliveCue.follow(x: point.x, y: point.y)
+            })
+            // Where the tap lands answers too (TouchArea, steal #17): her head, her face, her hand or the rest of her.
+            .onTapGesture { location in
+                let point = FingerLook.point(x: location.x, y: location.y, width: faceSize.width, height: faceSize.height)
+                AliveCue.touch(.tap, area: point.map { TouchArea.at(x: $0.x, y: $0.y, fullBody: bodyWidth != nil) })
+            }
             .onLongPressGesture(minimumDuration: 0.35) {
+                AliveCue.touch(.hold)
                 guard canHold else { return }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 model.wiring.talkTapped()
+            } onPressingChanged: { pressing in
+                if !pressing { AliveCue.letGo() }
             }
             // Offered only when it works (swiftui-pro round 2): with hold off (Always Listening on) "Talk" did nothing.
             .accessibilityHint(canHold ? "Swipe up or down for Talk" : "")

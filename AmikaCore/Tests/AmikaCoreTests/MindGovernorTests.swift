@@ -293,3 +293,73 @@ final class ResultBox: @unchecked Sendable {
     private(set) var error: Error?
     func set(_ stop: MindStop?, _ error: Error?) { lock.lock(); self.stop = stop; self.error = error; lock.unlock() }
 }
+
+/// mind-up's memory guard at the governor (review-63 MUST 2): every load of the model file asks it, after what the
+/// governor had loaded is gone; a refusal never reaches the engine and is thrown to the reply.
+@Suite struct MindGovernorLoadCheckTests {
+    final class Reading: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _bytes: UInt64
+        private var _seenLoaded: [MindCompute?] = []
+        init(_ bytes: UInt64) { _bytes = bytes }
+        var bytes: UInt64 { get { lock.lock(); defer { lock.unlock() }; return _bytes } set { lock.lock(); _bytes = newValue; lock.unlock() } }
+        func saw(_ loaded: MindCompute?) { lock.lock(); _seenLoaded.append(loaded); lock.unlock() }
+        var seenLoaded: [MindCompute?] { lock.lock(); defer { lock.unlock() }; return _seenLoaded }
+    }
+
+    static let g12 = "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+
+    func governor(_ engine: RecordingMindEngine, _ reading: Reading, gpu: Bool = false,
+                  clock: @escaping @Sendable () -> Date = { Date() }) -> MindGovernor {
+        MindGovernor(engine: engine, policy: MindPolicy(idleUnloadSeconds: 300, gpuAvailable: gpu), clock: clock) { [engine] in
+            reading.saw(engine.loaded)
+            guard case let .stayOnCurrent(needed, available) = MindLoadGuard.verdict(sha256: Self.g12, availableBytes: reading.bytes) else { return nil }
+            return MindLoadShort(needed: needed, available: available)
+        }
+    }
+
+    func ask(_ g: MindGovernor) throws {
+        _ = try g.reply(MindRequest(messages: [MindMessage(role: "user", content: "Made-up hello")], prefixCount: 0,
+                                    sampling: .her(seed: 1))) { _ in true }
+    }
+
+    @Test func aShortReadingRefusesTheFirstLoadAndTheEngineNeverLoads() {
+        let engine = RecordingMindEngine()
+        let g = governor(engine, Reading(5_000_000_000))
+        #expect(throws: MindLoadShort(needed: 7_816_986_624, available: 5_000_000_000)) { try ask(g) }
+        #expect(!engine.calls.contains { if case .load = $0 { true } else { false } })
+        #expect(g.stats.refusedLoads == 1 && g.stats.loads.isEmpty)
+    }
+
+    @Test func theReloadAfterAnIdleUnloadIsGuardedToo() throws {
+        let engine = RecordingMindEngine()
+        let reading = Reading(9_000_000_000)
+        let now = Clockwork()
+        let g = governor(engine, reading, clock: { now.date })
+        try ask(g)
+        #expect(g.stats.loads.count == 1)
+        now.advance(301)
+        #expect(g.unloadIfIdle())
+        reading.bytes = 4_000_000_000
+        #expect(throws: MindLoadShort.self) { try ask(g) }
+        #expect(g.stats.loads.count == 1 && g.stats.refusedLoads == 1)
+    }
+
+    @Test func theReadingIsTakenWithTheOldModelAlreadyUnloaded() throws {
+        let engine = RecordingMindEngine()
+        let reading = Reading(9_000_000_000)
+        let g = governor(engine, reading, gpu: true)
+        try ask(g)  // loads on the GPU
+        #expect(try g.load(.cpu, threads: 2) == .cpu)  // a reload: the GPU model goes, then the reading, then the load
+        #expect(reading.seenLoaded.count == 2)
+        #expect(reading.seenLoaded.allSatisfy { $0 == nil }, "never read while a model of hers sat in memory")
+        #expect(g.release() && engine.loaded == nil)
+    }
+}
+
+final class Clockwork: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _date = Date(timeIntervalSince1970: 1_800_000_000)
+    var date: Date { lock.lock(); defer { lock.unlock() }; return _date }
+    func advance(_ s: TimeInterval) { lock.lock(); _date += s; lock.unlock() }
+}
