@@ -11,7 +11,7 @@ import XCTest
 /// bounded at 600 s (R-97200). Made-up words only (D-009).
 final class StormScreensUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     /// Which pass this is (none, pack, pack-dark-large); nil outside the release-screens job.
     static func pass(_ env: [String: String]) -> String? { env["STORM_SCREENS"].flatMap { $0.isEmpty ? nil : $0 } }
