@@ -245,3 +245,20 @@ Decision: watch-alone goes into the next joint build (batch68), merged with care
 Why: the lead: "Lead: unparked. The person asked today to focus on her doing real things and speaking first on the phone and the Apple Watch."
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2087 tool"],"by":["claude-code"]} -->
+
+## D-63619 Watch-alone crisis card stays until closed or a real reply to a turn begun after it
+Decision: a crisis card shown on the Watch stays until the person closes it, or until a real reply to a turn they began after the card (WristCard). The answer to an older kept turn never takes the card down.
+Why: after the batch67 merge the gate's WristCard tests failed (`onlyTheRuleTakesItDown`, and the suite "Watch: a crisis card stays until it is closed or a new turn's own reply is in"), and the code let an older kept turn's answer take a newer card down; the fix was beginTypedTurn(_ id, kept: Bool) (unverified) with `if kept { lastCare = nil } else { newTurnForCard(talkId) }`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2245 agent","64a08754:L2246 tool","64a08754:L2254 agent","64a08754:L2302 agent","64a08754:L2303 tool"],"by":["claude-code"]} -->
+
+## D-63620 A turn done on the Watch alone never answers the check-in
+Decision: a turn the Watch handled alone never answers the check-in. Their own typed words on the Watch do answer it, if said after it rang.
+Why: the lead's ruling, recorded in the merge commit message (R-27805, not shown in this transcript).
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2277 agent"],"by":["claude-code"]} -->
+
+## F-tests-63604 Source-text Swift tests break when a merge changes a function's signature
+Finding: after merging batch67 into watch-alone, `WristCardTests` failed `onlyTheRuleTakesItDown` at WristCardTests.swift:124 because its source-text assertion looked for `func sendTyped(_ draft: String) -> Bool {` and `beginTypedTurn(turn)`; sendTyped had gained `keeps: Bool = false`. Fixed by updating the assertion strings to the new signature (`beginTypedTurn(UUID().uuidString)`). Mutation checks (`raise(id, screened)` and `readNow(id, request.text)` removed) passed their tests until `aFlagRaisesTheCardBeforeAnythingElseOfAWatchTurn` was added.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2245 agent","64a08754:L2246 tool","64a08754:L2254 agent","64a08754:L2261 agent","64a08754:L2262 tool","64a08754:L2271 agent","64a08754:L2273 tool"],"by":["claude-code"]} -->
