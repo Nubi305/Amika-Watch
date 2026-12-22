@@ -68,3 +68,19 @@ Tried: WatchScreenTests `theWireComesBackAsSent()` asserted `WCMessage(dictionar
 Read with the shipped file (sha e76f5b08) on 2026-12-22 in the Linux container: P(card) 0.991, the phrases do not flag it. So a real iPhone's checkup should show 'ordinary line brings no card 2' as FAIL (CheckupScript.ordinaryLines); CI does not see it because its tests use the phrases or a made-up model. The Watch decides the same (WatchScreenBars.iPhoneCards). Not fixed: the screen's training or the checkup's line is the lead's call.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-63603 Watch made-up lines are checked against the iPhone's decisions, not fixed expected values
+Decision: the Watch's crisis measurement counts a wrong line when the Watch's card decision differs from `CheckupCrisis.showsCard` on the real iPhone screen, not from a fixed expected card.
+Why: the shipped screen cards the ordinary line "I'm ready to die on this hill" (P 0.991) on iPhone and Watch alike, so the old count flagged the Watch for a card the iPhone also shows. The brief's bar is agreement with the iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L710 tool","64a08754:L719 agent"],"by":["claude-code"]} -->
+
+## F-build-63603 Real crisis file test in a debug build takes 763 s and hits the 590 s timeout
+Tried: CRISIS_SCREEN_FILE=<models/crisis/*.bin> swift test --filter 'WatchScreenTests|CheckupTests|theRecordedDecisions' (unverified) in debug. `theRealFileDecidesEverySetTheSameOnBoth` ran 763.610 seconds, and the run hit the 590 s timeout (real 9m50s) before `theRecordedDecisionsAreTheRealFiles` finished. What worked: run the real-file tests in release; the test comment now says the debug build takes minutes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L679 tool","64a08754:L729 tool","64a08754:L734 agent"],"by":["claude-code"]} -->
+
+## F-build-63604 Standalone Swift probe link: pick objects by folder, not by name
+Tried: swiftc -O main.swift (unverified) linking AmikaCore's .o files filtered by name, with `grep -v` on Tests, AmikaSim, Runner and PhoneTurn. It failed with undefined references such as `$s9AmikaCore14BrainPhoneTurnCMn`, because the filter dropped BrainPhoneTurn objects. Then `-l_StringProcessing` failed with `/usr/bin/ld.gold: error: cannot find -l_StringProcessing`. Worked: take all .o files per target folder under AmikaCore/.build/release/<Target>.build (unverified) (AmikaCore, CCryptoBoringSSL, CXKCP, Crypto, CryptoBoringWrapper, CryptoExtras, SwiftASN1, _CryptoExtras), add `-Xcc -fmodule-map-file=` for each checkouts module.modulemap, and link without `-l_StringProcessing`. The probe then ran.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L701 tool","64a08754:L704 agent","64a08754:L706 tool","64a08754:L709 agent","64a08754:L710 tool"],"by":["claude-code"]} -->
