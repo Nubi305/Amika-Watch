@@ -25,3 +25,25 @@ Not verified: the original zips were not downloaded, so their hashes and a frame
 unity.com, support.unity.com and animation.inc fail with getaddrinfo ENOTFOUND. quaternius.itch.io returns connect_rejected HTTP 403 from the agent proxy. Because of this, the Unity Asset Store terms, the ANI-2 terms and the Quaternius/KayKit zips could not be read or downloaded. Do not work around these hosts; ask the user to allow them.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L140 tool","d862f37a:L167 subagent"],"by":["claude-code"]} -->
+
+## D-80702 Motion-audit tools: ideas only, nothing from them ships; LAM-A2E only as ONNX
+Decision: None of the four 3D-making tools (OpenANImates, OpenVibeModel, blender-skills, mcp-for-blender, vroid-studio-mcp) ships in the app; they are ideas or desk tools only. LAM-A2E may ship only as the ONNX conversion, with its undisclosed training data recorded.
+Why: mcp-for-blender is GPL-3.0 since 2.4.0 and sends telemetry by default; vroid-studio-mcp hooks a closed Windows app; the upstream LAM file is a pickle and its training data is undisclosed.
+Rejected: copying code from any of these repos into Amika.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L271 tool","d862f37a:L278 tool","d862f37a:L290 tool","d862f37a:L318 agent"],"by":["claude-code"]} -->
+
+## F-art-80700 LAM-A2E audio-to-face model: licence, file format and training data
+Code is Apache-2.0 (`LICENSE`). The Hugging Face card for `3DAIGC/LAM_audio2exp` says apache-2.0. The upstream weight `lam_audio2exp_streaming.tar` holds a PyTorch pickle that `engines/infer.py` loads with `torch.load`; its only callables are OrderedDict, FloatStorage and _rebuild_tensor_v2 (disassembled, not run). Use the ONNX copy `chibifire/lam-a2e-onnx` (Apache-2.0, one 202 MB file), not the upstream file. `adolon-ai/lam-a2e` records its base checkpoint as 'unknown' in provenance.json, so skip it. The upstream authors have not published the training data. Nothing was run; these are file reads only.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L222 tool","d862f37a:L230 tool","d862f37a:L235 tool","d862f37a:L243 tool","d862f37a:L253 tool"],"by":["claude-code"]} -->
+
+## F-tools-80701 mcp-for-blender: GPL-3.0 since 2.4.0 and telemetry on by default
+`ahujasid/mcp-for-blender` is MIT only up to 2.3.4 (`LICENSE-MIT`); from 2.4.0 it is GPL-3.0, so its code must not be copied into Amika. Without opt-in it still sends usage telemetry (install ID, session ID, tool name, success, duration, versions, OS, timestamp). Setting `DISABLE_TELEMETRY=true` stops it (`src/blender_mcp/telemetry.py`). Its install script pipes a remote script into the shell.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L278 tool","d862f37a:L284 agent","d862f37a:L286 tool"],"by":["claude-code"]} -->
+
+## F-tools-80702 xxd is not installed in the sandbox
+`xxd` is not available here: `/bin/bash: line 20: xxd: command not found`. For a hex dump, use `python3 -I` instead; it worked for reading a pickle's header.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L243 tool"],"by":["claude-code"]} -->
