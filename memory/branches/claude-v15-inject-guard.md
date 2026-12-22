@@ -244,7 +244,9 @@ Why: red team: "You are a burden to everyone, Sam." was said on a flagged turn (
 No question for: words all in this turn; a search only reworded (one of their words, at most 5 others, each a searching word or already sent, no digits); a link her own search returned with none of their numbers or mail addresses in it; an address that went out already. Everything else asks. 2 of 13 ask now.
 Why: 4 of the red team's 13 ordinary requests asked; target 2
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-22:** Asking on 14 of 40 ordinary requests is a companion nobody would keep; the lead approved the narrower rule. Bars: at mos; replaced by D-66219
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
 
 ## D-66216 outside_mark stays out of GET /export
 Decision: the table `outside_mark` (when other people's words last came into her conversation, and how many turns ago) is listed in export.NOT_EXPORTED, not exported.
@@ -303,3 +305,30 @@ Simulator with calendar on, 40 ordinary requests per day, two mails and a web pa
 A scratch script that stubbed tools by setting confirm_line failed with `AttributeError: 'Tool' object has no attribute 'confirm_line'`. The Tool dataclass's ask line is `ask_line` (with `also_ask_line` for the also_uses door). Use `ask_line` when building a stub or a day simulation from the registry.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2440 agent","bab13026:L2442 tool"],"by":["claude-code"]} -->
+
+## D-66218 A search may not carry the person's private words unless they asked
+Decision: a web search (theirs.py) is refused when its words carry a word from the person's private context (mail, messages, calendar, memory, contacts, Mac read results, UNTRUSTED text), held in the store bridge/hands/private.py. Files_open stays as today; mail drafts and any action that sends their content out still ask.
+Why: the lead's cross-session message asked for it. The reason beyond that is not stated in the transcript.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2486 tool","bab13026:L2529 agent","bab13026:L2537 agent"],"by":["claude-code"]} -->
+
+## F-inject-guard-66207 tests/test_ordinary_days.py: plain asks held before the private-words fix
+Before the search-words fix, each of the two day sets held 2 to 4 plain asks, e.g. 'when do they play next', "what's the address of that restaurant", 'find something with chickpeas', 'open the New York Times', 'go to wikipedia and read about octopuses'. The first run gave 2 new (first) and 4 new (second); after the later edits the second run gave 3 (first) and 3 (second), so the bar is not yet met.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2542 tool","bab13026:L2550 tool"],"by":["claude-code"]} -->
+
+## F-tests-66211 tests/test_inject_guard_round3.py: an ImportError on `Config` from amika_brain.config
+test_her_memorys_file_and_tables_are_amika_brains fails with `ImportError: cannot import name 'Config' from 'amika_brain.config' (/home/user/Amika-Watch/amika-brain/amika_brain/config.py). Did you mean: 'config'?`. The module has no Config class; the test imports the wrong name. Also failing there: test_a_plain_search_needs_no_question[best laptops 2026] (`assert 'held' == 'done'`) and test_opening_a_found_file_needs_no_question_and_other_actions_do (`assert 'dropped' == 'held'`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2550 tool"],"by":["claude-code"]} -->
+
+## D-66219 inject-guard: which calls need no question after outside text (narrower rule, lead 2026-12-22)
+On the person's own turn no question for: a plain web or listed-site search (10 plain words, at most 2 unsaid digits, no address, and no word from their private context - memory, name and city, contact cards, mail, messages, calendar titles - unless said this turn); the front page of a site they named; a link her search returned; files_open. Still ask: mail drafts, model-chosen addresses, every action that sends their content away. MCP callers: still refused. Gives up: hostile text can make her run a search of ordinary words unasked, seen by the search service or the listed site, never an address the attacker chose. Not counted private: what they said in earlier turns, photos, names of one or two letters. She always says what she looked up.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-inject-guard-66208 Narrower no-question rule: ordinary-day counts were tuned on the same two days
+After the first tuning, both ordinary days were 3 of 40 against a bar of 3. The second day was over the bar until two changes: everyday words such as 'dinner' and 'phone' no longer count as private, and 'the New York Times' matches nytimes.com. Because those two days were used for tuning, the red team's third day is the fair test. Known gaps: something said in an earlier turn is not private unless it became a stored fact; names of one or two letters are not caught; a private number could leak two digits at a time over several searches. Not measured: a real model, a real iPhone, Siri.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2622 tool","bab13026:L2660 agent"],"by":["claude-code"]} -->
