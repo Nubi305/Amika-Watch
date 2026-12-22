@@ -94,3 +94,19 @@ CRISIS_SCREEN_FILE=$(ls <scratchpad>/models/crisis/*.bin) swift test -c release 
 Lead's heads-up: if the full gate fails ONLY on pip-audit with Pillow CVE-2026-137940 (no fixed release), that is known and hits every branch. Report it as "exit 1 on pip-audit (CVE-2026-137940, known)"; do not change the check. The fix (a reasoned ignore list + a guard test, RT-12) is on claude/v15-audit-pillow at 36b14ccb2 and lands on the lead after its gate. On 735b22c the full gate exited 0 and pip-audit printed "No known vulnerabilities found".
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L764 tool","64a08754:L777 tool"],"by":["claude-code"]} -->
+
+## D-63604 Watch alone: typed words are read by the full crisis screen when it fits in memory, else by phrases alone
+Decision: with no iPhone in reach, a typed turn or Quick Idea on the Watch is read by the full crisis screen on the Watch when its file is loaded and memory has room (WatchScreenBars.roomToLoad); otherwise by the phrase backstop alone.
+Why: docs/briefs/watch-alone.md says phrases alone caught 16 of 23 card lines on held-out, while the full screen caught 23 of 23.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L884 agent","64a08754:L1045 tool"],"by":["claude-code"]} -->
+
+## F-build-63606 Focused swift test after mutation edits hit the 595 s timeout and left an xctest process running
+Tried: timeout 595 swift test --filter WatchLone (unverified) in AmikaCore after the guards were broken on purpose. It returned rc=124 (timeout) and an `AmikaCorePackageTests.xctest --filter WatchLoneTests` process was still running. Fix used: `kill` on that process ID, then the sources were restored from the scratchpad copy. Run long filtered tests in the background and check the output file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L997 tool","64a08754:L1004 agent","64a08754:L1011 agent"],"by":["claude-code"]} -->
+
+## F-build-63607 Watch app Swift files can only be syntax-checked on Linux with swiftc -parse
+`swiftc -parse` on the changed AmikaWatch files passed (printed `parsed`). That checks syntax only; the Watch app's types and imports are checked only by CI's xcodebuild, so a Watch change is not compiled on Linux.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L985 tool"],"by":["claude-code"]} -->
