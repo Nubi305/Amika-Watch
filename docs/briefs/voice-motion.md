@@ -70,3 +70,21 @@ Full gate exit 0 for anything committed.
   - `memory/branches/claude-v15-batch52.md`: keep both sides.
   - `StreamingRelay.swift` merges by itself; Stop still drops the queued sentences.
 - Not run: any Compile, `VoiceBodyUITests`, a phone, her own art. The app files are parse-checked only.
+
+### Next, in this order (the lead's two notes of 2026-12-22, read after the parking; nothing of it begun)
+
+motion-audit, blind, on 47a07a7e2: D 7, B 6, A 5, C 3 of 10. "A few dips" ships. B lost to D only by how a clip takes over.
+
+1. She keeps moving during a clip. Now `BodyPose.stand(1)` holds breath, hips, weight, hair and skirt at 0 for the whole
+   clip. Wanted: at the drawn stance at the clip's two ends; between them breath, hair and skirt come back over the clip's
+   picture (a scale and small warp round the feet), eased to zero for the last 0.25 s. Too costly per frame: breath alone.
+   The earlier note asked for more (the living root shift, lean, sway and breath applied to the clip's frames, no
+   cross-fade; `own_head` clips excepted); the later one accepts easing to the stance.
+2. Bars: shoulder and head movement in a clip at least 80% of what it is outside, no flat stretch over 200 ms; outline
+   jump at most 1% of her height; no frame with two arms. Give movement over 30 s with clips on and off, both numbers.
+3. The 1.5 s before her voice: she breathes in and looks up. Plain sentences: small low moves, below the chest; the big
+   open hands (`talk_both_hands`) for good news.
+4. Packs with only `talk_right_presses` (3 frames), then also `talk_left_lifts` (3), later `talk_both_hands` (4): the
+   director does well with each; a pack names its stroke frame.
+5. Render B again beside D for motion-audit.
+6. The wiring branch merged with batch67 (or what it has become), full gate, push [skip ci].
