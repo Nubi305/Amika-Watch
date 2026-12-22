@@ -208,6 +208,12 @@ final class OneLookSurfacesTests: XCTestCase {
         XCTAssertLessThanOrEqual(max(resting.width, resting.height), 1024)
         XCTAssertGreaterThan(try share(Self.green, AliveBodyView(state: .happy, height: 240)), 0.03)
         XCTAssertGreaterThan(try share(Self.green, HerLookStage(surface: .home, state: .talking, size: 300)), 0.03)
+        // A pack with only her bust, in head and body pieces: its base alone, at Home's size.
+        importPack("bust")
+        XCTAssertTrue(HerLookSource.stillOnly)
+        XCTAssertGreaterThan(try share(Self.green, HerLookStage(surface: .home, state: .idle, size: 300)), 0.25)
+        importPack("body")
+        marks = ["begin", "end"]
         // The window over other apps: one frame, then no new one, however long it runs.
         let float = FloatRenderer(seed: 1, start: Date(timeIntervalSinceReferenceDate: 0))
         XCTAssertNotNil(float.image(at: Date(timeIntervalSinceReferenceDate: 0), state: .idle, conditions: FloatConditions(hour: 14)))

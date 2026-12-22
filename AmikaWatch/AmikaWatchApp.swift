@@ -23,6 +23,7 @@ struct AmikaWatchApp: App {
     init() {
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         WatchCrashShield.start()
+        ArtPackFiles.finishStopped()  // a delete or a switch of her pack that was stopped half way, before anything reads it
         #if DEBUG || targetEnvironment(simulator)
         HerLookTestPack.installIfAsked()  // -AmikaUITestLookPack only: a made-up art pack, or none
         #endif

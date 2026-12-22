@@ -40,8 +40,9 @@ final class AliveBodyUITests: XCTestCase {
         try audit(launch(probe: false))
     }
 
-    /// The audit above bites: with unreadable words and a 10-point button on her, the same audit reports each by name
-    /// and our rules let it fail the test. (The first bait, the frame probe's label made faint, was rebuilt every half
+    /// The audit above bites: with unreadable words and a 10-point button on her, the same audit reports both faults and
+    /// our rules let them fail the test. By kind, not by name: the audit names no element here (Compile 51024203473);
+    /// the test above passes on the same screen without the bait, so both kinds are the bait's. (The first bait, the frame probe's label made faint, was rebuilt every half
     /// second: Compile 50973147304's audit reported only an element that was gone, with no name and no frame.)
     func testTheAuditFailsOnUnreadableWordsAndATooSmallButtonOnHer() throws {
         let app = launch(probe: false, bait: true)
@@ -55,10 +56,9 @@ final class AliveBodyUITests: XCTestCase {
             }
             return true
         }
-        for bait in ["bodyAuditBaitText", "bodyAuditBait"] {
-            let said = failed.items.filter { $0.id == bait }.map(\.what)
-            print("AUDIT-BAIT-JUDGED \(bait): \(said.isEmpty ? "nothing" : said.joined(separator: ", "))")
-            XCTAssertFalse(said.isEmpty, "the audit let \(bait) pass: \(failed.items)")
+        print("AUDIT-BAIT-JUDGED \(failed.items)")
+        for kind in ["Contrast failed", "Hit area is too small"] {
+            XCTAssertTrue(failed.items.contains { $0.what == kind }, "the audit let the bait pass (\(kind)): \(failed.items)")
         }
     }
 
