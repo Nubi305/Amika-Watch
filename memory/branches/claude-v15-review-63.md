@@ -139,7 +139,9 @@ With 'His boss Mark said he will decide on Friday.' remembered, `addRemembered` 
 ## F-bar-fix-58803 PromptLeak build time is quadratic in their message length
 `PromptLeak(messages)` calls `Self.contains(theirs, phrase)` for every phrase (`PromptLeak.swift:86`). Debug build on Linux: normal prompt 9,769 chars 12-20 ms; 120 facts + 12 turns 26-44 ms; 300 words 139 ms; 1,000 words 392-448 ms; 20,000 words 8,675 ms. Gate's per-feed cost stays about 4 ms over 175 feeds. Release timing was not measured: `swift test -c release -Xswiftc -enable-testing` did not finish in 28 minutes.
 
-<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1399 tool","2ebe795a:L1382 tool","2ebe795a:L1392 agent"],"by":["claude-code"]} -->
+**Retired 2026-12-22:** Fixed on `716f358b`: the setup no longer grows with the square of the message; current numbers are in the new bar-fix se
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["2ebe795a:L1399 tool","2ebe795a:L1382 tool","2ebe795a:L1392 agent"],"by":["claude-code"]} -->
 
 ## F-tests-58801 Source-text tests break when a call's arguments are split by another branch
 In the three-way join (bar-fix x crash-hunt `3b63dca3a` x care-after `7a4c2c217`) two tests failed: `stopShowsWithTheTap` (`PromptLeakTests.swift:312`) expects the exact text `madeHere: true) { chunk in`, which care-after's `cardUp:` argument splits; `thePhoneReadsTheirWordsFirstOfAll` (`TurnCardsTests.swift:248`) fails because crash-hunt moved the card code into `lateCard` (in `3b63dca3a` only). AmikaCore builds in the join; 91 tests in 10 related suites ran, the full gate was not run on the join.
@@ -155,3 +157,25 @@ A 200-sentence test reply built from Sentence number N is here now. (unverified)
 A loop of `swift test` runs with a 2400000 ms timeout was moved to the background: 'Command was moved to the background ... after running for 600s, the maximum for a foreground command.' It ran on, and its output file was read with an until-loop. Run long test loops with run_in_background set.
 
 <!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1267 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-58804 A looping mind is read to its length limit after the repeat fix (716f358b)
+On `claude/v15-bar-fix` at `716f358b` the reply reader no longer stops a model that loops or leaks: only a turn marker or a whole copied reply stops it (`ReplyStop.swift:279`, `:285`), and `PromptLeak.swift:411` counts `repeats` but never bounds on it. Fake model at 2 ms a token, Linux debug: "I'm here with you." x150 reached the person once but all 1,057 tokens were read (turn 2.40 s); "It was a bit hard today." x150 likewise (2.65 s); a prompt line x60 read 1,934 tokens over two tries, first words at 4.4 s. On `b7ed8a12c` these ended at the second sentence or at the first leak. Not measured on a device; the reply length limit was not found in source. Fix direction (reviewer): end after a few repeats in a row with nothing new; cap what is read after a leak that had no words of hers.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1545 tool","2ebe795a:L1552 agent","2ebe795a:L1555 agent"],"by":["claude-code"]} -->
+
+## F-bar-fix-58805 Gate setup after the fix is near-linear in their message length (716f358b, Linux debug)
+Gate setup before her first word, debug build on Linux, at `716f358b`: 300 words 11 ms; 1,000 words 15–20 ms; 3,000 words 21 ms; 20,000 words 75 ms. On `b7ed8a12c` the same setup took 8.4–8.7 s at 20,000 words (it grew with the square of the length). The bar-fix commit subject says 113 ms at 20,000 words; the reviewer measured 75 ms. Release not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1555 agent","2ebe795a:L1510 tool"],"by":["claude-code"]} -->
+
+## F-build-58802 A fresh-worktree AmikaCore `swift build --build-tests` took 416.65 s on this Linux PC
+`swift build --build-tests` in a fresh worktree's AmikaCore finished in 416.65 s (debug, this Linux PC; `export PATH=/opt/swift/usr/bin:$PATH` first). Run it in the background and read its output; a foreground call with no timeout is moved to the background after 120 s (F-tools-26804).
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1534 tool","2ebe795a:L1473 tool"],"by":["claude-code"]} -->
+
+## F-tools-58802 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash tool moves a foreground command to the background. With no timeout set, a call that runs past 120 s returns "Command did not complete within its 120s timeout and was moved to the background (ID: ...)" (bar-fix re-check, L1473). A `swift build --build-tests` in a fresh worktree ran 416.65 s and was not blocked by that limit once set to run in the background (L1534). With a timeout of 600000 ms set, the earlier note's 600 s limit applies. Either way read the output file rather than start a second copy; a background run can be stopped with TaskStop (task bai7urjc1 stopped at L1494).
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1473 tool","2ebe795a:L1494 tool","2ebe795a:L1534 tool"],"by":["claude-code"]} -->
