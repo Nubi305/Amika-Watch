@@ -29,6 +29,8 @@ import router_score  # noqa: E402
 
 def add_contacts() -> None:
     """The Contacts read as a tool of the grammar, the shortlist and the session (a read: no action, an answer)."""
+    if "contacts" in run_router.TOOLS:
+        return
     run_router.TOOLS["contacts"] = ("Look up a person's phone number, email or address in their contacts.",
                                     {"person": run_router.S})
     run_router.REQUIRED["contacts"] = ["person"]

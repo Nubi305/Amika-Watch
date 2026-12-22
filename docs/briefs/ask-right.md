@@ -70,7 +70,21 @@ changed; ask the lead for it. Fable 5.2 builds this one (the person asked); a re
 - "The existing experimental setting" (tool-mind's `HandsRouter`, "Smarter requests") is **not in this tree**: the
   release candidate ee14ffa35 does not hold `claude/v15-tool-mind`. Its bench harness was brought here
   (`evals/real_tasks/run_router.py`, `router_score.py`, fixture, tests); its app code was not.
-- First ten cases with her own mind (gemma-3-4b-it Q4_K_M, llama.cpp b13004, 4 Linux CPU threads): about **12 s a
-  turn** for the request check plus a ~38-token JSON call. The speed bar (an action turn at most 1.5 s more than
-  today on Linux) is not within reach of a JSON call from her mind on this CPU; the full runs measure it.
-- Not done yet: the model rows of the table (runs in progress), steps 2 to 4.
+- **2026-12-22, step 1 done (table and findings in `evals/ask_right/README.md`).** Best way on dev: **the rules
+  where they read, her own mind (gemma-3-4b-it, no second model) where they take nothing**: right 301/358 (84.1%,
+  +11.5 over the rules), wrong 20 (5.6%), asked back 10 (2.8%), talk taken 1/102, crisis read as an order 4/40 behind
+  the phrase layer only. Against the bars: right action met on dev; **wrong action (3%), crisis (0) and speed are
+  not met**: the check costs an ordinary talk turn about +0.8 s before her first sound on Linux, and an action turn
+  only her mind reads about +5.1 s. The request check was reworded after reading this dev set's misses, so the dev
+  number is optimistic. Phone time and memory: not measured.
+- **Stopped before step 2, and why (for the lead):**
+  1. Step 2 says "behind the existing experimental setting", and that setting's code (`HandsRouter`,
+     `HandsRouterMind`, `PhoneRouter.swift`) is only on `claude/v15-tool-mind`, hidden by the ruling on review-55
+     until the router waits for the crisis model's verdict. Whether ask-right merges that branch, or builds the
+     reader anew on this tree, is the lead's call.
+  2. The two bars this way misses need a design choice, not tuning: (a) the check before her first sound on a talk
+     turn (run it only on cue-word turns? in her reply's own call? accept +0.8 s?), and (b) the slots: her mind
+     names the action and the hands' own readers read the slots from the person's words (about 1.7 s on Linux by
+     the per-token times, and it should remove most of her 12 wrong actions), instead of a JSON call (5.1 s).
+     I would build (b) with the cue-word gate for (a), wait for the crisis verdict before any model-read action,
+     and keep ask-first as it is.

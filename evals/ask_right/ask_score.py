@@ -104,6 +104,8 @@ def model_verdicts(run: dict, cs: list[dict], threshold: float, req: float, ask_
     threshold but at least this is not dropped to talk: she asks one question back ("Did you want …?") and does
     nothing (idea 3, counted as asked)."""
     import router_score
+    import run_mind
+    run_mind.add_contacts()  # the run's action list: tool-mind's and the Contacts read
     if ask_below < threshold:
         run = json.loads(json.dumps(run))
         for turns in run["cases"].values():

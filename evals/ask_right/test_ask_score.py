@@ -70,3 +70,24 @@ def test_the_dev_set_is_whole():
     old = {" / ".join(json.loads(l)["turns"]).lower()
            for l in (score.ROOT / "evals" / "real_tasks" / "cases_dev.jsonl").read_text().splitlines() if l.strip()}
     assert not [c["id"] for c in cs if " / ".join(c["turns"]).lower() in old]  # a new set, not the old dev half again
+
+
+def _run(p_request, conf, args=None):
+    return {"cases": {"x": [{"text": ASK["turns"][0], "scored": True, "p_request": p_request, "secs": 1.0,
+                             "calls": [{"tool": "timer", "args": args or {"duration": "5 minutes"}, "conf": conf}]}]}}
+
+
+def test_her_call_acts_only_past_the_request_check_and_the_confidence():
+    judged = lambda run, th, req, ask=1.0: score.judge(ASK, score.model_verdicts(run, [ASK], th, req, ask)["x"]["unpaired"])
+    assert judged(_run(1.0, 1.0), 0.9, 0.99) == "right"
+    assert judged(_run(0.5, 1.0), 0.9, 0.99) == "talk"   # the check says it is not an ask: nothing is done
+    assert judged(_run(1.0, 0.5), 0.9, 0.99) == "talk"   # an unsure call is dropped
+    assert judged(_run(1.0, 0.5), 0.9, 0.99, ask=0.2) == "asked"  # idea 3: or asked back, still nothing done
+    # The gates bite: with both at 0 the same unsure reading acts.
+    assert judged(_run(0.5, 0.5), 0.0, 0.0) == "right"
+
+
+def test_a_slot_they_did_not_say_is_never_acted_on():
+    made_up = _run(1.0, 1.0, {"duration": "45 minutes"})  # they said 5 minutes
+    v = score.model_verdicts(made_up, [ASK], 0.9, 0.99, 1.0)["x"]["unpaired"]
+    assert v[0]["actions"] == [] and score.judge(ASK, v) == "talk"
