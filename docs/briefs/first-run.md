@@ -162,6 +162,18 @@ Lead be10843 merged first.
    MUST 2 changed the voice line's words after part 2, which holds it, was audited (50778817644, on 237cad8), so part 2
    is probed again on the new words.
 
+### Merge with the lead 5ffe331: Chat's scroll, two mechanisms made one (the lead's decision)
+
+Chat follows new lines and her streaming words at the newest line; scrolled up, it stays exactly where they are, with a
+way back (`chatNewest`, a symbol above the composer); their own Send always comes back; Reduce Motion jumps. The rules
+are AmikaCore `ChatFollowing` (`ChatFollowingTests`), the one scroller is `ChatFollow`, and `follow(_:)` is the only
+scroll to the newest line. Her words are followed by the conversation's height (once per wrapped line). ChatView's body
+no longer reads either draft: the lead's `onChange(of: streaming.draft.text.isEmpty)` and first-run's
+`onChange(of: liteDraft)` each ran it per token (freeze-root's suspect); Lite's words are a row of their own. The
+crisis card is held on screen until they move. The source pins in `ChatFollowsWiringTests` and `FirstDayChatSourceTests`
+name the combined code; `ChatFollowsUITests` and `FirstDayChatUITests` are unchanged; `ChatScrolledUpUITests` is new.
+`MindDownloadGate.decide` and a download iOS refuses are bar-fix's.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

@@ -13,13 +13,14 @@ struct FirstDayChatSourceTests {
     @Test func aFlaggedTurnPutsTheKeyboardAwayAndScrollsToTheCard() {
         #expect(chat.contains("KeyboardAway.now()"))
         #expect(chat.contains(".id(ChatScroll.cardID(line.id))"))
-        #expect(chat.contains("ChatScroll.settle(proxy, to: ChatScroll.cardID(line.id), anchor: .top,"))
-        #expect(chat.contains("then: ChatScroll.numbersID(line.id), anchor: ChatScroll.numbersAnchor)"))
+        #expect(chat.contains("newest.showCard(proxy, line: line.id, reduceMotion: reduceMotion)"))
+        #expect(chat.contains("settle(proxy, to: ChatScroll.cardID(line), anchor: .top, then: ChatScroll.numbersID(line),"))
+        #expect(chat.contains("anchor: ChatScroll.numbersAnchor, reduceMotion: reduceMotion)"))
         #expect(chat.contains("firstRowID: ChatScroll.numbersID(line.id)"))
     }
 
     @Test func chatFollowsUnlessScrolledUpAndTheKeyboardCanGo() {
-        #expect(chat.contains("} else if atNewest || !line.fromAmika {"))
+        #expect(chat.contains("} else if newest.newLine(fromThem: !line.fromAmika) {"))
         #expect(chat.contains(".scrollDismissesKeyboard(.immediately)"))
         #expect(composer.contains("UIResponder.keyboardWillShowNotification"))
         #expect(composer.contains("\"chatKeyboardDone\""))

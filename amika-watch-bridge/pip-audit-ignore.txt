@@ -1,0 +1,4 @@
+# Advisories pip-audit is told to skip (check_all.sh and ci.yml read this file). One per line: the id first, then why.
+# Each needs a reason that holds today, a test that fails when it stops holding, and a row in docs/SECURITY.md.
+# Drop the line as soon as a fixed release exists and the pin moves to it.
+CVE-2026-137940 pillow 13.0.0 (GHSA-rr9w-vmjp-9cg9): ImageMath integer divide/modulo of INT32_MIN by -1 traps. No fixed release yet. The Bridge never uses ImageMath (tests/test_pip_audit_ignore.py fails if any code imports or calls it). RT-12.

@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// crash-hunt step 3: Chat follows each new line to the bottom, so her reply to a long message comes on screen
+/// (release probe 50806131934). The behaviour is checked by AmikaPhoneUITests/ChatFollowsUITests on the simulator;
+/// this pins the wiring on Linux.
+@Suite("Chat follows each new line")
+struct ChatFollowsWiringTests {
+    private func source(_ path: String) throws -> String {
+        try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    @Test func chatScrollsToItsEndAtEachNewLineAndHerFirstWords() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        let chat = try #require(views.range(of: "struct ChatView: View {"))
+        let rest = String(views[chat.lowerBound...])
+        #expect(rest.contains("ScrollViewReader { proxy in"))
+        #expect(rest.contains("Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)"))
+        #expect(rest.contains("} else if newest.newLine(fromThem: !line.fromAmika) {\n                    follow(proxy)"))
+        #expect(rest.contains("if newest.saw(spot) { follow(proxy) }"))  // her words, by the conversation's height
+        #expect(rest.contains("withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: anchor) }"))
+    }
+
+    /// One mechanism (the lead's decision): only ChatFollow scrolls Chat, and only follow(_:) goes to the newest line.
+    @Test func oneScrollerAndAWayBack() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(views.components(separatedBy: "to: Self.bottomID").count == 2)
+        #expect(views.components(separatedBy: "proxy.scrollTo(").count == 3, "both in ChatFollow.settle")
+        #expect(views.contains("ChatNewestButton(newest: newest) { follow(proxy) }"))
+        #expect(views.contains(".accessibilityLabel(\"Go to the newest message\")"))
+    }
+
+    /// freeze-root: ChatView's body must not run per token, so it reads neither draft nor whether it follows; the rows
+    /// that show her words are views of their own.
+    @Test func chatsBodyReadsNoToken() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        let from = try #require(views.range(of: "struct ChatView: View {"))
+        let to = try #require(views.range(of: "enum ChatScroll {"))
+        let chat = String(views[from.lowerBound..<to.lowerBound])
+        #expect(!chat.contains("liteDraft") && !chat.contains("streaming.draft") && !chat.contains("newest.following"))
+        #expect(chat.contains("LiteDraftRow(model: model)") && chat.contains("StreamingDraftRow(model: model)"))
+    }
+
+    @Test func aUITestSendsAShortALongAndAnEmojiMessage() throws {
+        let test = try source("AmikaPhoneUITests/ChatFollowsUITests.swift")
+        #expect(test.contains("func testHerReplyToALongMessageComesOnScreen()"))
+        #expect(test.contains("\"-AmikaProbeRealTurn\""))
+        #expect(test.contains("while Date().timeIntervalSince(started) < 600 {"))
+    }
+}

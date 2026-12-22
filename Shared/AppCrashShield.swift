@@ -27,8 +27,13 @@ enum AppCrashShield {
         let build = info?["CFBundleVersion"] as? String ?? "0"
         let folder: URL
         if uiTest {
+            // `-AmikaUITestShieldFolder <name>`: the same folder across launches, so a test can crash the app on
+            // purpose and see the next launch find it (NativeCrashCatcher.forceTestCrashIfAsked).
+            let named = arguments.firstIndex(of: "-AmikaUITestShieldFolder").flatMap {
+                arguments.indices.contains($0 + 1) ? ShieldReport.clean(arguments[$0 + 1], limit: 60) : nil
+            }
             folder = FileManager.default.temporaryDirectory
-                .appendingPathComponent("CrashShield-UITest-\(UUID().uuidString)", isDirectory: true)
+                .appendingPathComponent("CrashShield-UITest-\(named ?? UUID().uuidString)", isDirectory: true)
             if arguments.contains("-AmikaUITestSafeMode") {
                 RunLedger.seedDiedInFront(folder: folder, build: build, streak: 1)
             } else if arguments.contains("-AmikaUITestShieldCrashed") || arguments.contains("-AmikaUITestCrashed") {
@@ -73,6 +78,15 @@ enum AppCrashShield {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
+    }
+
+    /// The shield's folder (its reports' folder's parent): NativeCrashCatcher keeps KSCrash's files inside it.
+    static var folder: URL { shared.shelf.directory.deletingLastPathComponent() }
+
+    /// Delete All: the shield's reports and breadcrumbs, and KSCrash's reports.
+    static func deleteAll() {
+        shared.deleteAll()
+        NativeCrashCatcher.deleteAll()
     }
 
     /// Whether `subsystem` may start now (Safe Mode, its guard). The crisis screen always may (R-022).

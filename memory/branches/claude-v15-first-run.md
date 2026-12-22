@@ -119,7 +119,7 @@ Rejected: adopting whichever live transfer is found (the old loop).
 ## F-merge-12200 git merge of a lead commit aborts while memory/.records.jsonl has local edits; conflict markers are in docs/compile/REQU
 Merging the lead's 55521d888 into claude/v15-first-run failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Aborting". Fix: commit the memory/ changes first (notes [skip ci]), then merge. The merge then conflicted in docs/compile/REQUEST.md at lines 126 to 145; the markers were removed with sed and the merge committed as b81ff58.
 
-<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2243 tool","fe57f5e4:L2247 agent","fe57f5e4:L2248 tool","fe57f5e4:L2256 tool","fe57f5e4:L2261 agent","fe57f5e4:L2262 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2243 tool","fe57f5e4:L2247 agent","fe57f5e4:L2248 tool","fe57f5e4:L2256 tool","fe57f5e4:L2261 agent","fe57f5e4:L2262 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## D-12210 First-run review 56 M1: cellular after a relaunch cancels the surviving Wi-Fi transfer
 Decision: with cellular allowed, a Wi-Fi-only transfer that survived a relaunch (or an older build) is cancelled with its resume data, and its bytes go on in the cellular session. Nothing is kept for a cancelled transfer nobody waits for.
@@ -264,7 +264,7 @@ Rejected: not stated.
 ## F-build-12201 Linux swift build shows stale link errors after a merge; deleting the stale debug.yaml and description.json fixes it
 A Linux `swift build --build-tests` in AmikaCore after merging lead 51d2b28 failed at link with `undefined reference` to HandsBooking's initializer in Tests/AmikaPhoneTurnTests/HandsRound29Tests.swift. Touching Hands.swift did not help. The next build then failed with "unable to load output file map" for AmikaPhoneTurnTests.build. What worked: removing .build/x86_64-unknown-linux-gnu/debug/description.json and .build/x86_64-unknown-linux-gnu/debug.yaml, then rebuilding, which came out clean.
 
-<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5364 tool","fe57f5e4:L5380 tool","fe57f5e4:L5391 tool","fe57f5e4:L5400 agent","fe57f5e4:L5401 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5364 tool","fe57f5e4:L5380 tool","fe57f5e4:L5391 tool","fe57f5e4:L5400 agent","fe57f5e4:L5401 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-12202 springcheck (tools/live3d/springcheck) fails on a stale build with 'cannot find LateFlag in scope'
 The gate's `live3d springcheck` step failed with `cannot find 'LateFlag' in scope` in AmikaCore/Sources/AmikaCore/HandsFullScreen.swift. The springcheck package pins AmikaCore by path, and its stale .build output was the cause. After its stale tools/live3d/springcheck/.build description.json and debug.yaml were removed, the gate passed (ALL PASSED, EXIT 0 on the third run, 4420 Swift tests with 1 known issue).
@@ -359,3 +359,15 @@ The Release probe on claude/v15-first-run sets `path` instead of `network`, beca
 On claude/v15-first-run at a0398450d, Compile 50926572499 completed success on release-probe, core-mac and apple. In the apple job, WorkingUITests testTheSecondPartPassesTheAuditAtEverySizeLightAndDark passed in 607.790 s: 12 of 12 looks, 0 failures (AUDIT-WORKING-STEADY lines). Several looks at the largest text size were still moving when audited. Simulator only; real downloads, resume after relaunch and VoiceOver not tried on an iPhone. Follows F-ci-12208 (part 3 cut off earlier).
 
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7077 agent","fe57f5e4:L7078 tool","fe57f5e4:L7088 agent"],"by":["claude-code"]} -->
+
+## D-12229 Chat follows new lines by one mechanism, merging crash-hunt step 3 and first-run step 8
+Decision: Chat has one follow rule in AmikaCore/Sources/AmikaCore/ChatFollowing.swift. At the newest line it follows each new line and her streaming words; once they scroll up it stays where they are, with a way back (`chatNewest` button above the composer); their own Send always goes to the newest line; a crisis card is brought into view and held until they move or send something. The duplicate mechanisms from the two branches (ChatScroll.end and Self.bottomID) are gone.
+Why: The first-run and crash-hunt branches each had scroll code that re-ran the whole Chat screen on every token ("yours watched her streaming draft, mine watched Lite's, and both are gone"), and the lead's 5ffe331cd merge put both in the same view.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7184 agent","fe57f5e4:L7229 agent","fe57f5e4:L7216 agent"],"by":["claude-code"]} -->
+
+## F-tests-12207 Swift Testing #expect cannot call a mutating member on a var struct
+Tried: `#expect` on a rule struct's mutating method (`var chat = ChatFollowing()`). Error: "cannot use mutating member on immutable value: '$0' is immutable" inside the macro expansion. Worked: make the rule holder a reference type (`let chat = Chat()`), then `swift test --skip-build --filter "ChatFollow|FirstDayChat|MindVoicePhase|WatchTurn|FirstMinute"` passed 102 tests in 20 suites on Linux.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7189 tool","fe57f5e4:L7195 agent","fe57f5e4:L7208 tool"],"by":["claude-code"]} -->
