@@ -67,7 +67,9 @@ if [ "${1:-}" != "quick" ]; then
   # The live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (tools/live3d/springcheck,
   # docs/briefs/live-3d.md step 3): about a minute of simulated drive after the build. The tuner runs on the
   # script-made placeholder only; the test rig's whole re-tune is ci.yml's (LIVE3D_FULL_TUNE, review-52).
-  step "live3d springcheck"  bash -c "cd tools/live3d/springcheck && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -2 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after' \"\$out\" || bad=1; [ \$bad -eq 0 ] && rm -f \"\$out\" || echo \"the whole log: \$out\"; exit \$bad"
+  # Its cached build description lists AmikaCore's files by name, and a file added to AmikaCore since is not in it
+  # ("cannot find 'TurnStages' in scope"): the description is dropped first, so the build reads the folder again.
+  step "live3d springcheck"  bash -c "cd tools/live3d/springcheck && rm -f .build/*/debug/description.json && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -2 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after' \"\$out\" || bad=1; [ \$bad -eq 0 ] && rm -f \"\$out\" || echo \"the whole log: \$out\"; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

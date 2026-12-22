@@ -282,6 +282,17 @@ jobs:
             -derivedDataPath build/dd -resultBundlePath build/probe.xcresult -only-testing:AmikaPhoneUITests/ReleaseProbeUITests \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
             | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|PROBE |Fatal|fatal|crash" | awk 'NR<=1500 { print; fflush() }'
+      - name: Release probe stage log
+        # crash-hunt stall step 1: her turn's stages (TurnStages; ReleaseProbe.startStageLog), its own query, so the
+        # XCTest errors that fill the fault query below cannot push it out. A stage, seconds and counts, never words.
+        if: always() && steps.ask.outputs.run == 'yes'
+        run: |
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
+          [ -n "$IPHONE" ] || exit 0
+          xcrun simctl spawn "$IPHONE" log show --last 90m --style compact \
+            --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>/dev/null \
+            | grep "STAGE " | head -4000 | sed 's/^/STAGE-LOG /' || true
+          exit 0
       - name: Release probe crash reports and the app's faults
         if: always() && steps.ask.outputs.run == 'yes'
         run: |

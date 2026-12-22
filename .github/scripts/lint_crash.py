@@ -104,9 +104,9 @@ ALLOWED: list[tuple[str, str, str]] = [
      "mono 16-bit PCM at WakeSnippetChunk.sampleRate (16 kHz), a format AVAudioFormat always makes"),
     ("AmikaWatch/Interaction/MainStallWatch.swift", "Thread.sleep(forTimeInterval: 0.25)",
      "the stall watch's own thread (Thread { ... }), never main: it is what reports a stalled main thread"),
-    ("AmikaPhone/Services/PhoneCrashShield.swift", "Thread.sleep(forTimeInterval: 0.5)",
+    ("AmikaPhone/Services/PhoneCrashShield.swift", "Thread.sleep(forTimeInterval: interval)",
      "the iPhone's hang watch, run() on its own Thread (\"PhoneHangWatch\", start()), never main: it is what reports "
-     "a main thread that stopped answering, as MainStallWatch does on the Watch"),
+     "a main thread that stopped answering, as MainStallWatch does on the Watch (0.5 s, 0.1 s while her checkup's window is open)"),
     ("AmikaCore/Sources/AmikaCore/BrainLearn.swift", "usleep(10_000)",
      "the stop watcher's own Thread, which ends when the learn call is out (done.isSet)"),
     ("AmikaCore/Sources/AmikaCore/MeaningEncoder.swift", "Thread.sleep(forTimeInterval: pause)",

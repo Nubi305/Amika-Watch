@@ -189,3 +189,13 @@ After a git merge or checkout, restored source files can keep older timestamps, 
 In AmikaPhoneUITests, a Form row's switch flips only when its inner switch is tapped (`toggle.switches.firstMatch`), not its label (ListeningUITests pattern). After a Chat send the keyboard hides the tab bar, so `settings.did` could not be tapped ("Failed to tap \"settings.did\" Button: No matches found"). Fix that worked: terminate and relaunch the app (the log is a file, so it survives), then open Settings. A switch found after scrolling down must be searched for in list order, or the test must scroll back up; otherwise Failed to get matching snapshot ... "skills.weather" IN identifiers (unverified) (Compile 50895742335).
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2676 tool","7874e387:L2680 agent","7874e387:L2685 tool","7874e387:L2690 agent","7874e387:L2707 agent"],"by":["claude-code"]} -->
+
+## F-ci-22001 phone-memory's `MemoryStore parity and speed, release` step ends by its 25-minute timeout, not by a test assertion
+The step in .github/workflows/ci.yml (unverified) (lines 711-717, timeout-minutes 25) runs `swift test -c release --filter "MemoryStoreTests|MemoryParity"`. On CI run 50912286850 (claude/v15-her-skills at dbae30d) it started 22:17:00Z and was killed at 22:42:00Z with `The action 'MemoryStore parity and speed, release' has timed out after 25 minutes.` Step durations on other runs: successes took 1078 to 1446 s (e.g. run 50809852398 on be1084391 took 1436 s; run 50803164988 took 1078 s); failures hit the 1500 s limit (e.g. run 50833785594 on be1084391, the same sha that passed earlier). So the step sits near its limit; it is a timing problem, not a failed assertion. Not measured: whether her-skills' changes add time to it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2831 agent","7874e387:L2834 tool","7874e387:L2839 tool","7874e387:L2820 tool"],"by":["claude-code"]} -->
+
+## F-tests-22002 Her-skills new UI tests hit the known SwiftUI Form switch and keyboard failures (F-tests-22001) again
+Compile run 50895742335 failed in the apple job: the weather switch could not be found after scrolling past it, and the keyboard hid the Settings tab bar. This is the same failure F-tests-22001 records. The tests were fixed before dbae30dfa, which is green on Compile 50912286843.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2793 agent"],"by":["claude-code"]} -->
