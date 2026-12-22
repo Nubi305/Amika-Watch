@@ -227,3 +227,25 @@ A trial merge in a throwaway worktree (`git merge --no-commit 3b63dca3a`) left t
 Linux run of the bar-fix gate (PromptLeak): 49 targeted tests pass. On 581 ordinary replies: 0 false fires, 0 repeats cut, 0 written again. 33 remembered facts, 0 lost. About 0.024 s a turn. Not measured on an iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1988 tool","59bbbead:L2002 agent"],"by":["claude-code"]} -->
+
+## D-56815 Keep bar-probe.yml and docs/bar in place on bar-fix
+Decision: leave `.github/workflows/bar-probe.yml` and `docs/bar` in place rather than removing them.
+Why: batch67 needs them for its Bar probe run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2103 agent"],"by":["claude-code"]} -->
+
+## D-56816 Read the 1 s Stop bar from the app's STAGE lines
+Decision: for the 1 s Stop bar, use the app's own `STAGE stop-tapped` and `stop-shown` lines, not the probe test's `after=` figure.
+Why: the test's `after=` includes the 0.5 s between looks and the time each screen query takes, so it can read over 1 s when the app was within it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2103 agent"],"by":["claude-code"]} -->
+
+## F-ci-56806 bar-probe.yml runs only on claude/v15-bar-fix
+`.github/workflows/bar-probe.yml` (on c0f9843cd, same as bar-fix) triggers only on a push to `claude/v15-bar-fix` that changes `docs/bar/REQUEST.md`. `claude/v15-batch67` is not in its `branches:` list, so a push to batch67 starts no Bar probe. To run it there: add the branch to `branches:` and push a `docs/bar/REQUEST.md` change whose tip commit has no `[skip ci]`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2099 agent","59bbbead:L2103 agent"],"by":["claude-code"]} -->
+
+## F-merge-56801 Trial merge of bar-fix with crash-hunt passes on Linux
+Trial merge of claude/v15-bar-fix (b7ed8a1) with claude/v15-crash-hunt (`3b63dca3a`), kept local: 4986 tests in 843 suites passed, exit 0, 1 known issue `aCasualAskWithNoSubjectIsAKnownGap` (SpeaksFirstCheckInSpaceTests.swift:45:13), the same known issue the branch already had. Two conflicts on the real merge: `AmikaPhoneUITests/ReleaseProbeUITests.swift` (keep both sides, add `try notInSwitches()` first in test5) and `docs/compile/REQUEST.md` (keep both sides). Not compiled for macOS.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2073 tool","59bbbead:L2075 agent"],"by":["claude-code"]} -->
