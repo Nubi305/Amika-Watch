@@ -139,3 +139,23 @@ Tried: `swift test --filter "FreezeLog|NativeCrash|CrashShield|DeleteAll"` in Am
 Read from the KSCrash 2.6.1 source (scratch checkout, not the repo): the Watchdog monitor's hang path suspends every thread and then allocates. A suspended thread holding the allocator's lock would freeze the app for good. Not observed on a device. Decision: the freeze probe replaces it.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3237 agent","f944ee1c:L3238 agent","f944ee1c:L3260 agent","f944ee1c:L3407 agent"],"by":["claude-code"]} -->
+
+## D-33608 Freeze probe: a run-loop gap counts as a suspension only past 5 s
+Decision: FreezeLog's sleptThrough threshold is 5 s, not 1.5 s. Why: the reviewer found that a slow first symbol lookup could make the probe discard the very 29 s freeze it exists to catch (L3490). Rejected: keeping 1.5 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3490 agent","f944ee1c:L3516 agent"],"by":["claude-code"]} -->
+
+## D-33609 Delete All and the freeze probe: generation counter under freezeLock
+Decision: `deleteAll` bumps `freezeGeneration` under `freezeLock`; the probe reads the generation before it takes the stops and resets its log when it changes; `recordFreezes` refuses stale generations. `PhoneFreezeProbe.forget()` clears the untaken stops and the running pass. Why: review MUST 'Delete All does not cover the probe's log': `wipeThisPhone` calls the shield's delete mid-pass, and the probe rewrote `freezes.json` when that pass ended at 0.25 s or more (L3437). Lock order: `freezeLock` outermost; `lock` and the shelf's static lock are never nested.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent","f944ee1c:L3511 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33607 KSCrash backtrace capture is safe to call from the freeze probe
+`ksbt_captureBacktraceFromMachThread` (KSBacktrace.c:187-212) takes an atomic try-lock, suspends only the target thread, does no malloc or lock during the unwind, and returns 0 when another capture is in flight. Read from the 2.6.1 source by the reviewer; not compiled or run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent"],"by":["claude-code"]} -->
+
+## F-ui-tests-33602 testAForcedFreezeIsNamedInAReport may pass without the probe working
+`AmikaPhoneUITests/CrashShieldUITests.swift` `testAForcedFreezeIsNamedInAReport` freezes the app for 3 s. The reviewer found it can pass with dead observers, because the launch pass's 8 s sample lands in the forced 6-9 s freeze. Also unchecked: whether the app under test is `P_TRACED` under xcodebuild; if it is, the probe is off and the test fails. Not measured until a Compile runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent"],"by":["claude-code"]} -->
