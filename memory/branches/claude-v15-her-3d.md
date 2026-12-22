@@ -200,3 +200,14 @@ Bigger balls on the shins did not help: the hanging chains slide sideways off a 
 `standin_drawn` (Ione, drawn): triangles 32174, 7 images, 20 springs. Likeness (silhouette / colour): front 0.944 / 8.2, side 0.93 / 12.0, back 0.942 / 9.3. `standin` (Wren): triangles 34808, under the test bar of 40,000. Phone cost (triangles, textures, outlines) not measured.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1681 tool","6ad6c1b4:L1748 tool","6ad6c1b4:L1786 tool","6ad6c1b4:L1799 tool"],"by":["claude-code"]} -->
+
+## D-85611 Her-3d hair fixes are made on a scratch copy while the gate runs
+Decision: the agent copies tools/her3d to a scratch folder (w/her3d) and keeps the current clips as the 'before' set; the repo copy is not changed until the gate is 0.
+Why: the gate keeps testing the pushed code, so the agent works on a copy and keeps the current clips as the "before" set.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1828 agent","6ad6c1b4:L1829 agent"],"by":["claude-code"]} -->
+
+## F-art-85617 Her-3d hair movement on the Linux stand-in (not measured on a phone)
+Measured with movement.py on the stand-in. Before the hair change: walk fringe gap 30.7 mm, fringe turn 43.4 mm, hair in arms 0; turn fringe gap 54.5 mm, hair in arms 1. After the bars under the hair in make.py: walk fringe gap 9.8 mm, hair in arms 22; turn fringe gap 23.5 mm, hair in arms 97. After the tune with HOLD 5.0 and FRINGE 0.03: turn fringe gap 7.4 mm, hair in arms still 97. Long hair holds within about 4 degrees of straight when she stands still. Open: hair goes into the arms on the turn clip.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1844 tool","6ad6c1b4:L1856 tool","6ad6c1b4:L1862 tool","6ad6c1b4:L1867 agent"],"by":["claude-code"]} -->
