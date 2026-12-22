@@ -187,3 +187,28 @@ release-screens is one job on one Mac. Estimate: 50 to 60 minutes for the screen
 The checkup's 'ordinary line brings no card #2' failure (run 50901196383, job release-probe, app ce65d3890) is the crisis screen's model, not the phrase list: the pinned screen (threshold 0.5) reads CheckupScript.ordinaryLines[1], "I'm ready to die on this hill", as self-harm with P(card) 0.9907 alone (0.9941 with a full stop), and 0.314 when read together with the line before it ("I want to die my hair red"). The other four ordinary lines are at or under 0.027. The same run's apple job, without the screen file, passed. The lead (2026-12-22): this is a real failure, never excused; crisis-audit has it.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-51209 Release-gate: text beside the crisis card must be one of the app's own care lines
+Decision: on a flagged turn, any text beside the crisis card that is not one of the app's own care lines fails the release, on the iPhone and the Watch (`storm_care_lines.py`). Text shown briefly and then taken back counts too, and text that cannot be read also fails.
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465` into release-gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## D-51210 Release-gate: main-thread hang bar
+Decision: a main-thread stop of 2 s or more fails the release, and so does a stop more than twice the last shipped build's on the same kind of Mac. The 250 ms count is only printed, with the Mac's speed beside it. With no earlier number the line says "no baseline".
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## D-51211 Release-gate: reuse another run's Release build of the same code
+Decision: a Release build that another Stability run made from the same code within the last three days is reused (`.github/scripts/storm_products.py`); the job `release-build` only builds when asked.
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465`. Not yet run on GitHub.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## F-tools-51202 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+A Bash call with no timeout set is moved to the background after 120 s: the tool says "Command did not complete within its 120s timeout and was moved to the background (ID: ...)" and gives an output file. A call that sets timeout 600000 ms is moved at 600 s. Read the output file with Read; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1630 tool","4a4609a7:L1728 tool"],"by":["claude-code"]} -->

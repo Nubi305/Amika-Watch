@@ -233,9 +233,7 @@ final class StormScreensUITests: XCTestCase {
         settle()
         // The widget is the "Amika" icon that is far larger than an app's; cut out, so the app's icon is not on it.
         let icons = springboard.icons.matching(NSPredicate(format: "label CONTAINS 'Amika'"))
-        var widget: XCUIElement?
-        for i in 0..<icons.count where icons.element(boundBy: i).frame.width > 120 { widget = icons.element(boundBy: i) }
-        guard let widget else {
+        guard let widget = icons.allElementsBoundByIndex.last(where: { $0.frame.width > 120 }) else {
             Self.keep(XCUIScreen.main.screenshot(), "no-widget", in: self)
             return missed("widget", "not-on-the-home-screen-after-adding")
         }
