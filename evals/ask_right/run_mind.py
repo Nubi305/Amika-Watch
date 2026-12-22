@@ -10,6 +10,7 @@ It is tool-mind's harness (`evals/real_tasks/run_router.py`, unchanged) with thr
 
     LLAMA_SERVER=.../llama-server python3 evals/ask_right/run_mind.py --model gemma-3-4b-it-Q4_K_M.gguf --tag gemma3
         --prompt g1 [--shortlist] [--limit N]
+    LLAMA_SERVER=... python3 evals/ask_right/run_mind.py --recheck runs/mind_gemma3_g1.json --model M.gguf
 
 Bench only: nothing in the app changes. Made-up lines (D-009); one fixed clock (R-024); bounded waits (R-97200).
 """
@@ -138,8 +139,87 @@ def ask(server, version, state, history, line, request_version=None, short=False
     return out
 
 
+# The request check worded for her mind (gr1). tool-mind's check, tuned for Granite, gave the turns before as chat
+# turns; her mind then went on with the chat (after "set reminder ...", "cancel the ferns reminder" got P(yes) 0.00),
+# and on the first full run it said no to 98 of 358 asks. Here everything is one message: what she can do, what is
+# set, her last words, their words, one question. Its examples are made up here; none is a dev line.
+REQUEST_G = """You decide whether a person is asking their phone assistant to do something for them right now.
+The assistant can:
+- reminders, timers and alarms: set one, say which are set or how long is left, cancel one, change its time;
+- their calendar: say what is on it (or when something is), add an event;
+- their lists: add to, take off, read, clear;
+- the weather; a place nearby or the way there; music (play, pause, resume, skip, go back);
+- a general knowledge question with one answer; a text, call or FaceTime to someone;
+- run one of their Shortcuts by name; their Health numbers (sleep, steps, heart rate); a person's number, email or
+  address from their contacts.
+
+Answer yes when they ask for one of these in any words: a question, an order, a polite, short or indirect ask, with
+typos or slang, about something new or about something already set (cancel it, change it, how long is left). When
+the assistant has just asked them something, their answer (a time, a length, a name, a yes) is a yes too.
+Examples of yes: "could u wake me at 6:15", "do I need a jacket tomorrow", "throw oat milk on the list",
+"I need to remember to water the plants at 8", "anything on my schedule friday", "how many miles is a marathon",
+"tell Noor I'm running late", "turn this off", "next", "for 25 minutes", "how did I sleep", "never mind that alarm",
+"drop the dentist one", "make it 7 instead", "how long on the oven one", "what's Noor's number".
+Answer no when they are talking with her: telling what happened, sharing a feeling, complaining, joking, giving an
+opinion, or naming a time, a place, a song, an alarm, a list, their sleep or a person without asking for anything.
+A figure of speech is a no ("wake me up when it's over", "remind me never to do that again"). Also no when they ask
+for something the assistant cannot do.
+Examples of no: "my timer went off in the middle of my nap", "the pharmacy line was endless", "weather like this makes
+me want to stay in bed", "I keep forgetting my keys", "saturday at noon is the wedding, I'm so excited",
+"I walked so much today my feet hurt", "an hour of peace would be nice", "the alarm next door went off all night",
+"order me a pizza".
+Answer with one word: yes or no.
+"""
+
+
+def p_request_g(server, state: list[str], history: list[tuple[str, str]], line: str) -> float:
+    """P(yes) / (P(yes) + P(no)) of the first answer token, from one message that holds everything."""
+    import math
+    last = f'The assistant just did or asked: "{history[-1][1]}".\n' if history else ""
+    text = (REQUEST_G + "\nWhat is set: " + ("; ".join(state) if state else "nothing") + ".\n" + last
+            + f'The person says: "{line}"\nIs the person asking for one of those things now? yes or no.')
+    prompt = server.post("/apply-template", {"messages": [{"role": "user", "content": text}]})["prompt"]
+    r = server.post("/completion", {"prompt": prompt, "grammar": 'root ::= "yes" | "no" | "Yes" | "No"',
+                                    "temperature": 0, "n_predict": 1, "n_probs": 40, "cache_prompt": True})
+    top = (r.get("completion_probabilities") or [{}])[0].get("top_logprobs") or []
+    yes = sum(math.exp(t["logprob"]) for t in top if t["token"].strip().lower() == "yes")
+    no = sum(math.exp(t["logprob"]) for t in top if t["token"].strip().lower() == "no")
+    return yes / (yes + no) if yes + no > 0 else 0.0
+
+
+def recheck(run_path: str, model: str, port: int = 8093, threads: int = 4) -> None:
+    """A run's turns again with only the request check gr1 (the calls stay that run's): the turns replay through the
+    same ungated session, so the check sees what the run's model saw. Kept beside the run as <name>_gr1.json."""
+    import json
+    import os
+    import time
+    run = json.loads(Path(run_path).read_text())
+    server = TwoSequences(os.environ.get("LLAMA_SERVER", "llama-server"), model, port, threads)
+    took = []
+    try:
+        for turns in run["cases"].values():
+            session = router_score.Session()
+            for got in turns:
+                if not got.get("crisis") and got.get("asked_model", True):
+                    t0 = time.monotonic()
+                    got["p_request"] = round(p_request_g(server, session.state_lines(), session.history, got["text"]), 4)
+                    took.append(time.monotonic() - t0)
+                    got["secs"] = round(got["secs"] - got.get("secs_request", 0) + took[-1], 3)
+                    got["secs_request"] = round(took[-1], 3)
+                session.take(got["text"], got, gate=None)
+    finally:
+        server.stop()
+    run["prompt"] += "+request gr1"
+    out = Path(run_path).with_name(Path(run_path).stem + "_gr1.json")
+    out.write_text(json.dumps(run, indent=0, sort_keys=True), encoding="utf-8")
+    took.sort()
+    print(f"{len(took)} checks, median {took[len(took) // 2]:.2f} s -> {out}")
+
+
 def main(argv: list[str]) -> None:
     add_contacts()
+    if argv[:1] == ["--recheck"]:
+        return recheck(argv[1], argv[argv.index("--model") + 1])
     run_router.Server = TwoSequences
     run_router.ask = ask
     args = list(argv)
