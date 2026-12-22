@@ -553,3 +553,26 @@ StormRealPathUITests.turn waits for herLines > before, counting rows of a LazyVS
 Launch 03:55:20. Main stalled 3.1, 1.9, 2.3, 6.1 and 2.4 s up to 03:55:44.6, before any turn and with no engine-in in the log. From 03:55:51 to the failure at 03:56:06 the longest gap was 1.1 s, and the field still had no focus. So the test did not simply give up during the stall: the tap was lost, or focus was dropped. The tap's own time was not logged, so which of the two is not known. No code in Chat drops focus. The next run prints each tap's result and time (TAP LOST).
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56437 Release probe's keyboard retry prints `TAP LOST` before retrying, so a lost tap shows in the log
+Decision: when the Chat field has no keyboard focus after a tap, the release probe prints `TAP LOST` with the time and result, then retries.
+Why: test3 gave no keyboard focus on Compile 50960220952 and the log could not say whether the tap or the focus was lost; the agent wanted the retry not to hide the problem.
+Rejected: a silent retry, which would hide a lost tap the same way the earlier logs did.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7515 agent","b6165ddf:L7516 agent"],"by":["claude-code"]} -->
+
+## D-56438 Stop the running gate before merging the lead, then gate once
+Decision: stop gate bg6nqtxc3 and merge lead 5ffe331cd first, then run one full gate on the merged tree.
+Why: the running gate would only test a tree the agent was about to change (the lead's message asked for answers to (2) and (3) on the merged code).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7384 agent","b6165ddf:L7397 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56424 Product bar 50947221124 stage log: turn 3 has no start line; turn 5's messages did reach her mind
+On run 50947221124 (storm branch at 52da20af), the stage log has no STAGE start for turn 3 (emoji), and a gap from 02:40:38 to 02:51:16. Turn 5 (sent while she answered) had both its messages reach mind-done (02:52:49 and 02:53:40). The storm stuck line for turn 5 read status none, queued 0, send false, field empty, keyboard true, so the turn was not waiting on the queue. The lead's reading that turn 3 never started is not confirmed by the log.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7433 tool","b6165ddf:L7447 tool","b6165ddf:L7531 agent"],"by":["claude-code"]} -->
+
+## F-merge-56400 A git merge of the lead fails while memory/.records.jsonl has local changes
+Tried: `git merge --no-commit --no-ff 5ffe331cd` with uncommitted notes. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". Worked: commit the memory notes first (`git add memory; git commit`), then merge. The merge then stopped with a conflict in docs/compile/REQUEST.md, both sides adding a line at the end, which was resolved by hand.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7400 tool","b6165ddf:L7405 agent","b6165ddf:L7411 tool"],"by":["claude-code"]} -->
