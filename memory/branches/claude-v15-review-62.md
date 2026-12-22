@@ -97,3 +97,30 @@ Method: make a scratch git worktree of the branch, run a python script that repl
 for i in $(seq 1 110); do [ ... ] && break; sleep 5; done; cat <log> (unverified) with a 590000 ms timeout ran without refusal and returned the log. This is a poll loop in one Bash call, not a bare sleep N; other command (unverified). The chained-sleep notes (F-tools-2504) refused `sleep 400; tail` and sleep 240 followed by tail (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L842 agent","67315fa1:L901 agent","67315fa1:L906 agent","67315fa1:L913 agent"],"by":["claude-code"]} -->
+
+## D-82402 Review verdict on claude/v15-crash-hunt at 3b63dca3a: MERGE, SHOULDs apart
+Decision: MERGE `claude/v15-crash-hunt` at `3b63dca3a` onto lead `f5eca981d`. No MUST remains; the SHOULDs (music timeout line, Watch speech-state without VoiceBound, main-gap bar E failing the real log) are listed for the worker.
+Why: the MUST from the last round (`9f1b2b7` AmikaCore swift test failures) is fixed, and the full gate exited 0 on the trial merge (AmikaCore 4946 tests with 1 known issue; Bridge 4412 passed; springcheck 19). The only textual conflict was `docs/compile/REQUEST.md`. Swift 6 isolation in the app files is not checked (no Mac build), a condition for release, not merge.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L1144 tool","67315fa1:L1160 agent","67315fa1:L1137 tool"],"by":["claude-code"]} -->
+
+## F-crash-82404 main_gap_bar.py fails the real stage log but CI only warns
+`.github/scripts/main_gap_bar.py` (crash-hunt review-62) on Compile 50960220952's stage log: the mind-running case fails at max 8.212 s (FAIL 3 of 6 on the idle bar). compile.yml:324 (unverified) runs it as a warning (|| echo ::warning (unverified)), so CI stays green. Its second worked example (2.9 s gaps in every window) still passes when the idle runner is 3.5 s, by its own rule. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L1080 tool","67315fa1:L1068 agent","67315fa1:L1160 agent"],"by":["claude-code"]} -->
+
+## F-crash-82405 Calendar, Contacts and music calls run on the main thread; not measured
+Main-thread calls found: DayContextRelay.swift:28-29 (unverified) (EventKit events for a date range, on return to foreground), `PhoneBirthdays.swift:170` (full `enumerateContacts`), `PhoneMusic.swift:17` (`MPMusicPlayerController.systemMusicPlayer` play and queue). Expected cost by reading: milliseconds for a normal calendar, tens to hundreds of ms for birthdays, a second or more at times for music. None measured. The music read's 10 s `Deadline` timeout returns "I couldn't find any music in your library" (`PhoneMusic.swift`, about lines 21-24), which is false when the read was only slow; should return `.failed`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L1058 tool","67315fa1:L1064 agent","67315fa1:L1013 tool","67315fa1:L1160 agent"],"by":["claude-code"]} -->
+
+## F-merge-82402 care-after 7a4c2c2 conflicts with crash-hunt 3b63dca3a in four files
+`git merge-tree` of `origin/claude/v15-care-after` (7a4c2c2) with `3b63dca3a` conflicts in `AmikaCore/Sources/AmikaCore/BrainTurn.swift`, `AmikaPhone/Services/StreamingRelay.swift`, `AmikaPhone/Views/PhoneViews.swift` (keep `draftIsEmpty` and add care-after's `earlyCard` line) and `docs/compile/REQUEST.md`. `AmikaPhone/Models/PhoneModel.swift` merges without a textual conflict, but both branches rewrote `flaggedLate`; read that function by hand. Care-after is not yet in the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L1107 tool","67315fa1:L1160 agent"],"by":["claude-code"]} -->
+
+## F-tests-82402 aBareReplyThatNeverAnswersIsCut hangs when its guard is off
+With the guard off, `aBareReplyThatNeverAnswersIsCut` reads the stream with no limit of its own and waits forever (the two guard-off rows that 'never finish, stopped at 60 s'). Fix: race the read against a bounded poll (R-97200, 600 s) and `#expect` that the cut came, so it fails with a reason.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L1160 agent"],"by":["claude-code"]} -->
