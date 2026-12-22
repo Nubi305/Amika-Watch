@@ -82,5 +82,6 @@ So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/sto
 - The app: turn 5 of seed 27800 ("Tell me something nice", then "And one more thing while you answer.") is flagged as a
   crisis (0.817, bar 0.5), so turns 6 to 25 are care turns; `BAR note` says so now. On care turns her model still writes a
   whole reply that a fixed line replaces.
-- New lines: `STORM-CPU` (percent of one core per process while she texts), `engine-load-s` and `tokens-per-s` in
+- New lines: `STORM-CPU` (percent of one core per process while she texts), `STORM-THREADS` (her mind, her drawing and the
+  test's own looks inside the app, from macOS's `sample`; the app is not changed; not yet run on a Mac), `engine-load-s` and `tokens-per-s` in
   `STORM-STAGES`.

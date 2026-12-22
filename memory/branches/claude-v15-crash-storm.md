@@ -443,3 +443,9 @@ Setup waited for Continue on "Her look" (way on: Later). Download read no percen
 Why: The shards' job logs beside ee14ffa35's code
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83825 Product bar: a burst keeps its limit; it is not loosened to pass a slow build
+A burst of three replies keeps the rule as it stands (30 s, or the Mac's own time for its replies with room, whichever is more), not 30 s a reply. The lead starts the next Stability run on b6d995254 or later once the next candidate is named; this branch reads it.
+Why: The lead's ruling, 2026-12-22, after run 51137359054
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

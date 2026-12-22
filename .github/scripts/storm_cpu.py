@@ -5,20 +5,37 @@
     python3 storm_cpu.py LOG               prints `STORM-CPU samples=N cores=N name=avg/max ...`, the busiest first
 
 In percent of one core, summed per name. Names only, never a path: the logs are public. The app is `Amika`, the test
-`...UITests-Runner` and `testmanagerd`, the simulator's drawing mostly `SimRenderServer` and `backboardd`. One process
-holds both her mind and her drawing, so `Amika` alone cannot part those two.
+`...UITests-Runner` and `testmanagerd`, the simulator's drawing mostly `SimRenderServer` and `backboardd`.
+
+One process holds both her mind and her drawing, so up to STACKS_MAX times a run macOS's `sample` reads the app's own
+threads for 2 s, from outside and with no change to the app, and each busy moment goes to what its stack was doing:
+    STORM-THREADS at=HH:MM:SS mind=N mind-waiting=N drawing=N test-looks=N other=N   percent of one thread's time
+`mind` is anything inside llama; `mind-waiting` the part of it where one of its threads spins for another (a thread the
+Mac had no core for shows here); `drawing` SwiftUI, Core Animation and Core Graphics in the app; `test-looks` XCTest reading
+the screen through accessibility. A thread that sleeps counts nowhere. `sample` costs time itself: `at` says which turns.
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 EVERY_S = 5
 SHOWN = 8
+STACKS_EVERY_S, STACKS_MAX = 240, 6
+ROW = re.compile(r"^([ +!:|]*)(\d+) (.+)$")
+IMAGE = re.compile(r"\(in ([^)]+)\)")
+RUN_LOOP = re.compile(r"CFRunLoopRun")
+ASLEEP = re.compile(r"^(mach_msg\w*|semaphore_\w*wait\w*|__psynch_\w*wait|__workq_kernreturn|__ulock_wait2?|__select|"
+                    r"kevent\w*|__semwait_signal\w*|__sigsuspend\w*|read|__read_nocancel)\b")
+DRAWS = {"SwiftUI", "SwiftUICore", "QuartzCore", "CoreGraphics", "RenderBox", "AttributeGraph"}
+LOOKS = {"XCTAutomationSupport", "AXRuntime", "UIAccessibility", "AccessibilityUtilities", "UIKit.axbundle"}
+KINDS = ("mind", "mind-waiting", "drawing", "test-looks", "other")
 
 
 def sample(text: str) -> dict[str, float]:
@@ -49,6 +66,80 @@ def summary(log: str) -> str:
             + " ".join(f"{n}={mean[n]:.0f}/{max(s.get(n, 0.0) for s in samples):.0f}" for n in top))
 
 
+def doing(stack: list[str]) -> str | None:
+    """What a thread was at, from its frames, outermost first; None when it slept."""
+    if ASLEEP.search(stack[-1]):
+        return None
+    # Every moment of the main thread is inside SwiftUI's main and the run loop: only what the loop called tells.
+    loop = max((i for i, f in enumerate(stack) if RUN_LOOP.search(f)), default=-1)
+    images = {m[1] for f in stack[loop + 1:] if (m := IMAGE.search(f))}
+    if "llama" in images:
+        return "mind-waiting" if "ggml_barrier" in stack[-1] else "mind"
+    return "test-looks" if images & LOOKS else "drawing" if images & DRAWS else "other"
+
+
+def threads(report: str) -> dict[str, float] | None:
+    """`sample`'s call graph as percent of one thread's time per kind (`mind` holds `mind-waiting`); None: no graph."""
+    graph = report.partition("Call graph:\n")[2].partition("\nTotal number in stack")[0]
+    rows = [(len(m[1]), int(m[2]), m[3]) for m in map(ROW.match, graph.splitlines()) if m]
+    looks = max((n for _, n, what in rows if what.startswith("Thread_")), default=0)
+    if not looks:
+        return None
+    busy = dict.fromkeys(KINDS, 0)
+    path: list[tuple[int, str]] = []
+    for i, (depth, count, what) in enumerate(rows):
+        while path and path[-1][0] >= depth:
+            path.pop()
+        path.append((depth, what))
+        inside = 0  # the samples of the frames it called: the rest ended here
+        level = None
+        for below, n, _ in rows[i + 1:]:
+            if below <= depth:
+                break
+            level = below if level is None else level
+            inside += n if below == level else 0
+        if count > inside and (kind := doing([w for _, w in path])):
+            busy[kind] += count - inside
+    busy["mind"] += busy["mind-waiting"]
+    return {k: 100 * n / looks for k, n in busy.items()}
+
+
+def app_pid(text: str) -> int | None:
+    """The simulator's Amika in `ps -Ao pid=,comm=`."""
+    m = re.search(r"^\s*(\d+)\s+/.*CoreSimulator.*/Amika\.app/Amika$", text, re.M)
+    return int(m[1]) if m else None
+
+
+def stacks() -> str:
+    """One look into the app's threads as a STORM-THREADS line. The report itself holds paths, so it is not kept."""
+    try:
+        ps = subprocess.run(["ps", "-Ao", "pid=,comm="], capture_output=True, text=True, errors="replace")
+        pid = app_pid(ps.stdout)
+        if pid is None:
+            return "STORM-NOT-MEASURED threads: the app is not running"
+        at = time.strftime("%H:%M:%S", time.gmtime())
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "sample.txt"
+            subprocess.run(["sample", str(pid), "2", "20", "-mayDie", "-file", str(out)], capture_output=True, timeout=60)
+            found = threads(out.read_text(errors="replace")) if out.exists() else None
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"STORM-NOT-MEASURED threads: {type(error).__name__}"
+    if found is None:
+        return "STORM-NOT-MEASURED threads: sample gave no call graph"
+    return f"STORM-THREADS at={at} " + " ".join(f"{k}={found[k]:.0f}" for k in KINDS)
+
+
+def writing(log: str) -> str | None:
+    """The mean of the looks during which her mind was at work."""
+    looks = [{k: int(v) for k, v in re.findall(r" ([a-z-]+)=(\d+)(?= |$)", line)}
+             for line in log.splitlines() if line.startswith("STORM-THREADS at=")]
+    hers = [x for x in looks if x["mind"] > 0]
+    if not hers:
+        return None
+    return (f"STORM-THREADS while-she-writes looks={len(hers)} of {len(looks)} "
+            + " ".join(f"{k}={sum(x[k] for x in hers) / len(hers):.0f}" for k in KINDS))
+
+
 def alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
@@ -63,13 +154,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--watch", type=int)
     a = ap.parse_args(argv)
     if a.watch is None:
-        print(summary(a.log.read_text(errors="replace") if a.log.exists() else ""))
+        log = a.log.read_text(errors="replace") if a.log.exists() else ""
+        print(summary(log))
+        for line in log.splitlines():
+            if line.startswith(("STORM-THREADS", "STORM-NOT-MEASURED threads")):
+                print(line)
+        print(writing(log) or "STORM-NOT-MEASURED threads: no look caught her mind at work")
         return 0
+    looked, due = 0, time.monotonic() + 60
     with a.log.open("w") as out:
         while alive(a.watch):
             got = subprocess.run(["ps", "-Ao", "pcpu=,comm="], capture_output=True, text=True, errors="replace")
             out.write(got.stdout + "--\n")
             out.flush()
+            if looked < STACKS_MAX and time.monotonic() >= due:
+                looked, due = looked + 1, time.monotonic() + STACKS_EVERY_S
+                out.write(stacks() + "\n")
             time.sleep(EVERY_S)
     return 0
 

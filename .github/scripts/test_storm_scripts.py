@@ -1535,3 +1535,65 @@ def test_the_processor_is_told_per_process_by_name_never_by_path(tmp_path, capsy
     storm_cpu.main([str(log), "--watch", str(done.pid)])  # a process that is gone: it ends by itself
     turns = (ROOT / ".github/scripts/storm_turns.sh").read_text()
     assert turns.index("--watch") < turns.index("while :; do") < turns.index('kill "$cpu"')
+
+
+# `sample`'s call graph with made-up frames: 100 looks at each thread.
+SAMPLED = """Analysis of sampling Amika (pid 7) every 20 milliseconds
+Call graph:
+    100 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 100 main  (in Amika) + 4  [0x1]
+    +   100 static App.main()  (in SwiftUI) + 4  [0x1]
+    +     100 CFRunLoopRunSpecific  (in CoreFoundation) + 4  [0x1]
+    +       60 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x1]
+    +       30 CA::Transaction::commit()  (in QuartzCore) + 4  [0x1]
+    +       ! 10 memmove  (in libsystem_platform.dylib) + 4  [0x1]
+    +       8 -[XCAXClient snapshot]  (in XCTAutomationSupport) + 4  [0x1]
+    +       2 -[UIView layout]  (in UIKitCore) + 4  [0x1]
+    100 Thread_2: mind
+    + 70 ???  (in llama)  load address 0x1 + 0x2  [0x1]
+    + | 20 cblas_sgemm  (in libBLAS.dylib) + 4  [0x1]
+    + 30 ggml_barrier  (in llama) + 4  [0x1]
+    100 Thread_3
+      100 start_wqthread  (in libsystem_pthread.dylib) + 4  [0x1]
+        100 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x1]
+
+Total number in stack (recursive counted multiple, when >=5):
+        9 start  (in dyld)
+"""
+
+
+def test_her_minds_share_is_told_from_her_drawings_inside_the_app(tmp_path, capsys):
+    import storm_cpu
+    assert storm_cpu.threads(SAMPLED) == {"mind": 100, "mind-waiting": 30, "drawing": 30, "test-looks": 8, "other": 2}
+    assert storm_cpu.threads("sample cannot examine process 7") is None
+    ps = " 5 /Applications/Other.app/Other\n 7 /Users/made up/Library/Developer/CoreSimulator/D/Amika.app/Amika\n"
+    assert storm_cpu.app_pid(ps) == 7 and storm_cpu.app_pid(" 7 /x/Amika.app/Amika\n") is None
+    log = tmp_path / "cpu.log"
+    looks = ("STORM-THREADS at=01:00:00 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5\n"
+             "STORM-THREADS at=01:04:00 mind=0 mind-waiting=0 drawing=90 test-looks=1 other=1\n"
+             "STORM-NOT-MEASURED threads: the app is not running\n")
+    log.write_text(" 50.0 /y/Amika\n--\n" + looks)
+    storm_cpu.main([str(log)])
+    out = capsys.readouterr().out
+    assert "STORM-CPU samples=1 " in out and looks in out
+    assert "STORM-THREADS while-she-writes looks=1 of 2 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5" in out
+    log.write_text("")
+    storm_cpu.main([str(log)])
+    assert "no look caught her mind at work" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode,says", [("ok", "STORM-THREADS at="), ("none", "sample gave no call graph"), ("gone", "the app is not running")])
+def test_a_look_into_the_app_leaves_only_its_numbers(tmp_path, monkeypatch, mode, says):
+    import storm_cpu
+    row = "" if mode == "gone" else "echo ' 7 /Users/made-up/CoreSimulator/D/Amika.app/Amika'"
+    (tmp_path / "graph").write_text(SAMPLED)
+    (tmp_path / "ps").write_text(f"#!/bin/sh\n{row}\n")
+    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4 $5" = "7 2 20 -mayDie -file" ] || exit 1\n'
+                                     + (f'cp {tmp_path}/graph "$6"\n' if mode == "ok" else ""))
+    for name in ("ps", "sample"):
+        (tmp_path / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    line = storm_cpu.stacks()
+    assert says in line and "made-up" not in line
+    if mode == "ok":
+        assert line.endswith(" mind=100 mind-waiting=30 drawing=30 test-looks=8 other=2")
