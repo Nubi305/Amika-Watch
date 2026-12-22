@@ -144,3 +144,13 @@ On Compile 50913500136 core-mac, `.github/scripts/swift_test_watch.sh` printed S
 Per the lead (cross-session message): a gate that fails only on pip-audit with Pillow `CVE-2026-137940` (no fixed release) is known and hits every branch. Report it as "exit 1 on pip-audit (CVE-2026-137940, known)"; do not change the check. The fix (reasoned ignore list plus guard test, RT-12) is on `claude/v15-audit-pillow` at 36b14ccb2 and lands on the lead after its gate.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2044 agent","65d3f358:L2045 tool","65d3f358:L2047 agent"],"by":["claude-code"]} -->
+
+## F-proactive-97400 A habit set for 06:30 is held until 07:00 by quiet hours
+`ProactiveGate.swift:252` holds a habit set at 06:30 until 07:00 because of quiet hours. The lead's position: a time the person sets themselves rings at that time.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2102 tool"],"by":["claude-code"]} -->
+
+## F-routines-97402 The week-sim eval channel does not exercise the routine door
+The week-sim eval channel (`amika-phone-turn`, AmikaPhoneTurnKit) has no routine door, so week-sim scored `claude/v15-routines` identical to the lead. The lead asked for routines to be wired into the eval channel before routine rows can be judged.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2102 tool"],"by":["claude-code"]} -->
