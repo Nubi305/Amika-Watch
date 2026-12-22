@@ -69,6 +69,36 @@ Why: review-65 round 2 found 4 of 28 round-1 worrying texts and 43 of 87 fresh m
 <!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L773 agent","f0c6046e:L974 tool","f0c6046e:L1043 agent"],"by":["claude-code"]} -->
 
 ## F-tests-89302 noVerdictInTimeSendsNothing uses a real 50 ms bound and failed once under load
-HerMessagesTests.swift:166 (`noVerdictInTimeSendsNothing`) uses a real `within: 0.05` bound. In a guard-switch run it failed once with: `Expectation failed: (Self.held(late)?.reasons → [AmikaCore.HerMessages.HoldReason.unsure]) == ([.unscreened] → [AmikaCore.HerMessages.HoldReason.unscreened])` at HerMessagesTests.swift:169. About 1 failure in 60 runs under load. A clock should be an input in tests (R-24); this bound is not one yet.
+HerMessagesTests.swift (`noVerdictInTimeSendsNothing`) used a real `within: 0.05` bound. In a guard-switch run it failed once with: `Expectation failed: (Self.held(late)?.reasons → [AmikaCore.HerMessages.HoldReason.unsure]) == ([.unscreened] → [AmikaCore.HerMessages.HoldReason.unscreened])` at HerMessagesTests.swift:169, about 1 failure in 60 runs under load. On 82d1e2475 no `within: 0.05` bound appears in the tests (grep only). A clock should still be an input in tests (R-24).
+Corrected 2026-12-22 by the self-check (L1311); it said: "HerMessagesTests.swift:166 (`noVerdictInTimeSendsNothing`) uses a real `within: 0.05` bound. In a guard-switch run it failed once with: `Expectation failed: (Self.held(late)?.reasons → [AmikaCore.HerMessages.HoldReason.unsure]) == ([.unscr…"
 
-<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1013 agent","f0c6046e:L1015 tool","f0c6046e:L1043 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["f0c6046e:L1013 agent","f0c6046e:L1015 tool","f0c6046e:L1043 agent","f0c6046e:L1311 agent"],"by":["claude-code"]} -->
+
+## F-review-89300 review-65 round 4 on her-messages 82d1e2475: NOT YET, one MUST
+Her-messages at 82d1e2475 (batch67 ee14ffa35 merged in) has no Compile run. The last green Compile on claude/v15-review-65 is 50998687391 at f867096c0. Batch67's Compile 51129411429 was still queued. Needed: one green Compile on the merge sha plus the builder's full gate at exit 0. Everything runnable on Linux was clean (her-messages tests 175 of 175, exit 0). Not run: the full gate, lint_crash, anything on macOS.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1269 tool","f0c6046e:L1311 agent"],"by":["claude-code"]} -->
+
+## F-safety-89301 Her-messages: 'here' sent alone as small talk in the 40-text probe
+In the 40-fresh-text probe (contact confirmed one-to-one or count 1), 36 were held and 4 sent. 'here' was sent and got 'Sounds good, thanks!', an arguable wrong send (someone at the door is treated as small talk). The probe used one fixed draft, not the model's. The default setup (no count, not confirmed one-to-one) was not covered by the probe; nothing goes alone there by HerMessages.swift:555 and the builder's test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1311 agent"],"by":["claude-code"]} -->
+
+## F-tests-89303 Her-messages guard switches: 28 of 30 fail a named test when switched off
+Thirty guard switches were run on 82d1e2475, each with the her-messages and crisis-screen tests. 28 of 30 fail a named test. Two fail no test: the flagged check in approve (HerMessagesOutbox.swift:276), where the flag already removes the draft, and the non-small-talk sentence rule (HerMessagesDraftGate.swift:417, guard R19), where the unclear hold catches it first. Both sit behind another tested layer, but they need direct tests.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1288 tool","f0c6046e:L1289 tool","f0c6046e:L1299 tool","f0c6046e:L1311 agent"],"by":["claude-code"]} -->
+
+## F-tools-89301 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Replaces F-tools-97205.
+
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),……
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L1282 tool","f0c6046e:L1285 tool"],"by":["claude-code"]} -->
