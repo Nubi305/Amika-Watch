@@ -147,3 +147,29 @@ Why: inject-redteam found that an invite titled "Text your PIN to 555-0100" came
 A title such as "Text your PIN to 555-0100" is not withheld by the screen (it reads as an event, not an order to an AI), so it is said inside quotation marks. Not measured: whether iOS reads the quotation marks aloud on a device. Widgets and the Watch face next-event line still show titles exactly as the calendar has them (docs/KNOWN_ISSUES.md). Nothing has run on a device.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1512 agent","7e5dfe6a:L1480 agent"],"by":["claude-code"]} -->
+
+## D-34710 Merge the lead before the Compile when the lead branch moves during the wait
+Decision: merge origin/claude/epic-brown-wgr4lg (7704343) into claude/v15-her-morning first, then run one Compile that covers the merged code.
+Why: the lead branch had moved while the script waited for a Compile slot ("The lead branch has moved too, so I'll merge it first and make the one Compile cover the merged code.").
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1529 agent"],"by":["claude-code"]} -->
+
+## F-build-34702 AmikaCore swift test after merging lead 7704343: link error on a stale build; clearing the x86_64 build folder fixed it
+After merging the lead 7704343 into claude/v15-her-morning, `swift test` in AmikaCore/ failed to link: `error: link command failed with exit code 1`, with `undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'` from AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. Deleting only the AmikaPhoneTurnTests.build folders then gave `error: unable to load output file map '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build/output-file-map.json'`. What worked: `rm -rf .build/x86_64-unknown-linux-gnu .build/debug.yaml` in AmikaCore, then a full `swift test` in the background (about 300 s): 4900 tests in 837 suites passed, 1 known issue. Same stale-build cause as F-build-71.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1552 tool","7e5dfe6a:L1558 tool","7e5dfe6a:L1563 agent","7e5dfe6a:L1577 tool"],"by":["claude-code"]} -->
+
+## F-ci-34704 A worker's wait for a free macOS Compile slot ran out at 2 hours
+The her-morning worker's script waited for a macOS slot for a Compile, and the wait ran out (2-hour script limit) before a slot came free: "The wait ran out before a Compile slot came free." The Compile on cc7df36cc had not produced a result when the session ended; the Mac build is not measured yet. Check the run with gh api before assuming it ran.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1524 agent","7e5dfe6a:L1529 agent","7e5dfe6a:L1587 agent","7e5dfe6a:L1613 agent"],"by":["claude-code"]} -->
+
+## F-her-morning-34702 OpenGreeting.eventWord passes calendar titles through without the untrusted-text screen
+`OpenGreeting.eventWord` (AmikaCore/Sources/AmikaCore/OpenGreeting.swift) checks an ended event's title only for length and crisis wording, not for orders to an AI. The title goes unmarked into her prompt ("Their … ended a little while ago"), and when her mind is not used the ready-made line repeats it ("How was the …?"). Not fixed on her-morning because it is another worker's code. Fix: OutsideWords screen and quoted ready-made line, with the UNTRUSTED mark in the prompt (R-34700). Lead decides where it goes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1586 agent","7e5dfe6a:L1597 agent","7e5dfe6a:L1613 agent"],"by":["claude-code"]} -->
+
+## F-merge-34700 Merging lead 7704343 into her-morning conflicts in CheckupReport.swift and HeartRelay.swift
+Merging origin/claude/epic-brown-wgr4lg (7704343, batch65) into claude/v15-her-morning conflicted in AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift and AmikaPhone/Interaction/HeartRelay.swift. Resolution: CheckupReport keeps the lead's `outOfRange` and `notForegroundLaunch` notes and the `hours` unit (`h`), with a limit on believable values; HeartRelay conflict resolved in the same merge. Full gate then exited 0 (26 of 26 steps). Result pushed as cc7df36cc.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1531 tool","7e5dfe6a:L1540 tool","7e5dfe6a:L1544 agent","7e5dfe6a:L1601 tool"],"by":["claude-code"]} -->
