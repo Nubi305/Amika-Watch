@@ -221,3 +221,22 @@ Made-up-data probe (ZZProbe, removed) of review-67's first turn and morning line
 `origin/claude/v15-ci-guards`, `origin/claude/v15-phone-ui-green` and `origin/claude/v15-watch-ui-green` each delete `AmikaCore/Tests/AmikaCoreTests/MeaningSharesAThreadTests.swift` (46 lines), per git log --stat. Check this before merging claude/v15-her-morning.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1952 agent"],"by":["claude-code"]} -->
+
+## D-34714 Her first words in a line she starts pass an allow-list
+Decision: the opening of a line she starts (SpeaksFirstOpening.opensWith) is allowed only through an allow-list, not a block-list of bad words. The sore word list gained `without`, `scans?`, `results?` and `last day`.
+Why: the lead's cross-session message asked for 'an allow-list for her first words'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1986 tool","7e5dfe6a:L1989 agent","7e5dfe6a:L2063 agent"],"by":["claude-code"]} -->
+
+## D-34715 Watch wind-down is quiet in a care episode
+Decision: the Watch's bedtime wind-down care gate (Moments.swift line 1009) compares against BedtimeSchedule.sameEvening instead of SpeaksFirstCheckIn.episodeMinimum. The wind-down goes through the gate like the iPhone's: in a care episode a snooze or a Focus keeps it quiet, and if the Watch cannot know, it stays quiet.
+Why: the lead's cross-session message: 'the Watch's wind-down goes through the gate like the iPhone's: in a care episode, a snooze or a Focus it stays quiet; if the Watch can't know, it stays quiet.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1986 tool","7e5dfe6a:L2054 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-34700 Allow-list probe on the facts memory stores
+Running a temporary ZZProbe test (`swift test --filter ZZProbe` in AmikaCore) on the facts memory stores showed some grief-adjacent or hard lines passing the first-words check: 'scan results tomorrow', 'his last day tomorrow' and 'first birthday without mum tomorrow' among the OW rows. The fix added `without`, `scans?`, `results?` and `last day` to the sore word list. Not verified by a passing run yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2055 tool","7e5dfe6a:L2062 agent","7e5dfe6a:L2063 agent"],"by":["claude-code"]} -->
