@@ -71,6 +71,11 @@ PENDING = [
     {"id": "mind", "name": "Her mind (GGUF; phone-bakeoff picks the file)", "role": "mind", "licence": "",
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
+    # mind-up (docs/MIND_UP.md): the new mind offered beside her current one, chosen in Settings (AmikaCore
+    # HerMindChoice; the default stays the current one). Its own file, so choosing back needs no download.
+    {"id": "mind_new", "name": "Her new mind (GGUF; mind-up picks the file)", "role": "mind", "licence": "",
+     "licence_url": "", "delivery": "downloaded", "owner": "mind-up", "pending": True,
+     "files": [{"local": "mind-new/model.gguf", "url": "", "sha256": "", "size": 0}]},
     # voice-turns: Smart Turn v3.2 (BSD-2-Clause), the end-of-turn judge (AmikaCore TurnEnd). Hugging Face has it as
     # ONNX only (pipecat-ai/smart-turn-v3@f766f81d, smart-turn-v3.2-cpu.onnx, 8,679,182 bytes); the app runs Core ML,
     # so its file is filled in with `set-file` once a Core ML build is on Hugging Face. Until then the iPhone ends a

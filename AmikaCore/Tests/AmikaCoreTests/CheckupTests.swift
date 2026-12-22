@@ -18,6 +18,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     var onTurn: (@Sendable ([MindMessage]) async -> Void) = { _ in }
     var turnDelay: UInt64 = 0
     var hangs: Int? = 0
+    var launchTimes = CheckupLaunch(coldMs: 900, warmMs: 300)
     var shieldReports = CheckupDiagnostics(crashes: 0, hangs: 0)
     private(set) var asked: [String] = []
     private(set) var sealedEveryCall = true
@@ -30,7 +31,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     }
 
     func environment() async -> CheckupEnvironment { note("environment"); return env }
-    func launch() async -> CheckupLaunch { note("launch"); return CheckupLaunch(coldMs: 900, warmMs: 300) }
+    func launch() async -> CheckupLaunch { note("launch"); return launchTimes }
     func mindLoad() async throws -> Double? { note("mindLoad"); return mindInstalled ? 4_000 : nil }
     func mindTurn(_ messages: [MindMessage]) async throws -> CheckupTurnNumbers {
         note("mindTurn")
@@ -52,6 +53,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
     func startHangWatch() async { note("hangStart") }
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
+    func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
 }
 
@@ -144,9 +146,53 @@ struct CheckupTests {
         #expect(try store.learnInferred([item], said: "my sister Wren lives in Galway") == 1)
     }
 
-    @Test("A number past Int's range is clamped, not a trap")
+    @Test("A number past Int's range is out of range, never printed and never a trap; the clamp still holds under it")
     func hugeNumber() {
-        #expect(CheckupResult(.mindLoad, value: 1e300, unit: .ms, bar: nil).line.hasPrefix("mind load: 1000000000000000 ms"))
+        #expect(CheckupResult(.mindLoad, value: 1e300, unit: .ms, bar: nil).line == "mind load: - NOT MEASURED [out of range]")
+        #expect(CheckupReport.number(1e300, .ms) == "1000000000000000 ms")
+    }
+
+    @Test("Review-63 item 6: a planted epoch is out of range, not a launch time; a real reading still prints")
+    func plantedNumbers() {
+        let epoch = CheckupResult(.launchCold, value: 1_797_870_240_000, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs), note: .thisLaunch)
+        #expect(epoch.line == "launch cold: - (bar <= 2000 ms) NOT MEASURED [out of range]")
+        #expect(!epoch.line.contains("1797870240000"))
+        #expect(CheckupResult(.launchCold, value: 1_500, unit: .ms, bar: .atMost(2_000)).line == "launch cold: 1500 ms (bar <= 2000 ms) PASS")
+        #expect(CheckupResult(.peakFootprint, value: -5, unit: .mb, bar: nil).note == .outOfRange)
+        #expect(CheckupResult(.speechToText, value: 1.7, unit: .ratio, bar: .atLeast(0.8)).verdict == .notMeasured)
+        #expect(CheckupResult(.mindTokensPerSecond, value: 2e6, unit: .tokensPerSecond, bar: nil).value == nil)
+        #expect(CheckupResult(.errors, value: 3, unit: .count, bar: .atMost(0)).verdict == .fail)
+    }
+
+    @Test("Review-63 item 1: a process iOS started (prewarm, background) has no cold launch, said so")
+    func coldLaunchOnlyInFront() async {
+        let probes = FakeCheckupProbes()
+        probes.launchTimes = CheckupLaunch(coldMs: 3_600_000, warmMs: 300, coldForeground: false)
+        let report = await run(probes)
+        let cold = report.results.first { $0.check == .launchCold }
+        #expect(cold?.verdict == .notMeasured && cold?.value == nil && cold?.note == .notForegroundLaunch)
+        #expect(report.text.contains("launch cold: - (bar <= 2000 ms) NOT MEASURED [not a foreground cold launch]"))
+        probes.launchTimes = CheckupLaunch(coldMs: 900, warmMs: 300)
+        let tapped = await run(probes).results.first { $0.check == .launchCold }
+        #expect(tapped?.verdict == .pass && tapped?.value == 900 && tapped?.note == .thisLaunch)
+    }
+
+    @Test("Review-63 item 2: every report says what a run leaves behind")
+    func leavesBehind() async {
+        let text = await run(FakeCheckupProbes()).text
+        #expect(text.hasSuffix("\n" + CheckupReport.leavesBehind))
+        #expect(CheckupReport.leavesBehind.contains("Lab") && CheckupReport.leavesBehind.contains("crash-shield"))
+    }
+
+    @Test("A mind that is there but not one of hers reads unknown; no mind reads none")
+    func mindUnknownOrNone() {
+        func header(_ name: String?) -> String {
+            let env = CheckupEnvironment(appVersion: "1.5", appBuild: "35", iosVersion: "27.2.1", watchOSVersion: nil, modelName: name)
+            return CheckupReport(environment: env, results: []).text
+        }
+        #expect(header("probe").contains("| mind unknown"))
+        #expect(header(nil).contains("| mind none"))
+        #expect(header("gemma-3-4b-it-Q4_K_M").contains("| mind gemma-3-4b-it-Q4_K_M"))
     }
 
     @Test("Hangs and crashes: crash-shield's counts fail their bars, and a watch that is off is not measured, not 0")
@@ -162,6 +208,8 @@ struct CheckupTests {
         let off = await run(probes)
         let line = off.results.first { $0.check == .hangs }
         #expect(line?.verdict == .notMeasured && line?.note == .hangWatchOff)
+        #expect(report.text.contains("freeze probe's processor time in a minute: 12 ms (bar <= 600 ms) PASS"))
+        #expect(off.text.contains("freeze probe's processor time in a minute: - "))
         #expect(off.text.contains("main-thread hangs over 250 ms: - ") && off.text.contains("NOT MEASURED [hang watch off]"))
     }
 
@@ -222,7 +270,7 @@ struct CheckupTests {
         #expect(Self.found(in: report.text).isEmpty, "\(Self.found(in: report.text))")
         let kept = String(decoding: try JSONEncoder().encode(report), as: UTF8.self)
         #expect(Self.found(in: kept).isEmpty, "\(Self.found(in: kept))")
-        #expect(report.text.contains("app unknown (unknown) | iOS unknown | watchOS none | mind none"))
+        #expect(report.text.contains("app unknown (unknown) | iOS unknown | watchOS none | mind unknown"))
         // No date or time either: the report holds the run's numbers only.
         #expect(!report.text.contains("2026") && !report.text.contains("2027"))
     }
@@ -245,7 +293,7 @@ struct CheckupTests {
     @Test("Model names: open families with size marks only", arguments: [
         ("gemma-3-4b-it-Q4_K_M", true), ("qwen2.5-1.5b-instruct-q4_k_m", true), ("Llama-3.2-3B-Instruct-Q4_K_M", true),
         ("gemma-3n-E4B-it", true), ("gemma-Jordan", false), ("Jordan-gemma", false), ("gemma 3", false),
-        ("phi-4-mini-sam", false),
+        ("phi-4-mini-sam", false), ("gemma-4-12b-it-qat-q4_0", true), ("gemma-qat-Jordan", false),
     ])
     func modelShape(_ value: String, _ kept: Bool) {
         #expect((CheckupReport.model(value) != nil) == kept)

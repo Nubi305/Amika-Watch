@@ -64,6 +64,8 @@ public struct MindGovernorStats: Sendable, Equatable {
     /// Resign-active gave up waiting for a GPU reply to stop (the model could not be freed in time).
     public var resignTimeouts = 0
     public var idleUnloads = 0
+    /// Loads the loadCheck refused (mind-up's memory guard): the model file was not loaded.
+    public var refusedLoads = 0
 }
 
 /// One mind for the app. Every call is safe from any thread; replies run one at a time.
@@ -118,10 +120,15 @@ public final class MindGovernor: @unchecked Sendable {
     private var _lastTurn: MindTurnRecord?
     /// Tests: runs between engine.reply returning and the reply leaving the engine (the late-Stop race).
     var afterEngineReply: (@Sendable () -> Void)?
+    /// Asked before every load of the model file, after what this governor had loaded is unloaded (so the reading
+    /// does not count its own old model): an error refuses the load and is thrown to the reply (mind-up's memory guard,
+    /// MindLoadGuard). Runs with the lock released, on the reply's thread.
+    private let loadCheck: (@Sendable () -> Error?)?
 
     public init(engine: MindEngine, policy: MindPolicy = MindPolicy(), appActive: Bool = true,
-                clock: @escaping @Sendable () -> Date = { Date() }) {
+                clock: @escaping @Sendable () -> Date = { Date() }, loadCheck: (@Sendable () -> Error?)? = nil) {
         self.engine = engine
+        self.loadCheck = loadCheck
         self.policy = policy
         self.appActive = appActive
         self.clock = clock
@@ -255,7 +262,10 @@ public final class MindGovernor: @unchecked Sendable {
         cond.unlock()
         var failure: Error?
         if hadModel { engine.unload() }
-        do { try engine.load(compute: compute, threads: threads) } catch { failure = error }
+        let refused = loadCheck?()
+        if let refused { failure = refused } else {
+            do { try engine.load(compute: compute, threads: threads) } catch { failure = error }
+        }
         let bytes = failure == nil ? engine.residentBytes : nil  // the engine is idle: this reply holds it
         cond.lock()
         loading = nil
@@ -264,6 +274,7 @@ public final class MindGovernor: @unchecked Sendable {
         loadCut = false
         cond.broadcast()
         if let failure {
+            if refused != nil { _stats.refusedLoads += 1; throw failure }  // never loaded: no retry on another compute
             if cut { return nil }  // resign-active cancelled it: choose again (the CPU now)
             throw failure
         }
@@ -497,6 +508,11 @@ public final class MindGovernor: @unchecked Sendable {
         _stats.idleUnloads += 1
         return true
     }
+
+    /// Her mind is being replaced (Settings > Her mind): its model goes now, before the next one's memory is read.
+    /// False while a reply or a load holds the governor (the model then goes with the governor once that ends).
+    @discardableResult
+    public func release() -> Bool { memoryWarning() }
 
     /// UIApplication.didReceiveMemoryWarningNotification: let go now if no reply is running. False at once while a
     /// reply or a load holds the governor.
