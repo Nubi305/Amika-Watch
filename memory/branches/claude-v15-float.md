@@ -114,3 +114,13 @@ Why: the lead asked for 'a Float line the person can read on their phone', becau
 Tried: `swift test --filter "Float|Checkup"` in AmikaCore/ right after merging fb84ea9c9. Error: `error: link command failed with exit code 1` with undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds...' (unverified) from AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. Worked: `rm -rf .build` then the same command (52 tests in 8 suites passed). Same stale-build cause as F-gate-92700, here in AmikaCore.
 
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2159 tool","383d3e74:L2166 agent","383d3e74:L2229 tool"],"by":["claude-code"]} -->
+
+## F-float-92704 Float brief pushes and Compiles
+docs/briefs/float.md (branch claude/v15-float, from the lead at 51d2b2879): push each step with `[skip ci]`, and run one Compile per step (workflow 441901642), only when at most one Compile run is in progress. A Fable reviewer reads each step before the merge (R-013).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2415 tool"],"by":["claude-code"]} -->
+
+## F-tools-92701 context-librarian search has no --topic flag
+Tried `node .context-librarian/cli.mjs search --topic field field case`; it failed with `unknown flag --topic for search; see `node .context-librarian/cli.mjs search --help``. Run `search --help` for the valid flags before retrying.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2413 tool"],"by":["claude-code"]} -->
