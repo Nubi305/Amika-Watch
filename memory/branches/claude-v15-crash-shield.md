@@ -223,3 +223,20 @@ Run `git archive <sha> AmikaCore Shared AmikaPhone/Services AmikaPhone/Views | t
 On 2026-12-22 the container restarted while the full gate (check_all.sh) was on its last step (live3d springcheck). The run had no GATE EXIT line, so it was rerun from the start. The Swift tests in that run had already passed (4,756 tests, 1 known issue) but that does not count as a gate pass.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3992 agent","f944ee1c:L4006 agent","f944ee1c:L4007 agent","f944ee1c:L4011 agent"],"by":["claude-code"]} -->
+
+## D-33613 Merge lead batch65 before the crash-shield gate, not after
+Decision: merged the lead's 7704343e7 (batch65) into claude/v15-crash-shield before running the full gate, pushed as 738891ac3 with [skip ci].
+Why: the lead had moved on to batch65, which changes the checkup too; a new gate and Compile were needed for the S1 fix anyway.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4141 agent","f944ee1c:L4142 agent","f944ee1c:L4147 agent"],"by":["claude-code"]} -->
+
+## F-ci-33602 Compile 50966845757 on 854d2c3f8: core-mac stalled, apple and release-probe green
+Compile 50966845757 on claude/v15-crash-shield at 854d2c3f8: apple and release-probe passed, including all four CrashShieldUITests. core-mac failed in the AmikaCore swift test watcher with `SWIFT-TEST-STALLED no output for 150 s, 497 s into the run` (build took `SWIFT-TEST-BUILD done in 458 s`). The sampled stack was in the motion code (MotionBone.mirror.getter, MotionTypes.swift:24). Same kind of stall as F-ci-33600; not caused by the crash-shield change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4093 tool","f944ee1c:L4114 tool","f944ee1c:L4120 tool","f944ee1c:L4122"],"by":["claude-code"]} -->
+
+## F-crash-shield-33612 NativeCrash cut of a long Objective-C block name dropped its method (`<hidden>`)
+NativeCrash.identifier cut a long Objective-C block name inside `_block_invoke`, so FrontBoardServices frames printed as `<hidden>` in the native crash report (Compile 50966845757 showed `TEST NATIVE-CRASH-REPORT 8 FrontBoardServices <hidden>`). The test objectiveCNamesKeepTheirPartsAndSurviveASecondCut() in NativeCrashTests.swift:196 failed with `Expectation failed: (cut.hasPrefix("__92-[FBS") → false)`. Fixed: after the cut, trailing spaces and dots are removed so the cut stops just before the method's name. `swift test --filter "FreezeLog|NativeCrash|CrashShield"` then passed (73 tests in 3 suites).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4108 tool","f944ee1c:L4131 tool","f944ee1c:L4137 tool","f944ee1c:L4126 agent","f944ee1c:L4136 agent"],"by":["claude-code"]} -->
