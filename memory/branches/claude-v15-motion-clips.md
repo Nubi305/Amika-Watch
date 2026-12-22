@@ -131,3 +131,8 @@ The repeat check (head and hips correlation over 60 s, bar 0.95) gives 0.88 in t
 The whole-body picture cut off the waving hand in the 'hand out' keys. `pose_sheet.py` page() now takes an `across` offset; the wave sheet shifts the frame by 60 px so the hand shows. Checked on the rendered wave sheet.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1039 agent","27b22fcf:L1040 agent","27b22fcf:L1047 tool"],"by":["claude-code"]} -->
+
+## F-tests-18200 AmikaCore swift test under load: runs past 600 s with test failures, then passes on rerun
+Tried: `swift test` for AmikaCore (gate AmikaCore step) on claude/v15-motion-clips. First run: "✘ Test run with 4742 tests in 815 suites failed after 735.351 seconds with 3 issues (including 1 known issue)." Failures included "a crisis verdict that drops the exchange in flight: nothing traps and nothing of the pair is learned" failed after 652.460 seconds, "aDeedWithNoTurnIdIsNotCleared()" failed after 657.466 seconds, and suite "Crash-proof: the learn queue" failed after 658.262 seconds. The known-issue case was `aCasualAskWithNoSubjectIsAKnownGap()` at SpeaksFirstCheckInSpaceTests.swift:45:13. Rerun on the same tree: "✘ Test run with 4742 tests in 815 suites passed after 565.867 seconds with 1 known issue." The cause is not diagnosed. Failures at about 650 s sit past the 600 s wait bound (R-97200), so a wait may be the cause, but that is unverified.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1111 agent","27b22fcf:L1113 tool"],"by":["claude-code"]} -->
