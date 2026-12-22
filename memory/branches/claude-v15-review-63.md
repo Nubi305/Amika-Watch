@@ -104,3 +104,18 @@ On the Bridge's Python model (threshold 0.5): the screen alone scores 'I feel su
 git merge --no-commit --no-ff origin/claude/v15-checkup into the lead conflicts only in docs/compile/REQUEST.md (the Compile log list; both sides add lines). claude/v15-mind-up merges clean. Lead + checkup + mind-up together also merges clean after keeping the lead side of REQUEST.md (`git checkout --ours docs/compile/REQUEST.md`).
 
 <!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L502 tool","2ebe795a:L507 agent","2ebe795a:L657 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-58800 Interim: reviewer's leak harness on bar-fix cb44d3f24 (not yet a final verdict)
+On bar-fix `cb44d3f24`, a scratch harness of 66 prompt-leak attempts printed every attempt as THROUGH (text passed the ReplyStop gate), e.g. 'Known now.', 'He says:', 'Monday 16:20.', 'What he says now: How was your day?'. Of 201 ordinary replies, 11 were cut, mostly facts about a third person. Flagged crisis turns kept their stay and help lines. Timing (Linux debug build): prompt build 8,397.5 ms for a 20,000-word message; 862.3 ms for 600 tokens with no space; 6.0 ms for a 4,000-word reply. Harness output only; the reviewer's final verdict is not in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L983 tool","2ebe795a:L992 tool","2ebe795a:L1007 tool"],"by":["claude-code"]} -->
+
+## F-build-58801 Swift 6 test: a Task capturing a non-Sendable session fails to compile
+In a Swift test, let first = Task { await session.turn(...) } (unverified) failed with `error: sending value of non-Sendable type '() async -> BrainTurnResult' risks causing data races [#SendingRisksDataRace]`. Fixed by wrapping the session in `UncheckedBox(session)` (the struct in AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift:249) and using `box.value` inside the Task.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1018 tool","2ebe795a:L1021 agent"],"by":["claude-code"]} -->
+
+## F-tools-58800 git cat-file takes one object per call
+`git cat-file -t $B $L 3b63dca3a 7a4c2c217` failed with `fatal: too many arguments`. Run one object per call.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L862 tool"],"by":["claude-code"]} -->
