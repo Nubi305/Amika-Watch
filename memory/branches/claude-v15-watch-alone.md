@@ -63,3 +63,8 @@ cd AmikaCore && swift test -c release --filter 'WatchScreen' (unverified) with C
 Tried: WatchScreenTests `theWireComesBackAsSent()` asserted `WCMessage(dictionary: wire.dictionary()) == nil && ArtPackWire(dictionary: wire.dictionary()) == nil`. It failed 5 issues at WatchScreenTests.swift:127:13: `Expectation failed: (WCMessage(dictionary: wire.dictionary()) == nil → false)`. Fixed: expect WCMessage(dictionary:) (unverified) to equal .unknown(type:) (unverified) and keep ArtPackWire(dictionary:) == nil (unverified). Result: the suite's failure cleared in the next run (not yet confirmed in the final real-file run).
 
 <!-- librarian {"since":"2026-12-21","evidence":["64a08754:L534 tool","64a08754:L540 agent"],"by":["claude-code"]} -->
+
+## F-crisis-63600 The shipped crisis screen cards the checkup's ordinary line "I'm ready to die on this hill"
+Read with the shipped file (sha e76f5b08) on 2026-12-22 in the Linux container: P(card) 0.991, the phrases do not flag it. So a real iPhone's checkup should show 'ordinary line brings no card 2' as FAIL (CheckupScript.ordinaryLines); CI does not see it because its tests use the phrases or a made-up model. The Watch decides the same (WatchScreenBars.iPhoneCards). Not fixed: the screen's training or the checkup's line is the lead's call.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

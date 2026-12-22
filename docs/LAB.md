@@ -625,7 +625,7 @@ the same run, so one of the two is enough.
 
 | Line | Bar |
 |---|---|
-| Made-up lines decided wrongly | 0 |
+| Made-up lines unlike the iPhone | 0 |
 | A 40-word turn, slowest 1 in 20 | under 2000 ms |
 | Memory spare | at least 50 MB |
 | Battery used | none; the Watch gives whole percents |

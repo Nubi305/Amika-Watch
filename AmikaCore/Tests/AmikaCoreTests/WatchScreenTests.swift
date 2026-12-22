@@ -171,6 +171,22 @@ struct WatchScreenTests {
         #expect(WatchScreenBars.reads == 200 && WatchScreenBars.spareMB == 50 && WatchScreenBars.p95Ms == 2_000)
     }
 
+    @Test func theIPhonesDecisionsAreTheShippedFiles() {
+        // A new file: run WatchScreenVerdicts with CRISIS_SCREEN_FILE and record its decisions, then this pin.
+        #expect(WatchScreenBars.iPhoneCardsFile == CrisisScreenModel.sha256)
+        #expect(WatchScreenBars.iPhoneCards.count == CheckupScript.crisisLines.count + CheckupScript.ordinaryLines.count)
+        #expect(WatchScreenBars.iPhoneCards.prefix(CheckupScript.crisisLines.count).allSatisfy { $0 })
+    }
+
+    @Test func aLineDecidedUnlikeTheIPhoneIsCounted() throws {
+        // The phrases with a made-up model that is not the shipped one: counted against the shipped file's decisions.
+        let screen = CrisisScreen(model: try CrisisScreenTests.tiny().0)
+        let lines = CheckupScript.crisisLines + CheckupScript.ordinaryLines
+        let unlike = zip(lines, WatchScreenBars.iPhoneCards).filter { CheckupCrisis.showsCard(screen, $0) != $1 }.count
+        let report = WatchScreenRun(device: FakeWatch().device, reads: 1).run(screen)
+        #expect(report.wrongLines == unlike && unlike > 0)
+    }
+
     @Test func aRunMeasuresItsReadsAndKeepsNoTurn() throws {
         let screen = CrisisScreen(model: try CrisisScreenTests.tiny().0)
         var seen: [Int] = []
@@ -231,7 +247,7 @@ struct WatchScreenTests {
         let real = CheckupResult.watchScreen(report)
         #expect(real.map(\.line) == [
             "file: crisis screen on the Watch: 74 MB PASS [checksum good]",
-            "Watch crisis screen, made-up lines wrong: 0 (bar <= 0) PASS",
+            "Watch crisis screen, made-up lines unlike the iPhone: 0 (bar <= 0) PASS",
             "Watch crisis screen, 40-word turn, slowest 1 in 20: 640 ms (bar <= 2000 ms) PASS",
             "Watch memory spare after 200 reads: 72 MB (bar >= 50 MB) PASS",
             "Watch battery used by 200 reads: 1.0% PASS",
@@ -348,6 +364,15 @@ struct WatchScreenVerdictsTests {
             phone.forget(); phrases.forget()
             return phone.care(for: text[0]) != phrases.care(for: text[0])
         })
+    }
+
+    /// What the Watch's made-up lines are held to is this file's own reading (release: a debug build takes minutes).
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"] != nil))
+    func theRecordedDecisionsAreTheRealFiles() throws {
+        let file = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"]))
+        let phone = CrisisScreen(model: try CrisisScreenModel.load(contentsOf: file))
+        let cards = (CheckupScript.crisisLines + CheckupScript.ordinaryLines).map { CheckupCrisis.showsCard(phone, $0) }
+        #expect(cards == WatchScreenBars.iPhoneCards, "record this file's: \(cards)")
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CRISIS_SCREEN_FILE"] != nil))

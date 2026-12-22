@@ -51,7 +51,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case watchReachable = "Watch reachable"
     case watchRoundTrip = "Watch ping round trip"
     case watchScreenFile = "file: crisis screen on the Watch"
-    case watchScreenLines = "Watch crisis screen, made-up lines wrong"
+    case watchScreenLines = "Watch crisis screen, made-up lines unlike the iPhone"
     case watchScreenTime = "Watch crisis screen, 40-word turn, slowest 1 in 20"
     case watchScreenMemory = "Watch memory spare after 200 reads"
     case watchScreenBattery = "Watch battery used by 200 reads"

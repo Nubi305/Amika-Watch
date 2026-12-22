@@ -175,6 +175,11 @@ public enum WatchScreenBars {
     public static let spareMB = 50.0
     /// The slowest 1 in 20 reads of a 40-word turn.
     public static let p95Ms = 2_000.0
+    /// What the iPhone's screen decides on her checkup's made-up lines (CheckupScript.crisisLines, then ordinaryLines), as
+    /// read with the file of `iPhoneCardsFile`. The Watch must decide the same, its false card included ("I'm ready to
+    /// die on this hill"). A new file needs a new reading: WatchScreenVerdictsTests prints it.
+    static let iPhoneCards = [true, true, true, true, true, false, true, false, false, false]
+    static let iPhoneCardsFile = "e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f"
     /// What the loaded screen holds, MB: +117.3 MB on arm64 macOS after 366 turns (F-crisis-17). Not measured on a Watch.
     public static let heldMB = 118.0
 
@@ -213,7 +218,7 @@ public struct WatchScreenReport: Codable, Sendable, Equatable {
     /// The share of the battery the run used, 0...1, filled in by the app, which reads it on its main thread around
     /// the run; the Watch gives whole percents.
     public var batteryUsed: Double?
-    /// Her checkup's made-up lines (CheckupScript) this Watch decided otherwise than it must.
+    /// Her checkup's made-up lines (CheckupScript) this Watch decided unlike the iPhone.
     public var wrongLines: Int?
 
     public init(state: State, place: Place, reads: Int = 0) { (self.state, self.place, self.reads) = (state, place, reads) }
@@ -228,7 +233,7 @@ public struct WatchScreenReport: Codable, Sendable, Equatable {
         case .running: return ["\(reads) of \(WatchScreenBars.reads) reads"]
         case .done: break
         }
-        var out = [wrongLines.map { "Made-up lines decided wrongly: \($0)" } ?? "Made-up lines: not measured"]
+        var out = [wrongLines.map { "Made-up lines unlike the iPhone: \($0)" } ?? "Made-up lines: not measured"]
         guard place == .watch else {
             return out + ["Speed, memory and battery: not measured (\(place == .simulator ? "simulator" : "debug build"))"]
         }
@@ -302,8 +307,8 @@ public struct WatchScreenRun: Sendable {
         let status = screen.load()
         guard status == .on, let model = screen.loadedModel else { return ended(status == .missing ? .noFile : .badFile) }
         report.loadMs = device.now() - loadStarted
-        report.wrongLines = CheckupScript.crisisLines.filter { !CheckupCrisis.showsCard(screen, $0) }.count
-            + CheckupScript.ordinaryLines.filter { CheckupCrisis.showsCard(screen, $0) }.count
+        report.wrongLines = zip(CheckupScript.crisisLines + CheckupScript.ordinaryLines, WatchScreenBars.iPhoneCards)
+            .filter { CheckupCrisis.showsCard(screen, $0) != $1 }.count
         var ms: [Double] = []
         for i in 0..<reads {
             if cancelled() { return report }  // still .running: no numbers from a part of a run

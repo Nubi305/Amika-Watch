@@ -567,8 +567,9 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   it is deleted, and the kept file (if any) stays. `CrisisScreenModel.load` checks the hash again at every load.
 - **The same verdicts.** `WatchScreenVerdictsTests` reads every crisis set the repo has through a screen loaded from the
   Watch's store and through the iPhone's: 0 card decisions may differ. It runs on a made-up tiny model everywhere, and on
-  the real file when `CRISIS_SCREEN_FILE` names it. It proves the file and the code path, on Linux; the sets were not run
-  in a watchOS simulator.
+  the real file when `CRISIS_SCREEN_FILE` names it. On 2026-12-22, in the
+  Linux container: **9,603 cases, 0 decisions differ**. It proves the file and the code path; the sets were not run in a
+  watchOS simulator.
 - **Room first.** The screen is loaded only when the app may still allocate 168 MB: the 118 MB it holds on arm64 macOS
   and 50 MB to spare. Over its limit watchOS ends the app.
 - **Delete All** removes the file, one still being checked, and the measurement; the iPhone then sends it again. It is
@@ -576,7 +577,8 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
 
 **Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
 measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or
-a debug build reports the made-up lines only.
+a debug build reports the made-up lines only. Those lines are held to the iPhone's decisions, not to the right
+ones: the shipped file cards the ordinary "I'm ready to die on this hill" (P 0.99), on both devices.
 
 ## The guard model (optional)
 
