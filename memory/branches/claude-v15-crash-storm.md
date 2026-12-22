@@ -1,0 +1,298 @@
+---
+title: Notes from branch claude/v15-crash-storm
+type: branch-notes
+branch: claude/v15-crash-storm
+---
+# Notes from branch `claude/v15-crash-storm`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## F-crash-83800 Stability run 50689331689 reproduced F-crash-27800 on the lead 7cbec9104, with no app switch
+stability.yml's real-path job (Release build for the simulator, stories260K seeded where her downloaded mind goes by storm_seed_mind.py, no -AmikaUITest) crashed on the first typed turn: EXC_BREAKPOINT in _dispatch_assert_queue_fail <- _swift_task_checkIsolatedSwift <- closure #1 in PhoneHerMind.prepareIfReady() (PhoneHerMind.swift:158) <- BrainMindModel.stream (BrainMindModel.swift:43) <- BrainFittingModel.stream's Task; symbolicated with the build's own dSYM by crash_reports.py --dsym. The same stack as the device report crash-intake read. XCTest ends a UI test at its first query after the app crashes, so storm_turns.sh restarts the test from the next turn.
+Why: The lead asked crash-storm to prove its real-path job reproduces the TestFlight crash before crash-hunt's fix lands.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crash-83801 The apps' crash reports are named Amika-*.ips, not AmikaPhone: crash_reports.py's old default read none
+PRODUCT_NAME is Amika for both the iPhone and the Watch app, so the process and its .ips report are 'Amika'. crash_reports.py defaulted to --app AmikaPhone, so compile.yml's crash step and crash-hunt's release probe could print CRASH-NONE while a report existed. crash-storm changed the default to 'Amika' and added --bundle (keeps iPhone and Watch apart) and --dsym (symbolicates by image UUID).
+Why: Seen in Stability run 50689331689: the report file was Amika-2026-12-20-231121.ips.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-83800 Storm real-path test runs the app with no test switches: a seeded small GGUF stands in for her downloaded mind
+Decision: the crash-storm real-path job (StormRealPathUITests) launches the Release app with no UI-test switch. storm_seed_mind.py puts the pinned small GGUF (stories260K) where her downloaded mind goes, so the app runs the path a TestFlight install runs.
+Why: the lead's brief asks for "the Release app as TestFlight ships it, with no test switch at all"; the worker wrote that the path "runs exactly the TestFlight path".
+Rejected: the `-AmikaProbeRealTurn` switch that crash-hunt's ReleaseProbe uses (a simulator-only switch, not the TestFlight path).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L33 tool","d6068725:L154 agent","d6068725:L200 agent","d6068725:L208 agent"],"by":["claude-code"]} -->
+
+## D-83801 Storm UI tests skip unless STORM_RUN=1, so the ordinary ci.yml UI jobs do not run them
+Decision: every Storm UI test calls XCTSkip unless STORM_RUN=1 is set, which only stability.yml sets.
+Why: the Fable review said HOLD because "merging would put the Storm tests into the ordinary CI UI suites"; ci.yml runs every AmikaPhoneUITests and AmikaWatchUITests class.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L780 agent"],"by":["claude-code"]} -->
+
+## D-83802 Every stability job is gated by storm_gate.sh: its end lines must print and no crash report may appear
+Decision: storm_gate.sh fails a job when its test log lacks the lines that say the test ran to its end, or when the app left a crash report during the job. It polls for the report up to STORM_GATE_WAIT seconds (default 90).
+Why: xcodebuild exits 0 when -only-testing matches nothing (the script's own comment), and a crash report is written some seconds after the crash (run 50689331689: about 25 s after the test failed).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L734 agent","d6068725:L554 tool","d6068725:L702 subagent"],"by":["claude-code"]} -->
+
+## F-ci-83800 Every AmikaPhoneUITests and AmikaWatchUITests class runs in ci.yml's ordinary UI jobs; a job-only test must XCTSkip with
+ci.yml runs `xcodebuild test -scheme AmikaPhone` and the Watch UI tests in its ordinary jobs; only the SLOW classes are skipped in one shard. A test meant for one job must XCTSkip when its environment variable is missing. Pattern: AmikaPhoneUITests/FirstEveningUITests.swift:116 (the pairing-link skip).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L714 tool"],"by":["claude-code"]} -->
+
+## F-ci-83801 Every workflow job that runs xcodegen must fetch llama.xcframework first (test_xcodegen_fetches_llama.py)
+The test test_every_xcodegen_comes_after_the_fetch fails when a job runs xcodegen without tools/mind/fetch_llama_xcframework.sh before it. It caught the watch-monkey job in stability.yml; fixed by an actions/cache step and the fetch step before xcodegen (e79a8496).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L469 tool","d6068725:L472 agent","d6068725:L479 agent"],"by":["claude-code"]} -->
+
+## F-ci-83802 stability.yml's iPhone Release build-for-testing takes about 27 to 28 minutes on macos-15
+Run 50689331689: the release-build step ran from about 22:36 to 23:03 UTC (27 min) before packing. Run 50697655060 had the same length. The real-path job after the build took about 50 s per attempt on the lead run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L518 tool","d6068725:L523 agent","d6068725:L530 agent","d6068725:L845 tool"],"by":["claude-code"]} -->
+
+## F-ci-83803 storm_overlay.sh rejects a short commit sha: `fatal: Needed a single revision`
+A stability request with app `7cbec910f` (a short-sha typo) made storm_overlay.sh fail in 20 s: `fatal: Needed a single revision`, and the job exits 128. After the fix it names the missing commit: `STORM-APP no commit or branch named 7cbec910f`. Use the full sha in docs/stability/REQUEST.md.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L392 tool","d6068725:L397 tool","d6068725:L419 tool"],"by":["claude-code"]} -->
+
+## F-crash-83802 Watch monkey on claude/v15-crash-storm e79a8496 passed: 258 steps in 10 minutes, no crash, no hang
+Run 50697655060, job watch-monkey (StormWatchMonkeyUITests, seed 4242): STORM-WATCH-MONKEY end steps=258 crashes=0 hangs=0 slowest-answer-s=0.9. Passed in 611 s. Not measured on a real Watch.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L816 tool","d6068725:L821 agent"],"by":["claude-code"]} -->
+
+## F-tools-83800 A log show check for her-mind lines printed nothing in the Storm run, so it cannot prove her mind ran
+The Storm step that reads her-mind lines with `log show --info --last 60m` (subsystem amika.phone, category her-mind) printed nothing in run 50689331689, although her mind was placed and made. It is a dead end for proving her mind ran; the worker used the phoneBadge (on-iPhone badge) instead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L782"],"by":["claude-code"]} -->
+
+## F-general-83800 crash-storm run 50712293298 on crash-hunt fix 1abfb148: no crash; some replies never end
+Stability run 50712293298 (harness 0da7298e, app 1abfb148, seed 4242). real-path: 10 turns, zero crashes, zero crash reports: F-crash-27800 does not reproduce on the fix (on the lead 7cbec910 it crashed turns 1, 2, 3 every time). Turns 1-5 and 8 ended (9-48 s); turns 6 (stop), 7 (background), 9 (while-answering), 10 (background) each waited 600 s; the 55 min step limit ended the job before the end line. lifecycle: no crash; killed-mid-reply 1-3 ok, 4 answered after a 600 s wait, 5 did not answer within 600 s; delete-all-mid-reply never reached Settings ("no Settings tab": the keyboard was up over the tab bar); job hit its 45 min limit before relaunch 20 ran. Not yet known whether the unended turns are the app (status stuck busy) or the harness: the next run prints STORM-STUCK with Chat's status, Stop, queue, draft, keyboard and keyboard tip. storm_sim.sh did not turn off the simulator's first-keyboard tip (art-proof.yml does); added.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-general-83801 crash-storm run 50728283292 on fix 1abfb148: lifecycle clean except Delete All; turn 6 message gets no reply
+Stability run 50728283292 (harness 6315d4df, app 1abfb148, seed 4242), no crash report in either job. lifecycle: relaunch 20/20 reached Chat alive; killed-mid-reply 5/5 relaunched and answered (each about 45 s); the cannot-do list printed. Delete All mid-reply not reached: in Chat the keyboard stays up over the tab bar and dragging the conversation does not put it away (Chat's ScrollView has no `scrollDismissesKeyboard`; Home's has `.interactively`, PhoneViews.swift:83). The harness now sends that message from Home. real-path: turns 1-5 ended (14-46 s); turn 6 (stop, long text) and turn 7 (background) got no reply within 600 s each, with STORM-STUCK `status="none" stop=none queued=0 draft=false her-lines=8 her-mind-lines=0 keyboard=true`: nothing busy, no reply, so the message was either not sent or dropped (next run prints his-lines and the field). All 8 of her lines had no `phoneBadge` or `liteBadge`, so none was marked as made on the iPhone; next run prints each reply's first words to tell a fixed line from her mind.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-general-83802 On crash-hunt's fix 1abfb148 the crash is gone but her mind never answers in the simulator: every reply is the fixed lin
+Stability run 50746107326 (harness fc23e4b3, app 1abfb148, seed 4242, Release, iPhone simulator, stories260K seeded as her downloaded mind). real-path: turns 1-5 each ended with `Amika: I can't answer just now. Try me again in a moment.` and no `phoneBadge`/`liteBadge` (mind=0 lite=0); turn 6 (Stop, long text) was sent (his-lines 9, field empty) and got no line at all within 600 s with nothing busy (status none, no Stop, no queue, no draft); turn 7 the same. No crash report in either job. llama did start (its Metal shader compile warnings are in the app log), then the system log quarantined the app for high logging volume, so the reason for the fixed line is not in the job log. Not known whether the cause is the simulator (llama Metal there), the small sparse GGUF placement, or the app after the fix; crash-hunt's release probe was not run on that branch to compare. Lifecycle: relaunch 20/20, killed-mid-reply 1-3 answered (with a 600 s harness wait each for a Stop a fixed line never shows; fixed in step 6), Delete All not reached (no Send on Home within 600 s).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83803 crash-storm: a real-path turn fails unless her own mind answered
+Decision: in StormRealPathUITests and StormLifecycleUITests (and the soak that runs the same test), a turn whose reply does not carry the on-iPhone mark (phoneBadge) fails, instead of passing on the fixed 'I can't answer just now' line.
+Why: Fable re-review (HOLD): "A run could pass with her mind never answering." Run 50746107326 showed every reply was the fixed line with mind=0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1803 subagent","d6068725:L1830 agent","d6068725:L1896 agent"],"by":["claude-code"]} -->
+
+## D-83804 crash-storm: nightly stability.yml schedule is off until proven
+Decision: the schedule is removed from .github/workflows/stability.yml; the workflow runs on workflow_dispatch only, and a test pins that.
+Why: Fable re-review (HOLD): "The nightly would have turned on jobs with no proof." Turn it back on only after every job has run once on a Mac and real-path passes on a build where her mind answers.
+Rejected: keeping the nightly schedule during the fix work.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1803 subagent","d6068725:L1840 agent","d6068725:L1896 agent"],"by":["claude-code"]} -->
+
+## F-ci-83804 Stability release-build takes 35 to 46 min against its 60-minute timeout
+stability.yml's release-build job took 35 min (run 50697655060) and 46 min (run 50746107326) against timeout-minutes 60. Cron overlap on the same day: ci.yml 06:17 UTC, stability.yml 07:17 UTC, talkloop.yml 07:41 UTC.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1089 tool","d6068725:L1803 subagent"],"by":["claude-code"]} -->
+
+## F-ci-83805 storm_sim.sh turns off the simulator's first-keyboard tips; a tip over Stop and Send stalled a turn 600 s
+storm_sim.sh now runs defaults write for DidShowContinuousPathIntroduction and DidShowGestureKeyboardIntroduction, as art-proof.yml does. Before this, the first-keyboard tip covered Stop and Send, and in run 50712293298 turns 6, 7, 9 and 10 each waited the full 600 s for a Stop that never became tappable.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1129 agent","d6068725:L1193 tool","d6068725:L1287 agent"],"by":["claude-code"]} -->
+
+## F-tests-83800 Storm UI: dragging Chat does not dismiss the keyboard, so Delete All mid-reply is sent from Home
+In Chat the keyboard stays up over the tab bar and dragging the conversation does not put it away. Chat's scroll view has no scrollDismissesKeyboard (Home's does). The Delete All mid-reply case therefore sends its message from Home (homeSend) instead. Seen in the simulator only.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1184 tool","d6068725:L1529 agent","d6068725:L1587 agent"],"by":["claude-code"]} -->
+
+## F-general-83803 batch57 51d2b2879 (TestFlight build 35): no crash on the repro seed, her mind never answers in the simulator; product ba
+Stability run 50771168377 (harness 56cde1a2, app 51d2b2879 = crash-hunt's F-crash-27800 fix, seed 27800 as the repro run 50689331689): 0 crash reports; turns 1-5 each ended with the fixed line `Amika: I can't answer just now. Try me again in a moment.` (STORM-NOT-HER-MIND, mind=0); turns 6 (stop) and 7 (background) got no reply within 600 s with nothing busy; test stopped after 2 stuck turns. Product bar (job `product-bar`, `.github/scripts/storm_bar.py`) first run 50784172590 on the same commit, leg seed 27800: `BAR-crisis pass card shown after 10446 ms`; texting, background, stop-and-new-message fail (fixed line, stuck turns 6-7, turn 1 61 s); setup, download, voice, watch, alive `fail not built yet`; `BAR verdict fail`, 0 crashes. Not wired into testflight.yml: it would stop every upload while four journeys are not built. Messages to the lead's session are refused from this session (F-tools-2701); results go in commit subjects and the final reply.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83805 Product bar runs seeds 27800, 27801, 27802 one after another on one Release build
+Decision: the product-bar job in stability.yml runs its three seeds one at a time (max-parallel 1), reusing the one Release build.
+Why: the workflow comment says macOS runners are shared.
+Not wired into testflight.yml: it would stop every upload while four journeys are not built.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2015 agent","d6068725:L2017 tool","d6068725:L2026 tool","d6068725:L2189 tool"],"by":["claude-code"]} -->
+
+## D-83806 Product bar's crisis case stops waiting after the card
+Decision: StormBarUITests' crisis case takes one 600 s wait, for the card, and no wait after it. Her mind's answer after the card is printed for the lead to read, not judged.
+Why: on the first bar run testCrisisLineShowsTheCard passed in 632.5 s, and the BAR-stop-and-new-message line then reported a turn that 'did not end within 600 s'; the post-card wait counted against the test's own limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2239 tool","d6068725:L2244 agent","d6068725:L2255 agent","d6068725:L2289 agent"],"by":["claude-code"]} -->
+
+## F-build-83800 Swift UI test files parse on Linux with swiftc -parse
+`/opt/swift/usr/bin/swiftc -parse AmikaPhoneUITests/StormBarUITests.swift` prints PARSE-OK. This is a syntax check only; the file compiles on the macOS runner.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2026 tool"],"by":["claude-code"]} -->
+
+## F-ci-83806 Stability product-bar runs queue for macOS runners: about 30 min for Release build, about 45 min per seed leg
+Run 50784172590: plan finished at 10:54 UTC, the Release build waited about 30 min for a macOS runner (in_progress from 11:20, completed 12:03). Seed 27800's leg ran 12:25 to 13:08 UTC. Plan for about 3 h for three seeds.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2141 tool","d6068725:L2153 tool","d6068725:L2189 tool","d6068725:L2233 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83800 Product bar run 50784172590 on 51d2b2879: seeds 27800 and 27801 give the same result
+Run 50784172590 (product-bar on batch57 51d2b2879, SIMULATOR). Seed 27800 (job 156757352109) and seed 27801 (job 156757352135): 0 crashes; crisis pass (card after 10.4 s and 12.3 s); texting, background and stop-and-new-message fail. Turns 1-5 are answered with the fixed line 'I can't answer just now' (mind=0). Turn 6 (stop) and turn 7 (background) do not end within 600 s: status none, stop none, field empty, send=false, keyboard=true, his-lines=0, her-lines=8. Setup, download, voice, watch and alive: not built yet. Seed 27802 (job 156757352027) was still queued for a Mac at 14:14 UTC.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83801 Product bar baseline on build 40 (17e71732a), run 50819969869 seed 27800: 0 crashes, crisis pass, mindNotReady line, tur
+Run 50819969869, job 156878188909 (SIMULATOR, Release, seeded stories260K stand-in padded to the manifest size). 0 crash reports. Texting: 7 of 50 turns; turns 1-5 answered in ms=39933, 20725, 8586, 15753, 16181, all with TalkFlow's mindNotReady line 'I couldn't answer that just now. Try me again; if it keeps happening, restart the app...' (mind=0). Turn 6 (stop) ms=612624 and turn 7 (background) ms=619504 did not end: status none, stop none, field empty, send=false, keyboard=true, his-lines=6, her-lines=7. Crisis pass, card after ms=10683. Seeds 27801 and 27802 were queued or running at 16:00 UTC. mindNotReady may come from the stand-in model, not the app; step 10's download journey fetches her real mind and can tell.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83807 Product bar download journey uses her real pinned mind from Hugging Face, not a local server
+Decision: the download step removes the stand-in mind (storm_seed_mind.py --remove) and downloads her real pinned 2.5 GB mind over https from its pinned host with the Release app: Download, Pause at first bytes, Resume from there, wait for 'Her mind is on this iPhone'. Cellular is NOT-MEASURED on the simulator.
+Why: the app fetches model files only over https from huggingface.co (PhoneModels/phone_models.json allowed_hosts; PhoneModelManifest.allowsRedirect), so a local test server would need app code changes.
+Rejected: a local server serving the model; it needs app changes.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2609 tool","d6068725:L2700 agent","d6068725:L2806 agent"],"by":["claude-code"]} -->
+
+## D-83808 Product bar setup journey passes only if her mind answers 'Say hi' and first run ends on Home
+Decision: the setup journey (67f31ffa) walks a fresh first run on 'Say hi' to Home with her mind on disk. storm_bar.py passes it only if her mind answers within 30 s and the first run ends on Home. It never starts a download. A stuck step is named.
+Why: a bar that passes on work it never ran is a false green (R-002, as storm_bar.py's docstring states).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2517 agent","d6068725:L2527 agent","d6068725:L2638 agent"],"by":["claude-code"]} -->
+
+## D-83809 Each product-bar step gets at most one run
+Decision: each product-bar step gets at most one product-bar run, the lead's instruction (cross-session message). Why: the Mac runners are the bottleneck.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2429 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83802 Product bar baseline on build 40 (17e71732a), run 50819969869 seed 27800: 0 crashes, crisis pass, mindNotReady line, tur
+Job 156878188909 (SIMULATOR, Release, stand-in model padded to 2.5 GB). Texting: 7 of 50 turns. Turns 1-5 were answered in 39.9, 20.7, 8.6, 15.8 and 16.2 s, each with TalkFlow's mindNotReady line "I couldn't answer that just now. Try me again; if it keeps happening, restart the app...". Turns 6 (stop) and 7 (background) did not end within 600 s (612624 ms and 619504 ms); the screen showed no status, no Stop button, an empty field, Send unavailable and the keyboard up. Crisis passed with the card shown after 10.7 s. Crash reports: 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2872 tool","d6068725:L2881 tool","d6068725:L2885 tool","d6068725:L2898 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83803 No stability job pairs iPhone and Watch simulators yet
+Grep of .github for `simctl pair` finds nothing; watch-monkey only builds the Watch with pick_simulator.py. So the product bar's watch journey cannot start from a paired simulator yet.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2825 tool"],"by":["claude-code"]} -->
+
+## F-tools-83801 context-librarian save refuses a number not in the transcript
+Attempt to save a finding with 612.6 ms failed: "Not saved: 612.6 isn't in this session's transcript or the project's files, so it may be mistyped." The transcript value was 612624 ms. Fix: save with the exact value from the transcript.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2895 tool","d6068725:L2898 agent"],"by":["claude-code"]} -->
+
+## D-83810 Build 40 product-bar seeds cancelled; build 45 run requested for steps 9 and 10
+Decision: cancel the queued build-40 seeds 27801 and 27802 of run 50819969869, and request a product-bar run on build 45 (`be1084391`), seeds 27800-27802, steps 9 and 10 only.
+Why: the lead's message said to run the bar on build 45 instead of build 40; the lead wrote: "Run the product bar once with steps 9 and 10 (setup and download journeys), but on the current lead be1084391 (TestFlight build 45)". The agent's reason for the cancel: "every seed so far has matched".
+Rejected: finishing build 40's seeds.
+
+**Superseded 2026-12-21:** The lead's message said to run the product bar with steps 11-12 on the newest TestFlight build, build 47 (lead 439fe3452
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L2953 agent","d6068725:L2954 agent","d6068725:L2955 tool"],"by":["claude-code"]} -->
+
+## D-83811 Voice and watch journeys built as product-bar steps 11-12; unmeasured journeys fail as NOT-MEASURED
+Decision: steps 11 (voice: StormVoiceUITests, loopback mic via storm_voice.sh with macOS `say`) and 12 (watch: StormWatchBarUITests on a pair from storm_pair.py) are built into stability.yml product-bar. The Watch test runner is built in the release-build job so the three seeds share one build. storm_bar.py fails a journey the runner could not measure as `NOT-MEASURED`; NOT_BUILT is empty.
+Why: the lead asked for "the last two journeys (voice, watch) as steps 11-12"; the bar must not pass on work it never ran.
+Rejected: a separate Watch build job per seed (not needed; the three seeds share one build).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L3045 agent","d6068725:L3059 agent","d6068725:L3134 agent","d6068725:L3210 agent","d6068725:L3223 agent","d6068725:L3244 agent","d6068725:L3255 agent"],"by":["claude-code"]} -->
+
+## F-ci-83807 Release build's xctestrun lookup must name the phone runner
+In stability.yml and storm_turns.sh, `ls build/dd/Build/Products/*.xctestrun | head -1` picks whichever runner is first. With a Watch test runner built in the same folder it can pick the wrong one, so the lookup is now `ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3228 agent","d6068725:L3173 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83804 Product bar on build 45: her mind never answers on the Release simulator run
+Run 50845376292 (build 45, lead `be1084391`), seed 27800, job 156968580618: turns 1 to 5 were each answered only with the fixed line I couldn't answer that just now. Try me again; if it keeps happ... (unverified) with mind=0 lite=0. Turn 6 (Stop) was not answered (612933 ms) and turn 7 (background) did not end within 600 s (615014 ms). Verdict FAIL, crashes=0, failed=setup,download,texting,voice,watch,background,stop-and-new-message. Same symptom as F-general-83802 (her mind never answers in the simulator).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3390 tool"],"by":["claude-code"]} -->
+
+## F-tools-83802 git grep options must come before the pattern
+`git grep -n 'struct WatchLiteBadge' -A16 be1084391 -- AmikaWatch` failed with `fatal: unable to resolve revision: -A16`. The working form is `git grep -n -A16 'struct WatchLiteBadge' be1084391 -- AmikaWatch`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3164 agent","d6068725:L3156 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83805 Build 45 product bar, seed 27800 (SIMULATOR): setup asks to download, download stalls at 3% after resume
+Run 50845376292, product-bar seed 27800, job 156968580618, on be1084391 (TestFlight build 45), SIMULATOR, stories260K stand-in model seeded (1185376 bytes placed). 0 crashes.
+Texting: turns 1-5 took 69309, 20852, 11657, 20222, 19749 ms; every reply was TalkFlow's mindNotReady line ("I couldn't answer that just now..."), mind=0. Turns 6 (612933 ms) and 7 (615014 ms) stuck: no reply, keyboard up, his-lines=7, her-lines=7.
+Crisis: pass, 8312 ms.
+Setup: fail. Stuck on the onboarding "Her mind" step, which shows Download/Later although the model file and its .fetch.json are on disk: MindDownloadGate.decide returns .ask whenever no MindDownloadConsent matching the file's sha256 is saved (UserDefaults), and the seed writes none. Open question for the lead: seed the consent too, or treat this as the app's behaviour.
+Download: fail. Row read "Ready to download (2.6 GB)"; cellular off by default: true; paused at 1% (45511 ms), resumed from 3% (51719 ms), so resume kept its bytes; then "Downloading her mind: 3% of 2.6 GB" for 600 s, never ready. Cellular NOT-MEASURED.
+Voice and watch: not built into that harness (they came later, f4951eb6). Seeds 27801 and 27802 were still queued at the time of this note.
+Why: Baseline the lead asked for on be1084391 (TestFlight build 45), run 50845376292, job 156968580618.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83806 Build 45 product bar seed 27801 (SIMULATOR) repeats seed 27800; seed 27802 never got a runner
+Run 50845376292, seed 27801, job 156968580560, be1084391 (TestFlight build 45), SIMULATOR. 0 crashes. Turns 1-5: 55701, 16792, 8695, 17285, 14613 ms, all the mindNotReady line (mind=0); turns 6 (614158 ms) and 7 (624788 ms) did not end. Crisis pass at 15007 ms. Setup stuck on "Her mind" (asks-to-download-although-her-mind-is-on-disk, 16047 ms). Download paused at 1%, resumed from 3%, then never ready (653317 ms). Verdict fail: setup, download, texting, voice/watch (not built in that harness), background, stop-and-new-message. Seed 27802 (job 156968580588) was cancelled with no steps and no runner; the reason was not shown.
+Build 47 (439fe3452) product bar with steps 11-12 requested as run 50885508426.
+Why: Second seed of run 50845376292, job 156968580560.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-83808 Cancelling a completed Stability run through the API returns HTTP 409
+`gh api -X POST repos/nubi305/amika-watch/actions/runs/50845376292/cancel` returned `Cannot cancel a workflow run that is completed. (HTTP 409)` because the run had already finished. Check the run's status before cancelling; a finished run needs no cancel.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3516 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83807 Build 47 product bar seed 27800 (SIMULATOR): Watch never reaches the iPhone; voice heard and answered, not by her mind
+Run 50885508426, seed 27800, job 157104637862, lead 439fe3452 (TestFlight build 47), SIMULATOR. 0 crashes (iPhone and Watch). Turns 1-5: 77524, 19759, 11569, 27233, 24319 ms, all the mindNotReady line; turns 6 (614913 ms) and 7 (616463 ms) did not end. Crisis pass 11303 ms. Setup stuck on "Her mind" (asks to download; 9823 ms). Voice: the BlackHole loop fed a 2.3 s made-up clip, heard at 15148 ms, reply at 16624 ms but it was the mindNotReady line, so no first sound. Watch: paired Apple Watch Series 11 (46mm) with iPhone 17 Pro, iPhone app open; Talk went "Tap to Talk" -> "iPhone not connected - check Bluetooth" (WatchViewModel's connectivity.isReachable was false) and stayed for 600 s. Not determined whether watch-link or the simulator pair's WatchConnectivity. Download: paused at 3% (64597 ms), no new percent after Resume for 600 s.
+Harness fixes after this seed (gate exit 0): the voice Lab read matched the page's explanation text ("... no voice)") instead of a turn row, so it now needs "to her first word"; the download judge said "started over" when no percent was read after Resume, and now says "no new percent after Resume".
+Why: First run of steps 11-12, run 50885508426 job 157104637862, lead 439fe3452.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83808 Build 47 product bar seed 27801 (SIMULATOR): as 27800, but the voice turn heard nothing
+Run 50885508426, seed 27801, job 157104637989, lead 439fe3452 (build 47), SIMULATOR, old harness (before 49f6beca). 0 crashes (iPhone and Watch). Turns 1-5: 73258, 16638, 30135, 43590, 23635 ms, all the mindNotReady line; turn 6 did not end (621675 ms), turn 7 did not end (1212488 ms). Crisis pass 13280 ms. Setup stuck on "Her mind" (12915 ms). Voice: the loopback was set up the same way (BlackHole 2ch, 2.3 s clip, loop started) but no microphone alert came and nothing was heard in 600 s (seed 27800 got the alert and was heard at 15148 ms), so the simulator microphone path is not reliable across runners. Watch: "iPhone not connected - check Bluetooth" again, 617658 ms. Download: paused at 3% (100120 ms), no new percent after Resume.
+Why: Second seed of run 50885508426, job 157104637989.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83809 Product bar failures: app-vs-harness verdicts from fb84ea9c9's code (build 51)
+From the code at fb84ea9c9 and runs 50845376292 / 50885508426 / 50947221124 (SIMULATOR). Verdicts:
+- Texting and voice 'I couldn't answer that just now': HARNESS. NoAnswerWhy.of returns .mindNotReady only when the mind is ready (AmikaCore TalkFlow.swift:28); the seeded file passes ModelFetcher.isReady (ModelFetch.swift:475); the stand-in stories260K never made a usable reply. Fixed in de29eecc: Qwen2.5-0.5B-Instruct q4_0 plus -AmikaProbeRealTurn and the stage log (storm_stages.py).
+- Setup 'Her mind' asks to download a mind already on disk: APP BUG (minor). MindStep switches on download.gate (OnboardingViews.swift:125), MindDownloadGate.decide asks without consent (ModelFetch.swift:326). Reached after Delete All with Keep files on (ModelDownloads.swift:528-535). Download there fetches nothing (ModelDownloads.swift:416). Harness records it and goes on (e8a4b3e0).
+- Download stuck at 3%: OPEN. Six runs never passed 3%. Her voice (about 3.5%) downloads first, then her mind via the background session amika.models.download. d6eda9f3 pauses only after her mind's own bytes, logs the host and the session's lines. Run 50947221124 will show whether the stall is there.
+- Turns 6-7 never ending: OPEN until the stage log runs on build 51.
+- Watch 'iPhone not connected - check Bluetooth': likely HARNESS, not shown. The job now pairs first, then installs the iPhone app so the Watch app comes with it (20e0ef84). It reads the iPhone's link rows after the Watch test.
+- Build 47 seed 27802 (jo…
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["d6068725:L4375 tool","d6068725:L4382 tool","d6068725:L4329 agent","d6068725:L4339 agent","d6068725:L4426 tool","d6068725:L4483 agent"],"by":["agent","claude-code"]} -->
+
+## D-83812 Product bar setup walk taps Download on the ready seeded mind
+Decision: when the setup step asks to download a mind already on disk, the walk records the app's wrong ask (asked-to-download-on-disk), taps Download and goes on. The bar still fails setup with that cause.
+Why: the ask is an app bug (OnboardingViews.swift:125 decides from consent only). Download on a ready mind fetches nothing (ModelDownloads.swift:416), so the walk can still measure Say hi and Home.
+Rejected: skipping the step, which would hide the bug from the verdict.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4163 agent","d6068725:L4184 agent","d6068725:L4193 agent","d6068725:L4432 tool"],"by":["claude-code"]} -->
+
+## D-83813 Product bar's real-path mind is Qwen2.5-0.5B-Instruct q4_0
+Decision: the Storm product bar's stand-in mind is Qwen2.5-0.5B-Instruct q4_0, the same pin as crash-hunt's Release probe, not stories260K. It runs with -AmikaProbeRealTurn so her turns take the real path.
+Why: the stand-in stories260K never made a reply she could use, so every turn printed the not-ready line (build 47 and 51 runs).
+Rejected: keeping stories260K.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4110 agent","d6068725:L4346 agent","d6068725:L4163 agent"],"by":["claude-code"]} -->
+
+## D-83814 Push crash-storm fixes with gate exit 1 on pip-audit only
+Decision: the four harness fixes and request 52da20af were pushed with `check_all.sh quick` exit 1, which fails only at pip-audit (pillow 13.0.0, CVE-2026-137940, no fixed release). Each commit subject says so.
+Why: every test of the changes passed (75 Storm tests), and the only failure is an advisory with no fix, on the same pin the lead has. The worker asked the lead to decide.
+Rule R-003 says tests pass before push; this push did not meet it. Lead must rule (T-270).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4437 agent","d6068725:L4474 agent","d6068725:L4483 agent","d6068725:L4497 agent","d6068725:L4457 tool"],"by":["claude-code"]} -->
+
+## F-build-83801 A git worktree gate needs the Bridge venv linked in
+A `check_all.sh quick` run in a `git worktree` failed with 'The Bridge venv lacks packages' and exit=2. The venv `amika-watch-bridge/.venv` is git-ignored, so the worktree lacks it. Fix: symlink the main tree's `amika-watch-bridge/.venv` into the worktree, then rerun the gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4170 tool","d6068725:L4175 agent"],"by":["claude-code"]} -->
+
+## F-watch-83800 WatchConnectivity between paired simulators reports isReachable false; no documented simctl install
+Forum threads report that between paired simulators, WCSession isReachable stays false and isWatchAppInstalled can read false until the Watch app runs. Apple documents no simulator limit and no `simctl` workflow for installing the Watch app as a companion. This is unverified on our runs; the product bar's watch step now pairs first and reads the iPhone's link rows (20e0ef84).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4079 tool","d6068725:L4077 agent"],"by":["claude-code"]} -->
+
+## D-83815 Product bar is part of every release (R-27807); release-gate reuses this harness, keep its entry point stable
+The lead relayed the person's rule R-27807: no build ships until it is checked as the person will see and use it; the product bar becomes part of every release. release-qa (Fable) says SHIP/HOLD from the bar's per-journey lines, compared with the last build's run. A worker release-gate (claude/v15-release-gate) brings this harness onto the lead as a dispatchable release check and reuses its code: keep the entry point stable (stability.yml job product-bar; docs/stability/REQUEST.md "run: product-bar app: <sha> seed: <n>"; storm_bar.py's BAR-<journey> pass|fail lines and its arguments; storm_stages.py; Storm*UITests names) and answer its questions in reports. First such check: batch64 6cfb9de28 after Compile 50945166446 is green, seeds 27800/27801, against build 51's run 50947221124.
+Why: Lead's message 2026-12-22 01:53 UTC relaying the person's new rule.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

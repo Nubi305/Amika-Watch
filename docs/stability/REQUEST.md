@@ -1,0 +1,27 @@
+# Stability run requests (crash-storm)
+
+A push to `claude/v15-crash-storm` that changes this file starts `.github/workflows/stability.yml` with the last line
+that starts with `run:` (jobs, the app commit to test, the seed; `.github/scripts/storm_plan.py`).
+
+- 2026-12-20 first proof: the real path on the lead 7cbec910 (before crash-hunt's fix); it should reproduce F-crash-27800
+run: real-path app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 27800
+- 2026-12-21 step 3 deciding run on the lead (still no crash-hunt fix sha): the harness after the Fable review; real-path should count three crashes and name each turn; lifecycle and the Watch monkey compile and run
+run: real-path,lifecycle,watch-monkey app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 4242
+- 2026-12-21 pass proof: the same seed on crash-hunt's fix 1abfb148 (makeRequest @Sendable); real-path should answer all 50 turns from her mind, and lifecycle's message cases should pass
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 again on the fix 1abfb148 with step 4's harness: run 50712293298 had no crash but four turns that never ended; this one prints what Chat showed on each
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 third run on the fix 1abfb148 (step 5's harness): which mind answered each turn, and why turn 6 got no reply
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 the lead's ask: real-path on batch57 51d2b2879 (TestFlight build 35, crash-hunt's fix), same seed as the repro run 50689331689
+run: real-path app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
+- 2026-12-21 the product bar's first run, on batch57 51d2b2879 (TestFlight build 35); seeds 27800, 27801, 27802
+run: product-bar app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
+- 2026-12-21 the lead's baseline: the product bar on batch59 17e71732a (TestFlight build 40); seeds 27800, 27801, 27802
+run: product-bar app: 17e71732a251ae2eaee12aa8a97608a4340f10a3 seed: 27800
+- 2026-12-21 steps 9 and 10 (setup and download journeys) on the lead be1084391 (TestFlight build 45); seeds 27800, 27801, 27802
+run: product-bar app: be1084391901a4e7df751ab42b26f444bd5e60ab seed: 27800
+- 2026-12-21 steps 11 and 12 (voice and watch journeys) with 9-10, on the lead 439fe3452 (TestFlight build 47, has watch-link); seeds 27800, 27801, 27802
+run: product-bar app: 439fe34527051468d4687d082501c3b92ded9f0d seed: 27800
+- 2026-12-22 the product bar on the lead fb84ea9c9 (TestFlight build 51: crash-hunt's stall fixes from build 49, float), with the harness fixes (her chat model, stage log, setup past the ask, download evidence, the Watch's companion install); seeds 27800 and 27801 (27802 is cancelled when they end)
+run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
