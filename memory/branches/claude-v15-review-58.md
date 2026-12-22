@@ -69,3 +69,20 @@ The gate step `pip-audit` (in .github/scripts/check_all.sh) runs `cd amika-watch
 Flips made one at a time in a scratch copy of the crash-shield tree. Caught: identifier keeps every character; id scrub off; exception reason read instead of name; thread name added to frames; cleanFrame returns frame as given; ShieldReport keeps native as given; Delete All leaves freezes.json; old generation's log accepted; freeze file read whatever the launch; watchdog monitor on; catcher uses deleteAllReports; Sinks product, sink or send call, Sentry, URLSession, extra Thread.sleep. Silent (no test fails): FreezeSample.cleaned does nothing; ShieldReport keeps freezes as given; enableMemoryIntrospection = true; addConsoleLogToReport = true; `import KSCrashSinks` on the line after another import (check_guards.py:313 misses every second import line, S2); exactVersion: 2.6.1 changed to from: 2.6.1 (no guard on the pin, S5).
 
 <!-- librarian {"since":"2026-12-22","evidence":["9972081d:L617 tool","9972081d:L626 tool","9972081d:L642 tool","9972081d:L667 agent"],"by":["claude-code"]} -->
+
+## D-66502 Crash-shield review verdict: MERGE 854d2c3f8 onto the lead 7704343e7
+Decision: MERGE claude/v15-crash-shield 854d2c3f8 (tested code 7baf84789) into the lead 7704343e7 (batch65). No MUSTs. Gate on the trial merge ALL PASSED, exit 0.
+Why: each S1–S6 guard turned off was caught by a test (see the S1–S6 flip finding), and the trial merge's gate passed. The scrub limit on code-shaped joined words is documented in KNOWN_ISSUES and is not a MUST.
+Rejected: NOT YET (no MUST found; the freeze probe's cost was judged from code only, not measured on a device).
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L831 tool","9972081d:L842 agent"],"by":["claude-code"]} -->
+
+## F-crash-66503 Crash-shield S1–S6 guard flips: which turned-off guards a test catches
+Crash-shield (claude/v15-crash-shield 854d2c3f8, tested code 7baf84789) trial-merged onto the lead 7704343e7. Each guard was turned off in turn. Python: with the old import regex `^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)` the suite gave 16 failed, 85 passed in 162.68 s; with the KSCrash pin off, `test_kscrash_is_pinned_to_the_version_that_was_read` failed. Swift: of the reported flips, all failed a test except #4 (S1 non-ASCII allowed), which is redundant with the shape rule. Plant test: 12 made-up personal strings in 15 forms, as symbol and as image, 362 frames; all gone except words already joined the way code joins them (`Marisol_Quintavalle`, `MarisolsiPhone`, `marisolq`, `she_said_her_sister_Marisol_is_sick`, `marisol_qexample_com`). About 700 crafted long names read in 0.096 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L747 agent","9972081d:L796 tool","9972081d:L806 tool","9972081d:L814 tool","9972081d:L770 tool","9972081d:L789 tool"],"by":["claude-code"]} -->
+
+## F-merge-66500 Crash-shield into the lead 7704343e7 conflicts on docs/compile/REQUEST.md
+Merging claude/v15-crash-shield 854d2c3f8 into the lead 7704343e7 (in a scratch worktree) gave `CONFLICT (content): Merge conflict in docs/compile/REQUEST.md`; both sides rewrote the file. Other files, including memory/.records.jsonl, auto-merged. The trial resolved it with git checkout --ours docs/compile/REQUEST.md (unverified) (the lead's side), then ran the gate, which passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["9972081d:L700 tool","9972081d:L705 agent","9972081d:L831 tool"],"by":["claude-code"]} -->
