@@ -4,7 +4,7 @@
     python3 tools/her3d/make.py --design <folder> --out <file.vrm>
 
 <folder>/design.json holds the palette, proportions and curves (tools/her3d/standin/design.json is the made-up
-example). Nothing leaves the machine and nothing is written outside --out.
+example). Nothing leaves the machine (offline.py refuses it) and nothing is written outside --out.
 """
 from __future__ import annotations
 
@@ -13,9 +13,14 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import offline  # noqa: E402
+
+if __name__ == "__main__":  # before any library loads
+    offline.lock()
+
+import numpy as np  # noqa: E402
+
 import hair  # noqa: E402
 import head_parts  # noqa: E402
 import outfit  # noqa: E402

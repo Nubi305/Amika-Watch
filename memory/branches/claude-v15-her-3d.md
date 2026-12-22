@@ -52,4 +52,16 @@ Replaces F-ci-2900.
 
 git diff inside the for loop prints 'fatal: bad revision origin/claude/epic-brown-wgr4lg' and the loop runs zero times, so the step exits 0 (seen 2026-12-22 on claude/v15-her-3d). Fetch the lead branch by name before the gate when Swift app files changed.
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":[],"missed":["2026-12-22 known_failure"],"by":["agent"]} -->
+
+## D-85601 Her-3d: route A (headless script) is the pick for the 3D version of her; route B is the fallback; route C dropped
+Decision: Route A, the headless script in tools/her3d (writes a rigged VRM 1.0 straight from a design file, no Blender), is the pick for the live 3D version of her. Route B (VRoid Studio by hand on the Intel Mac) is the fallback if A cannot get the private face close enough.
+Why: only route A could be run in this environment. Route B is written steps only, not run, and needs about 10 GB, so at least 3 GB must be freed first. Route C was dropped because the network refused the VRoid, Steam and Wine downloads, and VRoid's guidelines restrict reverse engineering.
+Rejected: route C, `vroid-studio-mcp` under Wine.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L530 agent","6ad6c1b4:L536 agent"],"by":["claude-code"]} -->
+
+## F-art-85604 Her-3d route A stand-in: measured numbers on Linux
+tools/her3d builds a VRM 1.0 stand-in from a design file: 30,248 triangles, 1.7 MB, 20 spring chains; `VRMModelCheck` accepts it. Hair and skirt turn checks: 0 of 60 before tuning, 44 of 60 after (all skirt checks pass; the 16 failures are in the bangs, side locks and outer back hair). The tuning is not in make.py yet. Weak spots: back hair reads as one flat sheet; the 'ou' mouth is not round and shows teeth; boots and the hair clip are crude. The her3d tests (python -m pytest -q tools/her3d (unverified), 8 passed) are not in check_all.sh or CI yet. Not measured: likeness, walking and turning, anything on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L391 tool","6ad6c1b4:L536 agent"],"by":["claude-code"]} -->
