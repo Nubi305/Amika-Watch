@@ -4,3 +4,4 @@ A push that changes this file, without `[skip ci]`, starts `.github/workflows/ba
 (bar-fix step 1: her mind's download on the simulator).
 - step 1: build 47's Release products (run 50885508426), and a probe app with default and background sessions
 - step 2: the same build 47, signed ad hoc: does her mind come down, pause and resume?
+- step 2: this branch's Amika signed by xcodebuild: does her mind come down, pause and resume?
