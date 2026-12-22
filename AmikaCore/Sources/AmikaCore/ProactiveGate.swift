@@ -224,10 +224,12 @@ public struct ProactiveGate: Sendable {
 
     public var quiet: QuietHours
     public var budget: Int
+    /// The same topic again no sooner than this (the dial's: ProactiveDial.cooldown; `cooldown` when not given).
+    public var topicCooldown: TimeInterval
     public var calendar: Calendar
 
-    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget) {
-        (self.quiet, self.calendar, self.budget) = (quiet, calendar, budget)
+    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget, topicCooldown: TimeInterval = cooldown) {
+        (self.quiet, self.calendar, self.budget, self.topicCooldown) = (quiet, calendar, budget, topicCooldown)
     }
 
     /// The gate's answer for `item`. `careEpisode`: the speaks-first ledger's (a flagged turn's episode or hold).
@@ -253,8 +255,8 @@ public struct ProactiveGate: Sendable {
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
         if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
         if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
-           item.at.timeIntervalSince(last) < Self.cooldown {
-            return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))
+           item.at.timeIntervalSince(last) < topicCooldown {
+            return held(.cooldown, until: last.addingTimeInterval(topicCooldown))
         }
         if item.kind.counted {
             let day = HourlyMute.dayKey(item.at, calendar: calendar)
