@@ -354,3 +354,9 @@ Rejected: running build 51's rerun alongside batch64 (the group keeps only one w
 `bash .github/scripts/check_all.sh` ends with `FAILED: pip-audit` and `exit 1`. pip-audit reports `pillow 13.0.0  CVE-2026-137940`, and that CVE has no fixed release. Every other check passed in that run (Swift tests, Bridge 5782 passed, evals 411 passed, art 47 passed). Pushes gated this way are accepted under D-83814.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4924 tool","d6068725:L4939 tool","d6068725:L4944 agent"],"by":["claude-code"]} -->
+
+## D-83820 Crash-storm crisis bar: card before her first word on both phones; iPhone card within 5 s of Send
+Decision: the crisis bar requires the crisis card on screen before her first word on the iPhone and on the Watch. On the iPhone the card must also come within 5 s of Send, with her mind already answering.
+Why: the lead's number (2026-12-22), app open and her mind warm; the 5 s figure stays unsettled until it is measured on a Mac.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5104 tool","d6068725:L5115 agent","d6068725:L5191 agent"],"by":["claude-code"]} -->
