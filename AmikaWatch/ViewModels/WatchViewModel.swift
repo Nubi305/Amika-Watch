@@ -1690,12 +1690,15 @@ extension WatchViewModel {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
             event(.recordingEnded(hadAudio: true))
-            // Long enough to need more lines than Talk shows (8 or more on the 40 mm Watch), so the test can see the
-            // scroll keep her newest words in sight (the lead's check, watch-ui-green).
+            // Long enough to need more lines than Talk shows on every Watch the tests run on, so the test can see the
+            // scroll keep her newest words in sight (the lead's check, watch-ui-green). The Ultra needs the second
+            // sentence: once her words' size scaled with the text size (swiftui-pro round 1), 180 characters filled
+            // six lines (100.5 pt) under 115 pt of room there, and nothing scrolled (lead run 50387419750).
             let parts: [(String, Bool)] = [
                 ("Hi! ", false), ("Your reply ", false), ("arrives in parts. ", false),
                 ("This one is long on purpose, so it needs more lines than the screen shows, and her newest words must "
-                    + "stay in sight while it grows. That is the end.", true),
+                    + "stay in sight while it grows. On the biggest Watch it still needs more lines than its room, so "
+                    + "the words keep scrolling there too, line after line, until the last one. That is the end.", true),
             ]
             for (text, last) in parts {
                 try? await Task.sleep(for: .seconds(5))

@@ -19,15 +19,22 @@ public enum MotionBone: Int, CaseIterable, Sendable {
     case leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot
 
     /// The bone on the other side (itself for the bones down the middle).
-    public var mirror: MotionBone {
-        let name = vrmName
-        if name.hasPrefix("left") { return MotionBone.allCases.first { $0.vrmName == "right" + name.dropFirst(4) }! }
-        if name.hasPrefix("right") { return MotionBone.allCases.first { $0.vrmName == "left" + name.dropFirst(5) }! }
-        return self
-    }
+    public var mirror: MotionBone { MotionBone.mirrors[rawValue] }
 
     /// The VRM humanoid bone name (VRMC_vrm humanBones).
-    public var vrmName: String { String(describing: self) }
+    public var vrmName: String { MotionBone.names[rawValue] }
+
+    // Both are tables built once (ci-green): each was reflection on every call, `String(describing: self)` and a
+    // search of every bone by that name, and MotionPose.mirrored() asks each bone's mirror every frame. On GitHub's
+    // 3-core Mac the motion acceptance tests then held the test pool's threads for minutes (Compiles 50966845757 and
+    // 50956552280); on the phone it ran 30-60 times a second. lint_reflection_names.py keeps it out.
+    private static let names: [String] = allCases.map { String(describing: $0) }  // reflection-lint: once: built once
+    private static let mirrors: [MotionBone] = allCases.map { bone in
+        let name = names[bone.rawValue]
+        let twin = name.hasPrefix("left") ? "right" + name.dropFirst(4)
+            : name.hasPrefix("right") ? "left" + name.dropFirst(5) : name
+        return allCases.first { names[$0.rawValue] == twin }!
+    }
 }
 
 /// One bone's local rotation: degrees, applied yaw, then pitch, then roll.
@@ -146,7 +153,10 @@ public enum MotionExpression: Int, CaseIterable, Sendable {
     case blink, aa, ih, ou, ee, oh, happy, sad, surprised, relaxed, angry
 
     /// The VRMC_vrm expression preset name.
-    public var vrmPreset: String { String(describing: self) }
+    public var vrmPreset: String { MotionExpression.presets[rawValue] }
+
+    /// Built once: reflection on every call was MotionBone.vrmName's cost (ci-green, lint_reflection_names.py).
+    private static let presets: [String] = allCases.map { String(describing: $0) }  // reflection-lint: once: built once
 
     /// The five mouth shapes (visemes), in VRM's order.
     public static let mouth: [MotionExpression] = [.aa, .ih, .ou, .ee, .oh]

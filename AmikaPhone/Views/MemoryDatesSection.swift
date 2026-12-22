@@ -38,7 +38,7 @@ struct MemoryDatesSection: View {
                     }
                 }
             } header: {
-                Text("Dates she remembers")
+                Text("Dates she remembers").foregroundStyle(colors.text)
             }
             .accessibilityIdentifier("memoryDates")
         }

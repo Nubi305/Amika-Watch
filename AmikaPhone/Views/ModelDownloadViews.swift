@@ -40,7 +40,7 @@ struct MindChoiceSection: View {
                 .disabled(download.running)
                 .accessibilityIdentifier("mindChoice")
             } header: {
-                Text(HerMindChoiceText.title)
+                Text(HerMindChoiceText.title).foregroundStyle(.amikaText)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if let note = download.memoryNote {
@@ -115,7 +115,7 @@ struct MindDownloadSection: View {
             Toggle(MindDownloadText.keepFiles, isOn: Bindable(download).keepFiles)
                 .accessibilityIdentifier("modelsKeepOnDelete")
         } header: {
-            Text(MindDownloadText.title)
+            Text(MindDownloadText.title).foregroundStyle(.amikaText)
         } footer: {
             Text(MindDownloadText.keepFilesFooter).foregroundStyle(.amikaText)
         }

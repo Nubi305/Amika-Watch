@@ -7,7 +7,8 @@
 # swift_test_watch.sh): ci.yml runs that step only on its schedule, and scheduled run 47668427792 found it stalled a
 # day after the change that stalled it. A stall prints a stack sample of the test process.
 # A probe: when the request's last line ends in "probe: AmikaPhoneUITests/Class[/testMethod] ...", those iPhone UI
-# tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
+# tests then run alone on a simulator, once (AmikaWatchUITests/... names: on the Ultra and the smallest Watch, once
+# each, as ci.yml picks them), with their screenshots printed into the log (.github/scripts/
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
 name: Compile
@@ -62,6 +63,7 @@ jobs:
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/phone.log \
             | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: AmikaWatch with its tests (build-for-testing, watchOS Simulator)
+        id: watch
         if: success() || failure()
         run: |
           set -o pipefail
@@ -107,13 +109,40 @@ jobs:
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
             | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP" | awk 'NR<=1500 { print; fflush() }'
+      # The Watch's UI tests a probe names (ci-green, lead run 50629755956: StreamingUITests failed on the Ultra both
+      # times, and nothing but a deciding run could run it again). On the Ultra and the smallest Watch, as ci.yml's
+      # Watch steps pick them, once each (evidence, as the iPhone probe: no retry); stopped with SIGINT at 16 minutes.
+      - name: Probe on the Watch (the Watch UI tests the request's last line names, if any)
+        id: probe-watch
+        if: (success() || failure()) && steps.watch.outcome == 'success'
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md --watch)
+          if [ -z "$ONLY" ]; then echo "no Watch probe asked"; exit 0; fi
+          WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')
+          WATCH_ULTRA=$(python3 .github/scripts/pick_simulator.py watchOS Ultra || true)
+          DEST="-destination id=$WATCH"
+          [ -n "$WATCH_ULTRA" ] && DEST="-destination id=$WATCH_ULTRA $DEST"
+          echo "Watch probe on $WATCH_ULTRA $WATCH:" $ONLY
+          for udid in $WATCH_ULTRA $WATCH; do xcrun simctl boot "$udid" 2>/dev/null || true; xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true; done
+          ( sleep 960 && echo "probe: stopping xcodebuild at 16 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-watch-stop.log 2>&1 &
+          STOP=$!
+          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-watch-stop.log 2>/dev/null || true' EXIT
+          # $DEST and $ONLY unquoted on purpose: one argument per word; the names are [A-Za-z0-9_/] only, the ids UUIDs.
+          xcodebuild test-without-building -scheme AmikaWatch $DEST -derivedDataPath build/dd -disable-concurrent-destination-testing \
+            -resultBundlePath build/probe-watch.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee build/probe-watch.log \
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |WATCH-STREAM|WATCH-SCROLL|Testing started on" | awk 'NR<=1500 { print; fflush() }'
       # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
       # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
       # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named
       # test has no "Test Case ... started" line in the log (a crash or a stop before it, too).
       - name: Probe (every named test started)
-        if: always() && steps.probe.outcome != 'skipped'
-        run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
+        if: always() && (steps.probe.outcome != 'skipped' || steps.probe-watch.outcome != 'skipped')
+        run: |
+          cat build/probe.log build/probe-watch.log > build/probe-all.log 2>/dev/null || true
+          python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe-all.log
       # The app's crash reports from this run, if the probe left any (ways-in round 54: three tests ended on a fresh
       # Home, as if the app had been started again, with no crash in xcodebuild's log): exception, reason, the crashed
       # thread's frames. With none (CRASH-NONE), an end without a report (watchdog, jetsam) shows in the simulator's
@@ -133,11 +162,14 @@ jobs:
           esac
           exit 0
       - name: Probe screenshots
-        if: always() && steps.probe.outcome != 'skipped'
+        if: always() && (steps.probe.outcome != 'skipped' || steps.probe-watch.outcome != 'skipped')
         run: |
-          [ -d build/probe.xcresult ] || { echo "no probe result bundle"; exit 0; }
-          xcrun xcresulttool export attachments --path build/probe.xcresult --output-path build/screens-probe || true
-          python3 .github/scripts/name_screens.py build/screens-probe || true
+          [ -d build/probe.xcresult ] || [ -d build/probe-watch.xcresult ] || { echo "no probe result bundle"; exit 0; }
+          for b in probe probe-watch; do
+            [ -d "build/$b.xcresult" ] || continue
+            xcrun xcresulttool export attachments --path "build/$b.xcresult" --output-path "build/screens-probe/$b" || true
+          done
+          python3 .github/scripts/name_screens.py build/screens-probe/probe build/screens-probe/probe-watch || true
           # As ci.yml: base64 JPEGs between markers (decode with .github/scripts/screens_from_log.py), the shots
           # taken for an audit or a miss first, "fullres-" ones unscaled.
           for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" ! -name "clip-*" 2>/dev/null \
@@ -161,8 +193,10 @@ jobs:
           # The app's own offscreen clip (Live3DClip, -AmikaLive3DClip; live-3d round 3): 240 PNG frames, 30 fps for 8 s,
           # her body beside her face at 2x, written to the app's Documents/live3d-clip on the simulator. In order, all
           # of them, 720 px wide; the names carry the frame and its time in ms and no other ".".
+          # Only where the iPhone simulator holds apps: after a Watch-only probe it was never booted, the folder is not
+          # there, and find's exit 1 ended this step under -eo pipefail (Compile 50651509568).
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
-          if [ -n "$IPHONE" ]; then
+          if [ -n "$IPHONE" ] && [ -d "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" ]; then
             CLIP=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
               -path "*/Documents/live3d-clip/clip3d-*.png" 2>/dev/null | awk -F/ '{ print $NF " " $0 }' | sort | cut -d" " -f2- | head -240)
             echo "LIVE3D-CLIP-FILES $(echo "$CLIP" | grep -c . || true)"
@@ -317,9 +351,15 @@ jobs:
 
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
+  # In the two parts ci.yml runs on two shards (ci-green: batch55's tests ran past ci.yml's 15 minutes on lead run
+  # 50629755956), each measured on its own runner.
   core-mac:
     runs-on: macos-15
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [others, motion]
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain (as ci.yml's apple job)
@@ -330,4 +370,6 @@ jobs:
           sysctl -n hw.ncpu
       - name: AmikaCore swift test (watched)
         timeout-minutes: 20
+        env:
+          SWIFT_TEST_PART: ${{ matrix.part }}
         run: .github/scripts/swift_test_watch.sh

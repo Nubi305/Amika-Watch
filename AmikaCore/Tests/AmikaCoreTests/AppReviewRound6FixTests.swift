@@ -197,14 +197,35 @@ struct AskedNotToldTests {
     final class Log: @unchecked Sendable {
         private let lock = NSLock()
         private var items: [(String, Bool)] = []
+        private var released = false
         func add(_ text: String, _ reread: Bool) { lock.lock(); items.append((text, reread)); lock.unlock() }
         var all: [(String, Bool)] { lock.lock(); defer { lock.unlock() }; return items }
+        /// Ends the stall (the test's last step).
+        func release() { lock.lock(); released = true; lock.unlock() }
+        private var isReleased: Bool { lock.lock(); defer { lock.unlock() }; return released }
+
+        /// A stalled screen: it holds until the test releases it, at most 600 s (R-97200). It was a fixed 2 s sleep,
+        /// which ended mid-test on a loaded machine (the lead, review-53: failed once in a full gate, passed alone 3 of 3).
+        func hold() async {
+            let started = Date()
+            while !isReleased, Date().timeIntervalSince(started) < 600 { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+
+        /// Polls until `text` was asked of the screen, at most 600 s (R-97200): the stalled screen runs on a detached
+        /// task, and under load it may not have started when its caller's 0.05 s deadline gave up.
+        func asked(_ text: String) async -> Bool {
+            let started = Date()
+            while !all.contains(where: { $0.0 == text }), Date().timeIntervalSince(started) < 600 {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            return all.contains { $0.0 == text }
+        }
     }
 
     static func stalling(_ log: Log) -> TurnVerdicts {
         TurnVerdicts { text in
             log.add(text, CrisisScreen.rereading)
-            if text.hasPrefix("stalls") { try? await Task.sleep(for: .seconds(2)) }
+            if text.hasPrefix("stalls") { await log.hold() }
             return nil
         }
     }
@@ -213,7 +234,9 @@ struct AskedNotToldTests {
     func stopPathReRead() async {
         let log = Log()
         let verdicts = Self.stalling(log)
+        defer { log.release() }
         _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)
+        #expect(await log.asked("stalls: the first turn"), "the first turn's screen never started")  // it stalls from here
         _ = await verdicts.verdict("n1", "the second turn")
         _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)  // the Stop path (StreamingRelay rescreen)
         _ = await verdicts.verdict("n", "stalls: the first turn", within: 0.05)  // and before her learner
