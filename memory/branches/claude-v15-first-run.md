@@ -349,3 +349,13 @@ Rejected: not stated.
 Compile 50890600229 on claude/v15-first-run at b6d0373: apple and core-mac completed success. The run is marked failure because its release-probe job was cancelled (started 2026-12-21T20:21:34Z, GitHub gave it no runner; nothing was asked of that job). apple's WorkingUITests `testTheThirdPartPassesTheAuditAtEverySizeLightAndDark` passed in 715.387 seconds: 12 of 12 looks, 0 failures.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6941 tool","fe57f5e4:L6947 agent","fe57f5e4:L6949 tool","fe57f5e4:L6966 agent","fe57f5e4:L6981 agent"],"by":["claude-code"]} -->
+
+## F-build-12204 Release probe on claude/v15-first-run sets path, not network
+The Release probe on claude/v15-first-run sets `path` instead of `network`, because `network` cannot be set on this branch (see F-build-12203). A test pins the change (b6d0373).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7088 agent"],"by":["claude-code"]} -->
+
+## F-tests-12206 Working part 2 audit passes on the new voice wording (Compile 50926572499 on a0398450d)
+On claude/v15-first-run at a0398450d, Compile 50926572499 completed success on release-probe, core-mac and apple. In the apple job, WorkingUITests testTheSecondPartPassesTheAuditAtEverySizeLightAndDark passed in 607.790 s: 12 of 12 looks, 0 failures (AUDIT-WORKING-STEADY lines). Several looks at the largest text size were still moving when audited. Simulator only; real downloads, resume after relaunch and VoiceOver not tried on an iPhone. Follows F-ci-12208 (part 3 cut off earlier).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7077 agent","fe57f5e4:L7078 tool","fe57f5e4:L7088 agent"],"by":["claude-code"]} -->
