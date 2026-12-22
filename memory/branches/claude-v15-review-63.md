@@ -119,3 +119,39 @@ In a Swift test, let first = Task { await session.turn(...) } (unverified) faile
 `git cat-file -t $B $L 3b63dca3a 7a4c2c217` failed with `fatal: too many arguments`. Run one object per call.
 
 <!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L862 tool"],"by":["claude-code"]} -->
+
+## D-58803 bar-fix `cb44d3f24` review verdict: NOT YET, with three MUSTs
+Decision: the review of `claude/v15-bar-fix` at `cb44d3f24` returns NOT YET. Three MUSTs: (1) a sentence of four or more words seen earlier in the reply ends her reply and drops the helpline on an unflagged turn (`PromptLeak.swift:303`); (2) facts about a third person are cut as leaks (`PromptLeak.swift:163-172`); (3) `PromptLeak(messages)` build time grows quadratically with their message length (`PromptLeak.swift:86`), 139 ms at 300 words and 392-448 ms at 1,000 words in debug, bar 100 ms. One SHOULD: 11 of 201 good replies cut against a bar of 1 in 200.
+Why: the three MUSTs were reproduced in the harness on `cb44d3f24`, and the same 11 cuts remain on the follow-up `b7ed8a1`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1415 agent","2ebe795a:L1418 agent","2ebe795a:L1399 tool","2ebe795a:L1404 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-58801 PromptLeak repeat rule cuts a care line that is said twice
+`PromptLeak.swift:303` (finish(.repeated...) (unverified)) ends the reply when any sentence of four or more words was already said earlier in the reply. Ungated `I'm here with you. | I'm here with you. Please call or text 988 now.` becomes `I'm here with you.` after the gate; the same loss hits `I'm not going anywhere.` and `That sounds so heavy.` pairs. The check also ignores digits, so 'Sentence number 0 is here now.' and 'Sentence number 1 is here now.' count as a repeat. Still present on `b7ed8a1`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1094 tool","2ebe795a:L1418 agent"],"by":["claude-code"]} -->
+
+## F-bar-fix-58802 PromptLeak cuts facts about a third person as leaks
+With 'His boss Mark said he will decide on Friday.' remembered, `addRemembered` (`PromptLeak.swift:163-172`, five-word windows with he/him/his) cuts 'Your boss Mark said he will decide on Friday.', 'Your father had surgery in May and he is recovering well.' and 'Leo told you he is moving to Lisbon.' Measured: 7 of 201 good replies cut, 6 of them a lost fact. Still present on `b7ed8a1`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1404 tool","2ebe795a:L1418 agent"],"by":["claude-code"]} -->
+
+## F-bar-fix-58803 PromptLeak build time is quadratic in their message length
+`PromptLeak(messages)` calls `Self.contains(theirs, phrase)` for every phrase (`PromptLeak.swift:86`). Debug build on Linux: normal prompt 9,769 chars 12-20 ms; 120 facts + 12 turns 26-44 ms; 300 words 139 ms; 1,000 words 392-448 ms; 20,000 words 8,675 ms. Gate's per-feed cost stays about 4 ms over 175 feeds. Release timing was not measured: `swift test -c release -Xswiftc -enable-testing` did not finish in 28 minutes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1399 tool","2ebe795a:L1382 tool","2ebe795a:L1392 agent"],"by":["claude-code"]} -->
+
+## F-tests-58801 Source-text tests break when a call's arguments are split by another branch
+In the three-way join (bar-fix x crash-hunt `3b63dca3a` x care-after `7a4c2c217`) two tests failed: `stopShowsWithTheTap` (`PromptLeakTests.swift:312`) expects the exact text `madeHere: true) { chunk in`, which care-after's `cardUp:` argument splits; `thePhoneReadsTheirWordsFirstOfAll` (`TurnCardsTests.swift:248`) fails because crash-hunt moved the card code into `lateCard` (in `3b63dca3a` only). AmikaCore builds in the join; 91 tests in 10 related suites ran, the full gate was not run on the join.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1308 tool","2ebe795a:L1315 agent","2ebe795a:L1330 tool"],"by":["claude-code"]} -->
+
+## F-tests-58802 Harness filler that repeats gets cut as a repeat and looks like a hang
+A 200-sentence test reply built from Sentence number N is here now. (unverified) never came out of the gate within 120 s. The gate cuts such text as a repeat, so the Stop cases were rerun with a non-repeating filler, which passed (stop mid-reply: 41 chunks yielded then cancelled; stop during a second writing: model stopped). Use non-repeating filler when testing Stop cases.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1120 agent","2ebe795a:L1139 tool"],"by":["claude-code"]} -->
+
+## F-tools-58801 A foreground command past 600 s is moved to the background
+A loop of `swift test` runs with a 2400000 ms timeout was moved to the background: 'Command was moved to the background ... after running for 600s, the maximum for a foreground command.' It ran on, and its output file was read with an until-loop. Run long test loops with run_in_background set.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L1267 tool"],"by":["claude-code"]} -->
