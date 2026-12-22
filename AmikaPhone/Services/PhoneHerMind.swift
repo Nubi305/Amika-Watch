@@ -212,9 +212,11 @@ final class PhoneHerMind {
         // crash-hunt stall step 2: a reply with no first token, or no new one, within her bound is cut (MindBound).
         let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
         let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
+        // bar-fix: a turn marker or a line of her prompt ends her reply there, before Chat, her voice and her memory.
+        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona))
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
-        turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: hers, screen: PhoneCrisisScreen.shared,
                                   learnsAtKeep: false) { @Sendable in
             BrainClock.at(Date(), timeZone: .current)
         }

@@ -25,6 +25,11 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         case resumedAs206
         /// iOS never ran the transfer (URLSession's code, no bytes, no resume data).
         case refuse(code: Int)
+        /// Cut after n more bytes with URLSession's code; resume data as a lost connection leaves it.
+        case fail(Int, code: Int, resumeData: Bool)
+        /// Asked to carry on, the server sends the file again from its first byte.
+        case sentFromZero
+        case status(Int)
     }
 
     init(body: Data) {
@@ -54,15 +59,24 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         let from = max(start, had)
         if case .cutAfter(let n, let withData) = step {
             count(n)
+            progress(from - start + n)
             throw ModelTransportError.interrupted(resumeData: withData ? Data("resume:\(from + n)".utf8) : nil)
         }
         if case .refuse(let code) = step {
             throw ModelTransportError.ended(resumed: had > 0, resumeData: nil, cancelled: false, code: code)
         }
+        if case .fail(let n, let code, let withData) = step {
+            count(n)
+            progress(from - start + n)
+            throw ModelTransportError.ended(resumed: had > 0, resumeData: withData ? Data("resume:\(from + n)".utf8) : nil,
+                                            cancelled: false, code: code)
+        }
+        if case .status(let code) = step { throw ModelTransportError.http(code) }
         var end = body.count
         if case .shortFromZero(let n) = step { end = n }
         count(end - from)
-        progress(end - from)
+        if had > 0, case .sentFromZero = step { progress(end / 4) }
+        progress(end - start)  // as URLSession counts: what the file holds, a resume's earlier bytes too
         var bytes = body.subdata(in: start..<end)
         if case .corrupt = step { bytes[bytes.count / 2] ^= 0xff }
         let file = scratch.appendingPathComponent(UUID().uuidString)

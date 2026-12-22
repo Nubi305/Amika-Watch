@@ -259,9 +259,13 @@ public struct SetupInputs: Sendable, Equatable {
     public var expiry: SideloadExpiry.Status
     /// Real tasks step 3: "Turn on everything" has walked the iOS permissions once (the optional row is then done).
     public var abilitiesWalked: Bool
+    /// Her mind's percentage went back, and why (bar-fix): said on its row while it downloads or is paused.
+    public var mindRestart: ModelRestart?
 
     public init(mind: SetupMind, spaceShortBy: Int64? = nil, watch: WatchLink, hello: SetupHello.State = .idle,
-                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown, abilitiesWalked: Bool = false) {
+                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown, abilitiesWalked: Bool = false,
+                mindRestart: ModelRestart? = nil) {
+        self.mindRestart = mindRestart
         self.mind = mind
         self.spaceShortBy = spaceShortBy
         self.watch = watch
@@ -409,6 +413,7 @@ public struct SetupStatus: Sendable, Equatable {
         func row(_ line: String, _ state: SetupRowState, _ action: SetupAction?) -> SetupRow {
             SetupRow(id: .mind, line: line, state: state, action: action)
         }
+        let wentBack = inputs.mindRestart.map { ". " + MindDownloadText.startedOver($0) } ?? ""
         switch inputs.mind {
         case .unavailable:
             return row("Not offered in this version. She answers as \"lite\", on this iPhone.", .notApplicable, nil)
@@ -419,14 +424,14 @@ public struct SetupStatus: Sendable, Equatable {
             return row("Not downloaded yet (\(SetupBytes.text(bytes))). Until then she answers as \"lite\".", .needsAction,
                        .downloadMind)
         case .downloading(let done, let total):
-            let line = "Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))"
+            let line = "Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))" + wentBack
             if let short = inputs.spaceShortBy {  // review E2: the disk is filling mid-download
-                return row(line + ". This iPhone is nearly full: free \(SetupBytes.text(short)) so it can finish.",
+                return row(line + (wentBack.isEmpty ? "." : "") + " This iPhone is nearly full: free \(SetupBytes.text(short)) so it can finish.",
                            .needsAction, .checkSpace)
             }
             return row(line, .inProgress, nil)
         case .paused(let done, let total):
-            return row("Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))", .needsAction,
+            return row("Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))" + wentBack, .needsAction,
                        .resumeMind)
         case .waitingForWiFi(let done, let total):
             return row("Waiting for Wi-Fi (\(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total)))",

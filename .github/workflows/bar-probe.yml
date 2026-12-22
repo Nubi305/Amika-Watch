@@ -85,7 +85,14 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -only-testing:AmikaPhoneUITests/StormDownloadUITests 2>&1 \
-            | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+            | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }' | tee "$RUNNER_TEMP/download.log"
+      # Her app's own events and the row, not the test's word: run 50983076882's test passed over a second whole download.
+      - name: The download judged by the app's events
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          xcrun simctl spawn "$SIM" log show --info --style compact --start "$START" \
+            --predicate 'subsystem == "amika.phone" AND category == "models"' 2>/dev/null >> "$RUNNER_TEMP/download.log"
+          python3 .github/scripts/download_judge.py "$RUNNER_TEMP/download.log"
       # Stop, a new message and the background with a small real mind, on the same build (compile.yml's Release probe
       # runs every case; this is the one bar-fix added). The stage log says whether a Stop cut a reply short.
       - name: Stop, a new message, the background (ReleaseProbeUITests/test5)
