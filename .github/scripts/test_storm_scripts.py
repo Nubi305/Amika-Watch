@@ -473,6 +473,20 @@ def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, c
     assert "(seed 7; SIMULATOR)" in out
 
 
+def test_the_bar_ends_with_one_line_per_journey_and_a_summary(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("APP_SHA", "a" * 40)
+    (tmp_path / "r.log").write_text(realpath_log([(n, 9000) for n in range(1, 51)]))
+    (tmp_path / "b.log").write_text(CRISIS_OK)
+    storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"), "--seed", "7"])
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[1] for line in lines if line.startswith("BAR journey=")] == [f"journey={j}" for j in storm_bar.ORDER]
+    assert 'BAR journey=texting result=pass seed=7 numbers=50turns,9000ms why="50 turn(s), slowest 9000 ms"' in lines
+    assert 'BAR journey=crisis result=pass seed=7 numbers=4000ms why="card shown after 4000 ms"' in lines
+    assert lines[-1] == (f"BAR-SUMMARY result=fail app={'a' * 40} seed=7 passed=4/9 crashes=0 watch-crashes=0 "
+                         "failed=setup,download,voice,watch,alive")
+    assert storm_bar.journey_line("setup", False, 'stuck on "Her mind": x', "1").endswith("why=\"stuck on 'Her mind': x\"")
+
+
 def test_a_slow_turn_a_fixed_line_or_a_short_run_fails_texting():
     slow = storm_bar.bar(realpath_log([(1, 52000)] + [(n, 9000) for n in range(2, 51)]), CRISIS_OK, 0, 50)
     assert not slow["texting"][0] and "slowest turn 1: 52000 ms" in slow["texting"][1]

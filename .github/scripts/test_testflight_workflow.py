@@ -56,15 +56,18 @@ def test_with_every_secret_it_would_go_on(tmp_path):
 def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
-    assert jobs["upload"]["needs"] == "gate"
-    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers' && inputs.mode != 'crashes'"
+    assert jobs["upload"]["needs"] == ["gate", "release-check"]
+    assert jobs["upload"]["if"] == ("needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' "
+                                    "&& needs.release-check.outputs.sha != ''")
+    assert jobs["release-check"]["if"] == "inputs.mode == 'upload' || inputs.mode == 'check'"
+    assert jobs["release-check"]["runs-on"].startswith("ubuntu")
     assert jobs["rehearsal"]["needs"] == "gate"
-    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes'"
+    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes' && inputs.mode != 'check'"
     assert jobs["testers"]["needs"] == "gate"
     assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
     assert jobs["crashes"]["needs"] == "gate" and jobs["crashes"]["runs-on"].startswith("ubuntu")
     assert jobs["crashes"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'"
-    assert set(jobs) == {"gate", "rehearsal", "upload", "testers", "crashes"}
+    assert set(jobs) == {"gate", "rehearsal", "release-check", "upload", "testers", "crashes"}
 
 
 def test_the_crash_reader_removes_the_key_and_uploads_nothing():

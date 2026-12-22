@@ -44,10 +44,10 @@ on:
         options: ["off", "on"]
         default: "off"
       mode:
-        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py). crashes: build nothing; print the newest crashes testers shared from TestFlight, symbolicated and grouped, and what crash-watch would write to issues (crash_watch.py --issues dry-run, docs/TESTFLIGHT_CRASHES.md)"
+        description: "upload: archive and upload a build (the normal run), only with a release record that says SHIP for this code (docs/releases/README.md). check: build nothing; say whether an upload would go ahead. testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py). crashes: build nothing; print the newest crashes testers shared from TestFlight, symbolicated and grouped, and what crash-watch would write to issues (crash_watch.py --issues dry-run, docs/TESTFLIGHT_CRASHES.md)"
         required: false
         type: choice
-        options: ["upload", "testers", "crashes"]
+        options: ["upload", "check", "testers", "crashes"]
         default: "upload"
       crashes:
         description: "mode crashes: how many of the newest shared crashes to print"
@@ -94,7 +94,7 @@ jobs:
   # the upload job makes, with signing off, then each offline check on it. Runs only when the gate found no secrets.
   rehearsal:
     needs: gate
-    if: needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes'
+    if: needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes' && inputs.mode != 'check'
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -174,9 +174,27 @@ jobs:
         run: |
           grep -E "error:|warning: .*(sign|embed|privacy|xcprivacy)|\*\* ARCHIVE" build/archive.log | head -80 || true
 
+  # No build reaches the person until it was checked as they will see and use it (docs/briefs/release-gate.md): the
+  # release record for exactly this code must say SHIP, its product bar must be no worse than the last release's with
+  # crisis passing, and it must name its screens run. The upload job needs this job's success and builds the commit it
+  # names. test_release_check.py holds both to that.
+  release-check:
+    if: inputs.mode == 'upload' || inputs.mode == 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The release record allows this commit (docs/releases/README.md)
+        id: check
+        run: set -o pipefail; python3 .github/scripts/release_check.py check | tee -a "$GITHUB_STEP_SUMMARY"
+
   upload:
-    needs: gate
-    if: needs.gate.outputs.ready == 'true' && inputs.mode != 'testers' && inputs.mode != 'crashes'
+    needs: [gate, release-check]
+    if: needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' && needs.release-check.outputs.sha != ''
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -186,6 +204,8 @@ jobs:
       PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-check.outputs.sha }}
       # Before any Mac minute goes to the archive: what App Store Connect would refuse (no app icon, missing purpose
       # strings), read from the repo. Fails here with those lines (easy-install item 5).
       - name: TestFlight preflight (app icons, privacy manifests, purpose strings, export compliance)

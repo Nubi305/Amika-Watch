@@ -17,10 +17,15 @@ could not measure (no loopback microphone, no Watch pair) says `fail NOT-MEASURE
 `fail not built yet: why`; both fail the bar: a bar that passes on work it never ran would be a false green
 (R-002). "alive" is printed but, until alive-phone lands, does not decide the verdict (the lead's word, D-27810).
 Exit 1 when the bar fails.
+
+After those lines come the ones a release record is made from (docs/briefs/release-gate.md, release_check.py draft):
+one `BAR journey=<name> result=pass|fail <numbers> why="<reason>"` per journey and a last `BAR-SUMMARY` line that
+names the app commit ($APP_SHA, storm_overlay.sh).
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -276,6 +281,20 @@ def bar(realpath: str, barlog: str, crashes: int, asked: int, download: str = ""
     return result
 
 
+MEASURED = re.compile(r"(\d+(?:\.\d+)?) ?(ms|%|turn\(s\)|steps|crash report\(s\))")
+
+
+def numbers(why: str) -> str:
+    """The numbers in a reason as one field, `numbers=50turns,9000ms`; `numbers=none` when it has none."""
+    found = [m[1] + {"turn(s)": "turns", "crash report(s)": "crashes"}.get(m[2], m[2]) for m in MEASURED.finditer(why)]
+    return "numbers=" + (",".join(found) or "none")
+
+
+def journey_line(journey: str, ok: bool, why: str, seed: str) -> str:
+    quoted = why.replace('"', "'").replace("\n", " ")
+    return f'BAR journey={journey} result={"pass" if ok else "fail"} seed={seed} {numbers(why)} why="{quoted}"'
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--realpath")
@@ -297,6 +316,12 @@ def main(argv: list[str] | None = None) -> int:
     failed = [j for j in deciding if not result[j][0]]
     print(f"BAR verdict {'pass' if not failed else 'fail'} seed={a.seed} crashes={a.crashes} "
           f"failed={','.join(failed) or 'none'} (alive not counted until alive-phone lands)")
+    for j in ORDER:
+        print(journey_line(j, *result[j], a.seed))
+    passed = sum(1 for j in ORDER if result[j][0])
+    print(f"BAR-SUMMARY result={'pass' if not failed else 'fail'} app={os.environ.get('APP_SHA') or 'unknown'} "
+          f"seed={a.seed} passed={passed}/{len(ORDER)} crashes={a.crashes} watch-crashes={a.watch_crashes} "
+          f"failed={','.join(j for j in ORDER if not result[j][0]) or 'none'}")
     return 1 if failed else 0
 
 
