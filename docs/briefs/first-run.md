@@ -200,6 +200,8 @@ down. `FreezeCausesTests` is unchanged and passes. The body runs at the flag's t
   iPhone; at the accessibility sizes it is rows, which wrap.
 - Left as it is, for the lead: Quick Ideas from the Watch still wait for a Bridge with no Mac (up to 200, no screen
   shows them); dropping them would lose words.
+- Compile 51001154255 on b7f9ad608: the app and its UI tests build in Release on macOS; the release probe's five cases
+  pass, no crash report; its gap bar fails 1 of 2 (4.65 s in case mind, the main thread waiting, no Chat redraw).
 
 ## Report
 
