@@ -262,3 +262,14 @@ Why: the lead's ruling, recorded in the merge commit message (R-27805, not shown
 Finding: after merging batch67 into watch-alone, `WristCardTests` failed `onlyTheRuleTakesItDown` at WristCardTests.swift:124 because its source-text assertion looked for `func sendTyped(_ draft: String) -> Bool {` and `beginTypedTurn(turn)`; sendTyped had gained `keeps: Bool = false`. Fixed by updating the assertion strings to the new signature (`beginTypedTurn(UUID().uuidString)`). Mutation checks (`raise(id, screened)` and `readNow(id, request.text)` removed) passed their tests until `aFlagRaisesTheCardBeforeAnythingElseOfAWatchTurn` was added.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2245 agent","64a08754:L2246 tool","64a08754:L2254 agent","64a08754:L2261 agent","64a08754:L2262 tool","64a08754:L2271 agent","64a08754:L2273 tool"],"by":["claude-code"]} -->
+
+## D-63621 Watch-raised crisis flags are told to the iPhone with no words, at any time
+Decision: a crisis flag the Watch raised by itself is sent to the iPhone by itself, with no words, so her first words are held and the fixed check-in is booked (R-27805) even when the words never go: a full outbox, a turn too old to send again, a flagged Quick Idea, or Amika closed on the Watch. It holds when it was said and how it was read, never the words.
+Why: the reviewer's review-69 finding on watch-alone (cross-session message, L2385); the agent said it was fixing it (L2390). The code header in WatchCareFlag.swift states the reason (L2485).
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2385 tool","64a08754:L2390 agent","64a08754:L2485 agent"],"by":["claude-code"]} -->
+
+## F-hands-63600 Compound asks: a timer plus a fact read as one timer intent, and the fact is refused
+Finding (Linux probe, ZProbe.swift): 'set a timer for 10 minutes, then how tall is Everest' and 'how tall is Everest, then set a timer for 10 minutes' (and the 'and also' forms) all read as intent `timer` with 2 actions. The reply is 'Okay. Your timer for 10 minutes starts now. I couldn't reach Wikipedia just now.' Order does not change the result. Measured on Linux only; the iPhone was not checked.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2505 tool"],"by":["claude-code"]} -->
