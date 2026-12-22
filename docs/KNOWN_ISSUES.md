@@ -802,6 +802,65 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
+## She floats over the screen (Picture in Picture; docs/briefs/float.md)
+
+- **App Review:** she floats over other apps and the Home Screen through Picture in Picture, the only way iOS lets an
+  app show there. Apple's guidelines expect Picture in Picture for video and calls. App Review may question it for a
+  companion. That does not matter on TestFlight. Before a store release, the person decides whether to keep it, ask
+  Apple, or turn it off.
+- **The audio background mode (guideline 2.5.4):** Picture in Picture needs the `audio` background mode (the app
+  already declares it, in AmikaPhone/Info.plist) and an active playback audio session (mixed with others, so their music carries on). Guideline 2.5.4 allows background
+  modes only for their intended purpose. App Review may say a window that plays no sound of its own is not that
+  purpose. Her spoken lines in the window are the only audio. Not asked of Apple.
+- **"Begin Picture in Picture only in response to user interaction":** Apple's documentation says an app starts it
+  only when the person asks. Here it starts in three ways. The switch (they turned it on). "Amika, come with me"
+  (they asked); when the system can't open the window that moment, she waits up to 4 seconds for it, then says in
+  the chat that she will float when they leave the app. Asked from the Chat tab (Home's small window off screen) she
+  says so at once; an ask never opens the window later. Leaving the app with the switch on: this is Apple's own
+  automatic start from inline (`canStartPictureInPictureAutomaticallyFromInline`), meant for that case. Whether App
+  Review counts a switch turned on once as the person's asking is not known.
+- **The inline layer sits behind Home:** automatic start needs a playing layer on screen. Hers is 30 x 40 points,
+  in Home's background at the bottom left, under Home's own content, so it is mostly hidden. Whether iOS still counts
+  a mostly hidden layer as on screen is not measured. Her frames run only while that layer is on screen with the app
+  in front, or while she floats; in the background (not floating), on another tab, or with the switch off, nothing
+  is drawn.
+- **Battery:** what floating costs is not measured. Only a device can show it (Settings > Battery, or the Lab after a
+  day with her floating). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
+  care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
+  pixels. While the switch is on and Home is open, a small copy of her window plays behind Home at 5 frames a second,
+  so the system can float her when the person leaves the app. The time to draw one frame is not measured yet: no CI
+  step runs the iPhone's unit tests on a simulator with a clock to read.
+- **The system starts it:** iOS decides whether the window opens when the person leaves the app (automatic start
+  from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
+  with me" starts it while the app is open.
+- **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
+  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
+  drawn body does, with weight shifts and a lift at each step.
+- **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
+- **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
+  due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
+  another part of the app's notifications. When the person hides notification previews, the bubble says only that
+  she has something for them. She does nothing during care or the check-in window, or with a line the crisis screen
+  flags, and she skips a line more than 5 minutes old. A flag that comes while she speaks stops her voice with her
+  bubble; so do closing the window, coming back to the app, the switch going off and a pause. With her voice on she
+  says it in the system voice, and her mouth moves with it. That voice plays in the system's own audio session.
+  Whether a phone on silent silences it is not measured.
+- **Paused:** when the phone is very hot or memory is low, no frame is drawn and the window is cleared (it shows no
+  old bubble). The window stays open, empty, until frames come back. Care is read from her book at most every 10
+  seconds, or right after the app's settings change.
+- **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
+  not on the lead yet.
+- **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  decoding off the main thread is not done.
+- **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
+  a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is
+  measured on a device.
+- **Tested in CI:** the frame logic on Linux (FloatLifeTests), and the frames, switch and offer in the simulator
+  (FloatRendererTests, FloatSwitchTests, FloatUITests). The window over the Home Screen is not checked: Picture in
+  Picture shows only on a real device. A line for the TestFlight checkup is proposed in the float report: let her
+  out, leave the app, see her window, tap back.
+
 ## Crash intake (crash-watch; docs/TESTFLIGHT_CRASHES.md)
 
 - **No dSYM yet (review-58, S8):** testflight.yml uploads no dSYM artifact, so crash-watch cannot symbolicate from a

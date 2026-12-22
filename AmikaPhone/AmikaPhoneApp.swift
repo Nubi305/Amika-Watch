@@ -75,9 +75,12 @@ struct AmikaPhoneApp: App {
                     #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
+                        // docs/briefs/float.md: in the background her frame loop runs only while she floats.
+                        AmikaFloat.shared.sceneChanged(background: phase == .background)
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
+                        AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
