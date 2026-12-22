@@ -9,3 +9,4 @@ A push that changes this file, without `[skip ci]`, starts `.github/workflows/ba
 - step 2 again: a resumed download is kept, not fetched twice: one start in the app's log after the pause
 - bar-fix steps 2 and 3 (5705f0f, gate exit 0): one pause and resume judged by the app's own events and the row; replies end at a turn marker
 - bar-fix step 3 (b7ed8a1, gate exit 0): Stop during the load, during the prompt read and mid-reply; each answer a new bubble, not the one before again
+- batch67 (984c5df71, focused tests exit 0, iPhone and Watch build on the Mac green one join earlier): the download, Stop, a new message and the background on the joined draft with the help-line fix
