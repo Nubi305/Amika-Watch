@@ -421,3 +421,14 @@ Why: core-mac in Compile 50992992223 was cancelled after 37 min with no failed s
 **Retired 2026-12-22:** Duplicate of D-3522, which says the same and adds the CPU-aware stall check.
 
 <!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["ffbb743a:L5086 tool","ffbb743a:L5355 agent","ffbb743a:L5371 agent","ffbb743a:L5373 tool"],"by":["claude-code","agent"]} -->
+
+## D-3523 Slow CPU-bound AmikaCore tests get runs of their own (HOLD_A beside motion, HOLD_B after others)
+Decision: the 23 slow CPU-bound tests named in HOLD_A and HOLD_B in `.github/scripts/swift_test_watch.sh` run in runs of their own: HOLD_A with the motion part, HOLD_B after the others part. The parts add up to the whole suite once (49 + 4812 + 12 = 4873). A test fails if a list entry no longer names a real test. No test is skipped or weakened.
+Why: on the Mac's 3 test threads, slow tests hold the threads and swift-testing charges queued tests their wait. Compile 50986832529 on core-mac had `aTaskBesideAnEndlessFillRunsOnTheSameThread` fail at its 60 s limit after 462 s. Linux, 3 threads: 256 s with the slow tests and 81 s without.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5996 tool","ffbb743a:L6002 agent","ffbb743a:L6259 agent"],"by":["claude-code"]} -->
+
+## F-tools-3508 A background gate run with no timeout is killed before it finishes; give check_all.sh a 2-hour timeout
+A `check_all.sh` run started with `run_in_background` and no `timeout` was stopped with `[killed]` at the AmikaCore swift test step, after about 40 minutes of the worker's own waits (the worker had written that it was a 30-minute limit). Rerunning it with a `timeout` of 7200000 ms finished with exit 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6182 agent","ffbb743a:L6212 agent","ffbb743a:L6214 tool","ffbb743a:L6220 agent","ffbb743a:L6228 agent","ffbb743a:L6247 tool"],"by":["claude-code"]} -->
