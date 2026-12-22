@@ -25,3 +25,5 @@ run: product-bar app: be1084391901a4e7df751ab42b26f444bd5e60ab seed: 27800
 run: product-bar app: 439fe34527051468d4687d082501c3b92ded9f0d seed: 27800
 - 2026-12-22 the product bar on the lead fb84ea9c9 (TestFlight build 51: crash-hunt's stall fixes from build 49, float), with the harness fixes (her chat model, stage log, setup past the ask, download evidence, the Watch's companion install); seeds 27800 and 27801 (27802 is cancelled when they end)
 run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
+- 2026-12-22 the product bar on batch64 6cfb9de28 (Compile 50945166446 green), for release-qa against build 51's run 50947221124 (R-27807); seeds 27800 and 27801
+run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
