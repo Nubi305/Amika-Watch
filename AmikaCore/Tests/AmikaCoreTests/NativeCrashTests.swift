@@ -189,6 +189,13 @@ struct NativeCrashTests {
             #expect(cut.count == 100 && cut != NativeCrash.hidden)
             #expect(NativeCrash.identifier(cut, limit: 100) == cut)
         }
+        // A block in a method with a long name (FrontBoardServices, seen hidden in Compile run 50966845757), cut anywhere.
+        let block = "__92-[FBSScene _callOutQueue_didCreateWithTransitionContext:alternativeCreationCallout:completion:]_block_invoke_2.cold.1"
+        for limit in 12...block.count {
+            let cut = NativeCrash.identifier(block, limit: limit)
+            #expect(cut.hasPrefix("__92-[FBS") && NativeCrash.identifier(cut, limit: limit) == cut)
+        }
+        #expect(NativeCrash.identifier(block, limit: 100).hasSuffix("completion:]"))
         #expect(NativeCrash.identifier("she said " + String(repeating: "x", count: 200), limit: 100) == NativeCrash.hidden)
     }
 

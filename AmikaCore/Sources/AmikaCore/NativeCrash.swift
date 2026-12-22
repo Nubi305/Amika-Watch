@@ -152,6 +152,9 @@ public struct NativeCrash: Codable, Sendable, Equatable {
             guard name.utf8.count <= 4000, isName(name, shape) else { return hidden }
             if !name.contains("["), let dot = name.firstIndex(of: ".") { name = String(name[..<dot]) }
             name = String(name.prefix(limit))
+            // An Objective-C block's name cut inside its `_block_invoke`: the method it is in stays.
+            if name.contains("["), let end = name.lastIndex(of: "]") { name = String(name[...end]) }
+            while let last = name.last, last == " " || last == "." { name.removeLast() }  // cut just before the method's name
         }
         guard isName(name, shape) else { return hidden }
         return name.replacingOccurrences(of: " ", with: ".")
