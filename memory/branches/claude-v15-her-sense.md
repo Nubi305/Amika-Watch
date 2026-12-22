@@ -21,3 +21,42 @@ The made-up-week harness lives at docs/briefs/week-sim/ on origin/claude/v15-wee
 The week-sim harness (scratchpad ws/harness, python run.py TREE swift|python plain|bad|notes OUT.json [PORT] (unverified), Bridge venv `amika-watch-bridge/.venv/bin/python`) plays a 172-turn week through one brain of one tree. Baseline on the her-sense base: swift-plain know given 21 of 31, stale kept out 11 of 11. With no calendar access, 'What's on tomorrow?' and 'When is my dentist appointment?' answer "I can't see your calendar: Amika has no access to it. You can allow it in the Settings app.", and 'What's the news?' answers "I can't see the news. Tell me what's happening?". Her-sense part 1 aims to answer these from what the person told her first.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L282 tool","d044ffb1:L292 agent","d044ffb1:L307 tool","d044ffb1:L311 tool"],"by":["claude-code"]} -->
+
+## D-28700 Hands answer calendar and who-is questions from her own memory first
+Decision: when a person asks about their calendar or who someone is, the hands answer from their own words in her memory first (quoted whole, with the day and clock time), and only then say she can't see the calendar.
+Why: her-sense brief part 1 (`docs/briefs/her-sense.md`): before a hand says she can't see it, she says what they told her. The week replay then showed "You told me Friday at 10am. I can't see your calendar to check."
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L451 tool","d044ffb1:L627 tool"],"by":["claude-code"]} -->
+
+## D-28701 A spoken Forget that names a thing takes only what they said of that thing
+Decision: "Forget what I said about wanting to bake bread" removes the sentences about that thing from her facts, threads, history and transcript, and nothing else. A Forget with no named thing keeps the old rule.
+Why: her-sense brief part 1. The old rule took the thread spoken of last, whatever it was, and left the sentence they named (comment in ForgetTopic.swift, L561).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L561 agent","d044ffb1:L572 agent"],"by":["claude-code"]} -->
+
+## D-28702 "What happened with the poster?" about their own news is theirs, not the news
+Decision: in deed_care.py, a question about what happened with something they told her (the poster, their dentist) is answered from their words, not treated as a news question.
+Why: her-sense brief part 1; the week replay showed her answering "Okay." to it (L627). The HAPPENED rule in deed_care.py (L599) carries the comment.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L599 agent","d044ffb1:L627 tool"],"by":["claude-code"]} -->
+
+## F-build-28700 AmikaCore: a ForgetRow text is optional; comparing it to a String fails
+Tried: `where !going.contains(row.text)` in AmikaCore/Sources/AmikaCore/ForgetTopic.swift failed `swift build` with: `value of optional type 'String?' must be unwrapped to a value of type 'String'`. Worked: `where !going.contains(row.text ?? "")`. The text is nil for a crisis-flagged turn.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L565 tool","d044ffb1:L572 agent"],"by":["claude-code"]} -->
+
+## F-build-28701 HandsMemory.swift: a second `people` binding redeclares the name
+Tried: `let people = try? store.people()` next to an existing `people` in AmikaCore/Sources/AmikaCore/HandsMemory.swift failed with `invalid redeclaration of 'people'` (HandsMemory.swift:56). Worked: bind the store's list as `let known = try? store.people()` and use `known` in the map.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L636 tool","d044ffb1:L649 agent"],"by":["claude-code"]} -->
+
+## F-build-28702 deed_care.py edits must be regenerated into BrainDeedRules.swift
+After editing amika-brain/amika_brain/deed_care.py run `python amika-brain/tools/gen_deed_swift.py` to write AmikaCore/Sources/AmikaCore/BrainDeedRules.swift. `gen_deed_swift.py --check` exits 1 when the Swift file is behind.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L600 tool"],"by":["claude-code"]} -->
+
+## F-tests-28700 Python deed, follow-up and memory tests run in about 22 s from the bridge venv
+Command: `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests/test_deed_care.py tests/test_follow_up.py tests/test_memory*.py` gave `1217 passed in 22.31s` (L600).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L600 tool"],"by":["claude-code"]} -->
