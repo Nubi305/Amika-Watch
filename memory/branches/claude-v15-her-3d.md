@@ -227,3 +227,51 @@ On the drawn stand-in (`tools/her3d/standin_drawn`), swift run springcheck <vrm>
 Silhouette overlap and Lab colour distance for the drawn stand-in, after the step-2 fixes: front 0.953 / 7.8, side 0.940 / 11.4, back 0.950 / 9.1. Before the fixes: 0.944 / 8.2, 0.930 / 12.0, 0.942 / 9.3. Measured on Linux; not measured on a phone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2108 tool","6ad6c1b4:L2156 agent"],"by":["claude-code"]} -->
+
+## F-tests-85601 Side work during a running gate is read-only or single-core
+While `check_all.sh` runs, a worker does only read-only work or single-core work, run as OPENBLAS_NUM_THREADS=1 nice -n 19 <python> (unverified), so the gate's timing tests stay valid. The her-3d face worker did this during its gate run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2212 agent","6ad6c1b4:L2213 agent"],"by":["claude-code"]} -->
+
+## D-85613 Her-3d thinking hand is placed by named chin contact nodes
+Decision: a thinking hand is placed by two named nodes under the head bone, `contactChin` (on the skin at the front of the chin) and `contactChinFinger` (half a finger out along the skin's normal), in tools/her3d/contact.py. The index finger's middle bone is taken to `contactChinFinger`, so a clip lands on any face. On both made-up faces the curled finger touches within 0.3 mm (Linux).
+Why: the earlier hand went into the chin; the test docstring says "The hand once went into the chin. The model names the place, so that a clip lands on any face."
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2498 agent","6ad6c1b4:L2543 agent","6ad6c1b4:L2553 tool","6ad6c1b4:L2606 tool","6ad6c1b4:L2621 agent"],"by":["claude-code"]} -->
+
+## D-85614 Her-3d hair crown uses CORNER = 14.0
+Decision: hair.py sets `CORNER = 14.0`, and over the crown (crown=True) the lock outline is refined row by row.
+Why: over the crown the outline showed every corner. Counts for corner values 999, 14, 12 and 10 were compared; 14 was picked for the fewest extra triangles that still follow the crown (L2440 numbers; L2444 applied).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2430 tool","6ad6c1b4:L2440 tool","6ad6c1b4:L2444 agent"],"by":["claude-code"]} -->
+
+## D-85615 Her-3d jaw blend values
+Decision: face.py uses `smooth(-0.3, 0.45, -c)` for the jaw, and `1 - 0.30 * smooth(0, 0.9, -c)` on the lower outline.
+Why: the sharpest turn of the jaw outline over 0.05 head heights (jawline in jaw3.py) was smallest with these values: max turn 19 to 27 degrees on the drawn face versus 21 to 32 before (L2365, L2369).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2359 agent","6ad6c1b4:L2360 tool","6ad6c1b4:L2365 tool","6ad6c1b4:L2369 agent"],"by":["claude-code"]} -->
+
+## F-art-85620 Her-3d sealed.py kills native socket calls with SIGSYS (Linux)
+`tools/her3d/sealed.py` runs a script with the network shut by a seccomp filter set by the process itself. When the test calls socket from native code, the kernel kills it and the test prints `sealed: a test call from native code was tried and the kernel killed it (SIGSYS)`. This is the filter working, and it runs on Linux only. A Mac needs Wi-Fi off as well (GUIDE.md).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2678 tool","6ad6c1b4:L2592 tool"],"by":["claude-code"]} -->
+
+## F-art-85621 Her-3d contact node is absent in the old model
+Running the thinking-hand touch check on `before_face.vrm` raised `KeyError: 'contactChin'`, because older models have no `contactChin` node. Only models rebuilt by make.py with contact.py carry `contactChin` and `contactChinFinger` under the head bone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2531 tool","6ad6c1b4:L2543 agent"],"by":["claude-code"]} -->
+
+## F-art-85622 Her-3d drawn stand-in likeness on Linux
+`standin_drawn` likeness (Linux, not measured on a phone): front silhouette 0.953 and colour 7.8; side 0.94 and colour 11.4; back 0.95 and colour 9.1. Most off: the side outline at the chest and arms is 23 mm too far out (front.wrist, outfit.sleeve), and the side neck and shoulders are 18 mm too far out.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2674 agent","6ad6c1b4:L2678 tool"],"by":["claude-code"]} -->
+
+## F-build-85600 Her-3d offline venv installs from hashed wheels
+A fresh Python 3.13 venv installs the offline set with pip install --no-index --find-links <wheels> --require-hashes -r requirements.lock (unverified); the lock holds SHA-256 hashes per wheel (macOS and Linux). The wheel list came from `pypi.py`. Installed: numpy 2.5.5, scipy 1.18.1, pillow 13.0.0, fast_simplification 0.2.0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2577 agent","6ad6c1b4:L2592 tool","6ad6c1b4:L2579 tool"],"by":["claude-code"]} -->
+
+## F-tests-85602 Her-3d jaw/profile/crown/lids/thinking tests are slow; a 118 s timeout kills them
+`test_drawings.py -k "jaw or profile or crown or lids or thinking"` took 60 to 173 s on this Linux box. Run under `timeout 118`, it was killed with `Exit code 143` and `Terminated` (L2601). Run it with a 600000 ms timeout, or in the background, and read the output file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2601 tool","6ad6c1b4:L2604 agent","6ad6c1b4:L2606 tool","6ad6c1b4:L2612 tool","6ad6c1b4:L2621 agent"],"by":["claude-code"]} -->
