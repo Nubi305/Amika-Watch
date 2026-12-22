@@ -31,3 +31,8 @@ run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
 batch64 again (6cfb9de28; same app code as its head 5ffe331cd) with the harness fixed after run 50947221124.
 
 run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
+
+
+build 51 again (fb84ea9c9) on the same fixed harness, the baseline for batch64.
+
+run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800

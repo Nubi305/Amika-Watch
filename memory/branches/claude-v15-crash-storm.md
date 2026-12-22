@@ -336,3 +336,9 @@ The test runner fetched the first 100 MB of the mind file from the mind host: HT
 After the container restarted, the background `while` watcher on the product-bar job was gone, but the runs kept going on GitHub. Restart the watcher with the job id and read the job status after a restart; do not assume the run stopped.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4722 agent","d6068725:L4729 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83813 Build 51 bar, seed 27800: two harness faults (lazy list count, saved consent), one app bug, four undecided
+Build 51 (fb84ea9c9), run 50947221124, seed 27800, SIMULATOR: 0 crashes; crisis pass (card 51019 ms); the rest fail. HARNESS: Chat is a LazyVStack (PhoneViews.swift:223), so a count of her lines stood at 2 while the stage log had turn 5's two replies done and turn 3's newest line had changed; setup's Download saved consent, so the download card never asked. APP: OnboardingViews.swift:125 asks for a mind already on disk. UNDECIDED: download 0% for 645 s (host 206, 62.6 MB/s from the runner), voice nothing heard, Watch not connected on one tap 7 s after launch (iPhone then saw activated, paired, installed, reachable), every turn over 30 s (replies run to 220 tokens, stop=length). Harness fixed in 991abb54; seeds 27801/27802 cancelled. Reruns: batch64 run 50973509758, then build 51.
+Why: so the old runs' stuck turns are not read as app hangs
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
