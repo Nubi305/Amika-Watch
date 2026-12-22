@@ -290,3 +290,25 @@ The lead reviewed every picture of dc0068709 and judged by pictures only: the ja
 Before anything private runs, tools/her3d/sealed.py (unverified) is proven on a machine state with all downloads present: list every process it starts; show that a socket, a DNS lookup and a subprocess with network each fail inside it; show that nothing is written outside the output folder. Use strace or an equivalent, not only Python hooks. The lead repeats this proof himself. Lead's words: "prove the sealed run: `sealed.py` on a machine state with all downloads present: list every process it starts, show that a socket, a DNS lookup and a subprocess with network each fail inside it and that nothing is written outside the output folder (strace or an equivalent, not only Python hooks). I repeat that proof myself before anything private runs." Why: lead's instruction, 2026-12-22.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2830 tool"],"by":["claude-code"]} -->
+
+## D-85616 Her-3d parked on the lead's word; untested WIP pushed with [skip ci]
+Decision: stop the running full gate on dc0068709 (its tools tests were at 72% and never reached an exit code), commit the untuned her-3d work, and push it to claude/v15-her-3d as 2dc78455f with [skip ci]. Start again only when the lead writes. Next three steps are in tools/her3d/NEXT.md.
+Why: the lead said to park: "The lead says to park." The worker's stated reason for pushing was "committing and pushing what I have".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L3157 agent","6ad6c1b4:L3165 agent","6ad6c1b4:L3170 agent","6ad6c1b4:L3174 tool"],"by":["claude-code"]} -->
+
+## F-art-85625 Her-3d art tests on dc0068709 (Linux): 291 passed in 461 s
+On dc0068709 the her-3d art pytest run printed `291 passed in 461.41s (0:07:41)`. The tools pytest run was stopped at 72% and never finished, so the full her-3d gate has no exit code for that sha.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L3162 tool","6ad6c1b4:L3165 agent"],"by":["claude-code"]} -->
+
+## F-tools-85603 Linux PC has strace, unshare and gdb; ltrace, bpftrace and perf are missing
+Checked with `which strace ltrace bpftrace unshare perf gdb`: printed /usr/bin/strace, /usr/bin/unshare and /usr/bin/gdb, and exited with code 2 (ltrace, bpftrace and perf not installed). strace is the tool for the sealed-run proof in R-85601.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L3002 agent","6ad6c1b4:L3004 tool"],"by":["claude-code"]} -->
+
+## F-tools-85604 sealed.py Linux filter: syscall numbers for x86_64 and aarch64 only (from reading, not tested)
+Reading tools/her3d/sealed.py: its Linux filter selects syscall numbers by machine type, `{"x86_64": (41, 42, 425), "aarch64": (198, 203, 425)}`, and does not check the architecture. The worker's reading is that 32-bit and x32 network calls are therefore not blocked. This is not tested. The strace proof in R-85601 is still required before private data runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L3002 agent","6ad6c1b4:L3176 agent"],"by":["claude-code"]} -->
