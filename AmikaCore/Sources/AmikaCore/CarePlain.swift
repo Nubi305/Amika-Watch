@@ -1,29 +1,32 @@
 import Foundation
 
 // amika-brain/amika_brain/care_plain.py: the plain answers of a care episode, written by the app from its own values (the
-// clock, the day, the weather, a sum, when something is on their calendar). Nothing of a mind's is in them, no title, name
+// clock, the day, the weather, when something is on their calendar), and only to a turn that is nothing but that ask (the
+// lead, step 4): no sums, and nothing beside a word that may be about how they are. Nothing of a mind's is in them, no title, name
 // or place from outside, and none of their words. The patterns are BrainRules', written from the Python; the parity
 // vectors hold the two sides equal.
 enum CarePlain {
     /// The app's own answer to a plain question, or nil. `context`: what she was shown this turn; its first line is the
     /// app's, and only that is read.
     static func answer(_ his: String, context: String) -> String? {
-        let asked = MemoryRules.straight(his), heavy = BrainRules.plainHeavy.found(asked)
-        if let m = BrainRules.plainSum.search(asked) { return heavy ? nil : sum(m) }
+        let asked = MemoryRules.straight(his)
+        guard !BrainRules.plainHeavy.found(asked) else { return nil }  // first, before any ask is read
         guard let block = BrainRules.plainLine.search(context)?.group(1) else { return nil }
         if BrainRules.plainTime.found(asked) { return clock(block).map { "It's \($0)." } }
         if BrainRules.plainDate.found(asked) { return day(block).map { "It's \($0)." } }
         if BrainRules.plainWeather.found(asked) { return weather(BrainRules.plainQuoted.sub(block, "")) }
-        if heavy { return nil }
         var events = BrainRules.plainQuoted.finditer(block).compactMap { m in m.group(1).map { (when: $0, title: m.group(2) ?? "") } }
         if BrainRules.plainCalendar.found(asked) {
             let low = asked.pyLower
             let day = low.pyHas("tomorrow") ? "tomorrow" : PyRe(#"\b(?:today|tonight|this)\b"#).found(low) ? "today" : nil
             if let day { events = events.filter { $0.when.pySplit().contains(day) || (day == "today" && $0.when.pyStartsWith("now,")) } }
             if events.isEmpty { return BrainRules.plainNothing }
-        } else if BrainRules.plainNamed.found(asked) {
-            let about = words(asked)
-            events = events.filter { !about.isDisjoint(with: words($0.title)) }  // the title finds the event, and is never said
+        } else if let m = BrainRules.plainNamed.search(asked) {
+            let about = words(m.group(1) ?? "")
+            events = events.filter {  // the title finds the event, and is never said
+                let title = words($0.title)
+                return !about.isDisjoint(with: title) && about.subtracting(BrainRules.plainKinds).isSubset(of: title)
+            }
         } else {
             return nil
         }
@@ -33,10 +36,10 @@ enum CarePlain {
     }
 
     /// Is this a question about some thing, which can wait till later (`BrainRules.careLater`)? Never one about them, her,
-    /// or anything that may be about how they are.
+    /// or anything that may be about how they are. A sum waits however it is asked.
     static func mayWait(_ his: String) -> Bool {
         let asked = MemoryRules.straight(his)
-        return BrainRules.plainAsks.found(asked) && !BrainRules.plainHeavy.found(asked)
+        return (BrainRules.plainAsks.found(asked) || BrainRules.plainSum.found(asked)) && !BrainRules.plainHeavy.found(asked)
             && !BrainRules.plainAboutUs.found(BrainRules.plainPolite.sub(asked, ""))
     }
 
@@ -87,21 +90,5 @@ enum CarePlain {
 
     private static func words(_ text: String) -> Set<String> {
         Set(BrainRules.plainWord.findall(MemoryRules.straight(text).pyLower)).subtracting(BrainRules.plainSmall)
-    }
-
-    private static func sum(_ m: PyMatch) -> String? {
-        let (a, op, b) = (number(m, 1), (m.group(2) ?? "").pyLower, number(m, 3))
-        guard a >= 0, b >= 0 else { return nil }  // digits of another script
-        switch op {
-        case "plus", "+": return "That's \(a + b)."
-        case "minus", "-": return "That's \(a - b)."
-        case "times", "x", "*", "\u{D7}", "multiplied by": return "That's \(a * b)."
-        default: break
-        }
-        let percent = op.hasSuffix("of"), over = percent ? a * b : a, under = percent ? 100 : b
-        guard under != 0 else { return nil }
-        let hundredths = (over * 200 + under) / (2 * under), rest = hundredths % 100  // two places, a half rounded up
-        let places = rest == 0 ? "" : rest % 10 == 0 ? ".\(rest / 10)" : rest < 10 ? ".0\(rest)" : ".\(rest)"
-        return "That's \(hundredths / 100)\(places)."
     }
 }

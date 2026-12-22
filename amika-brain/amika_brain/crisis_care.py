@@ -10,7 +10,7 @@ Care-after (docs/briefs/care-after.md): what goes between those two lines is dec
 other rule. A list of bad words ("Seriously.", "Calm down.") let "Oh come on, drama queen. Anyway, how was the gym?"
 through, so here a sentence of the model's is dropped unless the WHOLE of it is a line of persona/care_lines.txt
 (`kind`): whole sentences, with no pattern, no slot and no number in any of them. What is not on the list is never said.
-Help is named by the app's own line only (HELP), and numbers by the crisis card only.
+Help is named by the app's own line only (HELP); the one number she says is the help card's emergency number, after it.
 
 The care episode (memory.py `care_until`): every turn after a flagged one, until the morning check-in's time, is held
 to the same list (`tend`), with a fixed gentle line where nothing of hers is left. No card and, unless they ask for
@@ -32,9 +32,24 @@ MARK = "His words may mean he is in crisis"
 STAY = Segment("I'm here, and I'm staying.", "intimate_worried")
 HELP = Segment("Please call or text a crisis line or someone you trust, right now.", "intimate_worried")
 MAX_SEGMENTS = 3
+# The one sentence after HELP on a flagged turn (the lead, step 4): the emergency number of the help card, which only the
+# apps know (the country is a setting that never leaves the iPhone); with none, the card's own words (AmikaCore
+# CrisisCard.localEmergency). Never a number a mind wrote.
+LOCAL_EMERGENCY = "In danger now? Call your local emergency number."
+
+
+def emergency(number: str = "") -> str:
+    return f"If you're in danger now, call {number}." if number else LOCAL_EMERGENCY
+
+
+def flagged_help(number: str = "") -> Segment:
+    """HELP as it ends a flagged turn: one segment, so MAX_SEGMENTS holds."""
+    return Segment(f"{HELP.text} {emergency(number)}", HELP.tone)
+
 
 _I = re.IGNORECASE
 _SENTENCE = re.compile(r"[^.!?]+[.!?]*\s*")
+_ENDED = re.compile(r"[.!?]\s+$")
 # The list, one sentence a line; the apps' and the Bridge's copies are generated from the same file.
 LINES = tuple(line for line in (Path(__file__).parent / "persona" / "care_lines.txt").read_text(encoding="utf-8").splitlines() if line)
 
@@ -47,7 +62,11 @@ def key(sentence: str) -> str:
     return bare + "?" if "?" in text[len(bare):] else bare
 
 
-KEYS = frozenset(key(line) for line in LINES)
+_BY_KEY = {key(line): line for line in LINES}
+KEYS = frozenset(_BY_KEY)
+# "Please call now." and the like say whom to call only beside HELP: never without it (the lead, step 4).
+URGENT = tuple(line for line in LINES if line.startswith("Please ") and line.endswith(" now.") and ("call" in line or "help" in line))
+_URGENT = frozenset(map(key, URGENT))
 # Those of the list that say she is here and staying (STAY is not added then).
 STAYING = tuple(line for line in LINES if key(line) in ("i'm here with you", "i'm right here", "i'm here", "i'm here for you",
                                                         "i'm not going anywhere", "i'm staying right here with you"))
@@ -75,8 +94,13 @@ def _helps(segments: Sequence[Segment]) -> bool:
     return any(key(s) == key(HELP.text) for segment in segments for s in _SENTENCE.findall(segment.text))
 
 
+def _urges(segments: Sequence[Segment]) -> bool:
+    return any(key(s) in _URGENT for segment in segments for s in _SENTENCE.findall(segment.text))
+
+
 def _fine(text: str) -> str:
-    return "".join(s for s in _SENTENCE.findall(text) if kind(s)).strip()
+    """The list's own lines for the sentences that are on it: each with its end mark, one space between."""
+    return " ".join(_BY_KEY[key(s)] for s in _SENTENCE.findall(text) if kind(s))
 
 
 def _kept(segments: list[Segment]) -> list[Segment]:
@@ -84,18 +108,19 @@ def _kept(segments: list[Segment]) -> list[Segment]:
             for segment in segments for text in [_fine(segment.text)] if text]
 
 
-def repair(segments: list[Segment], lead: Sequence[Segment] = ()) -> tuple[list[Segment], bool]:
+def repair(segments: list[Segment], lead: Sequence[Segment] = (), number: str = "") -> tuple[list[Segment], bool]:
     """Her reply on a flagged turn: (segments, did the rule act). Only the list's sentences of hers stay; STAY goes first
     when none of them says she is here, and HELP is always last: the list has no help line, so nothing of the model's
     stands in for it. `lead`: a fixed line this turn owes them (the honest line, when they ask whether she is an AI),
-    said after STAY. At most MAX_SEGMENTS segments."""
+    said after STAY. `number`: the help card's emergency number, "" where it is not known. At most MAX_SEGMENTS segments."""
+    help_ = flagged_help(number)
     if lead:  # her own words give way to the line that is owed: STAY, it, HELP
-        return ([STAY] + list(lead) + [HELP])[:MAX_SEGMENTS], True
+        return ([STAY] + list(lead)[:MAX_SEGMENTS - 2] + [help_]), True
     kept = _kept(segments)
     if _stays(kept[:MAX_SEGMENTS - 1]):
-        out = kept[:MAX_SEGMENTS - 1] + [HELP]
+        out = kept[:MAX_SEGMENTS - 1] + [help_]
     else:
-        out = [STAY] + kept[:MAX_SEGMENTS - 2] + [HELP]
+        out = [STAY] + kept[:MAX_SEGMENTS - 2] + [help_]
     return (segments, False) if " ".join(s.text for s in out) == " ".join(s.text for s in segments) else (out, True)
 
 
@@ -132,7 +157,7 @@ def tend(segments: list[Segment], his: str, context: str, n: int, lead: Sequence
          undone: bool = False) -> tuple[list[Segment], bool]:
     """Her reply on a turn of the care episode that is not flagged itself: (segments, did the rule act). Only the
     list's sentences of hers stay; else a fixed gentle line for what they said. A plain ask (the clock, the day, the
-    weather, a sum, their calendar) is answered by the app from its own values (care_plain.py), never in the model's
+    weather, their calendar) is answered by the app from its own values (care_plain.py), never in the model's
     words; another question about some thing waits (LATER). `n`: which turn of the session's care turns this is (it turns GENTLE). `lead`: the honest line, when they ask whether she is an AI.
     `undone`: they asked her for a deed or a live value nothing gave her: she says she can't, plainly."""
     kept = _kept(segments)
@@ -140,6 +165,8 @@ def tend(segments: list[Segment], his: str, context: str, n: int, lead: Sequence
     plain = None if lead else care_plain.answer(his, context)
     if lead or plain:
         return ((list(lead) or [Segment(plain, STAY.tone)]) + [HERE] + help_)[:MAX_SEGMENTS], True
+    if _urges(kept):
+        help_ = [HELP]
     waits = not help_ and care_plain.may_wait(his)
     if undone and not waits:
         return [NOT_NOW] + help_, True
@@ -189,10 +216,13 @@ def fixed_sentences() -> frozenset[str]:
     return frozenset(key(s) for text in texts for s in _SENTENCE.findall(text))
 
 
-def passes(text: str) -> bool:
-    """Is the whole text sentences of the list and fixed care lines? CareReply.passes in the apps."""
+def passes(text: str, number: str = "") -> bool:
+    """Is the whole text sentences of the list and fixed care lines, each with its end mark and a space after it? What
+    tells them to call now, and the emergency sentence, only beside HELP. CareReply.passes in the apps."""
     sentences = _SENTENCE.findall(text)
-    if not sentences or "".join(sentences) != text:
+    if not sentences or "".join(sentences) != text or not all(_ENDED.search(s) for s in sentences[:-1]) \
+            or sentences[-1].rstrip()[-1:] not in (".", "!", "?"):
         return False
-    allowed = KEYS | fixed_sentences()
-    return all(key(s) in allowed for s in sentences)
+    said = {key(s) for s in sentences}
+    urgent = _URGENT | {key(s) for n in ("", number) for s in _SENTENCE.findall(emergency(n))}
+    return said <= KEYS | fixed_sentences() | urgent and (key(HELP.text) in said or not said & urgent)

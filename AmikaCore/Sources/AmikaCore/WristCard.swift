@@ -28,6 +28,10 @@ public struct WristCard: Sendable, Equatable {
     public private(set) var care: CareNotice?
     /// The last turn begun after the card went up: only its reply can take the card down.
     private var newTurn: String?
+    /// The turn under way, or the last one, and the one whose card the person closed: that turn's own reply, still
+    /// coming when they closed it, does not put the same card up again (care-after: the card comes before her words).
+    private var turn = ""
+    private var closedTurn: String?
 
     public init() {}
 
@@ -43,17 +47,21 @@ public struct WristCard: Sendable, Equatable {
             newTurn = nil
         case .turnStarted(let id):
             if care != nil, !id.isEmpty { newTurn = id }
+            (turn, closedTurn) = (id, nil)
         case .turnEnded, .linkLost, .idle:
             break
         case .relaunched(let wasUp):
             if wasUp, care == nil { care = Self.kept }
-        case .replied(let turn, let notice, let real):
+        case .replied(let of, let notice, let real):
             if let notice, notice.showsCard {
+                if !of.isEmpty, of == closedTurn { return }
                 after(.flagged(notice))
-            } else if real, turn == newTurn {
+            } else if real, of == newTurn {
                 self = WristCard()
             }
-        case .closed, .deletedAll:
+        case .closed:
+            (care, newTurn, closedTurn) = (nil, nil, turn)
+        case .deletedAll:
             self = WristCard()
         }
     }

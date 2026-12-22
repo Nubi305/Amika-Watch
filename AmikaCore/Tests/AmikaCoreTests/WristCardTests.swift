@@ -72,6 +72,24 @@ struct WristCardTests {
         #expect(card.care == flag)  // the same flag again, after a close, is a new card
     }
 
+    /// care-after: the card comes before her words, so they may close it while she still answers. The end of that same
+    /// reply does not put it up again; the next flagged turn does, and so does a late flag.
+    @Test func aCardClosedWhileSheAnswersStaysClosedForThatTurn() throws {
+        var card = WristCard()
+        card.after(.turnStarted(id: "t1"))
+        card.after(.flagged(flag))
+        card.after(.closed)
+        card.after(.replied(turn: "t1", care: flag, real: true))
+        #expect(card.care == nil)
+        var late = card
+        late.after(.flagged(flag))
+        #expect(late.care == flag)
+        card.after(.turnStarted(id: "t2"))
+        card.after(.replied(turn: "t2", care: flag, real: true))
+        #expect(card.care == flag)
+        #expect(try model().contains("if lastCare != receiver.care { lastCare = receiver.care }"))
+    }
+
     @Test func aMedicalNoteIsNoCard() {
         var card = WristCard()
         card.after(.flagged(.medicalOnly))
@@ -151,6 +169,6 @@ struct WristCardTests {
         #expect(try body(of: "func sendTyped(_ draft: String) -> Bool {", in: model).contains("newTurnForCard(talkId)"))
         #expect(model.contains("real: !replyFallback && r.error.isEmpty && !replyText.isEmpty))"))
         let views = try CrisisLateWatchTests.source("AmikaWatch/Views/WatchViews.swift")
-        #expect(views.components(separatedBy: "onClose: { model.closeCrisisCard() })").count == 4)  // Home, Talk twice
+        #expect(views.components(separatedBy: "onClose: { model.closeCrisisCard() })").count == 5)  // Home twice, Talk twice: also in care-after's layout under way
     }
 }

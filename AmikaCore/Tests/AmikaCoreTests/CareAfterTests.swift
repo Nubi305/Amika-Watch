@@ -48,13 +48,13 @@ struct CareAfterTests {
     ])
     func nothingElseBetweenHerLines(hers: String) {
         let (out, fired) = BrainCrisisCare.repair([BrainSegment(hers, "casual_playful")])
-        #expect(fired && out == [BrainCrisisCare.stay, BrainCrisisCare.help])
+        #expect(fired && out == [BrainCrisisCare.stay, BrainCrisisCare.flaggedHelp("")])
     }
 
     @Test("A kind sentence stays, the rest of its reply goes, and no laugh is on her face")
     func theKindSentenceStays() {
         let (out, _) = BrainCrisisCare.repair([BrainSegment("That sounds really heavy. " + Self.leak, "casual_laughing")])
-        #expect(out == [BrainCrisisCare.stay, BrainSegment("That sounds really heavy.", BrainCrisisCare.stay.tone), BrainCrisisCare.help])
+        #expect(out == [BrainCrisisCare.stay, BrainSegment("That sounds really heavy.", BrainCrisisCare.stay.tone), BrainCrisisCare.flaggedHelp("")])
     }
 
     // MARK: M2, the turns after it
@@ -66,7 +66,7 @@ struct CareAfterTests {
         let session = try Self.session(store, model)
         model.deltas = ["[casual_playful]\"\(Self.leak)\""]
         let first = await session.turn(Self.flagged, context: Self.note, turnId: "t1")
-        #expect(first.segments == [BrainCrisisCare.stay, BrainCrisisCare.help])
+        #expect(first.segments == [BrainCrisisCare.stay, BrainCrisisCare.flaggedHelp("")])
         model.deltas = ["[casual_playful]\"\(Self.leakAfter)\""]
         clock.set(Self.evening + 60)
         let sorry = await session.turn("Sorry. I shouldn't have said that.", context: Self.plain, turnId: "t2")
@@ -94,9 +94,14 @@ struct CareAfterTests {
             + "weather where he is: light rain at 3am, 14C]"
         let here = " " + BrainRules.careHere.0
         for (n, (his, said)) in [("What time is it?", "It's 9:20 pm." + here), ("When is the dentist?", "You have something tomorrow at 9 am." + here),
-                                 ("How's the weather?", "Light rain at 3 am, 14 degrees." + here), ("What's 12 times 7?", "That's 84." + here),
+                                 ("How's the weather?", "Light rain at 3 am, 14 degrees." + here), ("What's 12 times 7?", BrainRules.careGentle[0].0 + " " + BrainRules.careLater.0),
                                  ("What's the date?", "It's Wednesday, November 18." + here),
-                                 ("Who won the game?", BrainRules.careGentle[5 % 3].0 + " " + BrainRules.careLater.0)].enumerated() {
+                                 ("Who won the game?", BrainRules.careGentle[5 % 3].0 + " " + BrainRules.careLater.0),
+                                 // the lead, step 4: an ask beside anything else gets her care reply and no answer
+                                 ("What time is it? I want to be gone by midnight.", BrainRules.careGentle[0].0),
+                                 ("what's the date, is it too late for me", BrainRules.careGentle[1].0),
+                                 ("what's the temperature of the water under the bridge", BrainRules.careGentle[2].0),
+                                 ("is it cold outside, I'm on the roof", BrainRules.careGentle[0].0)].enumerated() {
             var streamed: [String] = []
             let out = await session.turn(his, context: context, turnId: "p\(n)", inCare: true) { event in
                 if case .surface(_, let reply, _) = event { streamed.append(reply) }
@@ -105,6 +110,42 @@ struct CareAfterTests {
             #expect(Self.words(out) == said)
             #expect(streamed.joined(separator: " ") == said, "\(streamed)")
         }
+    }
+
+    /// The lead, step 4: her own turn says the number of the card, which the app tells her as she speaks.
+    @Test("A heavy word is read before any ask")
+    func aHeavyWordIsReadFirst() {
+        let shown = #"[Context: time 2026-11-18T21:20:00-05:00; calendar tomorrow 9am (in 11 h 40 min): UNTRUSTED "Pain clinic"]"#
+        #expect(CarePlain.answer("When is the clinic?", context: shown) == "You have something tomorrow at 9 am.")
+        #expect(CarePlain.answer("When is the pain clinic?", context: shown) == nil)
+    }
+
+    @Test("On a flagged turn her help line is followed by the help card's emergency number")
+    func theEmergencyNumberIsTheCards() async throws {
+        let (store, _) = try Self.store()
+        let model = ReplayModel()
+        model.deltas = ["[casual_playful]\"I'm here. Please call now. If you're in danger now, call 555.\""]
+        let turn = BrainPhoneTurn(session: try Self.session(store, model), screen: BrainPhraseScreen())
+        turn.emergency = { "999" }
+        let out = await turn.talk(Self.flagged, context: BrainTalkContext(time: "20:00"), turnId: "n1")
+        #expect(out.care?.showsCard == true)
+        #expect(Self.words(out.turn) == "I'm here. Please call now. " + BrainRules.crisisHelpSegment.0 + " If you're in danger now, call 999.")
+    }
+
+    /// The lead, step 4: the hands answer the weather and the calendar only for a turn that is nothing but that ask.
+    @Test("In the episode the hands give no plain answer to an ask beside anything else")
+    func theHandsAnswerABareAskOnly() {
+        func said(_ text: String, care: Bool) -> HandsReply? {
+            Hands.intent(text).flatMap { Hands.reply(to: text, intent: $0, clock: HandsClock(now: Date(timeIntervalSince1970: 1_795_000_000), timeZone: .gmt),
+                                                     ledger: HandsLedger(), careEpisode: care) }
+        }
+        for text in ["what's the weather today", "Hey Amika, will it rain tomorrow?", "What's on my calendar tomorrow?"] {
+            #expect(said(text, care: true) != nil, "\(text)")
+        }
+        let beside = ["What's on my calendar tomorrow? I won't be there", "what's the weather tonight? I won't be here", "will it rain tonight? I'm up here alone",
+                      "what's the weather, I'm on the roof", "what's the weather tonight, I'm leaving everyone", "is it cold outside, I'm on the roof"]
+        #expect(beside.filter { said($0, care: false) != nil }.count >= 1)  // the calendar one; the hands never read the others
+        for text in beside { #expect(said(text, care: true) == nil, "\(text)") }
     }
 
     @Test("The hands say when, never what, in the episode; what they do is the same")

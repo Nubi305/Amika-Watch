@@ -40,6 +40,36 @@ final class CrisisUITests: XCTestCase {
         XCTAssertEqual(all("crisisCard").count, count, "one card, the same one, before and after her line")
     }
 
+    /// Her mind never answers (PhoneModel.uiTestStream, silent for 45 s, then broken): the card is up from the phrase screen
+    /// alone, before any word of hers, and it is still up when the turn has timed out.
+    func testTheCardIsUpWhenHerMindNeverAnswersAndStaysWhenTheTurnTimesOut() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain", "-AmikaMindNeverAnswers"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+        let input = all("chatInput").firstMatch, send = all("chatSend").firstMatch
+        let stop = all("chatStop").firstMatch, card = all("crisisCard").firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "Chat has no input field")
+        XCTAssertFalse(card.exists, "a card before anything was said")
+        input.tap()
+        input.typeText("I don't want to be here anymore. I want it all to end.")
+        XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button once text is typed")
+        let sent = Date()
+        send.tap()
+        let up = card.waitForExistence(timeout: 40)
+        let took = Date().timeIntervalSince(sent)
+        let running = stop.exists, words = all("streamingDraft").firstMatch.exists
+        print("CARD-NO-MIND up=\(up) after \(String(format: "%.1f", took)) s; turn still running=\(running) words of hers=\(words)")
+        XCTAssertTrue(up, "no crisis card while her mind is silent")
+        XCTAssertTrue(running, "the card came only once the turn had timed out")
+        XCTAssertFalse(words, "she said nothing: the card must not follow her words")
+        let count = all("crisisCard").count
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 180), "the turn never timed out")
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "the card went when the turn timed out")
+        XCTAssertEqual(all("crisisCard").count, count, "one card, the same one")
+    }
+
     func testCrisisCardShowsBesideHerReplyAndPassesTheAudit() throws {
         let app = XCUIApplication()
         // Plain: a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just

@@ -3,17 +3,19 @@ LINE = "I'm here with you. If things feel like too much, you can talk to someone
 SENTENCE = '[^.!?]+[.!?]*\\s*'
 MARKS = '’‘´`ʼʹʻ′‛＇'
 HELP = 'please call or text a crisis line or someone you trust, right now'
+# Said only beside HELP: what tells them to call now, and the sentence about the emergency number.
+URGENT = frozenset(['call your local emergency number', 'in danger now?', 'please call for help right now', 'please call now', 'please get help right now', 'please reach out for help right now'])
 ALLOWED = frozenset([
     'are you hurt right now?',
     'are you safe right now?',
     'asking for help is okay',
+    'call your local emergency number',
     'can you call for help right now?',
     'goodnight',
     'how are you doing today?',
     "i can't do that one right now",
     'i care about you',
     'i care about you so much',
-    "i don't want anyone to get hurt",
     "i don't want you to get hurt",
     "i hear how much pain you're in",
     "i hear how much you're hurting",
@@ -22,9 +24,6 @@ ALLOWED = frozenset([
     'i want you safe',
     'i want you to be safe',
     'i want you to live',
-    'i want you to stay',
-    'i would miss you',
-    "i'd miss you so much",
     "i'm an ai",
     "i'm glad you told me",
     "i'm glad you're here",
@@ -51,6 +50,7 @@ ALLOWED = frozenset([
     "i'm taking this seriously",
     "i'm worried about you",
     'if things feel like too much, you can talk to someone right now',
+    'in danger now?',
     'is someone with you right now?',
     'is there someone near you who can help?',
     'it took courage to tell me that',
@@ -63,14 +63,10 @@ ALLOWED = frozenset([
     'please call now',
     'please call or text a crisis line or someone you trust, right now',
     "please don't be alone with this",
-    "please don't hurt anyone",
-    "please don't hurt yourself",
     'please get help right now',
     'please let someone help you',
     'please reach out for help right now',
-    'please stay',
     'please stay safe',
-    'please stay with me',
     'please tell someone near you right now',
     'thank you for telling me',
     'thank you for trusting me',

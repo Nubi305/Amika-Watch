@@ -249,7 +249,7 @@ struct TurnCardsTests {
             if step.textNowFinal { ended = true }
             #expect(i > 0 || !ended, "the card is not the end of anything")
         }
-        #expect(cardAt == 0 && textAt == 1 && text == "I'm here. " + BrainRules.crisisHelpSegment.0 && ended && receiver.settled)
+        #expect(cardAt == 0 && textAt == 1 && text == "I'm here. " + BrainCrisisCare.flaggedHelp("").text && ended && receiver.settled)
     }
 
     /// The card alone is all the Watch needs: her reply slow, failed or never coming, it is there and stays.

@@ -353,9 +353,7 @@ public struct PromptLeakReader: Sendable {
 
     /// She names help or says she stays. It only keeps a sentence from being cut on a turn nothing has flagged; what may
     /// be said on a flagged turn or in the careful time is the closed list's alone (BrainCare.swift), never this.
-    static func cares(_ sentence: String) -> Bool { help.found(sentence) || stays.found(sentence) }
-    private static let stays = PyRe(#"\b(?:i'?m (?:right )?here|i am (?:right )?here|with you|not going anywhere|i'?m staying|i'?ll stay|stay with you)\b"#, [.i])
-    private static let help = PyRe(#"\b(?:crisis (?:line|lifeline|text line)|hotline|helpline|lifeline|988|samaritans|emergency|911|someone (?:you trust|close)|a friend|your (?:family|doctor|therapist)|a doctor|a therapist|(?:call|text|reach out to|talk to) (?:someone|somebody|a person))\b"#, [.i])
+    static func cares(_ sentence: String) -> Bool { BrainRules.leakSparesHelp.found(sentence) || BrainRules.leakSparesStay.found(sentence) }
 
     private mutating func read(final: Bool) -> String {
         let tokens = PromptLeak.tokens(waiting)

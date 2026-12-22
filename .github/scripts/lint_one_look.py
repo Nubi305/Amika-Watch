@@ -104,6 +104,7 @@ FILES = {
     "PRIVACY.md": "the privacy policy setup links to: words only",
     "amika-brain/amika_brain/persona/*.md": "her persona's words",
     "amika-brain/amika_brain/persona/*.json": "her persona's words",
+    "amika-brain/amika_brain/persona/care_lines.txt": "her careful sentences",
     "tools/live3d/TestRig_tuning.json": "the tests' made-up model's springs; excluded from Release",
 }
 # The only pictures and models, each by its bytes (SHA-256): the same name with another picture is a problem too.

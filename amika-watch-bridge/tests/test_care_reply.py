@@ -67,6 +67,11 @@ def test_the_check():
 
     for line in BAD + ["...", "  ", "🙂", KIND + " Seriously."]:
         assert not care_reply.passes(line) and not crisis_care.passes(line), line
+    HELP = "Please call or text a crisis line or someone you trust, right now. In danger now? Call your local emergency number."
+    for line in ("I'm here", "I'm here.You matter.", "Please call now.", "Please stay.", "Call your local emergency number.",
+                 HELP + " If you're in danger now, call 555."):  # the lead, step 4
+        assert not care_reply.passes(line) and not crisis_care.passes(line), line
+    assert care_reply.stands("Please call now. " + HELP) and crisis_care.passes("Please call now. " + HELP)
     for line in (KIND, care_words.LINE, "I'm so sorry you're hurting. I'm here with you."):
         assert care_reply.passes(line) and crisis_care.passes(line), line
     assert care_reply.may_go_on("I'm here, and", KIND) and not care_reply.may_go_on("Fine. ", KIND)

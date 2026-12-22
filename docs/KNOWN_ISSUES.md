@@ -166,10 +166,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   change). memory.py's `_low_lately` does the same since care-after.
 
 - **Care after a hard moment: what it does not do (care-after, 2026-12-22; docs/CRISIS.md).** She is plainer
-  while the episode lasts, until the next morning or longer: of her mind's words only 80 whole sentences are ever said, so
+  while the episode lasts, until the next morning or longer: of her mind's words only 72 whole sentences are ever said, so
   a kind sentence in other words is dropped and she often says a fixed line, the same few again and again; an ordinary
   question gets a gentle line and "We can come back to it later.", and she does not bring it up herself. A plain ask is
-  read by a few closed patterns: asked another way, or beside a heavy word ("take", "train", "high"), it gets no answer.
+  read by a few closed patterns: asked another way, beside a heavy word ("take", "train", "high") or beside anything else
+  at all, it gets no answer, and neither does a sum. A Mac's reply on a flagged turn has no emergency number of its own;
+  the iPhone puts the card's in, and says that reply in the system voice.
   The calendar, what is set and a booking are said by the time alone, never what they are. Other fixed lines of the hands
   (which of several to cancel, a list, a message or calendar entry read back, music, the weather somewhere they named) still
   repeat the person's own words or a place. "Forget that" in the
