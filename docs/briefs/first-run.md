@@ -189,6 +189,18 @@ down. `FreezeCausesTests` is unchanged and passes. The body runs at the flag's t
 - Untrusted content (the zip) is data: the importer's checks stay in force. No new path skips them.
 - Push only to claude/v15-first-run. Commit subject = the step + the gate exit (R-28900).
 
+## No Mac, one sentence (the lead, 2026-12-22)
+
+- Setup's mind step: once her mind is here, only "Her mind is on this iPhone." (the same line as bar-fix's), and no
+  download line or "ready" chip beside it. The chip stays on the later steps and on Home.
+- Turns wait for a Mac only when one was set up here (its address is saved: `BridgePairing.isSetUp`). With none, nothing
+  is queued, and what an older build queued is cleared at launch (`PhoneTurnOutbox.opened`): that file only, Chat's and
+  her memory's files keep every byte. With an address but no readable key (before the first unlock) nothing is cleared.
+- Settings shows "Turns waiting for your Mac" only with a Mac paired and turns waiting. The picker says Auto, Mac,
+  iPhone; at the accessibility sizes it is rows, which wrap.
+- Left as it is, for the lead: Quick Ideas from the Watch still wait for a Bridge with no Mac (up to 200, no screen
+  shows them); dropping them would lose words.
+
 ## Report
 
 Final message: shas, gate exits, Compile run ids, screenshots from the Compile log (made-up packs only), what is not
