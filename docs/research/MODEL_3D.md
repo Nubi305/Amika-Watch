@@ -5,6 +5,77 @@ that the live 3D track (D-605) can drive? Her drawings may never go to a hosted 
 the CPU build box (4 cores, 15 GB, no GPU) and the person's Mac (Intel, x64, about 7 GB free), which can be operated by screen
 control once it is connected.
 
+## The private run, step by step (offline)
+
+For whoever holds the private drawings. Steps 1 and 2 need a network and no drawing; from step 3 on, nothing needs one. How to
+fill in the design is in `tools/her3d/GUIDE.md`. Every command runs from the repository's top folder.
+
+**1. Download four packages** with Python 3.13 (any other version: the hashes below won't match, and pip stops):
+
+    python3.13 -m venv ~/her3d
+    ~/her3d/bin/pip download --only-binary :all: --require-hashes -r tools/her3d/requirements.lock -d ~/her3d-wheels
+
+That is every download there is: one file per package, 58 MB on 64-bit Linux. pip fetches only the file that fits your machine
+and refuses one whose SHA-256 isn't in the list. The body mesh (`tools/her3d/base_body.npz`, 261,635 bytes) is already in the repository.
+There are no model weights, no fonts and no programs to fetch.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `numpy-2.5.5-cp313-cp313-macosx_10_13_x86_64.whl` | 14,747,053 | `228e3d90e967495d61ddc79dd64e95267aae3bcf1b1c516a6186429106a0b444` |
+| `numpy-2.5.5-cp313-cp313-macosx_11_0_arm64.whl` | 10,744,599 | `7e71ac4284c700afa654e2d15b1b174166710dca932f24045e5dc92001b5bda0` |
+| `numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl` | 5,508,218 | `e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977` |
+| `numpy-2.5.5-cp313-cp313-macosx_14_0_x86_64.whl` | 6,794,377 | `ac910558645a4b006f70596b450712b8564730c1b2ac10291fcedd656d321ec0` |
+| `numpy-2.5.5-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl` | 15,278,148 | `ae2b8285d0b4eed24739c3ca9ec0fa424a0247489c01e1d5fe2815a599e11d33` |
+| `numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | 15,713,899 | `824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4` |
+| `scipy-1.18.1-cp313-cp313-macosx_10_15_x86_64.whl` | 31,089,958 | `3ab3523da44749156e1f68b464dc56af11ae4cbc5c739a49d05f32b982eca9f3` |
+| `scipy-1.18.1-cp313-cp313-macosx_12_0_arm64.whl` | 28,715,106 | `e6fb6a55cc0ba97b59a1f288fb86dc6fce8bdfc0fffcbfd015e3a954bf2a2d93` |
+| `scipy-1.18.1-cp313-cp313-macosx_14_0_arm64.whl` | 20,456,846 | `ea324d9dd34c38bfb9bec8ca4d1b407db97dbb74029f566b8e322b1b6fe56fe6` |
+| `scipy-1.18.1-cp313-cp313-macosx_14_0_x86_64.whl` | 23,087,986 | `75b00eb8fb802090aa903f4ea1c7f5a584779f967361e68b7e98e531cc2d7174` |
+| `scipy-1.18.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl` | 33,998,146 | `d416b16cccfd70fbf62400e84d0bb2f4e6af519a45557f1692c749b37f14b315` |
+| `scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | 35,312,578 | `fdaf5ea890a6183d0565f51a61799d67081bd5b1cf03c5f4b3fd3732108625c9` |
+| `pillow-13.0.0-cp313-cp313-macosx_10_13_x86_64.whl` | 5,568,469 | `ef5fe6b7db3f501c56000ba8fe7c7e1a35ca1d45824fbeb95a67daa85cff4dbe` |
+| `pillow-13.0.0-cp313-cp313-macosx_11_0_arm64.whl` | 4,852,187 | `f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313` |
+| `pillow-13.0.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl` | 6,515,908 | `19b66ca0a4d25cc0200b381ce824c7ea090db61427315e73cfb05dbf1b35c369` |
+| `pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` | 7,142,544 | `5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582` |
+| `fast_simplification-0.2.0-cp313-cp313-macosx_10_14_x86_64.whl` | 155,247 | `e88df81992d2594c3122e533d436529e4bb45aafba5b329cd7feb9cb1d853ed8` |
+| `fast_simplification-0.2.0-cp313-cp313-macosx_11_0_arm64.whl` | 148,471 | `e82719f90e6649595f593a9d1ab859917e2b14dc203682cf290f91291431f5b9` |
+| `fast_simplification-0.2.0-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl` | 274,351 | `6f011e846bf875891e3e1028bf34d89c088c74479faa91548e6ff17f0d555fe0` |
+| `fast_simplification-0.2.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl` | 286,813 | `a8784fd759a69336f6886429905b3b12de3e40635fed0b6fded66abe2c7d20c4` |
+
+**2. Install from those files,** still without a drawing in sight:
+
+    ~/her3d/bin/pip install --no-index --find-links ~/her3d-wheels --require-hashes -r tools/her3d/requirements.lock
+
+**3. Turn the network off** (on a Mac: Wi-Fi off, cable out). The next steps don't rely on it, but it costs nothing.
+
+**4. Prove the wall holds, and rehearse on the made-up character:**
+
+    ~/her3d/bin/python tools/her3d/sealed.py make.py --design tools/her3d/standin_drawn --out /tmp/rehearsal.vrm
+
+Its first line must be `sealed: a test call from native code was tried and the kernel killed it (SIGSYS)` (Linux) or `... the sandbox
+refused it` (Mac). If the wall isn't there, it says so and runs nothing. `sealed.py` puts the whole build behind that wall: Linux's kernel kills
+the process, and anything it starts, at the first network call, whichever library makes it; on a Mac the system's sandbox denies every
+network operation. So a file at the end is the proof: a build that tried to call out would have died without one. On this
+box the file is 2,649,324 bytes with SHA-256 `26f2eac5dc62efa2a94bf487e21144d831499dfcc671d8a4869e5cd8f69744b1`; another processor may round differently, so a different hash there is no alarm.
+
+**5. Make the design folder outside the repository,** say `~/private/her`: `front.png`, `side.png`, `back.png` and `settings.json` (GUIDE.md, steps 2 and 3).
+
+**6. Build her** (about 2.5 minutes on 4 cores) and **7. draw the previews** (about 2.5 more):
+
+    ~/her3d/bin/python tools/her3d/sealed.py make.py --design ~/private/her --out ~/private/her/her.vrm
+    ~/her3d/bin/python tools/her3d/sealed.py preview.py ~/private/her/her.vrm --design ~/private/her --out ~/private/her/look
+
+**8. Read `look/likeness.json`,** correct the marks it names, repeat 6 and 7. 0.93 overlap or more and a colour distance under 12 is what the made-up drawings reach.
+
+**9. Before you stop:** `git status --short` must list nothing from the private folder. Both scripts write only to the paths after `--out`.
+
+**What the wall does not cover:** the pictures afterwards. Opening them in a chat with a hosted assistant, a synced folder (iCloud
+Drive, Dropbox) or a web viewer sends them out. Look at them in an ordinary image viewer on that machine.
+
+**What was checked and what wasn't.** On Linux x86-64: steps 1, 2, 4, 6 and 7 with the made-up drawings, and a test
+(`tools/her3d/test_offline.py`) runs them behind the wall in every gate. The Mac's sandbox line was not run by us, as no Mac was available;
+its own check in step 4 stops it if it doesn't hold.
+
 ## Three routes compared (2026-12-22, docs/briefs/her-3d.md step 1)
 
 | Route | Ran here | Result |
@@ -76,37 +147,49 @@ and the neck and shoulders' colours are 16 apart. A caution: the same session ma
 with painted shading or loose lines will score lower; how much is not measured.
 
 **Measured** (this container, 4 cores): 2.5 minutes to build with nothing else running, about 2.5 to draw the previews;
-33,248 triangles for the drawn character, 35,704 for the one made from numbers. Each file is 2.5 MB; its textures come to
+36,594 triangles for the drawn character, 39,138 for the one made from numbers. Each file is 2.6 MB; its textures come to
 18 MiB unpacked with mipmaps (worked out, not measured on a phone). `VRMModelCheck` accepts both.
 
 **How the hair moves** (`tools/her3d/movement.py`; the drawn character, the same five clips before and after):
 
 | Clip | Largest fringe gap, mm | Fringe turn, degrees | Back hair in an arm or hand, points |
 | --- | --- | --- | --- |
-| walk | 28.7 → 2.2 | 29 → 3 | 35 → 21 |
+| walk | 28.7 → 2.4 | 29 → 3 | 35 → 21 |
 | turn | 35.6 → 7.4 | 75 → 12 | 198 → 33 |
 | laugh | 21.3 → 3.8 | 24 → 4 | 24 → 12 |
 | talk | 17.4 → 3.5 | 19 → 4 | 19 → 7 |
-| think | 14.5 → 1.8 | 21 → 2 | 19 → 7 |
+| think | 14.5 → 2.0 | 21 → 2 | 19 → 6 |
 
 The gap is how much further from the head the fringe gets than it is drawn. Seven of the points are in an arm when she
 stands still. Held in a 15-degree lean, back hair touching nothing ends within 3 degrees of vertical, half a second after
 she stops. In a forward lean her own back holds it up, so there it lies along her back and the skirt, 11 to 18 degrees off.
 
-**springcheck** passes 36 of 66 on the drawn character and 41 of 66 on the other, down from 54 and 55 of 60. That is the price of the two rules above. Its
+**springcheck** passes 35 of 66 on the drawn character and 41 of 66 on the other, down from 54 and 55 of 60. That is the price of the two rules above. Its
 bars ask each spring to come round after its bone, 100 to 250 ms late; hair that hangs straight does not come round, and a
-fringe that stays put is not late. All 26 hair misses are of that kind; four skirt chains miss by 17 ms. `tune.py` holds
+fringe that stays put is not late. All 27 hair misses are of that kind; four skirt chains miss by 17 ms. `tune.py` holds
 hair to its own bars (settled in 2 s, never far from its length, rests as drawn, hangs in a lean) and the skirt to springcheck's.
+
+**The face** (`step2_head_before_after.png`, at 20, 35, 45 and 60 degrees):
+
+- *Jaw.* It ended below the ear in a square corner wider than the neck. It now climbs in one curve from chin to earlobe and closes inside the
+  neck. The sharpest turn in that outline, per 5% of the head's height, is 13/16/21/26/27 degrees seen from 0/20/35/45/60 (16/14/20/22/19 on
+  the other character). A test holds both under 30.
+- *Hand on the chin.* The model names the place (`contactChin`, and `contactChinFinger` for the index finger), and `contact.py` brings the hand
+  there, thumb side under the jaw. While held, the hand is within 0.3 mm of the skin on both characters. As it leaves, the gap is 2 mm at most
+  until the hand is let go.
+- *Profile.* Extra rows down the middle of the face carry the drawing's nose, lips and chin: 340 triangles.
+- *Crown.* The top strands get more rows only where they turn sharply: 2,976 triangles on the drawn character, 3,060 on the other.
+- *Eyes.* The lids rest 90% as open as drawn, and the upper lash line is 18% thicker.
 
 **Walking.** The legs used to come out through the back of the skirt at each step. Bars lie across the shins now, and a
 test counts leg pixels in front of the skirt through a stride from three sides: none on either character.
 
 **Offline.** `make.py` and `preview.py` refuse sockets and new programs before any library loads, and forked workers inherit
-that. A test also runs the whole command under a kernel filter that kills any process that opens a socket. The filter is
-Linux's; on a Mac only the first guard runs, so turn the network off there.
+that. `sealed.py` adds the system's own wall around both, and a test runs the whole command behind it on Linux ("The private run", above).
+The first guard lets a process fork, because the spring search uses four workers; it still refuses to start another program.
 
-**Still weak:** in a fast spin some back hair still brushes the near hand; the profile is plainer than the front; "angry"
-reads as weak; shoes have an edge line but no laces or heel. Not measured: anything on an iPhone, how VRMKit draws her,
+**Still weak:** in a fast spin some back hair still brushes the near hand; as the thinking hand leaves the chin its
+wrist bends sharply for a few frames; "angry" reads as weak; shoes have an edge line but no laces or heel. Not measured: anything on an iPhone, how VRMKit draws her,
 real private drawings.
 
 **On an iPhone.** Compile's simulator job can already print frame times (`Live3DUITests`, `-AmikaLive3DProbe`), for the
@@ -115,7 +198,7 @@ placeholder only. To run it on this character it needs three small changes in `A
 one UI test that reads them. That gives a Mac's GPU, not a phone's. GitHub's Macs have no iPhone attached, so frame time
 and heat on an iPhone need the same Debug build run on a real one.
 
-Pictures in `docs/img/her3d/`: `step2_drawn_*` (body, head, faces, 52 ARKit shapes, likeness, motion clips, walk), `step2_clips_before.png` and `step2_clips_after.png` (the same five clips),
+Pictures in `docs/img/her3d/`: `step2_drawn_*` (body, head, faces, 52 ARKit shapes, likeness, motion clips, walk), `step2_head_before_after.png`, `step2_clips_before.png` and `step2_clips_after.png` (the same five clips),
 `step2_numbers_*` (the other character).
 
 ## The earlier plan (before route A was built)

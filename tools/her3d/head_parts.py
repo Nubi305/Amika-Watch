@@ -173,7 +173,7 @@ def build(head: Head):
         wing = np.array(L["wing"]) + u[-1]
         line = np.r_[u, [(u[-1] * 0.45 + wing * 0.55) + [0.0, -0.002], wing]]
         tt = np.linspace(0, 1, len(line))
-        thick = L["thick"] * np.interp(tt, [0, 0.12, 0.45, 0.8, 0.93, 1], [0.12, 0.5, 0.95, 1.1, 0.7, 0.02])
+        thick = 1.18 * L["thick"] * np.interp(tt, [0, 0.12, 0.45, 0.8, 0.93, 1], [0.12, 0.5, 0.95, 1.1, 0.7, 0.02])
         q, rt = ribbon(line, thick, 0.002 * (tt < 0.93))
         flat("Lash" + side, mir(q), rt, 0.005, swatch_uv("lash", len(q)))
         # Three lash points at the outer corner.

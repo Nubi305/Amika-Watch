@@ -26,6 +26,7 @@ if __name__ == "__main__":  # before any library loads
 import numpy as np  # noqa: E402
 from PIL import ImageDraw  # noqa: E402
 
+import contact  # noqa: E402
 from render import ARMS_DOWN, Model, camera, draw, euler, sheet  # noqa: E402
 
 FACES = ["neutral", "happy", "sad", "angry", "surprised", "relaxed", "blink", "aa", "ih", "ou", "ee", "oh"]
@@ -53,6 +54,9 @@ def turning(t):
     return ARMS_DOWN | {"head": euler(0, look * 0.6, 0), "upperChest": euler(0, look * 0.4, 0), "hips": euler(0, 2 * np.pi * ease(1.7, 2.7), 0)}, (0, 0, 0)
 
 
+ON_CHIN = {"think"}  # pose sheets whose hand rests on her chin (contact.py)
+
+
 def clip_pose(keys, t):
     """A pose sheet's keys (tools/live3d/pose_sheet.py) at a time, eased between them: local turns, yaw then pitch then roll."""
     at = [k["seconds"] for k in keys]
@@ -72,13 +76,23 @@ def play(job):
     kind, times = job
     m, frames, step = MODEL[0], [], 0
     keys = json.loads(kind.read_text())["keys"] if isinstance(kind, Path) else None
+    on_chin = isinstance(kind, Path) and kind.stem in ON_CHIN
     move = (lambda t: clip_pose(keys, t)) if keys else {"walk": walk, "turn": turning, "still": lambda t: (ARMS_DOWN, (0, 0, 0))}[kind]
+    hand = "right"
+    if on_chin:  # the hand that comes nearest her chin
+        for k in keys:
+            m.pose(*move(k["seconds"]), keep=True)
+            hand = contact.nearest(m)
+            if k["label"] == "held":
+                break
     m.pose(*move(0.0))
     m.settle(1.5)
     for t in times:
         while step < int(t * 60):
             step += 1
             m.pose(*move(step / 60), keep=True)
+            if on_chin:
+                contact.touch(m, hand)
             m.step()
         frames.append((m.R.copy(), m.P.copy()))
     return frames

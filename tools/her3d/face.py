@@ -70,11 +70,12 @@ class Head:
         n = np.where(c > 0, self.nf(t), 2.0)
         r = (np.abs(s) ** n + np.abs(c) ** n) ** (-1 / n)
         w = self.w(t) + grow
-        r = r * (1 - 0.38 * smooth(0, 0.6, -c) * (1 - smooth(0, 0.42, t)))  # behind the ears the head runs in to the nape
+        r = r * (1 - 0.30 * smooth(0, 0.9, -c) * (1 - smooth(0, 0.42, t)))  # behind the ears the head runs in to the nape
         x = w * s * r
         z = self.cz + np.where(c > 0, self.f(t) + grow - self.cz, self.cz - self.b(t) + grow) * c * r
         jx = np.where(c > 0, np.abs(x), w)
         j = self.jaw(jx)
+        j = j + (0.40 - j) * smooth(-0.3, 0.45, -c)  # past the earlobe the jaw's edge climbs behind the ear
         y = np.where(t < T1, j + (T1 - j) * t / T1, t)
         z = z + np.where(c > 0, self.bump(x, y, features), 0)
         return np.stack([x, y, z], -1)
@@ -113,11 +114,21 @@ class Head:
         n = ball * (1 - (1 - soft) * front) + n * (1 - soft) * front
         return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
+    def chin(self):
+        """The place on the front of the chin where a hand rests, and the skin's own direction there: forward and down."""
+        at = lambda y: self.front(0.0, y + self.jaw(0.0))
+        p, slope = at(0.030), at(0.045) - at(0.012)
+        n = np.array([0, -slope[2], slope[1]])
+        n = n / np.linalg.norm(n) + [0, -0.75, 0]  # between the front of the chin and its underside
+        return p, n / np.linalg.norm(n)
+
     # --- the drawing's curves ----------------------------------------------------------------------------------
     def eye_curves(self):
         e = self.spec["eye"]
         k = e["scale"]
         up, lo = np.array(e["upper"]) * k, np.array(e["lower"]) * k
+        # At rest the upper lid hangs a little lower than drawn wide awake: a stare is a lid that never relaxes.
+        up[:, 1] -= (1 - e.get("open", 0.9)) * (up[:, 1] - np.interp(up[:, 0], lo[:, 0], lo[:, 1]))
         return (up + [e["x"], e["y"]]), (lo + [e["x"], e["y"]])
 
     def eye_lines(self, n=17):
@@ -300,7 +311,7 @@ def skin_mesh(head: Head):
     mc = np.array([0, head.spec["mouth"]["y"]])
     pts = [eye] + [head.within(offset_loop(eye, k, ec), edge) for k, edge in ((1.13, 0.86), (1.32, 0.90), (1.6, 0.94))]
     pts += [mloop]
-    for d in (0.010, 0.024, 0.044):
+    for d in (0.008, 0.016, 0.027, 0.044):
         r = mloop.copy()
         half = head.spec["mouth"]["half"]
         a = np.linspace(np.pi / 2, -np.pi / 2, len(r))
@@ -323,6 +334,13 @@ def skin_mesh(head: Head):
     in_eye = onfront & inside(xy, pts[3])
     in_mouth = onfront & (np.abs(xy[:, 0]) < head.spec["mouth"]["half"] + 0.044) & (np.abs(xy[:, 1] - mc[1]) < 0.05)
     g = g[(d > 0.013) & ~in_eye & ~in_mouth]
+    # The profile lives on the middle line: rows close enough there for a nose, two lips and a round chin.
+    my, mid = np.arange(0.012, 0.50, 0.0125), []
+    for x in (0.0, 0.013, 0.030):
+        q = np.stack([np.full(len(my), x), my + head.jaw(x)], -1)
+        mid.append(q[np.abs(q[:, 1] - mc[1]) > 0.063])
+    mid = np.stack(head.params(*np.concatenate(mid).T), -1)
+    g = np.r_[mid, g[cKDTree(mid * m).query(g * m)[0] > 0.011]]
     all_ = np.r_[feat, g]
     # The closed lips are a slit: held open while triangulating, so no triangle bridges them.
     first = sum(len(p) for p in pts[:4])
@@ -351,10 +369,14 @@ def skin_mesh(head: Head):
     low = ring_low[np.argsort(params[ring_low, 0])]
     prev, at = low, base + 1
     th = params[low, 0]
-    neck = np.stack([0.17 * np.sin(th), np.full(len(th), 0.09), -0.10 + 0.17 * np.cos(th)], -1)
+    # It ends inside the neck, and stays above the jaw's edge on the way: that edge alone is the outline, ear to chin.
+    nz, r = head.spec["head"].get("neck", [-0.10, 0.10])
+    neck = np.stack([0.8 * r * np.sin(th), np.full(len(th), 0.17), nz + 0.8 * r * np.cos(th)], -1)
     for s in (0.12, 0.35, 0.65, 1.0):
         q = v[low] * (1 - s) + neck * s
-        q[:, 1] -= 0.018 * np.sin(np.pi * s) * (th < 1.6) - 0
+        k = 1 - smooth(0, 1.4, th)  # under the chin it stays low, as a side drawing has it; further out it lifts away
+        up = (1 - (1 - s) ** 1.6) * (1 - k) + s ** 2 * k
+        q[:, 1] = v[low, 1] * (1 - up) + neck[:, 1] * up
         extra_v.append(q)
         now = np.arange(at, at + len(low))
         for i in range(len(low) - 1):

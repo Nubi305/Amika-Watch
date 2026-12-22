@@ -23,6 +23,7 @@ if __name__ == "__main__":  # before any library loads
 
 import numpy as np  # noqa: E402
 
+import contact  # noqa: E402
 import hair  # noqa: E402
 import head_parts  # noqa: E402
 import outfit  # noqa: E402
@@ -70,9 +71,11 @@ def chain_weights(p, chains: dict, sk: vrm.Skeleton, root: str, start: float):
 
 def build(design: dict, out: Path) -> dict:
     pal = design["palette"]
-    head, body = Head(design), outfit.Body(design)
-    hh = design["head_height"]
+    body, hh = outfit.Body(design), design["head_height"]
     origin = body.J["head"] + np.array([0, design["body"]["chin"], design["body"]["face_forward"]])
+    # Where the neck's column meets the head, in head units: the underside of the jaw closes inside it.
+    neck = [(body.J["head"][2] - 0.030 - origin[2]) / hh, design["body"]["neck_radius"] / hh]
+    head = Head(design | {"head": design["head"] | {"neck": neck}})
     fit = outfit.fit(design, body.J)
     if "fit" in design:
         origin = np.array([0, design["fit"]["chin"], origin[2]])
@@ -95,6 +98,9 @@ def build(design: dict, out: Path) -> dict:
         n = head.normal(p[None])[0]
         sk.add(side + "Eye", "head", place(p - n * 0.30))
     humanoid = list(sk.names)
+    # Where a hand rests on her chin (contact.py): a point on the skin and half a finger out from it, along its normal.
+    sk.add(contact.POINT, "head", place(head.chin()[0]))
+    sk.add(contact.FINGER, contact.POINT, place(head.chin()[0]))
     hair_chains, skirt_chains = hair.chains(head), outfit.skirt_chains(design)
     for chains, parent, f in ((hair_chains, "head", place), (skirt_chains, "hips", lambda p: p)):
         for name, c in chains.items():
@@ -140,6 +146,7 @@ def build(design: dict, out: Path) -> dict:
         n = len(c["verts"])
         parts.append(vrm.Part("HairClip", "gold", place(c["verts"]), c["tris"], c["normals"], c["uv"], np.tile([sk["head"], 0, 0, 0], (n, 1)), np.tile([1.0, 0, 0, 0], (n, 1))))
     clothes = {"Top": top, "Skirt": outfit.skirt(body, design)} | outfit.bands(body, design) | outfit.bow(body, design, top["verts"]) | outfit.skin_parts(body, design)
+    sk.heads[sk[contact.FINGER]] = place(head.chin()[0]) + head.chin()[1] * contact.finger(J, fit(clothes["HandRight"]["verts"]))
     if design["outfit"].get("legs"):
         clothes = {k: p for k, p in (clothes | outfit.drawn_legs(design, J, body.bones)).items() if p}
     clothes = {k: p for k, p in clothes.items() if all(on or not k.lower().startswith(part) for part, on in worn.items())}

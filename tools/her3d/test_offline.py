@@ -1,7 +1,6 @@
 """The factory runs on a private design, so it must open no network connection (D-009): not from Python, and not from
 the native code under numpy, scipy and Pillow either."""
 import json
-import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -15,32 +14,12 @@ sys.path.insert(0, str(HERE))
 import movement  # noqa: E402
 import preview  # noqa: E402
 import render  # noqa: E402
+import sealed  # noqa: E402
 import tune  # noqa: E402
 
 LOCKED = f"import sys; sys.path.insert(0, {str(HERE)!r}); import offline; offline.lock(); "
 
-# A seccomp filter, set by the process on itself and kept across exec: the kernel kills it at socket(), connect() or
-# io_uring_setup(), whoever calls them. sys.argv[1:] is the command to run under it.
-KERNEL = """
-import ctypes, os, struct, sys
-calls = {"x86_64": (41, 42, 425), "aarch64": (198, 203, 425)}[os.uname().machine]
-op = lambda code, jt, jf, k: struct.pack("HBBI", code, jt, jf, k)
-code = op(0x20, 0, 0, 0)
-for n in calls:
-    code += op(0x15, 0, 1, n) + op(0x06, 0, 0, 0x80000000)
-code += op(0x06, 0, 0, 0x7FFF0000)
-buf = ctypes.create_string_buffer(code, len(code))
-class Prog(ctypes.Structure):
-    _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.c_void_p)]
-libc = ctypes.CDLL(None, use_errno=True)
-prog = Prog(len(code) // 8, ctypes.addressof(buf))
-word = ctypes.c_ulong
-if libc.prctl(38, word(1), word(0), word(0), word(0)) or libc.prctl(22, word(2), ctypes.byref(prog)):
-    sys.exit("no seccomp: " + os.strerror(ctypes.get_errno()))
-os.execv(sys.argv[1], sys.argv[1:])
-"""
-LINUX = sys.platform == "linux" and platform.machine() in ("x86_64", "aarch64")
-linux = pytest.mark.skipif(not LINUX, reason="the kernel filter is Linux's")
+linux = pytest.mark.skipif(not sealed.LINUX, reason="the kernel filter is Linux's")
 
 
 def run(*args):
@@ -51,10 +30,10 @@ def run(*args):
 def made(tmp_path_factory):
     """From the drawings to a tuned model, then its pictures and the likeness report: what a private design goes through."""
     at, design = tmp_path_factory.mktemp("made"), HERE / "standin_drawn"
-    watch = ["-c", KERNEL, sys.executable] if LINUX else []
-    r = run(*watch, HERE / "make.py", "--design", design, "--out", at / "a.vrm")
+    watch = [HERE / "sealed.py"] if sealed.LINUX else []
+    r = run(*watch, "make.py" if watch else HERE / "make.py", "--design", design, "--out", at / "a.vrm")
     assert r.returncode == 0, r.stderr
-    look = run(*watch, HERE / "preview.py", at / "a.vrm", "--out", at / "look", "--design", design, "--only", "likeness", "views")
+    look = run(*watch, "preview.py" if watch else HERE / "preview.py", at / "a.vrm", "--out", at / "look", "--design", design, "--only", "likeness", "views")
     assert look.returncode == 0, look.stderr
     return at, r.stdout
 
@@ -62,6 +41,7 @@ def made(tmp_path_factory):
 @linux
 def test_the_whole_command_makes_no_network_call_even_from_native_code(made):
     at, said = made
+    assert said.startswith("sealed: a test call from native code was tried and the kernel killed it")
     assert (at / "a.vrm").read_bytes()[:4] == b"glTF" and '"springs"' in said
     assert (at / "look/likeness.png").exists() and (at / "look/body.png").exists()
 
@@ -119,7 +99,7 @@ def legs_through(m):
 @linux
 def test_the_kernel_filter_does_kill_a_native_socket_call():
     call = "import ctypes; print('up', flush=True); ctypes.CDLL(None).socket(2, 1, 0); print('through')"
-    r = run("-c", KERNEL, sys.executable, "-c", LOCKED + call)
+    r = run("-c", sealed.KERNEL, sys.executable, "-c", LOCKED + call)
     assert (r.returncode, r.stdout) == (-31, "up\n"), r.stderr  # SIGSYS
 
 

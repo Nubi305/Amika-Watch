@@ -68,6 +68,7 @@ class Model:
         self.move = np.zeros(3)
         vrm = d["extensions"]["VRMC_vrm"]
         self.bones = {k: v["node"] for k, v in vrm["humanoid"]["humanBones"].items()}
+        self.named = {n["name"]: i for i, n in enumerate(self.nodes) if "name" in n}
         self.expressions = vrm["expressions"].get("preset", {}) | vrm["expressions"].get("custom", {})
         self.weights: dict[str, float] = {}
         self._materials()

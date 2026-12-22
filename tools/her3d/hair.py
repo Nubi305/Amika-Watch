@@ -43,10 +43,11 @@ def polar(head: Head, x, z):
     return np.arctan2(x / (wide + off), z / (deep + off)), off
 
 
+CORNER = 14.0  # degrees between two rows of a lock over the crown before it gets another row
 SECTION = np.array([[-1, 0], [-0.62, 0.7], [0, 1], [0.62, 0.7], [1, 0], [0, -0.35]])
 
 
-def clump(head: Head, control, width, thick, segments, tone, taper=(0.5, 0.35, 1.7), roll=0.0):
+def clump(head: Head, control, width, thick, segments, tone, taper=(0.5, 0.35, 1.7), roll=0.0, crown=True):
     """One lock. control: rows of (azimuth, height, offset), root to tip. tone: which column of the hair texture.
     taper: width at the root, where it is widest, and how late it narrows to its point."""
     c = np.array(control, float)
@@ -55,8 +56,15 @@ def clump(head: Head, control, width, thick, segments, tone, taper=(0.5, 0.35, 1
     s = d / d[-1]
     f = PchipInterpolator(s, c)
     k = np.linspace(0, 1, segments + 1) ** 1.35  # closer together over the crown's curve
+    place = lambda k: at(head, *f(k).T)
+    for _ in range(2 if crown else 0):  # over the crown the outline shows every corner: a row more wherever the lock still turns sharply
+        d = np.diff(place(k), axis=0)
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        turn = np.degrees(np.arccos(np.clip(np.einsum("ij,ij->i", d[:-1], d[1:]), -1, 1)))
+        sharp = np.maximum(np.r_[0, turn], np.r_[turn, 0]) > CORNER
+        k = np.sort(np.r_[k, ((k[1:] + k[:-1]) / 2)[sharp & (f(k)[1:, 1] > 0.42)]])
     q = f(k)
-    p = at(head, q[:, 0], q[:, 1], q[:, 2])
+    p = place(k)
     tan = np.gradient(p, axis=0)
     tan /= np.linalg.norm(tan, axis=1, keepdims=True)
     mid = np.array([0, 0.55, head.cz])
@@ -166,7 +174,8 @@ def build(head: Head, seed=7):
         curves = [PchipInterpolator(sh[:, 0], sh[:, i]) for i in (1, 2, 3)]
         drawn = lambda t: [float(c(np.clip(t, sh[0, 0], sh[-1, 0]))) for c in curves]
     lock_of = lambda layer, rows: clump(head, rows, layer["width"] * rng.uniform(0.72, 1.22), layer["thick"], layer.get("segments", 22), int(rng.integers(TONES)),
-                                        (0.45, 0.62, 2.8) if b.get("shape") else (0.45, 0.45, 2.2), rng.uniform(-0.38, 0.38))
+                                        (0.45, 0.62, 2.8) if b.get("shape") else (0.45, 0.45, 2.2), rng.uniform(-0.38, 0.38),
+                                        layer is not b["layers"][0])  # the inmost layer never shows its outline
     for layer in b["layers"]:
         n = layer["count"]
         for i in range(n):

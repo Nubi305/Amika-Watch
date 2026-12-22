@@ -1,8 +1,8 @@
 # Making her from drawings
 
-Run this alone, on your own machine. Nothing here opens a network connection. On a Mac, turn Wi-Fi off as well: the kernel test that proves it runs on Linux only.
+Run this alone, on your own machine. Nothing here opens a network connection, and `sealed.py` has the system shut the network and proves it. Every download with its hash, and the whole run in order: `docs/research/MODEL_3D.md`, "The private run, step by step".
 
-**1. Install once** (needs a network, no design yet): `python3 -m venv ~/her3d && ~/her3d/bin/pip install -r tools/her3d/requirements.txt`
+**1. Install once** (needs a network, no design yet): steps 1 and 2 of that page, with Python 3.13.
 
 **2. Make a folder outside the repository** with `front.png`, `side.png` and `back.png`:
 - one figure in each, on plain paper (or transparent), same scale in all three, feet at the bottom, at least 1500 pixels tall;
@@ -31,13 +31,17 @@ Run this alone, on your own machine. Nothing here opens a network connection. On
 
 That is about **38 marks**. Then `height` in metres, `side.chin` and `side.facing`, a name, and **6 colours**: `skin`, `hair`, `iris` (top, bottom), `top`, `skirt`, `boot`. A colour is `"#rrggbb"` or a spot to sample, `["front", x, y]`. List every colour a garment has (its shade, its trim), the main one first. `line` and `belt` are optional. `parts` turns the belt, bow, clip and collar on or off. It took us no more than one sitting for the made-up sheet; how long it takes you is not measured.
 
-**4. Build and look** (about 3 minutes, then about 3, on four cores):
+**4. Build and look** (about 2.5 minutes each, on four cores):
 
-    ~/her3d/bin/python tools/her3d/make.py --design <folder> --out <folder>/her.vrm
-    ~/her3d/bin/python tools/her3d/preview.py <folder>/her.vrm --design <folder> --out <folder>/look
+    ~/her3d/bin/python tools/her3d/sealed.py make.py --design <folder> --out <folder>/her.vrm
+    ~/her3d/bin/python tools/her3d/sealed.py preview.py <folder>/her.vrm --design <folder> --out <folder>/look
 
 **5. Correct and run again.** `look/likeness.png` shows drawing, model and difference side by side (red: missing, blue: too much). `look/likeness.json` gives each view's overlap (0.93 or more is good), its colour distance (under 12 is good) and the three things most off, with the mark to check. Fix marks first. `look/walk.gif` and `look/turn.gif` show the hair and skirt moving; add `--clips <pose sheets>` (`docs/reports/pose-sheets/*.json` from the motion-clips work) to see her play one. To overrule any number, add it under `"set"`, in the shape of `standin/design.json`, for example `"set": {"body": {"hand": 0.78}, "mouth": {"curve": 0.2}}`.
 
-**What it can't read yet:** patterns and folds on the skirt, trousers or a short skirt, heels and laces (a line where the shoe ends is found; legs that touch each other are not read), hats, glasses, braids and tied-up hair. The top is painted from the drawing, so whatever is drawn on it shows, but flat. What hair hides on the back is filled with the plain colour.
+**A hand on her chin.** Every model names the place: a node `contactChin` on the skin under the head bone, and its child `contactChinFinger`, half a finger out from it. A player of clips (the previews do it for the clip `think`) puts the middle of the index finger's middle bone (halfway from `IndexIntermediate` to `IndexDistal`) on `contactChinFinger`, turns the hand so that the little finger's knuckle to the index finger's points from `contactChinFinger` to `contactChin`, and lets the arm follow with two-bone IK. `contact.py` is that rule in 40 lines, with its fade.
+
+**Her eyes at rest** are 90% as open as drawn, so that she doesn't stare. `"set": {"eye": {"open": 1.0}}` keeps them as drawn.
+
+**What it can't read yet:** patterns and folds on the skirt, trousers or a short skirt, heels and laces, hats, glasses, braids and tied-up hair. The top is painted from the drawing, so whatever is drawn on it shows, but flat. What hair hides on the back is filled with the plain colour.
 
 Keep the folder and everything made from it out of the repository and off any website.
