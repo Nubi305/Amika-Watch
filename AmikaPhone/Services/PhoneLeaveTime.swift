@@ -47,6 +47,11 @@ enum PhoneLeaveTime {
         set { UserDefaults.standard.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: keptKey) }
     }
 
+    /// When they must leave for an event whose nudge is booked (float's status line); nil: not worked out.
+    static func leaveAt(title: String, start: Date) -> Date? {
+        kept.first { $0.title == title && $0.start == start }?.fireAt.addingTimeInterval(LeaveTime.lead)
+    }
+
     /// Whether every switch it needs is on and iOS already allows calendar and location (asked nothing here).
     private static func on(_ settings: AmikaSettings) -> Bool {
         let policy = PhoneSoul.policy()

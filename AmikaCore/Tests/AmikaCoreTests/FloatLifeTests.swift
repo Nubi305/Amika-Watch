@@ -9,15 +9,19 @@ import Testing
 struct FloatLifeTests {
     // MARK: cadence
 
-    @Test func livelyAt15CalmAt5PausedOnCriticalHeatOrLowMemory() {
-        #expect(FloatCadence.fps(FloatConditions(hour: 14)) == 15)
+    @Test func sixtyOnPowerThirtyOtherwiseCalmSlowerPausedOnCriticalHeatOrLowMemory() {
+        #expect(FloatCadence.fps(FloatConditions(hour: 14)) == 30)
+        #expect(FloatCadence.fps(FloatConditions(hour: 14, onPower: true)) == 60)
+        #expect(FloatCadence.fps(FloatConditions(hour: 14, onPower: true, reduceMotion: true)) == 15)
+        #expect(FloatCadence.fps(FloatConditions(lowPower: true, hour: 14, onPower: true)) == 5)
+        #expect(FloatCadence.fps(FloatConditions(care: true, hour: 14, onPower: true)) == 15)
         #expect(FloatCadence.fps(FloatConditions(lowPower: true, hour: 14)) == 5)
-        #expect(FloatCadence.fps(FloatConditions(heat: .fair, hour: 14)) == 15)
+        #expect(FloatCadence.fps(FloatConditions(heat: .fair, hour: 14)) == 30)
         #expect(FloatCadence.fps(FloatConditions(heat: .serious, hour: 14)) == 5)
         #expect(FloatCadence.fps(FloatConditions(heat: .critical, hour: 14)) == nil)
         #expect(FloatCadence.fps(FloatConditions(memoryLow: true, hour: 14)) == nil)
-        #expect(FloatCadence.fps(FloatConditions(care: true, hour: 14)) == 5)
-        #expect(FloatCadence.fps(FloatConditions(hour: 2)) == 5)
+        #expect(FloatCadence.fps(FloatConditions(care: true, hour: 14)) == 15)
+        #expect(FloatCadence.fps(FloatConditions(hour: 2)) == 15)
     }
 
     @Test func framesAdvanceOncePerSlotAndTheCadenceHolds() {
@@ -117,6 +121,8 @@ struct FloatLifeTests {
         #expect(FloatConditions(heat: .serious, hour: 14).alive.lowPower)
         #expect(!FloatConditions(heat: .fair, hour: 14).still)
         #expect(!FloatSleep.asleep(hour: nil))
+        #expect(FloatConditions(hour: 14, reduceMotion: true).still)
+        #expect(FloatConditions(hour: 14, reduceMotion: true).alive.reduceMotion)
     }
 
     @Test func careMakesNoFidgetInHerLifeLayer() {
@@ -205,16 +211,21 @@ struct FloatAttentionTests {
 
     @Test func theBudgetSlowsHerWhenFramesAreSlowAndRecovers() {
         var b = FloatBudget()
+        #expect(b.fps(60) == 60)
+        func draw(_ seconds: Double) { for _ in 0..<FloatBudget.window { b.record(seconds) } }
+        draw(0.008)
+        #expect(b.fps(60) == 60)
+        draw(0.012)  // too slow for 60, fine for 30
+        #expect(b.fps(60) == 30)
+        #expect(b.fps(30) == 30)
+        draw(0.03)
+        #expect(b.fps(60) == 15)
         #expect(b.fps(15) == 15)
-        for _ in 0..<FloatBudget.window { b.record(0.005) }
-        #expect(!b.over)
-        #expect(b.fps(15) == 15)
-        for _ in 0..<FloatBudget.window { b.record(0.08) }
-        #expect(b.over)
-        #expect(b.fps(15) == 5)
+        draw(0.2)
+        #expect(b.fps(30) == 5)
         #expect(b.fps(nil) == nil)
-        for _ in 0..<FloatBudget.window { b.record(0.004) }
-        #expect(!b.over)
+        draw(0.004)
+        #expect(b.fps(60) == 60)
     }
 }
 
@@ -341,7 +352,7 @@ struct FloatCheckupTests {
         #expect(off.contains("[no Picture in Picture on this phone]"))
         let fresh = text(CheckupRunner.floatResults(CheckupFloat(supported: true, record: FloatRecord(build: "51"))))
         #expect(fresh.contains("float: window opened on leaving the app: - (bar >= 0.90 of 1) NOT MEASURED [switch off or never left the app]"))
-        #expect(fresh.contains("float: frame draw time, average: - (bar <= 33 ms) NOT MEASURED [she has not floated yet]"))
+        #expect(fresh.contains("float: frame draw time, average: - (bar <= 17 ms) NOT MEASURED [she has not floated yet]"))
         #expect(fresh.contains("[under 10 minutes floated on battery]"))
 
         var r = FloatRecord(build: "51")
@@ -350,7 +361,7 @@ struct FloatCheckupTests {
         r.floatedOnBattery(seconds: 3600, from: 0.9, to: 0.84)
         let lines = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r))
         #expect(text(lines).contains("float: window opened on leaving the app: 0.90 of 1 (bar >= 0.90 of 1) PASS"))
-        #expect(text(lines).contains("float: frame draw time, average: 12 ms (bar <= 33 ms) PASS"))
+        #expect(text(lines).contains("float: frame draw time, average: 12 ms (bar <= 17 ms) PASS"))
         #expect(text(lines).contains("float: battery per hour while floating: 6.0% (bar <= 10.0%) PASS [the whole phone, not her alone]"))
         r.floatedOnBattery(seconds: 3600, from: 0.84, to: 0.60)
         let hot = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r))

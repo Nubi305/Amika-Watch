@@ -804,6 +804,23 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## She floats over the screen (Picture in Picture; docs/briefs/float.md)
 
+- **It is always a window, never a cut-out figure:** iOS shows an app over other apps only in a Picture in Picture
+  window: opaque, with rounded corners, a shadow, and Apple's own buttons when tapped. No app can float a transparent
+  figure over the screen. What is hers to choose is done: she fills the window with no bars, before Home's background
+  and glow, with no timeline or skip buttons.
+- **Her imported 3D model does not show in the window yet:** the window shows her imported art pack, or a soft light and
+  "Bring her look in". It waits for the shared look source (claude/v15-one-look). Apple's documentation says iOS refuses
+  graphics work from an app in the background, so a live 3D picture there may not be possible; not measured.
+- **What the line at her window's bottom can say:** what she is doing, a reminder, timer or alarm (from 10 minutes
+  before to 15 after), new messages, the next thing in the day, the first line of her last reply. New messages come
+  only from the paired Mac's digest, asked again every 5 minutes while she floats: people the person has written to
+  before, since they last left the app. The app has no "chosen people" setting, and iOS lets no app read Messages. With
+  no Mac there are no message lines. The next thing needs her calendar switch; "leave in" needs the leave-time nudges
+  (location allowed). In a care episode the line is empty.
+- **Spoken updates:** only new messages, with her voice on, through the proactive gate: they count in the day's two
+  unprompted lines, at most one in 4 hours, never in quiet hours, on a call, in the car or in care. A Focus does
+  not hold them yet: her Focus filter is on claude/v15-her-morning and filters notifications; once merged, the window
+  must ask it too (`PhoneProactive.focus.allows(.floatUpdate)`, in FloatFactsSource.voiceMayPlay and admit).
 - **App Review:** she floats over other apps and the Home Screen through Picture in Picture, the only way iOS lets an
   app show there. Apple's guidelines expect Picture in Picture for video and calls. App Review may question it for a
   companion. That does not matter on TestFlight. Before a store release, the person decides whether to keep it, ask
@@ -827,18 +844,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Battery:** what floating costs is not measured yet. Only a device can show it. Her checkup (Settings > About >
   Run her checkup) now has three float lines the person can read on the phone, kept since this build was installed:
   how often the window opened when they left the app with the switch on (bar: 9 times in 10), her frames' average
-  draw time while she floated (bar: 33 ms), and the battery used per hour while she floated on battery (bar: 10%, a
-  target, not a measurement; the whole phone's use, not hers alone, and only after 10 minutes on battery). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
-  care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
-  pixels. While the switch is on and Home is open, a small copy of her window plays behind Home at 5 frames a second,
-  so the system can float her when the person leaves the app. The time to draw one frame is not measured yet: no CI
-  step runs the iPhone's unit tests on a simulator with a clock to read.
+  draw time while she floated (bar: 17 ms), and the battery used per hour while she floated on battery (bar: 10%, a
+  target, not a measurement; the whole phone's use, not hers alone, and only after 10 minutes on battery). What is set: 60 frames a second on
+  power and 30 otherwise while she moves, 15 while she only breathes (asleep, in care, Reduce Motion), 5 on Low Power
+  Mode or a warm phone, none when the phone is very hot or memory is low. When drawing takes more than half of a
+  frame's time she steps down to the next rate. Each frame is 600 x 800 pixels. Twice the rate and four times the
+  pixels of build 51 cost more; how much is not measured. While the switch is on and Home is open, a small copy of her
+  window plays behind Home at 5 frames a second, so the system can float her when the person leaves the app.
 - **The system starts it:** iOS decides whether the window opens when the person leaves the app (automatic start
   from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
   with me" starts it while the app is open.
-- **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
-  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
-  drawn body does, with weight shifts and a lift at each step.
+- **Her walk:** her art has no walk clip, so she walks with weight shifts and a lift at each step, only as far as no
+  cut edge of her picture shows.
 - **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
 - **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
   due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
@@ -854,13 +871,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
   not on the lead yet.
 - **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
-  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). Moving that
   decoding off the main thread is not done.
 - **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
-  a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is
+  a frame's time on average (over 30 frames), she drops to the next slower rate until it is cheap again. Neither is
   measured on a device.
 - **Tested in CI:** the frame logic on Linux (FloatLifeTests), and the frames, switch and offer in the simulator
-  (FloatRendererTests, FloatSwitchTests, FloatUITests). The window over the Home Screen is not checked: Picture in
+  (FloatRendererTests, FloatStep6Tests, FloatSwitchTests, FloatUITests; FloatFramesUITests keeps pictures). The window over the Home Screen is not checked: Picture in
   Picture shows only on a real device. A line for the TestFlight checkup is proposed in the float report: let her
   out, leave the app, see her window, tap back.
 

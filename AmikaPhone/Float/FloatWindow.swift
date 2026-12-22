@@ -82,6 +82,22 @@ final class AmikaFloat: NSObject {
     @ObservationIgnored var voice: any FloatVoice = FloatMouthVoice()
     /// Step 4: the frame budget (drawing slow: the calm rate).
     @ObservationIgnored private var budget = FloatBudget()
+    /// The status line: what the app knows now, read twice a second while she floats (never each frame), the items it
+    /// makes, and whose turn it is. Closures, so the tests hand in made-up facts.
+    @ObservationIgnored var read: @MainActor (Date) -> FloatReading? = { FloatFactsSource.read($0) }
+    @ObservationIgnored var refreshMessages: @MainActor () -> Void = { FloatFactsSource.refreshMessages() }
+    /// The proactive gate for a spoken update, and whether her voice may sound at all.
+    @ObservationIgnored var admit: @MainActor (ProactiveItem, Bool) -> Bool = { FloatFactsSource.admit($0, care: $1) }
+    @ObservationIgnored var voiceMayPlay: @MainActor (Bool, Date) -> Bool = { FloatFactsSource.voiceMayPlay(care: $0, at: $1) }
+    @ObservationIgnored private var statusItems: [FloatStatusItem] = []
+    @ObservationIgnored private var ticker = FloatTicker()
+    @ObservationIgnored private var screened = FloatScreened()
+    @ObservationIgnored private var readAt: TimeInterval?
+    @ObservationIgnored private var messagesAt: TimeInterval = 0
+    static let readEvery: TimeInterval = 0.5
+    static let messagesEvery: TimeInterval = 5 * 60
+    /// Plugged in, read every few seconds.
+    @ObservationIgnored private var power: (at: TimeInterval, on: Bool)?
     /// The window is up (the system said it started).
     private(set) var floating = false
     /// The return button was tapped, or the app came back: the window closes without turning the switch off.
@@ -118,7 +134,7 @@ final class AmikaFloat: NSObject {
             UserDefaults.standard.removeObject(forKey: FloatSwitch.key)
             UserDefaults.standard.removeObject(forKey: FloatSwitch.offeredKey)
         }
-        layer.videoGravity = .resizeAspect
+        layer.videoGravity = .resizeAspectFill  // edge to edge: no bars
         record = Self.loadRecord()
     }
 
@@ -251,6 +267,7 @@ final class AmikaFloat: NSObject {
             record.left(floating: floating, at: ProcessInfo.processInfo.systemUptime)
             saveRecord()
         }
+        if background, appActive { FloatFactsSource.left(at: Date()) }
         appActive = !background
         updateLoop()
     }
@@ -319,17 +336,19 @@ final class AmikaFloat: NSObject {
     func tick(_ date: Date, uptime: TimeInterval, now: FloatConditions) -> TimeInterval {
         tryStart(at: uptime)
         var rate = FloatCadence.fps(now)
-        // Inline on Home (only so the system can float her when they leave): the calm rate.
-        if !floating, rate != nil { rate = FloatCadence.calm }
+        // Inline on Home (only so the system can float her when they leave): the slowest rate.
+        if !floating, rate != nil { rate = FloatCadence.saving }
         rate = budget.fps(rate)
         // In care her bubble goes, and her voice with it (R-2200); a paused window says nothing either.
         if now.care || rate == nil { hush() }
         if clock.pauses(to: rate) { clear() }
         if floating, rate != nil { listen(at: date, care: now.care) }
         let bubble = floating && rate != nil ? attention.bubble(at: date, care: now.care) : nil
+        let status = floating && rate != nil ? statusLine(at: date, uptime: uptime, care: now.care) : nil
         if clock.due(at: uptime, fps: rate) != nil {
             let started = ProcessInfo.processInfo.systemUptime
-            if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble) {
+            if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble,
+                                                  status: status, reacting: ticker.reacting(at: uptime)) {
                 if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
                 layer.sampleBufferRenderer.enqueue(sample)
                 showsImage = true
@@ -355,7 +374,38 @@ final class AmikaFloat: NSObject {
         guard let line = attention.next(lines, now: date, care: care,
                                         flagged: { ChatQueue.screen($0, cardEnabled: true) != nil }) else { return }
         AliveCue.gesture(.greeting)
-        if voiceOn { voice.say(line.text) }
+        if voiceOn, voiceMayPlay(care, date) { voice.say(line.text) }
+    }
+
+    /// The line along the bottom: the app is read twice a second, the line turns by itself. Something new makes her
+    /// look up and wave, and is said aloud when her voice is on and the proactive gate lets it (D-27809). In care
+    /// nothing shows and nothing is said (R-2200).
+    private func statusLine(at date: Date, uptime: TimeInterval, care: Bool) -> FloatStatusFrame? {
+        if readAt.map({ uptime - $0 >= Self.readEvery || uptime < $0 }) ?? true {
+            readAt = uptime
+            // Read here, not through a view: SwiftUI need not update while the app is in the background.
+            if let now = read(date) {
+                state = now.state
+                voiceOn = now.voiceOn
+                statusItems = FloatStatus.items(now.facts, care: care, now: date, calendar: .current) { text in
+                    screened.flagged(text) { ChatQueue.screen($0, cardEnabled: true) != nil }
+                }
+            } else {
+                statusItems = FloatStatus.items(FloatFacts(), care: care, now: date, calendar: .current) { _ in false }
+            }
+        }
+        if uptime - messagesAt >= Self.messagesEvery {
+            messagesAt = uptime
+            refreshMessages()
+        }
+        let line = ticker.frame(care ? [] : statusItems, at: uptime)
+        if let arrived = ticker.takeArrival() {
+            AliveCue.gesture(.greeting)
+            if voiceOn, !voice.speaking, let item = FloatSpoken.item(arrived, now: date), admit(item, care) {
+                voice.say(item.text)
+            }
+        }
+        return line
     }
 
     func conditions(_ date: Date) -> FloatConditions {
@@ -373,7 +423,17 @@ final class AmikaFloat: NSObject {
         }
         let care = careCache.care(at: uptime) { SpeaksFirstPhone.book.careEpisode(turn: nil, at: date) }
         return FloatConditions(lowPower: info.isLowPowerModeEnabled, heat: heat, care: care,
-                               memoryLow: date < memoryLowUntil, hour: AliveHour.now(date))
+                               memoryLow: date < memoryLowUntil, hour: AliveHour.now(date), onPower: onPower(uptime),
+                               reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    }
+
+    private func onPower(_ uptime: TimeInterval) -> Bool {
+        if let power, uptime >= power.at, uptime - power.at < 5 { return power.on }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let state = UIDevice.current.batteryState
+        let on = state == .charging || state == .full
+        power = (uptime, on)
+        return on
     }
 
     /// Memory low: no frames for a minute, the pixel buffers and the clip cache let go (AliveMemoryWarning empties
@@ -414,6 +474,8 @@ final class AmikaFloat: NSObject {
         saveRecord()
         floating = true
         linesRead = .distantPast
+        readAt = nil
+        ticker.reset()
         startAskedAt = nil
         tell = nil
         updateLoop()
@@ -506,6 +568,7 @@ enum FloatLines {
         case .never: .never
         @unknown default: .never
         }
+        FloatFactsSource.previews = previews
         let booked = Set(PhoneProactive.ledger.entries.filter { $0.kind != .checkIn }.map(\.id))
         let hers = requests.filter { FloatLineFilter.isHers($0.identifier, booked: booked) }
         fires.keep(Set(hers.map(\.identifier)))

@@ -75,3 +75,71 @@ struct FloatProbeLine: View {
         }
     }
 }
+
+/// DEBUG, with `-AmikaFloatProof <case>` only: her window's own frames, drawn by the window's renderer from made-up
+/// facts, large on Home, so a test can keep a picture of each look and each line (FloatFramesUITests). Picture in
+/// Picture itself is not offered in CI's simulator (F-float-92703).
+struct FloatProofView: View {
+    #if !DEBUG
+    var body: some View { EmptyView() }
+    #else
+    static let shown = UserDefaults.standard.string(forKey: "AmikaFloatProof")
+    @State private var proof = FloatProof()
+
+    var body: some View {
+        if let shown = Self.shown {
+            TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                let picture = proof.picture(shown, at: context.date)
+                VStack {
+                    if let picture {
+                        Image(picture, scale: CGFloat(FloatWindowSize.scale), label: Text("Her window"))
+                            .accessibilityIdentifier("floatProof")
+                    }
+                    Text("look \(proof.renderer.lastLook ?? "-") | \(proof.renderer.lastStatus ?? "no line")")
+                        .font(.caption2)
+                        .accessibilityIdentifier("floatProofLine")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.systemBackground))
+            }
+        }
+    }
+    #endif
+}
+
+#if DEBUG
+@MainActor
+final class FloatProof {
+    let renderer = FloatRenderer(seed: 1)
+    private var ticker = FloatTicker()
+    private var last: CGImage?
+
+    /// The window's frame for a made-up case; the last one while nothing changes.
+    func picture(_ name: String, at date: Date) -> CGImage? {
+        let (state, facts, care) = Self.facts(name, now: date)
+        let items = FloatStatus.items(facts, care: care, now: date, calendar: .current) { _ in false }
+        let t = date.timeIntervalSinceReferenceDate
+        let status = ticker.frame(items, at: t)
+        if let image = renderer.image(at: date, state: state, conditions: FloatConditions(care: care, hour: 14),
+                                      status: status, reacting: ticker.reacting(at: t)) { last = image }
+        return last
+    }
+
+    static func facts(_ name: String, now: Date) -> (PetState, FloatFacts, Bool) {
+        let messages = [FloatFacts.Message(id: "1", sender: "Alex"), FloatFacts.Message(id: "2", sender: "Sam")]
+        return switch name {
+        case "listening": (.listening, FloatFacts(doing: .listening), false)
+        case "thinking": (.thinking, FloatFacts(doing: .thinking), false)
+        case "replying": (.working, FloatFacts(doing: .replying(to: "Alex")), false)
+        case "messages": (.idle, FloatFacts(messages: messages), false)
+        case "hidden": (.idle, FloatFacts(messages: messages, hidden: true), false)
+        case "next": (.idle, FloatFacts(next: [.init(title: "Dentist", at: now.addingTimeInterval(3600),
+                                                     leaveAt: now.addingTimeInterval(20 * 60))]), false)
+        case "due": (.idle, FloatFacts(due: [.init(id: "r", kind: .reminder, text: "water the plants", at: now)]), false)
+        case "reply": (.idle, FloatFacts(lastReply: .init(text: "The blue one suits you.", at: now)), false)
+        case "care": (.idle, FloatFacts(messages: messages), true)
+        default: (.idle, FloatFacts(), false)
+        }
+    }
+}
+#endif

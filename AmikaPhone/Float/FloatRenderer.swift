@@ -1,76 +1,19 @@
-// docs/briefs/float.md step 1: her window's frames. Each frame is her body as Home draws it (the same life layer,
-// AliveDirectorBox with AliveDirector and BodyLife; the same drawing, BodySprites for her pack's body and clips and
-// BodyCanvas for the drawn body), moved by her walk in the window (FloatStroll), drawn into a pixel buffer and wrapped
-// in a sample buffer for the Picture in Picture layer (FloatWindow.swift). What she does and how often a frame is
-// drawn are AmikaCore's (FloatLife.swift), tested on Linux.
+// docs/briefs/float.md step 1: her window's frames. Each frame is her as Home shows her (FloatLook), alive by the same
+// life layer (AliveDirectorBox with AliveDirector and BodyLife: she breathes, blinks, looks around, and her mouth
+// follows her voice), moved by her walk in the window (FloatStroll), drawn by FloatFrameView into a pixel buffer and
+// wrapped in a sample buffer for the Picture in Picture layer (FloatWindow.swift). What she does and how often a frame
+// is drawn are AmikaCore's (FloatLife.swift, FloatStatus.swift), tested on Linux.
 import AVFoundation
 import CoreMedia
 import CoreVideo
 import SwiftUI
 import AmikaCore
 
-/// One frame of her window: the background, her figure offset by her walk, and her bubble when she has something to
-/// say (step 3).
-struct FloatFrameView: View {
-    let scene: VScene
-    let old: VScene?
-    let sprites: [BodySprites.Item]?
-    let oldSprites: [BodySprites.Item]?
-    let canvasView: VRect?
-    let opacity: Double
-    /// Her offset from the middle and her lift, in points of the window.
-    let x: CGFloat
-    let lift: CGFloat
-    let size: CGSize
-    /// Her line while she wants their attention (step 3), else nil.
-    var bubble: String? = nil
-
-    static let framing = BodyFraming.full
-
-    var body: some View {
-        let height = size.height * 0.9
-        let width = height * CGFloat(Self.framing.aspect)
-        ZStack(alignment: .bottom) {
-            LinearGradient(colors: [Color(amikaHex: "#2A2140"), Color(amikaHex: "#4A2F55")], startPoint: .top,
-                           endPoint: .bottom)
-            Canvas { context, canvasSize in
-                if let sprites, let canvasView {
-                    if let oldSprites { BodySprites.draw(oldSprites, view: canvasView, size: canvasSize, in: &context) }
-                    context.opacity = opacity
-                    BodySprites.draw(sprites, view: canvasView, size: canvasSize, in: &context)
-                } else {
-                    if let old { BodyCanvas.draw(old, view: Self.framing.view, size: canvasSize, in: &context) }
-                    context.opacity = opacity
-                    BodyCanvas.draw(scene, view: Self.framing.view, size: canvasSize, in: &context)
-                }
-            }
-            .frame(width: width, height: height)
-            .offset(x: x, y: -lift - size.height * 0.03)
-        }
-        .overlay(alignment: .top) {
-            if let bubble {
-                Text(bubble)
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color(amikaHex: "#2A2140"))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(4)
-                    .minimumScaleFactor(0.6)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .padding(.horizontal, 12)
-                    .padding(.top, 12)
-            }
-        }
-        .frame(width: size.width, height: size.height)
-    }
-}
-
 /// Draws her window's frames. Main actor: SwiftUI's ImageRenderer and her art caches are. Her pack's images are
 /// decoded by the caches before the draw (AliveClipCache), never inside it.
 @MainActor
 final class FloatRenderer {
-    static let pixels = CGSize(width: FloatWindowSize.width, height: FloatWindowSize.height)
+    static let pixels = CGSize(width: FloatWindowSize.pixelsWide, height: FloatWindowSize.pixelsHigh)
 
     private let box = AliveDirectorBox()
     private var stroll: FloatStroll
@@ -85,6 +28,10 @@ final class FloatRenderer {
     private(set) var lastWaving = false
     /// The bubble's words in the last frame drawn (nil: no bubble).
     private(set) var lastBubble: String?
+    /// The status line's words in the last frame drawn (nil: none).
+    private(set) var lastStatus: String?
+    /// The look the last frame used (FloatFigure.name).
+    private(set) var lastLook: String?
     /// What the last frame showed: a frame that would show the same is not drawn again (redraw only on change).
     private var lastShown: Shown?
 
@@ -92,68 +39,82 @@ final class FloatRenderer {
         let alive: AliveFrame
         let walk: FloatStrollFrame
         let bubble: FloatBubble?
-        let clip: Bool
+        let status: FloatStatusFrame?
+        let palette: Palette
+        let look: String
     }
 
     init(seed: UInt64 = UInt64.random(in: 0...UInt64.max), start: Date = Date()) {
         stroll = FloatStroll(seed: seed, start: start.timeIntervalSinceReferenceDate)
     }
 
-    /// Her frame at `date` as an image, `pixels` big.
+    /// Her frame at `date` as an image, `pixels` big. `status`: the line along the bottom; `reacting`: 0..<1 through
+    /// her reaction to something new (FloatTicker).
     /// Nil when it would show the same as the last frame (still, nothing changed), or when drawing fails.
-    func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil) -> CGImage? {
+    func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil,
+               status: FloatStatusFrame? = nil, reacting: Double? = nil) -> CGImage? {
         let t = date.timeIntervalSinceReferenceDate
         let walk = stroll.frame(at: t, still: conditions.still)
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
-        var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              clips: conditions.still ? nil : AliveArtLibrary.shared.art?.manifest.clipLengths)
+        let source = FloatLook.source
+        let art: AliveArtSet? = switch source {
+        case .body(let set), .pack(let set): set
+        case .none: nil
+        }
+        var alive = box.frame(at: date, state: shown, conditions: conditions.alive, turnLimit: art?.manifest.headTurnLimit,
+                              clips: conditions.still ? nil : art?.manifest.clipLengths)
         if walk.walking {
             alive.body.weight = walk.weight
             alive.body.hipDrop = abs(walk.weight) * 1.5
         }
-        // Waving for their attention (never in care: FloatAttention gives no bubble then): her right hand up, side to
-        // side. A pack's wave clip plays through the greeting cue (AmikaFloat).
-        let waving = bubble?.waving == true && !conditions.care
-        if waving, let bubble {
+        var lift = walk.lift
+        // In care she only breathes: no words, no wave (R-2200), whatever the caller passed.
+        let bubble = conditions.care ? nil : bubble
+        let status = conditions.care ? nil : status
+        // Something new: she looks up at them, and waves with her right hand, side to side (a pack's own wave clip
+        // plays through the greeting cue, AmikaFloat).
+        let wave: Double? = conditions.still ? nil
+            : bubble.flatMap { $0.waving ? $0.wave : nil } ?? reacting.map { ($0 * 3).truncatingRemainder(dividingBy: 1) }
+        if let wave {
             let up = ArmPose.raise.targets.right
-            alive.body.handRight = VPoint(up.x + 10 * sin(bubble.wave * 2 * Double.pi), up.y)
+            alive.body.handRight = VPoint(up.x + 10 * sin(wave * 2 * Double.pi), up.y)
             alive.body.handShapeRight = .wave
         }
-        let clipPlaying = alive.body.clip != nil
-        let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying)
+        if let reacting, !conditions.still {
+            let rise = sin(reacting * Double.pi)
+            alive.gazeX = 0
+            alive.gazeY = -0.5 * rise
+            alive.headY -= 1.5 * rise
+            lift += 6 * rise
+        }
+        let figure = FloatLook.figure(source, frame: alive)
+        let palette = FloatLook.palette
+        let now = Shown(alive: alive, walk: walk, bubble: bubble, status: status, palette: palette, look: figure.name)
         if let lastShown, lastShown == now { return nil }
-        let pet = PetFrame.at(t, state: alive.state, reduceMotion: alive.still)
-        let art = AliveArtLibrary.shared.art
-        let sprites = BodySprites.resolve(art: art, frame: alive)
-        let oldSprites = alive.outgoing.flatMap { BodySprites.resolve(art: art, frame: $0, ownsClipCache: false) }
-        let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle)
-        let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle) }
-        let canvasView = sprites == nil ? nil : art?.manifest.body?.canvasRect(FloatFrameView.framing)
-        let size = Self.pixels
-        // The bubble's words: withheld in care (R-2200), whatever the caller passed.
-        let words = conditions.care ? nil : bubble?.text
-        let view = FloatFrameView(scene: scene, old: old, sprites: sprites, oldSprites: oldSprites, canvasView: canvasView,
-                                  opacity: alive.incomingOpacity, x: CGFloat(walk.x) * size.width,
-                                  lift: CGFloat(walk.lift), size: size, bubble: words)
+        let view = FloatFrameView(figure: figure, palette: palette, stroll: walk.x, lift: lift, status: status,
+                                  bubble: bubble?.text)
         let renderer = ImageRenderer(content: view)
-        renderer.scale = 1
-        renderer.proposedSize = ProposedViewSize(size)
+        renderer.scale = CGFloat(FloatWindowSize.scale)
+        renderer.proposedSize = ProposedViewSize(FloatFrameView.size)
         renderer.isOpaque = true
         guard let image = renderer.cgImage else { return nil }
         frames += 1
         lastStroll = walk
         lastState = shown
-        lastWaving = waving
-        lastBubble = words
+        lastWaving = wave != nil
+        lastBubble = bubble?.text
+        lastStatus = status?.text
+        lastLook = figure.name
         lastShown = now
         return image
     }
 
     /// Her frame at `date` as a sample buffer the display layer shows at once.
-    func sampleBuffer(at date: Date, state: PetState, conditions: FloatConditions,
-                      bubble: FloatBubble? = nil) -> CMSampleBuffer? {
-        guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble),
+    func sampleBuffer(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil,
+                      status: FloatStatusFrame? = nil, reacting: Double? = nil) -> CMSampleBuffer? {
+        guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble, status: status,
+                                reacting: reacting),
               let pixels = pixelBuffer(image) else { return nil }
         return Self.sample(pixels, format: &format)
     }
@@ -162,6 +123,7 @@ final class FloatRenderer {
     func redraw() {
         lastShown = nil
         lastBubble = nil
+        lastStatus = nil
     }
 
     /// Let go of the pixel buffers (memory is low, or she stopped floating).
@@ -205,7 +167,7 @@ final class FloatRenderer {
             format = made
         }
         guard let format else { return nil }
-        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: CMTimeScale(FloatCadence.lively)),
+        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: CMTimeScale(FloatCadence.powered)),
                                         presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()),
                                         decodeTimeStamp: .invalid)
         var out: CMSampleBuffer?

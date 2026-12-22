@@ -342,6 +342,8 @@ final class PhoneModel {
     /// A reply sent from this iPhone (a notification's Reply): "Sent", or what went wrong in words (AmikaCore ReplyOutcome).
     func sendReply(_ item: DigestItem, text: String) async -> String {
         if let demo = ReplyOutcome.demo(item) { return demo.message }  // a made-up thread (Demo Mode, spec 16.2)
+        FloatFactsSource.replyingTo = item.senderName  // her window's line, while it is on its way
+        defer { FloatFactsSource.replyingTo = nil }
         do {
             let result = try await client().reply(ReplyRequest(threadId: item.id, source: item.source, text: text, confirmed: true))
             if result.success { await refreshDigest(force: true) }

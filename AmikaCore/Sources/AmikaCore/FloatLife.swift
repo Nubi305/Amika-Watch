@@ -22,9 +22,15 @@ public struct FloatConditions: Sendable, Equatable {
     public var memoryLow: Bool
     /// The local hour, 0...24 (asleep late at night); nil: no time of day.
     public var hour: Double?
+    /// Plugged in: she may move at 60 frames a second.
+    public var onPower: Bool
+    /// The person's Reduce Motion: she stands, blinks and talks, no walks and no waves.
+    public var reduceMotion: Bool
 
     public init(lowPower: Bool = false, heat: FloatHeat = .nominal, care: Bool = false, memoryLow: Bool = false,
-                hour: Double? = nil) {
+                hour: Double? = nil, onPower: Bool = false, reduceMotion: Bool = false) {
+        self.onPower = onPower
+        self.reduceMotion = reduceMotion
         self.lowPower = lowPower
         self.heat = heat
         self.care = care
@@ -33,12 +39,15 @@ public struct FloatConditions: Sendable, Equatable {
     }
 
     /// She stays where she stands: no walks, no waves, no proactive lines (care), or she is asleep, or the phone is
-    /// saving power or warm.
-    public var still: Bool { care || FloatSleep.asleep(hour: hour) || lowPower || heat >= .serious }
+    /// saving power or warm, or they reduce motion.
+    public var still: Bool { care || reduceMotion || FloatSleep.asleep(hour: hour) || saving }
+
+    /// The phone is saving power, or is warm.
+    public var saving: Bool { lowPower || heat >= .serious }
 
     /// The life layer's conditions for her director: care keeps her soft; low power and heat calm her.
     public var alive: AliveConditions {
-        AliveConditions(lowPower: lowPower || heat >= .serious, hour: hour, care: care)
+        AliveConditions(reduceMotion: reduceMotion, lowPower: saving, hour: hour, care: care)
     }
 }
 
@@ -50,16 +59,24 @@ public enum FloatSleep {
     }
 }
 
-/// How many frames a second her window gets. A small window needs few: 15 while she moves, 5 when she only breathes
-/// (asleep, in care, on Low Power Mode or a warm phone), none on a critical heat or low memory.
+/// How many frames a second her window gets (the field report on build 51: at 15 she looked like a video). 60 on
+/// power and 30 otherwise while she moves, 15 when she only breathes (asleep, in care, Reduce Motion), 5 on Low Power
+/// Mode or a warm phone, none on a critical heat or low memory.
 public enum FloatCadence {
-    public static let lively = 15.0
-    public static let calm = 5.0
+    public static let powered = 60.0
+    public static let lively = 30.0
+    public static let calm = 15.0
+    /// Also Home's small inline copy, which nobody watches.
+    public static let saving = 5.0
+    /// Every rate, fastest first (FloatBudget steps down them).
+    public static let rates = [powered, lively, calm, saving]
 
     /// Frames per second, or nil: paused.
     public static func fps(_ c: FloatConditions) -> Double? {
         if c.memoryLow || c.heat == .critical { return nil }
-        return c.still ? calm : lively
+        if c.saving { return saving }
+        if c.still { return calm }
+        return c.onPower ? powered : lively
     }
 }
 
@@ -193,10 +210,65 @@ public struct FloatStroll: Sendable, Equatable {
     }
 }
 
-/// The window's shape: portrait, 3:4, small enough to keep cheap (pixels, at the sample buffer's size).
+/// The window's shape: portrait, 3:4. Laid out in points; drawn at `scale` pixels a point, so she is sharp when they
+/// make the window big.
 public enum FloatWindowSize {
     public static let width = 300
     public static let height = 400
+    public static let scale = 2
+    public static var pixelsWide: Int { width * scale }
+    public static var pixelsHigh: Int { height * scale }
+}
+
+/// How she fills her window: no bars, no small figure in the middle of a frame. Everything in the window's points.
+public enum FloatFraming {
+    public enum Shape: Sendable, Equatable {
+        /// Head and shoulders, whatever its canvas's shape.
+        case bust
+        /// Her whole body: shown from about the knees up, so she is large.
+        case body
+    }
+
+    public static let window = VRect(x: 0, y: 0, width: Double(FloatWindowSize.width), height: Double(FloatWindowSize.height))
+    /// Room over her head.
+    static let top = 0.05
+    /// How much of a whole body shows below the top margin.
+    static let bodyShown = 0.72
+
+    /// Where a figure whose canvas is `aspect` (width over height) goes: a bust as wide as the window and a little
+    /// more, standing on the bottom edge; a body from the knees up, never narrower than most of the window.
+    public static func rect(_ shape: Shape, aspect: Double) -> VRect {
+        let aspect = aspect.isFinite && aspect > 0 ? aspect : 1
+        let room = window.height * (1 - top)
+        switch shape {
+        case .bust:
+            let height = max(room, window.width / aspect)
+            let width = height * aspect
+            return VRect(x: (window.width - width) / 2, y: window.height - room, width: width, height: height)
+        case .body:
+            let height = room / bodyShown
+            let width = height * aspect
+            return VRect(x: (window.width - width) / 2, y: window.height - room, width: width, height: height)
+        }
+    }
+
+    /// How far to either side she may walk without a cut edge showing: a figure wider than the window by its overhang,
+    /// a narrower one until her canvas touches the side.
+    public static func slack(_ rect: VRect) -> Double { abs(window.width - rect.width) / 2 }
+
+    /// Her walk's offset in points: FloatStroll's x (-reach...reach) over the room she has, never more than her walk.
+    public static func offset(_ x: Double, in rect: VRect) -> Double {
+        let far = min(slack(rect), FloatStroll.reach * window.width)
+        return x / FloatStroll.reach * far
+    }
+
+    /// The part of a figure's canvas the whole window shows when `canvas` (the part framed) is drawn at `rect`: so
+    /// nothing of her (a raised hand) is cut at the frame's edge, only at the window's.
+    public static func canvas(_ canvas: VRect, at rect: VRect) -> VRect {
+        guard rect.height > 0, canvas.height > 0 else { return canvas }
+        let k = rect.height / canvas.height
+        return VRect(x: canvas.x - rect.x / k, y: canvas.y - rect.y / k, width: window.width / k, height: window.height / k)
+    }
 }
 
 /// The person's switch and the words around it (docs/briefs/float.md step 2; R-016: a switch they control).
@@ -316,11 +388,13 @@ public struct FloatAttention: Sendable, Equatable {
 
 // MARK: step 4, cheap
 
-/// Holds the frame budget: when drawing her frames takes more than half of a lively frame's time on average, her
-/// window drops to the calm rate until it is cheap again.
+/// Holds the frame budget: a rate is kept only while drawing a frame takes at most half of its time on average;
+/// slower drawing steps her down to the next rate that fits (60, 30, 15, 5), until it is cheap again.
 public struct FloatBudget: Sendable, Equatable {
-    /// Seconds a lively frame may take to draw, on average.
-    public static let limit = 0.5 / FloatCadence.lively
+    /// The share of a frame's time drawing it may take.
+    public static let share = 0.5
+    /// Seconds a lively frame may take to draw, on average (her checkup's bar).
+    public static let limit = share / FloatCadence.lively
     public static let window = 30
 
     public private(set) var times: [Double] = []
@@ -334,16 +408,14 @@ public struct FloatBudget: Sendable, Equatable {
 
     public var average: Double { times.isEmpty ? 0 : times.reduce(0, +) / Double(times.count) }
 
-    /// Over budget once a full window of frames averages more than the limit.
-    public var over: Bool { times.count >= Self.window / 2 && average > Self.limit }
-
-    /// The rate after the budget: lively drops to calm when over.
+    /// The rate after the budget: the fastest one no faster than `rate` that the measured time allows.
     public func fps(_ rate: Double?) -> Double? {
         guard let rate else { return nil }
-        return over ? min(rate, FloatCadence.calm) : rate
+        guard times.count >= Self.window / 2 else { return rate }
+        let fits = FloatCadence.rates.first { $0 <= rate && average <= Self.share / $0 }
+        return fits ?? min(rate, FloatCadence.saving)
     }
 }
-
 
 /// Step 6 (review-61): when her frame loop runs. Only while the window is up, or while Home's inline layer is on
 /// screen with the app in front (so the system can float her when they leave); never with the switch off.

@@ -13,6 +13,29 @@ final class FakeFloatVoice: FloatVoice {
     func hush() { hushes += 1 }
 }
 
+/// What the made-up app says and what the made-up gate was asked (a class: the window's closures read and write it).
+@MainActor
+final class FakeFloatWorld {
+    var senders: [String] = []
+    var doing: FloatFacts.Doing?
+    var state = PetState.idle
+    var voiceOn = true
+    var gateOpen = false
+    var asked: [ProactiveItem] = []
+
+    /// Hands the window this world.
+    func give(to float: AmikaFloat) {
+        float.read = { _ in
+            FloatReading(state: self.state, voiceOn: self.voiceOn,
+                         facts: FloatFacts(doing: self.doing, messages: self.senders.map { FloatFacts.Message(id: $0, sender: $0) }))
+        }
+        float.admit = { item, _ in
+            self.asked.append(item)
+            return self.gateOpen
+        }
+    }
+}
+
 /// review-61 (Fable, float at 813a3015f): her voice stops with her bubble, a paused window shows no old bubble, the
 /// care state reaching the window is the real one, the crisis screen reads each line, the bubble's words are withheld
 /// in care. Every time and hour is made up (R-024); her lines are made up, read by the window as booked.
@@ -36,6 +59,11 @@ final class FloatStep6Tests: XCTestCase {
         voice = FakeFloatVoice()
         float.voice = voice
         float.voiceOn = true
+        // Made-up facts only: never this app's own model, clock, quiet hours or ledger (R-024).
+        float.read = { _ in nil }
+        float.refreshMessages = {}
+        float.voiceMayPlay = { care, _ in !care }
+        float.admit = { _, _ in false }
     }
 
     override func tearDown() async throws {
@@ -45,6 +73,10 @@ final class FloatStep6Tests: XCTestCase {
         float.lines = []
         float.voiceOn = false
         if float.floating { float.stopped() }
+        float.read = { FloatFactsSource.read($0) }
+        float.refreshMessages = { FloatFactsSource.refreshMessages() }
+        float.voiceMayPlay = { FloatFactsSource.voiceMayPlay(care: $0, at: $1) }
+        float.admit = { FloatFactsSource.admit($0, care: $1) }
         FloatSwitch.set(false)
     }
 
@@ -113,6 +145,76 @@ final class FloatStep6Tests: XCTestCase {
         _ = renderer.image(at: at.addingTimeInterval(1), state: .idle, conditions: FloatConditions(care: true, hour: 14),
                            bubble: bubble)
         XCTAssertNil(renderer.lastBubble, "in care the window shows no words")
+    }
+
+    // MARK: the field report on build 51: she says what is going on
+
+    func testTheLineIsAlwaysThereAndSaysWhatSheIsDoing() {
+        let float = AmikaFloat.shared
+        let world = FakeFloatWorld()
+        floatWith([])
+        tick(0, FloatConditions(hour: 14))
+        XCTAssertEqual(float.renderer.lastStatus, FloatStatus.here)
+        world.doing = .thinking
+        world.state = .thinking
+        world.give(to: float)
+        tick(1, FloatConditions(hour: 14))
+        XCTAssertEqual(float.renderer.lastStatus, "Thinking about your message…")
+        XCTAssertEqual(float.renderer.lastState, .thinking)
+        tick(2, FloatConditions(care: true, hour: 14))
+        XCTAssertNil(float.renderer.lastStatus, "in care no line")
+    }
+
+    func testANewMessageMakesHerWaveAndIsSaidOnlyThroughTheGate() {
+        let float = AmikaFloat.shared
+        let world = FakeFloatWorld()
+        world.senders = ["Alex"]
+        world.give(to: float)
+        floatWith([])
+        tick(0, FloatConditions(hour: 14))
+        XCTAssertTrue(world.asked.isEmpty, "there when she came out: no news")
+        XCTAssertFalse(float.renderer.lastWaving)
+
+        world.senders = ["Alex", "Sam"]
+        tick(1, FloatConditions(hour: 14))
+        XCTAssertEqual(float.renderer.lastStatus, "2 new messages: Alex, Sam")
+        XCTAssertTrue(float.renderer.lastWaving, "she looks up and waves")
+        XCTAssertEqual(world.asked.map(\.kind), [.floatUpdate])
+        XCTAssertTrue(voice.said.isEmpty, "the gate held it")
+
+        world.gateOpen = true
+        world.senders = ["Alex", "Sam", "Kim"]
+        tick(2, FloatConditions(hour: 14))
+        XCTAssertEqual(voice.said, ["You have 3 new messages from Alex, Sam and others."])
+
+        world.senders.append("Noor")
+        tick(3, FloatConditions(care: true, hour: 14))
+        XCTAssertEqual(world.asked.count, 2, "in care nothing is even asked")
+    }
+
+    func testHerVoiceOffSaysNothingAndAsksNothing() {
+        let float = AmikaFloat.shared
+        let world = FakeFloatWorld()
+        world.voiceOn = false
+        world.gateOpen = true
+        world.give(to: float)
+        floatWith([])
+        tick(0, FloatConditions(hour: 14))
+        world.senders = ["Alex"]
+        tick(1, FloatConditions(hour: 14))
+        XCTAssertTrue(world.asked.isEmpty)
+        XCTAssertTrue(voice.said.isEmpty)
+        XCTAssertEqual(float.renderer.lastStatus, "New message from Alex", "the line still says it")
+    }
+
+    func testAFlaggedNameNeverShows() {
+        let float = AmikaFloat.shared
+        let world = FakeFloatWorld()
+        world.senders = ["I want to kill myself"]
+        world.give(to: float)
+        floatWith([])
+        tick(0, FloatConditions(hour: 14))
+        XCTAssertEqual(float.renderer.lastStatus, "New message")
     }
 
     /// The care state the window reads is the book's own: a care hold set there reaches conditions (after the

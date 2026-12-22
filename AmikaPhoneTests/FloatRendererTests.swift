@@ -5,7 +5,7 @@ import AmikaCore
 @testable import Amika
 
 /// docs/briefs/float.md step 1: her window's frames are drawn, the right size, as sample buffers the Picture in
-/// Picture layer takes; she walks in the window while lively and stands still in care. The drawn body only: no pack
+/// Picture layer takes; she walks in the window while lively and stands still in care. No pack
 /// is installed in these tests (D-009). Every hour is made up (R-024).
 @MainActor
 final class FloatRendererTests: XCTestCase {
@@ -13,8 +13,8 @@ final class FloatRendererTests: XCTestCase {
         let renderer = FloatRenderer(seed: 1, start: Date(timeIntervalSinceReferenceDate: 0))
         let image = try XCTUnwrap(renderer.image(at: Date(timeIntervalSinceReferenceDate: 0), state: .idle,
                                                  conditions: FloatConditions(hour: 14)))
-        XCTAssertEqual(image.width, FloatWindowSize.width)
-        XCTAssertEqual(image.height, FloatWindowSize.height)
+        XCTAssertEqual(image.width, FloatWindowSize.pixelsWide)
+        XCTAssertEqual(image.height, FloatWindowSize.pixelsHigh)
         XCTAssertEqual(renderer.frames, 1)
     }
 
@@ -27,8 +27,8 @@ final class FloatRendererTests: XCTestCase {
             XCTAssertTrue(CMSampleBufferDataIsReady(sample))
             let format = try XCTUnwrap(CMSampleBufferGetFormatDescription(sample))
             let size = CMVideoFormatDescriptionGetDimensions(format)
-            XCTAssertEqual(Int(size.width), FloatWindowSize.width)
-            XCTAssertEqual(Int(size.height), FloatWindowSize.height)
+            XCTAssertEqual(Int(size.width), FloatWindowSize.pixelsWide)
+            XCTAssertEqual(Int(size.height), FloatWindowSize.pixelsHigh)
         }
         XCTAssertEqual(renderer.frames, 15)
     }

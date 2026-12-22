@@ -25,6 +25,8 @@ import Foundation
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
+    /// A short spoken update from her window over the screen (docs/briefs/float.md): new messages, said aloud.
+    case floatUpdate
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
@@ -34,7 +36,7 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     public var counted: Bool {
         switch self {
         case .leave, .recap, .habit, .herNoteAsked: false
-        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn: true
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .floatUpdate: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -44,8 +46,10 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     public var heldInCare: Bool { self != .checkIn }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
-    public var repeatsByDesign: Bool { self == .habit }
-    public var replacesUnread: Bool { self != .habit && self != .birthday }
+    /// "New message from ..." says the same words each time too; it is spoken, not a notification, so there is none to
+    /// replace (and a replaced entry would no longer count in the budget).
+    public var repeatsByDesign: Bool { self == .habit || self == .floatUpdate }
+    public var replacesUnread: Bool { self != .habit && self != .birthday && self != .floatUpdate }
 }
 
 /// How much a line needs them now (the iOS interruption level follows).
