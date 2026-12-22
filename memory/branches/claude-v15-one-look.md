@@ -98,3 +98,15 @@ Why: the Compile log keeps at most 30 pictures, and step 4 would have printed 33
 Compile 50960243483 (one-look step 1, on 55d67202d): AliveBlinkUITests testSheBlinksAndOnlyHerEyesMove failed at AliveBlinkCheck.swift:108 with 'pixels changed outside the eye region'. The cause was iOS's own notification permission alert in front of Home, which the hourly's first-run ask produces on a fresh simulator; it covered her in every screenshot. 13 of 15 probe tests passed. Fix: AmikaPhoneUITests/SystemAlert.swift answers the alert (waitForNonExistence, timeout 600) and tests call SystemAlert.answer() after app.launch(). Build: DynamicTypeUITests already handles the same alert via addUIInterruptionMonitor.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1237 agent","b5c1150d:L1241 tool","b5c1150d:L1263 tool","b5c1150d:L1273 tool","b5c1150d:L1277 agent","b5c1150d:L1293 agent","b5c1150d:L1298 agent"],"by":["claude-code"]} -->
+
+## D-49208 One-look step 4: guard tests prove they bite via strict expected failures and a faint probe flag
+Decision: the blink and body-audit UI tests dismiss iOS's notification alert first and use only the made-up pack. Two new tests show each guard fails when it should: the blink check fails when her head moves (-AmikaAliveHeadTest) or nothing blinks (-AmikaAliveBlinkTest), and the audit fails on a faint probe (-AmikaBodyFrameProbeFaint). No assertion is loosened.
+Why: the lead asked for the two tests to prove the guards bite. Compile 50960243483 failed both tests because the notification alert covered Home in every screenshot.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1352 agent","b5c1150d:L1370 agent","b5c1150d:L1374 tool","b5c1150d:L1378 agent"],"by":["claude-code"]} -->
+
+## F-git-49200 Signing unpushed commits: commit-tree -S works; %G? verification needs allowedSignersFile
+Unpushed commits can be recreated signed with git commit-tree -S (unverified) using the same tree and parent (git -c user.email=... -c user.name=... commit-tree -S (unverified)). git log --format='%h %G?' (unverified) then prints `N` for unsigned commits and the verify check fails with `error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification`. Already-pushed commits were left unsigned, because rewriting pushed history is ruled out (R-004).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1329 agent","b5c1150d:L1331 tool","b5c1150d:L1335 tool","b5c1150d:L1337 agent"],"by":["claude-code"]} -->
