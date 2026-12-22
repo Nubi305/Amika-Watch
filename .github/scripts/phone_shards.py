@@ -58,6 +58,10 @@ MINUTES: dict[str, float] = {
     "CrashShieldUITests": 4.0, "FloatUITests": 22.3, "HomeArtCardUITests": 2.7, "HomeAttentionUITests": 10.9,
     "HomeFullBodyUITests": 0.7, "HomeSettingsUITests": 15.9, "HomeTouchUITests": 12.2, "HomeWanderUITests": 5.2,
     "Live3DUITests": 2.1, "OpenGreetingUITests": 0.3, "SiriToolsUITests": 5.5,
+    # Compile 51024203473 (three of its five tests failing, one of them after 11 minutes).
+    "OneLookUITests": 13.8,
+    # The Stability workflow's own tests: each skips itself without STORM_RUN / STORM_SCREENS, which ci.yml never sets.
+    **{f"Storm{name}UITests": 0.1 for name in ("Bar", "Download", "Lifecycle", "Monkey", "RealPath", "Screens", "Voice", "WatchLink")},
     "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.9,
     "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.7,
     "EasySetupUITests/testLaterWithNoMacIsLiveOnLiteNotDemo": 2.2,

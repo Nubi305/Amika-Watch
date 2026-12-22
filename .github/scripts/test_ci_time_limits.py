@@ -84,6 +84,27 @@ def test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once():
         assert sum(map(phone_shards.minutes, names)) <= 80, (s, names)
 
 
+def test_the_stability_workflows_ui_tests_skip_themselves_in_ci():
+    """phone_shards counts them 0.1 minutes: true only while each test skips itself without the switch that only
+    stability.yml and the release-screens job set."""
+    import re
+
+    import phone_shards
+
+    found = [c for c in phone_shards.classes() if c.startswith("Storm")]
+    assert found and all(phone_shards.minutes(c) == 0.1 for c in found), found
+    guard = re.compile(r"try (StormRealPathUITests|Self)\.onlyInStability\(env\)|guard Self\.pass\(env\) != nil else \{ throw XCTSkip\(")
+    for name in found:
+        text = (phone_shards.UI / f"{name}.swift").read_text(encoding="utf-8")
+        setup = re.search(r"override func setUpWithError\(\) throws \{\n(.*?)\n    \}\n", text, re.S)
+        if setup and guard.search(setup.group(1)):
+            continue
+        for test in phone_shards.tests(name):  # else each test's first line is the guard
+            assert re.search(rf"func {test}\(\) throws \{{\n\s*(?:{guard.pattern})", text), f"{name}/{test}"
+    ci = (phone_shards.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "STORM_RUN" not in ci and "STORM_SCREENS" not in ci
+
+
 def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
     import phone_shards
 
