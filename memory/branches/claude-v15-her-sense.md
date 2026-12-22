@@ -141,3 +141,13 @@ Merging the lead's `7704343e7` into `claude/v15-her-sense` gave no conflict, but
 Since the batch67 merge SpeaksFirstPlan.checkInSlot (SpeaksFirst.swift:789) has no count condition; decide returns it before any budget; ProactiveKind.checkIn.counted is false (ProactiveGate.swift:39); SpeaksFirstLedger.hersOn leaves it out (SpeaksFirst.swift:188). Test: ProactiveBudgetRangeTests.theCheckInComesAtZeroAndOnAFullDay.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-memory-28701 ForgetTopic.swift: a rewrite dropped `opener`, and a literal 'Forget that.' was read as naming a thing
+After the batch67 merge, swift build failed with `error: cannot find 'opener' in scope` (ForgetTopic.swift:26:34), because the rewrite of topicLead lost the opener term. The Python test test_a_forget_that_said_on_the_iphone_takes_exactly_what_went_there also failed: a plain 'Forget that.' was read as naming a thing, so 'ginger' stayed and '4471' was not forgotten. What worked: restore `opener` in topicLead, and stop a literal 'Forget that.' from being read as naming a thing. After that the Python suite passed (6084 passed).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1817 tool","d044ffb1:L1825 tool","d044ffb1:L1831 agent","d044ffb1:L1832 agent","d044ffb1:L1840 tool"],"by":["claude-code"]} -->
+
+## F-tests-28702 amika-brain Python suite takes about 280 s from the bridge venv
+Run cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests (unverified). A full run took 279 s: 6084 passed, 2 skipped, 1 xfailed. Running with -x stopped at the first failure after 207 s (1 failed, 3175 passed), so a failing run still costs minutes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1809 agent","d044ffb1:L1817 tool","d044ffb1:L1840 tool"],"by":["claude-code"]} -->
