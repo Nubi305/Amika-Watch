@@ -254,3 +254,22 @@ Trial merge of claude/v15-bar-fix (b7ed8a1) with claude/v15-crash-hunt (`3b63dca
 The iPhone and Watch app with the leak gate and the fast Stop builds on macOS. core-mac: 1 of 4927 tests failed, a 50 ms bound that came back after 12.7 s on the loaded Mac (limit 10 s). The test now allows 600 s against an hour's write (R-97200), and PromptLeakTests' long loops yield, since they could hold the threads it needed (likely, not proven). Bar probe 51040900931 never got a Mac.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56817 Greeting bound test checks what was done, not the clock; long Swift reply loops yield
+Decision: `herMindsWriteIsBounded` (OpenGreetingTests.swift) no longer trusts a 10 s wall clock. It checks that the write did not finish (a write flag) and allows a 600 s limit, the version batch67 already had. The long reply loops in PromptLeakTests.swift call `await Task.yield()` between replies so they do not hold threads.
+Why: Compile 51040901148 (4d11368) core-mac failed `herMindsWriteIsBounded` at 12.7 s against a 10 s bound on a loaded Mac; the new long test loops were thought to add to that load (likely, not proven).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2121 tool","59bbbead:L2131 tool","59bbbead:L2137 agent","59bbbead:L2189 tool","59bbbead:L2191 agent"],"by":["claude-code"]} -->
+
+## D-56818 On the greeting test conflict in the batch67 merge, keep batch67's version
+Decision: when merging claude/v15-batch67 into claude/v15-bar-fix, the conflict in OpenGreetingTests.swift keeps batch67's `herMindsWriteIsBounded`.
+Why: batch67's version checks whether the write finished instead of using a clock; the bar-fix worker judged it better than its own 600 s version.
+Rejected: the bar-fix 600 s clock version.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2191 agent","59bbbead:L2214 agent","59bbbead:L2236 tool"],"by":["claude-code"]} -->
+
+## F-process-56801 git merge refuses to start while memory/.records.jsonl is modified
+Tried: `git merge --no-commit origin/claude/v15-batch67` with an uncommitted change to `memory/.records.jsonl`. Error: "Please commit your changes or stash them before you merge." then "Aborting". Worked: commit the notes first, then run the merge (git merge -q -F <msg> origin/claude/v15-batch67 (unverified)), giving the merge commit `cc8084921`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2214 agent","59bbbead:L2220 tool","59bbbead:L2234 agent","59bbbead:L2236 tool"],"by":["claude-code"]} -->

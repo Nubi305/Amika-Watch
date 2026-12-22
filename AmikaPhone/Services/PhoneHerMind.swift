@@ -222,7 +222,7 @@ final class PhoneHerMind {
         let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
         let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
         // bar-fix: a turn marker or a line of her prompt ends her reply there, before Chat, her voice and her memory.
-        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona))
+        let hers = ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()) })
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: hers, screen: PhoneCrisisScreen.shared,

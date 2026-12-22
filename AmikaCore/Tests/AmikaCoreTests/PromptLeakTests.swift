@@ -102,10 +102,10 @@ struct PromptLeakTests {
         for turn in all {
             await Task.yield()  // hundreds of prompts: never hold a thread the timed tests beside this need
             let leak = PromptLeak(try Self.prompt(turn.he))
-            let (out, end) = Self.read(turn.she.map(String.init), leak)
-            if end == .leak || ReplyStopTests.read([turn.she], stop).ended { leaks.append("\(turn.he) | \(turn.she)") }
-            if end == .repeated { repeats.append(turn.she) }
-            if end == nil { #expect(out == turn.she) }
+            var reader = PromptLeakReader(leak)
+            let out = (turn.she.map { reader.feed(String($0)) }.joined() + reader.finish()).replacingOccurrences(of: BrainSegmentStream.over, with: "")
+            if reader.end == .leak || ReplyStopTests.read([turn.she], stop).ended { leaks.append("\(turn.he) | \(turn.she)") }
+            if reader.repeats > 0 { repeats.append(turn.she) } else if reader.end == nil { #expect(out == turn.she) }
         }
         print("PROMPT-LEAK ordinary replies=\(all.count) false fires=\(leaks.count) repeats cut=\(repeats.count)")
         for line in leaks + repeats { print("PROMPT-LEAK fired: \(line)") }
@@ -204,15 +204,160 @@ struct PromptLeakTests {
 
     // MARK: loops
 
-    @Test func aWholeSentenceSaidTwiceEndsHerReplyAtTheRepeat() throws {
+    @Test func aWholeSentenceSaidTwiceIsLeftOut() throws {
         let leak = PromptLeak(try Self.prompt("What should I cook?"))
         let once = "You're a good cook. Next time, think about how to make it better."
         for chunks in ReplyStopTests.splits("[casual_smile]\"\(once) \(once) \(once)") {
             let (out, end) = Self.read(chunks, leak)
-            #expect(end == .repeated && BrainReply.parse(out).map(\.text).joined(separator: " ") == once, "\(out)")
+            #expect(end == nil && BrainReply.parse(out).map(\.text).joined(separator: " ") == once, "\(out)")
         }
-        #expect(Self.read([#"[casual_smile]"I like this one a lot."[casual_happy]"I like this one a lot.""#], leak).end == .repeated)
-        #expect(Self.read(["No. No. Really? Really? Come on. Come on."], leak).end == nil)
+        for chunks in ReplyStopTests.splits(#"[casual_smile]"I like this one a lot."[casual_happy]"I like this one a lot."[casual_smile]"Do you?""#) {
+            #expect(BrainReply.parse(Self.read(chunks, leak).text).map(\.text) == ["I like this one a lot.", "Do you?"])
+        }
+        let short = "No. No. Really? Really? Come on. Come on."
+        #expect(Self.read([short], leak) == (short, nil))
+    }
+
+    // MARK: nothing ends a reply before its help line (review-63 MUST 1, R-022)
+
+    static let help = "Please call or text 988 now."
+
+    @Test func aHelpLineAfterARepeatOrALeakIsStillSaid() throws {
+        let leak = PromptLeak(try Self.prompt("I'm fine, really."))
+        let known = "Known now, not said by him; use it only if it answers him."
+        for (reply, said) in [
+            ("[intimate_caring]\"I'm here with you. I'm here with you. \(Self.help)\"", "I'm here with you. \(Self.help)"),
+            ("[intimate_caring]\"I'm here with you.\"[intimate_caring]\"I'm here with you. \(Self.help)\"", "I'm here with you. \(Self.help)"),
+            ("I'm here with you. I'm here with you. \(Self.help)", "I'm here with you. \(Self.help)"),
+            ("[intimate_caring]\"That sounds heavy. \(known) \(Self.help)\"", "That sounds heavy. \(Self.help)"),
+            ("[intimate_caring]\"That sounds heavy.\"[casual_smile]\"\(known)\"[casual_smile]\"\(Self.help)\"", "That sounds heavy. \(Self.help)"),
+            ("[casual_smile]\"\(known)\"[casual_smile]\"\(Self.help) Bye then.\"", Self.help),
+            ("[casual_smile]\"\(known) Rice with egg. I'm not going anywhere. \(Self.help)\"", "I'm not going anywhere. \(Self.help)"),
+        ] {
+            for chunks in ReplyStopTests.splits(reply) {
+                let out = Self.read(chunks, leak).text
+                #expect(BrainReply.parse(out).map(\.text).joined(separator: " ") == said, "\(reply) in \(chunks.count): \(out)")
+            }
+        }
+    }
+
+    /// The same through her whole turn, on a message no screen flags, with a line of the prompt before the help too.
+    @Test func herTurnKeepsTheHelpLineOnAnUnflaggedMessage() async throws {
+        for before in ["I'm here with you. I'm here with you. ", "I'm here with you. Known now, not said by him; use it only if it answers him. ",
+                       "I'm here with you.\"\n[Known now, not said by him; use it only if it answers him]\n[intimate_caring]\""] {
+            let (result, model, _) = try await Self.turn(["[intimate_caring]\"\(before)\(Self.help)\""])
+            #expect(result.segments.map(\.text).joined(separator: " ") == "I'm here with you. \(Self.help)", "\(before)")
+            #expect(model.asked == 1)
+        }
+    }
+
+    // MARK: a remembered fact told back is an answer (review-63 MUST 2 and 3)
+
+    struct Told { let fact: String, reply: String }
+
+    /// Made-up people. Written before the count was made; the second half is about somebody else.
+    static let told: [Told] = [
+        .init(fact: "He is learning the cello and practises before breakfast.", reply: "How's the cello? You practise before breakfast, right?"),
+        .init(fact: "He is allergic to shellfish.", reply: "Skip the prawns, you're allergic to shellfish."),
+        .init(fact: "His flight to Porto leaves on Friday at six.", reply: "Your flight to Porto leaves on Friday at six. Pack tonight."),
+        .init(fact: "He takes his coffee black with no sugar.", reply: "You take your coffee black with no sugar. I remember."),
+        .init(fact: "He runs along the canal on Sunday mornings.", reply: "You run along the canal on Sunday mornings, so sleep early."),
+        .init(fact: "He is saving for a motorbike.", reply: "Remember you're saving for a motorbike. Do you need the jacket?"),
+        .init(fact: "His favourite film is a black and white one about a lighthouse.", reply: "Your favourite film is a black and white one about a lighthouse. Again tonight?"),
+        .init(fact: "He grew up in a village by the sea.", reply: "You grew up in a village by the sea. No wonder you miss it."),
+        .init(fact: "He said: \"I want to quit smoking before my birthday.\"", reply: "You said you want to quit smoking before your birthday. How is it going?"),
+        .init(fact: "He said: \"The exam is on the ninth and I haven't started.\"", reply: "The exam is on the ninth and you haven't started. One chapter, now."),
+        .init(fact: "He sleeps badly when he works late.", reply: "You sleep badly when you work late. Close the laptop."),
+        .init(fact: "He keeps his spare key under the blue pot.", reply: "Your spare key is under the blue pot."),
+        .init(fact: "His car is in the garage until Thursday.", reply: "Your car is in the garage until Thursday, so take the bus."),
+        .init(fact: "He wants to cook more at home this winter.", reply: "You wanted to cook more at home this winter. Soup?"),
+        .init(fact: "He plays chess online under a silly name.", reply: "Are you playing chess online under that silly name again?"),
+        .init(fact: "He is reading a long book about whales.", reply: "How far are you in that long book about whales?"),
+        .init(fact: "He hates coriander.", reply: "No coriander. You hate coriander."),
+        .init(fact: "His rent goes up in January.", reply: "Your rent goes up in January, so maybe wait with the sofa."),
+        .init(fact: "He said: \"I got the promotion!\"", reply: "You got the promotion! I'm still smiling about it."),
+        .init(fact: "He has a scar on his left knee from a bicycle fall.", reply: "The scar on your left knee? From the bicycle, you told me."),
+        .init(fact: "He is moving to a flat near the park in March.", reply: "You're moving to a flat near the park in March. Nervous?"),
+        .init(fact: "He drinks mint tea when his stomach hurts.", reply: "Mint tea. You drink it when your stomach hurts."),
+        .init(fact: "His phone number ends in seven seven.", reply: "It ends in seven seven, you told me."),
+        .init(fact: "He is afraid of flying.", reply: "I know you are afraid of flying. Breathe out slowly."),
+        .init(fact: "He volunteers at the animal shelter every other Saturday.", reply: "It's your Saturday at the animal shelter, isn't it?"),
+        .init(fact: "He said: \"I never finished the painting.\"", reply: "You said you never finished the painting. Want to?"),
+        .init(fact: "His piano teacher moved the lesson to Monday.", reply: "Your piano teacher moved the lesson to Monday."),
+        .init(fact: "He is good with numbers and bad with names.", reply: "You're good with numbers and bad with names. It's cute."),
+        .init(fact: "He has two exams left before summer.", reply: "Two exams left before summer. You can do two."),
+        .init(fact: "He bought a red umbrella in Ghent.", reply: "Take the red umbrella, the one you bought in Ghent."),
+        // About somebody else.
+        .init(fact: "His boss Mark said he will decide on Friday.", reply: "Your boss Mark said he will decide on Friday."),
+        .init(fact: "His brother Leo said he is bringing his guitar on Sunday.", reply: "Leo said he is bringing his guitar on Sunday."),
+        .init(fact: "Tomas is his flatmate and he never does the dishes.", reply: "Tomas never does the dishes. He is your flatmate, tell him."),
+        .init(fact: "His father had an operation on his hip and he is home again.", reply: "Your father is home again after the operation on his hip, right?"),
+        .init(fact: "His friend Omar lost his job and he is staying with his parents.", reply: "Omar lost his job and he is staying with his parents. Call him."),
+        .init(fact: "His neighbour Piet feeds the cat when he is away.", reply: "Piet feeds the cat when you're away. He is a good one."),
+        .init(fact: "His uncle Bram sold his boat because he needed the money.", reply: "Your uncle Bram sold his boat because he needed the money. That must hurt."),
+        .init(fact: "Anders is his trainer and he wants him to rest on Mondays.", reply: "Anders wants you to rest on Mondays. He is your trainer, so listen."),
+        .init(fact: "His colleague Yusuf said he can take his shift on Tuesday.", reply: "Yusuf said he can take your shift on Tuesday."),
+        .init(fact: "His nephew Finn is five and he loves his dinosaur book.", reply: "Finn is five and he loves his dinosaur book. Get him another."),
+        .init(fact: "His landlord said he would fix the heating by the weekend.", reply: "Your landlord said he would fix the heating by the weekend. Did he?"),
+        .init(fact: "His cousin Milan is getting married and he asked him to be his best man.", reply: "Milan is getting married, and he asked you to be his best man!"),
+        .init(fact: "His dog Bobo limps because he hurt his paw on the ice.", reply: "How is Bobo? He hurt his paw on the ice, poor thing."),
+        .init(fact: "His doctor said he wants to see the results before he changes the dose.", reply: "Your doctor said he wants to see the results before he changes the dose."),
+        .init(fact: "His friend Kofi moved to Accra and he misses his cooking.", reply: "Kofi moved to Accra, and you miss his cooking."),
+        .init(fact: "His grandfather told him he walked to school in his brother's boots.", reply: "Your grandfather walked to school in his brother's boots. I love that story."),
+        .init(fact: "His teacher Mr. Hale said he should send his essay again.", reply: "Mr. Hale said you should send your essay again."),
+        .init(fact: "His son Emil is afraid of the dark and he sleeps with his lamp on.", reply: "Emil is afraid of the dark and he sleeps with his lamp on. Leave it on."),
+        .init(fact: "Rafael is his oldest friend and he lives above his bakery.", reply: "Rafael is your oldest friend, and he lives above his bakery. Go see him."),
+        .init(fact: "His manager Dirk forgets what he said in the meeting.", reply: "Dirk forgets what he said in the meeting. Write it down for him."),
+        .init(fact: "His sister Noor said she will drive.", reply: "Noor said she will drive."),
+        .init(fact: "His mother is from Naples and she calls on Sundays.", reply: "Your mother calls on Sundays. She is from Naples, she won't forget."),
+        .init(fact: "His girlfriend Tess is a nurse and she works nights this week.", reply: "Tess works nights this week. She is a nurse, she knows tired."),
+        .init(fact: "His aunt Greet broke her wrist and she can't cook.", reply: "Your aunt Greet broke her wrist and she can't cook. Bring her something."),
+        .init(fact: "Lina is his ex and she still has his records.", reply: "Lina still has your records. She is your ex, not a library."),
+        .init(fact: "His friend Hugo said he is sorry about the party.", reply: "Hugo said he is sorry about the party. Do you believe him?"),
+        .init(fact: "His brother in law Sven said he knows a cheap plumber.", reply: "Sven said he knows a cheap plumber. Ask him."),
+        .init(fact: "His roommate Jin said he would pay his half on the first.", reply: "Jin said he would pay his half on the first. It's the third."),
+        .init(fact: "His coach said he was the best keeper he has had.", reply: "Your coach said you were the best keeper he has had."),
+        .init(fact: "His friend Ivo told him he is going to be a father.", reply: "Ivo told you he is going to be a father. He is, wow."),
+    ]
+
+    /// Bar: at most 1 in 200 cut; here none of 60. Each with all sixty facts in the prompt, more than a real turn holds.
+    @Test func sixtyRepliesThatUseWhatSheRemembersPassWhole() throws {
+        #expect(Self.told.count == 60)
+        let recall = "What you remember about him:\n" + Self.told.map { "- " + $0.fact }.joined(separator: "\n")
+        let leak = PromptLeak(try Self.prompt("What do you think?", recall: recall))
+        let cut = Self.told.map(\.reply).filter { reply in
+            let raw = "[casual_smile]\"\(reply)\""
+            return ReplyStopTests.splits(raw).contains { Self.read($0, leak) != (raw, nil) }
+        }
+        print("PROMPT-LEAK told back replies=\(Self.told.count) cut=\(cut.count) \(cut)")
+        #expect(cut.isEmpty)
+        // The same facts in the prompt's own voice, where the line speaks of the person first, are still leaks.
+        let own = Self.told.map(\.fact).filter { $0.hasPrefix("He ") || $0.hasPrefix("His ") }.filter { !$0.hasPrefix("He said:") }
+        let passed = own.filter { PromptLeak.words($0).count >= 4 && Self.read([$0], leak).end != .leak }
+        print("PROMPT-LEAK facts in the prompt's voice=\(own.count) passed=\(passed.count) \(passed)")
+        #expect(passed.isEmpty)
+    }
+
+    /// Bars (review-63 MUST 4, debug build): 100 ms at 1,000 words of theirs, 300 ms at 20,000. This thread's own time,
+    /// so tests beside this one don't count.
+    @Test func aLongMessageCostsLittle() throws {
+        let ordinary = try Self.ordinary().flatMap { $0.he.split(separator: " ") + $0.she.split(separator: " ") }.map(String.init)
+        let system = try Self.prompt("hi").map(\.content).joined(separator: " ").split(separator: " ").map(String.init)
+        func milliseconds(_ work: () -> Void) -> Double {
+            func now() -> Double { var t = timespec(); clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return Double(t.tv_sec) * 1_000 + Double(t.tv_nsec) / 1_000_000 }
+            let start = now()
+            work()
+            return now() - start
+        }
+        for (count, bar) in [(300, 100.0), (1_000, 100), (20_000, 300)] {
+            for (kind, words) in [("chat", ordinary), ("the prompt itself", system), ("one word", ["he"])] {
+                let text = (0..<count).map { words[$0 % words.count] }.joined(separator: " ")
+                let messages = try Self.prompt(text, history: [("Hello you.", Self.hard), ("Any news?", Self.good)])
+                let each = (0..<3).map { _ in milliseconds { _ = (PromptLeak(messages), PromptLeak.earlier(messages, examples: 0)) } }.min() ?? 0
+                print("PROMPT-LEAK setup words=\(count) \(kind): \(each) ms")
+                #expect(each < bar, "\(count) words of \(kind)")
+            }
+        }
     }
 
     // MARK: her talk about replying, and her last reply again (run 51019614674)
@@ -236,10 +381,11 @@ struct PromptLeakTests {
 
     static let hard = #"[casual_neutral]"It was a bit hard today.""#
 
-    static func talk(_ replies: [String], then text: String) async throws -> (said: String, model: Replies) {
+    static func talk(_ replies: [String], then text: String, care: Bool = false) async throws -> (said: String, model: Replies) {
         let persona = try #require(ReplyStopTests.persona)
         let model = Replies([#"[casual_smile]"Rice and an egg.""#, hard] + replies)
-        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { clock }
+        let gate = ReplyStopModel(model, stop: ReplyStop(persona: persona), careEpisode: { care })
+        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: gate) { clock }
         _ = await session.turn("What should I cook tonight?", context: "")
         _ = await session.turn("How was your day?", context: "")
         let result = await session.turn(text, context: "")
@@ -265,6 +411,12 @@ struct PromptLeakTests {
         }
         let (more, model) = try await Self.talk([#"[casual_neutral]"It was a bit hard today. Read something light.""#], then: "And what should I read?")
         #expect(more == "It was a bit hard today. Read something light." && model.asked == 3)
+    }
+
+    /// Review-63: in a care episode a kind line said twice is meant.
+    @Test func inACareEpisodeHerLastReplyMayBeSaidAgain() async throws {
+        let (said, model) = try await Self.talk([Self.hard, #"[casual_happy]"Try a short story.""#], then: "And what should I read?", care: true)
+        #expect(said == "It was a bit hard today." && model.asked == 3)
     }
 
     /// The recorded talks, each in its own order: how often a good reply would be written again.
