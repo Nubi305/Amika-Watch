@@ -259,6 +259,8 @@ public enum HerMessages {
         case unclear
         /// Shortcuts did not say whether it came in a group chat, and the person has not confirmed that it never does.
         case maybeGroup
+        /// They may be at the door: "here", "I'm outside" (review-65 round 4). No draft, and the person is told at once.
+        case arrived
     }
 
     /// A reply she holds: the person's notification shows her draft (when there is one) with one tap to send or edit.
@@ -485,9 +487,11 @@ public enum HerMessages {
         // A worried message is never answered by her, paused or not: the person is shown it (R-022).
         if worried { return done(.hold(held(contact, plainly, nil, [.worried], now))) }
         guard !settings.paused else { return done(.ignored(.paused)) }
-        guard !contact.flagged else { return done(.hold(held(contact, plainly, nil, [.afterCrisis], now))) }
-        guard contact.unlooked == nil else { return done(.hold(held(contact, plainly, nil, [.notLooked], now))) }
-        if group { return done(.hold(held(contact, cut(fresh), nil, [.group], now))) }
+        // someone at the door is told at once, whatever else holds it; the new words alone, not what waited
+        let here: [HoldReason] = saysArrived(fresh) ? [.arrived] : []
+        guard !contact.flagged else { return done(.hold(held(contact, plainly, nil, [.afterCrisis] + here, now))) }
+        guard contact.unlooked == nil else { return done(.hold(held(contact, plainly, nil, [.notLooked] + here, now))) }
+        if group { return done(.hold(held(contact, cut(fresh), nil, [.group] + here, now))) }
 
         let fingerprint = Self.fingerprint(newest)
         let same = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }
@@ -504,20 +508,21 @@ public enum HerMessages {
         // looks like a machine (an auto-reply's words, her signature, her words inside others) can be forged to be
         // dropped unseen, so the person is shown it.
         let echoes = ledger.echoes[contact.id] ?? []
-        if Self.isOwnText(newest, of: echoes) || repeats + 1 >= repeatsLookAutomated {
+        if Self.isOwnText(newest, of: echoes) || (here.isEmpty && repeats + 1 >= repeatsLookAutomated) {
             // (what they wrote before it is not dropped with it)
             return done(before == nil ? .ignored(.automated) : .hold(held(contact, cut(fresh), nil, [.automated], now)))
         }
-        if unsureWho != nil { return done(.hold(held(contact, text, nil, [.whichPerson], now))) }
+        if unsureWho != nil { return done(.hold(held(contact, text, nil, [.whichPerson] + here, now))) }
         folds = waited.map(\.id)
         if Self.isEcho(text, of: echoes) || looksAutomated(text) || looksAutomated(read.plain) {
-            return done(.hold(held(contact, text, nil, [.automated], now)))
+            return done(.hold(held(contact, text, nil, [.automated] + here, now)))
         }
 
         // What she never drafts for: "are you a bot?" (her mind could deny it), orders to her, what her rules cannot
         // read, hard news, a letter.
         var asked = holdReasons(incoming: text, reading: read, personName: personName)
         if size > maxIncoming { asked.append(.tooLong) }
+        asked += here
         let quiet = settings.quietHours.contains(now, calendar: calendar)
         if mayMean(read, names: [personName, contact.name].compactMap { $0 }, quiet: quiet) { asked.append(.unclear) }
         if !neverDrafted.isDisjoint(with: asked) {
@@ -568,7 +573,7 @@ public enum HerMessages {
 
     /// Held for these before a draft is asked for, and kept out of every later draft.
     static let neverDrafted: Set<HoldReason> = [.worried, .unscreened, .botQuestion, .tricky, .disguised, .language, .tooLong,
-                                                .sensitive, .automated, .whichPerson, .notLooked, .unclear,
+                                                .sensitive, .automated, .whichPerson, .notLooked, .unclear, .arrived,
                                                 // she writes no code and no address, not even to offer (inject-redteam round 2)
                                                 .code, .address]
 
@@ -1286,6 +1291,7 @@ public enum HerMessages {
         if held.reasons.contains(.whichPerson) { return "Is this \(held.contactName)? \(shown(held.sender ?? "", 40))" }
         if held.reasons.contains(.worried) { return "\(writer(held)) may be struggling" }
         if held.inGroup == true { return "\(writer(held)) wrote" }
+        if held.reasons.contains(.arrived) { return "\(held.contactName) may be here" }
         if held.reasons.contains(.unclear) { return "Read this one from \(held.contactName)" }
         return held.reasons.contains(.botQuestion) && held.draft == nil ? "\(held.contactName) may be asking who is writing"
             : "Reply to \(held.contactName)?"
@@ -1296,6 +1302,7 @@ public enum HerMessages {
         let theirs = "They wrote: \"\(shown(held.incoming))\""
         // care for a third person: she never answers it, and says what may help
         if held.reasons.contains(.worried) { return "I haven't replied and won't. Please call them.\n\(theirs)" }
+        if held.reasons.contains(.arrived), !held.reasons.contains(.whichPerson) { return "I haven't replied.\n\(theirs)" }
         if held.reasons.contains(.unclear) {
             return "I haven't replied: this one is for you to read. If it worries you, call them.\n\(theirs)"
         }
@@ -1322,7 +1329,7 @@ public enum HerMessages {
     /// How loud a held text's notification is. `atOnce` is also seen in quiet hours.
     public enum Level: Sendable, Equatable { case atOnce, normal, quiet }
     public static func level(_ held: Held) -> Level {
-        if reachesAtOnce(held) { return .atOnce }
+        if reachesAtOnce(held) || held.reasons.contains(.arrived) { return .atOnce }
         guard held.reasons.contains(.quietHours) else { return .normal }
         return held.reasons.contains(.unclear) || held.reasons.contains(.sensitive) ? .atOnce : .quiet
     }
@@ -1362,6 +1369,7 @@ public enum HerMessages {
         case .automated: "it looks like an automatic reply"
         case .unclear: "it's one to read yourself"
         case .maybeGroup: "it may be from a group chat"
+        case .arrived: "they may be here"
         }
     }
 }

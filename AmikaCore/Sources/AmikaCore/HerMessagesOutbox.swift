@@ -67,7 +67,7 @@ extension HerMessages {
     static let neverOffered: Set<HoldReason> = [.worried, .afterCrisis, .draftFlagged, .unscreened, .botQuestion,
                                                 .tricky, .disguised, .language, .sensitive, .tone, .claim, .whichPerson, .automated, .notLooked,
                                                 // these need a second look: opened, then sent (inject-redteam round 2)
-                                                .stillWaiting, .money, .code, .address, .unclear, .group]
+                                                .stillWaiting, .money, .code, .address, .unclear, .group, .arrived]
 
     /// Whether a held reply may be approved as it is (from its notification or the Shortcuts snippet): it has her draft,
     /// nothing about the message worried her, and one tap agrees to nothing: a number, or a yes to anything but chat, is

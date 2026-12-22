@@ -218,8 +218,8 @@ private struct HeldRow: View {
     private var messages: PhoneHerMessages { PhoneHerMessages.shared }
     private var asksWho: Bool { held.reasons.contains(.whichPerson) }
     private var old: Bool { held.tooOld(at: Date()) }
-    /// It may be someone who needs them: a call is offered (not for a group chat, where no one is known as its writer).
-    private var careful: Bool { held.inGroup != true && (HerMessages.reachesAtOnce(held) || held.reasons.contains(.unclear)) }
+    /// It may be someone who needs them, or who is at the door: a call is offered (not for a group chat, where no one is known as its writer).
+    private var careful: Bool { held.inGroup != true && (HerMessages.reachesAtOnce(held) || held.reasons.contains(.unclear) || held.reasons.contains(.arrived)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

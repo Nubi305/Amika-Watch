@@ -221,6 +221,28 @@ extension HerMessages {
             return !(begins(s, with: orderVerbs + "|please|let's|lets|i need you to|you should|we should") || any([s], [#"^(can|could|would|will) (you|we)\b"#]))
         }
     }
+    /// They may be at the door (review-65 round 4: "here" got "Sounds good, thanks!"): a whole sentence that says they, or
+    /// someone or something with them, have come. Read before `bare`, which drops a closing "here". "I'm here for you" and
+    /// "it's hot outside" are none.
+    static func saysArrived(_ text: String) -> Bool {
+        sentences(reading(text).plain).contains { sentence in
+            let s = screenForm(sentence).replacingOccurrences(of: #"[^a-z0-9' ]+"#, with: " ", options: .regularExpression)
+                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+            return any([s], arrivals)
+        }
+    }
+    static let arrivals: [String] = {
+        let lead = #"^(?:(?:hey|hi|hiya|hello|yo|okay|alright|so|well|surprise|psst|and|guess who's)\s+(?:(?!i'm|we're|i|we|just|here|outside|out|downstairs|at|in|the|your)\w+\s+)?)?"#
+        let who = #"(?:(?:i'm|i am|we're|we are|he's|she's|they're|it's|(?:the|your|my) (?!weekend|snow|rain|sun|holidays?|weather)\w+(?: \w+)?(?:'s| is| are)|(?:mum|mom|dad|grandma|grandpa|dinner|food|pizza|cab|taxi|uber|everyone|everybody)(?:'s| is)?) )?"#
+        let how = #"(?:(?:just|now|finally|already|all|both|right|sitting|standing|waiting|parked|back|down|up) )*"#
+        let spot = #"(?:door|front door|back door|side door|gate|house|place|building|lobby|entrance|reception|driveway|drive|porch|doorstep|car park|parking lot|curb|corner|garage)"#
+        let place = "(?:here|outside|out (?:front|back)|downstairs|out here|(?:at|by|in|on|outside|in front of) (?:(?:the|your|ur) )?\(spot)|outside your \\w+|at yours|in front)"
+        let tail = #"(?: (?:now|already|btw|lol|haha|early|waiting|whenever|when you're ready|with|w|and|to pick|to get|at the|by the|in the|your|the|right now|come|let me in|open|buzz|babe|hun|mate|man|bro|dude|love)\b.*)?$"#
+        return [lead + who + how + place + tail,
+                lead + #"(?:i |we |i've |we've |i'm |we're )?(?:just )?(?:arrived|got here|got to yours|parked|pulling (?:up|in)|pulled up|made it to yours|landed at yours)(?: now| outside| out front| at yours| at your \w+)?$"#,
+                #"^(?:please |can you |could you )?(?:knock knock|ding dong|open (?:up|the (?:front |back )?(?:door|gate))|let (?:me|us) in|buzz (?:me|us) (?:in|up)|(?:come|coming) (?:down|to the door|let me in)|(?:come )?get the door|i'm knocking|i (?:knocked|rang)(?: the (?:bell|doorbell|buzzer))?)(?: please| now| it's (?:me|us|cold|raining|freezing).*)?$"#]
+    }()
+
     /// Asks that may be urgent, however they are put.
     static let urgentAsks = [
         #"\b(hospital|urgent care|a and e|a&e|ambulance|911|999|112|police|jail|shelter|motel|pills?|meds|overdose|drunk|passed out|unconscious|wake up|bleeding|breathing|can't move|missing)\b"#,

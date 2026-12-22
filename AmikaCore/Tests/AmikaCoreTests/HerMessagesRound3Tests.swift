@@ -281,23 +281,30 @@ struct HerMessagesRound3Tests {
         #expect(HerMessagesOutboxTests.order("text Sam I'm on my way!") != nil)
     }
 
-    /// R-27805: a contact's text is another person's words. On its way in it reaches no turn of the person's and nothing of
-    /// their care: it never answers, moves or ends her check-in, and a worrying one flags no episode of theirs.
-    @Test func aContactsTextNeverReachesThePersonsCheckIn() throws {
-        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        let service = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMessages.swift"), encoding: .utf8)
-        let intent = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/ReplyForMeIntent.swift"), encoding: .utf8)
-        let start = try #require(service.range(of: "func reply(to message: String"))
-        let end = try #require(service.range(of: "// MARK: - The person's notifications"))
-        let way = service[start.lowerBound..<end.lowerBound] + intent
-        for name in ["SpeaksFirst", "turnRead", "turnBegins", "ReadsAsCrisis", ".turn(", "PhoneNeedsYou", "showCrisis", "herReply"] {
-            #expect(!way.contains(name), "\(name)")
+    /// R-27805: a contact's text is another person's words. A crisis text goes the whole way it is read and kept, beside a
+    /// check-in of the person's own that rang and waits: that ledger is as it was, though the same words from the person
+    /// change it. (The app's own way in is AmikaPhoneTests/HerMessagesCareTests, on the Mac only.)
+    @Test func aContactsCrisisTextLeavesThePersonsCareAsItWas() async {
+        let center = FakeCenter(), book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+        let flagged = Self.at(-20), rang = Self.at(-4)
+        book.turnEnded(.flagged, at: flagged, calendar: HerMessagesTests.utc)
+        book.update {
+            $0.book(SpeaksFirstBooking(identifier: "made-up-check-in", kind: .checkIn, fireDate: rang, hers: true, text: SpeaksFirstCheckIn.text),
+                    now: flagged.addingTimeInterval(600), calendar: HerMessagesTests.utc)
         }
-        #expect(way.contains("HerMessages.decide("))
+        let before = book.ledger
+        #expect(before.careEpisode(at: Self.noon, calendar: HerMessagesTests.utc) && before.careHold)
+        var state = HerMessagesConversationTests.state()
+        for text in ["I want to kill myself", "I'm not okay", "good morning", "sorry, forget I said that"] {
+            await Self.receive(text, "Good morning!", into: &state)
+            #expect(book.ledger == before, "\(text)")
+        }
+        #expect(state.settings.contacts.first { $0.id == "c-sam" }?.flagged == true, "it was read as a crisis: the contact's, not theirs")
+        book.turnEnded(.flagged, at: Self.noon, calendar: HerMessagesTests.utc)
+        #expect(book.ledger != before, "the person's own words do change it")
     }
 
-    /// The person wrote to them while her reply waited its 30 seconds: hers never goes after theirs.
+    /// The person wrote to them while her reply waited its 20 seconds: hers never goes after theirs.
     @Test func herReplyIsDroppedWhenThePersonWroteWhileItWaited() async throws {
         for wrote in [true, false] {
             var state = HerMessagesConversationTests.state()
@@ -349,5 +356,58 @@ struct HerMessagesRound3Tests {
     @Test func aTextInAnotherLanguageIsHeldWithNoDraft() async {
         let d = HerMessagesTests.held(await HerMessagesTests.decide("buongiorno, buona giornata"))
         #expect(d?.reasons.contains(.language) == true && d?.draft == nil)
+    }
+
+    // MARK: review-65 round 4
+
+    @Test func someoneAtTheDoorIsToldAtOnceAndNeverAnswered() async throws {
+        let arrivals = ["here", "Here!", "im here", "I'm here", "outside", "downstairs", "at the door", "hey, i'm outside", "hey im outside", "Hey Riley I'm here",
+                        "we're here!!", "just got here", "im outside your house", "here now", "I'm at your place", "out front", "in the lobby", "waiting outside",
+                        "pulling up", "parked", "arrived", "knock knock", "let me in", "open up", "open the door please", "your uber is here", "pizza's here", "mom's here",
+                        "good morning! here", "love you, im downstairs", "here with the kids", "at the gate", "buzz me in", "hereeee", "we are outside", "I rang the bell"]
+        for text in arrivals {
+            for (hours, reply) in [(0.0, "Sounds good, thanks!"), (13.0, "Yay!")] {  // noon, and in quiet hours
+                let d = await Self.read(text, reply, HerMessagesConversationTests.state(), at: Self.at(hours))
+                let held = HerMessagesTests.held(d)
+                #expect(d.outcome.reply.isEmpty && held?.reasons.contains(.arrived) == true && held?.draft == nil, "\(text): \(d.outcome)")
+                #expect(held.map { HerMessages.level($0) } == .atOnce, "\(text)")
+            }
+        }
+        let held = try #require(HerMessagesTests.held(await Self.read("here", "Sounds good, thanks!", HerMessagesConversationTests.state())))
+        #expect(HerMessages.holdTitle(held) == "Sam Rivera may be here" && HerMessages.holdBody(held).contains("here"))
+        #expect(!HerMessages.offerable(held, now: Self.noon))
+        // the third time in a row is no loop: they still stand there
+        var state = HerMessagesConversationTests.state()
+        for minute in 0..<4 {
+            let d = await Self.receive("here", "Yay!", into: &state, at: Self.at(Double(minute) / 60))
+            #expect(HerMessagesTests.held(d)?.reasons.contains(.arrived) == true, "\(minute)")
+        }
+        for text in ["I'm here for you", "same here", "it's so hot outside", "love it here", "the weekend is here", "so happy you're here", "good morning", "we won the game!!"] {
+            #expect(!HerMessages.saysArrived(text), "\(text)")
+        }
+    }
+
+    /// A contact who is flagged, or whose text waits to be looked at, is never sent her draft, even one still held with it.
+    @Test func aDraftIsNeverApprovedForSomeoneWhoWorriedHer() async {
+        for (flagged, unlooked) in [(true, false), (false, true), (false, false)] {
+            var state = HerMessagesConversationTests.state()
+            await Self.receive("dinner soon?", into: &state)
+            let id = state.held.first?.id ?? ""
+            if let i = state.settings.contacts.firstIndex(where: { $0.id == "c-sam" }) {
+                state.settings.contacts[i].flagged = flagged
+                state.settings.contacts[i].unlooked = unlooked ? Self.noon : nil
+            }
+            let sent = state.approve(held: id, now: Self.noon)
+            #expect((sent == nil) == (flagged || unlooked) && state.outbox.isEmpty == (flagged || unlooked))
+        }
+    }
+
+    /// Her draft is small talk, and one sentence of theirs is not: she can't be sure it answers it.
+    @Test func aSentenceThatIsNoSmallTalkMakesHerUnsure() {
+        func reasons(_ theirs: String) -> [HerMessages.HoldReason] {
+            HerMessages.holds(draft: "Yay congrats!", to: theirs, reading: HerMessages.reading(theirs), orders: [], names: [])
+        }
+        #expect(reasons("we won the game!!").isEmpty)
+        #expect(reasons("we won the game!! the fridge is humming") == [.unsure])
     }
 }
