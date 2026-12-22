@@ -54,7 +54,7 @@ struct TalkUplinkTests {
         }
 
         mutating func pump(up: Bool, at now: TimeInterval) -> ActionOutcome? {
-            for index in uplink.due(reachable: up) { handOver(index, up: up, at: now) }
+            for index in uplink.due(reachable: up, at: now) { handOver(index, up: up, at: now) }
             return uplink.gaveUp(at: now)
         }
     }
@@ -83,7 +83,7 @@ struct TalkUplinkTests {
         #expect(turn.pump(up: false, at: 1 + LinkGrace.grace - 0.1) == nil)
         #expect(turn.pump(up: false, at: 1 + LinkGrace.grace) == .notSent)
         #expect(turn.pump(up: false, at: 20) == nil)
-        #expect(turn.uplink.due(reachable: true).isEmpty)  // given up: it does not go out behind the person's back
+        #expect(turn.uplink.due(reachable: true, at: 21).isEmpty)  // given up: it does not go out behind the person's back
     }
 
     @Test func someOfItMayHaveArrivedIsNotCalledUnsent() {
@@ -93,18 +93,65 @@ struct TalkUplinkTests {
         #expect(turn.pump(up: false, at: 2 + LinkGrace.grace) == .unknown)
     }
 
-    @Test func aLinkThatOnlyLooksUpEnds() {
+    /// A link that says "reachable" and refuses gets the whole grace, however often the words are tried, and no more.
+    /// The refusal comes back between two ticks, as WatchConnectivity's error does.
+    private func refusing(until up: TimeInterval) -> (said: ActionOutcome?, at: TimeInterval, turn: Turn) {
         var turn = Turn()
         turn.send(0, words(0), isFinal: true, up: false, at: 0)
-        var said: ActionOutcome?
-        var tries = 0
-        for step in 1...8 where said == nil {
-            tries += turn.uplink.due(reachable: true).count
-            turn.handOver(0, up: false, at: 0.5 * Double(step))
-            said = turn.uplink.gaveUp(at: 0.5 * Double(step))
+        var t = 0.0
+        while t < 20 {
+            t += 0.5
+            let again = turn.uplink.due(reachable: true, at: t)
+            for index in again { turn.handOver(index, up: true, at: t) }  // no error yet: it looks sent
+            if let said = turn.uplink.gaveUp(at: t) { return (said, t, turn) }
+            if t >= up { return (nil, t, turn) }
+            for index in again { turn.uplink.failed(index, at: t + 0.1) }
+            turn.order = []
         }
-        #expect(said == .notSent)
-        #expect(tries == TalkUplink.maxRounds)
+        return (nil, t, turn)
+    }
+
+    @Test func aLinkThatOnlyLooksUpEndsWithTheGrace() {
+        let end = refusing(until: .infinity)
+        #expect(end.said == .notSent)
+        #expect(end.at == LinkGrace.grace)
+    }
+
+    @Test func aLinkThatRefusesForAWhileStillCarriesTheWords() {
+        for up in [2.0, 3, 4.5] {
+            let end = refusing(until: up)
+            #expect(end.said == nil && end.turn.order == [0], "refused until \(up) s")
+        }
+    }
+
+    /// Each message has its own clock: one that left is not counted against a later one.
+    @Test func aLaterMessageGetsItsOwnGrace() {
+        var turn = Turn()
+        turn.send(0, words(0), isFinal: false, up: false, at: 0)
+        #expect(turn.pump(up: true, at: 4) == nil)
+        turn.send(1, words(1), isFinal: true, up: false, at: 4.5)
+        #expect(turn.pump(up: false, at: 6) == nil)
+        #expect(turn.pump(up: false, at: 4.5 + LinkGrace.grace) == .unknown)
+    }
+
+    /// The app killed while words are held: the next launch says so once, and nothing of the words is on disk.
+    @Test func aKilledAppSaysOnceWhatStayedHere() throws {
+        let name = "wrist-held-\(UUID().uuidString)"
+        let disk = try #require(UserDefaults(suiteName: name))
+        defer { disk.removePersistentDomain(forName: name) }
+        #expect(TalkUplink.takeUnsaid(from: disk) == nil)
+        var turn = Turn()
+        turn.send(0, words(0), isFinal: false, up: false, at: 0)
+        TalkUplink.keep(turn.uplink.unsaid, in: disk)
+        #expect(disk.object(forKey: TalkUplink.key) as? String == ActionOutcome.notSent.rawValue)
+        #expect(TalkUplink.takeUnsaid(from: disk) == .notSent)
+        #expect(TalkUplink.takeUnsaid(from: disk) == nil)
+        // it got through (or the person was told): nothing is left to say
+        TalkUplink.keep(turn.uplink.unsaid, in: disk)
+        _ = turn.pump(up: true, at: 1)
+        TalkUplink.keep(turn.uplink.unsaid, in: disk)
+        #expect(TalkUplink.takeUnsaid(from: disk) == nil)
+        #expect(DeleteAll.keysToRemove(from: [TalkUplink.key]) == [TalkUplink.key])
     }
 
     /// The wrist went down for a minute: the time asleep is not the link's.
@@ -156,6 +203,33 @@ struct TalkLinkLostTests {
         }
     }
 
+    /// review-64: after "not sure", the iPhone's talk_timeout settles it, with Retry. The same message also means "I
+    /// heard you, and no answer is coming" (PhonePocket): with no words held back that is not called unsent.
+    @Test func aTimeoutAfterNotSureIsSettled() {
+        var held = listening()
+        held.handle(.recordingEnded(hadAudio: true), now: 2)
+        held.handle(.linkLost(.unknown), now: 7)
+        held.handle(.timeoutFromPhone, now: 8)
+        #expect(held.state == .failed(.linkLost(.notSent)) && held.state.failureAction == .retry)
+
+        held.handle(.tapTalk(reachable: true, micAllowed: true), now: 10)  // the next turn starts clean
+        held.handle(.recordingEnded(hadAudio: true), now: 11)
+        held.iPhoneAway = true
+        held.handle(.tick, now: 11 + TalkMachine.giveUpAfter)
+        #expect(held.state == .failed(.linkLost(.unknown)))
+        held.handle(.timeoutFromPhone, now: 60)
+        #expect(held.state == .failed(.tooSlow) && held.state.failureAction == .retry)
+    }
+
+    @Test func aRelaunchSaysWhatStayedHereOnlyAtRest() {
+        var m = TalkMachine()
+        m.handle(.relaunchedHolding(.notSent), now: 0)
+        #expect(m.state.label == WatchLinkText.notSent && m.state.failureAction == .retry)
+        var busy = listening()
+        busy.handle(.relaunchedHolding(.notSent), now: 1)
+        #expect(busy.state == .listening(startedAt: 0))
+    }
+
     @Test func aLongWaitWithTheIPhoneAwayIsNotBlamedOnHer() {
         for (away, says) in [(true, TalkFailure.linkLost(.unknown)), (false, .tooSlow)] {
             var m = listening()
@@ -171,5 +245,43 @@ struct TalkLinkLostTests {
         let stop = m.handle(.linkLost(.notSent), now: 0)
         #expect(!stop)
         #expect(m.state == .idle)
+    }
+}
+
+@Suite("Talk from the wrist: asked from outside, the Talk screen first")
+struct TalkAskTests {
+    @Test func theMicOpensOnlyOnceTalkIsUp() {
+        var ask = TalkAsk()
+        let now = ask.asked(talkOnScreen: false, at: 10)
+        #expect(!now && ask.isWaiting(at: 10.6))
+        let opens = ask.talkAppeared(at: 10.8)
+        #expect(opens)
+        let again = ask.talkAppeared(at: 11)
+        #expect(!again)  // once per ask: coming back to Talk by hand opens nothing
+    }
+
+    @Test func talkAlreadyUpStartsAtOnce() {
+        var ask = TalkAsk()
+        let now = ask.asked(talkOnScreen: true, at: 10)
+        #expect(now)
+        let later = ask.talkAppeared(at: 11)
+        #expect(!later)
+    }
+
+    @Test func anOldAskOpensNoMic() {
+        var ask = TalkAsk()
+        _ = ask.asked(talkOnScreen: false, at: 10)
+        #expect(!ask.isWaiting(at: 10 + TalkAsk.freshFor) && !ask.isWaiting(at: 9))
+        let opens = ask.talkAppeared(at: 10 + TalkAsk.freshFor)
+        #expect(!opens)
+    }
+
+    /// The app's side: an ask only routes; the mic opens from the Talk screen's own appearing.
+    @Test func theWatchOpensTheMicFromTheTalkScreen() throws {
+        let model = try CrisisLateWatchTests.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let from = try #require(model.range(of: "func talkFromOutside("))
+        let end = try #require(model.range(of: "private func startAskedTalk()", range: from.upperBound..<model.endIndex))
+        #expect(!model[from.upperBound..<end.lowerBound].contains("talkInput("))
+        #expect(model.contains("defer { if talkAsk.talkAppeared(at: now) { startAskedTalk() } }"))
     }
 }

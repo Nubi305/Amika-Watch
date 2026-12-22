@@ -119,8 +119,9 @@ struct CrisisLateWatchTests {
         let body = String(watch[late.upperBound...].prefix(1400))
         #expect(body.contains("transcript[i] = late.line"))
         #expect(body.contains("lateCare = TurnVerdicts.stronger(lateCare, care)"))
-        // idea-care: a flagged Quick Idea's care after the turn's own (QuickIdeaCareTests)
-        #expect(watch.contains("CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)"))
+        // review-64: every card on the Watch is the one WristCard keeps (WristCardTests); a late flag raises it
+        #expect(watch.contains("if let lateCare { cardMoment(.flagged(lateCare)) }"))
+        #expect(watch.contains("CrisisCard.forReply(WristCardStore.shared.care, settings: settings)"))
         #expect(watch.components(separatedBy: "transcriptTurns[talkId] = transcript.count - 1").count == 4)
     }
 

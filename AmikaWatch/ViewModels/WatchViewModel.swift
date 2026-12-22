@@ -98,7 +98,14 @@ final class WatchViewModel {
     private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
     /// watch-alive step 3: what of this turn has not left the Watch yet (AmikaCore TalkUplink; memory only).
-    @ObservationIgnored private var uplink = TalkUplink()
+    @ObservationIgnored private var uplink = TalkUplink() {
+        didSet {
+            // review-64: if the app is killed now, the next launch says these words were not sent (sayUnsent)
+            if uplink.unsaid != oldValue.unsaid, !uiTestMode { TalkUplink.keep(uplink.unsaid, in: .standard) }
+        }
+    }
+    /// A Talk asked from outside waits here for the Talk screen (AmikaCore TalkAsk).
+    @ObservationIgnored private var talkAsk = TalkAsk()
     /// When the app came to the front, or a Talk was asked from outside it: the link's grace counts from here too.
     @ObservationIgnored private var frontSince: TimeInterval?
     /// The Talk screen is up: a Talk asked from outside opens no second one.
@@ -107,20 +114,27 @@ final class WatchViewModel {
     /// one the tests and the latency lab drive (review r3 B1).
     private var voice = ReplyVoiceQueue()
     private var replyText = ""
-    /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
-    /// In memory only: never saved, gone at the next turn or relaunch.
+    /// Crisis care (D-31, docs/CRISIS.md): what the Bridge's guard said of her last reply (and its medical note). In
+    /// memory only, gone at the next turn. The card it raises is not: WristCard says how long that stays.
     private(set) var lastCare: CareNotice? {
-        // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
-        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+        didSet {
+            // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
+            if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString }
+            if let lastCare { cardMoment(.flagged(lastCare)) }
+        }
     }
-    /// A crisis card is up here (her reply's, a late flag's, a flagged idea's): her face is in care (AliveCareSource).
-    var showsCare: Bool { lastCare != nil || lateCare != nil || IdeaStore.shared.care != nil }
+    /// A crisis card is up here (her reply's, a late flag's, a flagged idea's or errand's): her face is in care
+    /// (AliveCareSource). A medical note alone counts too, as before.
+    var showsCare: Bool { WristCardStore.shared.care != nil || lastCare != nil }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
-    /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the
-    /// session's next turns (its own reply carries none), in memory only, gone with a new session or Delete All.
+    /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen, in memory only. Its card
+    /// stays by WristCard's rule, like every other.
     private(set) var lateCare: CareNotice? {
-        didSet { if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString } }
+        didSet {
+            if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString }
+            if let lateCare { cardMoment(.flagged(lateCare)) }
+        }
     }
     /// crisis-late: where each recent turn's line is in `transcript`, so a late flag replaces it.
     @ObservationIgnored private var transcriptTurns: [String: Int] = [:]
@@ -175,6 +189,7 @@ final class WatchViewModel {
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") {
             lastAmikaText = "I'm glad you told me. I'm here with you."
             lastCare = CareNotice(categories: [.distress], sources: ["user"])
+            cardMoment(.flagged(CareNotice(categories: [.distress], sources: ["user"])))  // init runs no didSet
         }
         #if DEBUG
         // ci-guards (lead decision): the Watch gets its digest only from the iPhone, so WatchReplyUITests seeds AmikaCore's
@@ -199,15 +214,34 @@ final class WatchViewModel {
         ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         wireAlwaysListening()
         WatchResilience.shared.attach(self)  // resilience: network, retry queue, crash marker (SPEC_STATUS 2.9)
+        sayUnsent()  // watch-alive step 3
         startScreens()  // watch-screens: last Look, volume, storage check
         wireVoiceRoutes()  // voice at :00 (docs/VOICE.md)
     }
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
 
-    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
-    var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)  // idea-care: a flagged idea's too
+    /// The crisis card that is up (her reply's, a late flag's, a flagged idea's or errand's), in the user's country
+    /// (Settings on the iPhone), or nil.
+    var crisisCard: CrisisCard? { CrisisCard.forReply(WristCardStore.shared.care, settings: settings) }
+
+    /// Something happened that the card may care about: AmikaCore's WristCard decides, nothing here clears it.
+    private func cardMoment(_ moment: WristCard.Moment) {
+        let wasUp = WristCardStore.shared.care != nil
+        WristCardStore.shared.after(moment)
+        if wasUp, WristCardStore.shared.care == nil { lateCare = nil }
+    }
+
+    /// The person closed the card.
+    func closeCrisisCard() {
+        Haptics.play(.click, enabled: settings.haptics)
+        cardMoment(.closed)
+    }
+
+    /// A turn begins: this reply's own verdict is empty again, and the card that is up stays up.
+    private func newTurnForCard(_ id: String) {
+        lastCare = nil
+        cardMoment(.turnStarted(id: id))
     }
 
     /// ways-in: the crisis card for a flagged errand (its own verdict), or nil.
@@ -230,6 +264,7 @@ final class WatchViewModel {
         streaming.reset()
         if uiTestMode {
             micLive = true  // UI tests have no mic: "Listening" shows at once, as before
+            newTurnForCard("ui-test")
             event(.tapTalk(reachable: true, micAllowed: !uiTestTakeMicDenied()))
             if ProcessInfo.processInfo.arguments.contains("-AmikaSeedStream") { uiTestSeedStream() }
             // WristTalkUITests: the link stayed down in the middle of this turn
@@ -283,15 +318,14 @@ final class WatchViewModel {
     private func startListening() {
         if Date().timeIntervalSince(lastTurnAt) > 300 {  // spec 18.2: 5 min idle = new session
             sessionId = UUID().uuidString
-            lateCare = nil  // crisis-late: a late card stays through its session only
-            IdeaStore.shared.clearCare()  // idea-care: so does a flagged idea's
+            cardMoment(.idle)  // review-64: idle time takes no card down
         }
         talkId = UUID().uuidString
         chunkIndex = 0
         sentChunks = SentVoiceChunks()
         uplink = TalkUplink()
         replyText = ""
-        lastCare = nil
+        newTurnForCard(talkId)
         replyTextFinal = false
         replyMouth = nil
         replyFallback = false
@@ -499,7 +533,7 @@ final class WatchViewModel {
             uplink = TalkUplink()  // the turn is over (a mic fault, her answer): nothing of it goes any more
             return
         }
-        for index in uplink.due(reachable: connectivity.isReachable) {
+        for index in uplink.due(reachable: connectivity.isReachable, at: now) {
             if index == TalkUplink.start {
                 sendTalkStart()
             } else if var chunk = sentChunks.resend(index: index, id: talkId, sessionId: sessionId, timestamp: now, context: turnContext) {
@@ -521,6 +555,7 @@ final class WatchViewModel {
         uplink = TalkUplink()
         if outcome == .notSent { sentChunks = SentVoiceChunks() }
         pendingStartHaptic = nil
+        cardMoment(.linkLost)
         event(.linkLost(outcome))  // while listening: stops the mic (TalkMachine says so)
         Haptics.play(.failure, enabled: settings.haptics)
     }
@@ -532,11 +567,41 @@ final class WatchViewModel {
     }
 
     /// A Talk asked from outside the app: her line on the wrist, Siri, the Action button, the control. The Talk screen
-    /// opens, so the live mic is never behind another screen, and her answer shows there.
-    func talkFromOutside() {
+    /// opens first and its appearing opens the mic (talkScreenAppeared), so the live mic is never behind another screen
+    /// or the approval card (review-64), and her answer shows there. An approval stays waiting on Home, undecided.
+    /// `closing`: Home is closing a screen of its own (Errand) for this.
+    func talkFromOutside(closing: Bool = false) {
         frontSince = now
-        if !talkOnScreen { route = .talk }
+        guard !talkAsk.asked(talkOnScreen: talkOnScreen, at: now) else {
+            startAskedTalk()
+            return
+        }
+        MomentsWatch.shared.dismiss()  // its sheet would cover Talk
+        guard route != nil || closing else {
+            route = .talk
+            return
+        }
+        // What is open goes first: a route set to what it already is, under another screen, would show nothing.
+        route = nil
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard let self, self.talkAsk.isWaiting(at: self.now) else { return }
+            self.route = .talk
+        }
+    }
+
+    /// The asked Talk listens. While it already listens, asking again changes nothing (a tap would end the turn).
+    private func startAskedTalk() {
+        if case .listening = talk.state { return }
         talkInput(.tap)
+    }
+
+    /// At launch: words that were still here when the app was closed are gone (memory only); that is said once.
+    private func sayUnsent() {
+        guard !uiTestMode, let outcome = TalkUplink.takeUnsaid(from: .standard) else { return }
+        guard case .idle = talk.state else { return }  // her answer to a kept turn is being asked for
+        event(.relaunchedHolding(outcome))
+        banner = WatchLinkText.gaveUp(outcome)  // Home is what a launch shows
     }
 
     /// watch-real: a turn has ended (once per turn: TurnEndWatch). Talk lets go of the audio session (deactivated
@@ -801,9 +866,11 @@ final class WatchViewModel {
             player.stop()
             LipSyncClock.shared.stop()
         case .talkTimeout(let id, _) where id == talkId && uplink.isHolding:
-            linkLost(uplink.outcome)  // it heard nothing because the words are still here, not because they were quiet
+            linkLost(.notSent)  // words are still here and it stopped waiting for them: it answers nothing of this turn
         case .talkTimeout(let id, _) where id == talkId:
+            cardMoment(.turnEnded)
             event(.timeoutFromPhone)
+            if talk.state == .failed(.linkLost(.notSent)) { sentChunks = SentVoiceChunks() }  // Retry says it again
             Haptics.play(.failure, enabled: settings.haptics)
         case .lookReply(let r) where r.id == lookId && LookTiming.isLooking(r):
             lookStillLooking()  // docs/LOOK.md: not an answer; the iPhone has the photo
@@ -960,6 +1027,8 @@ final class WatchViewModel {
         transcript = []
         transcriptTurns = [:]
         lateCare = nil  // crisis-late: Delete All takes the late card too
+        lastCare = nil
+        cardMoment(.deletedAll)
         look = .idle  // the last thing she saw (review N8)
         lastLook = nil
         replay.clear()
@@ -1437,6 +1506,7 @@ extension WatchViewModel {
         sentChunks = SentVoiceChunks()
         uplink = TalkUplink()
         replyText = ""
+        newTurnForCard(talkId)
         replyTextFinal = false
         replyMouth = nil
         replyFallback = false
@@ -1855,6 +1925,7 @@ extension WatchViewModel {
     /// tap only activates and starts. Nothing is held and the mic stays off. Not measured on a Watch how much it saves.
     func talkScreenAppeared() {
         talkOnScreen = true
+        defer { if talkAsk.talkAppeared(at: now) { startAskedTalk() } }
         guard !uiTestMode else { return }
         let recorder = recorder
         audio.prepare(.talk) { recorder.warm() }
@@ -1984,6 +2055,8 @@ extension WatchViewModel {
                 lastReplyMode = receiver.mode  // 34-1: from any part, not the one that completed her text
                 UserDefaults.standard.set(receiver.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
                 lastCare = receiver.care
+                cardMoment(.replied(turn: talkId, care: receiver.care,
+                                    real: !replyFallback && r.error.isEmpty && !replyText.isEmpty))
             }
             lastAmikaText = replyText
             UserDefaults.standard.set(replyText, forKey: Keys.lastText)

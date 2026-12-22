@@ -83,7 +83,7 @@ struct AmikaHomeView: View {
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() }) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
@@ -104,7 +104,7 @@ struct AmikaHomeView: View {
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
-        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkFromOutside() } }
+        .onChange(of: IntentInbox.shared.talkRequests, initial: true) { askedTalk() }
         // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
@@ -116,6 +116,15 @@ struct AmikaHomeView: View {
                 if ErrandStore.shared.enabled, !ErrandStore.shared.isRecording { ErrandStore.shared.tap() }
             }
         }
+    }
+
+    /// A Talk asked from outside: Home closes its Errand screen first, then Talk opens and listens.
+    private func askedTalk() {
+        guard IntentInbox.shared.takeTalkRequest() else { return }
+        if ErrandStore.shared.isRecording { ErrandStore.shared.tap() }  // its mic ends as with a tap: Talk's words are not an errand's
+        let closing = errandOpen
+        errandOpen = false
+        model.talkFromOutside(closing: closing)
     }
 
     /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.
@@ -144,7 +153,7 @@ struct TalkView: View {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight, announcesWhenFinal: !model.settings.voice) {
                     // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() }) }  // crisis care, D-31
                 }
                 .layoutPriority(1)
                 // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
@@ -165,21 +174,28 @@ struct TalkView: View {
                         .accessibilityIdentifier("talkStateLabel")
                 }
             } else {
+                // With a crisis card up, everything above the buttons scrolls and starts with what Talk says, then the
+                // helplines (review-64): beside "Not sent" and her face, a 40 mm screen left the card about 19 pt.
+                let card = model.crisisCard
                 ScrollView {
                     VStack(spacing: AmikaSpacing.xs) {
+                        if let card {
+                            TalkStateLine(text: model.talkLabel)
+                            if model.talk.state.failureAction == .typeInstead { TalkStage(model: model) }
+                            CrisisCardView(card: card, announceKey: model.crisisCardKey, onClose: { model.closeCrisisCard() })  // crisis care, D-31
+                        }
                         ForEach(Array(model.transcript.enumerated()), id: \.offset) { _, line in
                             ChatBubble(text: line, fromAmika: true)
                         }
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     }
                 }
-                .defaultScrollAnchor(.bottom)
-                // Amika, or Type instead when the mic is not allowed (spec 16.10); Retry is the Talk button below.
-                if WatchTalkLayout.showsStage(model.talk.state) { TalkStage(model: model) }
-                Text(model.talkLabel).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("talkStateLabel")
+                .defaultScrollAnchor(card == nil ? .bottom : .top)
+                if card == nil {
+                    // Amika, or Type instead when the mic is not allowed (spec 16.10); Retry is the Talk button below.
+                    if WatchTalkLayout.showsStage(model.talk.state) { TalkStage(model: model) }
+                    TalkStateLine(text: model.talkLabel)
+                }
             }
             if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
@@ -214,6 +230,17 @@ struct TalkView: View {
     private var streamFace: Double {
         let badge = model.lastReplyMode.madeOnIPhone ? 16 + AmikaSpacing.xs : 0
         return WatchTalkLayout.streamFace(visibleHeight: visibleHeight, streamMinHeight: streamMinHeight, extra: badge)
+    }
+}
+
+/// What Talk says now (its state, or why it failed).
+private struct TalkStateLine: View {
+    let text: String
+
+    var body: some View {
+        Text(text).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("talkStateLabel")
     }
 }
 

@@ -183,3 +183,19 @@ Merging `4bc24cf83` as the lead was wrong: it is only the notes branch `claude/v
 Compile 50992992223 on claude/v15-watch-alive at 78d0a5c28 (the watch-alive step 3 Talk-screen fix, before the lead merge 7704343e7) is queued. It runs WristTapUITests and WristTalkUITests on a 40 mm Watch simulator; the result is in the apple job's WATCH-FIT and AUDIT-WATCH lines and screenshots. The fix has not been compiled or seen on screen yet (not measured). Gate on 5788645db ALL PASSED: Bridge 4,411 passed, 24 skipped; AmikaCore 4,771 run, 1 known issue; springcheck 19 of 19.
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2055 tool","065c717f:L2064 tool","065c717f:L2067 agent","065c717f:L2076 agent"],"by":["claude-code"]} -->
+
+## F-ci-32906 A Compile's core-mac job can be cancelled before any Mac runs it
+Compile 50992992223 (claude/v15-watch-alive, head 78d0a5c per gh): core-mac ran 06:43 to 07:20 UTC and ended `cancelled` with no test output. Its annotation: `The job was not acquired by Runner of type hosted even after multiple attempts`, with 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' apple and release-probe passed. Read job status with gh api repos/nubi305/amika-watch/actions/runs/<id>/jobs (unverified). This is a capacity failure, not a code failure; core-mac's result needs a re-run. Related: F-ci-2703.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2131 tool","065c717f:L2139 agent","065c717f:L2140 tool","065c717f:L2145 agent"],"by":["claude-code"]} -->
+
+## F-tools-32903 send_message from this cloud session to the lead is refused
+Calling mcp__claude-code-remote__send_message to the lead's session (session_01E2Fzvjg9MPV57DYBrUApSA) failed with `non-retryable (elevated_session_untrusted_device)`: a cloud session that has or had an owner's computer attached may not message the owner's other sessions. Nothing is sent. Used instead: the final message to the user, with the report to forward.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2155 agent","065c717f:L2166 tool","065c717f:L2174 agent"],"by":["claude-code"]} -->
+
+## D-32911 Watch crisis card stays until closed or until a later non-care reply
+Decision: a crisis card on the Watch stays on screen until the person closes it with its Close button, or until her own reply to a turn begun after the card arrived, when that reply is not care itself. Starting a turn, a timeout, a lost link, idle time and a relaunch do not clear it. Only the fact that a card is up is kept on disk, never why. Implemented in AmikaCore WristCard.swift; tested in WristCardTests and WristTalkUITests; not measured on a real Watch.
+Why: the review-64 finding on watch-alive step 3 (the transcript gives no further reason).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2422 agent","065c717f:L2437 tool"],"by":["claude-code"]} -->

@@ -206,6 +206,7 @@ final class ErrandStore {
         let arrived = Date().timeIntervalSince1970  // re-review SHOULD 6: timed from when the iPhone asked
         choicesAt = push.choices.isEmpty ? nil : Date(timeIntervalSince1970: ErrandChoices.askedAt(pushed: push.timestamp, arrived: arrived))
         careNotice = push.careNotice
+        if let notice = push.careNotice { WristCardStore.shared.after(.flagged(notice)) }  // Home and Talk keep its card
         Haptics.play(push.care ? .alert : (push.outcome ?? .failed).haptic.kind)
     }
 

@@ -18,18 +18,45 @@ public enum WristTalk {
     }
 }
 
+/// A Talk asked from outside the app while something else is on screen (review-64): the mic opens once the Talk screen
+/// is up, never behind another screen or the approval card.
+public struct TalkAsk: Sendable, Equatable {
+    /// An ask this old opens nothing: the Talk screen came up later for another reason.
+    public static let freshFor: TimeInterval = 5
+    private var askedAt: TimeInterval?
+
+    public init() {}
+
+    /// Whether the ask still waits for the Talk screen.
+    public func isWaiting(at now: TimeInterval) -> Bool {
+        guard let askedAt else { return false }
+        return (0..<Self.freshFor).contains(now - askedAt)
+    }
+
+    /// Asked now. True: Talk is on screen, so the mic may open at once.
+    public mutating func asked(talkOnScreen: Bool, at now: TimeInterval) -> Bool {
+        askedAt = talkOnScreen ? nil : now
+        return talkOnScreen
+    }
+
+    /// The Talk screen came up. True, once: open the mic for the ask that brought it.
+    public mutating func talkAppeared(at now: TimeInterval) -> Bool {
+        defer { askedAt = nil }
+        return isWaiting(at: now)
+    }
+}
+
 /// One turn's words on their way to the iPhone: which chunks failed to leave, when to send them again, and when to say
 /// so. WatchConnectivity reports only failures for these messages, so a chunk with no error counts as "may have arrived".
 public struct TalkUplink: Sendable, Equatable {
     /// `talk_start` failed: it goes again before any chunk.
     public static let start = -1
-    /// Sends again this many times while the link says it is up; more is a link that only looks up.
-    public static let maxRounds = 4
 
     private var attempted: Set<Int> = []
     private var held: Set<Int> = []
-    private var heldSince: TimeInterval?
-    private var rounds = 0
+    /// When the link first refused each message. A resend does not reset it: a link that says it is up and refuses
+    /// gets the same grace as one that is down (review-64: time, not tries).
+    private var refusedAt: [Int: TimeInterval] = [:]
     private var over = false
 
     public init() {}
@@ -41,25 +68,29 @@ public struct TalkUplink: Sendable, Equatable {
     public mutating func sending(_ index: Int) {
         attempted.insert(index)
         held.remove(index)
-        if held.isEmpty { heldSince = nil }
     }
 
     /// The link refused it: held until the iPhone is back.
     public mutating func failed(_ index: Int, at now: TimeInterval) {
         guard !over, attempted.contains(index) else { return }
         held.insert(index)
-        heldSince = heldSince ?? now
+        refusedAt[index] = refusedAt[index] ?? now
     }
 
     /// The app ran again after a suspension (wrist down): the grace counts from now.
     public mutating func resumed(at now: TimeInterval) {
-        if heldSince != nil { heldSince = now }
+        for index in refusedAt.keys { refusedAt[index] = now }
     }
 
-    /// What to send again now, in order, `start` first; the caller reports each with `sending`. Empty while away.
-    public mutating func due(reachable: Bool) -> [Int] {
-        guard reachable, !over, !held.isEmpty, rounds < Self.maxRounds else { return [] }
-        rounds += 1
+    /// A held message was first refused a whole grace ago.
+    private func overdue(at now: TimeInterval) -> Bool {
+        held.contains { now - (refusedAt[$0] ?? now) >= LinkGrace.grace }
+    }
+
+    /// What to send again now, in order, `start` first; the caller reports each with `sending`. Empty while away, and
+    /// once the grace is over (`gaveUp` ends the turn then).
+    public func due(reachable: Bool, at now: TimeInterval) -> [Int] {
+        guard reachable, !over, !overdue(at: now) else { return [] }
         return held.sorted()
     }
 
@@ -68,11 +99,28 @@ public struct TalkUplink: Sendable, Equatable {
         attempted.subtracting(held).contains { $0 >= 0 } ? .unknown : .notSent
     }
 
-    /// The honest end, once: the words stayed on the Watch past the grace, or every try failed.
+    /// The honest end, once: words stayed on the Watch for the whole grace.
     public mutating func gaveUp(at now: TimeInterval) -> ActionOutcome? {
-        guard !over, let heldSince, !held.isEmpty else { return nil }
-        guard now - heldSince >= LinkGrace.grace || rounds >= Self.maxRounds else { return nil }
+        guard !over, overdue(at: now) else { return nil }
         over = true
         return outcome
+    }
+
+    // MARK: over a relaunch (review-64: the app killed while words are held says so once)
+
+    /// Holds only the outcome, never words: they are in memory only and are gone. Delete All sweeps it.
+    public static let key = "amika.wristWordsHeld"
+
+    /// What a relaunch would have to say now; nil while nothing is held.
+    public var unsaid: ActionOutcome? { isHolding ? outcome : nil }
+
+    public static func keep(_ unsaid: ActionOutcome?, in defaults: UserDefaults) {
+        if let unsaid { defaults.set(unsaid.rawValue, forKey: key) } else { defaults.removeObject(forKey: key) }
+    }
+
+    /// At launch, once: what the last run did not get to say.
+    public static func takeUnsaid(from defaults: UserDefaults) -> ActionOutcome? {
+        defer { defaults.removeObject(forKey: key) }
+        return defaults.string(forKey: key).flatMap(ActionOutcome.init(rawValue:))
     }
 }

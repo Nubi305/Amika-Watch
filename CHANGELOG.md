@@ -31,6 +31,12 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   Tested on Linux (TalkUplinkTests) and in WristTalkUITests; not measured on a Watch.
   After a failed turn the Talk button itself is Retry, so on a 40 mm Watch the words are no longer pushed under the
   clock; "not sure it went through" offers no Retry, since the iPhone may still answer.
+- Step 3, review-64: a crisis card on the Watch now stays until the person closes it (it has a Close button) or until
+  her own reply to a turn begun after it has arrived and is not care itself. Starting a turn, a timeout, a lost link,
+  idle time and a relaunch no longer take it down (AmikaCore WristCard; only that a card is up is kept on disk, never
+  why). With a card up, Talk's words and the helplines share one scroll. Also: the link's grace is counted in time, not
+  tries; "not sure" becomes "Not sent" with Retry once the iPhone says it stopped waiting; a Talk asked over another
+  screen shows Talk before the mic opens; words still held when the app was killed are said to be unsent, once.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

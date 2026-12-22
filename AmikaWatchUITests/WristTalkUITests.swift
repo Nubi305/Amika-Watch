@@ -65,4 +65,31 @@ final class WristTalkUITests: XCTestCase {
         XCTAssertFalse(app.buttons["talkRetryButton"].exists, "not sure must not ask for a second telling")
         fits(app, button: "talkButton")
     }
+
+    /// review-64 (R-022): a turn that never left the Watch leaves the helplines up, on Talk and on Home, until closed.
+    func testALostTurnKeepsTheHelplinesUntilTheyAreClosed() {
+        let app = launch(["-AmikaSeedCrisis", "-AmikaSeedLinkLost", "not sent"])
+        waitForState(app, "Not sent - Open iPhone app to reconnect")
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 600), "the lost turn took the helplines away")
+        print("WATCH-CARD card=\(card.frame) window=\(app.frame)")
+        screenshot(app, "wrist-talk-not-sent-with-helplines")
+        let close = app.buttons["crisisCardClose"].firstMatch
+        for _ in 0..<12 where !close.isHittable { app.swipeUp() }
+        XCTAssertTrue(close.isHittable, "no Close within reach")
+        screenshot(app, "wrist-talk-helplines-close")
+        close.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 600), "Close did not close it")
+    }
+
+    /// A Talk asked while the Errand screen or the approval card is up: Talk is on screen and is what listens.
+    func testATalkAskedOverAnotherScreenShowsTalkFirst() {
+        for (name, extra) in [("errand", "-AmikaUITestErrand"), ("approval", "-AmikaUITestApprovals")] {
+            let app = launch([extra])
+            waitForState(app, "Listening...")
+            XCTAssertTrue(app.buttons["talkButton"].firstMatch.isHittable, "Talk is not in front of the \(name)")
+            screenshot(app, "wrist-talk-over-\(name)")
+            app.terminate()
+        }
+    }
 }
