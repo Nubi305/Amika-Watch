@@ -234,3 +234,25 @@ Fetch a job log with gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs
 `HomeGlow` (AmikaPhone/Views/HomeStageViews.swift:283, used at :135 and :173) is drawn in a frame narrower than its radius (0.62 of her height), so the gradient is still strong where the frame ends. In the Home picture from Compile job 157412675950 this shows as a hard-sided pink box and a square at the lower left. Not yet fixed. The lead's fix: give the glow its own frame, wide enough to fade to 0 at its edge, on both call sites, without moving the layout or catching touches; also look at Stage in Shared/AmikaComponents.swift:441; test that the gradient is 0 at the frame edge for the widths and heights Home uses.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2951 tool","b5c1150d:L2990 agent"],"by":["claude-code"]} -->
+
+## D-49217 One-look light and dark Home check uses the app's own launch hook
+Decision: the Home light and dark check in AmikaPhoneUITests/OneLookUITests.swift uses the app's `-amikaTheme` / `-AmikaScheme` launch hook, not `XCUIDevice.shared.appearance`.
+Why: the app already has its own launch hook for light and dark, so the test does not need to change the simulator's settings.
+Rejected: XCUIDevice.shared.appearance.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3088 agent"],"by":["claude-code"]} -->
+
+## F-ci-49208 Compile 51017316105 on claude/v15-one-look at 32e5f488a: apple failed on a missing argument in AliveMemoryWarningTests
+Compile 51017316105 on claude/v15-one-look at 32e5f488a: apple failed at build-for-testing with `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaPhoneTests/AliveMemoryWarningTests.swift:34:89: error: missing argument for parameter 'version' in call` and the same error at line 52:89. core-mac and release-probe were cancelled (cause not read). Fix: add `version: "1"` to both AliveImageCache.image(at:) (unverified) calls. The fix is uncommitted at the end of the transcript; the quick gate is running.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3171 tool","b5c1150d:L3176 agent","b5c1150d:L3185 agent"],"by":["claude-code"]} -->
+
+## F-tools-49204 Linux type-check of AmikaPhoneUITests: what works and what gives false errors
+`swiftc -typecheck` on the AmikaPhoneUITests files fails with `no such module 'ImageIO'`. A single-file `-emit-sil -o` fails with `cannot specify -o when generating multiple output files`. What worked: swiftc -emit-sil -wmo -o <out>.sil -swift-version 6 -module-name UIT -I AmikaCore/.build/debug/Modules -I <dir of XCTest.swiftmodule> <files> (unverified). Against a stub XCTest, XCUI members (`firstMatch`, `addUIInterruptionMonitor`, CGVector.zero (unverified), `elementType`) report errors that are stub gaps, not real errors. To separate them, compare with the old file at 2ae6fb975. This check does not replace macOS CI.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3212 tool","b5c1150d:L3216 tool","b5c1150d:L3226 tool","b5c1150d:L3245 agent","b5c1150d:L3250 tool","b5c1150d:L3255 tool"],"by":["claude-code"]} -->
+
+## F-ci-49209 Compile 51024203473 got no macOS runner; rerun-failed-jobs re-queued it
+Compile 51024203473 on claude/v15-one-look at 212996204 (2026-12-22): release-probe, core-mac and apple all ended `completed cancelled` with no log lines. The apple job's annotation read `The job was not acquired by Runner of type hosted even after multiple attempts`, with `Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.` The run's conclusion was `failure`. No test ran. `gh api -X POST repos/nubi305/amika-watch/actions/runs/51024203473/rerun-failed-jobs` returned `{}` (rc 0) and the three jobs were re-queued as attempt 2. Same symptom as F-ci-2703.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3342 tool","b5c1150d:L3346 agent","b5c1150d:L3348 tool","b5c1150d:L3355 agent","b5c1150d:L3362 tool"],"by":["claude-code"]} -->
