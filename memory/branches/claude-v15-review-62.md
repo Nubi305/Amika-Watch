@@ -66,3 +66,34 @@ Trial merge of crash-hunt `0fb67f869` into lead `7704343e7` (after removing conf
 claude/v15-crash-hunt's freeze fixes are covered by new AmikaCore tests: LatestWinsTests.swift (chat file written off main; a wipe drops the waiting job and waits for the running one), FreezeCausesTests.swift, MindCutQueueTests.swift, VoiceBoundTests.swift, MindBoundTests.swift, ScaffoldGateTests.swift, TurnStagesTests.swift and others (11 files, 614 insertions, 14 deletions against 7704343e7). Guard-off baseline: `swift test --filter 'LatestWins|FreezeCauses'` run at e220595 in a scratch worktree.
 
 <!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L588 tool","67315fa1:L591 tool","67315fa1:L620 agent"],"by":["claude-code"]} -->
+
+## D-82401 Crash-hunt ec4d60be3 review verdict: NOT YET, one MUST on queued speech
+Decision: NOT YET for claude/v15-crash-hunt at ec4d60be3 (code 8b475a13f) against lead 7704343e7. MUST 1: stop and pause check isSpeaking, which stays false while a sentence is queued (speak returns before the synthesizer starts), so Stop can miss a queued sentence (PhoneAlwaysListening.swift:232, CompanionMode.swift:221/233/244, AudioManager.swift:673/678). Fix: stop and pause unconditionally, or track what was asked.
+Why: found by reading, not run; no test covers it. Before release, a macOS Compile on the tip is still needed (the last run 50960220952 failed at ReleaseProbeUITests.swift:102).
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L931 agent"],"by":["claude-code"]} -->
+
+## F-build-82400 Linux swift test and a gate on one machine slow each other down
+A `swift test --filter` baseline run was stopped at its time limit while still compiling, because the full gate was on the same machine; it was restarted with a longer limit. The trial-merge test build of the new tip took about 25 minutes while the gate ran. Run the gate and test builds one at a time, or give them long timeouts.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L670 agent","67315fa1:L900 agent"],"by":["claude-code"]} -->
+
+## F-merge-82401 Compare two branches for conflicts without touching the working tree
+git merge-tree --write-tree --name-only <A> <B> (unverified) lists the files that conflict between two branches (for example `AmikaCore/Sources/AmikaCore/BrainTurn.swift`, `AmikaPhone/Views/PhoneViews.swift`, `docs/compile/REQUEST.md` for crash-hunt ec4d60be3 vs origin/claude/v15-care-after) and needs no checkout. It works for a branch tip against the lead without a trial merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L867 agent","67315fa1:L868 tool","67315fa1:L878 agent"],"by":["claude-code"]} -->
+
+## F-tests-82401 Crash-hunt guard-off runs: three guards with no failing test
+Turning off these guards on the crash-hunt tests fails nothing: `resume`'s turn guard (readTurn == turn), the session-identity `letGo` (late failure drops only its own session), and the Lite cut reply saying the Mac is away (LiteError.stalled). Every other guard tried failed a named test, for example `aWipeDropsTheJobWaitingAndWaitsForTheOneRunning`, `everyReplyFromApplesModelIsBounded`, `liteTextAndOnPhoneRecordIt` (Lite's screen wait has a limit).
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L843 tool","67315fa1:L850 tool","67315fa1:L907 tool","67315fa1:L914 tool","67315fa1:L931 agent"],"by":["claude-code"]} -->
+
+## F-tools-82403 Guard-off check: one guard off per run in a scratch worktree
+Method: make a scratch git worktree of the branch, run a python script that replaces one guard line with a no-op, then `swift test --filter` on the named suites; read the failing test names from the log. Run it in the background and poll the log file. Worktrees are removed after (`git worktree remove --force`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L700 agent","67315fa1:L826 agent","67315fa1:L862 agent","67315fa1:L913 agent"],"by":["claude-code"]} -->
+
+## F-tools-82404 A poll loop with sleep 5 ran, unlike the chained-sleep block
+for i in $(seq 1 110); do [ ... ] && break; sleep 5; done; cat <log> (unverified) with a 590000 ms timeout ran without refusal and returned the log. This is a poll loop in one Bash call, not a bare sleep N; other command (unverified). The chained-sleep notes (F-tools-2504) refused `sleep 400; tail` and sleep 240 followed by tail (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L842 agent","67315fa1:L901 agent","67315fa1:L906 agent","67315fa1:L913 agent"],"by":["claude-code"]} -->
