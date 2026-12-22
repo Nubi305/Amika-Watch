@@ -158,3 +158,8 @@ Bar probe `50999910098` on `4cb0028` (iOS simulator) passed: her mind's download
 `.github/scripts/lint_test_waits.py` failed the gate with `1 short test wait(s)` on `AmikaCore/Tests/AmikaCoreTests/ReplyStopTests.swift:139`, a poll of `for _ in 0..<600 where !model.stopped { try await Task.sleep(nanoseconds: 10_000_000) }` (6 s). The gate exited 1 while all 4,890 Swift tests passed. Fix: for _ in 0..<60_000 ... (unverified) (10 ms steps = 600 s), which passes the lint.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1280 tool","59bbbead:L1288 agent","59bbbead:L1289 agent"],"by":["claude-code"]} -->
+
+## F-mind-56800 Bar probe Stop and reply results on the phone (before the bar-fix changes)
+Bar probe Stop checks on the iPhone app: 'PROBE stop-before-a-word: ended=true after=19s words-before-stop=false'; 'PROBE stop-mid-reply: ended=true after=2s words-before-stop=true'; a new message after a stop was answered after 47 to 90 s. Replies looped: 'You're a good cook. Next time, think about how to make it better.' repeated in one reply. A reply said 'I don't remember you telling me you're the new boss.' Prompt lines ('He said:' and 'What you remember about him:') are built in AmikaCore/Sources/AmikaPhoneTurnKit/Pieces.swift:181 and :184. Stop is cut through llama.cpp's abort callback (MindLlamaEngine.swift, cancel via MindGovernor.stop()). Not yet fixed as of 2026-12-22.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1409 tool","59bbbead:L1414 tool","59bbbead:L1416 tool","59bbbead:L1417 tool"],"by":["claude-code"]} -->
