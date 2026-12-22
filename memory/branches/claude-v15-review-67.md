@@ -237,3 +237,13 @@ Removed one at a time at `b4e56ca68`, each guard in both ports. Swift, 373 filte
 "A turn her model is still writing at Delete All keeps nothing, in the caches or in the memory opened after" (FableRound8Tests.swift:57) failed once during knock-out 15 with during -> ["velmorra", "dulcibrass"] (unverified).io It passed on re-run with the knock-out and without it (3 of 3 passes). Treat as flaky; not caused by the forget guards.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2803 tool","fa14f5f7:L2814 agent","fa14f5f7:L2815 tool"],"by":["claude-code"]} -->
+
+## F-memory-45808 Forget-fix 77a33f3c5: 'Forget it.' alone is no longer a yes, but a yes with a symbol after it still deletes
+Python port, re-review of claude/v15-forget-fix at 77a33f3c5 with new made-up lines. Fixed: 'Forget it.' alone after her question is kept (not a yes). Still deleting: a yes followed by a symbol, after her question, removes the padlock message (held False): "Yes？", "Yes‽", "Yes⁉️", "¿Yes", "Yes ㊙", "Yes ั", "Yes ❌", "Yes 👎", "Yes ≠", "Yes ✗". Also, on yes, the thread goes when the turn was "Nobody would miss me if I was gone." or "I can't see the point of going on." (Python). Swift port not yet run (build in progress). Relates to F-memory-45807 and F-crisis-45801.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2956 tool","fa14f5f7:L2978 tool"],"by":["claude-code"]} -->
+
+## F-tests-45806 MotionDirectorTests time limit failed the gate at 77a33f3c5; the branch changes no motion file
+The gate at claude/v15-forget-fix 77a33f3c5 exited 1 on one failure: MotionDirectorTests aLongGapRestartsTheSchedulesInsteadOfReplayingThem, by its time limit. The test passes alone. The diff from b4e56ca68 to 77a33f3c5 has no motion file (grep for motion count 0). Same pattern as F-tests-45801 (wall-clock limit fails under load).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2925 tool","fa14f5f7:L2982 agent","fa14f5f7:L2983 tool"],"by":["claude-code"]} -->
