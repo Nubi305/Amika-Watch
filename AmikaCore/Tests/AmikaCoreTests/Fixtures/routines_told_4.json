@@ -1,0 +1,553 @@
+{
+ "note": "routines, review-66's re-check: a fourth set of 60 made-up sentences, half no routine; written and committed before the rules changed; scored on the old rules, then used to change them (so a tuning set from there on)",
+ "set_4": [
+  {
+   "text": "ok so on weekdays my alarm goes off at 6:20, I have a coffee, then I bike to the lab",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "06:20"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "bike lab"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I'm at the pool by 7 every Tuesday and Thursday",
+   "routine": {
+    "days": "Tue,Thu",
+    "steps": [
+     {
+      "label": "pool",
+      "time": "07:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Fridays at 6 I drive my daughter to ballet",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "label": "drive daughter ballet",
+      "time": "18:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "i do a load of laundry every sunday at 11am",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "laundry",
+      "time": "11:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every night I walk my neighbour's dog at 9",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "walk neighbour's dog",
+      "time": "21:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mondays I meet my running group at 6:30pm, then we get tacos",
+   "routine": {
+    "days": "Mon",
+    "steps": [
+     {
+      "label": "meet running group",
+      "time": "18:30"
+     },
+     {
+      "label": "get tacos"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekends are for sleeping in, I get up at 10 and make pancakes",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "10:00"
+     },
+     {
+      "label": "pancakes"
+     }
+    ]
+   }
+  },
+  {
+   "text": "At 8 every morning I give my mum a call",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "give mum call",
+      "time": "08:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I read to my son at 7:30 every night, then I do the dishes",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "read son",
+      "time": "19:30"
+     },
+     {
+      "label": "dishes"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Honestly I'm up at 5:30 every weekday and at my desk by 7",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "05:30"
+     },
+     {
+      "label": "desk",
+      "time": "07:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Saturday mornings I bake bread at 9 because the house smells lovely",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "bake bread",
+      "time": "09:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I've got pottery every Wednesday at 7pm",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "label": "pottery",
+      "time": "19:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "twice a day is too much so I just take my inhaler every night at 10",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "inhaler",
+      "time": "22:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I take out the bins every Thursday night at 8",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "label": "take bins",
+      "time": "20:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Tuesdays and Thursdays I teach a class at 10am, then I hold office hours",
+   "routine": {
+    "days": "Tue,Thu",
+    "steps": [
+     {
+      "label": "teach class",
+      "time": "10:00"
+     },
+     {
+      "label": "hold office hours"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my workout routine is squats at 6am, then a jog, then a cold shower",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "squats",
+      "time": "06:00"
+     },
+     {
+      "label": "jog"
+     },
+     {
+      "label": "cold shower"
+     }
+    ]
+   }
+  },
+  {
+   "text": "we do family dinner every Sunday at 5",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "family dinner",
+      "time": "17:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every weekday I clock in at 8:30, grab lunch at 12, then finish at 4:30",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "clock",
+      "time": "08:30"
+     },
+     {
+      "label": "grab lunch",
+      "time": "12:00"
+     },
+     {
+      "label": "finish",
+      "time": "16:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I start my day at 6:40 on weekdays, stretch, then porridge",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "start day",
+      "time": "06:40"
+     },
+     {
+      "label": "stretch"
+     },
+     {
+      "label": "porridge"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every evening at 6:15 I practise the cello",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "practise cello",
+      "time": "18:15"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I video call my grandad on Sundays at 3pm",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "video call grandad",
+      "time": "15:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mon, Wed and Fri: spin class at 7am, shower, then the office",
+   "routine": {
+    "days": "Mon,Wed,Fri",
+    "steps": [
+     {
+      "label": "spin class",
+      "time": "07:00"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "office"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I put the kids to bed at 8 every night and then I sew",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "put kids bed",
+      "time": "20:00"
+     },
+     {
+      "label": "sew"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on Thursdays I pick my niece up from school at 3:15 and we go to the library",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "label": "pick niece",
+      "time": "15:15"
+     },
+     {
+      "label": "library"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I check my blood sugar every morning at 7:30",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "check blood sugar",
+      "time": "07:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Up at 6 on weekdays, dog walk, shower, train",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "06:00"
+     },
+     {
+      "label": "dog walk"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "train"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I go for a swim every Saturday at 8am",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "swim",
+      "time": "08:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "each night at 10:30 I turn the heating down, lock the door, then go to bed",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "turn heating",
+      "time": "22:30"
+     },
+     {
+      "label": "lock door"
+     },
+     {
+      "label": "bed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mondays at noon I have lunch with my dad",
+   "routine": {
+    "days": "Mon",
+    "steps": [
+     {
+      "label": "lunch dad"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I sing in a choir on Tuesdays at 7:30pm",
+   "routine": {
+    "days": "Tue",
+    "steps": [
+     {
+      "label": "sing choir",
+      "time": "19:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I tried running at 6 every morning and lasted four days",
+   "routine": null
+  },
+  {
+   "text": "Used to be I'd swim at 7 every weekday, then breakfast with the team",
+   "routine": null
+  },
+  {
+   "text": "I was getting up at 5 every day for a month, then I crashed",
+   "routine": null
+  },
+  {
+   "text": "I gave up the 6am gym every weekday, it wasn't me",
+   "routine": null
+  },
+  {
+   "text": "Back at uni I got up at 11 every day and lived on toast",
+   "routine": null
+  },
+  {
+   "text": "I've stopped taking a walk at 8 every night",
+   "routine": null
+  },
+  {
+   "text": "every weekday my flatmate gets up at 5, bangs around, then leaves",
+   "routine": null
+  },
+  {
+   "text": "on Sundays at 9 my dad mows the lawn, then sings",
+   "routine": null
+  },
+  {
+   "text": "every morning at 7 the upstairs neighbours start hoovering and then shouting",
+   "routine": null
+  },
+  {
+   "text": "weekday mornings at 8 the kids fight over the bathroom, then cry",
+   "routine": null
+  },
+  {
+   "text": "every night at 9 her boyfriend rings, then they argue",
+   "routine": null
+  },
+  {
+   "text": "stand-up is at 9:15 every weekday, kill me",
+   "routine": null
+  },
+  {
+   "text": "the bakery opens at 7 every day and sells out by 9",
+   "routine": null
+  },
+  {
+   "text": "weekdays at 5 is rush hour, so the roads are packed",
+   "routine": null
+  },
+  {
+   "text": "there's a quiz at the pub every Thursday at 8",
+   "routine": null
+  },
+  {
+   "text": "my show is on every Friday at 9",
+   "routine": null
+  },
+  {
+   "text": "the train leaves at 7:12 on weekdays, then again at 7:42",
+   "routine": null
+  },
+  {
+   "text": "Mondays at 9 is when everything goes wrong",
+   "routine": null
+  },
+  {
+   "text": "I wake up at 3 every night and can't get back to sleep",
+   "routine": null
+  },
+  {
+   "text": "I get a headache every afternoon at 4, then feel sick",
+   "routine": null
+  },
+  {
+   "text": "Every day at 5 I start dreading tomorrow",
+   "routine": null
+  },
+  {
+   "text": "successful people get up at 5 every day, meditate, then journal",
+   "routine": null
+  },
+  {
+   "text": "the doctor told me to take one every night at 9, then rest",
+   "routine": null
+  },
+  {
+   "text": "in the film he gets up at 6 every day, showers, then goes to the same diner",
+   "routine": null
+  },
+  {
+   "text": "imagine getting up at 4 every morning and then milking cows",
+   "routine": null
+  },
+  {
+   "text": "I'd love to be up at 6 every day, then yoga",
+   "routine": null
+  },
+  {
+   "text": "wouldn't it be nice to swim at 7 every morning and then have coffee by the sea",
+   "routine": null
+  },
+  {
+   "text": "I keep saying I'm up at 6 every day but really it's 9",
+   "routine": null
+  },
+  {
+   "text": "book club has moved to Wednesdays at 7 now",
+   "routine": null
+  },
+  {
+   "text": "they cancelled the Tuesday 7pm class, so no more spin on Tuesdays at 7",
+   "routine": null
+  }
+ ]
+}
