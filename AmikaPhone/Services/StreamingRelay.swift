@@ -73,9 +73,12 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         noddedThisTurn = false
         // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
         if PhoneListening.shared.isListening { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
-        try? session.setActive(true)
+        // Off main, before any sentence the system voice reads (MouthSpeech.audio runs in order): crash-hunt cause 4.
+        MouthSpeech.audio.async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+            try? session.setActive(true)
+        }
     }
 
     /// A sentence that came without her voice (spec 4.6, never silent): the system voice reads it in its turn.
@@ -108,7 +111,11 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         paused = false
         if reading {
             watch.start(VoiceBound.read(readingText, rate: speed.speechRate)) { [weak self] in self?.stuck("system voice") }
-            if !speech.continueSpeaking() { sentenceEnded() }
+            let turn = readTurn
+            speech.continueSpeaking { [weak self] resumed in
+                guard let self, !resumed, self.readTurn == turn, self.reading, !self.paused else { return }
+                self.sentenceEnded()
+            }
         } else if let player {
             watch.start(VoiceBound.played(player.duration - player.currentTime)) { [weak self] in self?.stuck("her voice") }
             if !player.play() { sentenceEnded() }
