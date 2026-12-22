@@ -6,7 +6,8 @@ not what it was doing. compile.yml's release-probe job samples the app every 20 
 (`sample <pid> 2`); this prints, per file, the main thread's frames that were on its stack in at least `--share` of
 the samples, so a long gap names the code that held the main thread. A path ending in mach_msg under CFRunLoop is a
 main thread that was idle. Any other thread of the app whose heavy path runs the app's code and does not end in a
-wait is printed too (a turn that hangs with main free: a loop that never ends). Prints only frames and counts, never
+wait is printed too (a turn that hangs with main free: a loop that never ends). So is a thread caught handing a block to
+the main queue (`handing to main`): one parked there leaves main asleep with its queue full. Prints only frames and counts, never
 what anyone typed.
 
     python3 .github/scripts/main_stacks.py build/samples/*.txt
@@ -52,6 +53,27 @@ def taken(text: str) -> str:
     return m.group(1) if m else "unknown"
 
 
+# libdispatch on the way to the main queue: the push, then the message that wakes the main run loop.
+HANDING = re.compile(r"_dispatch_main_queue_(?:push|wakeup)|_dispatch_runloop_queue_(?:poke|wakeup)|"
+                     r"_dispatch_send_wakeup_runloop_thread")
+
+
+def handing(lines: list[str], start: int, width: int) -> list[str]:
+    """The frames down to where this thread was handing work to the main queue, whatever its share; [] if it was not."""
+    path: list[tuple[int, str]] = []
+    for line in lines[start + 1:]:
+        if THREAD.match(line) or not line.strip() or line.startswith("Total number in stack"):
+            break
+        m = FRAME.match(line)
+        if not m:
+            continue
+        depth = len(m.group(1)) // 2
+        path = [p for p in path if p[0] < depth] + [(depth, f"{m.group(2)} {m.group(3)}")]
+        if HANDING.search(m.group(3)):
+            return [(" " * min(d, 40) + f)[:width] for d, f in path]
+    return []
+
+
 def main_path(text: str, share: float = 0.3, width: int = 200, limit: int = 60) -> list[str]:
     """The main thread's frames seen in at least `share` of its samples, indented by depth; then any other thread
     whose heavy path runs the app's code (`(in Amika)`) and ends in no wait: a thread that was busy, not parked."""
@@ -69,6 +91,9 @@ def main_path(text: str, share: float = 0.3, width: int = 200, limit: int = 60) 
         if any("(in Amika)" in f for f in frames) and leaf and not WAITS.search(leaf):
             name = re.sub(r"^\s*\d+\s+", "", lines[i]).strip()[:120]
             out += [f"busy thread {name}: {total} samples"] + frames
+    for i in starts:
+        if i != main and (path := handing(lines, i, width)):
+            out += [f"handing to main {re.sub(r'^\s*\d+\s+', '', lines[i]).strip()[:120]}"] + path
     return out
 
 
