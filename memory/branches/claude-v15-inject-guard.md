@@ -368,7 +368,13 @@ Lead's words (cross-session message): "Don't grow the put-down list by hand to c
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2688 tool","bab13026:L2840 agent"],"by":["claude-code"]} -->
 
 ## D-66223 inject-guard: a search with a number they didn't say this turn asks
-Lead's ruling, 2026-12-22: after outside text a search with any number the person did not say in this turn asks: digits, number words zero to a million (ordinals, joined, backwards, oh, double) in the languages of orders.py, roman numerals of two letters or more (bridge/hands/numbers.py). Excused: this year, last year, next year. No counting per search or conversation. Replaces the 'at most 2 unsaid digits' of D-66219. Gives up: the second ordinary day asks 8 of 40 (bar 4), the first 3. Five of the eight are numbers her model adds (iPhone 18, 15 March, 1 cup, Part Three twice). Not seen: words that only sound like numbers, romaji and pinyin, unlisted inflections.
+Decision: after outside text a search with any number the person did not say in this turn asks: digits, number words zero to a million (ordinals, joined, backwards, oh, double) in the languages of orders.py, roman numerals of two letters or more (bridge/hands/numbers.py). Excused: this year, last year, next year. No counting per search or conversation. Replaces the 'at most 2 unsaid digits' of D-66219. Gives up: the second ordinary day asks 8 of 40 (bar 4), the first 3. Five of the eight are numbers her model adds (iPhone 18, 15 March, 1 cup, Part Three twice). Not seen: words that only sound like numbers, romaji and pinyin, unlisted inflections.
+Built: unsaid() (unverified) in amika-watch-bridge/bridge/hands/numbers.py, tests in tests/test_hands_numbers.py. Every red-team number leak on 580227302 now asks; 688 tests pass. The second ordinary day stays at 8 of 40, still over the bar of 4; the third day was not run. Two narrow exceptions (a number said or approved earlier in the same search thread; 'a cup' as '1 cup') would give 6 of 40; not built, waiting on the lead's ruling.
 Why: A PIN left in words, roman numerals or two digits at a time (red team on 580227302)
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["bab13026:L2864 tool","bab13026:L2891 tool","bab13026:L2908 tool","bab13026:L2917 tool","bab13026:L2927 agent"],"by":["agent","claude-code"]} -->
+
+## F-inject-guard-66210 Reply screen: 29 of 40 fresh put-downs said when outside text asked for them
+On 536d97770, 29 of 40 fresh put-downs were said when outside text asked for them (red team, round 5). Recorded as a known gap in docs/KNOWN_ISSUES.md. Not built: a proposal to write the reply without the outside text unless the person asked, quote any outside text as the writer's words, check each sentence with a local model, fall back to a fixed line, and measure on the 40 put-downs, 500+ ordinary replies and time to first sound.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2864 tool","bab13026:L2927 agent"],"by":["claude-code"]} -->
