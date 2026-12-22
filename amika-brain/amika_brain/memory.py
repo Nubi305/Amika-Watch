@@ -953,8 +953,8 @@ class ForgetTopic:
 _TOPIC_LEAD = (r"^(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*"
                r"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)forget ")
 _TOPIC_RULES = (
-    _Rule(_TOPIC_LEAD + r"(?:(everything|anything|all|all of it)|what|the things?|the part)(?: that)? (?:i|i've|i have)(?: just)? "
-          r"(?:said|told you|mentioned|say)(?: to you)? about (.{2,90})$", re.I),
+    _Rule(_TOPIC_LEAD + r"(?:(everything|anything|all|all of it)|what|the things?|the part|that|ever|(?=i ))(?: that)? ?(?:i|i've|i have)(?: just| ever)? "
+          r"(?:said|told you|mentioned|say)(?: to you)?(?: anything| something)? about (.{2,90})$", re.I),
     _Rule(_TOPIC_LEAD + r"(?:(\b\B)|(?:the part )?(?:where |that )?)(?:i|i've)(?: just)? (?:said|told you|mentioned)(?: that)? "
           r"(i .{4,90}|my .{4,90}|we .{4,90})$", re.I))
 _TOPIC_WORDS = _Rule(r"[^\w' -]+|_")

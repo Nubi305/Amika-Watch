@@ -26,7 +26,7 @@ extension ForgetSpoken {
     static let topicLead = "^" + opener + #"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)forget "#
     /// Group 1: "everything", "anything" or "all"; group 2: the thing. `patterns[1]`: "forget (that) I said I want …".
     static let topicRules: [HandsPattern] = [
-        HandsPattern(topicLead + #"(?:(everything|anything|all|all of it)|what|the things?|the part)(?: that)? (?:i|i've|i have)(?: just)? (?:said|told you|mentioned|say)(?: to you)? about (.{2,90})$"#),
+        HandsPattern(topicLead + #"(?:(everything|anything|all|all of it)|what|the things?|the part|that|ever|(?=i ))(?: that)? ?(?:i|i've|i have)(?: just| ever)? (?:said|told you|mentioned|say)(?: to you)?(?: anything| something)? about (.{2,90})$"#),
         HandsPattern(topicLead + #"(?:(\b\B)|(?:the part )?(?:where |that )?)(?:i|i've)(?: just)? (?:said|told you|mentioned)(?: that)? (i .{4,90}|my .{4,90}|we .{4,90})$"#),
     ]
     static let topicCloser = HandsPattern(#"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely|now))+$"#)

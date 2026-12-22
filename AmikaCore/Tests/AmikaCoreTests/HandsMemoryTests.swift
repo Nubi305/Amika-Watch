@@ -108,6 +108,17 @@ struct ForgetTopicTests {
         #expect(try texts(s).contains("galway"))
     }
 
+    @Test func otherWaysToAskForIt() throws {
+        for ask in ["Forget that I told you about my flight.", "Forget I said anything about the flight", "Please forget everything I said about the flight.",
+                    "Can you forget what I told you about my flight?"] {
+            let s = try store(["I have a flight on Saturday at 6am.", "My sister Wren lives in Galway."])
+            #expect(try s.spokenForgetLine(ask) != nil, "\(ask)")
+            _ = try s.learnFrom(ask, at: noon.timeIntervalSince1970, turnId: "ask")
+            let left = try texts(s)
+            #expect(!left.contains("flight") && left.contains("galway"), "\(ask): \(left)")
+        }
+    }
+
     @Test func whatIsNotThereChangesNothing() throws {
         let s = try store(["My sister Wren lives in Galway."])
         let before = try texts(s)

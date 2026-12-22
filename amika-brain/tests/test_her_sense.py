@@ -33,6 +33,15 @@ def test_the_sentence_is_gone_and_the_rest_stays(store):
     assert "bread" not in texts(store) and "galway" in texts(store)
 
 
+@pytest.mark.parametrize("ask", ["Forget that I told you about my flight.", "Forget I said anything about the flight",
+                                 "Please forget everything I said about the flight.",
+                                 "Can you forget what I told you about my flight?"])
+def test_other_ways_to_ask_for_it(store, ask):
+    tell(store, "I have a flight on Saturday at 6am.", "My sister Wren lives in Galway.")
+    store.learn_from(ask, at=NOON)
+    assert "flight" not in texts(store) and "galway" in texts(store)
+
+
 def test_what_is_not_there_changes_nothing(store):
     tell(store, "My sister Wren lives in Galway.")
     before = texts(store)
