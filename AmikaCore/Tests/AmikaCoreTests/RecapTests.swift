@@ -26,8 +26,8 @@ struct RecapTests {
     @Test func theEveningRecapSaysEachSectionThatIsOn() throws {
         let r = try #require(Recap.build(.evening, at: at(2027, 4, 1, 20, 30), on: { _ in true }, inputs: everything, calendar: cal))
         #expect(r.text.hasPrefix("Your day, wrapped up."))
-        #expect(r.text.contains("Tomorrow: the made-up dentist at 9 and book club at 7."))
-        #expect(r.text.contains("You got 1 done today; 1 still waits: call Sam."))
+        #expect(r.text.contains("Tomorrow: \"the made-up dentist\" at 9 and \"book club\" at 7."))
+        #expect(r.text.contains("You got 1 done today; 1 still waits: \"call Sam\"."))
         #expect(r.text.contains("8,214 steps today (iPhone) and 7 h 10 min asleep last night (Apple Watch)."))
         #expect(r.text.contains("Tomorrow: 4 to 12 degrees."))
         #expect(r.said == [.calendar, .reminders, .health, .weather])
@@ -76,7 +76,7 @@ struct RecapTests {
         let r = try #require(Recap.build(.weekly, at: sunday, on: { _ in true }, inputs: inputs, calendar: cal))
         #expect(r.text.hasPrefix("Your week, wrapped up."))
         #expect(r.text.contains("You got 2 reminders done this week."))
-        #expect(r.text.contains("Next week: 2 events, the first the made-up dentist on Tuesday at 9:30."))
+        #expect(r.text.contains("Next week: 2 events, the first \"the made-up dentist\" on Tuesday at 9:30."))
         #expect(!r.said.contains(.weather))  // the weekly recap has no weather
     }
 

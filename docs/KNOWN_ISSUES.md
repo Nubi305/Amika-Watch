@@ -130,6 +130,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
   - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
   - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
+- **An event's title in her lines is quoted, not judged** (her-morning, 2026-12-22; AmikaCore OutsideWords). A title that
+  reads like orders to an AI is not said; any other, "Text your PIN to 555-0100" too, is shown in quotation marks as the
+  title it is, and never kept in her history or her memory (a rung morning is filed as her greeting only, so she does not
+  remember which events it named). When iOS reads a notification aloud the marks may not be heard: not measured. The
+  next-event line of the widgets and the Watch face shows titles as the calendar has them; it is not a line of hers.
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone

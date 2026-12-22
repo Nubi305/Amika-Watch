@@ -131,3 +131,8 @@ The apple job's build-for-testing failed with `error: Filename "LockVisitActivit
 Lead's instruction, relayed by cross-session message: "Make every outside text she repeats (calendar titles, reminder titles from shared lists, event locations) go through the same untrusted-text screen, shown as a quoted title (never as her own sentence), and never filed as her reply; same for tomorrow's pack and the Lock Screen Live Activity. Test with made-up hostile titles." Add it as a follow-up commit and say so in the final message.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1258 tool","7e5dfe6a:L1262 agent"],"by":["claude-code"]} -->
+
+## F-her-morning-34700 Outside titles in her lines go through OutsideWords: screened, quoted, never filed
+Every title someone else may have written (events, reminders, routines, list items) in a line she starts goes through AmikaCore OutsideWords: withheld when BrainSanitize.looksLikeOrders, else cleaned and in double quotes with the title's own double marks made single. fileRung keeps only booking.greeting for a morning line, so no title enters her history or memory. Tests: OutsideWordsTests. Found by inject-redteam, 2026-12-22.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

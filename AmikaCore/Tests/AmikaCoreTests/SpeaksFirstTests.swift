@@ -428,6 +428,6 @@ struct MorningLocalTests {
         settings.calendarContext = true
         let text = MorningLocal.text(now: now, calendar: cal, clock: .twelve, settings: settings, herLine: "Morning, you. I'm glad you're up.",
                                      sleepMinutes: 425, events: [event])
-        #expect(text == "Morning, you. I'm glad you're up. You slept 7h 05m. Next: 9:30am Team standup.")
+        #expect(text == "Morning, you. I'm glad you're up. You slept 7h 05m. Next: 9:30am \"Team standup\".")
     }
 }

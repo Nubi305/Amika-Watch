@@ -59,8 +59,8 @@ struct LockVisitTests {
     func words() {
         let facts = MorningDayFacts(events: [CalendarEvent(title: "Dentist", start: at(15))])
         func say(_ hour: Int, hide: Bool = false) -> String { LockVisit.words(facts, at: at(hour), calendar: cal, hide: hide, fahrenheit: false) }
-        #expect(say(8) == "Good morning. Today: Dentist at 3.")
-        #expect(say(13) == "Hi. Today: Dentist at 3.")
+        #expect(say(8) == "Good morning. Today: \"Dentist\" at 3.")
+        #expect(say(13) == "Hi. Today: \"Dentist\" at 3.")
         #expect(say(8, hide: true) == "Your day is ready." && !say(8, hide: true).contains("Dentist"))
     }
 }

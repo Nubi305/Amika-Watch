@@ -77,18 +77,13 @@ public enum MorningDay {
         return m == 0 ? "\(h12)" : "\(h12):\(String(format: "%02d", m))"
     }
 
-    static func cut(_ title: String) -> String {
-        let t = NeedsYou.oneLine(title, limit: 40)
-        return t.isEmpty ? "something" : t
-    }
-
-    /// Today's events, `limit` named: "Today: the made-up dentist at 3 and book club at 7, and 2 more."
+    /// Today's events, `limit` named: "Today: 'Made-up dentist' at 3 and 'Book club' at 7, and 2 more." (OutsideWords)
     static func events(_ events: [CalendarEvent]?, on day: Date, cal: Calendar, limit: Int) -> String? {
         guard let events else { return nil }
         let today = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.isAllDay && $0.start <= day && $0.ends > day) }
             .sorted { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
         guard !today.isEmpty, limit > 0 else { return nil }
-        let named = today.prefix(limit).map { $0.isAllDay ? cut($0.title) : "\(cut($0.title)) at \(time($0.start, cal))" }
+        let named = today.prefix(limit).map { $0.isAllDay ? OutsideWords.event($0.title) : "\(OutsideWords.event($0.title)) at \(time($0.start, cal))" }
         let more = today.count - named.count
         let list = named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]
         return "Today: \(list)" + (more > 0 ? ", and \(more) more." : ".")
@@ -103,18 +98,17 @@ public enum MorningDay {
         return due.count == 1 ? "1 reminder today." : "\(due.count) reminders today."
     }
 
-    /// The first routine after the morning: "Gym at 6."
+    /// The first routine after the morning: "'Gym' at 6." (none when its name can't be shown)
     static func routine(_ r: [DayRoutine]?, on day: Date, after ring: Date, cal: Calendar) -> String? {
         let next = (r ?? []).compactMap { r in r.at.map { (r.name, $0) } }
             .filter { $0.1 >= ring && cal.isDate($0.1, inSameDayAs: day) }.min { $0.1 < $1.1 }
-        guard let next else { return nil }
-        let name = cut(next.0)
-        return "\(name.prefix(1).uppercased() + name.dropFirst()) at \(time(next.1, cal))."
+        guard let next, let name = OutsideWords.shown(next.0) else { return nil }
+        return "\(name) at \(time(next.1, cal))."
     }
 
-    /// "Don't forget milk and bread."
+    /// "Don't forget 'milk' and 'bread'."
     static func remember(_ items: [String]?, limit: Int) -> String? {
-        let named = (items ?? []).map { NeedsYou.oneLine($0, limit: 30) }.filter { !$0.isEmpty }.prefix(limit)
+        let named = (items ?? []).compactMap { OutsideWords.shown($0, limit: 30) }.prefix(limit)
         guard !named.isEmpty else { return nil }
         return "Don't forget " + (named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]) + "."
     }

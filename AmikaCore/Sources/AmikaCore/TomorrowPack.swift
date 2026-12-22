@@ -193,11 +193,11 @@ public enum Tomorrow {
         }
         if remindersOn {
             said += (pack.reminders ?? []).filter { $0.fireAt > now.timeIntervalSince1970 && booked($0) }.prefix(2).compactMap { r in
-                plain(r.text).map { "reminder at \(clock(Date(timeIntervalSince1970: r.fireAt))): \($0)" }
+                plain(r.text).map { BrainSanitize.untrusted("reminder at \(clock(Date(timeIntervalSince1970: r.fireAt)))", $0, limit: 90) }
             }
         }
         said += (pack.routines ?? []).filter { ($0.at ?? .distantFuture) > now }.prefix(1).compactMap { r in
-            plain(r.name, 40).map { name in r.at.map { "\(name) at \(clock($0))" } ?? name }
+            plain(r.name, 40).map { BrainSanitize.untrusted(r.at.map { "routine at \(clock($0))" } ?? "routine", $0, limit: 40) }
         }
         said += pack.birthdays.prefix(2).compactMap { plain($0.text) }
         said += pack.facts.prefix(2).compactMap { plain($0.text) }

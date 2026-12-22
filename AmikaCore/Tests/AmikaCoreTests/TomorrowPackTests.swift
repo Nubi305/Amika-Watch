@@ -149,9 +149,9 @@ struct TomorrowPackTests {
             MorningDay.line("Morning.", facts: pack.morning(calendarOn: calendar, remindersOn: reminders, weatherOn: weather, booked: { _ in booked }),
                             ring: Self.at(8), timeZone: Self.cal.timeZone, careEpisode: false)
         }
-        #expect(line(true, true, true) == "Morning. Today: Dentist at 3. 1 reminder today. Gym at 6. Rain's likely, so take a coat.")
-        #expect(line(false, false, false) == "Morning. Gym at 6.")
-        #expect(line(true, true, false, booked: false) == "Morning. Today: Dentist at 3. Gym at 6.")
+        #expect(line(true, true, true) == "Morning. Today: \"Dentist\" at 3. 1 reminder today. \"gym\" at 6. Rain's likely, so take a coat.")
+        #expect(line(false, false, false) == "Morning. \"gym\" at 6.")
+        #expect(line(true, true, false, booked: false) == "Morning. Today: \"Dentist\" at 3. \"gym\" at 6.")
     }
 
     @Test("The first turn's part: what is still ahead, outside words marked, orders withheld")
@@ -163,7 +163,7 @@ struct TomorrowPackTests {
             Tomorrow.contextParts(pack, words: words, now: now, calendar: Self.cal, calendarOn: calendar, remindersOn: reminders, booked: { _ in true })
         }
         let one = try #require(parts().first)
-        #expect(one.contains("at 3:00 PM: UNTRUSTED \"Dentist\"") && one.contains("reminder at 5:00 PM: call the vet"))
+        #expect(one.contains("at 3:00 PM: UNTRUSTED \"Dentist\"") && one.contains("reminder at 5:00 PM: UNTRUSTED \"call the vet\""))
         #expect(!one.contains("Swim") && !one.contains("feed the cat") && !one.contains("pear"))
         #expect(parts(calendar: false, reminders: false).isEmpty)
         #expect(parts(now: Self.at(23)).isEmpty)

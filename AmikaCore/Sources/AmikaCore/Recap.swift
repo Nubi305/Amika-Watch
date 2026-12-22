@@ -176,11 +176,11 @@ public enum Recap {
         switch (done, left.count) {
         case (0, 0): return nil
         case (_, 0): return done == 1 ? "You got 1 reminder done \(span)." : "You got \(done) reminders done \(span)."
-        case (0, 1): return "1 reminder still waits: \(MorningDay.cut(left[0].text))."
-        case (0, let n): return "\(n) reminders still wait, the first: \(MorningDay.cut(left[0].text))."
+        case (0, 1): return "1 reminder still waits: \(OutsideWords.reminder(left[0].text))."
+        case (0, let n): return "\(n) reminders still wait, the first: \(OutsideWords.reminder(left[0].text))."
         default:
             return "You got \(done) done \(span); \(left.count) still \(left.count == 1 ? "waits" : "wait"): "
-                + "\(MorningDay.cut(left[0].text))\(left.count > 1 ? ", and more" : "")."
+                + "\(OutsideWords.reminder(left[0].text))\(left.count > 1 ? ", and more" : "")."
         }
     }
 
@@ -202,8 +202,8 @@ public enum Recap {
             f.dateFormat = "EEEE"
             let when = first.isAllDay ? "on \(f.string(from: first.start))"
                 : "on \(f.string(from: first.start)) at \(MorningDay.time(first.start, cal))"
-            return week.count == 1 ? "Next week: \(MorningDay.cut(first.title)) \(when)."
-                : "Next week: \(week.count) events, the first \(MorningDay.cut(first.title)) \(when)."
+            return week.count == 1 ? "Next week: \(OutsideWords.event(first.title)) \(when)."
+                : "Next week: \(week.count) events, the first \(OutsideWords.event(first.title)) \(when)."
         }
     }
 

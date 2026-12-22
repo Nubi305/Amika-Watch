@@ -492,7 +492,7 @@ enum SpeaksFirstPhone {
         guard case .pass(let at, let level, _) = verdict.decision else { return }
         var ring = slot
         ring.fireDate = at
-        await schedule(ring, text: text, raw: text, hers: true, now: now, level: level, greeting: MorningTrigger.greeting, factsAt: read)
+        await schedule(ring, text: text, raw: "", hers: true, now: now, level: level, greeting: MorningTrigger.greeting, factsAt: read)
     }
 
     /// Review 52 re-check, MUST 3: booked through PhoneProactive.book: committed in the gate once iOS took it, released

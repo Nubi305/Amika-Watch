@@ -140,8 +140,9 @@ public enum NextEventText {
     public static let maxTitle = 22
 
     /// "Next: 3pm Lunch with Sarah", "Now: Lunch with Sarah", "Tomorrow 9:30am Dentist", "Today: Mom's birthday".
-    public static func line(_ event: CalendarEvent, now: Date, calendar: Calendar, clock: HourClock) -> String {
-        let title = short(event.title)
+    /// `inHerWords`: inside a line of hers the title is screened and quoted (OutsideWords).
+    public static func line(_ event: CalendarEvent, now: Date, calendar: Calendar, clock: HourClock, inHerWords: Bool = false) -> String {
+        let title = inHerWords ? OutsideWords.event(event.title) : short(event.title)
         if event.isAllDay {
             return "\(calendar.isDate(event.start, inSameDayAs: now) || event.start < now ? "Today" : "Tomorrow"): \(title)"
         }

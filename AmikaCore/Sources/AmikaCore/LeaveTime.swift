@@ -1,7 +1,7 @@
 import Foundation
 
 // docs/briefs/remind-me.md item 3: leave-time nudges. For a calendar event with an address, when places and location
-// are on: one notification at travel time plus 10 minutes ("Leave in 10 to be at the dentist by 3."), from MapKit's
+// are on: one notification at travel time plus 10 minutes ("Leave in 10 to be at 'Dentist' by 3."), from MapKit's
 // ETA when the event is within 3 hours; re-checked once, 30 minutes before it is due. The ETA comes through
 // `LeaveTimeETA` (MapKit in the app, a fake in tests). The plan is made while the app is in front: nothing runs in
 // the background that iOS would kill, so the re-check happens only if the app is opened in that half hour.
@@ -58,15 +58,14 @@ public enum LeaveTime {
         return LeaveNudge(key: key(event), title: event.title, address: address, start: event.start, fireAt: fire, rechecked: rechecked)
     }
 
-    /// "Leave in 10 to be at the dentist by 3." `hideWords`: "Leave in 10 to be there by 3."
+    /// "Leave in 10 to be at 'Dentist' by 3." `hideWords`, or a title she won't read out: "Leave in 10 to be there by 3."
+    /// The title is outside text (OutsideWords); the address is only asked of Maps, never said.
     public static func line(_ n: LeaveNudge, timeZone: TimeZone, hideWords: Bool = false) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         let by = MorningDay.time(n.start, cal)
-        let title = NeedsYou.oneLine(n.title, limit: 40)
-        guard !hideWords, !title.isEmpty else { return "Leave in 10 to be there by \(by)." }
-        let named = HerReminder.thingStart.contains(title.split(separator: " ").first.map { $0.lowercased() } ?? "") ? title : "the \(title)"
-        return "Leave in 10 to be at \(named) by \(by)."
+        guard !hideWords, let title = OutsideWords.shown(n.title) else { return "Leave in 10 to be there by \(by)." }
+        return "Leave in 10 to be at \(title) by \(by)."
     }
 
     /// The nudge's notification: her name, her line, time-sensitive.

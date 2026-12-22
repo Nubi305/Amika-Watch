@@ -1363,8 +1363,11 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         let rung = ledger.rung(at: now)
         let store = (session.memory as? MemoryStoreBrainMemory)?.store
         for booking in rung {
-            let raw = booking.raw.isEmpty ? BrainReply.tagged([BrainSegment(booking.text, BrainRules.defaultEmotion)]) : booking.raw
-            session.file(BrainKeptTurn(turnId: booking.identifier, text: SpeaksFirstNotes.note(booking.kind), reply: booking.text,
+            // A morning line's day (event titles others may have written) is shown and rung, never kept as words of hers:
+            // only her greeting is filed.
+            let hers = booking.greeting ?? booking.text
+            let raw = booking.raw.isEmpty ? BrainReply.tagged([BrainSegment(hers, BrainRules.defaultEmotion)]) : booking.raw
+            session.file(BrainKeptTurn(turnId: booking.identifier, text: SpeaksFirstNotes.note(booking.kind), reply: hers,
                                        raw: raw, kind: "note"), at: booking.fireDate.timeIntervalSince1970)
             if let key = booking.threadKey { try? store?.markAsked(key: key, at: booking.fireDate.timeIntervalSince1970) }
             update { $0.filed(booking.identifier) }
@@ -1409,7 +1412,7 @@ public enum MorningLocal {
             parts.append("You slept \(BrainMoments.sleepText(sleepMinutes)).")
         }
         if settings.calendarContext, let next = CalendarContext.next(events, now: now, limit: 1).first {
-            parts.append(NextEventText.line(next, now: now, calendar: calendar, clock: clock) + ".")
+            parts.append(NextEventText.line(next, now: now, calendar: calendar, clock: clock, inHerWords: true) + ".")
         }
         return parts.joined(separator: " ")
     }
