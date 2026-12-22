@@ -34,6 +34,18 @@ B = {n: i for i, n in enumerate(BONES)}
 PARENT = {n: p for n, p, _ in JOINTS}
 REST = {n: np.array(p) for n, _, p in JOINTS}
 
+# Fingers are not MotionBones: a clip's are kept beside it, for the pictures (pose_sheet.py). UAL's joint -> VRM's name.
+FINGERS = {f"{f}_0{i + 1}_{s[0]}": s + name + part for s in ("left", "right") for f, name, parts in (
+    ("thumb", "Thumb", ("Metacarpal", "Proximal", "Distal")), ("index", "Index", ("Proximal", "Intermediate", "Distal")),
+    ("middle", "Middle", ("Proximal", "Intermediate", "Distal")), ("ring", "Ring", ("Proximal", "Intermediate", "Distal")),
+    ("pinky", "Little", ("Proximal", "Intermediate", "Distal"))) for i, part in enumerate(parts)}
+
+
+def use_body(joints):
+    """Fit clips to another body from here on: {bone: its joint at rest, metres}. Call it before retarget."""
+    REST.update({n: np.asarray(p, float) for n, p in joints.items() if n in REST})
+
+
 # Her bones -> the clip's joint, or (joint, joint, share): the turn that share of the way from the first to the second.
 SKELETONS = {
     "ual": {  # Quaternius Universal Animation Library, as OpenSakura names its joints
@@ -142,10 +154,10 @@ class Clip:
 def joints_at(rot, hips):
     """Model-space positions (frames, joint name -> (frames, 3)) and turns of her bones."""
     pos, turn = {}, {}
-    for name, parent, rest in JOINTS:
+    for name, parent, _ in JOINTS:
         local = rot[:, B[name]] if name in B else np.array([0, 0, 0, 1.0])
         if parent is None:
-            pos[name] = np.array(rest) + hips
+            pos[name] = REST[name] + hips
             turn[name] = rot[:, B[name]]
         else:
             pos[name] = pos[parent] + q_act(turn[parent], REST[name] - REST[parent])
@@ -238,7 +250,14 @@ def retarget(path, name, loops=True, stroke=0.0):
     size = (REST["leftUpperLeg"][1] - REST["leftFoot"][1]) / leg
     hips = (now[names["hips"]][1] - rest[names["hips"]][1]) * size
     feet = {s: (now[names[s + "Foot"]][1] - np.array([0, rest[ankle][1][0, 1], 0])) * size for s in ("left", "right")}
-    return Clip(name, continuous(rot), hips, loops, stroke, dict(kind=kind, feet=feet, foot_turn={
+    fingers = {}
+    for joint, bone in FINGERS.items():
+        if joint in now:
+            n = int(joint[-3])
+            side = "left" if joint.endswith("l") else "right"
+            above = names[side + "Hand"] if n == 1 else f"{joint[:-3]}{n - 1}{joint[-2:]}"
+            fingers[bone] = q_unit(q_mul(q_inv(joint_turn(above)), joint_turn(joint)))
+    return Clip(name, continuous(rot), hips, loops, stroke, dict(kind=kind, feet=feet, fingers=fingers, foot_turn={
         s: turns[s + "Foot"] for s in ("left", "right")}))
 
 
@@ -298,7 +317,8 @@ def stretch(clip, seconds):
     u = x - i
     rot = np.stack([q_slerp(clip.rot[i, b], clip.rot[i + 1, b], u) for b in range(len(BONES))], 1)
     hips = clip.hips[i] + (clip.hips[i + 1] - clip.hips[i]) * u[:, None]
-    source = dict(clip.source, feet={k: v[i] + (v[i + 1] - v[i]) * u[:, None] for k, v in clip.source["feet"].items()})
+    source = dict(clip.source, feet={k: v[i] + (v[i + 1] - v[i]) * u[:, None] for k, v in clip.source["feet"].items()},
+                  fingers={k: q_slerp(v[i], v[i + 1], u) for k, v in clip.source.get("fingers", {}).items()})
     return Clip(clip.name, continuous(rot), hips, clip.loops, clip.stroke * seconds / clip.length, source)
 
 
@@ -355,23 +375,28 @@ def from_matrix(m):
 HEAD_CENTRE = np.array([0, 0.1, 0])  # from the head joint, as make_test_humanoid draws her head
 
 
-def touch(clip, side, at, along=0.1):
-    """The hand rests where it means to: the arm is solved so that a point `along` metres from the wrist lies, on
-    average, at `at` (from the middle of her head, in the head's own axes, metres). The clip's movement about that
-    average stays, and so does the hand's own direction. The source's head and arms are not her size, so without this
-    a hand that covered the mouth stops 10 cm in front of it."""
+def touch(clip, side, at, along=0.1, point=None):
+    """The hand rests where it means to: the arm is solved so that a point `along` metres from the wrist (or `point`, in
+    the hand's own axes) lies, on average, at `at` (from the middle of her head, in the head's own axes, metres). The
+    clip's movement about that average stays, and so does the hand's own direction. The source's head and arms are not
+    her size, so without this a hand that covered the mouth stops 10 cm in front of it."""
+    pos, turn = joints_at(clip.rot, clip.hips)
+    sign = 1.0 if side == "left" else -1.0
+    tip = pos[side + "Hand"] + q_act(turn[side + "Hand"], np.array([sign * along, 0, 0]) if point is None else point)
+    middle = pos["head"] + q_act(turn["head"], HEAD_CENTRE)
+    now = q_act(q_inv(turn["head"]), tip - middle).mean(0)
+    return reach(clip, side, pos[side + "Hand"] + q_act(turn["head"], np.asarray(at) - now))
+
+
+def reach(clip, side, wrist):
+    """The arm solved so that the wrist is at `wrist` (frames, 3), the hand keeping its direction."""
     rot = clip.rot.copy()
     pos, turn = joints_at(rot, clip.hips)
     up, low, hand = side + "UpperArm", side + "LowerArm", side + "Hand"
-    sign = 1.0 if side == "left" else -1.0
-    point = pos[hand] + q_act(turn[hand], np.array([sign * along, 0, 0]))
-    middle = pos["head"] + q_act(turn["head"], HEAD_CENTRE)
-    now = q_act(q_inv(turn["head"]), point - middle).mean(0)
-    wrist = pos[hand] + q_act(turn["head"], np.asarray(at) - now)
     a, b = np.linalg.norm(REST[low] - REST[up]), np.linalg.norm(REST[hand] - REST[low])
-    reach = wrist - pos[up]
-    far = np.linalg.norm(reach, axis=-1, keepdims=True)
-    aim = reach / far
+    line = wrist - pos[up]
+    far = np.linalg.norm(line, axis=-1, keepdims=True)
+    aim = line / far
     d = np.clip(far[:, 0], 0.09, (a + b) * 0.998)
     out = pos[low] - pos[up]
     out = out - aim * np.sum(out * aim, -1, keepdims=True)  # the elbow keeps to the side it was on
