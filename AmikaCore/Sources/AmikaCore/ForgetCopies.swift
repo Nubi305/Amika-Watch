@@ -8,11 +8,13 @@ extension MemoryForgotten {
     /// the fact, and words near the time no longer decide; with none, as `reaches(text:at:)`.
     public func reaches(turnId: String?, text: String, at: Double) -> Bool {
         guard let turnId, !turnId.isEmpty else { return reaches(text: text, at: at) }
+        if turnId == asking { return false }  // her line for the Forget may name the thing ("your padlock number")
         return turnIds.contains(turnId) || needles.matches(text)
     }
 
     public func reaches(turnId: String?, user: String, amika: String, at: String) -> Bool {
         if let turnId, turnIds.contains(turnId) { return true }
+        if let turnId, turnId == asking { return false }
         let time = ISO8601.parse(at)?.timeIntervalSince1970 ?? Date().timeIntervalSince1970
         return reaches(text: user, at: time) || reaches(text: amika, at: time)
     }

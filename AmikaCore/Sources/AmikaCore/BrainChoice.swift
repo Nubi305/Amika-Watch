@@ -667,14 +667,18 @@ public struct PhoneTurn: Codable, Sendable, Equatable {
     public var user: String
     public var amika: String
     public var at: String
+    /// A spoken Forget (review 67 A): the ids of the turns that went here ([]: she asked, or nothing went). Her brain on
+    /// the Mac deletes those and never works out "that" again by itself. nil: any other turn.
+    public var forgot: [String]?
 
-    enum CodingKeys: String, CodingKey { case turnId = "turn_id", sessionId = "session_id", user, amika, at }
+    enum CodingKeys: String, CodingKey { case turnId = "turn_id", sessionId = "session_id", user, amika, at, forgot }
 
-    public init(turnId: String, sessionId: String, user: String, amika: String, at: String) {
+    public init(turnId: String, sessionId: String, user: String, amika: String, at: String, forgot: ForgetSaid? = nil) {
+        self.forgot = forgot.map { $0.turns.prefix(200).map { String($0.prefix(80)) } }
         self.turnId = String(turnId.prefix(80))
         self.sessionId = String(sessionId.prefix(128))
         self.user = String(user.prefix(2_000))
-        self.amika = String(amika.prefix(2_000))
+        self.amika = forgot?.keptLine ?? String(amika.prefix(2_000))  // with nothing named
         self.at = at
     }
 }

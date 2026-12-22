@@ -169,6 +169,31 @@ def test_a_held_yes_from_before_her_question_never_answers_it(store):
     assert holding(store, "4471")
 
 
+def test_an_earlier_forget_that_learned_from_later_takes_nothing_more(store):
+    tell(store, PLAN, "t1")
+    tell(store, "My padlock number is 4471.", "t2")
+    tell(store, "The spare key is under the blue pot.", "t3")
+    for turn_id in ("f1", "f2"):
+        store.test_clock.now += 10
+        store.add_turn(turn_id, "Forget that.", "Mm.", "Mm.")
+        ask(store, turn_id=turn_id)
+    assert not holding(store, "blue pot") and holding(store, "4471")
+    before = list(store.db.iterdump())
+    store.learn_from("Forget that.", turn_id="f1")  # the iPhone learns from a turn minutes after it ends
+    assert list(store.db.iterdump()) == before
+
+
+def test_what_went_on_the_iphone_goes_by_its_id_and_nothing_else(store):
+    tell(store, PLAN, "t1")
+    tell(store, "My padlock number is 4471.", "t2")
+    tell(store, "I love ginger tea.", "t3")
+    assert store.forget_turns(["t2", "never-here"], "f1").turns == ("t2",)
+    assert not holding(store, "4471") and holding(store, "ginger") and holding(store, "driving")
+    assert store.forget_turns(["never-here"], "f2").state == "none"
+    store.learn_from("Forget that.", turn_id="f2")
+    assert holding(store, "ginger")
+
+
 # ------------------------------------------------------------------------------------------------ in her brain
 def test_her_brain_deletes_before_she_says_so_and_drops_it_from_the_conversation(start, clients):  # noqa: F811
     mind = StubMind('[casual_smile]"Hi."')

@@ -211,6 +211,13 @@ struct MemoryParityTests {
             return .array(try store.threads().map(json))
         case "forget_thread":
             return .bool(try store.forgetThread(at: a.num("at")))
+        case "is_forget":
+            return .bool(try store.isForget(a.str("text") ?? "", at: a.num("at")))
+        case "forget_spoken":
+            guard let f = try store.forgetSpoken(a.str("text") ?? "", at: a.num("at"), turnId: a.str("turn_id"), before: a.str("before")) else { return .null }
+            func list(_ s: [String]) -> MemoryJSON { .array(s.map { .string($0) }) }
+            return .object(["state": .string(f.state.rawValue), "name": .string(f.name), "other": .string(f.other), "choice": .bool(f.choice),
+                            "left": .number(Double(f.left)), "turns": list(f.turns), "cut": list(f.cut), "texts": list(f.texts)])
         case "due_thread":
             return try store.dueThread(today: day(a["today"])).map(json) ?? .null
         case "mark_asked":
@@ -271,7 +278,7 @@ struct MemoryParityTests {
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
         "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
         "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
-        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
+        "forget_thread": ["at"], "forget_spoken": ["text", "at", "turn_id", "before"], "is_forget": ["text", "at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
         "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
         "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark", "calm"], "fill_vectors": ["limit"],
         // module functions
@@ -337,6 +344,10 @@ struct MemoryParityTests {
             "the Mac's guard against a memory file inside the git checkout; the iPhone app has no checkout",
         "tests/test_memory.py::test_a_wipe_that_cannot_remove_the_file_still_leaves_her_a_memory_that_works":
             "patches Python's Path.unlink to fail; MemoryStoreTests makes the Swift remover fail the same way",
+        "tests/test_forget_that.py::test_a_delete_that_fails_says_so_and_keeps_everything":
+            "patches a Python function to fail; ForgetSaidTests makes the disk refuse the delete",
+        "tests/test_forget_that.py::test_a_read_that_still_finds_it_is_a_failure":
+            "patches Python functions to delete nothing; ForgetSaidTests puts the words back with a trigger",
     ]
 
     static func replay(_ scenario: Scenario, _ tally: inout Tally) throws {
@@ -365,8 +376,8 @@ struct MemoryParityTests {
                 do {
                     let store = try MemoryStore(path: file, keepTurns: op.keep_turns ?? 5000, maxFacts: op.max_facts ?? 2000,
                                                 clock: { now }, budgetTokens: op.budget_tokens ?? 140, zone: zone)
-                    // memory.py's forget_thread keeps the turns; the Swift-only delete (MemoryStoreForget.swift) is off
-                    // here until its Python twin lands (parity-guard; docs/KNOWN_ISSUES.md).
+                    // Both delete the forgotten message by id; only the iPhone also takes other turns that say it in
+                    // other words (ForgetNeedles), so that is off here.
                     store.forgetsTranscript = false
                     if op.raises != nil { tally.fail("\(at): Python raised \(op.raises!), Swift opened"); broken.insert(op.store!); continue }
                     stores[op.store!] = store

@@ -933,7 +933,7 @@ _FORGET_ALL = _Rule(
     r"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely))*")
 # "I told him to forget about it", "I just want to forget it": talk about forgetting, not an ask to her
 _FORGET_TALK = _Rule(r"\b(?:(?<!you )to|should|can't|cannot|could|won't|i'll|we'll|i'd|and) (?:(?:just|please|try to) )*"
-                     r"(?:forget|drop)\b", re.I)
+                     r"(?:forget|drop)\b|\b(?:let|make|made|makes) (?:me|us|him|her|them) forget\b", re.I)
 _ASK_YES = _Rule(r"(?:(?:yes|yeah|yep|yup|yea|sure|ok|okay|right|correct|exactly|please|do|it|that|one|the|i|did|go|ahead|thanks|"
                  r"mean|forget|amika)(?:\s|$))+")
 _ASK_NO = _Rule(r"(?:no|nope|nah|neither|none|never ?mind|leave|keep|don't)\b.*")
@@ -1903,7 +1903,7 @@ class MemoryStore:
         at = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
-            if turn_id and self._meta("forget_done") == turn_id:
+            if turn_id and turn_id in (self._meta("forget_done") or "").split("\n"):
                 return ForgetSaid("none")  # this very message was done already (before she answered it)
             # a message learned from later (learn_hold.py) answers only what she had asked when it was said
             row = self.db.execute("SELECT at FROM turns WHERE turn_id = ? LIMIT 1", (turn_id,)).fetchone() if turn_id else None
@@ -1937,6 +1937,19 @@ class MemoryStore:
             except Exception as exc:  # a full or locked disk: nothing went (one transaction), and she says so
                 log.warning("forget failed: %s", type(exc).__name__)
                 return ForgetSaid("failed")
+
+    def forget_turns(self, ids: list[str], turn_id: str) -> ForgetSaid:
+        """A "Forget that." the iPhone did (phone_turns.py): the turns that went there go here, with all they left, and
+        message `turn_id` is never read as one again."""
+        with self.lock:
+            assert self.db is not None
+            at = self.clock()
+            found = [_Told(row[0], row[1], tid) for tid in ids
+                     if (row := self.db.execute("SELECT at, user_text FROM turns WHERE turn_id = ? LIMIT 1", (tid,)).fetchone())]
+            if found:
+                return self._forget_all(found, at, turn_id)
+            self._forget_mark([], at, turn_id)
+            return ForgetSaid("none")
 
     def is_forget(self, text: str, at: Optional[float] = None) -> bool:
         """Whether `forget_spoken` would take this message (it changes nothing)."""
@@ -1974,7 +1987,9 @@ class MemoryStore:
         """What she asks about (ids only, never words), and the message that was dealt with."""
         self._set_meta("forget_ask", "\n".join([str(int(at)), *[c.mark for c in asked]]) if asked else None)
         if turn_id:
-            self._set_meta("forget_done", turn_id)
+            # the newest 50: each is read again when it is learned from, on the iPhone minutes later (MemoryStore.learnOwed)
+            done = [t for t in (self._meta("forget_done") or "").split("\n") if t and t != turn_id]
+            self._set_meta("forget_done", "\n".join([*done, turn_id][-50:]))
 
     def _forget_asked(self, at: float) -> list[_Told]:
         """What she asked "which one?" about a moment ago, as it stands now."""

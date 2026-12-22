@@ -665,6 +665,19 @@ final class PhoneHands {
         return (undid, kinds)
     }
 
+    /// review 67 A: "Forget that." took these turns: what they booked goes with them, the notification and the words. What
+    /// iOS would not cancel (an alarm AlarmKit kept) stays listed under Reminders. No crisis line, no flag.
+    func forgot(turns: [String]) async {
+        for turn in turns {
+            let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
+            UNUserNotificationCenter.current().removeDeliveredNotifications(
+                withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger) + undo.placeReminders.map(LateFlag.placeNotificationId))
+            let refused = undo.bookings.isEmpty ? [] : await cancel(undo.bookings)
+            if !ledger.forget(turn: turn, keeping: Set(refused.map(\.id))).isEmpty { save() }
+            for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
+        }
+    }
+
     /// crisis-late: false when `reply` holds a deed that cannot be taken back and the turn's own verdict, awaited with
     /// no limit, flags it. Nothing then runs, and the turn is her brain's with the card.
     /// The turn's own screen, with no time limit (PhoneModel.turnVerdict: once per turn id), set by the model at launch.

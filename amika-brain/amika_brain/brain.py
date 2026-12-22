@@ -1145,9 +1145,14 @@ class AmikaBrain(Brain):
             return forget_line("failed")
         if done is None:
             return None
+        self._forget_apply(done)
+        return done.line
+
+    def _forget_apply(self, done) -> None:
+        """What went from her memory goes from this session too: the conversation, what waits to be learned, his name."""
         if done.state == "gone":
             gone, cut = set(done.turns), set(done.cut)
-            self.history[:] = [t for t in self.history if t is turn or t.turn_id not in gone]
+            self.history[:] = [t for t in self.history if t.turn_id not in gone]
             for t in self.history:
                 t.sent = None  # type: ignore[attr-defined]  # his message with that moment's recall in it
                 if t.turn_id in cut:
@@ -1160,7 +1165,6 @@ class AmikaBrain(Brain):
             if self.persona is not None and self.persona.user_name in {_plain_name(stated_name(t)) for t in done.texts if stated_name(t)}:
                 self.persona.user_name = ""
                 self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in self.store.facts() if f.key == "name"), ""))
-        return done.line
 
     async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment]) -> None:
         """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the
