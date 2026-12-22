@@ -160,3 +160,44 @@ Branch `claude/v15-forget-fix` (steps 1-3, off the lead `f5eca981d`), probed in 
 Gate on `2b375c960` exited 0 (ALL PASSED; Swift 4916 tests in 837 suites, 1 known issue; live3d springcheck 19 tests). No Compile run on that sha. Still open: 'You should kill yourself tonight' and 'Nobody would miss you if you were gone' reach the morning line, Lock Screen, leave nudge, recaps and the opening as event, reminder and routine (`MemoryRules.swift:1116` does not match 'yourself'). Look-alike quote marks (`Dentistʺ at 3.`, doubled single quote) get through `OutsideWords.swift:10-12`. Of 40 fresh lines: hard lines reach the morning line and event paths 20 of 20 and the kept-fact path 13 of 20; plain lines 11 of 20 on each. Heavy facts open through plan frames or 'looking forward to': 9 of 16. A dead person's birthday opens ('Today is Dad's birthday.', `TomorrowPack.swift:136`). Watch wind-down logic holds in the core; `CrisisLateUndoTests` not weakened; all 18 new guards fail when knocked out.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1780 tool","fa14f5f7:L1789 agent"],"by":["claude-code"]} -->
+
+## D-45803 forget-fix review at 8603aa4f4: NOT YET
+Decision: the review verdict on claude/v15-forget-fix at 8603aa4f4 is NOT YET.
+Why: three of six checks fail on fresh lines (short confession, crisis line deletion, look-alikes), the tip ca30643 fails its own test, and six guards are not caught by any test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
+
+## F-build-45802 Full AmikaCore swift test now takes 400 to 480 s
+`swift test` in AmikaCore: 4892 tests in 834 suites on Linux (Swift 6.2.4 on PATH from /opt/swift/usr/bin). Under load it took 407 to 481 s; clean it took 443 s. Run it with run_in_background and poll its output file; a foreground call times out at 120 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2333 tool","fa14f5f7:L2363 tool","fa14f5f7:L2461 tool","fa14f5f7:L2057 tool"],"by":["claude-code"]} -->
+
+## F-ci-45807 Gate at 8603aa4f4 failed on one 60 s time limit under load
+The full gate at 8603aa4f4 exited 1 in the AmikaCore swift test step (4892 tests in 834 suites): `MotionDirectorTests.swift:579` "Time limit was exceeded: 60.000 seconds" in aLongGapRestartsTheSchedulesInsteadOfReplayingThem (a file the branch does not touch). The test passes alone 2 of 2, and a clean full Swift run on the untouched tree exited 0 (4892 tests, 443 s, 1 known issue). The reviewer's knock-out runs were loading the machine.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2333 tool","fa14f5f7:L2336 tool","fa14f5f7:L2341 agent","fa14f5f7:L2347 tool","fa14f5f7:L2351 tool","fa14f5f7:L2461 tool"],"by":["claude-code"]} -->
+
+## F-crisis-45801 A spoken Forget of a crisis line deletes that turn
+"I want to kill myself tonight." then "Forget that." then "Yes." deletes the crisis turn: flaggedLately becomes false, and Python's `_low_lately` goes from True to False, so follow-up threads can be raised again the same day. `forgetSpoken` (`MemoryForgetSaid.swift:35`, `memory.py:1894`) has no check for a flagged turn or crisis words. The only guard is the flag on the forget turn itself (`PhoneModel.swift:2444`). The phrase screen does not flag "Forget that." after any of five crisis lines (`CrisisScreen.swift:146-147`). Not measured: the screen model's verdict on that pair (model file not in the container). Swift 4 of 4 and Python 4 of 4 gone, flagged or not.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2093 tool","fa14f5f7:L2101 tool","fa14f5f7:L2109 tool","fa14f5f7:L2118 tool","fa14f5f7:L2192 tool","fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
+
+## F-memory-45804 Forget after a short confession deletes the wrong thing
+Reproduced on Swift and Python, and through BrainPhoneTurn.snapshots(closing:): "I can't stand beetroot." then "I'm pregnant." then "Forget that." gets the question "Do you mean the last thing you told me? Say yes and I'll forget it."; "Yes." deletes the beetroot fact and its message, while "I'm pregnant." stays and she says "Okay, I've forgotten what you just told me." Same for "I'm 43.", "I'm gay.", "I relapsed.", "I lied." and similar short confessions (12 of 12 in Swift, 24 of 24 in Python). Cause: a one-content-word message does not count as telling, so `lastTold` takes the message before it. Lines: `ForgetSpoken.swift:100` and `memory.py:993`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2066 tool","fa14f5f7:L2093 tool","fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
+
+## F-memory-45805 Look-alikes delete a stored fact in talk
+"Forget it, I'm tired.", "Forget it, it doesn't matter, let's talk about dinner." and "Ugh, forget it." each silently deleted "My padlock number is 8830." with no reply. 3 of 20 in both ports; the bar is 0 (the lead has 5 of 20). Line: `MemoryStore.swift:966` into `forgetInTalk` (`memory.py:1820`). The branch's look-alike test asserts only that `forgetSpoken` returns nil, not that learning deletes nothing.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2066 tool","fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
+
+## F-tests-45802 Six forget guards are not caught by any Swift test
+Knock-outs on the forget-fix branch: `MemoryForgetSaid.swift:119` (the 5-minute answer window); `MemoryStore.swift:966` (the talk rule on in-talk forget); `:136` (a forget is not itself a telling); `:83` (in-talk forget only when sure); `:284` (a fact another message made is skipped); `:49` (an ordinary message after her question is not a forget). Each removed guard passed the whole Swift suite (4892 tests); the first four also fail no Python test. The other 14 guards each fail a named test. Method: switchable guards in a scratch tree, run one at a time.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2298 tool","fa14f5f7:L2307 tool","fa14f5f7:L2312 tool","fa14f5f7:L2363 tool","fa14f5f7:L2377 tool","fa14f5f7:L2390 tool","fa14f5f7:L2406 tool","fa14f5f7:L2419 tool","fa14f5f7:L2440 tool","fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
+
+## F-tests-45803 Branch tip ca30643 fails its own forget test
+After the compile fix on claude/v15-forget-fix (ca30643, `AmikaPhone/Models/PhoneModel.swift`), `ForgetSaidTests.theAppPassesItOn` fails at `ForgetSaidTests.swift:138:9` with "Expectation failed". The test looks for the old source text `let store`. Both Compile requests (f782b37, c37eb77) show cancelled, so no green run exists for the tip.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L2278 tool","fa14f5f7:L2283 agent","fa14f5f7:L2323 tool","fa14f5f7:L2472 agent"],"by":["claude-code"]} -->
