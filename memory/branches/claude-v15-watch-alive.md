@@ -199,3 +199,13 @@ Decision: a crisis card on the Watch stays on screen until the person closes it 
 Why: the review-64 finding on watch-alive step 3 (the transcript gives no further reason).
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2422 agent","065c717f:L2437 tool"],"by":["claude-code"]} -->
+
+## D-32912 A Watch crisis card stays until closed or a new turn's own reply (WristCard)
+review-64, watch-alive step 3. AmikaCore WristCard is the one rule; every Watch card (reply, late flag, Quick Idea, errand) is raised through WristCardStore. Start, timeout, lost link, idle and relaunch never clear it. Only 'a card is up' is kept on disk (amika.wristCardUp). This replaces D-67001's 'a late card lasts its session' on the Watch. Full gate exit 0 at 9e1e9c60e: AmikaCore 4920 tests (1 known issue), Bridge 4412 passed. Not compiled on a Mac yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-general-32901 talk_timeout from the iPhone has two meanings
+PhoneModel.checkAssemblers sends talk_timeout when a turn's audio never completed; PhonePocket sends the same message after it heard the words but has no answer coming. The message has no reason field. TalkMachine tells them apart by whether words were held back on the Watch: 'Not sent' only then, else 'taking too long'; both offer Retry.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
