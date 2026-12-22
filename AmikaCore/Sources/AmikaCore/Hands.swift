@@ -899,6 +899,7 @@ extension Hands {
             if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
             if Self.intent(text) == nil { return nil }
         }
+        if careEpisode, intent == .weather || intent == .calendar, !HandsCare.bareAsk(text) { return nil }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {

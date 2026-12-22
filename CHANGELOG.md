@@ -8,10 +8,12 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
-  one of 80 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
+  one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
 - Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics.
-  The time, the date, the weather, a sum, a reminder and "You have something at 4 pm." are answered by the app itself,
-  with no title, name or place; other questions wait.
+  The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
+  title, name or place, and only when the message is nothing but that; sums and other questions wait.
+- On a flagged message her help line is followed by the emergency number the help card shows.
+- On the Watch, a help card closed while she is still answering stays closed when that answer ends.
 - If they never answer the morning check-in, she is back 24 hours after it, with a plain, gentle hello.
 - Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
   has come and been answered.

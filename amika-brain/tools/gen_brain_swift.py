@@ -171,6 +171,8 @@ def block() -> str:
     let("crisisMark", literal(crisis_care.MARK))
     let("crisisStaySegment", f"({literal(crisis_care.STAY.text)}, {literal(crisis_care.STAY.tone)})")
     let("crisisHelpSegment", f"({literal(crisis_care.HELP.text)}, {literal(crisis_care.HELP.tone)})")
+    let("crisisLocalEmergency", literal(crisis_care.LOCAL_EMERGENCY))
+    let("careUrgent", strings(crisis_care.URGENT))
     let("crisisMaxSegments", str(crisis_care.MAX_SEGMENTS))
     for name in ("_SENTENCE", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP"):
         let("crisis" + _camel(name), pat(getattr(crisis_care, name)))
@@ -191,6 +193,7 @@ def block() -> str:
         let("plain" + _camel(name), pat(getattr(care_plain, name)))
     let("plainNothing", literal(care_plain.NOTHING))
     let("plainSmall", words(care_plain._SMALL))
+    let("plainKinds", words(care_plain._KINDS))
     let("plainMonths", strings(care_plain.MONTHS))
     # memory.py (stems)
     let("memoryStop", words(memory._STOP))

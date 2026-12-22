@@ -1768,7 +1768,7 @@ extension PhoneModel {
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
         let (relay, diverted) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: onPhone, spokenOnPhone: onPhone,
                                                     fromWatch: true, speed: settings.voiceSpeed, userText: text,
-                                                    crisisCard: settings.crisisCard, careCheck: careTurn(id), cardUp: { self.raise(id, $0) },
+                                                    crisisCard: settings.crisisCard, careCheck: careTurn(id), emergency: CareReply.emergency(settings), cardUp: { self.raise(id, $0) },
                                                     onHeard: { self.heardNow(id, $0) }, divert: { heard in
             // A spoken "Amika, look" is a Look, not a Talk (as in answerAudio): the stream is dropped before she answers.
             guard case .look(let side) = SpokenRequest.route(heard) else { return false }
@@ -2135,8 +2135,10 @@ extension PhoneModel {
     private func careTurn(_ id: String?) -> CareReply.Check? {
         var here = BrainTalkContext(context())  // the clock her plain answers read (CarePlain); no message or Look of theirs
         (here.digestSummary, here.lastLookDescription) = (nil, nil)
-        return careTurns.check(id, episode: SpeaksFirstPhone.book.careEpisode(turn: id, at: Date()),
-                               context: BrainContextLine.build(here, includeHealth: false))
+        var check = careTurns.check(id, episode: SpeaksFirstPhone.book.careEpisode(turn: id, at: Date()),
+                                    context: BrainContextLine.build(here, includeHealth: false))
+        check?.emergency = CareReply.emergency(settings)
+        return check
     }
 
     /// `text` as she may say it on turn `id`: unchanged on an ordinary turn.
@@ -2151,7 +2153,7 @@ extension PhoneModel {
         if let id { raise(id, reply.care) }
         var out = reply
         let flaggedAlone = id == nil && reply.care?.showsCard == true
-        out.text = flaggedAlone ? CareReply.said(reply.text, his: his, check: .init(flagged: true)) : careSaid(reply.text, id: id, his: his)
+        out.text = flaggedAlone ? CareReply.said(reply.text, his: his, check: .init(flagged: true, emergency: CareReply.emergency(settings))) : careSaid(reply.text, id: id, his: his)
         if out.text != reply.text {
             out.audioBase64 = nil
             if let set = reply.reminder, !flaggedAlone, id.map({ !careTurns.isFlagged($0) }) ?? true,
@@ -2171,8 +2173,8 @@ extension PhoneModel {
     private func takeBackWords(_ id: String, _ care: CareNotice) {
         liteDraft = ""  // whole again at its next words if it is another turn's
         streaming.flagged(id, care)
-        let line = CareReply.line
-        let wrong = chat.indices.filter { chat[$0].turnId == id && chat[$0].fromAmika && !CareReply.passes(chat[$0].text) }
+        let line = CareReply.line, emergency = CareReply.emergency(settings)
+        let wrong = chat.indices.filter { chat[$0].turnId == id && chat[$0].fromAmika && !CareReply.passes(chat[$0].text, emergency: emergency) }
         guard let first = wrong.first else { return }
         PhoneTalkVoice.shared.stop(turnId: id)
         // the card is not put on the line here: `landCard` and `flaggedLate` do, as for any line of the turn
@@ -2457,7 +2459,7 @@ extension PhoneModel {
             }
             guard !gone(id) else { return }  // Stop while the hands worked: no stream for a stopped turn
             let (relay, _) = await streaming.run(Self.uiTestStream(), id: id, sessionId: sessionId, speakHere: false, userText: text,
-                                                 crisisCard: settings.crisisCard, careCheck: careTurn(id), cardUp: { self.raise(id, $0) }) { _ in }
+                                                 crisisCard: settings.crisisCard, careCheck: careTurn(id), emergency: CareReply.emergency(settings), cardUp: { self.raise(id, $0) }) { _ in }
             finishStreamedTurn(relay, spoken: false)
             return
         }
@@ -2486,7 +2488,7 @@ extension PhoneModel {
                                              settings: settings, speaksHere: settings.voice && !quiet && appSpeaks(id))  // presence: "Mm." while she thinks
             let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: settings.voice && !quiet && appSpeaks(id),
                                                   speed: settings.voiceSpeed, userText: text, crisisCard: settings.crisisCard,
-                                                  careCheck: careTurn(id), cardUp: { self.raise(id, $0) }, onHeard: { self.heardNow(id, $0) }) { PhoneBrain.shared.heard(id, $0); PhonePresence.shared.heard(id, $0) }
+                                                  careCheck: careTurn(id), emergency: CareReply.emergency(settings), cardUp: { self.raise(id, $0) }, onHeard: { self.heardNow(id, $0) }) { PhoneBrain.shared.heard(id, $0); PhonePresence.shared.heard(id, $0) }
             PhoneBrain.shared.ended(id)
             PhonePresence.shared.turnEnded()
             phoneBrainAfterTurn()
@@ -2906,7 +2908,7 @@ extension PhoneModel {
         var (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
-                                             careCheck: hers || tended ? nil : careTurn(id), tendedByHer: tended,
+                                             careCheck: hers || tended ? nil : careTurn(id), tendedByHer: tended, emergency: CareReply.emergency(settings),
                                              rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) },
                                              cardUp: { self.raise(id, $0) }, madeHere: true) { chunk in
             // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
@@ -3114,7 +3116,7 @@ extension PhoneModel {
                                             settings: settings, now: Date(), calendar: .current)
         let (relay, _) = await streaming.run(bridge.lookStream(request), id: ask.id, sessionId: sessionId, speakHere: onPhone,
                                              spokenOnPhone: onPhone, fromWatch: true, speed: settings.voiceSpeed,
-                                             crisisCard: settings.crisisCard, careCheck: careTurn(ask.id)) { chunk in
+                                             crisisCard: settings.crisisCard, careCheck: careTurn(ask.id), emergency: CareReply.emergency(settings)) { chunk in
             connectivity.send(.talkReply(chunk))
         }
         guard relay.hasSentAnything else { return false }
@@ -3135,7 +3137,7 @@ extension PhoneModel {
         let onPhone = PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)  // D-57, as the Talk turn it answers
         let (relay, _) = await streaming.run(bridge.lookStream(request), id: id, sessionId: sessionId, speakHere: onPhone,
                                              spokenOnPhone: onPhone, fromWatch: true, speed: settings.voiceSpeed,
-                                             crisisCard: settings.crisisCard, careCheck: careTurn(id), cardUp: { self.raise(id, $0) }) { chunk in
+                                             crisisCard: settings.crisisCard, careCheck: careTurn(id), emergency: CareReply.emergency(settings), cardUp: { self.raise(id, $0) }) { chunk in
             connectivity.send(.talkReply(chunk))
         }
         guard relay.hasSentAnything else { return false }

@@ -72,6 +72,9 @@ public struct StreamRelay: Sendable {
     /// Her own mind knew of the flag before she began: BrainSession.turn checked every word, so a flag that is told
     /// again changes nothing here.
     public var tendedByHer = false
+    /// The help card's emergency number in their country (CareReply.emergency), "" where it has none: the one number her
+    /// words on a flagged turn may hold.
+    public var emergency = ""
     /// What went out is not what the mind wrote: whoever keeps the turn keeps `text`.
     public private(set) var careReplaced = false
     private var heldText = ""
@@ -85,7 +88,7 @@ public struct StreamRelay: Sendable {
     }
 
     /// Her words so far may stay beside a crisis card.
-    public var wordsMayStay: Bool { tendedByHer || careReplaced || text.isEmpty || CareReply.passes(text) }
+    public var wordsMayStay: Bool { tendedByHer || careReplaced || text.isEmpty || CareReply.passes(text, emergency: emergency) }
 
     private var his: String { userText ?? transcript }
 
@@ -98,7 +101,7 @@ public struct StreamRelay: Sendable {
         lookedBefore = true
         guard !tendedByHer, careCheck?.flagged != true, screened?.showsCard == true
                 || userText.flatMap({ CrisisBackstop.care(forUserText: $0, cardEnabled: true) })?.showsCard == true else { return }
-        careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "")
+        careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "", emergency: emergency)
     }
 
     /// A flag for this turn, now. No words of hers out yet, or only kind ones: the rest is held for the check. Words out
@@ -106,7 +109,7 @@ public struct StreamRelay: Sendable {
     /// fixed line. Also after the turn has ended, while its words are not in Chat yet.
     public mutating func flagged(now: TimeInterval) -> [TalkReplyChunk] {
         guard !wordsMayStay else {
-            if isRunning, !tendedByHer { careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "") }
+            if isRunning, !tendedByHer { careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "", emergency: emergency) }
             return []
         }
         return replace(with: CareReply.line, now: now)

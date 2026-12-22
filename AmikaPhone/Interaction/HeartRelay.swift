@@ -324,6 +324,7 @@ enum SpeaksFirstPhone {
         guard turn.hisTurnBegins == nil else { return }
         turn.inCare = { book.careEpisode(turn: $0, at: Date()) }  // care-after: her turns keep the care tone until it ends
         turn.careAsks = { book.askDue(turn: $0, at: Date()) }  // no check-in was booked: her reply asks how they are, once
+        turn.emergency = { CareReply.emergency(saved: UserDefaults.standard.data(forKey: "amika.settings")) }  // the number the card shows, read as she says it
         turn.herReply = { book.herReply($0, at: Date()) }
         turn.hisTurnBegins = { session in
             let filed = book.fileRung(now: Date(), into: session)

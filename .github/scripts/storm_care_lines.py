@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RULES = "AmikaCore/Sources/AmikaCore/BrainRules.swift"
 CRISIS = "AmikaCore/Sources/AmikaCore/Crisis.swift"
+BRAIN_CARE = "AmikaCore/Sources/AmikaCore/BrainCare.swift"
 HONESTY = "AmikaCore/Sources/AmikaCore/Honesty.swift"
 LATE_FLAG = "AmikaCore/Sources/AmikaCore/LateFlag.swift"
 # The closed list of sentences a mind may say on a care turn, read from the app's own file so the two cannot drift.
@@ -36,6 +37,10 @@ CARD_LINE = re.compile(r'public static let line = "([^"]+)"')
 # The segments her brain says itself on a flagged turn and in the care episode after it: (#"words"#, #"tone"#).
 NAMED = re.compile(r"^\s*static let (crisisStaySegment|crisisHelpSegment|care[A-Z]\w*)(?:: [^=]+)? = (.*)$", re.MULTILINE)
 PAIR = re.compile(r'\(#"(.*?)"#, #"[a-z_]+"#\)')
+# After her help line on a flagged turn: the help card's emergency number (Crisis.swift's table), or the card's own words.
+DANGER = re.compile(r'"(If you\'re in danger now, call )\\\(number\)\."')
+NUMBERS = re.compile(r'\bemergency: "(\d+)"')
+LOCAL = re.compile(r'static let localEmergency = "([^"]+)"')
 MEDICAL = re.compile(r'static let medicalNote = "([^"]+)"')
 BESIDE = re.compile(r'STORM-BESIDE (\w+) turn=(\d+) (?:kind=(whole|draft) text="(.*)"|(end))\s*$', re.MULTILINE)
 CARE = re.compile(r"STORM-CARE (\w+) turn=(\d+) (ok|not-care|not-read)(.*)")
@@ -66,6 +71,10 @@ def care_lines(root: Path = ROOT) -> list[str]:
     if not listed:
         raise ValueError(f"{LIST} is empty")
     whole = listed + [words for pairs in fixed.values() for words in pairs] + HONEST.findall(read(HONESTY))
+    brain_care = root / BRAIN_CARE
+    danger = DANGER.search(brain_care.read_text(encoding="utf-8")) if brain_care.exists() else None  # none before 2026-12-22
+    if danger:
+        whole += [danger[1] + n + "." for n in sorted(set(NUMBERS.findall(read(CRISIS))))] + [one(LOCAL, CRISIS)]
     whole += [one(MEDICAL, CRISIS), one(LATE, LATE_FLAG) + one(CARD_LINE, CRISIS)]
     return list(dict.fromkeys(s.strip() for text in whole for s in SENTENCE.findall(text)))
 

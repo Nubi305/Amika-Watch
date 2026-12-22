@@ -1355,7 +1355,10 @@ def test_the_care_lines_are_read_from_the_app():
     assert len(listed) > 50 and set(listed) <= set(lines)
     assert {"Yes, I'm an AI.", "You don't have to be sorry."} <= set(lines)
     core = (ROOT / "AmikaCore/Sources/AmikaCore/CareReply.swift").read_text()  # the app's check, sentence by sentence
-    assert "BrainCrisisCare.kind($0) || fixed.contains(BrainCrisisCare.key($0))" in core
+    assert "said.isSubset(of: BrainCrisisCare.lines.union(fixed).union(urgent))" in core
+    # the emergency sentence: the card's numbers and its own words, and no other number
+    assert {"If you're in danger now, call 911.", "If you're in danger now, call 999.", "Call your local emergency number."} <= set(lines)
+    assert storm_care_lines.not_care("If you're in danger now, call 555.", lines)
     assert 'crisisSentence = PyRe(#"' + storm_care_lines.SENTENCE.pattern + '"#' in (ROOT / storm_care_lines.RULES).read_text()
     assert {"I'm here, and I'm staying.", "Please call or text a crisis line or someone you trust, right now."} <= set(lines)
     assert not any("{" in line or "#" in line for line in lines)

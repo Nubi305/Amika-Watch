@@ -4,6 +4,24 @@ import Foundation
 /// reminder's words and a timer's name are not read out: a title is someone else's text, and their own words from another
 /// day may hurt tonight. What the hands DO is unchanged.
 public enum HandsCare {
+    /// The lead, step 4: in the episode the weather and the calendar are read out only for a turn that is nothing but that
+    /// ask. Every word of it must be one such an ask is made of; anything left over ("is it cold outside, I'm on the
+    /// roof") and the hands leave the turn to her, whose care reply gives no plain answer either (CarePlain).
+    static func bareAsk(_ text: String) -> Bool {
+        let said = MemoryRules.straight(text).pyLower
+        guard PyRe(#"^[\w\s',.:?!-]+$"#).found(said) else { return false }
+        return PyRe(#"\w+"#).findall(said).allSatisfy { askWords.contains($0) || PyRe(#"^\d{1,2}(?:am|pm)?$"#).found($0) }
+    }
+
+    private static let askWords = Set("""
+        hey hi hello ok okay amika please thanks thank you can could would tell me check show read do does did have i ve got what whats s is are am \
+        how when which any anything something there the a an my to on in for at of and it be will going gonna gon na like look looking today tonight \
+        tomorrow this next now right later morning afternoon evening night noon midnight day week weekend monday tuesday wednesday thursday friday \
+        saturday sunday mondays am pm coming up planned plans calendar agenda schedule scheduled meeting meetings appointment appointments event \
+        events first time free busy weather forecast temperature degrees rain raining rainy snow snowing cold warm hot sunny windy wind cloudy \
+        outside out need umbrella coat jacket
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
+
     static let cancelled = "Okay. That's cancelled."
 
     /// "Your reminder is set for 4 pm.", "Your timer is set for 10 minutes."

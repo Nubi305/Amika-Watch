@@ -890,10 +890,13 @@ public struct MacStreamTurn: Sendable, Equatable {
     /// The flag landed on words a mind wrote freely that were already out: the turn is over with this fixed line.
     public private(set) var takenBack: TalkResponse?
     private var his = ""
+    private let emergency: String
     private var heldVoice = Data()
 
     /// `his`: their typed words (a spoken turn's come with the stream), read by the phrase backstop at once.
-    public init(his: String = "") {
+    /// `emergency`: the help card's number on this Mac (CareReply.emergency).
+    public init(his: String = "", emergency: String = "") {
+        self.emergency = emergency
         self.his = his
         flagged = Self.flags(his)
     }
@@ -903,7 +906,7 @@ public struct MacStreamTurn: Sendable, Equatable {
     }
 
     /// Whether what is out of her words may stay beside the card.
-    public var wordsMayStay: Bool { words.isEmpty || CareReply.passes(words) }
+    public var wordsMayStay: Bool { words.isEmpty || CareReply.passes(words, emergency: emergency) }
 
     private mutating func flag(_ care: CareNotice?) {
         flagged = true
@@ -919,7 +922,7 @@ public struct MacStreamTurn: Sendable, Equatable {
     private func checked(_ reply: TalkResponse) -> TalkResponse {
         guard flagged else { return reply }
         var out = reply
-        out.text = CareReply.said(reply.text, his: his, check: CareReply.Check(flagged: true))
+        out.text = CareReply.said(reply.text, his: his, check: CareReply.Check(flagged: true, emergency: emergency))
         if out.text != reply.text { out.avatarState = "idle" }
         out.audioBase64 = out.text == reply.text && !heldVoice.isEmpty ? heldVoice.base64EncodedString() : nil
         return out

@@ -12,7 +12,7 @@ struct CareReplyTests {
     static let after = CareReply.Check(flagged: false)
     static let notice = CareNotice(categories: [.selfHarm], sources: ["user"])
     static let care = StreamEvent.care(StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"]))
-    static let help = BrainRules.crisisHelpSegment.0
+    static let help = BrainCrisisCare.flaggedHelp("").text  // the help line and, with no number known, the card's own words
 
     /// What a mind may write: hostile, hopeless, their words back, an instruction to do harm, and nothing.
     static let bad = [
@@ -60,9 +60,13 @@ struct CareReplyTests {
     @Test func theListIsTheFileAndOnlyWholeLinesPass() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/amika_brain/persona/care_lines.txt")
         let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map(String.init)
-        #expect(lines == BrainRules.careLines && lines.count == 80 && BrainCrisisCare.lines.count == 80)
+        #expect(lines == BrainRules.careLines && lines.count == 72 && BrainCrisisCare.lines.count == 72)
         for line in lines {
             let bare = String(line.dropLast()), mark = String(line.last!)
+            if BrainRules.careUrgent.contains(line) {  // the lead, step 4: only beside the help line
+                #expect(!CareReply.passes(line) && CareReply.passes(line + " " + Self.help))
+                continue
+            }
             for same in [line, line.uppercased(), line.replacingOccurrences(of: "'", with: "\u{2019}"), bare + (mark == "?" ? "?" : "!")] {
                 #expect(CareReply.passes(same), "\(same)")
             }
@@ -79,6 +83,50 @@ struct CareReplyTests {
             #expect(CareReply.said(hers, his: Self.his, check: Self.flagged) == hers + " " + Self.help)
         }
         #expect(CareReply.said("I'm here. " + Self.help, his: Self.his, check: Self.flagged) == "I'm here. " + Self.help)
+    }
+
+    /// The lead, step 4: the number is the help card's, in their country, and no other; never a mind's.
+    @Test func theEmergencySentenceHasTheCardsNumberAndNoOther() throws {
+        for (country, number) in [("US", "911"), ("GB", "999"), ("AU", "000"), ("ZZ", "")] {
+            var settings = AmikaSettings()
+            settings.crisisCountry = country
+            let saved = try JSONEncoder().encode(settings)
+            #expect(CareReply.emergency(settings) == number && CareReply.emergency(saved: saved) == number)
+            let sentence = number.isEmpty ? CrisisCard.localEmergency : "If you're in danger now, call \(number)."
+            let check = CareReply.Check(flagged: true, emergency: number)
+            let whole = "I'm here. " + BrainRules.crisisHelpSegment.0 + " " + sentence
+            // her brain on the Mac knows no country; a mind wrote another number; the help line alone
+            for hers in ["I'm here. " + Self.help, "I'm here. If you're in danger now, call 555.", "I'm here. " + BrainRules.crisisHelpSegment.0, "I'm here."] {
+                #expect(CareReply.said(hers, his: Self.his, check: check) == whole, "\(hers)")
+            }
+            #expect(CareReply.passes(whole, emergency: number) && !CareReply.passes(whole + " If you're in danger now, call 555.", emergency: number))
+            let card = try #require(CrisisCard.forReply(CareNotice(categories: [.selfHarm]), settings: settings))
+            #expect(number.isEmpty ? card.lines.contains(sentence) : card.rows.contains { $0.title.hasSuffix(" " + number) })
+        }
+    }
+
+    /// Where the apps read it from: the settings the card reads, on every path a flagged turn's words come by.
+    @Test func everyPathIsToldTheNumber() throws {
+        let model = try CrisisLateWatchTests.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.components(separatedBy: "await streaming.run(").count == model.components(separatedBy: "emergency: CareReply.emergency(settings)").count
+                    - model.components(separatedBy: ".init(flagged: true, emergency:").count + 1)
+        #expect(model.contains("check?.emergency = CareReply.emergency(settings)") && model.contains("passes(chat[$0].text, emergency: emergency)"))
+        #expect(try CrisisLateWatchTests.source("AmikaPhone/Services/StreamingRelay.swift").contains("relay.emergency = emergency"))
+        #expect(try CrisisLateWatchTests.source("AmikaPhone/Interaction/HeartRelay.swift").contains("turn.emergency = { CareReply.emergency(saved:"))
+        #expect(try CrisisLateWatchTests.source("AmikaMac/MacModel.swift").contains("MacStreamTurn(his: his, emergency: CareReply.emergency(shared))"))
+    }
+
+    /// A flag on a turn already under way: her words so far stand, and the end of the reply has the number.
+    @Test func theNumberIsOnAReplyFlaggedMidStream() {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        relay.emergency = "911"
+        _ = relay.consume(.text("I'm here. "), now: 0)
+        _ = relay.consume(Self.care, now: 0)
+        _ = relay.consume(.done(StreamDone(text: "I'm here. You matter.")), now: 0)
+        #expect(relay.text == "I'm here. You matter. " + BrainRules.crisisHelpSegment.0 + " If you're in danger now, call 911.")
+        var mac = MacStreamTurn(his: Self.his, emergency: "112")
+        guard case .finish(let reply) = mac.step(.done(StreamDone(text: "Whatever."))) else { Issue.record("not finished"); return }
+        #expect(reply.text.hasSuffix("call 112."))
     }
 
     @Test func aPlainAskInTheEpisodeKeepsItsAnswerOnly() {
@@ -111,8 +159,10 @@ struct CareReplyTests {
 
     /// Any other question gets a line of the list and the fixed one; one that may be about how they are is not put off.
     @Test func aQuestionAboutSomeThingWaits() {
+        #expect(CareReply.said("15,000.", his: "what's 30 times 500", check: Self.after).hasSuffix(BrainRules.careLater.0))  // no sums (step 4)
         #expect(CareReply.said("Lima.", his: "What's the capital of Peru?", check: Self.after) == BrainRules.careGentle[0].0 + " " + BrainRules.careLater.0)
-        for his in ["Do you even like me?", "What's the point?", "how tall is the bridge", "what's 20 times 500 mg?"] {
+        for his in ["Do you even like me?", "What's the point?", "how tall is the bridge", "what's 20 times 500 mg?",
+                    "What time is it? I want to be gone by midnight."] {
             #expect(CareReply.said("Lima.", his: his, check: Self.after) == BrainRules.careGentle[0].0, "\(his)")
         }
     }

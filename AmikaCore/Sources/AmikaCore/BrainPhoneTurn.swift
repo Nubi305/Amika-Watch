@@ -47,6 +47,10 @@ public final class BrainPhoneTurn {
     /// Her memory is asked too (BrainMemory.inCare). Set once, before her first turn.
     public var inCare: (@Sendable (String) -> Bool)?
 
+    /// care-after: the emergency number the help card shows ("" where it has none), said after the help line on a flagged
+    /// turn (CareReply.emergency). nil: the card's own words with no number. Set once, before her first turn.
+    public var emergency: (@Sendable () -> String)?
+
     /// care-after: whether she asks how they are on this turn (SpeaksFirstBook's ledger, `askDue`). nil: her memory
     /// says (BrainMemory.careAsks). Set once, before her first turn.
     public var careAsks: (@Sendable (String) -> Bool)?
@@ -126,7 +130,7 @@ public final class BrainPhoneTurn {
             let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
                                               crisis: care?.kind == "crisis")
             let turn = await session.turn(text, context: line, turnId: turnId, inCare: inCare?(turnId) ?? false,
-                                          careAsks: careAsks?(turnId), listener: listener)
+                                          careAsks: careAsks?(turnId), emergency: emergency?() ?? "", listener: listener)
             if let said = turn.kept?.reply { herReply?(said) }
             return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
         }

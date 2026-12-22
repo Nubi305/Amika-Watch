@@ -2061,7 +2061,7 @@ extension WatchViewModel {
                 petReplyAvatar = AvatarState(bridge: r.avatarState)
                 lastReplyMode = receiver.mode  // 34-1: from any part, not the one that completed her text
                 UserDefaults.standard.set(receiver.mode.rawValue, forKey: "amika.lastReplyMode")  // the badge survives a relaunch
-                lastCare = receiver.care
+                if lastCare != receiver.care { lastCare = receiver.care }  // the same care again raises no card they closed
                 cardMoment(.replied(turn: talkId, care: receiver.care,
                                     real: !replyFallback && r.error.isEmpty && !replyText.isEmpty))
             }

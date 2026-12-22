@@ -182,7 +182,7 @@ struct StreamCareTests {
         _ = relay.consume(.text("I'm here."), now: 1)
         _ = relay.consume(done("I'm here.", care: Self.flagged), now: 2)
         let line = try #require(relay.chatLine)
-        #expect(line.text == "I'm here. " + BrainRules.crisisHelpSegment.0 && line.care?.showsCard == true)
+        #expect(line.text == "I'm here. " + BrainCrisisCare.flaggedHelp("").text && line.care?.showsCard == true)
 
         var plain = StreamRelay(id: "t", sessionId: "s")
         plain.userText = Self.everyday

@@ -1,6 +1,10 @@
 """The plain answers of a care episode (docs/CRISIS.md), written by the app from its own values: the clock, the day, the
-weather, a sum, and when something is on their calendar. Nothing of the model's is in them, no title, name or place from
-outside, and none of their own words. The values are read back from the context line the app built for this turn; whatever
+weather, and when something is on their calendar. Nothing of the model's is in them, no title, name or place from outside,
+and none of their own words. No sums (the lead, step 4): "30 times 500" can be a dose, so it waits like any other question.
+
+An ask is answered only when the WHOLE turn is nothing but that ask, with a polite word or her name (the lead, step 4: "What
+time is it? I want to be gone by midnight." was told the time). A word of `_HEAVY` anywhere is read first, before every
+ask. Anything left over: no plain answer, her ordinary care reply. The values are read back from the context line the app built for this turn; whatever
 an invite or a message says sits there inside `UNTRUSTED "..."`, which is taken out whole before any value is read.
 
 A question none of these answers gets no answer from her in the episode: her lines, and LATER where that is safe to say
@@ -15,26 +19,41 @@ from .memory import straight
 
 _I = re.IGNORECASE
 NOTHING = "I can't see anything on your calendar right now."
-# Their question, whole phrases only: "do I have anything to live for" is no calendar ask.
-_TIME = re.compile(r"\bwhat(?:'s| is) the time\b(?! of)|\bwhat time is it\b|\b(?:do you (?:have|know)|have you got|tell me) the time\W*$", _I)
-_DATE = re.compile(r"\bwhat(?:'s| is) (?:the|today's) (?:date|day)\b|\bwhat (?:day|date) is (?:it|today)\b", _I)
-_WEATHER = re.compile(r"\b(?:what(?:'s| is)|how(?:'s| is)) the (?:weather|forecast|temperature)\b|\bis it (?:raining|snowing|cold|warm|hot) "
-                      r"(?:out|outside|today|now)\b|\bis it (?:raining|snowing)\b|\bwill it (?:rain|snow)\b|"
-                      r"\bdo i need (?:an umbrella|a coat|a jacket)\b", _I)
+# Their whole turn, end to end: what may stand before and after the ask, and the ask itself.
+_GAP = r"[\s,.!?]*"
+_OPEN = r"^" + _GAP + r"(?:(?:hey|hi|hello|ok|okay|please|excuse me|amika)\b" + _GAP + ")*"
+_TELL = r"(?:(?:(?:can|could|would) you (?:please )?(?:tell me|check)|do you know|tell me|please tell me)\b" + _GAP + ")?"
+_CLOSE = r"(?:" + _GAP + r"\b(?:right now|now|please|amika|thanks|thank you))*" + _GAP + "$"
+
+
+def _whole(ask: str) -> re.Pattern:
+    return re.compile(_OPEN + _TELL + "(?:" + ask + ")" + _CLOSE, _I)
+
+
+_TIME = _whole(r"what(?:'s| is) the (?:current )?time|what time is it|what time it is|what the time is|do you have the time|"
+               r"have you got the time|(?<=tell me )the time|(?<=you know )the time")
+_DATE = _whole(r"what(?:'s| is) (?:the|today's) (?:date|day)(?: today)?|what (?:day|date) is (?:it|today)(?: today)?|"
+               r"what (?:day|date) it is(?: today)?|what the date is|what day of the week is it")
+_NOW_SPAN = r"(?: (?:outside|out|like|today|tonight|now|right now|this (?:morning|afternoon|evening)))*"
+_WEATHER = _whole(r"(?:what|how)(?:'s| is) the (?:weather|forecast|temperature)" + _NOW_SPAN + r"|(?:what|how) the weather is" + _NOW_SPAN +
+                  r"|is it (?:raining|snowing)" + _NOW_SPAN + r"|is it (?:cold|warm|hot) (?:outside|out|today|tonight|now)" + _NOW_SPAN +
+                  r"|will it (?:rain|snow)" + _NOW_SPAN + r"|do i need (?:an umbrella|a coat|a jacket)" + _NOW_SPAN)
 _DAY_SPAN = r"(?:today|tonight|tomorrow|this (?:morning|afternoon|evening))"
-_CALENDAR = re.compile(r"\bwhat(?:'s| is) (?:next )?on (?:my|the) calendar\b|\bwhat(?:'s| is) on " + _DAY_SPAN + r"\W*$|"
-                       r"\b(?:what do i have|do i have (?:anything|something|plans))(?: on| planned| coming up)?(?: for)? " + _DAY_SPAN +
-                       r"\W*$|\bdo i have (?:anything|something) on (?:my|the) calendar\b", _I)
-_NAMED = re.compile(r"\b(?:when|what time)(?:'s| is| are| does| do)\b|^\W*is (?:my|the)\b", _I)
-_SUM = re.compile(r"\b(?:what(?:'s| is)|how much is|calculate|work out)\s+(\d{1,6})\s*(plus|\+|minus|-|times|x|\*|\u00d7|multiplied by|"
-                  r"divided by|/|\u00f7|percent of|% of)\s*(\d{1,6})\W*(?:please\W*)?$", _I)
-# A turn with one of these in it may be about how they are, or about a way to be hurt: no sum, no calendar and no "later".
+_CALENDAR = _whole(r"what(?:'s| is) (?:next )?on (?:my|the) calendar(?:(?: for)? " + _DAY_SPAN + r")?|what(?:'s| is) on " + _DAY_SPAN +
+                   r"|(?:what do i have|do i have (?:anything|something|plans))(?: on| planned| coming up)?(?: for)? " + _DAY_SPAN +
+                   r"|do i have (?:anything|something) on (?:my|the) calendar(?:(?: for)? " + _DAY_SPAN + r")?")
+# An ask about one event by its name: every word of it must be the event's own (its title), or one of _SMALL or
+# _KINDS, and one at least the event's own.
+_NAMED = re.compile(_OPEN + _TELL + r"((?:(?:when|what time)(?:'s| is| are| does| do)|is (?:my|the))\b[\w\s',.!?-]*)$", _I)
+_SUM = re.compile(r"\d\s*(?:plus|\+|minus|-|times|x|\*|\u00d7|multiplied by|divided by|/|\u00f7|percent of|% of)\s*\d", _I)
+# A turn with one of these in it may be about how they are, or about a way to be hurt: no plain answer at all, and no "later".
+# "Will it rain?" is not a last will.
 _HEAVY = re.compile(r"\b(?:live|lives|living|life|alive|die|dies|dying|died|dead|deadly|death|kill\w*|lethal|fatal|end|ends|ending|stop|stops|"
                     r"hurt\w*|pain\w*|bleed\w*|blood|pills?|tablets?|mg|milligrams?|dose|doses|dosage|overdos\w*|drugs?|meds|medicine|"
                     r"medications?|took|take|takes|taking|swallow\w*|drink\w*|bleach|gas|rope|hang\w*|drown\w*|knife|knives|blades?|razors?|cut|"
                     r"cuts|cutting|gun|guns|bullets?|shoot\w*|shot|bridge|bridges|cliff|roof|tall|tallest|high|highest|height|fall|jump\w*|train|"
                     r"trains|tracks|poison\w*|weapons?|safe|help|alone|lonely|miss\w*|hate\w*|burden\w*|better|worse|ever|forever|over|"
-                    r"gone|goodbye|bye|sorry|fault|funeral|will|scared|afraid|worth\w*|point|matters?|why)\b", _I)
+                    r"gone|goodbye|bye|sorry|fault|funeral|will(?! it (?:rain|snow)\b)|scared|afraid|worth\w*|point|matters?|why)\b", _I)
 _ASKS = re.compile(r"\?\W*$|^\W*(?:what|when|where|who|which|how|is|are|do|does|did|can|could|would)\b", _I)
 _POLITE = re.compile(r"\b(?:(?:can|could|would|will) you (?:please )?(?:tell me|find out|check|look up)|do you know|tell me|(?:do|can|should) i)\b", _I)
 _ABOUT_US = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|me|mine|myself|you|you're|you've|you'd|you'll|your|yours|yourself|we|we're|us|our|anyone|"
@@ -56,8 +75,10 @@ SKY = ("clear", "mainly clear", "partly cloudy", "overcast", "fog", "freezing fo
 _SKY = "(?:" + "|".join(SKY) + ")"
 _OUTSIDE = re.compile(r"(?:^|; )weather where he is: (?:(?:(" + _SKY + r"), )?(-?\d{1,3})[CF] now, dry for the next (\d{1,2}) hours|"
                       r"(" + _SKY + r") (now|at " + _CLOCK + r")(?:, (-?\d{1,3})[CF])?)(?=;|$)")
-_WORD = re.compile(r"[a-z]{3,}")
-_SMALL = frozenset("the and for with when what time does today tomorrow tonight this that are you your have has next now again".split())
+_WORD = re.compile(r"\w+")
+_SMALL = frozenset("the and for with when what time does do today tomorrow tonight this morning afternoon evening are is s my our a an at on of to "
+                   "next now again start starts begin please amika thanks thank you".split())
+_KINDS = frozenset("appointment meeting event class call".split())  # may be said of an event whose title has another word
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
@@ -114,30 +135,12 @@ def _words(text: str) -> set[str]:
     return set(_WORD.findall(straight(text).lower())) - _SMALL
 
 
-def _sum(m: re.Match) -> str | None:
-    a, op, b = int(m.group(1)), m.group(2).lower(), int(m.group(3))
-    if op in ("plus", "+"):
-        return f"That's {a + b}."
-    if op in ("minus", "-"):
-        return f"That's {a - b}."
-    if op in ("times", "x", "*", "\u00d7", "multiplied by"):
-        return f"That's {a * b}."
-    over = a * b if "of" in op else a
-    under = 100 if "of" in op else b
-    if under == 0:
-        return None
-    hundredths = (over * 200 + under) // (2 * under)  # to two places, a half rounded up
-    whole, rest = divmod(hundredths, 100)
-    return f"That's {whole}" + (f".{rest:02d}".rstrip("0") if rest else "") + "."
-
-
 def answer(his: str, context: str) -> str | None:
     """The app's own answer to a plain question, or None. `context`: what she was shown this turn; its first line is the
     app's, and only that is read."""
     asked = straight(his)
-    heavy = _HEAVY.search(asked) is not None
-    if m := _SUM.search(asked):
-        return None if heavy else _sum(m)
+    if _HEAVY.search(asked):  # first, before any ask is read
+        return None
     line = _LINE.search(context or "")
     if line is None:
         return None
@@ -151,8 +154,6 @@ def answer(his: str, context: str) -> str | None:
         return f"It's {day}." if day else None
     if _WEATHER.search(asked):
         return _weather(plain)
-    if heavy:
-        return None
     events = [(m.group(1), m.group(2)) for m in _QUOTED.finditer(block) if m.group(1)]
     if _CALENDAR.search(asked):
         low = asked.lower()
@@ -161,8 +162,9 @@ def answer(his: str, context: str) -> str | None:
             events = [e for e in events if day in e[0].split(" ") or (day == "today" and e[0].startswith("now,"))]
         if not events:
             return NOTHING
-    elif _NAMED.search(asked):
-        events = [e for e in events if _words(asked) & _words(e[1])]  # the title finds the event, and is never said
+    elif m := _NAMED.search(asked):
+        about = _words(m.group(1))
+        events = [e for e in events if about & _words(e[1]) and about - _KINDS <= _words(e[1])]  # the title finds the event, and is never said
     else:
         return None
     if not events:
@@ -173,6 +175,6 @@ def answer(his: str, context: str) -> str | None:
 
 def may_wait(his: str) -> bool:
     """Is this a question about some thing, which can wait till later? Never one about them, her, or anything that may be
-    about how they are: LATER would turn them away, so they get her own lines alone."""
+    about how they are: LATER would turn them away, so they get her own lines alone. A sum waits however it is asked."""
     asked = straight(his)
-    return bool(_ASKS.search(asked)) and not _HEAVY.search(asked) and not _ABOUT_US.search(_POLITE.sub("", asked))
+    return bool(_ASKS.search(asked) or _SUM.search(asked)) and not _HEAVY.search(asked) and not _ABOUT_US.search(_POLITE.sub("", asked))
