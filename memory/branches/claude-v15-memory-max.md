@@ -252,7 +252,9 @@ Decision: a spoken 'Forget that' said as the whole message takes the last thing 
 Why: the review-67 found faults in the memory round, and the worker chose to start with 'A, the forget fix' (the review's first MUST).
 Rejected: not stated. The lead has not ruled on this change; D-473 (spoken Forget removes only rows the store ties to the fact) is still the current ruling.
 
-<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4624 agent","87e2473a:L4944 agent","87e2473a:L5045 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** D-54315 took the last thing told straight away; the forget-fix (b4e56ca68) asks in their words first, and deletes only o
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["87e2473a:L4624 agent","87e2473a:L4944 agent","87e2473a:L5045 agent"],"by":["claude-code"]} -->
 
 ## F-memory-54304 thread_of misses 'I've got a big presentation on Wednesday.'
 Tried: M.thread_of("I've got a big presentation on Wednesday.", date(2026,11,30)) (unverified) returned None, while "I've got a presentation on Wednesday." also returned None and "My dog's been poorly." returned (None, 'undated'). The forget_that.json fixture line was changed to "I've got a job interview at the dairy on Wednesday." so the dated thread is found. Not yet fixed in the picker.
@@ -393,3 +395,38 @@ Tried: an edit script removed the MemoryStore.swift block from the marker "    /
 The Swift parity tests set `store.forgetsTranscript = false` (MemoryParityTests.swift:381 and tools/parity-fuzz/swift/MemoryDiffTests.swift) with the comment "memory.py leaves other turns that say it in other words (docs/KNOWN_ISSUES.md)". So the parity replay does not take transcript turns that say a forgotten thing in other words; only the iPhone does when the flag is on.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7099 agent","87e2473a:L7070 tool"],"by":["claude-code"]} -->
+
+## D-54324 Spoken 'Forget that' is always about their last message; she asks before any delete
+Decision: 'Forget that.' always refers to the person's last message before it. She asks, in their own words, and only a clear yes within 300 s deletes that message and what came from it. A flagged turn, crisis words, or a turn in a care episode gets the careful line and nothing is deleted. 'Forget it' or 'forget that' in the middle of talk deletes nothing.
+Why: review 67 A and its follow-up (the header of MemoryForgetSaid.swift and memory.py forget_spoken, as the worker wrote it).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7302 tool","87e2473a:L7510 agent"],"by":["claude-code"]} -->
+
+## D-54325 Forget-fix pushed with the gate at exit 1 because the same nine failures happen on the base
+Decision: push b4e56ca68 with [skip ci] although check_all.sh exits 1; the care-after worker fixes the nine failures before the merge.
+Why: all 9 also fail on the base 2091027cf without this change, checked in a clean worktree of the base.
+Note: this goes against R-003 (tests pass before push). The lead decides the merge.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7474 agent","87e2473a:L7483 agent","87e2473a:L7503 agent","87e2473a:L7504 tool","87e2473a:L7510 agent"],"by":["claude-code"]} -->
+
+## F-build-54303 Focused AmikaCore swift test run takes about 62 s
+In AmikaCore/, `swift test --filter "Memory|Forget|Fable|TakeBack|ChatCache|Meaning|PhoneTurn"` (after `export PATH=/opt/swift/usr/bin:$PATH`) ran 571 tests in 164 suites in about 62 s on this Linux PC. The full AmikaCore run took about 457 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7386 agent","87e2473a:L7397 tool","87e2473a:L7489 agent"],"by":["claude-code"]} -->
+
+## F-ci-54305 Gate on claude/v15-forget-fix (base 2091027cf) exits 1 with 9 failures, all also on the base
+check_all.sh: lint_apostrophes fails at `memory.py:178` ('a string of code with one apostrophe mark: straighten instead', the APOSTROPHES literal). lint_one_look fails because `care_lines.txt` is not in its FILES list. Bridge pytest: 6 failed, 4453 passed, 24 skipped in 570.83 s; the 6 are test_crisis_screen::test_a_reminder_to_hurt_someone_books_nothing[/talk and /talk/stream], test_reminders::test_a_flagged_reminder_books_nothing_and_goes_to_her_brain[/talk and /talk/stream], test_reminders::test_with_the_backstop_alone_what_is_to_be_reminded_is_screened_too[/talk and /talk/stream]. Plus test_parity_nonascii::test_parity_vectors_cover_each_class_and_both_answers. AmikaCore swift test: 5250 tests in 870 suites passed in 457 s with 1 known issue. The base run in a clean worktree gave the same 9.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7467 tool","87e2473a:L7468 tool","87e2473a:L7474 agent","87e2473a:L7475 tool","87e2473a:L7483 agent","87e2473a:L7484 tool","87e2473a:L7489 agent","87e2473a:L7491 tool","87e2473a:L7504 tool"],"by":["claude-code"]} -->
+
+## F-memory-54308 memory_vectors.py only records the store ops in its name list; flag_turn was missing, so the Swift parity replay ran no
+Recording the brain's memory tests only writes calls named in the op list in tools/memory_vectors.py. `flag_turn` was not in it, so 8 scenarios differed: 'MEMORY-PARITY brain: 21 mismatches', e.g. 'MISMATCH tests/test_forget_that.py::test_a_hard_message_never_goes_by_voice[flagged] op 4 call forget_spoken: returned'. Fixed by adding "flag_turn" to the list and having MemoryParityTests return strings(try store.flagTurn(turnId:).ids) (unverified). Re-recorded with `python3 tools/memory_vectors.py` and `amika-brain/tools/phone_turn_vectors.sh`. The worker reports 0 mismatches after the fix.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7339 tool","87e2473a:L7340 tool","87e2473a:L7369 agent","87e2473a:L7373 agent","87e2473a:L7376 tool","87e2473a:L7385 agent","87e2473a:L7397 tool","87e2473a:L7510 agent"],"by":["claude-code"]} -->
+
+## F-tests-54309 Telling a branch's failures from older ones: run the failing tests in a clean worktree of the base
+Method: git worktree add -q --detach <dir> HEAD (unverified) in the repo, then symlink `amika-watch-bridge/.venv` into that worktree and run the failing tests there with `.venv/bin/python -m pytest -q -p no:cacheprovider`. Here the 6 Bridge tests failed in 1.84 s on the base, and the lint scripts failed the same way. Remove it afterwards with `git worktree remove --force`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7474 agent","87e2473a:L7483 agent","87e2473a:L7484 tool"],"by":["claude-code"]} -->
