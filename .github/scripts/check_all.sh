@@ -32,9 +32,9 @@ step "lint_intent_text"     python3 .github/scripts/lint_intent_text.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
-# pip-audit ignores only the advisories listed in amika-watch-bridge/pip-audit-ignore.txt, each with its reason and
-# a test that fails when the reason stops holding (docs/SECURITY.md RT-12).
-step "pip-audit"            bash -c "cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt $(sed -n 's/^\([A-Z][A-Z0-9-]*\) .*/--ignore-vuln \1/p' pip-audit-ignore.txt | tr '\n' ' ')"
+# pip-audit skips only the advisories in amika-watch-bridge/pip-audit-ignore.txt, each with its reason and a test
+# that fails when the reason stops holding (docs/SECURITY.md RT-12); ci.yml runs the same script.
+step "pip-audit"            bash .github/scripts/pip_audit.sh
 step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no:cacheprovider"
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
 # Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
