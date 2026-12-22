@@ -36,3 +36,34 @@ In the guard knock-out script, the search strings for G4, G16 and G18 did not ma
 Context-librarian's hooks run only when a Claude Code session starts in the project folder. A session started in a scratchpad worktree (/tmp/claude-0/s/197794363422/scratchpad/hm) gets no brief and no focus at compaction. `node .context-librarian/cli.mjs search <words>` and `show <ID>` still work there.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L537 tool"],"by":["claude-code"]} -->
+
+## D-45800 Her-morning review verdict: NOT YET
+Decision: claude/v15-her-morning (code caec4643f, head 3c105eec8) is NOT YET.
+Why: (1) no green Compile on the head (50949198229 cancelled on apple and core-mac); steps 4 and 5 never compiled. (2) Grief and inferred facts reach the first-turn context unscreened (TomorrowPack.swift:153-163; probe output 'Uncle Teo's funeral is tomorrow.' and 'Mara's mother died in March.'), against the rule at SpeaksFirstOpening.swift:130. Rated MUST on that rule. (3) SHOULD: a Focus set to Nothing drops the waiting visit for good (PhoneProactive.swift:83-87); seven guards have no failing test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L794 tool","fa14f5f7:L870 tool","fa14f5f7:L906 agent"],"by":["claude-code"]} -->
+
+## F-ci-45801 pip-audit step fails on Pillow CVE-2026-137940 until the RT-12 ignore is on the branch
+The gate's pip-audit step (in amika-watch-bridge) exits 1 on pillow 13.0.0 with CVE-2026-137940, which has no fix version yet. The lead fixed it as RT-12 (commit 36b14cc; script 8d784bf: one script reads the ignore list for the gate and CI, and a test runs it). Before that fix every other gate step passed on the trial merge. Branches without the RT-12 merge exit 1 on this one step only.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L785 tool","fa14f5f7:L875 tool"],"by":["claude-code"]} -->
+
+## F-ci-45802 Compile 50949198229 on claude/v15-her-morning @ 3c105ee: apple and core-mac cancelled
+Run 50949198229 (workflow_dispatch, attempt 1) ended failure: release-probe success, apple cancelled after about 20 min, core-mac cancelled after about 24 min, with no failed step. The cause is not in the transcript. Green Compiles exist only for the earlier steps: 50935588310 (6d6c6236e) and 50941307661 (3446757e3). Her-morning steps 4 and 5 (PhoneLockVisit.swift, LockVisitActivity.swift, HerFocusFilter.swift, the PhoneProactive.focus setter) have not been compiled by any workflow.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L870 tool","fa14f5f7:L875 tool","fa14f5f7:L906 agent"],"by":["claude-code"]} -->
+
+## F-merge-45800 claude/v15-her-morning merges cleanly onto lead 5ffe331 (not gated)
+`git merge-tree` of origin/claude/epic-brown-wgr4lg (5ffe331) and origin/claude/v15-her-morning shows no conflict. The files changed on both are docs/KNOWN_ISSUES.md and memory/.records.jsonl. The merged tree has not been run through the gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L875 tool","fa14f5f7:L880 agent","fa14f5f7:L881 tool"],"by":["claude-code"]} -->
+
+## F-tests-45800 Knock-out check of AmikaCore guards on her-morning: 30 of 37 fail a test, 7 do not
+Method: a scratch worktree (c7d2216) with KO-switch knock-outs (ko.py, one guard flipped per run, swift test --skip-build --filter (unverified) over the her-morning suites). Caught: 30 of 37. Not caught: flags unreadable means memory gives nothing (TomorrowPack.swift:134); a person fact from a flagged turn (:161); the follow-up from a flagged turn (:149); orders withheld in reminder and fact text (:180); a cancelled reminder in the first-turn part (:195); ledger.spaceAskedAt in MorningTrigger.unbooked (Recap.swift); olderThan 0 in MorningFresh.due. App-side Swift was not compiled or mutated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L793 agent","fa14f5f7:L794 tool","fa14f5f7:L906 agent"],"by":["claude-code"]} -->
+
+## F-tools-45802 A container restart can kill a foreground sleep wait and the gate steps inside it
+A Bash call sleep 580; grep ... (unverified) (timeout 595000) returned Exit code 137 with 'killed while Claude Code was shutting down' while the gate's Swift-test step was running. The restart cost that step, so it was rerun by hand in the background: `swift test` in AmikaCore exited 0 (4743 tests in 816 suites, 1 known issue, about 389 s) and springcheck exited 0 (19 tests in 6 suites). Run long gates in the background with a log file and read the log after any restart.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L825 tool","fa14f5f7:L855 agent","fa14f5f7:L894 tool","fa14f5f7:L903 tool"],"by":["claude-code"]} -->
