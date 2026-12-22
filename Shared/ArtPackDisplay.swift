@@ -45,9 +45,31 @@ enum HerLookSharing {
 }
 #endif
 
+/// What the widgets last drew her with: this build and the kept pack's version. When either changed since the app last
+/// ran, the app asks for their timelines again (the iPhone's ArtPackSync, the Watch's ArtPackReceiver).
+enum HerLookStamp {
+    private static let key = "amika.herLook.stamp"
+
+    static var now: String {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "-"
+        return "\(build)|\(ArtPackFiles.store?.installed()?.version ?? "-")"
+    }
+
+    static func changedSinceLastLaunch(_ defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: key) != now }
+    static func keep(_ defaults: UserDefaults = .standard) { defaults.set(now, forKey: key) }
+}
+
 enum ArtPackFiles {
+    #if DEBUG || targetEnvironment(simulator)
+    /// Tests only: another folder for their made-up packs, so no test ever writes over or deletes a person's own art.
+    /// Set before anything reads the pack (HerLookTestPack), and by unit tests around each test.
+    nonisolated(unsafe) static var testRoot: URL?
+    #else
+    static let testRoot: URL? = nil
+    #endif
+
     /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own.
-    static var root: URL? { groupRoot ?? appRoot }
+    static var root: URL? { testRoot ?? groupRoot ?? appRoot }
 
     static var groupRoot: URL? {
         guard let id = PetStore.groupID,
@@ -87,7 +109,7 @@ enum ArtPackFiles {
 
     /// Delete All: the pack, wherever it is kept.
     static func deleteAll() {
-        for root in [groupRoot, appRoot].compactMap({ $0 }) { ArtPackStore(root: root).deleteAll() }
+        for root in testRoot.map({ [$0] }) ?? [groupRoot, appRoot].compactMap({ $0 }) { ArtPackStore(root: root).deleteAll() }
     }
 }
 
@@ -104,8 +126,13 @@ enum AliveArtSource: Equatable {
 struct AliveArtSet {
     let manifest: AliveManifest
     let source: AliveArtSource
+    /// The kept pack's version (a hash of what is in it). Every pack is kept at the same paths, so a decoded picture is
+    /// known by its version too: a process that lives across an import never draws the old pack's.
+    var version: String?
     /// The share of their size the pack's pictures are decoded at (stills in a small process); nil: whole.
     var share: Double?
+    /// Safe Mode's one picture of her, already decoded; the pack's files are not read again. The players hold still.
+    var resting: AmikaPlatformImage?
 
     /// The same art with its pictures decoded no larger than a square `pixels` wide needs: a widget extension has
     /// little memory, and a Live Activity's picture must not be much larger than it is shown.
@@ -122,16 +149,35 @@ struct AliveArtSet {
         case .catalog:
             return Image(AliveManifest.imageAsset(target: manifest.target ?? "", file: file))
         case .pack(let folder):
-            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file), share: share) else { return nil }
+            if let resting { return file == manifest.base ? Image(platformImage: resting) : nil }
+            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file), version: version, share: share) else {
+                return nil
+            }
             return Image(platformImage: image)
         }
     }
 
+    /// Her base picture is there and is a picture: a file that is gone, cut short or no picture is a damaged pack, not a
+    /// blank place where she should be. (Read from its header; the whole is decoded when it is drawn.)
     var hasBase: Bool {
         switch source {
-        case .catalog: AmikaArt.has(manifest.baseAsset)
-        case .pack(let folder): FileManager.default.fileExists(atPath: folder.appendingPathComponent(manifest.base).path)
+        case .catalog: return AmikaArt.has(manifest.baseAsset)
+        case .pack(let folder):
+            guard let target = manifest.target, ArtPackFiles.store?.isWhole(target: target, name: manifest.base) == true,
+                  let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(manifest.base) as CFURL, nil),
+                  let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = facts[kCGImagePropertyPixelWidth] as? Double else { return false }
+            return width > 0
         }
+    }
+
+    /// The one still picture of this art for Safe Mode, decoded here and now, small (AliveManifest.stillShare). nil: it
+    /// does not decode.
+    func restingStill() -> AliveArtSet? {
+        guard case .pack(let folder) = source else { return nil }
+        var still = AliveArtSet(manifest: manifest.baseOnly, source: source, version: version)
+        still.resting = AliveImageCache.smaller(folder.appendingPathComponent(manifest.base), share: manifest.stillShare())
+        return still.resting == nil ? nil : still
     }
 
     /// The pack first (these targets best first, then any other target it keeps: the Watch keeps one), then the
@@ -139,7 +185,8 @@ struct AliveArtSet {
     /// for a bust; `strict` tries only `targets`.
     static func load(targets: [String], strict: Bool = false) -> AliveArtSet? {
         if let store = ArtPackFiles.store {
-            let kept = (store.installed()?.targets.keys).map { Array($0).sorted() } ?? []
+            let installed = store.installed()
+            let kept = (installed?.targets.keys).map { Array($0).sorted() } ?? []
             let others = strict ? [] : kept.filter { !targets.contains($0) && !AliveArt.fullBodyTargets.contains($0) }
             for target in targets + others {
                 guard let kept = store.manifest(target: target), let folder = store.folder(target: target) else { continue }
@@ -148,7 +195,7 @@ struct AliveArtSet {
                 #else
                 let manifest = kept
                 #endif
-                let set = AliveArtSet(manifest: manifest, source: .pack(folder))
+                let set = AliveArtSet(manifest: manifest, source: .pack(folder), version: installed?.version)
                 if set.hasBase { return set }
             }
         }
@@ -171,10 +218,10 @@ struct AliveArtSet {
     }
 }
 
-/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. At most
+/// Decoded pack images, by pack version and path: a face redraws 20 to 30 times a second and must not read files each time. At most
 /// `capBytes` decoded, the least recently drawn going first (crash-audit item 12: watchOS has no memory warning, so a
-/// large pack stayed decoded whole); clip frames go through AliveClipCache instead. Emptied on reload and on a memory
-/// warning (the next draw decodes what it needs again).
+/// large pack stayed decoded whole); clip frames go through AliveClipCache instead. Emptied on reload, on a memory
+/// warning and when another pack's picture is asked for (the next draw decodes what it needs again).
 @MainActor
 enum AliveImageCache {
     #if os(watchOS)
@@ -184,9 +231,17 @@ enum AliveImageCache {
     #endif
     private static var images = ByteLRU<String, AmikaPlatformImage>(capBytes: capBytes)
 
-    /// `share`: decoded at that share of its size (AliveArtSet.decoded), nil whole.
-    static func image(at url: URL, share: Double? = nil) -> AmikaPlatformImage? {
-        let key = share.map { "\(url.path)#\($0)" } ?? url.path
+    private static var lastVersion: String?
+
+    /// `version`: the pack's (AliveArtSet.version). `share`: decoded at that share of its size (AliveArtSet.decoded),
+    /// nil whole.
+    static func image(at url: URL, version: String?, share: Double? = nil) -> AmikaPlatformImage? {
+        // A widget's process outlives a pack: the old one's pictures are never drawn again, so they give up their room.
+        if version != lastVersion {
+            clear()
+            lastVersion = version
+        }
+        let key = "\(version ?? "")#\(url.path)#\(share ?? 1)"
         if let image = images.value(key) { return image }
         AliveMemoryWarning.watch()
         let decoded: AmikaPlatformImage? = if let share { smaller(url, share: share) } else {
@@ -198,7 +253,7 @@ enum AliveImageCache {
     }
 
     /// The picture at `share` of its size, never decoded whole into this process's images.
-    private static func smaller(_ url: URL, share: Double) -> AmikaPlatformImage? {
+    static func smaller(_ url: URL, share: Double) -> AmikaPlatformImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = facts[kCGImagePropertyPixelWidth] as? Double,
@@ -260,6 +315,14 @@ struct ArtPackShield {
     let allows: @MainActor () -> Bool
     let begin: @MainActor () -> Void
     let end: @MainActor () -> Void
+    /// In Safe Mode, with her pack's own guard still trusting it: one still picture may load (review-68).
+    let still: @MainActor () -> Bool
+
+    /// Both apps' hook: AppCrashShield's `allows`, and the still's own rule (AmikaCore CrashShield.allowsStill).
+    init(allows: @escaping @MainActor () -> Bool, begin: @escaping @MainActor () -> Void,
+         end: @escaping @MainActor () -> Void, still: @escaping @MainActor () -> Bool) {
+        (self.allows, self.begin, self.end, self.still) = (allows, begin, end, still)
+    }
 }
 
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.
@@ -271,6 +334,9 @@ final class AliveArtLibrary {
     private(set) var art: AliveArtSet?
     /// Her whole body (a "phone-full" set: iPhone and Mac), when the pack has one. The Watch keeps the bust.
     private(set) var fullBody: AliveArtSet?
+    /// A pack is kept and nothing of it can be drawn: its files are gone, cut short or no pictures. (Also before the
+    /// first unlock, when no file can be read: `recheck` in front.)
+    private(set) var damaged = false
 
     /// crash-shield (AppCrashShield, set by the iPhone and Watch apps at launch; the Mac and the widgets leave it nil):
     /// whether her art pack may load (Safe Mode and its guard), and the guard's marker around each load, so a pack
@@ -281,6 +347,16 @@ final class AliveArtLibrary {
         let loaded = Self.loadGuarded()  // two plain assignments: @Observable's init accessors (re-review)
         art = loaded.0
         fullBody = loaded.1
+        damaged = Self.isDamaged(loaded)
+    }
+
+    /// The app came to the front: a pack that could not be read is tried once more.
+    func recheck() {
+        if damaged { reload() }
+    }
+
+    private static func isDamaged(_ loaded: (AliveArtSet?, AliveArtSet?)) -> Bool {
+        loaded.0 == nil && loaded.1 == nil && (shield?.allows() ?? true) && ArtPackFiles.store?.keepsPack == true
     }
 
     func reload() {
@@ -289,13 +365,21 @@ final class AliveArtLibrary {
         let loaded = Self.loadGuarded()
         art = loaded.0
         fullBody = loaded.1
+        damaged = Self.isDamaged(loaded)
     }
 
     private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {
         guard let shield else { return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody()) }
-        guard shield.allows() else { return (nil, nil) }  // the placeholder
+        let allowed = shield.allows()
+        guard allowed || shield.still() else { return (nil, nil) }  // the placeholder
         shield.begin()
         defer { shield.end() }
+        guard allowed else {
+            // Safe Mode: one still of her, decoded inside the guard's marker. If this crashes, the guard sets the pack
+            // aside and the next launch shows the glow.
+            let bust = AliveArtSet.load(targets: AliveArt.targets)?.restingStill()
+            return (bust, bust == nil ? AliveArtSet.loadWholeBody()?.restingStill() : nil)
+        }
         return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody())
     }
 

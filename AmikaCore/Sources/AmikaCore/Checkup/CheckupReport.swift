@@ -26,6 +26,10 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case noAnswer = "no answer within the bar"
     case noAppGroup = "no App Group in this build"
     case notAsHome = "not as Home"
+    /// Her look is imported and set aside after a crash (Safe Mode, or its own guard): one still picture, or the glow.
+    case lookResting = "resting after a crash"
+    /// Her art pack is kept and cannot be read.
+    case lookDamaged = "art pack damaged, import it again"
     /// A number no device gives (a planted or broken reading): it is left out, not printed.
     case outOfRange = "out of range"
     /// The process was started by iOS (prewarm, a background relaunch), not by a tap: its start-to-active time is
@@ -161,8 +165,9 @@ public struct CheckupResult: Codable, Sendable, Equatable {
 
     public var line: String {
         if let look {
-            // Without the App Group nothing is known of an import there, only that the glow shows.
-            let shown = note == .noAppGroup ? "Soft glow"
+            // Without the App Group nothing is known of an import there, and a resting or damaged look is imported.
+            let glow = look.look == .placeholder && (note == .lookResting || note == .lookDamaged)
+            let shown = note == .noAppGroup || glow ? "Soft glow"
                 : look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
             return "\(check.rawValue), \(look.surface.title): \(shown) \(verdict.rawValue)" + (note.map { " [\($0.rawValue)]" } ?? "")
         }

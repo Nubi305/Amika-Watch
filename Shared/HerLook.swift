@@ -61,6 +61,43 @@ enum HerLookSource {
     /// Whether her 3D model is imported and may load. Set by the iPhone app at launch (PhoneCrashShield.start); the
     /// other apps and the extensions leave it nil: they never hold the model.
     static var model3D: (@MainActor () -> Bool)?
+    /// Whether her 3D model is imported and set aside after a crash. Set with `model3D`.
+    static var model3DResting: (@MainActor () -> Bool)?
+
+    /// Something of hers is imported and the crash shield holds it back: one still picture of her pack in Safe Mode
+    /// (AliveArtLibrary.loadGuarded), else the glow. Her pack or model may be what crashed (SafeMode.heldBack).
+    static var resting: Bool {
+        if model3DResting?() ?? false { return true }
+        guard let shield = AliveArtLibrary.shield, !shield.allows() else { return false }
+        return ArtPackFiles.store?.keepsPack ?? false
+    }
+
+    /// Safe Mode shows one still picture of her: nothing moves her, on any surface.
+    static var stillOnly: Bool { AliveArtLibrary.shared.art?.resting != nil || AliveArtLibrary.shared.fullBody?.resting != nil }
+
+    /// What the checkup says beside an app surface's look.
+    static func note(for look: HerLook) -> CheckupNote? {
+        if stillOnly { return .lookResting }
+        guard look == .placeholder else { return nil }
+        if resting { return .lookResting }
+        return AliveArtLibrary.shared.damaged ? .lookDamaged : nil
+    }
+
+    /// Settings' "Her look": what Home shows, and why when it is not what was imported.
+    static var settingsLine: String {
+        let look = now(on: .home).look, line = look.line(packVersion: ArtPackFiles.store?.installed()?.version)
+        switch note(for: look) {
+        case .lookResting: return look == .placeholder ? "Resting after a crash" : "\(line), resting after a crash"
+        case .lookDamaged: return "Damaged, import it again"
+        default: return line
+        }
+    }
+
+    /// The glow's words for VoiceOver in an app: why she is not here.
+    static var placeholderWords: String {
+        if resting { return HerLookText.resting }
+        return AliveArtLibrary.shared.damaged ? HerLookText.damaged : HerLookText.notImported
+    }
 
     /// Her look on `surface` now. The one place that decides.
     static func now(on surface: HerSurface) -> HerLookNow {
@@ -80,6 +117,7 @@ enum HerLookSource {
     /// Her whole figure in one frame, for a surface that draws its own frames. `ownsClipCache`: BodySprites.resolve.
     static func figure(on surface: HerSurface, frame: AliveFrame, framing: BodyFraming) -> HerFigure {
         let here = Self.now(on: surface)
+        if let still = here.square, still.resting != nil { return .picture(still, AliveDirector.still(frame.state)) }
         if let whole = here.wholeBody { return .picture(whole, frame) }
         guard let art = here.bust else { return .glow(frame) }
         return figure(art, frame: frame, framing: framing)
@@ -207,7 +245,7 @@ struct HerPlaceholder: View {
         .frame(width: width, height: height)
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
-        .accessibilityValue(HerLookText.notImported)
+        .accessibilityValue(HerLookSource.placeholderWords)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }
@@ -219,11 +257,16 @@ struct AmikaStill: View {
     let state: PetState
     var size: CGFloat = 44
     var surface: HerSurface = .stillHere
+    /// A crisis episode, as the app wrote it with the state (an extension cannot ask): the calm picture, whatever the
+    /// state. In an app it is asked here too.
+    var care = false
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let art = HerLookSource.now(on: surface).square
-        let frame = AliveDirector.still(state)
+        let calm = care || AliveCareSource.now
+        let shown = calm ? state.inCare : state
+        let frame = AliveDirector.still(shown, care: calm)
         ZStack {
             if let art {
                 AliveLayers(art: art.decoded(for: size * displayScale), frame: frame, size: size, square: true)
@@ -233,8 +276,9 @@ struct AmikaStill: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel(state.spokenLabel)
-        .accessibilityValue(art == nil ? HerLookText.still(sharesAppGroup: ArtPackFiles.groupRoot != nil) : "")
+        .accessibilityLabel(shown.spokenLabel)
+        .accessibilityValue(art == nil ? HerLookText.still(sharesAppGroup: ArtPackFiles.groupRoot != nil,
+                                                           damaged: ArtPackFiles.store?.keepsPack ?? false) : "")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }

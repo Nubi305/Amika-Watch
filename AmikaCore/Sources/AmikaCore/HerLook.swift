@@ -94,11 +94,20 @@ public enum HerLookText {
     /// The placeholder's VoiceOver value.
     public static let notImported = "Her look is not imported yet"
 
+    /// VoiceOver's words when it is imported and set aside after a crash, over the one still picture of her that Safe
+    /// Mode shows, or over the glow when even that may not load. Safe Mode's banner says the same.
+    public static let resting = "Her art is resting while Amika recovers"
+
+    /// An art pack is kept, but it cannot be read any more: never "not imported".
+    public static let damaged = "Her art on this device is damaged. Import it again."
+
     /// The glow's VoiceOver value in a widget, a Live Activity or a complication, only as much as its process knows.
     /// Without the App Group it cannot see whether anything was imported. With it, no art pack is there to read (her
     /// 3D model, if that is what Home shows, cannot be drawn there).
-    public static func still(sharesAppGroup: Bool) -> String {
-        sharesAppGroup ? "Her art pack is not imported yet" : "This build can't show her look here"
+    /// `damaged`: a pack is there and cannot be read.
+    public static func still(sharesAppGroup: Bool, damaged: Bool = false) -> String {
+        guard sharesAppGroup else { return "This build can't show her look here" }
+        return damaged ? Self.damaged : "Her art pack is not imported yet"
     }
 
     /// Settings, under "Her look", when Home shows her and the extensions can't.
@@ -116,5 +125,21 @@ extension AliveManifest {
         let x = min(max(0, centre - side / 2), canvas.width - side)
         // A little room above her hair, for her breath and nods.
         return VRect(x: x, y: max(0, top - side * 0.06), width: side, height: side)
+    }
+
+    /// Only the base picture, which alone is a valid still of her (art/MANIFEST.md): no parts, patches or clips to read.
+    /// What Safe Mode shows.
+    public var baseOnly: AliveManifest {
+        var still = self
+        (still.groups, still.body, still.clips, still.sequences, still.emotions) = (nil, nil, nil, nil, nil)
+        still.layers = [:]
+        return still
+    }
+
+    /// The share of its size the base is decoded at for that still: `pixels` across her head and shoulders, and never
+    /// more than `longest` on the picture's longer side, however large the pack.
+    public func stillShare(pixels: Double = 512, longest: Double = 1024) -> Double {
+        let shown = max(headSquare?.width ?? canvas.width, 1)
+        return min(1, max(0.01, min(pixels / shown, longest / max(canvas.width, canvas.height, 1))))
     }
 }

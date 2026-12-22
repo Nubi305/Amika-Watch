@@ -34,9 +34,11 @@ struct BringHerLookIn: View {
     private var art: ArtPackSync { .shared }
     private var model: Her3DModel { .shared }
 
-    /// Nothing of hers is on this iPhone. (Imported but set aside after a crash: the crash shield's banner says so.)
+    /// Nothing of hers is on this iPhone, or her art pack is and can't be read. (Imported but set aside after a crash:
+    /// the crash shield's banner says so.)
     static var offered: Bool {
-        HerLookSource.now(on: .home).look == .placeholder && ArtPackSync.shared.keptTargets.isEmpty && !Her3DModel.shared.kept
+        guard HerLookSource.now(on: .home).look == .placeholder else { return false }
+        return AliveArtLibrary.shared.damaged || (ArtPackSync.shared.keptTargets.isEmpty && !Her3DModel.shared.kept)
     }
 
     var body: some View {
@@ -53,7 +55,7 @@ struct BringHerLookIn: View {
             .buttonStyle(AmikaPrimaryButtonStyle())
             .disabled(working != nil)
             .accessibilityIdentifier("bringHerLookIn")
-            if working == nil, let problem {
+            if working == nil, let problem = problem ?? (AliveArtLibrary.shared.damaged ? HerLookText.damaged : nil) {
                 Text(problem)
                     .amikaFont(AmikaType.phoneCaption)
                     .foregroundStyle(.amikaText)

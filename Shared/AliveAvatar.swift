@@ -459,7 +459,8 @@ final class AlivePower {
 /// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
 /// idle). Each app gives its reading: the iPhone its speaks-first care episode (from a flag through the check-in
 /// window, not only the hold: SpeaksFirstPhone.careEpisode), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
-/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
+/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (an extension): never care, so the
+/// app writes it with the state (PetSnapshot.care, PetActivityContent.care).
 @MainActor
 enum AliveCareSource {
     static var reading: (@MainActor () -> Bool)?
@@ -474,7 +475,15 @@ enum AliveCareSource {
         return cached
     }
 
-    static func refresh() { readAt = .distantPast }
+    /// Set by the apps: care may have just begun or ended, so what the widgets and the Live Activity show is written
+    /// again (their process cannot ask).
+    static var refreshed: (@MainActor () -> Void)?
+
+    static func refresh() {
+        readAt = .distantPast
+        guard let refreshed else { return }
+        Task { @MainActor in refreshed() }  // after the turn's own work, never in its way
+    }
 }
 
 /// The private layered art, composited from the manifest.
@@ -502,9 +511,12 @@ struct AliveSpritePlayer: View {
                                                  scenePhase: scenePhase)
             : AliveEnvironment.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
                                              scenePhase: scenePhase))
-        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
-                                              turnLimit: art.manifest.headTurnLimit)
+        // Safe Mode's one still picture of her does not move (HerLookSource.resting).
+        let resting = art.resting != nil
+        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil || resting)) { context in
+            let alive = resting ? AliveDirector.still(state)
+                : (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
+                                        turnLimit: art.manifest.headTurnLimit)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             AliveLayers(art: art, frame: alive, size: size, square: square)
                 .opacity(luminanceReduced ? 0.7 : 1)
@@ -514,6 +526,7 @@ struct AliveSpritePlayer: View {
             ? size : size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
+        .accessibilityValue(resting ? HerLookText.resting : "")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }

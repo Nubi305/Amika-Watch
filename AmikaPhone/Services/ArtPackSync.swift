@@ -50,6 +50,9 @@ final class ArtPackSync {
     /// iPhone does not keep yet starts a download without waiting for the next health check.
     var client: (@MainActor () -> BridgeClient?)?
 
+    /// Set by PhoneModel: the widgets' state and the Live Activity are written again with the pack kept now.
+    var lookChanged: (@MainActor () -> Void)?
+
     private static let watchTargetsKey = "amika.artPack.watchTargets"
     private static let watchVersionKey = "amika.artPack.watchVersion"
     private static let relayKey = "amika.artPack.deleteRelay"
@@ -352,7 +355,22 @@ final class ArtPackSync {
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
+        showEverywhere()
+        // A booked reminder carries a copy of the old pack's picture: written again with this one's.
+        PhoneHerPicture.deleteCopies()
+        Task { await PhoneHands.shared.rewritePending() }
+    }
+
+    /// At launch: another build, or another pack than the last launch showed (an app update with the pack kept, a pack
+    /// replaced as the app was closing): what the widgets and the Live Activity drew is drawn again.
+    func launched() {
+        if HerLookStamp.changedSinceLastLaunch() { showEverywhere() }
+    }
+
+    private func showEverywhere() {
+        HerLookStamp.keep()
         WidgetCenter.shared.reloadAllTimelines()
+        lookChanged?()
     }
 }
 

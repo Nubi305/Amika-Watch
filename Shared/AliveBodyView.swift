@@ -120,9 +120,25 @@ struct AliveBodyView: View {
         .overlay(alignment: .bottom) {
             if BodyFrameProbe.enabled {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    Text(BodyFrameProbe.summary).font(.caption2)
-                        .foregroundStyle(BodyFrameProbe.faint ? Color.white.opacity(0.5) : Color.primary)
-                        .accessibilityIdentifier("bodyFrameProbe")
+                    Text(BodyFrameProbe.summary).font(.caption2).accessibilityIdentifier("bodyFrameProbe")
+                }
+            }
+            if BodyFrameProbe.auditBait {
+                VStack {
+                    // Words nobody can read: nearly white on white, a fixed size, cut off.
+                    Text("Bait words nobody can read")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color(white: 0.88))
+                        .lineLimit(1)
+                        .frame(width: 120, height: 24)
+                        .background(Color.white)
+                        .accessibilityIdentifier("bodyAuditBaitText")
+                    Button("Bait") {}
+                        .buttonStyle(.plain)
+                        .font(.system(size: 6))
+                        .frame(width: 10, height: 10)
+                        .clipped()
+                        .accessibilityIdentifier("bodyAuditBait")
                 }
             }
         }
@@ -318,11 +334,12 @@ enum AliveClipCache {
 enum BodyFrameProbe {
     #if DEBUG
     static let enabled = ProcessInfo.processInfo.arguments.contains("-AmikaBodyFrameProbe")
-    /// The probe's text nearly as light as what is behind it, so a UI test can show the accessibility audit fails on it.
-    static let faint = ProcessInfo.processInfo.arguments.contains("-AmikaBodyFrameProbeFaint")
+    /// Words on her that nobody can read and a button far too small to tap, so a UI test can show the accessibility
+    /// audit fails on both, by name.
+    static let auditBait = ProcessInfo.processInfo.arguments.contains("-AmikaBodyAuditBait")
     #else
     static let enabled = false
-    static let faint = false
+    static let auditBait = false
     #endif
     private static let lock = NSLock()
     nonisolated(unsafe) private static var times: [Double] = []

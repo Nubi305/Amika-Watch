@@ -75,6 +75,8 @@ final class FloatRenderer {
         let walk: FloatStrollFrame
         let bubble: FloatBubble?
         let clip: Bool
+        /// Another pack, or Safe Mode's one still: another picture.
+        let look: String?
     }
 
     init(seed: UInt64 = UInt64.random(in: 0...UInt64.max), start: Date = Date()) {
@@ -85,11 +87,16 @@ final class FloatRenderer {
     /// Nil when it would show the same as the last frame (still, nothing changed), or when drawing fails.
     func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil) -> CGImage? {
         let t = date.timeIntervalSinceReferenceDate
-        let walk = stroll.frame(at: t, still: conditions.still)
+        let art = HerLookSource.now(on: .floatWindow).square
+        // Safe Mode's one still picture of her does not move.
+        let resting = art?.resting != nil
+        let still = conditions.still || resting
+        let walk = stroll.frame(at: t, still: still)
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              clips: conditions.still ? nil : HerLookSource.now(on: .floatWindow).bust?.manifest.clipLengths)
+                              clips: still ? nil : art?.manifest.clipLengths)
+        if resting { alive = AliveDirector.still(shown) }
         if walk.walking {
             alive.body.weight = walk.weight
             alive.body.hipDrop = abs(walk.weight) * 1.5
@@ -103,7 +110,8 @@ final class FloatRenderer {
             alive.body.handShapeRight = .wave
         }
         let clipPlaying = alive.body.clip != nil
-        let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying)
+        let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying,
+                        look: art.map { "\($0.version ?? "")\(resting ? " still" : "")" })
         if let lastShown, lastShown == now { return nil }
         let figure = HerLookSource.figure(on: .floatWindow, frame: alive, framing: FloatFrameView.framing)
         let size = Self.pixels

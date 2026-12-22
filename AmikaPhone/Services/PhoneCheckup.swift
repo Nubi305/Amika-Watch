@@ -214,7 +214,9 @@ struct PhoneCheckupProbes: CheckupProbes {
             return HerSurface.allCases.compactMap { surface in
                 switch surface {
                 case .home, .welcome, .floatWindow, .notification:
-                    return CheckupLook(surface, look: HerLookSource.now(on: surface).look, packVersion: version)
+                    let look = HerLookSource.now(on: surface).look
+                    return CheckupLook(surface, look: look, packVersion: version,
+                                       note: HerLookSource.note(for: look))
                 case .widget, .liveActivity:
                     return .inExtension(surface, look: HerLookSource.now(on: surface).look, packVersion: version, shared: shared)
                 case .watch, .complication:

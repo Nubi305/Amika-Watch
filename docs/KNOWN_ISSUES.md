@@ -1127,6 +1127,11 @@ real iPhone: not measured there.
 - **Only a 3D model imported:** Home shows the model, but the floating window, widgets, Live Activity, notifications,
   Watch and Mac cannot run it and show the soft glow (notifications: no picture). Import an art pack too and they show
   her. Her checkup marks these surfaces "not as Home".
+- **A damaged art pack** is noticed when her base picture is gone, cut short or no picture; bytes changed at the same size
+  are not. A damaged pack from the Mac is not downloaded again by itself (same version): importing or removing it heals it.
+- **Care on the Watch's own surfaces:** the Watch face's still turns calm while a crisis card is up on the Watch; an
+  episode that is only on the iPhone does not reach it.
+- **Safe Mode is the apps':** a widget's process has no crash guard, so widgets keep showing her pack while the app rests it.
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).

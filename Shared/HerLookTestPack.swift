@@ -23,6 +23,8 @@ enum HerLookTestPack {
     /// At launch, before anything reads the pack's folder.
     static func installIfAsked(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
         guard let k = arguments.firstIndex(of: argument), k + 1 < arguments.count else { return }
+        // A folder of its own: these tests never touch art a person imported on this device.
+        ArtPackFiles.testRoot = ArtPackFiles.appRoot?.deletingLastPathComponent().appendingPathComponent("ArtPackUITest", isDirectory: true)
         ArtPackFiles.deleteAll()
         let target = AliveArt.targets.first ?? AliveManifest.phoneTarget
         switch arguments[k + 1] {
@@ -51,6 +53,8 @@ enum HerLookTestPack {
 
     private typealias Box = (x: Int, y: Int, w: Int, h: Int)
     private static let green = (0, 200, 0), shoulders = (0, 110, 60)
+    /// Another made-up look (unit tests): the same head in violet, so a picture of the pack before is told apart.
+    static let violet = (120, 0, 200)
     // The eyes lie inside AliveBlinkCheck.eyes; the head ends above AliveHeadCheck.shoulders.
     private static let head: Box = (36, 30, 228, 234), body: Box = (45, 252, 210, 48)
     private static let eyes: Box = (84, 150, 132, 36), mouth: Box = (102, 210, 96, 42)
@@ -93,8 +97,10 @@ enum HerLookTestPack {
     }
 
     /// The bust: shoulders that stay and a head that turns on them.
-    static func files(target: String) -> [(String, Data)] {
-        let face = face(head: head, eyes: eyes, mouth: mouth), states = states(eyes: eyes, mouth: mouth)
+    static func files(target: String, colour: (Int, Int, Int)? = nil) -> [(String, Data)] {
+        var face = face(head: head, eyes: eyes, mouth: mouth)
+        if let colour { face[0].1 = colour }
+        let states = states(eyes: eyes, mouth: mouth)
         let onHead: [(Box, (Int, Int, Int))] = face.map { (moved($0.0, by: (-head.x, -head.y, 0, 0)), $0.1) }
         let whole = #""x": 0, "y": 0, "width": \#(side), "height": \#(side)"#
         let manifest = #"""

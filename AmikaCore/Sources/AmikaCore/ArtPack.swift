@@ -203,6 +203,20 @@ public struct ArtPackStore: Sendable {
         return manifest.keepingClips { kept.contains($0) }
     }
 
+    /// A pack was committed here, whether or not it can still be read (a damaged pack is not "not imported").
+    public var keepsPack: Bool {
+        !((try? FileManager.default.contentsOfDirectory(atPath: current.path)) ?? []).isEmpty
+    }
+
+    /// The kept file is there at the size it was checked at: a file cut short is not drawn. (Bytes changed at the same
+    /// size are not seen: hashing on every look would cost too much.)
+    public func isWhole(target: String, name: String) -> Bool {
+        guard let listed = installed()?.targets[target]?.files.first(where: { $0.name == name }),
+              let url = fileURL(target: target, name: name) else { return false }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+        return size?.intValue == listed.bytes
+    }
+
     /// Makes `folder` and every folder missing on the way to it, outermost first, and hands each one made to the
     /// protect hook. That includes folders above root: on a fresh install nothing has made the container's
     /// "Library/Application Support" yet (re-review r2 B1). The hook decides what a folder needs: `holdsArt` tells it

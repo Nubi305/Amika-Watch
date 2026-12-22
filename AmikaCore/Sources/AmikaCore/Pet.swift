@@ -48,6 +48,9 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// What her stills say in a crisis episode: never happy. (Their picture is the calm idle one: AmikaStill's `care`.)
+    public var inCare: PetState { self == .happy ? .idle : self }
+
     /// The v1 avatar_state the Bridge sends, for screens that only have that (spec 4.5).
     public init(avatar: AvatarState) {
         switch avatar {
@@ -271,10 +274,13 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
     /// nil until a digest has arrived: the face then says so instead of "all caught up".
     public var digest: ComplicationDigest?
     public var updatedAt: Date
+    /// A crisis episode held when this was written: her still keeps the calm picture. nil: none.
+    public var care: Bool?
 
     /// `state` is stored as `state.lasting`: a short Talk state never reaches the complication or spends a reload.
-    public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date) {
+    public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date, care: Bool = false) {
         self.state = state.lasting
+        self.care = care ? true : nil
         self.digest = digest
         self.approvals = max(0, approvals)
         self.updatedAt = updatedAt
@@ -299,7 +305,7 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
 
     /// The key for the lead's ComplicationReloadGuard: a new digest, or a new look, is worth one of the 4 reloads an
     /// hour (spec 17.7); a newer `updatedAt` alone is not.
-    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.lasting.rawValue)|\(approvals)" }
+    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.lasting.rawValue)|\(approvals)" + (care == true ? "|care" : "") }
 }
 
 /// One complication / widget entry: the lead's ComplicationEntry (hour label, counts, stale label) and Amika's state
@@ -308,6 +314,8 @@ public struct PetComplicationEntry: Sendable, Equatable {
     public var entry: ComplicationEntry
     public var state: PetState
     public var approvals: Int
+    /// Her still keeps the calm picture (PetSnapshot.care).
+    public var care = false
 
     public var date: Date { entry.date }
     public var hourLabel: String { entry.hourLabel }
@@ -341,7 +349,7 @@ public enum PetComplication {
         let entries = base.entries.map { entry in
             PetComplicationEntry(entry: entry, state: state(snapshot, at: entry.date, now: now, quietHours: quietHours,
                                                             calendar: calendar),
-                                 approvals: snapshot?.approvals ?? 0)
+                                 approvals: snapshot?.approvals ?? 0, care: snapshot?.care ?? false)
         }
         return (entries, base.reloadAfter)
     }
@@ -372,9 +380,17 @@ public struct PetActivityContent: Codable, Sendable, Hashable {
     public var line: String
     public var jobsRunning: Int
     public var needsYou: Int
+    /// A crisis episode holds: her still keeps the calm picture, and nothing here is happy.
+    public var care: Bool?
+    /// Which of her looks this was drawn with (the pack's version, shortened): another pack is another content, so an
+    /// activity that is up is drawn again with it.
+    public var look: String?
 
-    public init(state: PetState, jobs: PetJobs, approvals: Int) {
+    public init(state asked: PetState, jobs: PetJobs, approvals: Int, care: Bool = false, look: String? = nil) {
+        let state = care ? asked.inCare : asked
         self.state = state
+        self.care = care ? true : nil
+        self.look = look.map { String($0.prefix(8)) }
         self.jobsRunning = jobs.running
         self.needsYou = jobs.needsYou + max(0, approvals)
         switch state {
@@ -396,10 +412,11 @@ public enum PetActivityPlan {
     }
 
     public static func next(active: PetActivityContent?, talk: PetTalkPhase, jobs: PetJobs, approvals: Int,
-                            quietHours: Bool, lastOutcome: PetOutcome?, now: Date) -> Action {
+                            quietHours: Bool, lastOutcome: PetOutcome?, now: Date, care: Bool = false,
+                            look: String? = nil) -> Action {
         let state = PetState.derive(talk: talk, jobs: jobs, approvals: approvals, quietHours: quietHours,
                                     lastOutcome: lastOutcome, now: now)
-        let content = PetActivityContent(state: state, jobs: jobs, approvals: approvals)
+        let content = PetActivityContent(state: state, jobs: jobs, approvals: approvals, care: care, look: look)
         let busy = talk != .none || jobs.running > 0 || jobs.needsYou > 0
         guard let active else { return busy ? .start(content) : .nothing }
         if busy || state == .happy || state == .sad { return active == content ? .nothing : .update(content) }

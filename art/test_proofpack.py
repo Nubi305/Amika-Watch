@@ -101,6 +101,7 @@ def test_the_ui_tests_hold_the_same_colours_in_both_targets():
     phone = (REPO / "AmikaPhoneUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
     watch = (REPO / "AmikaWatchUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
     assert phone == watch
+    assert phone == (REPO / "AmikaMacUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
 
     def block(name: str) -> dict:
         body = re.search(rf"static let {name} = \[(.*?)\n    \]", phone, re.S).group(1)

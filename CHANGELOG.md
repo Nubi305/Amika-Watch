@@ -7,6 +7,14 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 ## Unreleased (v1.5)
 
 ### One look: the built-in drawing is gone (docs/briefs/one-look.md)
+- A build whose widgets and Watch face lack the App Group says so in Settings and in her checkup, with what fixes it;
+  their glow no longer tells VoiceOver that nothing was imported.
+- Safe Mode shows one still picture of her pack, small and behind the pack's own crash guard; if that can't load either,
+  the glow, and VoiceOver says "Her art is resting while Amika recovers".
+- After a pack is replaced or removed, and after an app update, the widgets, the Live Activity, the Watch face, the
+  floating window and booked reminders show the new one: decoded pictures are kept by the pack's version.
+- A kept pack that can't be read says it is damaged and offers the import.
+- In a crisis episode her still on the Lock Screen, in the widgets and on the Watch face is the calm one, never happy.
 - The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,
   Mac) shows what one function picks (`HerLookSource.now(on:)`): her imported 3D model, else her imported art pack, else
   a soft glow that is no character, with "Bring her look in" on Home.

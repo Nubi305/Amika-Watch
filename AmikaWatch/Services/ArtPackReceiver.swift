@@ -46,8 +46,17 @@ enum ArtPackReceiver {
     @MainActor
     static func changed() {
         AliveArtLibrary.shared.reload()
+        HerLookStamp.keep()
         WidgetCenter.shared.reloadAllTimelines()
         hello()
+    }
+
+    /// At launch: another build, or another pack than the last launch showed.
+    @MainActor
+    static func launched() {
+        guard HerLookStamp.changedSinceLastLaunch() else { return }
+        HerLookStamp.keep()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// The iPhone removed the art (art_pack_delete), or Delete All on this Watch (WatchViewModel.wipeThisWatch). The

@@ -564,7 +564,13 @@ public struct AliveDirector: Sendable, Equatable {
     }
 
     /// The calm still of a state: no blink, no sway, no breath; eyes and mouth at rest. Talking shows a half-open "a".
-    public static func still(_ state: PetState) -> AliveFrame {
+    /// `care`: a crisis episode, any state: eyes open, mouth closed, no smile, no raised hand.
+    public static func still(_ state: PetState, care: Bool = false) -> AliveFrame {
+        if care {
+            var calm = still(.idle)
+            (calm.mouth, calm.mouthOpen, calm.jaw, calm.blush) = (.closed, 0, 0, false)
+            return calm
+        }
         let talking = state == .talking
         return AliveFrame(state: state, fromState: nil, transition: 1, eyes: baseEyes(state),
                           eyeOpenness: eyesClosedFor(state) ? 0 : 1, gazeX: 0, gazeY: state == .thinking ? -0.6 : 0,

@@ -12,13 +12,21 @@ comments and string literals left out. A problem is:
      meshes) outside the files listed for it in DRAWING, each with its reason;
   4. her eyes or mouth read from the life layer (PetLook, .eyeOpenness, ...) outside the art's players;
   5. a view given her state (a PetState property) that shows none of the one source's views;
-  6. a picture or model file in a shipping target that is not listed in PICTURES (nothing of hers is ever bundled, D-009).
-What it cannot see: a face put together from plain Circles in a view that is never given her state.
+  6. any file in a shipping target that is neither Swift nor listed in FILES (nothing of hers is ever bundled, D-009),
+     a listed picture or model whose bytes changed, and a picture written into the code as text;
+  7. in the extensions (widgets, Live Activity, complications, controls): an SF Symbol of a face, person or figure, an
+     emoji or a text face, any Image but a plain symbol, a shape or gradient not counted in SHAPES, a view of Shared
+     other than AmikaStill, and a View, Widget or Control that neither reaches AmikaStill nor is listed in NOT_HERS.
+What it cannot see: in the apps themselves, a face put together from plain Circles in a view that is never given her
+state.
 
     python3 .github/scripts/lint_one_look.py [repo root]     exit 1 with file:line and what to use instead
 """
+import fnmatch
+import hashlib
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -33,6 +41,7 @@ PIECES = {
     r"\bHerLook\s*\.\s*pick\b": {SOURCE},
     r"\bAliveArtLibrary\s*\.\s*shared\s*\.\s*(art|fullBody)\b": {SOURCE, "AmikaMac/MacArt.swift"},  # MacArt: Status text
     r"\bAliveArtSet\s*\.\s*load\w*": {SOURCE, "Shared/ArtPackDisplay.swift"},
+    r"\brestingStill\b": {"Shared/ArtPackDisplay.swift"},  # Safe Mode's one still, behind the pack's guard
     r"\bHerLookSource\s*\.\s*model3D\s*=": {"AmikaPhone/Services/PhoneCrashShield.swift"},
     r"\bAliveSpritePlayer\s*\(": {"Shared/AmikaAvatar.swift", "Shared/AliveBodyView.swift"},
     r"\bAliveLayers\s*\(": {SOURCE, "Shared/AliveAvatar.swift"},
@@ -68,14 +77,66 @@ VIEW_TYPE = re.compile(r"\bstruct\s+(\w+)[^{]*?:\s*[^{]*\b(?:View|UIViewRepresen
 # The players themselves: given what to draw by the one source.
 PLAYERS = {("Shared/AliveAvatar.swift", "AliveSpritePlayer"), ("AmikaPhone/Live3D/Live3DStage.swift", "Live3DStage")}
 
-PICTURE_TYPES = {".png", ".jpg", ".jpeg", ".heic", ".webp", ".gif", ".svg", ".pdf", ".vrm", ".glb", ".gltf", ".usdz",
-                 ".reality", ".riv", ".mov", ".mp4", ".moc3"}
-PICTURES = {
-    "AmikaPhone/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": "the app's icon: a heart in a speech bubble",
-    "AmikaWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": "the app's icon: a heart in a speech bubble",
-    "tools/live3d/TestHumanoid.vrm": "the tests' made-up model; excluded from Release",
-    "tools/live3d/TestRig.vrm": "the tests' made-up model; excluded from Release",
+# Every file a shipping target may hold that is not Swift: a path or a pattern -> what it is. Anything else is a problem,
+# whatever its type is called: a picture hides under any name.
+FILES = {
+    "Amika*/Info.plist": "the target's settings",
+    "Config/Privacy/*/PrivacyInfo.xcprivacy": "the privacy manifests",
+    "Amika*/Assets.xcassets/Contents.json": "the asset catalog's index",
+    "Amika*/Assets.xcassets/AppIcon.appiconset/Contents.json": "the icon's index",
+    "AmikaPhone/Pet/ArmSkin.metal": "bends her pack's own arm pictures",
+    "AmikaWatch/Models/LICENSE-silero-vad.txt": "a licence",
+    "AmikaWatch/Models/SileroVAD.mlpackage/Manifest.json": "the voice detector",
+    "AmikaWatch/Models/SileroVAD.mlpackage/Data/com.apple.CoreML/model.mlmodel": "the voice detector",
+    "AmikaWatch/Models/SileroVAD.mlpackage/Data/com.apple.CoreML/weights/weight.bin": "the voice detector",
+    "AmikaCore/Sources/AmikaCore/Resources/given_names.txt": "first names",
+    "AmikaCore/Sources/AmikaCore/Resources/soul_text.json": "her words",
+    "AmikaCore/MindLlama/Sources/*/module.modulemap": "llama.cpp's module",
+    "PhoneModels/.gitignore": "keeps her model files out of git",
+    "PhoneModels/phone_models.json": "which model files to download",
+    "THIRD_PARTY_NOTICES.md": "the licences",
+    "amika-brain/amika_brain/persona/*.md": "her persona's words",
+    "amika-brain/amika_brain/persona/*.json": "her persona's words",
+    "tools/live3d/TestRig_tuning.json": "the tests' made-up model's springs; excluded from Release",
 }
+# The only pictures and models, each by its bytes (SHA-256): the same name with another picture is a problem too.
+ICON = "c17821925458838397c82318f5bb8cf3007831d55795546dc51a93ca70fe8aa8"  # a heart in a speech bubble
+PICTURES = {
+    "AmikaPhone/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": ICON,
+    "AmikaWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": ICON,
+    # the tests' made-up models; excluded from Release
+    "tools/live3d/TestHumanoid.vrm": "69d7a754e404ccb5e8315fd51a3a65f9ae8f2418f2d9ec5324d1946ed9e6bab1",
+    "tools/live3d/TestRig.vrm": "4d19195d019fedc5fae09db491031e5b03929ba1d006431cf80487c2b45af334",
+}
+# What a local build adds and git ignores (PhoneModels/.gitignore): model files, never pictures.
+DOWNLOADED = ("PhoneModels/voice/",)
+# A picture or model as text in the code: this many base64 characters in a row.
+AS_TEXT = re.compile(r"[A-Za-z0-9+/=_-]{1500,}")
+
+# Extensions: file -> the plain shapes it may draw, counted.
+SHAPES = {"AmikaComplication/AmikaComplication.swift": {"Capsule": 2, "Circle": 1}}  # the badges' backs and the dot
+# Extension types that show nothing of hers, and why.
+NOT_HERS = {
+    "TalkControlPhone": "a Control Center button: a system symbol",
+    "TalkControl": "a control: a system symbol",
+    "ErrandControl": "a control: a system symbol",
+    "ReminderCountdownLiveActivity": "their reminder's text and countdown",
+    "NextEventComplicationView": "their next event's words",
+    "AmikaNextEventComplication": "their next event's words",
+    "ShareViewController": "the share sheet's one line of words",
+}
+STILL = "AmikaStill"
+SHAPE = re.compile(r"\b(Circle|Capsule|Rectangle|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape|"
+                   r"\w*Gradient|\w*Shader\w*)\s*[(.]")
+IMAGE = re.compile(r"\b((?!CG)\w*Image|SpriteView|SceneView|RealityView|Model3D|Gauge|Chart)\s*(?:\(\s*(\w+)?|\{)")
+LABEL_IMAGE = re.compile(r"[(,]\s*image\s*:")
+EXTENSION_TYPE = re.compile(r"\b(?:struct|class|enum|extension)\s+(\w+)[^{]*?:\s*[^{]*\b(View|Widget|ControlWidget|UIViewRepresentable|UIView|UIViewController)\b[^{]*\{")
+STRING = re.compile(r'#+"(.*?)"#+|"""((?:\\.|.)*?)"""|"((?:\\.|[^"\\\n])*)"', re.DOTALL)
+SYMBOL = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)*")
+BODY_WORDS = ("face", "person", "figure", "eye", "mouth", "nose", "smil", "head", "brain", "mustache", "theatermask", "teddybear")
+ANIMALS = {"cat", "dog", "hare", "tortoise", "bird", "fish", "lizard", "ladybug", "ant", "pawprint"}
+NOT_BODY = {"headphones", "header", "headline", "heading"}
+TEXT_FACE = re.compile(r"(?:^|\s)[:;=]['^o-]?[)(DPp3](?:$|\s)|\^[_.\-ow]*\^|[ou0-]_[ou0-]|\([^\w\s\\]\s?[_.\-wo]\s?[^\w\s]\)")
 IGNORED = {"PrivateAssets.xcassets"}  # git-ignored: a local build's private art (D-009), read as an art pack
 USE = "show AmikaAvatar, AliveBodyView, AmikaStill or (iPhone) HerLookStage, which ask HerLookSource"
 
@@ -86,10 +147,24 @@ def code_only(text: str) -> str:
     return pattern.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 
-def shipping_paths(root: Path) -> list[Path]:
-    """Every file or folder a shipping target compiles or bundles, and AmikaCore."""
+def extension_files(root: Path) -> set[str]:
+    """The Swift files only an app extension compiles or that it takes by name: every source of its own, not Shared."""
     project = yaml.safe_load((root / "project.yml").read_text(encoding="utf-8"))
-    found = {root / "AmikaCore" / "Sources"}
+    out = set()
+    for target in project["targets"].values():
+        if "extension" not in target["type"]:
+            continue
+        for source in target.get("sources", []):
+            path = root / (source if isinstance(source, str) else source["path"])
+            if path.relative_to(root).parts[0] != "Shared":
+                out.update(p.relative_to(root).as_posix() for p in ([path] if path.is_file() else path.rglob("*.swift")))
+    return {p for p in out if p.endswith(".swift")}
+
+
+def shipping_paths(root: Path) -> list[Path]:
+    """Every file or folder a shipping target compiles or bundles, and the project's own packages."""
+    project = yaml.safe_load((root / "project.yml").read_text(encoding="utf-8"))
+    found = {root / p["path"] / "Sources" for p in project.get("packages", {}).values() if "path" in p}
     for target in project["targets"].values():
         if target["type"].startswith("bundle."):
             continue
@@ -143,7 +218,9 @@ def problems_in(rel: str, text: str) -> list[tuple[int, str]]:
 
     for m in re.finditer(r"\b(" + "|".join(DELETED) + r")\b", code):
         add(m.start(), f"{m.group(1)} is the deleted drawing: {USE}")
-    if rel.startswith("AmikaCore/"):
+    for m in AS_TEXT.finditer(text):
+        found.append((text.count("\n", 0, m.start()) + 1, "a picture or model written as text: nothing of hers is bundled (D-009)"))
+    if "/Sources/" in rel:
         return found
     for pattern, allowed in PIECES.items():
         if rel not in allowed:
@@ -167,16 +244,103 @@ def problems_in(rel: str, text: str) -> list[tuple[int, str]]:
     return found
 
 
+def odd_characters(text: str) -> str:
+    """What in a string is an emoji or a picture made of characters. Letters of any language, punctuation and · are not."""
+    text = re.sub(r"\\u\{([0-9A-Fa-f]{1,6})\}", lambda m: chr(min(int(m.group(1), 16), 0x10FFFF)), text)
+    return "".join(c for c in text if ord(c) > 0x7F and (unicodedata.category(c) in ("So", "Sk", "Cn", "Co", "Cs")
+                                                          or 0x2500 <= ord(c) <= 0x27BF or ord(c) == 0xFE0F or ord(c) >= 0x1F000))
+
+
+def problems_in_extension(rel: str, text: str, shared_views: frozenset[str] = frozenset()) -> list[tuple[int, str]]:
+    """Rule 7 for one file of a widget, Live Activity, complication or control."""
+    code = code_only(text)
+    comments = re.sub(r"/\*.*?\*/|(?<![:\"])//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.DOTALL)
+    found: list[tuple[int, str]] = []
+
+    def add(source: str, at: int, what: str) -> None:
+        found.append((source.count("\n", 0, at) + 1, f"{what}: {STILL} is the only picture of her here"))
+
+    for m in STRING.finditer(comments):
+        words = next((g for g in m.groups() if g is not None), "")
+        if SYMBOL.fullmatch(words):
+            for part in words.split("."):
+                if part in ANIMALS or (part.startswith(BODY_WORDS) and part not in NOT_BODY):
+                    add(comments, m.start(), f'"{words}" is a symbol of a face, a person, a figure or an animal')
+                    break
+        if odd := odd_characters(words):
+            add(comments, m.start(), f"{odd!r} is an emoji or a drawn character")
+        if TEXT_FACE.search(words):
+            add(comments, m.start(), f'"{words}" is a face written in characters')
+    for m in IMAGE.finditer(code):
+        if not (m.group(1) == "Image" and m.group(2) == "systemName"):
+            add(code, m.start(), f"{m.group(1)} shows a picture other than a plain symbol")
+    for m in LABEL_IMAGE.finditer(code):
+        add(code, m.start(), "image: names a picture")
+    left = dict(SHAPES.get(rel, {}))
+    for m in SHAPE.finditer(code):
+        name = m.group(1)
+        if left.get(name, 0) > 0:
+            left[name] -= 1
+        else:
+            add(code, m.start(), f"{name} can be part of a drawn face; if it is not, count it in SHAPES with why")
+    for name in sorted(shared_views - {STILL}):
+        for m in re.finditer(rf"\b{name}\b", code):
+            add(code, m.start(), f"{name} is not for an extension")
+    return found
+
+
+def types_without_her(texts: dict[str, str]) -> list[str]:
+    """Every View, Widget and Control of the extensions that never leads to AmikaStill and is not listed in NOT_HERS."""
+    where, bodies = {}, {}
+    for rel, text in texts.items():
+        code = code_only(text)
+        for m in EXTENSION_TYPE.finditer(code):
+            where.setdefault(m.group(1), f"{rel}:{code.count(chr(10), 0, m.start()) + 1}")
+            bodies[m.group(1)] = bodies.get(m.group(1), "") + body_of(code, m.end())
+    reach = {name for name, body in bodies.items() if re.search(rf"\b{STILL}\s*\(", body)}
+    grew = True
+    while grew:
+        more = {n for n, body in bodies.items() if n not in reach and any(re.search(rf"\b{r}\s*\(", body) for r in reach)}
+        reach, grew = reach | more, bool(more)
+    return [f"{where[n]}: {n} shows something in a widget, Live Activity or complication without {STILL}; if it shows nothing "
+            "of hers, list it in NOT_HERS with why" for n in sorted(bodies) if n not in reach and n not in NOT_HERS]
+
+
+def file_problem(path: Path, rel: str) -> str | None:
+    if rel in PICTURES:
+        same = hashlib.sha256(path.read_bytes()).hexdigest() == PICTURES[rel]
+        return None if same else "this picture or model changed; look at it, and if it is not of a character put its new SHA-256 in PICTURES"
+    downloaded = rel.startswith(DOWNLOADED)
+    if not downloaded and not any(fnmatch.fnmatch(rel, p) and rel.count("/") == p.count("/") for p in FILES):
+        return ("a file nobody listed in a shipping target; nothing of hers is bundled (D-009). If it is no picture or model "
+                "of a character, list it in FILES with what it is")
+    with path.open("rb") as file:
+        head = file.read(16)
+    picture = head.startswith((b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"RIFF", b"%PDF", b"glTF")) or head[4:8] == b"ftyp"
+    if picture or (head.startswith(b"PK\x03\x04") and not downloaded):
+        return "a picture, model or archive under another name; nothing of hers is bundled (D-009)"
+    if not downloaded and path.suffix != ".bin" and AS_TEXT.search(path.read_text(encoding="utf-8", errors="replace")):
+        return "a picture or model written as text; nothing of hers is bundled (D-009)"
+    return None
+
+
 def problems(root: Path) -> list[str]:
-    out = []
+    out, extension, texts, shared = [], extension_files(root), {}, set()
     for path in files(root):
         rel = path.relative_to(root).as_posix()
-        if path.suffix.lower() in PICTURE_TYPES and rel not in PICTURES:
-            out.append(f"{rel}: a picture or model in a shipping target; nothing of hers is bundled (D-009). If it is "
-                       "not of a character, list it in PICTURES with what it is")
-        elif path.suffix == ".swift":
-            out += [f"{rel}:{line}: {what}" for line, what in problems_in(rel, path.read_text(encoding="utf-8", errors="replace"))]
-    return out
+        if path.suffix != ".swift":
+            if what := file_problem(path, rel):
+                out.append(f"{rel}: {what}")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        out += [f"{rel}:{line}: {what}" for line, what in problems_in(rel, text)]
+        if rel in extension:
+            texts[rel] = text
+        elif rel.startswith("Shared/"):
+            shared.update(m.group(1) for m in VIEW_TYPE.finditer(code_only(text)))
+    for rel, text in texts.items():
+        out += [f"{rel}:{line}: {what}" for line, what in problems_in_extension(rel, text, frozenset(shared))]
+    return out + types_without_her(texts)
 
 
 def main(argv: list[str]) -> int:

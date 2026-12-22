@@ -8,7 +8,7 @@ final class OneLookUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testTheWatchShowsThePackElseTheGlow() {
+    func testTheWatchShowsThePackElseTheGlow() throws {
         for pack in ["none", "bust"] {
             let app = XCUIApplication()
             app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaUITestLookPack", pack]
@@ -17,10 +17,14 @@ final class OneLookUITests: XCTestCase {
             XCTAssertTrue(face.waitForExistence(timeout: 600), "nothing of hers on the Watch")
             // AmikaCore HerLookText.notImported
             XCTAssertEqual((face.value as? String) == "Her look is not imported yet", pack == "none", "the Watch with \(pack)")
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "onelook-screen-watch-\(pack)"
-            shot.lifetime = .keepAlways
-            add(shot)
+            // By its pixels too: the made-up pack's green head, or nothing of it.
+            let wanted = pack == "bust"
+            let seen = try ArtProofCheck.wait(app: app, face: face, name: "onelook-screen-watch-\(pack)", test: self, timeout: 600) {
+                wanted ? $0.showsPack : $0.pixels > 0 && $0.head < 0.01
+            }
+            print("MEASURE ONE-LOOK screen watch-\(pack) \(seen)")
+            XCTAssertEqual(seen.showsPack, wanted, "\(seen)")
+            if !wanted { XCTAssertLessThan(seen.head, 0.01, "\(seen)") }
             app.terminate()
         }
     }

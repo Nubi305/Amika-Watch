@@ -14,13 +14,30 @@ import AmikaCore
 /// could not see the pack. The frames are printed in the Compile log (one sheet per look, "fullres-onelook-surfaces-<look>").
 @MainActor
 final class OneLookSurfacesTests: XCTestCase {
+    private var folder: URL!
+    /// The app's own crash shield, put back after a test that stands in for Safe Mode.
+    private var shield: ArtPackShield?
+
+    /// A folder of these tests' own: they never write over or delete a pack that is on this device or simulator.
+    override func setUp() async throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("OneLookSurfaces-\(UUID().uuidString)", isDirectory: true)
+        ArtPackFiles.testRoot = folder
+        shield = AliveArtLibrary.shield
+        AliveArtLibrary.shared.reload()
+    }
+
     override func tearDown() async throws {
-        ArtPackFiles.deleteAll()
+        try? FileManager.default.removeItem(at: folder)
+        ArtPackFiles.testRoot = nil
+        AliveArtLibrary.shield = shield
         AliveArtLibrary.shared.reload()
     }
 
     private func importPack(_ kind: String) {
-        HerLookTestPack.installIfAsked([HerLookTestPack.argument, kind])
+        ArtPackFiles.deleteAll()
+        let target = AliveArt.targets.first ?? AliveManifest.phoneTarget
+        if kind == "bust" { HerLookTestPack.install(HerLookTestPack.files(target: target), target: target) }
+        if kind == "body" { HerLookTestPack.install(HerLookTestPack.bodyFiles(target: target), target: target) }
         AliveArtLibrary.shared.reload()
     }
 
@@ -61,6 +78,8 @@ final class OneLookSurfacesTests: XCTestCase {
         let sheet = UIGraphicsImageRenderer(size: size, format: format).image { context in
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: size))
+            // Smoothing an enlarged small picture left blue specks on the glow (Compile 50973147304): whole pixels instead.
+            context.cgContext.interpolationQuality = .none
             for (k, tile) in tiles.enumerated() {
                 let corner = CGPoint(x: Double(k % columns) * side, y: Double(k / columns) * (side + label))
                 (tile.name as NSString).draw(at: CGPoint(x: corner.x + 6, y: corner.y + 4),
@@ -108,6 +127,132 @@ final class OneLookSurfacesTests: XCTestCase {
             XCTAssertLessThan(pixels.offColour(255, 111, 174), 0.002, "\(name): something but her colour is drawn")
             XCTAssertLessThan(pixels.mirrorDifference(), 0.01, "\(name): the glow has a shape")
         }
+    }
+
+    private func share(_ colour: (Int, Int, Int), _ view: some View) throws -> Double {
+        try Pixels(picture(view)).share {
+            $0.3 > 200 && abs($0.0 - colour.0) < 40 && abs($0.1 - colour.1) < 40 && abs($0.2 - colour.2) < 40
+        }
+    }
+
+    private static let green = (0, 200, 0)
+
+    /// A widget's, Live Activity's or complication's process lives on while the app replaces her pack, and nobody
+    /// there reloads anything (review-68, MUST 3): the next drawing shows the new pack, at each size, and no pack
+    /// shows the glow. The Watch's app shows it once its receiver reloaded the library.
+    func testAfterAPackIsReplacedNoProcessDrawsTheOldOne() throws {
+        let target = try XCTUnwrap(AliveArt.targets.first)
+        let stills: [(HerSurface, CGFloat)] = [(.widget, 110), (.widget, 44), (.liveActivity, 56), (.liveActivity, 24), (.complication, 46)]
+        importPack("bust")
+        for (surface, size) in stills {
+            XCTAssertGreaterThan(try share(Self.green, AmikaStill(state: .idle, size: size, surface: surface)), 0.03, "\(surface) \(size)")
+        }
+        XCTAssertGreaterThan(try share(Self.green, AmikaAvatar(state: .idle, size: 120, surface: .watch)), 0.03)
+
+        HerLookTestPack.install(HerLookTestPack.files(target: target, colour: HerLookTestPack.violet), target: target)  // and no reload
+        for (surface, size) in stills {
+            let still = AmikaStill(state: .idle, size: size, surface: surface)
+            let old = try share(Self.green, still), new = try share(HerLookTestPack.violet, still)
+            print("MEASURE ONE-LOOK replaced \(surface) \(Int(size)) old \(String(format: "%.3f", old)) new \(String(format: "%.3f", new))")
+            XCTAssertLessThan(old, 0.001, "\(surface) \(size) still draws the pack before")
+            XCTAssertGreaterThan(new, 0.03, "\(surface) \(size) does not draw the new pack")
+        }
+        AliveArtLibrary.shared.reload()  // what the Watch's receiver and the iPhone's import do
+        let watch = AmikaAvatar(state: .idle, size: 120, surface: .watch)
+        XCTAssertLessThan(try share(Self.green, watch), 0.001)
+        XCTAssertGreaterThan(try share(HerLookTestPack.violet, watch), 0.03)
+
+        ArtPackFiles.deleteAll()  // removed, and no reload
+        for (surface, size) in stills {
+            XCTAssertLessThan(try share(HerLookTestPack.violet, AmikaStill(state: .idle, size: size, surface: surface)), 0.001, "\(surface) \(size)")
+        }
+    }
+
+    /// Her window over other apps holds a still frame until something changes: another pack is a change.
+    func testHerFloatingWindowRedrawsForAnotherPack() throws {
+        importPack("bust")
+        let renderer = FloatRenderer(seed: 1, start: Date(timeIntervalSinceReferenceDate: 0))
+        let now = Date(timeIntervalSinceReferenceDate: 0)
+        XCTAssertNotNil(renderer.image(at: now, state: .idle, conditions: FloatConditions(hour: 14)))
+        importPack("none")
+        XCTAssertNotNil(renderer.image(at: now, state: .idle, conditions: FloatConditions(hour: 14)), "she keeps the look that is gone")
+    }
+
+    /// An app update with the pack kept, or another pack, asks the widgets to draw again once; nothing new does not.
+    func testANewBuildOrPackIsNoticedOnceAtLaunch() throws {
+        let name = "OneLookSurfaces", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        importPack("bust")
+        XCTAssertTrue(HerLookStamp.changedSinceLastLaunch(defaults))
+        HerLookStamp.keep(defaults)
+        XCTAssertFalse(HerLookStamp.changedSinceLastLaunch(defaults))
+        importPack("none")
+        XCTAssertTrue(HerLookStamp.changedSinceLastLaunch(defaults))
+    }
+
+    /// Safe Mode (review-68, MUST 2): one small still of her pack, inside the guard's marker, the same at every state;
+    /// with the pack's own guard tripped, the glow, which says why and never "not imported".
+    func testInSafeModeOneStillPictureOfHerShows() throws {
+        var marks: [String] = []
+        func safeMode(still: Bool) -> ArtPackShield {
+            ArtPackShield(allows: { false }, begin: { marks.append("begin") }, end: { marks.append("end") }, still: { still })
+        }
+        importPack("body")
+        AliveArtLibrary.shield = safeMode(still: true)
+        AliveArtLibrary.shared.reload()
+        XCTAssertEqual(marks, ["begin", "end"], "read outside the guard's marker")
+        XCTAssertTrue(HerLookSource.stillOnly)
+        XCTAssertEqual(HerLookSource.now(on: .home).look, .artPack)
+        let resting = try XCTUnwrap(HerLookSource.now(on: .home).square?.resting?.cgImage)
+        print("MEASURE ONE-LOOK safe mode still \(resting.width)x\(resting.height)")
+        XCTAssertLessThanOrEqual(max(resting.width, resting.height), 1024)
+        XCTAssertGreaterThan(try share(Self.green, AliveBodyView(state: .happy, height: 240)), 0.03)
+        XCTAssertGreaterThan(try share(Self.green, HerLookStage(surface: .home, state: .talking, size: 300)), 0.03)
+        // The window over other apps: one frame, then no new one, however long it runs.
+        let float = FloatRenderer(seed: 1, start: Date(timeIntervalSinceReferenceDate: 0))
+        XCTAssertNotNil(float.image(at: Date(timeIntervalSinceReferenceDate: 0), state: .idle, conditions: FloatConditions(hour: 14)))
+        for second in [1.0, 7, 60, 300] {
+            XCTAssertNil(float.image(at: Date(timeIntervalSinceReferenceDate: second), state: .idle, conditions: FloatConditions(hour: 14)), "she moved at \(second) s")
+        }
+
+        AliveArtLibrary.shield = safeMode(still: false)
+        AliveArtLibrary.shared.reload()
+        XCTAssertEqual(marks, ["begin", "end"], "a pack its own guard set aside was read")
+        XCTAssertEqual(HerLookSource.now(on: .home).look, .placeholder)
+        XCTAssertEqual(HerLookSource.placeholderWords, HerLookText.resting)
+    }
+
+    /// A kept pack whose base picture is cut short or gone says it is damaged and offers the import (SHOULD 4).
+    func testADamagedPackSaysSoAndOffersTheImport() throws {
+        importPack("bust")
+        let target = try XCTUnwrap(AliveArt.targets.first)
+        let base = try XCTUnwrap(ArtPackFiles.store?.fileURL(target: target, name: "base.png"))
+        let whole = try Data(contentsOf: base)
+        for damaged in [Data(whole.prefix(whole.count / 2)), Data(count: whole.count), nil] {
+            try? FileManager.default.removeItem(at: base)
+            if let damaged { try damaged.write(to: base) }
+            AliveArtLibrary.shared.reload()
+            XCTAssertTrue(AliveArtLibrary.shared.damaged)
+            XCTAssertEqual(HerLookSource.now(on: .home).look, .placeholder)
+            XCTAssertEqual(HerLookSource.placeholderWords, HerLookText.damaged)
+            XCTAssertEqual(HerLookSource.settingsLine, "Damaged, import it again")
+            XCTAssertTrue(BringHerLookIn.offered)
+        }
+        try whole.write(to: base)
+        AliveArtLibrary.shared.recheck()  // the app came to the front and the file can be read
+        XCTAssertFalse(AliveArtLibrary.shared.damaged)
+        XCTAssertEqual(HerLookSource.now(on: .home).look, .artPack)
+    }
+
+    /// In a care episode a still on the Lock Screen is never the happy picture (SHOULD 6).
+    func testInCareAStillIsCalm() throws {
+        importPack("bust")
+        let closedHappily = (255, 128, 0), open = (0, 0, 255)
+        let happy = AmikaStill(state: .happy, size: 110, surface: .widget)
+        let care = AmikaStill(state: .happy, size: 110, surface: .widget, care: true)
+        print("MEASURE ONE-LOOK care: happy eyes \(try share(closedHappily, happy)) without, \(try share(closedHappily, care)) in care")
+        XCTAssertLessThan(try share(closedHappily, care), 0.001)
+        XCTAssertGreaterThan(try share(open, care), 0.004)
     }
 
     /// A widget's process has about 30 MB. A pack's base as large as a phone-full one, shown in the largest place a

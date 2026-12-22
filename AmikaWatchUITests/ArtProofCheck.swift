@@ -1,6 +1,6 @@
 // Runs on the macOS runner (.github/workflows/art-proof.yml); not compiled in the Linux container.
-// The same file is in AmikaPhoneUITests and AmikaWatchUITests (each UI test target compiles its own sources;
-// art/test_proofpack.py checks the two copies match each other and the colours match art/proofpack.py).
+// The same file is in AmikaPhoneUITests, AmikaWatchUITests and AmikaMacUITests (each UI test target compiles its own
+// sources; art/test_proofpack.py checks the copies match each other and the colours match art/proofpack.py).
 import XCTest
 import ImageIO
 import CoreGraphics

@@ -28,9 +28,13 @@ enum PhoneHerPicture {
     /// A copy of her picture for one notification, or nil when no imported pack has one.
     static func copyForNotification() -> URL? {
         guard let set = HerLookSource.now(on: .notification).square, case .pack(let folder) = set.source else { return nil }
+        // Safe Mode's one still of her, decoded already: her pack's file is not read again.
+        if let still = set.resting?.cgImage { return write(still, headIn: set.manifest) }
         let base = folder.appendingPathComponent(set.manifest.base)
         guard FileManager.default.fileExists(atPath: base.path) else { return nil }
-        if let square = set.manifest.headSquare { return cut(base, to: square, canvas: set.manifest.canvas) }
+        if set.manifest.headSquare != nil {
+            return UIImage(contentsOfFile: base.path)?.cgImage.flatMap { write($0, headIn: set.manifest) }
+        }
         let copy = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(prefix)\(UUID().uuidString)")
             .appendingPathExtension(base.pathExtension.isEmpty ? "png" : base.pathExtension)
@@ -42,12 +46,15 @@ enum PhoneHerPicture {
         }
     }
 
-    /// Her head and shoulders out of a whole-body picture, as a PNG in the temporary folder.
-    private static func cut(_ base: URL, to square: VRect, canvas: AliveManifest.Canvas) -> URL? {
-        guard let whole = UIImage(contentsOfFile: base.path)?.cgImage, canvas.width > 0 else { return nil }
-        let k = Double(whole.width) / canvas.width
-        let rect = CGRect(x: square.x * k, y: square.y * k, width: square.width * k, height: square.height * k)
-        guard let png = whole.cropping(to: rect).flatMap({ UIImage(cgImage: $0).pngData() }) else { return nil }
+    /// Her picture as a PNG in the temporary folder: her head and shoulders when `whole` is her whole body.
+    private static func write(_ whole: CGImage, headIn manifest: AliveManifest) -> URL? {
+        guard manifest.canvas.width > 0 else { return nil }
+        var shown: CGImage? = whole
+        if let square = manifest.headSquare {
+            let k = Double(whole.width) / manifest.canvas.width
+            shown = whole.cropping(to: CGRect(x: square.x * k, y: square.y * k, width: square.width * k, height: square.height * k))
+        }
+        guard let png = shown.flatMap({ UIImage(cgImage: $0).pngData() }) else { return nil }
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(prefix)\(UUID().uuidString).png")
         do {
             try png.write(to: copy)

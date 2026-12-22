@@ -24,6 +24,91 @@ def test_every_target_that_shows_her_is_read():
     assert {"AmikaPhone", "AmikaWatch", "AmikaMac", "AmikaWidgets", "AmikaComplication", "Shared", "AmikaCore"} <= read
 
 
+# What a later update could put on a Lock Screen, a Home Screen widget, the Dynamic Island or a watch face instead of her
+# (review-68's SHOULD 1: the lint caught 3 of 14 made-up offenders). Each is one line in a widget's file.
+OFFENDERS = {
+    "a face symbol": 'Image(systemName: "face.smiling")',
+    "a person symbol": 'Label("Amika", systemImage: "person.crop.circle.fill")',
+    "a figure symbol": 'Image(systemName: "figure.wave")',
+    "a symbol kept in a constant": 'let icon = "person.fill"',
+    "Face ID's face": 'Image(systemName: "faceid")',
+    "an animal symbol": 'Image(systemName: "cat.fill")',
+    "an emoji": 'Text("\U0001F471\u200d\u2640\ufe0f")',
+    "an emoji in a sentence": 'Text("Amika says hi \U0001F60A")',
+    "an emoji by its number": r'Text("\u{1F469}")',
+    "an old text symbol": 'Text("\u263a")',
+    "a text face": 'Text("Hi :)")',
+    "a drawn text face": 'Text("(^_^)")',
+    "a bundled picture": 'Image("AmikaWidget")',
+    "a decorative picture": 'Image(decorative: "her")',
+    "a picture from the App Group": "Image(uiImage: UIImage(contentsOfFile: path)!)",
+    "a picture from the web": "AsyncImage(url: address)",
+    "a label's picture": 'Label("Amika", image: "her")',
+    "two dots and a line": "ZStack { Circle().fill(.pink); Capsule().frame(width: 8, height: 2) }",
+    "a glow of its own": "RadialGradient(colors: [.pink, .clear], center: .center, startRadius: 0, endRadius: 40)",
+    "a moving avatar of the apps": "AmikaAvatar(state: .idle, size: 40)",
+    "a drawing": "Canvas { context, size in }",
+}
+
+
+def extension_problems(line: str) -> list[str]:
+    body = f"struct NewCard: View {{\n    var body: some View {{\n        {line}\n    }}\n}}\n"
+    shared = frozenset({"AmikaAvatar", "AmikaStill"})
+    rel = "AmikaWidgets/NewCard.swift"
+    return problems(body, rel) + [what for _, what in lint.problems_in_extension(rel, body, shared)]
+
+
+@pytest.mark.parametrize("offender", OFFENDERS)
+def test_each_made_up_offender_in_a_widget_is_caught(offender):
+    assert extension_problems(OFFENDERS[offender])
+
+
+def test_plain_widget_content_is_not_caught():
+    for line in ('Image(systemName: "bell.fill")', 'Text("Amika · Your day")', 'Text("Sending to Amika…")', 'Text("São João, 3pm")',
+                 "AmikaStill(state: .idle, size: 44)", 'Text("\\(hour): \\(names.count) need you")', 'Image(systemName: "hand.raised.fill")',
+                 'Text("a") // a face :) here, person.fill', 'Label("Done", systemImage: "checkmark")'):
+        assert extension_problems(line) == [], line
+
+
+def test_a_shape_is_allowed_only_as_often_as_it_is_counted():
+    rel = "AmikaComplication/AmikaComplication.swift"
+    line = "Circle().frame(width: 8)\n"
+    assert lint.problems_in_extension(rel, line) == [] and len(lint.problems_in_extension(rel, line * 3)) == 2
+
+
+def test_every_extension_view_must_lead_to_her_still_or_be_listed():
+    hers = "struct Card: View { var body: some View { AmikaStill(state: s) } }\nstruct W: Widget { var b: some X { Card() } }\n"
+    assert lint.types_without_her({"AmikaWidgets/A.swift": hers}) == []
+    other = "struct Hello: View { var body: some View { Text(name) } }\n"
+    assert len(lint.types_without_her({"AmikaWidgets/A.swift": hers, "AmikaWidgets/B.swift": other})) == 1
+    assert lint.types_without_her({"AmikaWidgets/B.swift": other.replace("Hello", "TalkControl")}) == []
+
+
+def test_the_extensions_own_files_are_the_ones_held_to_it():
+    own = lint.extension_files(ROOT)
+    assert {"AmikaWidgets/AmikaWidgets.swift", "AmikaWidgets/AmikaLiveActivity.swift", "AmikaComplication/AmikaComplication.swift"} <= own
+    assert not any(p.startswith("Shared/") for p in own)
+
+
+@pytest.mark.parametrize("rel, data, said", [
+    ("AmikaPhone/Assets.xcassets/Her.imageset/her.avif", b"x", "nobody listed"),
+    ("AmikaPhone/Views/notes.txt", b"x", "nobody listed"),
+    ("Shared/her.dat", b"x", "nobody listed"),
+    ("PhoneModels/phone_models.json", b"\x89PNG\r\n", "another name"),
+    ("AmikaCore/Sources/AmikaCore/Resources/soul_text.json", b'{"her": "' + b"iVBORw0KGgo" * 200 + b'"}', "as text"),
+    ("AmikaPhone/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png", b"\x89PNG another", "changed"),
+])
+def test_a_file_that_is_not_listed_as_it_is_is_caught(tmp_path, rel, data, said):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True)
+    path.write_bytes(data)
+    assert said in lint.file_problem(path, rel)
+
+
+def test_a_picture_written_into_code_is_caught():
+    assert any("as text" in p for p in problems(f'let her = "{"iVBORw0KGgo" * 200}"\n', "AmikaPhone/New.swift"))
+
+
 @pytest.mark.parametrize("name", lint.DELETED)
 def test_a_name_of_the_deleted_drawing_is_caught_in_apps_and_core(name):
     assert any("deleted drawing" in p for p in problems(f"struct Card {{ let x = {name}(state: .idle) }}\n"))

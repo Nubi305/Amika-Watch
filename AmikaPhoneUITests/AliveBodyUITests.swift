@@ -6,11 +6,11 @@ import XCTest
 /// printed as BODY-FRAME-TIME (device numbers: not measured). The hour is fixed (`-AmikaHour 14`, R-024).
 final class AliveBodyUITests: XCTestCase {
     /// `probe`: the DEBUG frame-time label under her (left out of the audit, which would measure it as a screen text).
-    private func launch(probe: Bool, faint: Bool = false) -> XCUIApplication {
+    private func launch(probe: Bool, bait: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.fullBody.enabled", "YES", "-AmikaHour", "14",
                                "-AmikaUITestLookPack", "body"]
-            + (probe ? ["-AmikaBodyFrameProbe"] : []) + (faint ? ["-AmikaBodyFrameProbeFaint"] : [])
+            + (probe ? ["-AmikaBodyFrameProbe"] : []) + (bait ? ["-AmikaBodyAuditBait"] : [])
         app.launch()
         SystemAlert.answer()
         return app
@@ -40,15 +40,25 @@ final class AliveBodyUITests: XCTestCase {
         try audit(launch(probe: false))
     }
 
-    /// The audit above bites: with one text on her as light as what is behind it, the same audit fails.
-    func testTheAuditFailsWhenATextOnHerCannotBeRead() throws {
-        let app = launch(probe: true, faint: true)
-        XCTAssertTrue(app.staticTexts["bodyFrameProbe"].firstMatch.waitForExistence(timeout: 60), "no faint text")
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = true
-        options.issueMatcher = { $0.compactDescription.localizedCaseInsensitiveContains("contrast") || $0.compactDescription.contains("4.5:1") }
-        try XCTExpectFailure("a text nobody can read must fail the audit", options: options) {
-            try audit(app)
+    /// The audit above bites: with unreadable words and a 10-point button on her, the same audit reports each by name
+    /// and our rules let it fail the test. (The first bait, the frame probe's label made faint, was rebuilt every half
+    /// second: Compile 50973147304's audit reported only an element that was gone, with no name and no frame.)
+    func testTheAuditFailsOnUnreadableWordsAndATooSmallButtonOnHer() throws {
+        let app = launch(probe: false, bait: true)
+        XCTAssertTrue(app.descendants(matching: .any)["bodyAuditBait"].firstMatch.waitForExistence(timeout: 600), "no bait")
+        AuditRules.settle(app)
+        let tabBar = AuditRules.tabBarFrame(app)
+        var failed: [(id: String, what: String)] = []
+        try app.performAccessibilityAudit { issue in
+            if !AuditRules.handle(issue, prefix: "AUDIT-BAIT", screen: "Home", tabBar: tabBar) {
+                failed.append((issue.element?.identifier ?? "", issue.compactDescription))
+            }
+            return true
+        }
+        for bait in ["bodyAuditBaitText", "bodyAuditBait"] {
+            let said = failed.filter { $0.id == bait }.map(\.what)
+            print("AUDIT-BAIT-JUDGED \(bait): \(said.isEmpty ? "nothing" : said.joined(separator: ", "))")
+            XCTAssertFalse(said.isEmpty, "the audit let \(bait) pass: \(failed)")
         }
     }
 

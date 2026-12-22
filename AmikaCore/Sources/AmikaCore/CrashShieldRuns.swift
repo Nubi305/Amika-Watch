@@ -256,7 +256,7 @@ public enum SafeMode {
     }
 
     public static let title = "Safe Mode"
-    public static let banner = "Amika closed unexpectedly twice, so she started in Safe Mode: her mind, voice and 3D look are resting. Chat and crisis help work."
+    public static let banner = "Amika closed unexpectedly twice, so she started in Safe Mode: her mind, voice and art are resting while she recovers. Chat and crisis help work."
     public static let tryAgainButton = "Try everything again"
     public static let sendReportButton = "Send report"
     /// Said in Chat in Safe Mode when nothing else on the iPhone can answer (no Lite, no Mac).

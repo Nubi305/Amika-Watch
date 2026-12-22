@@ -147,6 +147,14 @@ struct CheckupTests {
             #expect(text.contains("her look, \(title): Soft glow FAIL [no App Group in this build]\n"), "\(title)")
         }
         #expect(CheckupLook.inExtension(.widget, look: .artPack, packVersion: pack, shared: true).look == .artPack)
+        // Set aside after a crash: imported, so never called "Not imported".
+        probes.lookLines = [CheckupLook(.home, look: .placeholder, note: .lookResting)]
+        #expect(await run(probes).text.contains("her look, Home: Soft glow NOT MEASURED [resting after a crash]\n"))
+        // Safe Mode's one still picture, and a pack that can't be read.
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: pack, note: .lookResting)]
+        #expect(await run(probes).text.contains("her look, Home: Art pack 1a2b3c4d PASS [resting after a crash]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .placeholder, note: .lookDamaged)]
+        #expect(await run(probes).text.contains("her look, Home: Soft glow NOT MEASURED [art pack damaged, import it again]\n"))
         // A still never claims to know what was imported when it can't look.
         #expect(!HerLookText.still(sharesAppGroup: false).contains("import"))
     }

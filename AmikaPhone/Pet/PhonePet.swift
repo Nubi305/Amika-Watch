@@ -66,12 +66,26 @@ extension PhoneModel {
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
-                                   approvals: petApprovals, updatedAt: now)
+                                   approvals: petApprovals, updatedAt: now, care: AliveCareSource.now)
+        // Care beginning or ending is drawn now, whatever is left of the hour's reloads.
+        let careChanged = PetStore.read()?.snapshot.care != snapshot.care
         PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
+        let worthIt = petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now)
+        if worthIt || careChanged {
             WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind)
         }
         updateLiveActivity(now: now)
+    }
+
+    /// Her art pack was replaced or removed, or a new build runs: what other processes drew of her is drawn again. The
+    /// widgets are reloaded by the caller; the Live Activity is updated by its content's `look`; one that an earlier run
+    /// of the app left up has no owner to update it, so it ends.
+    func herLookChanged() {
+        publishPet()
+        let mine = petActivity?.id
+        for id in Activity<AmikaPetAttributes>.activities.map(\.id) where id != mine {
+            inOrder { await Self.liveActivity(id)?.end(nil, dismissalPolicy: .immediate) }
+        }
     }
 
     nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
@@ -82,7 +96,8 @@ extension PhoneModel {
         guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
                                           quietHours: settings.quietHours.contains(now, calendar: .current),
-                                          lastOutcome: petOutcome, now: now)
+                                          lastOutcome: petOutcome, now: now, care: AliveCareSource.now,
+                                          look: ArtPackFiles.store?.installed()?.version)
         switch action {
         case .start(let content):
             // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is

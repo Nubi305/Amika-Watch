@@ -251,6 +251,20 @@ struct PetComplicationTests {
         #expect(snapshot(.talking, needs: 0).state == .idle && snapshot(.working, needs: 0).state == .working)
     }
 
+    @Test("care reaches the widgets and complications with the state, and is worth a reload")
+    func careTravelsInTheSnapshot() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let calm = PetSnapshot(state: .idle, digest: nil, approvals: 0, updatedAt: now, care: true)
+        let plain = PetSnapshot(state: .idle, digest: nil, approvals: 0, updatedAt: now)
+        #expect(calm.reloadKey != plain.reloadKey && plain.care == nil)
+        let read = try JSONDecoder().decode(PetSnapshot.self, from: JSONEncoder().encode(calm))
+        let calendar = Calendar(identifier: .gregorian)
+        func cared(_ snapshot: PetSnapshot) -> Set<Bool> {
+            Set(PetComplication.timeline(snapshot, now: now, quietHours: QuietHours(), calendar: calendar, clock: .twelve).entries.map { $0.care })
+        }
+        #expect(cared(read) == [true] && cared(plain) == [false])
+    }
+
     @Test func reloadKeyIgnoresUpdatedAt() {
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         var a = snapshot(needs: 1, receivedAt: t0)
@@ -290,6 +304,33 @@ struct PetActivityTests {
         #expect(later == .end(PetActivityContent(state: .idle, jobs: PetJobs(), approvals: 0)))
         #expect(PetActivityPlan.next(active: nil, talk: .none, jobs: PetJobs(), approvals: 3, quietHours: false,
                                      lastOutcome: nil, now: now) == .nothing)  // approvals alone: widgets, not an activity
+    }
+
+    @Test("another pack redraws an activity that is up; care keeps it calm")
+    func lookAndCareRedrawIt() {
+        func next(_ active: PetActivityContent?, care: Bool = false, look: String?, outcome: PetOutcome? = nil,
+                  jobs: PetJobs = PetJobs(running: 1)) -> PetActivityPlan.Action {
+            PetActivityPlan.next(active: active, talk: .none, jobs: jobs, approvals: 0, quietHours: false, lastOutcome: outcome,
+                                 now: now, care: care, look: look)
+        }
+        guard case .start(let first) = next(nil, look: "aaaaaaaa1") else { Issue.record("no start"); return }
+        #expect(first.look == "aaaaaaaa" && next(first, look: "aaaaaaaa1") == .nothing)
+        guard case .update(let second) = next(first, look: "bbbbbbbb1") else { Issue.record("another pack: no update"); return }
+        #expect(second.look == "bbbbbbbb")
+        guard case .update(let none) = next(second, look: nil) else { Issue.record("a removed pack: no update"); return }
+        #expect(none.look == nil)
+        guard case .update(let calm) = next(none, care: true, look: nil) else { Issue.record("care: no update"); return }
+        #expect(calm.care == true)
+        // A job that ended well, in care: nothing happy on the Lock Screen.
+        guard case .update(let ended) = next(first, care: true, look: nil, outcome: PetOutcome(success: true, at: now), jobs: PetJobs())
+        else { Issue.record("no update"); return }
+        #expect(ended.state == .idle && ended.care == true && ended.line != PetActivityContent(state: .happy, jobs: PetJobs(), approvals: 0).line)
+    }
+
+    @Test func anActivityWrittenByAnOlderBuildStillReads() throws {
+        let old = #"{"state": "working", "line": "1 job running", "jobsRunning": 1, "needsYou": 0}"#
+        let read = try JSONDecoder().decode(PetActivityContent.self, from: Data(old.utf8))
+        #expect(read.care == nil && read.look == nil && read.state == .working)
     }
 
     @Test func jobsKeepItRunningWithCounts() {

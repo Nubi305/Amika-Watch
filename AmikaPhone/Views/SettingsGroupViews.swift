@@ -270,8 +270,7 @@ struct AppearanceSettingsSection: View {
             }
             .accessibilityIdentifier("themePicker")
             // docs/briefs/one-look.md: what every screen shows, her 3D model, her art pack, or nothing imported.
-            LabeledContent("Her look", value: HerLookSource.now(on: .home).look
-                .line(packVersion: ArtPackFiles.store?.installed()?.version))
+            LabeledContent("Her look", value: HerLookSource.settingsLine)
                 .accessibilityIdentifier("herLookStatus")
             // Home shows her and the widgets can't: say so, and what fixes it.
             if HerLookSource.now(on: .home).look != .placeholder, !HerLookSharing.extensionsShare {

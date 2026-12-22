@@ -97,7 +97,20 @@ final class AmikaMacUITests: XCTestCase {
                 XCTAssertTrue(face.waitForExistence(timeout: 600), "nothing of hers in the \(name) with \(pack)")
                 // AmikaCore HerLookText.notImported
                 XCTAssertEqual((face.value as? String) == "Her look is not imported yet", pack == "none", "the \(name) with \(pack)")
+                // By her own pixels too, polled: the made-up pack's green head, or nothing of it.
+                let wanted = pack == "bust", start = Date()
+                var seen = ArtProofCheck.Seen()
+                repeat {
+                    if let pixels = ArtProofCheck.Pixels(face.screenshot().pngRepresentation) {
+                        seen = ArtProofCheck.read(pixels, box: CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
+                    }
+                    if seen.pixels > 0, wanted ? seen.head > 0.1 : seen.head < 0.01 { break }
+                    RunLoop.current.run(until: Date().addingTimeInterval(1))
+                } while Date().timeIntervalSince(start) < 600
+                print("MEASURE ONE-LOOK screen mac-\(name)-\(pack) \(seen)")
                 shoot(window, "onelook-screen-mac-\(name)-\(pack)")
+                XCTAssertGreaterThan(seen.pixels, 0, "no picture of the \(name)")
+                if wanted { XCTAssertGreaterThan(seen.head, 0.1, "the \(name): \(seen)") } else { XCTAssertLessThan(seen.head, 0.01, "the \(name): \(seen)") }
             }
             app.terminate()
         }
