@@ -248,3 +248,16 @@ Run 50885508426, seed 27801, job 157104637989, lead 439fe3452 (build 47), SIMULA
 Why: Second seed of run 50885508426, job 157104637989.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83809 Product bar failures: app-vs-harness verdicts from fb84ea9c9's code (build 51)
+From the code at fb84ea9c9 and runs 50845376292 / 50885508426 (SIMULATOR):
+- texting and voice "I couldn't answer that just now": HARNESS. NoAnswerWhy.of returns .mindNotReady only when the mind is ready (AmikaCore TalkFlow.swift:28); the seeded file passes ModelFetcher.isReady (ModelFetch.swift:475); the stand-in stories260K never makes a usable reply (crash-hunt, compile.yml:229-231, probe 50703768283). Fixed in de29eecc: Qwen2.5-0.5B-Instruct q4_0 (same pin as crash-hunt) plus -AmikaProbeRealTurn for the stage log (storm_stages.py).
+- setup "Her mind" asks to download a mind on disk: APP BUG (minor). MindStep switches on download.gate (OnboardingViews.swift:125), MindDownloadGate.decide asks without consent (ModelFetch.swift:326), never reading ready; reachable after Delete All with Keep files on (ModelDownloads.swift:528-535), against the step's own comment (OnboardingViews.swift:171). Download there fetches nothing (start() guard !ready, ModelDownloads.swift:416). Harness now goes past it (e8a4b3e0).
+- download stuck at 3%: undecided. Five runs never passed 3% (voice is ~3.5% and comes first via an ephemeral session; the mind via background session amika.models.download). Evidence added in d6eda9f3 (pause after 5%, STORM-NET host check, models log, nsurlsessiond lines).
+- watch "iPhone not connected - check Bluetooth": likely HARNESS (Watch app installed on its own after the iPhone app, not as its companion; WatchConnectivityManager.swift:131). No documented simulator limit found; forum threads only. Evidence added in 20e0ef84 (companion install after pairing, StormWatchLinkUITests reads WatchLinkRows).
+- turns 6-7 never ending: undecided until the stage log runs on build 51.
+- Build 47 seed 27802 (job 157104637992): 0 crashes; turns 1-5 44398/14218/6158/15355/12574 ms all the not-ready line; turns 6-7 stuck (613110/613635 ms); crisis pass 8324 ms; voice heard nothing; watch not connected; download paused 1% resumed 3% then stuck.
+- check_all.sh quick now exits 1 on pip-audit only: pillow 13.0.0 CVE-2026-137940, no fixed release, same pin on the lead.
+Why: The lead asked (2026-12-22) for each failing journey to be called APP BUG or HARNESS with evidence before routing.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
