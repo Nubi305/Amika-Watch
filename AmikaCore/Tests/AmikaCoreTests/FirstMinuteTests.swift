@@ -189,7 +189,11 @@ struct FirstMinuteSourceTests {
     @Test func theCrisisScreenStillRunsFirst() throws {
         let text = Self.source(Self.model)
         let liteText = Self.body(of: "func liteText(", in: text)
-        let verdict = try #require(liteText.range(of: "let screened = await turnVerdict(id, text)"))
+        // crash-hunt ec4d60be3: waited for at most lateWait (30 s); a hung screen gives the phrase backstop's verdict,
+        // never none (TurnVerdicts.verdict(within:)).
+        let verdict = try #require(liteText.range(of: "let screened = await turnVerdict(id, text, within: TurnDoor.lateWait)"))
+        #expect(Self.body(of: "func turnVerdict(_ id: String, _ text: String, within seconds", in: text)
+            .contains("held(await verdicts.verdict(id, text, within: seconds))"))
         let unavailable = try #require(liteText.range(of: "return await liteUnavailable("))
         let answer = try #require(liteText.range(of: "try await lite.reply(to: text"))
         #expect(verdict.lowerBound < unavailable.lowerBound && verdict.lowerBound < answer.lowerBound)

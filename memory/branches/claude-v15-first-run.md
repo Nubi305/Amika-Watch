@@ -361,11 +361,11 @@ On claude/v15-first-run at a0398450d, Compile 50926572499 completed success on r
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7077 agent","fe57f5e4:L7078 tool","fe57f5e4:L7088 agent"],"by":["claude-code"]} -->
 
 ## D-12229 Chat follows new lines by one mechanism, merging crash-hunt step 3 and first-run step 8
-Decision: Chat has one follow rule in AmikaCore/Sources/AmikaCore/ChatFollowing.swift. Only ChatFollow scrolls Chat, and only follow(_:) goes to the newest line; it refuses while they are scrolled up or a crisis card is held on screen, with a way back (`chatNewest` button above the composer). Her first streamed words are read through crash-hunt's stored `StreamingRelay.draftIsEmpty` flag (written only when it flips), and only StreamingDraftRow reads the draft. Their own Send always goes to the newest line. The duplicate mechanisms from the two branches (ChatScroll.end, Self.bottomID, and ChatView's read of the draft) are gone. Merged locally in eb7268d3f, not pushed.
+Decision: Chat has one follow rule in AmikaCore/Sources/AmikaCore/ChatFollowing.swift. Only ChatFollow scrolls Chat, and only follow(_:) goes to the newest line; it refuses while they are scrolled up or a crisis card is held on screen, with a way back (`chatNewest` button above the composer). Her first streamed words are read through crash-hunt's stored `StreamingRelay.draftIsEmpty` flag (written only when it flips), and only StreamingDraftRow reads the draft. Their own Send always goes to the newest line. The duplicate mechanisms from the two branches (ChatScroll.end, Self.bottomID, and ChatView's read of the draft) are gone. Merged in eb7268d3f (gate exit 0: 5002 Swift tests in 856 suites) and pushed on claude/v15-first-run at 4bf8e0728; not yet compiled on macOS (the Compile had not been requested when the transcript ended).
 Why: The first-run and crash-hunt branches each had scroll code that re-ran the whole Chat screen on every token, and the lead's 5ffe331cd merge put both in the same view. The lead asked for one way: "keep ONE way (its stored draftIsEmpty flag written only when it flips ... with your single follow mechanism on top)".
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["fe57f5e4:L7184 agent","fe57f5e4:L7229 agent","fe57f5e4:L7216 agent","fe57f5e4:L7318 tool","fe57f5e4:L7351 tool","fe57f5e4:L7369 tool","fe57f5e4:L7395 agent","fe57f5e4:L7416 agent","fe57f5e4:L7427 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["fe57f5e4:L7216 agent","fe57f5e4:L7318 tool","fe57f5e4:L7351 tool","fe57f5e4:L7369 tool","fe57f5e4:L7395 agent","fe57f5e4:L7416 agent","fe57f5e4:L7427 agent","fe57f5e4:L7453 tool","fe57f5e4:L7458 agent","fe57f5e4:L7466 tool"],"by":["claude-code"]} -->
 
 ## F-tests-12207 Swift Testing #expect cannot call a mutating member on a var struct
 Tried: `#expect` on a rule struct's mutating method (`var chat = ChatFollowing()`). Error: "cannot use mutating member on immutable value: '$0' is immutable" inside the macro expansion. Worked: make the rule holder a reference type (`let chat = Chat()`), then `swift test --skip-build --filter "ChatFollow|FirstDayChat|MindVoicePhase|WatchTurn|FirstMinute"` passed 102 tests in 20 suites on Linux.
@@ -388,3 +388,15 @@ Run with PATH=/opt/swift/usr/bin:$PATH. The first build after merging lead 77043
 compile.yml (line 199) checks `grep -qx "release-probe switches" docs/compile/REQUEST.md`; when present it sets TEST_RUNNER_AMIKA_PROBE_SWITCHES=1, so ReleaseProbeUITests runs case mind and its three switches (no pet, no voice, no poll) instead of the normal release-probe cases. Added by crash-hunt's freeze-root proof D.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7389 agent","fe57f5e4:L7391 tool","fe57f5e4:L7394 agent"],"by":["claude-code"]} -->
+
+## D-12231 first-run merges crash-hunt ec4d60be3 before the one Compile
+Decision: Merge crash-hunt's newer tip ec4d60be3 (nine files: a time limit on replies from Apple's model; Delete All waits for the pet's writer) into claude/v15-first-run, run the Swift tests and the parse check, then request the ONE Compile at once with ChatFollowsUITests, FirstDayChatUITests and release-probe. Crash-hunt's three further review fixes come through the batch and are not waited for.
+Why: The lead's message: "Before the Compile, merge crash-hunt's newer tip ec4d60be3 ... then request your ONE Compile straight away with ChatFollowsUITests, FirstDayChatUITests and release-probe; the whole gate may run beside it."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7478 tool","fe57f5e4:L7482 agent","fe57f5e4:L7499 agent","fe57f5e4:L7516 agent"],"by":["claude-code"]} -->
+
+## F-tests-12208 first-run gate on eb7268d3f: Swift suite took 600 s
+On claude/v15-first-run at eb7268d3f (lead 7704343e7 and crash-hunt 0fb67f869 merged), the full check_all gate exited 0. Its Swift step printed `Test run with 5002 tests in 856 suites passed after 600.243 seconds with 1 known issue`, and the live3d springcheck passed (19 tests in 6 suites).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7453 tool"],"by":["claude-code"]} -->
