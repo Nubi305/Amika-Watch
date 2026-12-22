@@ -56,7 +56,8 @@ public struct Freeze: Codable, Sendable, Equatable {
     public var samples: [FreezeSample]
 
     /// The launch itself, before the main run loop's first turn: said as such, and never a report by itself.
-    public var isLaunch: Bool { startedAt < 0.1 }
+    public var isLaunch: Bool { Self.isLaunch(startedAt: startedAt) }
+    public static func isLaunch(startedAt: Double) -> Bool { startedAt < 0.1 }
 
     public init(startedAt: Double, seconds: Double, ended: Bool, samples: [FreezeSample]) {
         self.startedAt = startedAt
@@ -122,6 +123,7 @@ public struct FreezeLog: Codable, Sendable, Equatable {
             out.append(String(format: "Stopped %.2f s, %.1f s after launch", freeze.seconds, freeze.startedAt)
                 + (freeze.isLaunch ? " (the launch itself)" : "")
                 + (freeze.ended ? "" : " (not over when this was written)"))
+            if freeze.samples.isEmpty { out.append("No sample: it was over before the probe's look") }
             for sample in freeze.samples {
                 out.append(String(format: "Main thread %.2f s into it (innermost first):", sample.after))
                 out += sample.frames
@@ -131,13 +133,83 @@ public struct FreezeLog: Codable, Sendable, Equatable {
     }
 }
 
+/// What the main run loop's observers note, and when the probe's thread may park. The app holds it in a lock; main and the
+/// probe's thread both use it. Seconds of uptime throughout.
+public struct FreezeClock: Sendable {
+    /// When the main run loop's pass now running began, nil while it waits.
+    public private(set) var running: Double?
+    /// How many passes have begun.
+    public private(set) var passes = 0
+    /// The probe's thread waits to be signalled by the next pass to begin.
+    public private(set) var parked = false
+    private var stops: [(from: Double, to: Double)] = []
+    private var wokenAt: Double?
+
+    public init() {}
+
+    /// A pass begins. true: the probe is parked and must be signalled, once.
+    public mutating func begin(_ now: Double) -> Bool {
+        close(now)
+        running = now
+        passes &+= 1
+        guard parked else { return false }
+        parked = false
+        wokenAt = now
+        return true
+    }
+
+    /// The pass ends: main waits for work.
+    public mutating func end(_ now: Double) {
+        close(now)
+        running = nil
+    }
+
+    private mutating func close(_ now: Double) {
+        guard let running, now - running >= FreezeLog.threshold, stops.count < 50 else { return }
+        stops.append((running, now))
+    }
+
+    /// The probe's look: the stops since the last one are handed over, and when it was woken.
+    public mutating func look() -> (running: Double?, passes: Int, stops: [(from: Double, to: Double)], wokenAt: Double?) {
+        defer {
+            stops = []
+            wokenAt = nil
+        }
+        return (running, passes, stops, wokenAt)
+    }
+
+    /// true: the probe must now wait for its signal. Only if nothing has begun since the look that saw `passes`; a pass
+    /// that began in between would never signal.
+    public mutating func park(seen passes: Int) -> Bool {
+        parked = running == nil && self.passes == passes && stops.isEmpty
+        return parked
+    }
+
+    /// The pass that began at `pass` is no stop: main turns in a loop inside it. Its clock starts again at `now`, or stops
+    /// (nil). false: that pass is over already, and nothing changed.
+    public mutating func turnedOut(_ pass: Double, now: Double?) -> Bool {
+        guard running == pass else { return false }
+        running = now
+        return true
+    }
+
+    /// Delete All: the stops not yet taken, and the pass it runs in, whose end would write the log again.
+    public mutating func forget() {
+        stops = []
+        running = nil
+    }
+}
+
 /// When to look at the main thread, and which freeze a look belongs to. The main run loop says when a pass begins and
-/// ends; the probe's own thread asks `next` and waits as told.
+/// ends; the probe's own thread asks `next` and does as told. While main is idle it waits for the next pass to begin and
+/// wakes for nothing; while main works it looks at the clock about five times a second.
 public struct FreezeWatch: Sendable {
-    /// Seconds into a freeze at which a sample is taken: early, then further apart, so a 29 s stop gives seven.
-    public static let sampleAt: [Double] = [0.25, 0.5, 1, 2, 4, 8, 16, 32]
-    /// With nothing running, look again after this long.
-    public static let idleWait: Double = 0.25
+    /// Seconds into a freeze at which a sample is taken: early, then further apart, so a 29 s stop gives seven. The first
+    /// is before `FreezeLog.threshold`, so a stop just past it was looked at too.
+    public static let sampleAt: [Double] = [0.2, 0.5, 1, 2, 4, 8, 16, 32]
+    /// While main works: the clock is read again after this long. No longer than the first sample's time, so a pass that
+    /// begins during the wait is still looked at on time.
+    public static let busyWait: Double = 0.2
     /// The probe's own thread woke this much later than it asked: the whole app was suspended (or starved), and the time
     /// is not a freeze of the main thread.
     public static let sleptThrough: Double = 1.5
@@ -145,12 +217,15 @@ public struct FreezeWatch: Sendable {
     public static let sleptThroughInLook: Double = 5
 
     public enum Step: Sendable, Equatable {
+        /// Main is idle: wait, with no end, until the next pass begins.
+        case park
         case wait(Double)
         /// Sample now: the pass that began at `pass` has run this long.
         case sample(pass: Double, after: Double)
     }
 
     private var pass: Double?
+    private var seen = 0
     private var taken = 0
     private var expected: Double?
     private var looked = false
@@ -159,20 +234,26 @@ public struct FreezeWatch: Sendable {
 
     public init() {}
 
-    /// `running`: when the main run loop's current pass began, nil while it waits for work.
-    public mutating func next(now: Double, running: Double?) -> Step {
-        if let expected, now - expected > (looked ? Self.sleptThroughInLook : Self.sleptThrough) { slept = (expected, now) }
+    /// `running`: when the main run loop's current pass began, nil while it waits for work. `passes`: how many have begun.
+    /// `wokenAt`: after `.park`, when the pass that ended it began (the probe was asked to wake then).
+    public mutating func next(now: Double, running: Double?, passes: Int, wokenAt: Double? = nil) -> Step {
+        if let expected = wokenAt ?? expected, now - expected > (looked ? Self.sleptThroughInLook : Self.sleptThrough) {
+            slept = (expected, now)
+        }
         looked = false
         expected = nil
+        let worked = passes != seen
+        seen = passes
         if running != pass {
             pass = running
             taken = 0
         }
-        guard let running, !sleptIn(from: running, to: now) else { return waiting(Self.idleWait, now) }
+        // Idle, and nothing since the last look: only then a park, or every short pass of an animation would wake the probe.
+        guard let running else { return worked ? waiting(Self.busyWait, now) : .park }
         let age = now - running
-        guard taken < Self.sampleAt.count else { return waiting(Self.idleWait, now) }
+        guard taken < Self.sampleAt.count, !sleptIn(from: running, to: now) else { return waiting(Self.busyWait, now) }
         guard age >= Self.sampleAt[taken] else {
-            return waiting(min(Self.idleWait, Self.sampleAt[taken] - age + 0.005), now)
+            return waiting(min(Self.busyWait, Self.sampleAt[taken] - age + 0.005), now)
         }
         while taken < Self.sampleAt.count, Self.sampleAt[taken] <= age { taken += 1 }  // late: one look, not several
         expected = now
@@ -189,5 +270,22 @@ public struct FreezeWatch: Sendable {
     private mutating func waiting(_ seconds: Double, _ now: Double) -> Step {
         expected = now + seconds
         return .wait(seconds)
+    }
+
+    /// What a pass that seems long really is, asked before a look. The observers sit in the run loop's common modes; a
+    /// loop run inside a pass in a mode of its own (some system sheets do) turns without them.
+    public enum Pass: Sendable, Equatable {
+        /// Main is in this pass's work: sample it.
+        case working
+        /// The run loop waits for work: main answers, whatever the clock says.
+        case idle
+        /// The run loop turns in a mode the probe does not watch yet: watch it, and count from now.
+        case unwatched(mode: String)
+    }
+
+    /// `mode`: the run loop's current mode, nil outside it (the launch).
+    public static func judge(loopWaits: Bool, mode: String?, watched: Set<String>) -> Pass {
+        if let mode, !watched.contains(mode) { return .unwatched(mode: mode) }
+        return loopWaits ? .idle : .working
     }
 }

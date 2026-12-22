@@ -26,6 +26,18 @@ enum FullBodySwitch {
     }
 }
 
+/// Home's wander this instant (HomeStage sets it; HomeWander in AmikaCore). nil: she stands where she is drawn.
+private struct HomeWalkKey: EnvironmentKey {
+    static let defaultValue: WanderFrame? = nil
+}
+
+extension EnvironmentValues {
+    var homeWalk: WanderFrame? {
+        get { self[HomeWalkKey.self] }
+        set { self[HomeWalkKey.self] = newValue }
+    }
+}
+
 /// Her local hour for the life layer (sleepy late at night, a morning stretch). UI tests pass `-AmikaHour <0...24>`
 /// so no test depends on the real hour (R-024).
 enum AliveHour {
@@ -47,8 +59,11 @@ struct AliveBodyView: View {
     var maxWidth: CGFloat = .infinity
 
     @State private var box = AliveDirectorBox()
+    /// Home's wander this instant (HomeWander; nil elsewhere): she steps, or loops the pack's walk clip.
+    @Environment(\.homeWalk) private var walk
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Her figure's width over its height as drawn: the pack's full-body canvas, else `framing`'s.
     @MainActor
@@ -74,12 +89,15 @@ struct AliveBodyView: View {
 
     private var drawn: some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                           conditions: conditions))
+        let interval = AliveDebug.interval(AliveEnvironment.bodyFrameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths)
+                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths, walk: walk)
+            // The pack's walk clip faces right: drawn mirrored while she walks left (only the clip; her front-facing
+            // idle body never is).
+            let mirror = (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
                                   reduceMotion: alive.still || AliveDebug.testing)
             // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
@@ -95,6 +113,10 @@ struct AliveBodyView: View {
             let canvasView = sprites == nil ? nil : AliveArtLibrary.shared.art?.manifest.body?.canvasRect(framing)
             let dimmed = luminanceReduced
             Canvas { context, size in
+                if mirror {
+                    context.translateBy(x: size.width, y: 0)
+                    context.scaleBy(x: -1, y: 1)
+                }
                 if let sprites, let canvasView {
                     if let oldSprites { BodySprites.draw(oldSprites, view: canvasView, size: size, in: &context) }
                     context.opacity = opacity * (dimmed ? 0.7 : 1)
