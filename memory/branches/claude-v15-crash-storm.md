@@ -411,3 +411,9 @@ Measured on runs 50947221124 and 50973509758: iPhone Release build 43 min; build
 Why: Release candidates should finish in about an hour (the lead, 2026-12-22)
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83824 Stability bar seeds: one for a release candidate, three nightly; a failure is rerun, never cleared by a second pass
+Lead's ruling, 2026-12-22 (message from the lead's session, not the user): release candidates use one seed; three seeds stay for the nightly. A failure on a candidate is run again on the same seed to reproduce it and on one other seed to see how wide it is; it's never cleared by a lucky second run. The 5 s limit for the crisis card stays until the before/after numbers are in, then the lead settles it.
+Why: Keeps a candidate's run short without letting a lucky rerun hide a failure
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
