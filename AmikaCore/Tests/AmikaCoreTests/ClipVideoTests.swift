@@ -95,12 +95,12 @@ struct ClipVideoTests {
         }
     }
 
-    @Test func itCrossfadesTwoToFourFramesAtHerRestPose() throws {
+    @Test func itAsksForTwoToFourFramesAtHerRestPoseAndPlaysTwo() throws {
         var clip = try Self.clip()
-        // Default 3: the first frame a third in, the last a third out, the middle all in.
-        #expect(abs(clip.play(elapsed: 0.5 / 24)!.opacity - 1 / 3.0) < 1e-9)
+        // Default 3, played as 2: the first frame half in, the last half out, the middle all in.
+        #expect(clip.play(elapsed: 0.5 / 24)!.opacity == 0.5)
         #expect(clip.play(elapsed: 3.5 / 24)!.opacity == 1)
-        #expect(abs(clip.play(elapsed: 7.5 / 24)!.opacity - 1 / 3.0) < 1e-9)
+        #expect(clip.play(elapsed: 7.5 / 24)!.opacity == 0.5)
         clip.fadeIn = 2
         #expect(clip.problem() == nil)
         for bad in [1, 5] {

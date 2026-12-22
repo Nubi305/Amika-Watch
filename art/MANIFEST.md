@@ -310,8 +310,10 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   clip; her idle head and face fade out with the idle body as the clip fades in. `neck_track` is still one point per
   frame. Home on the iPhone mirrors the walk for a walk to the left, and she stops walking before she speaks: nothing moves a
   mouth on a clip with its own head.
-- `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
-  underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `fade_in` / `fade_out` (0–24 frames; more than 2 plays as 2): the clip fades in over the idle body at its start (the
+  idle body stays whole underneath) and out at its end. The frames play once.
+- The first and last frames show her rest pose: upright, both feet under her, arms hanging, as `joints` has her. She
+  eases to it over the 0.25 s before a clip and back over the 0.25 s after it, so the two bodies meet there.
 - `stroke_frame` (optional): the index in `frames` (for a video, its frame) where the move reaches its far point. As she
   talks, the clip starts early enough that this frame falls on a stressed word. Absent: the middle frame. An index
   outside the clip is refused.
@@ -333,7 +335,7 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
 - `video` (iPhone and Mac only, in place of `frames`): the clip as one HEVC-with-alpha `.mov` (a plain lower-case
   name), for real motion made by a video model from her drawings. It plays one video frame per 24 fps frame with
   one `neck_track` point per video frame, so the track's length is the frame count. It must start and end on her
-  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3). At most 6 s and
+  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3; played as 2). At most 6 s and
   8 MB. Her live head is drawn on top at each frame's neck point, as with PNG frames. No `front` (draw a hand over
   her head in a PNG clip). Its size in pixels is its clip's `canvas`, at most 4096 on a side. Import Her Art checks
   the file's boxes (HEVC, frame count, length, size) and refuses the

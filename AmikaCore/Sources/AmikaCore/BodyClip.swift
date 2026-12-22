@@ -176,10 +176,15 @@ extension AliveManifest {
         public static let videoFade: ClosedRange<Int> = 2...4
         public static let defaultVideoFade = 3
 
-        /// The crossfades it plays with: a video clip's default to 3 frames.
+        /// The crossfades it plays with.
+        /// Never over `longestFade`, whatever the pack asks for: a longer one shows two bodies at once.
         var fades: (in: Int?, out: Int?) {
-            video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            let own = video == nil ? (fadeIn, fadeOut) : (fadeIn ?? Self.defaultVideoFade, fadeOut ?? Self.defaultVideoFade)
+            return (own.0.map { min($0, Self.longestFade) }, own.1.map { min($0, Self.longestFade) })
         }
+
+        /// She already stands as the clip's first frame draws her (BodyLife.settleTime), so one half-solid frame is enough.
+        public static let longestFade = 2
 
         /// How long it plays, seconds.
         public var length: TimeInterval { Double(frames.reduce(0) { $0 + max(1, $1.hold) }) / Self.fps }

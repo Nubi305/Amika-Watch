@@ -838,14 +838,15 @@ public struct AliveDirector: Sendable, Equatable {
         if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
-        if let clip = speech.clipDue(at: t), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
+        if let clip = speech.clipDue(at: t, ahead: BodyLife.settleTime), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
         body.inLine = inLine && t < (speech.plan?.end ?? t)
         if let end = speech.plan?.end { body.lineEnd = end }
         frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
-        let lean = speech.leaning(at: t)
-        frame.body.leanIn += lean.leanIn
-        frame.body.torsoRoll += lean.roll
+        // Her lean gives way while she stands as a clip draws her.
+        let lean = speech.leaning(at: t), own = 1 - body.standing
+        frame.body.leanIn += own * lean.leanIn
+        frame.body.torsoRoll += own * lean.roll
         return frame
     }
 
