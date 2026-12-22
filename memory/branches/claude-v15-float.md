@@ -128,10 +128,10 @@ Tried `node .context-librarian/cli.mjs search --topic field field case`; it fail
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2413 tool"],"by":["claude-code"]} -->
 
 ## D-92707 Float window uses one-look's look-source function; no drawn fallback
-Decision: float's frames call the one-look worker's single look-source function (3D model, then imported art pack, then a neutral placeholder) and never draw BodyCanvas.
+Decision: float's frames call the one-look worker's single look-source function (`HerLookSource.now(on: .floatWindow)`) and never draw BodyCanvas. The window shows her imported art pack; with none, a plain light with 'Bring her look in'. Her imported 3D model is shown in Home but not in the window yet (not built; see T-271).
 Why: the user's complaint that the wrong artwork keeps appearing (R-27806). Relayed by the lead in a cross-session message (treated as data from another session).
 
-<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2630 tool","383d3e74:L2632 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["383d3e74:L2630 tool","383d3e74:L2632 tool","383d3e74:L3037 agent","383d3e74:L3109 tool","383d3e74:L3118 tool","383d3e74:L3153 agent"],"by":["claude-code"]} -->
 
 ## F-tools-92702 Bash output over about 36 KB is saved to a persisted file
 Tried: `cat AmikaPhone/Float/FloatRenderer.swift; sed -n 330,620p Shared/AliveAvatar.swift` and similar large cats. Result: the output was too large (36.7KB) and saved to a persisted file, shown only as a 2 KB preview. Worked: read files in sed -n line ranges of about 200 lines.
@@ -167,6 +167,32 @@ The float window's new-message count and names come only from the paired Mac's d
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2733 agent","383d3e74:L2770 agent","383d3e74:L2904 agent"],"by":["claude-code"]} -->
 
 ## F-field-92700 Build 51: the floating her was the drawn body, looked like a video and said nothing
-Field report from the person on build 51, relayed by the lead 2026-12-22: the window drew BodyCanvas whenever no art pack was loaded, had a flat purple background with her small in it, and never said what was going on. Round on claude/v15-float (d7c3c51a0): the window never draws BodyCanvas (imported body, then imported pack, else a plain light with 'Bring her look in'), she fills the window on Home's background, 60 fps on power and 30 otherwise, and a line at the bottom always says what she is doing, what is due, new messages (count and name), what is next, or her last reply; care shows none. Tests with made-up text: FloatStatusTests, FloatLifeTests, FloatStep6Tests, FloatFramesUITests. Still open: her 3D look in the window and the one look source shared with Home (one-look, R-27806); iOS always draws the window as an opaque rounded rectangle. Not yet compiled on macOS or seen on a phone when this was saved.
+Field report from the person on build 51, relayed by the lead 2026-12-22: the window drew BodyCanvas whenever no art pack was loaded, had a flat purple background with her small in it, and never said what was going on. Round on claude/v15-float (d7c3c51a0): the window never draws BodyCanvas, she fills the window on Home's background, 60 fps on power and 30 otherwise, and a line at the bottom always says what she is doing, what is due, new messages (count and name), what is next, or her last reply; care shows none. First Mac Compile 50956552280 (on 96177d1b2): apple built; two FloatStep6Tests failed and were fixed in 1362745fb. Still open: her 3D look in the window; the Focus filter; a chosen-people setting; iOS always draws the window as an opaque rounded rectangle.
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["383d3e74:L3032 tool","383d3e74:L3153 agent"],"by":["agent","claude-code"]} -->
+
+## D-92710 Float window does not show her 3D look yet
+Decision: the float window does not show her imported 3D model. It shows the imported art pack, else a soft light with 'Bring her look in'. The checkup's float look line fails when a 3D model is imported. Proposal not built: record her 3D look while the app is open and play that in the window.
+Why: the agent's reading that iOS refuses graphics work from apps in the background, so a live 3D picture there may not be possible (not checked).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3153 agent"],"by":["claude-code"]} -->
+
+## F-ci-92705 iOS notification prompt covers the float window pictures
+On the apple job of Compile 50956552280, the notification permission alert covered her float window in every picture from FloatFramesUITests. Fix in 1362745fb: the test answers the prompt first and fails if any alert is still showing.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3040 tool","383d3e74:L3141 agent"],"by":["claude-code"]} -->
+
+## F-ci-92706 Pictures from the apple job log: screens_from_log.py
+python3 .github/scripts/screens_from_log.py <apple job log> <outdir> (unverified) writes one JPEG per `SCREENSHOT-BEGIN`/`SCREENSHOT-END` block in the job log and prints the count (12 for Compile 50956552280). Get the log with gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3036 agent","383d3e74:L3040 tool"],"by":["claude-code"]} -->
+
+## F-gate-92701 check_all pip-audit fails on Pillow 13.0.0 until the RT-12 fix is merged
+On claude/v15-float at 96177d1b2 the full gate exited 1 only at `pip-audit`: Pillow 13.0.0 has CVE-2026-137940. The fix is on the lead as 5ffe331cd (claude/v15-audit-pillow 8d784bf42, one script reads the ignore list for gate and CI). Branches without that merge fail the gate here.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2992 agent","383d3e74:L3020 agent","383d3e74:L3074 tool"],"by":["claude-code"]} -->
+
+## F-tests-92700 FloatStep6Tests: made-up uptime ran backwards between tests
+The made-up clock in FloatStep6Tests used the process uptime, which ran backwards between tests, so no new frame was drawn and two tests failed on macOS (Compile 50956552280). Fix: the test clock only moves forward. Tests: `testHerVoiceOffSaysNothingAndAsksNothing`, `testTheLineIsAlwaysThereAndSaysWhatSheIsDoing`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3032 tool","383d3e74:L3047 tool","383d3e74:L3141 agent"],"by":["claude-code"]} -->
