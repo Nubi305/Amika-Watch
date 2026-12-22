@@ -123,7 +123,7 @@ struct VoiceBoundTests {
         #expect(file.contains("Task { @MainActor in self.readingEnded() }"))
     }
 
-    /// Apple's compiler refuses a property default that calls VoiceWatch's main-actor init, and Linux never builds these
+    /// Swift refuses a property default that makes this main-actor object and awaits on the main actor inside, and Linux never builds these
     /// two files, so the same mistake cost two Compiles (50884777287, 51038705817).
     @Test func neitherVoiceMakesItsWatchInAPropertyDefault() throws {
         for path in ["AmikaPhone/Services/StreamingRelay.swift", "AmikaWatch/Services/AudioManager.swift"] {

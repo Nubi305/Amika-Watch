@@ -1871,11 +1871,13 @@ extension PhoneModel {
     /// screen runs on: a flag still brings the card. Her words' own Stop is above (StreamingRelay.markStopped).
     private func stopBeforeHerWords() {
         guard streaming.isWorking, let id = turnsAtWork.current else { return }
+        TurnStages.mark("stop-tapped")
         streaming.working(false)
         liteDraft = ""
         PhonePresence.shared.stopped()
         PhoneTalkVoice.shared.stop(turnId: id)
         petCancelled()
+        TurnStages.mark("stop-shown")  // the same two marks as her words' own Stop (bar-fix): Stop shows before the stream does
         stopAtWork(id)
     }
 

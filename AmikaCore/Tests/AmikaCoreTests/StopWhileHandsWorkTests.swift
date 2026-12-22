@@ -111,7 +111,7 @@ struct StopWhileHandsWorkTests {
         let early = try ResilienceAuditTests.body(of: "private func stopBeforeHerWords()", in: model)
         for part in ["guard streaming.isWorking, let id = turnsAtWork.current else { return }", "streaming.working(false)",
                      "PhonePresence.shared.stopped()", "PhoneTalkVoice.shared.stop(turnId: id)", "petCancelled()",
-                     "stopAtWork(id)"] {
+                     "stopAtWork(id)", "TurnStages.mark(\"stop-tapped\")", "TurnStages.mark(\"stop-shown\")"] {
             #expect(early.contains(part), "\(part)")
         }
         // own check, MUST 1 and 2: the flag may have been told as the words entered Send's queue, or belong to a Watch
