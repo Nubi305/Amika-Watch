@@ -79,7 +79,9 @@ def test_the_iphone_suite_runs_in_shards_that_cover_every_class_once():
     assert {c.split("/")[0] for c in whole} == set(every)
     split = [c for c in whole if "/" in c]
     assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests", "FirstDayChatUITests", "FirstDayUITests", "WorkingUITests"}
-    assert len(split) == len(phone_shards.tests("EasySetupUITests")) >= 13
+    # All of each split class's tests, none lost by the reader.
+    assert sorted(split) == sorted(f"{c}/{t}" for c in {c.split("/")[0] for c in split} for t in phone_shards.tests(c))
+    assert len(phone_shards.tests("EasySetupUITests")) >= 13
     # Every class or test timed by name is still there: a renamed one would fall back to DEFAULT unseen.
     for key in phone_shards.MINUTES:
         name, _, test = key.partition("/")
