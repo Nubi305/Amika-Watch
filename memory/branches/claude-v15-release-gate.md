@@ -52,7 +52,7 @@ Bar run 50885508426 (cc91479 harness, lead 439fe345) failed setup, download, tex
 ## F-release-51201 release_check.py check on a checkout without history says HOLD; a bare clone of the lead works
 `python3 .github/scripts/release_check.py check --head origin/claude/epic-brown-wgr4lg` on the worker checkout printed `RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)` (exit 1). A bare clone of the lead (git clone --bare --filter=blob:none (unverified)) with --repo <clone> check (unverified) gave `RELEASE-CHECK HOLD fb84ea9c9: no release record for this commit` (exit 1), as expected. draft --build 51 --sha <sha> --bar-run 50885508426 --bar-log <files> (unverified) works on the real bar logs.
 
-<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L302 tool","4a4609a7:L418 tool","4a4609a7:L426 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L302 tool","4a4609a7:L418 tool","4a4609a7:L426 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-51201 test_asc_testers.py pinned the old upload condition and failed after the upload job changed
 `.github/scripts/test_asc_testers.py` line 167 asserted `"inputs.mode != 'testers'" in jobs["upload"]["if"]`. After the upload job's condition became `needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' && needs.release-check.outputs.sha != ''`, the full pytest run failed with that AssertionError. Fixed in 1aa355c39 to assert `inputs.mode == 'upload'`.
@@ -73,3 +73,24 @@ Run as python3 .github/scripts/release_check.py --repo <path> check --head <sha>
 A container restart stopped a background `check_all.sh` gate run, leaving a partial log. The agent restarted it with the full command in the background, writing a new log; the rerun exited 0 on `ef4b8b551`. Check the log's last line for `GATE EXIT` before trusting a gate result.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L578 agent","4a4609a7:L580 agent","4a4609a7:L659 tool"],"by":["claude-code"]} -->
+
+## D-51202 Release-screens job dispatched by hand on the release-gate branch
+Decision: dispatch Stability's release-screens job by hand with `gh api -X POST repos/nubi305/amika-watch/actions/workflows/stability.yml/dispatches`, ref `claude/v15-release-gate`, inputs jobs=release-screens, app_ref=5ffe331cd..., seed=7. Run 50974316515 appeared at once with its plan and release-build jobs.
+Why: not stated. The workflow header says Stability runs nightly, by hand, or on a REQUEST.md push, and the release screens had not run yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L751 agent","4a4609a7:L753 tool","4a4609a7:L761 agent","4a4609a7:L762 tool"],"by":["claude-code"]} -->
+
+## F-release-51203 Release-screens job timing on the first run
+Stability run 50974316515 (app_ref 5ffe331cd): the release-build job finished 05:20 UTC; release-screens started 06:40 UTC. Its steps: 'Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulators' ended 06:41; 'No art imported' ended 06:49; 'The made-up test pack' was still running at 07:31. The job takes over an hour per pass, and its pictures are not yet checked (not measured).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L789 tool","4a4609a7:L797 tool","4a4609a7:L846 tool","4a4609a7:L856 tool"],"by":["claude-code"]} -->
+
+## F-release-51204 A release-check HOLD on a fetch-depth checkout is not a real verdict; bare clone gives the real one
+Checked: python3 .github/scripts/release_check.py check --head FETCH_HEAD (unverified) on the agent's own checkout printed `RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)`. A bare clone fetched from the lead's repo gave `RELEASE-CHECK HOLD 7704343e7: no release record for this commit (docs/releases has no record that could allow an upload)`, which is the real reason. Use the bare clone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L846 tool","4a4609a7:L854 agent","4a4609a7:L856 tool"],"by":["claude-code"]} -->
+
+## F-tools-51201 Background watcher stops at two hours; a restart stops the watcher, not the Compile
+A background watcher (while :; do ... sleep 120; done (unverified)) with timeout 7200000 ms reported it had hit its two-hour limit while the run it watched was still going (L793). The container restart at about 03:45 UTC stopped the watcher, but Compile 50963879881 stayed queued and then completed (L711, L721, L747). F-tools-3001 records 30 minutes; here the watcher ran about two hours before it stopped.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L711 tool","4a4609a7:L721 agent","4a4609a7:L747 tool","4a4609a7:L793 agent"],"by":["claude-code"]} -->
