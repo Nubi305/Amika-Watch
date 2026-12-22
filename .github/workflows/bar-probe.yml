@@ -19,7 +19,7 @@ defaults:
 jobs:
   download:
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +62,7 @@ jobs:
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
       - name: AmikaPhone in Release with its UI tests, signed ad hoc (build-for-testing, iOS Simulator)
+        id: build
         run: |
           set -o pipefail
           xcodegen
@@ -85,6 +86,30 @@ jobs:
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -only-testing:AmikaPhoneUITests/StormDownloadUITests 2>&1 \
             | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+      # Stop, a new message and the background with a small real mind, on the same build (compile.yml's Release probe
+      # runs every case; this is the one bar-fix added). The stage log says whether a Stop cut a reply short.
+      - name: Stop, a new message, the background (ReleaseProbeUITests/test5)
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          SHA=7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
+          FILE="$RUNNER_TEMP/qwen2.5-0.5b-instruct-q4_0.gguf"
+          curl -fsSL --retry 5 -o "$FILE" \
+            https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_0.gguf
+          [ "$(shasum -a 256 "$FILE" | cut -d' ' -f1)" = "$SHA" ] || { echo "SHA-256 mismatch"; exit 1; }
+          TURNS=$(date '+%Y-%m-%d %H:%M:%S')
+          XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          RC=0
+          TEST_RUNNER_AMIKA_PROBE=1 TEST_RUNNER_AMIKA_PROBE_MIND="$FILE" TEST_RUNNER_AMIKA_PROBE_MIND_SHA="$SHA" \
+          xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+            -only-testing:AmikaPhoneUITests/ReleaseProbeUITests/test5StopANewMessageAndTheBackground 2>&1 \
+            | grep --line-buffered -E "PROBE |error:|Test Case|\*\* TEST" | awk 'NR<=200 { print; fflush() }' || RC=$?
+          xcrun simctl spawn "$SIM" log show --style compact --start "$TURNS" \
+            --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>/dev/null \
+            | grep "STAGE " | grep -vE "STAGE (token|main-)" | tail -200 | sed 's/^/STAGE-LOG /' || true
+          python3 .github/scripts/crash_reports.py --since "$(date -j -f '%Y-%m-%d %H:%M:%S' "$TURNS" +%s)" || true
+          exit $RC
       - name: What the app and nsurlsessiond logged
         if: always()
         run: |

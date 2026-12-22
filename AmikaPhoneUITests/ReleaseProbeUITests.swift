@@ -196,14 +196,30 @@ final class ReleaseProbeUITests: XCTestCase {
         // Stop while she thinks (before a word), then Stop once her words come; a new message after each.
         for early in [true, false] {
             let name = early ? "stop-before-a-word" : "stop-mid-reply"
-            guard send(app, Self.messages[1].text) else { return XCTFail("\(name): could not send") }
-            guard poll(app, until: { stop.exists && stop.isHittable && (early || draft.exists) }) else {
-                screenshot(app, "probe-\(name)-no-stop")
-                return XCTFail("\(name): no Stop to tap within 600 s")
+            var hadWords = false
+            var tapped: Date?
+            // Three tries: on a slow runner a reply can end between her first words and the tap (Compile 50963490338).
+            for _ in 0..<(early ? 1 : 3) where tapped == nil {
+                guard send(app, Self.messages[1].text) else { return XCTFail("\(name): could not send") }
+                guard poll(app, until: { stop.exists && stop.isHittable }) else {
+                    screenshot(app, "probe-\(name)-no-stop")
+                    return XCTFail("\(name): no Stop to tap within 600 s")
+                }
+                // Its place, read now: a tap on the element itself looks it up again, seconds late.
+                let frame = stop.frame
+                let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+                if !early {
+                    guard poll(app, until: { draft.exists || !stop.exists }) else {
+                        screenshot(app, "probe-\(name)-no-words")
+                        return XCTFail("\(name): no words from her within 600 s")
+                    }
+                    hadWords = draft.exists
+                    guard hadWords else { continue }  // the reply had ended already: ask again
+                }
+                place.tap()
+                tapped = Date()
             }
-            let hadWords = draft.exists
-            stop.tap()
-            let tapped = Date()
+            guard let tapped else { return XCTFail("\(name): not measured, three replies ended before the tap") }
             let ended = poll(app) { !stop.exists && !draft.exists }
             print("PROBE \(name): ended=\(ended) after=\(Int(Date().timeIntervalSince(tapped)))s words-before-stop=\(hadWords)")
             XCTAssertTrue(ended, "\(name): Stop did not end her reply")
