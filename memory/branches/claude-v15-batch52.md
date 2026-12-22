@@ -223,3 +223,8 @@ Why: The user asked again for maximum ambition. The biggest gap to a working pro
 watch-mind (Fable, 2026-12-21, docs/research/WATCH_MIND.md on claude/v15-watch-mind): SystemLanguageModel lists no watchOS; watchOS 27 gets PrivateCloudComputeLanguageModel only (network, managed entitlement, per-user daily quota, paid expansion announced). Watch apps are capped at 75 MB with no On-Demand Resources or Background Assets, so any model file arrives after install. llama.cpp, MLX, ExecuTorch, LiteRT and Apple's Core AI LLM tooling don't target watchOS; Core ML and the Core AI framework do. Hobbyist 135M-350M models run at about 15 tok/s (unverified). Verdict: build now the Watch acting alone without a model (full crisis screen sent from the iPhone, small deeds, sync marks); a generative Watch brain only on the person's decision about the cloud model.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27801 TestFlight build 51 ready: lead fb84ea9c9 (batch63: float)
+Build 51 = lead fb84ea9c9 (float ad04ebeff on top of build 49's f9c35491e): upload run 50918450145, testers run 50930523902, Apple's ready-to-test email 23:50 UTC 2026-12-21. Floating over other apps (Picture in Picture, starts from a tap; an old 'come with me' expires after 4 s). Device facts (window opens on leaving, battery) not measured; float step 8 (0d9c6a277, not yet on the lead) adds checkup lines for them.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
