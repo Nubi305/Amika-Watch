@@ -123,4 +123,14 @@ struct StillThinkingWiringTests {
         #expect(probe.contains("timer.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(5))"))
         #expect(probe.contains("DispatchSource.makeTimerSource(queue: .main)"))
     }
+
+    /// The ask wakes the main thread, so it comes only once the window has already failed the 3 s bar.
+    @Test func theProbeAsksTheRunLoopItselfOnlyPastTheBar() throws {
+        let probe = try source("AmikaPhone/Services/ReleaseProbe.swift")
+        #expect(probe.contains("private static let askLoopAt = 4"))
+        #expect(probe.contains("if level == askLoopAt { askLoop(log) }"))
+        #expect(probe.contains("private static let levels = [1, 2, 4, 8, 16, 32]"))
+        #expect(probe.contains("CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { @Sendable in"))
+        #expect(probe.contains("CFRunLoopWakeUp(main)"))
+    }
 }
