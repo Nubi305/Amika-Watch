@@ -173,3 +173,24 @@ The her-morning worker's script waited for a macOS slot for a Compile, and the w
 Merging origin/claude/epic-brown-wgr4lg (7704343, batch65) into claude/v15-her-morning conflicted in AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift and AmikaPhone/Interaction/HeartRelay.swift. Resolution: CheckupReport keeps the lead's `outOfRange` and `notForegroundLaunch` notes and the `hours` unit (`h`), with a limit on believable values; HeartRelay conflict resolved in the same merge. Full gate then exited 0 (26 of 26 steps). Result pushed as cc7df36cc.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1531 tool","7e5dfe6a:L1540 tool","7e5dfe6a:L1544 agent","7e5dfe6a:L1601 tool"],"by":["claude-code"]} -->
+
+## F-her-morning-34703 her-morning review-67: grief, guesses, one greeting, Focus reach
+Nothing she opens with names grief or distress (SpeaksFirstOpening.sore; the pack may hold grief for when they raise it), and a kind 'learned' fact never enters tomorrow's pack. One greeting a morning: a planned Lock Screen visit holds and replaces the morning line; a line that rang holds the visit (ProactiveHold.greeted). A Focus takes back only a visit due within 4 h (LockVisit.focusReach), because only the app in front can schedule another. The iPhone's bedtime wind-down passes the gate as ProactiveKind.bedtime; the Watch's own does not.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-34711 Learned-kind guard moved into the one clean() (unverified) check for the pack's facts and follow-up
+Decision: the check that a fact or follow-up is kept only if it is not learned from her own inference and was not unread (clean() (unverified) in TomorrowPack.swift) now also applies to the due follow-up. The separate `!s.learned` and `$0.kind != "learned"` checks were removed.
+Why: not stated in the transcript; made in the her-morning review-67 fixes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1796 agent","7e5dfe6a:L1797 tool"],"by":["claude-code"]} -->
+
+## F-her-morning-34704 A dated follow-up is due only from the day after its event: same-day fixtures never show it
+MemoryRules.threadDue (unverified) returns true for a dated thread only when `1 <= after && after <= datedDaysAfter`, where after is today minus its event day. A fixture that says "I have a job interview on Friday" on the same day as the pack is not due, so the test `A fact about someone, and the follow-up, from a turn only the app knows was flagged` failed with Expectation failed: (clean.followUp != nil → false) (unverified) at TomorrowPackTests.swift:272. Fixed by saying "I have a job interview tomorrow." at `Self.noon - 86_400`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1810 tool","7e5dfe6a:L1817 tool","7e5dfe6a:L1825 agent"],"by":["claude-code"]} -->
+
+## F-tests-34701 Guard mutation check: breaking each guard in turn fails a test
+A script (`/tmp/claude-0/s/676248862701/scratchpad/mut.py`) breaks each of 22 guards in TomorrowPack and related sources, one at a time, and runs the tests. All 22 made at least one test fail (for example "unread flags", "person flagged", "learned", "bed care"). The untouched tree passed, and the diff was checked against a saved sha256 to confirm it was restored.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1826 tool","7e5dfe6a:L1831 agent","7e5dfe6a:L1832 agent"],"by":["claude-code"]} -->
