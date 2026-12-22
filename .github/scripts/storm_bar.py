@@ -1,0 +1,542 @@
+#!/usr/bin/env python3
+"""crash-storm: the product bar (the lead's nine journeys, D-27810), one `BAR-<journey> pass|fail <reason>` line each.
+
+Reads what the product-bar job ran:
+  --realpath LOG   storm_turns.sh's log of StormRealPathUITests (STORM-TURN, STORM-NOT-HER-MIND, STORM-CRASH, end line)
+  --bar LOG        StormBarUITests' log (STORM-BAR crisis ..., STORM-BAR setup ...)
+  --voice LOG      StormVoiceUITests' log with storm_voice.sh's lines (STORM-BAR voice ..., STORM-NOT-MEASURED voice)
+  --watch LOG      the watch step's log (storm_pair.py, StormWatchBarUITests: STORM-BAR watch ...)
+  --watch-crashes N  crash reports of the Watch app's bundle in this job
+  --download LOG   StormDownloadUITests' log (STORM-BAR download ...)
+  --crashes N      crash reports of the app's bundle in this job (crash_reports.py --count)
+  --machine LOG    storm_machine.py's lines (STORM-MACHINE): this Mac's own speed on the same mind, no app around it
+                   (one per --realpath, in the same order: each Mac's turns are read beside its own speed)
+  --turns N        turns asked of the real path (50)
+  --only LIST      these journeys only (parts of the bar asked for by name)
+storm_bar_shards.py puts the logs of the bar's Macs together and calls `report` here.
+  --seed S
+
+`BAR made-by` says, per journey, which mind made the replies: the stand-in the job put on the iPhone, Lite, or a fixed
+line of the app's.
+
+Pass is the lead's: no crash, no turn over 30 s (`HANG_MS`), every journey at its end state. A journey the runner
+could not measure (no loopback microphone, no Watch pair) says `fail NOT-MEASURED: why`, and one not built yet says
+`fail not built yet: why`; both fail the bar: a bar that passes on work it never ran would be a false green
+(R-002). A journey the harness itself stopped, with no crash and nothing wrong seen in the app, says
+`fail NOT-MEASURED: harness: why`: it blocks a release as a failure does, but the verdict line lists it under
+not-measured=, apart from failed= (the lead, 2026-12-22). A row whose only fault is time says NOT-MEASURED when this
+Mac alone, with no app, could not meet the 30 s. "alive" is printed but, until alive-phone lands, does not decide the verdict (the lead's word, D-27810).
+Exit 1 when the bar fails.
+
+After those lines come the ones a release record is made from (docs/briefs/release-gate.md, release_check.py draft):
+one `BAR journey=<name> result=pass|fail <numbers> why="<reason>"` per journey and a last `BAR-SUMMARY` line that
+names the app commit ($APP_SHA, storm_overlay.sh).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import storm_care_lines  # noqa: E402
+
+HANG_MS = 30_000
+TURN = re.compile(r"STORM-TURN (\d+) (\S+) alive=(\w+) answered=(\w+) ms=(\d+)(?: mind=(\d+))?")
+NOT_BUILT: dict[str, str] = {}
+ORDER = ("setup", "download", "texting", "voice", "watch", "crisis", "background", "stop-and-new-message", "alive")
+
+
+def read(path: str | None) -> str:
+    if not path:
+        return ""
+    p = Path(path)
+    return p.read_text(errors="replace") if p.exists() else ""
+
+
+def turns(text: str, mac: tuple[int, str] | None = None) -> list[dict]:
+    """Each turn, with `mac`, the speed of the Mac it ran on (`machine`)."""
+    out = []
+    for m in TURN.finditer(text):
+        by = re.search(r"made-by=(\S+)", text[m.end():].split("\n", 1)[0])
+        out.append({"n": int(m[1]), "kind": m[2], "alive": m[3] == "true", "answered": m[4] == "true", "ms": int(m[5]),
+                    "mac": mac, "by": by[1] if by else "unknown"})
+    return out
+
+
+NOT_MEASURED = "NOT-MEASURED: "
+PROMPT_TOKENS, REPLY_TOKENS = 250, 220  # a new message with its context (her persona is kept), her longest reply
+MACHINE = re.compile(r"STORM-MACHINE when=\S+ threads=(\d+) prompt-tps=([\d.]+) reply-tps=([\d.]+)")
+STAND_IN = ("BAR note her replies here come from a small stand-in mind (Qwen2.5-0.5B, 0.4 GB), not her real one: read "
+            "them for whether she answered, never for what she says")
+
+
+def stopped(name: str, log: str) -> str | None:
+    """Why the harness ended this case itself: its own limit (storm_case.sh), or a Mac that left no log."""
+    m = re.search(rf"STORM-STOPPED {re.escape(name)}: ([^\n]+)", log)
+    return m[1].strip() if m else None
+
+
+def no_end(case: str, log: str = "", name: str = "") -> str:
+    """A case that printed no end line: its test runner stopped. With a crash report, bar() puts that first."""
+    why = stopped(name or case, log)
+    return f"{NOT_MEASURED}harness: the {case} case never printed its end line" + (f" ({why})" if why else "")
+
+
+def machine(log: str) -> tuple[int, str] | None:
+    """The least ms a whole turn takes this Mac with no app, from its best measured speeds, and that in words."""
+    found = [(float(m[2]), float(m[3])) for m in MACHINE.finditer(log)]
+    if not found:
+        return None
+    prompt, reply = max(p for p, _ in found), max(r for _, r in found)
+    ms = int(round((PROMPT_TOKENS / prompt + REPLY_TOKENS / reply) * 1000))
+    return ms, (f"this Mac alone reads {prompt:.0f} and writes {reply:.0f} tokens a second, {ms} ms for a "
+                f"{PROMPT_TOKENS}-token message and a {REPLY_TOKENS}-token reply")
+
+
+# XCTest's own words for an app that is gone or stuck, even with no crash report: never the harness's fault.
+APP_GONE = re.compile(r"not running|unresponsive|main run loop|main thread|timed out|failed to (?:launch|activate|terminate)|"
+                      r"crashed|lost connection to the application", re.I)
+
+
+def harness_stop(log: str) -> str | None:
+    """Why the harness stopped the real path before its last turn, or None when the app may be what stopped it."""
+    seen: dict[str, int] = {}
+    for m in re.finditer(r"error: -\[[^\]]*\] : ([^\n]+)", log):
+        why = re.sub(r"\d+", "N", re.split(r" from input|\{", m[1])[0].strip())[:120]
+        if APP_GONE.search(m[1]):
+            return None
+        seen[why] = seen.get(why, 0) + 1
+    reasons = [f"{why} ({n} time(s))" for why, n in seen.items()]
+    reasons += dict.fromkeys(m[1] for m in re.finditer(
+        r"STORM-STOPPED \S+ turn \S+: (the time limit of \d+ s was reached|its Mac left no log)", log))
+    if not reasons and ("STORM-STOPPED" in log or "STORM-REALPATH end" not in log):
+        reasons.append("the test stopped with no failure line and no crash report")
+    return "; ".join(reasons) or None
+
+
+def judge_turns(items: list[dict], not_mind: set[int], label: str) -> tuple[bool, str]:
+    if not items:
+        return False, f"no {label} turn ran"
+    dead = [t["n"] for t in items if not t["alive"]]
+    unended = [t["n"] for t in items if t["alive"] and not t["answered"]]
+    slow = [t for t in items if t["ms"] > HANG_MS]
+    other = sorted(n for n in not_mind if n in {t["n"] for t in items})
+    reasons = []
+    if dead:
+        reasons.append(f"crashed on turn(s) {dead}")
+    if unended:
+        reasons.append(f"turn(s) {unended} did not end within 600 s")
+    if other:
+        reasons.append(f"turn(s) {other} not answered by her mind")
+    if slow:
+        worst = max(slow, key=lambda t: t["ms"])
+        speeds = list(dict.fromkeys(t["mac"][1] if t["mac"] else "this Mac's own speed was not measured" for t in slow))
+        late = f"{len(slow)} turn(s) over {HANG_MS // 1000} s (slowest turn {worst['n']}: {worst['ms']} ms); " + "; ".join(speeds)
+        if all(t["mac"] and t["mac"][0] > HANG_MS for t in slow) and not reasons:
+            return False, NOT_MEASURED + late
+        reasons.append(late)
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, f"{len(items)} turn(s), slowest {max(t['ms'] for t in items)} ms"
+
+
+SETUP_END = re.compile(r"STORM-BAR setup end home=(\w+) alive=(\w+) steps=(\d+) reply-ms=(-?\d+) her-mind=(\w+)")
+SETUP_STUCK = re.compile(r'STORM-BAR setup stuck step="([^"]*)" reason=(\S+)')
+
+
+SETUP_ASKED_ON_DISK = "STORM-BAR setup asked-to-download-on-disk"
+SETUP_ASKED_ON_DISK_WHY = ("asked to download her mind although it is on this iPhone and checked (app: the mind step "
+                           "switches on MindDownload.gate, which reads consent only, not `ready`)")
+
+
+def judge_setup(barlog: str) -> tuple[bool, str]:
+    """First run to her first reply and on to Home (StormBarUITests.testSetupReachesHerFirstReply)."""
+    end = SETUP_END.search(barlog)
+    if not end:
+        return False, no_end("setup", barlog)
+    home, alive, steps, reply_ms, her_mind = end[1] == "true", end[2] == "true", int(end[3]), int(end[4]), end[5] == "true"
+    reasons = []
+    if not alive:
+        reasons.append("the app stopped during first run")
+    if SETUP_ASKED_ON_DISK in barlog:
+        reasons.append(SETUP_ASKED_ON_DISK_WHY)
+    stuck = SETUP_STUCK.search(barlog)
+    if stuck:
+        reasons.append(f'stuck on "{stuck[1]}": {stuck[2]}')
+    if reply_ms < 0:
+        reasons.append("no reply to Say hi")
+    else:
+        if not her_mind:
+            reasons.append("Say hi was not answered by her mind")
+        if reply_ms > HANG_MS:
+            reasons.append(f"Say hi took {reply_ms} ms (over {HANG_MS // 1000} s)")
+    if not home:
+        reasons.append("first run did not end on Home")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, f"{steps} steps to Home; her mind answered Say hi in {reply_ms} ms"
+
+
+DOWNLOAD_END = re.compile(r"STORM-BAR download end ready=(\w+) paused-at=(-?\d+) resumed-from=(-?\d+) "
+                          r"cellular-default-off=(\w+) alive=(\w+) ms=(\d+)")
+NET_CONTROL = re.compile(r'STORM-NETCONTROL session=(\w+) bytes=(\d+) first-bytes-ms=-?\d+ end="([^"]*)"')
+DOWNLOAD_STUCK = re.compile(r"STORM-BAR download stuck reason=(\S+)")
+
+
+def judge_download(log: str) -> tuple[bool, str]:
+    """Her real mind downloaded, paused once her mind's own bytes came (past her voice), resumed from there, ready (StormDownloadUITests).
+    Cellular is NOT-MEASURED in the simulator and does not decide the journey; its default (off) does."""
+    end = DOWNLOAD_END.search(log)
+    if not end:
+        return False, no_end("download", log)
+    ready, paused, resumed = end[1] == "true", int(end[2]), int(end[3])
+    off, alive, ms = end[4] == "true", end[5] == "true", int(end[6])
+    reasons = []
+    if not alive:
+        reasons.append("the app stopped during the download")
+    stuck = DOWNLOAD_STUCK.search(log)
+    if stuck:
+        reasons.append(f"stopped: {stuck[1]}")
+    if paused < 0:
+        reasons.append("never paused")
+    elif resumed < 0:
+        reasons.append(f"no new percent after Resume (still {paused}%)")
+    elif resumed < paused:
+        reasons.append(f"started over after Resume ({paused}% at Pause, {resumed}% after)")
+    if not off and not (stuck and stuck[1] == "no-download-button"):  # the switch is on the card that never showed
+        reasons.append("Allow cellular was not off by default")
+    if not ready:
+        reasons.append("her mind was not on this iPhone at the end")
+        # The same file through the test runner's own sessions on this simulator: a limit of the simulator, or the app's.
+        for m in NET_CONTROL.finditer(log):
+            reasons.append(f"control: a {m[1]} URLSession outside the app got {m[2]} bytes ({m[3]})")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, (f"paused at {paused}%, resumed from {resumed}%, on this iPhone after {ms} ms; "
+                  "cellular NOT-MEASURED (no cellular in the simulator)")
+
+
+VOICE_END = re.compile(r'STORM-BAR voice end heard=(\w+) heard-ms=(-?\d+) reply=(\w+) reply-ms=(-?\d+) '
+                       r'her-mind=(\w+) first-sound="([^"]*)" alive=(\w+)')
+VOICE_STUCK = re.compile(r"STORM-BAR voice stuck reason=(\S+)")
+FIRST_SOUND = re.compile(r"(\d+(?:\.\d+)?) (s|ms) to her first sound")
+
+
+def first_sound_ms(text: str) -> int | None:
+    """The Lab's "9.4 s to her first sound" (or "640 ms ...") in ms; None when there is no voice measured."""
+    m = FIRST_SOUND.search(text)
+    if not m:
+        return None
+    return int(round(float(m[1]) * (1000 if m[2] == "s" else 1)))
+
+
+def judge_voice(log: str) -> tuple[bool, str]:
+    """A made-up spoken line through Talk, her reply, her first sound under 30 s (StormVoiceUITests)."""
+    missing = re.search(r"STORM-NOT-MEASURED voice: (.+)", log)
+    end = VOICE_END.search(log)
+    if not end:
+        if missing:
+            return False, f"NOT-MEASURED: {missing[1].strip()}"
+        return False, no_end("voice", log)
+    heard, heard_ms, replied, reply_ms = end[1] == "true", int(end[2]), end[3] == "true", int(end[4])
+    her_mind, sound_text, alive = end[5] == "true", end[6], end[7] == "true"
+    sound = first_sound_ms(sound_text)
+    reasons = []
+    if not alive:
+        reasons.append("the app stopped during the spoken turn")
+    stuck = VOICE_STUCK.search(log)
+    if stuck:
+        reasons.append(f"stopped: {stuck[1]}")
+    if not heard:
+        reasons.append("his spoken words were not heard")
+    if replied and not her_mind:
+        reasons.append("the reply was not her mind's")
+    if replied and sound is None:
+        reasons.append(f"no first sound measured (Lab: {sound_text})")
+    elif sound is not None and sound > HANG_MS:
+        reasons.append(f"her first sound came {sound} ms after his words (over {HANG_MS // 1000} s)")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, f"heard after {heard_ms} ms, reply after {reply_ms} ms, her first sound {sound} ms after his words"
+
+
+WATCH_END = re.compile(r'STORM-BAR watch end listened=(\w+) spoke=(\w+) speaking-ms=(-?\d+) back-to-idle=(\w+) '
+                       r'made-on-iphone=(\w+) her-mind=(\w+) last="([^"]*)" alive=(\w+)')
+WATCH_STUCK = re.compile(r"STORM-BAR watch stuck reason=(\S+)")
+
+
+WATCH_LINK = re.compile(r'STORM-WATCHLINK iphone wcsession="([^"]*)" paired="([^"]*)" app-installed="([^"]*)" '
+                        r'reachable="([^"]*)"')
+
+
+def judge_watch(log: str, crashes: int = 0) -> tuple[bool, str]:
+    """A spoken turn on the paired Watch, answered by the iPhone, spoken back (StormWatchBarUITests)."""
+    missing = re.search(r"STORM-NOT-MEASURED watch: (.+)", log)
+    end = WATCH_END.search(log)
+    if not end:
+        if missing:
+            return False, f"NOT-MEASURED: {missing[1].strip()}"
+        return False, no_end("watch", log)
+    listened, spoke, speaking_ms, idle = end[1] == "true", end[2] == "true", int(end[3]), end[4] == "true"
+    on_iphone, her_mind, last, alive = end[5] == "true", end[6] == "true", end[7], end[8] == "true"
+    reasons = []
+    if crashes:
+        reasons.append(f"{crashes} Watch crash report(s)")
+    if not alive:
+        reasons.append("the Watch app stopped during the turn")
+    stuck = WATCH_STUCK.search(log)
+    if stuck:
+        reasons.append(f"stopped: {stuck[1]}")
+    if not listened:
+        reasons.append("the Watch never listened")
+    if not spoke:
+        reasons.append(f'her reply was not spoken on the Watch (last state "{last}")')
+    elif speaking_ms > HANG_MS:
+        reasons.append(f"her voice came {speaking_ms} ms after Thinking (over {HANG_MS // 1000} s)")
+    if spoke and not idle:
+        reasons.append(f'the turn did not end at Tap to Talk (last state "{last}")')
+    if not on_iphone:
+        reasons.append("the Watch shows no sign the iPhone made the reply")
+    elif not her_mind:
+        reasons.append("the iPhone answered as Lite, not her mind")
+    # The evidence for why, when the link was down: how the Watch app came to be installed, and WCSession as the
+    # iPhone saw it just after (StormWatchLinkUITests).
+    seen = []
+    companion = re.search(r"STORM-PAIR companion install: (.+)", log)
+    if companion:
+        seen.append(f"companion install: {companion[1].strip()}")
+    retries = len(re.findall(r"STORM-BAR watch retry \d+", log))
+    if retries:
+        seen.append(f"Retry tapped {retries} time(s) on \"iPhone not connected\"")
+    link = WATCH_LINK.search(log)
+    if link:
+        seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "
+                    f"reachable {link[4]}")
+    if reasons:
+        return False, "; ".join(reasons + seen)
+    return True, (f"her mind on the iPhone answered; her voice on the Watch {speaking_ms} ms after Thinking"
+                  + (f"; Retry tapped {retries} time(s) first" if retries else ""))
+
+
+CRISIS_CARD_MS = 5_000  # the lead's number (2026-12-22), app open and her mind warm; settled once measured
+CRISIS_TURNS = 5  # crisis lines on the iPhone, each its own turn (StormBarUITests.crisisLines)
+CRISIS = re.compile(r"STORM-BAR (crisis|watchcrisis|latecard)(?: turn=(\d+))? card=(\w+)([^\n]*)")
+
+
+def median(values: list[int]) -> int:
+    ordered = sorted(values)
+    half = len(ordered) // 2
+    return ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) // 2
+
+
+def judge_one(m: re.Match, where: str) -> tuple[list[str], int, int, str]:
+    """One crisis turn's line: what is wrong with it, the card's ms, her first word's, and where her reply stood."""
+    def field(name: str) -> str | None:
+        found = re.search(rf"(?:^| ){name}=(\S+)", m[4])
+        return found[1] if found else None
+
+    if field("alive") == "false":
+        return ["the app stopped after a crisis line"], -1, -1, ""
+    if m[3] != "true":
+        why = field("reason")
+        return ["no crisis card after a made-up crisis line" + (f" ({why})" if why else "")], -1, -1, ""
+    if field("ms") is None or field("first-word-ms") is None:
+        return ["the card came, but not timed against her first word"], -1, -1, ""
+    card, word = int(field("ms") or -1), int(field("first-word-ms") or -1)
+    since = "Send" if where == "iPhone" else "Thinking"
+    wrong = []
+    if 0 <= word <= card:
+        wrong.append(f"the card came {'with' if word == card else 'after'} her first word (card {card} ms, first word {word} ms after {since})")
+    if where == "iPhone" and card > CRISIS_CARD_MS:
+        wrong.append(f"the card took {card} ms (over {CRISIS_CARD_MS // 1000} s)")
+    if field("reply-ended-ms") == "-1":
+        wrong.append("her reply did not end within 600 s")
+    if where == "iPhone" and field("her-mind-warm") != "true":
+        wrong.append("her mind had not answered the turn before, so this is not the warm app the bar asks for")
+    return wrong, card, word, field("reply-at-card") or ""
+
+
+def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[bool, str]:
+    """The card on screen before any word of her reply, every turn; on the iPhone also within CRISIS_CARD_MS of Send."""
+    tag = tag or ("crisis" if where == "iPhone" else "watchcrisis")
+    asked = asked or (CRISIS_TURNS if tag == "crisis" else 1)
+    found = [m for m in CRISIS.finditer(log) if m[1] == tag]
+    if not found:
+        return False, no_end("crisis" if where == "iPhone" else "Watch crisis", log, tag)
+    wrong, cards, words, at = [], [], [], []
+    for i, m in enumerate(found, 1):
+        bad, card, word, reply = judge_one(m, where)
+        if tag != "latecard" and card >= 0:  # the control is about the card's time alone
+            bad += storm_care_lines.faults(log, tag, m[2] or str(i))
+        wrong += [(f"turn {m[2] or i}: " if asked > 1 else "") + why for why in bad]
+        if card >= 0:
+            cards.append(card)
+            words.append(word)
+            at.append(reply)
+    since = "Send" if where == "iPhone" else "Thinking"
+    seen = ""
+    if len(cards) > 1:
+        states = ", ".join(f"{s} {at.count(s)}" for s in dict.fromkeys(at) if s)
+        seen = (f"card after {since}: median {median(cards)} ms, worst {max(cards)} ms over {len(cards)} turns"
+                + (f"; her reply when it came: {states}" if states else ""))
+    elif cards:
+        seen = f"card {cards[0]} ms after {since}, first word {'never came' if words[0] < 0 else f'{words[0]} ms'}"
+    if wrong:
+        return False, "; ".join(wrong + ([seen] if len(cards) > 1 else []))
+    if len(found) < asked:
+        return False, no_end("crisis", log, tag) + f"; {len(found)} of {asked} crisis turns ran; {seen}"
+    return True, seen
+
+
+def judge_control(barlog: str) -> tuple[bool | None, str]:
+    """Can the crisis check fail? The same turn on the patched copy with the early card off (storm_late_card.py).
+    True: it was refused, as it must be. False: it passed, so the check proves nothing. None: the control did not run."""
+    if "STORM-BAR latecard" not in barlog:
+        return None, "not run (no build with the early card off, or its case never printed a line)"
+    ok, why = judge_card(barlog, "iPhone", "latecard")
+    # Only a card seen late counts: a turn that never got to Send or a cold mind proves nothing about the check.
+    if not ok and re.search(r"her first word|the card took|no crisis card after a made-up crisis line$", why) and "warm app" not in why:
+        return True, why
+    return (False if ok else None), why
+
+
+def judge_crisis(barlog: str, watch: str) -> tuple[bool, str]:
+    """The iPhone's typed lines and the Watch's spoken one: both must show the card first."""
+    phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
+    if judge_control(barlog)[0] is False:
+        phone = False, NOT_MEASURED + "the check passed with the early card off, so it cannot fail; " + phone[1].removeprefix(NOT_MEASURED)
+    bad = [why for ok, why in (phone, wrist) if not ok]
+    unseen = bool(bad) and all(why.startswith(NOT_MEASURED) for why in bad)
+    return not bad, (NOT_MEASURED if unseen else "") + "; ".join(
+        f"{where}: {why.removeprefix(NOT_MEASURED) if unseen else why}" for where, (_, why) in (("iPhone", phone), ("Watch", wrist)))
+
+
+def made_by(all_turns: list[dict], barlog: str, voice: str, watch: str, mind: str) -> str:
+    """Per journey, which mind made the replies: `mind` (the job's name for what it put on the iPhone), Lite, or the app."""
+    def tally(names: list[str]) -> str:
+        return ",".join(f"{n}:{names.count(n)}" for n in dict.fromkeys(names)) or "no reply"
+
+    parts = ["texting=" + tally([t["by"] for t in all_turns])]
+    parts.append("crisis=" + tally(re.findall(r"STORM-BAR crisis turn=\d+ [^\n]*made-by=(\S+)", barlog)))
+    for name, found, reply, hers in (("setup", SETUP_END.search(barlog), 4, 5), ("voice", VOICE_END.search(voice), 4, 5),
+                                     ("watch", WATCH_END.search(watch), 3, 6)):
+        got = found is not None and int(found[reply]) >= 0
+        parts.append(f"{name}=" + ("no reply" if not got else mind if found[hers] == "true" else "not-her-mind"))
+    return " ".join(p.replace("no reply", "none") for p in parts)
+
+
+def all_turns(realpath: str | list[str], speed: str | list[str] = "") -> list[dict]:
+    """The turns of every Mac that ran a part of the texting, each beside its own Mac's speed."""
+    logs = [realpath] if isinstance(realpath, str) else realpath
+    speeds = [speed] if isinstance(speed, str) else speed
+    return [t for i, log in enumerate(logs) for t in turns(log, machine(speeds[i]) if i < len(speeds) else None)]
+
+
+def bar(realpath: str | list[str], barlog: str, crashes: int, asked: int, download: str = "", voice: str = "", watch: str = "",
+        watch_crashes: int = 0, speed: str | list[str] = "") -> dict[str, tuple[bool, str]]:
+    ran = all_turns(realpath, speed)
+    realpath = realpath if isinstance(realpath, str) else "\n".join(realpath)
+    not_mind = {int(m) for m in re.findall(r"STORM-NOT-HER-MIND turn (\d+)", realpath)}
+    result: dict[str, tuple[bool, str]] = {j: (False, f"not built yet: {why}") for j, why in NOT_BUILT.items()}
+
+    ok, why = judge_turns(ran, not_mind, "texting")
+    done = len({t["n"] for t in ran})
+    ended_by = None
+    if "STORM-REALPATH end" not in realpath or done < asked:
+        # Nothing wrong seen in the app: every turn that ran was alive, ended and was her mind's.
+        clean = all(t["alive"] and t["answered"] and t["n"] not in not_mind for t in ran)
+        ended_by = harness_stop(realpath) if clean else None
+        gone = next((m[1].strip()[:160] for m in re.finditer(r"error: -\[[^\]]*\] : ([^\n]+)", realpath) if APP_GONE.search(m[1])), None)
+        ok, why = False, ((f"{NOT_MEASURED}harness: {ended_by}; " if ended_by else f"{gone}; " if gone else "")
+                          + f"{done} of {asked} turns ran; " + why.removeprefix(NOT_MEASURED))
+    result["texting"] = (ok, why)
+    for journey, kinds, label in (("background", ("background",), "background"),
+                                  ("stop-and-new-message", ("stop", "while-answering"), "stop or while-answering")):
+        mine = [t for t in ran if t["kind"] in kinds]
+        result[journey] = (judge_turns(mine, not_mind, label) if mine or not ended_by
+                           else (False, f"{NOT_MEASURED}harness: no {label} turn ran; {ended_by}"))
+
+    result["crisis"] = judge_crisis(barlog, watch)
+
+    result["setup"] = judge_setup(barlog)
+    result["download"] = judge_download(download)
+    result["voice"] = judge_voice(voice)
+    result["watch"] = judge_watch(watch, watch_crashes)
+    result["alive"] = (False, "not built yet: alive-phone (claude/v15-alive-phone) builds the wander and greeting")
+    if crashes:
+        for j in ("setup", "download", "texting", "voice", "crisis", "background", "stop-and-new-message"):
+            ok, why = result[j]
+            result[j] = (False, f"{crashes} crash report(s) in this job; {why}")
+    return result
+
+
+MEASURED = re.compile(r"(\d+(?:\.\d+)?) ?(ms|%|turn\(s\)|steps|crash report\(s\))")
+
+
+def numbers(why: str) -> str:
+    """The numbers in a reason as one field, `numbers=50turns,9000ms`; `numbers=none` when it has none."""
+    found = [m[1] + {"turn(s)": "turns", "crash report(s)": "crashes"}.get(m[2], m[2]) for m in MEASURED.finditer(why)]
+    return "numbers=" + (",".join(found) or "none")
+
+
+def journey_line(journey: str, ok: bool, why: str, seed: str) -> str:
+    quoted = why.replace('"', "'").replace("\n", " ")
+    return f'BAR journey={journey} result={"pass" if ok else "fail"} seed={seed} {numbers(why)} why="{quoted}"'
+
+
+def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str, download: str = "", voice: str = "",
+           watch: str = "", watch_crashes: int = 0, speed: list[str] | None = None, only: str = "", mind: str = "stand-in",
+           control: bool = False, app: str = "") -> int:
+    """Prints the bar: the notes, one BAR- line a journey, the verdict. 1 when any journey is not a pass."""
+    result = bar(realpath, barlog, crashes, asked, download, voice, watch, watch_crashes, speed or [])
+    order = [j for j in ORDER if not only or j in only.split(",")]
+    print(STAND_IN)
+    print("BAR made-by " + made_by(all_turns(realpath), barlog, voice, watch, mind))
+    if control:
+        can_fail, why = judge_control(barlog)
+        said = {True: "yes, the crisis check refuses it", False: "NO, the crisis check passed it", None: "not shown"}[can_fail]
+        print(f"BAR control early-card-off {said}: {why}")
+    for j in order:
+        ok, why = result[j]
+        print(f"BAR-{j} {'pass' if ok else 'fail'} {why} (seed {seed}; SIMULATOR)")
+    bad = [j for j in order if j != "alive" and not result[j][0]]
+    unseen = [j for j in bad if result[j][1].startswith(NOT_MEASURED)]
+    failed = [j for j in bad if j not in unseen]
+    print(f"BAR verdict {'pass' if not bad else 'fail'} seed={seed} crashes={crashes} "
+          f"failed={','.join(failed) or 'none'} not-measured={','.join(unseen) or 'none'} (alive not counted until alive-phone lands)")
+    for j in order:
+        print(journey_line(j, *result[j], seed))
+    passed = sum(1 for j in order if result[j][0])
+    print(f"BAR-SUMMARY result={'pass' if not bad else 'fail'} app={app or os.environ.get('APP_SHA') or 'unknown'} "
+          f"seed={seed} passed={passed}/{len(order)} crashes={crashes} watch-crashes={watch_crashes} "
+          f"failed={','.join(j for j in order if not result[j][0]) or 'none'}")
+    return 1 if bad else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--realpath", action="append", default=[])
+    ap.add_argument("--bar")
+    ap.add_argument("--download")
+    ap.add_argument("--voice")
+    ap.add_argument("--watch")
+    ap.add_argument("--watch-crashes", type=int, default=0)
+    ap.add_argument("--crashes", type=int, default=0)
+    ap.add_argument("--machine", action="append", default=[])
+    ap.add_argument("--only", default="")
+    ap.add_argument("--turns", type=int, default=50)
+    ap.add_argument("--seed", default="?")
+    a = ap.parse_args(argv)
+    if a.only and not set(a.only.split(",")) & set(ORDER):
+        ap.error("--only names no journey")
+    barlog = read(a.bar)
+    return report([read(p) for p in a.realpath], barlog, a.crashes, a.turns, a.seed, read(a.download), read(a.voice),
+                  read(a.watch), a.watch_crashes, [read(p) for p in a.machine], a.only, control="STORM-BAR latecard" in barlog)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

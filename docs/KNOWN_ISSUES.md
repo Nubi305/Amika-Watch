@@ -973,6 +973,55 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 
 ## Not measured
 
+- **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
+  into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
+  classes A-E. On claude/v15-ci-green, runs 50428334251, 50445764852 and 50462183383 ran every class
+  (.github/scripts/phone_shards.py packs them into shards by their minutes); in 50462183383 one shard still ran out
+  (EasySetupUITests' audits up to four times longer than the run before), so ci.yml now runs five.
+- **Tests that skip themselves on ci.yml, each with its reason (read on claude/v15-ci-green):** ArtProofUITests,
+  PhoneWatchReplyUITests and FirstEveningUITests run in .github/workflows/art-proof.yml (stages art, reply and
+  evening), which writes what they need first (a Mac's art pack and a real Bridge, the reply switch, the pairing link
+  file); on ci.yml they have none of it and skip. ReduceMotionUITests needs Reduce Motion on in the simulator, and no
+  launch argument turns it on (UIAccessibility.isReduceMotionEnabled); ci.yml's simulators have it off, so it checks
+  nothing there: not measured. LiteChatUITests.testHerVoiceWorksFromTheBundledKokoroWithNoBridge and PhoneHomeUITests.
+  testBisectTheElementlessClippedTextAtTheLargestTextSize also skip; why was not read.
+- **iPhone UI tests that failed both tries in every run from 50428334251 to 50477846239, and what claude/v15-ci-green
+  changed (not yet run on CI):**
+  - The Settings first-row contrast ('Voice', 'Report', 'Gmail', all at (16, 157.7, 370, 44), and 'Watch Talk' lower
+    down; SettingsGroupsUITests Light and Dark, PhoneLabUITests.testLabPassesTheAccessibilityAudit, PhoneWiringUITests.
+    testSettingsShowsAccountsAndDisconnectsAndHasNoIMessageSwitch): every one is a section header in the system header
+    grey, and the one header already in palette text ('On this Wi-Fi') passed on the same screens. Every iPhone header
+    now draws `.amikaText` (Section(amika:), AmikaListHeader; lint_section_headers.py). Whether that clears them is
+    not measured until a run. SettingsGroups Light's 'Hands-free…' footer (already palette text) failed "content still
+    moving" at y 745: not explained.
+  - MemoryUITests.testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"): a test fault. At the largest
+    size the screen's notes fill it and the lazy list builds no fact row until scrolled (its export note was audited at
+    y 818); the test now swipes to the first fact, polled up to 600 s.
+  - ResilienceUITests.testHomeSaysAirplaneModeAndPublicWiFi: a test fault. Home's link banner is for a person with a
+    Mac (PhoneOnlyWording.linkBanner), and the test paired none; it now pairs a stand-in Mac for the banner and checks
+    a phone-only launch shows none.
+  - MindDownloadUITests.testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit: not fixed. At the largest size the ask
+    card's audits report element-less "Text clipped" and "Dynamic Type font sizes are unsupported" (no element, no
+    frame), the open F-ci-111 class: they come with text crossing the list's edges and are not predictable from the
+    frames; the progress card on the same screen passes. Its contrast issues were element-less too and measured
+    13.89:1 or more (D-167). The default size passes.
+- **EasySetupUITests (run 50477846239):** testNewScreensPassTheAuditLight and Dark ended "no Settings tab, even after
+  scrolling back up" about 7 s after Home's audits, with the tab bar whole: Tabs.open now polls for the tab (600 s),
+  opens a minimized bar and prints what the bar held. Light's other try failed on an element-less "Potentially
+  inaccessible text" at light-home-notice (her mind's ready notice; Dark's in 50462183383): not found, not fixed.
+  LargestLightNotice passed in 50477846239 (350 s), after failing both tries in every run before.
+- **iPhone UI tests that failed in one run and passed in another, or on their retry (ci.yml's bounded retry:
+  -retry-tests-on-failure, 2 iterations, each failure logged by its test):** PhoneHandsUITests.
+  testUndoOnHerLineTakesTheBookingBack (failed once in 50477846239 on "You have one reminder": what she booked
+  outlives a launch, so another test's reminder could be listed; the check now names the ferns); PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize
+  (both tries in 50428334251, five elements "not reachable at accessibilityXXXL"); PhoneHomeUITests.
+  testTypingOnHomeFillsTheComposer; DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (on the lead's run 50568450737 an element-less "Text clipped" at
+  Pair (top) while 'Scan the code' crossed the nav bar, both tries; it failed the first and passed the second: the
+  F-ci-111 kind, not fixed (D-210)); AliveBodyUITests.
+  testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902, in every run to 50428334251;
+  passed in 50445764852 and 50462183383); JournalUITests (both tests, "Timed out while evaluating UI query", only in
+  50462183383, right after 97 minutes of EasySetupUITests on that simulator).
+
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
   the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.

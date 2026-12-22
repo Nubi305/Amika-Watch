@@ -30,6 +30,7 @@ enum PhoneForget {
             let dropped = model.forgetChat(gone)
             if !dropped.isEmpty { held[gone.key, default: []] += dropped }
         }
+        PhonePrivateFiles.chatWriter.flush()  // Chat's own write of these lines lands first (it runs off main)
         let saved = PhonePrivateFiles.read(PrivateFiles.chat, migrating: ChatCache.key)
         if saved != nil { PhonePrivateFiles.write(PrivateFiles.chat, ChatCache.forgetting(saved, gone, now: Date())) }
         // HOOK(speaks-first): a follow-up line booked for this thread (a local notification, its words in

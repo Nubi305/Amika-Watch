@@ -116,6 +116,8 @@ struct AmikaPhoneApp: App {
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
         .onChange(of: scenePhase) { _, phase in
+            // review-62 MUST 2: leaving the screen, Chat's last lines are on disk before iOS can end the app.
+            if phase != .active { PhonePrivateFiles.chatWriter.flush() }
             PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
             PhoneCrashShield.shared.sceneChanged(phase)  // crash-shield: breadcrumbs written, the running marker cleared
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {

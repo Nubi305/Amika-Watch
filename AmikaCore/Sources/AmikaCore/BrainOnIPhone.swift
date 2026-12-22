@@ -4,7 +4,7 @@ import Foundation
 // Linux; the app (AmikaPhone PhoneModel.answerOnIPhone, PhoneHerMind) only wires it to llama.cpp, her MemoryStore and
 // the bundled crisis screen.
 // - Who answers a turn: her own mind (llama.cpp, once her GGUF is downloaded and verified) > Lite (Apple's Foundation
-//   Models) > the Mac. With her mind ready the iPhone is the default and the Mac is the optional "Bigger brain (Mac)";
+//   Models) > the Mac. With her mind ready the iPhone is the default and the Mac is the optional bigger brain;
 //   a turn only the Mac can do (MacNeed: a Look, mail, approvals, her tools) still goes to the Mac.
 // - Her reply as it grows, for PhoneBrainTurn.run (the same StreamingRelay as the Mac's stream).
 // - One crisis verdict a turn (CrisisScreenChoice, made before the hands and her brain): it holds the hands, adds her
@@ -31,7 +31,7 @@ public struct TurnAnswerer: Sendable, Equatable {
     /// - `herMindReady`: her GGUF is downloaded and verified and her mind is made (PhoneMind exists).
     /// - `liteAvailable`: Apple's model can run now (LiteAvailability.available).
     /// - the rest as BrainChoice.decide.
-    /// With her mind ready: the Mac only when it is asked for (MacNeed, or the "Bigger brain (Mac)" setting with the
+    /// With her mind ready: the Mac only when it is asked for (MacNeed, or the "Mac" setting with the
     /// Mac there); otherwise her mind, Auto included, whatever the Mac's speed. Without it: BrainChoice.decide, with
     /// Lite as the iPhone's mind, as before.
     public static func decide(setting: BrainSetting, need: MacNeed?, herMindReady: Bool, liteAvailable: Bool, macAway: Bool,
@@ -122,15 +122,27 @@ public enum TurnOverlap {
 }
 
 extension BrainSetting {
-    /// The picker's title: with her mind on this iPhone, the Mac is the optional bigger brain.
-    public func title(herMind: Bool) -> String { herMind && self == .mac ? "Bigger brain (Mac)" : title }
-
-    /// The line under the picker, once her mind is on this iPhone.
-    public func explanation(herMind: Bool) -> String {
+    /// The line under the picker. The picker's own words stay short (`title`: Auto, Mac, iPhone; "Bigger brain (Mac)"
+    /// was cut to "Bigger brain (M…"), so what the Mac is to her is said here. No Mac paired: nothing is promised of one.
+    public func explanation(herMind: Bool, macPaired: Bool) -> String {
+        guard macPaired else {
+            return self == .mac ? "No Mac is paired, so this iPhone answers. You can pair one in Settings." : "This iPhone answers."
+        }
         guard herMind else { return explanation }
         switch self {
         case .auto, .iPhone: return "She answers on this iPhone, with her memory here. Your Mac still does what only it can: a Look, mail, approvals, her tools."
         case .mac: return "Your Mac answers when it can be reached, as her bigger brain. When it can't, she answers on this iPhone."
+        }
+    }
+
+    /// The section's footer: where what they say is kept.
+    public static func keptLine(herMind: Bool, macPaired: Bool) -> String {
+        let label = "A reply made on this iPhone is labelled \"on iPhone\". "
+        switch (herMind, macPaired) {
+        case (true, true): return label + "Her mind and her memory of you are on this iPhone; what you say to her here is kept here, and also filed in her memory on your Mac when it can be reached. Delete All removes both."
+        case (false, true): return label + "She still has her memory here: your Mac sends what she remembers for each message, and this iPhone keeps a few facts about you for when the Mac is away. What you said is filed in her memory on the Mac."
+        case (true, false): return label + "Her mind and her memory of you are on this iPhone, and what you say to her is kept here. Delete All removes it."
+        case (false, false): return label + "What you say to her is kept on this iPhone. Delete All removes it."
         }
     }
 }
@@ -182,6 +194,7 @@ extension BrainPhoneTurn {
                                                   extra: extra, turnId: turnId) { event in
                     if closed == nil, let grown = spoken.take(event) { go.yield(grown) }
                 }
+                TurnStages.mark("talk-done")
                 if let closed, result.turn.kept != nil {
                     box.value.session.said(turnId, instead: closed)
                     result.turn.kept = box.value.session.kept(turnId)

@@ -32,6 +32,18 @@ public enum TurnStages {
         sink("STAGE \(stage) t=\(since)" + (detail.isEmpty ? "" : " \(detail)"))
     }
 
+    /// The stage log's clock, for `markSlow` (nil with no sink: nothing is timed then).
+    public static func started() -> Double? { sink == nil ? nil : now() }
+
+    /// The lead's freeze-root proof C: a step on the main thread (her pet's publish, the voice's start, one stream
+    /// event) marked with its milliseconds when it took over `over` seconds, from `started()`.
+    public static func markSlow(_ stage: String, from start: Double?, over limit: Double = 0.05, _ detail: String = "") {
+        guard let start, sink != nil else { return }
+        let took = now() - start
+        guard took > limit else { return }
+        mark(stage, "ms=\(Int((took * 1000).rounded()))" + (detail.isEmpty ? "" : " \(detail)"))
+    }
+
     /// A stage marked only the first time in a turn (the first chunk shown, of many).
     public static func markOnce(_ stage: String, _ detail: String = "") {
         guard sink != nil else { return }

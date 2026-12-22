@@ -86,7 +86,7 @@ On Linux (Swift 6.2.4), a plain closure literal in @MainActor code did not trap,
 ## F-ci-56401 check_guards rejects .snapshot() outside a @MainActor function
 `check_guards.py` (rule ui_snapshot_on_main_actor) failed with `[ui_snapshot_on_main_actor] AmikaPhoneUITests/ReleaseProbeUITests.swift:33: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix: call it inside `MainActor.assumeIsolated`, as SettingsNav.swift:69 does.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-56402 Probe reads on the chat list raced the list
 Chat is a lazy list: a query then an index read raced it (probe 50703768283: `No matches found for Element at index 8`), and a bubble scrolled off is not in the accessibility tree. The probe now reads all chat lines from one snapshot on the main actor.
@@ -266,7 +266,7 @@ Rejected: not stated.
 ## F-ci-56407 Compile dispatch can run on a head that moved after the dispatch
 Compile 50778812266 was expected to test 07770e411 on claude/v15-crash-hunt. The dispatcher reported `DISPATCHED 50778812266 5fb514f0a queued`, so the run is on 5fb514f0a, a librarian notes commit on top of 07770e411. Check the head sha in the dispatch output against the commit to be tested. The notes commit contained no code, so the run still tests the step-1 code.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-56401 Timing tests with real sleeps starve under the full suite
 A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCut`, MindBoundTests.swift:83-86) failed under the full gate: tokens came back [] and the error was MindStalled(kind: noFirstToken, tokens: 0). The cause was CPU starvation on a busy runner, which let the fake engine go more than 1 s without a token. Fix that passed: the tests run on a fake clock that moves in step with the engine (18 tests passed in 2.530 s). Do not use wall-clock gaps in these tests.
@@ -337,3 +337,374 @@ Decision: ChatView follows each new line to a bottom marker (ScrollViewReader, i
 Why: Release probe 50806131934 relayed her reply to the 'long' message (stage log relay-shown shown=true), but no chatHerLine was on screen for 600 s. A lazy list that starts at the bottom leaves a new line below the screen.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4650 tool","b6165ddf:L4677 tool","b6165ddf:L4720 tool","b6165ddf:L4725 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56410 Release probe 50806131934: thread cap timings and main-thread pauses
+Release probe 50806131934 on 06fb82ece, with her mind limited to 2 threads on the 3-core runner: writing went from about 4 s to about 0.08 s per token; first token 76 s from a cold start and 14 s warm; first reply on screen in 112 s (the run before, nothing came within 600 s). Main-thread pauses while her mind ran fell from 15 to 38 s to at most 3.8 s, measured with the older 2 s check. The no-mind cases also paused up to 10.8 s, so not all of the pause is her mind. The 100 ms heartbeat added in 9f515567f gives the real figure; Compile 50835857965 on 3519da08d carries it. The bar is 1 s.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4808 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56411 Release probe 50835857965: every case answers; main-thread gaps up to 29 s while her mind runs
+Compile 50835857965 on 3519da08d (threads=2, runner 3 cores, probe mind Qwen2.5-0.5B q4_0): all four ReleaseProbe cases passed and ChatFollowsUITests passed. Every message, including long and emoji-only, got her line on screen (no-mind 1-4 s; mind 50-94 s).
+Her mind: cold load 24.9 s, first token 67 s after the request cold, 4.6-17 s warm (25 s once when it waited on her learner, engine-wait learn=true); 220 tokens in 14-30 s after the first (about 0.06-0.13 s/token); every reply stopped at the 220-token cap (stop=length). still-thinking fired 6 times at 11-13 s.
+Main-thread gap (100 ms heartbeat, max per 5 s window): while her mind runs, max 29.2 s (mind) and 12.9 s (mind-fullbody), median about 2 s, over 1 s in 46 of 54 windows. With no mind: max 3.3 s and 8.7 s, over 1 s in 17 of 37. Bar under 1 s: not met. The 29.2 s gap ran from about her 10th token to her 210th; tokens 20-210 came at 0.06 s each during it, so it was not her mind's compute starving main. Cause not identified; the next probe samples main every 20 s (main_stacks.py).
+"streamed" lands 6-24 s after mind-done in every mind turn.
+The probe's 0.5B model drifts and once echoed prompt-like text; that says nothing about her real model.
+Why: Lead's (b) asked for the main thread's longest gap with a bar under 1 s; this is the first measurement with the 100 ms h
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56421 Release probe samples the app's main thread every 20 s
+Decision: compile.yml's release-probe job runs `sample <pid> 2` on the app every 20 s while the probe runs; main_stacks.py prints the main thread's heavy path as MAIN-STACK lines after the run.
+Why: the 100 ms heartbeat (STAGE main-gap) shows how long the main thread stalled (max 29.2 s while her mind runs, bar 1 s) but not what it was doing.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4945 agent","b6165ddf:L4957 agent","b6165ddf:L4962 tool","b6165ddf:L4988 agent","b6165ddf:L4996 agent"],"by":["claude-code"]} -->
+
+## F-tests-56403 Script tests collection fails without httpx; run with --ignore
+`python3 -m pytest -q .github/scripts/` stops at collection: `ImportError while importing test module '/home/user/Amika-Watch/.github/scripts/test_watch_reply.py'` with `E   ModuleNotFoundError: No module named 'httpx'`. This was already the case before the crash-hunt change. Run `python3 -m pytest -q .github/scripts/ --ignore=.github/scripts/test_watch_reply.py` instead (714 passed, 2 skipped in 216 s) until httpx is installed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4967 tool","b6165ddf:L4972 agent","b6165ddf:L5012 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56412 Release probe 50860889840: her emoji turn hung after her mind finished; not her reply's repairs
+Compile 50860889840 on d0f6f0847: in the mind case, the emoji-only message got no line for 600 s (Stop shown, her words never put in Chat). Stage log: mind-done at 29 s (220 tokens), her words shown at 19 s, then no streamed, producer-done or settled; the main thread was free (gaps under 1.5 s). The other 15 messages were answered. A Linux fuzz of BrainSession.turn (428 turns, emoji messages from him, probe-like rambling replies chunked 1-6 characters) never took more than 1 s, so her reply's repairs are not the hang. The unbounded waits left: StreamingRelay.run's `await voice.untilIdle()`, which waits for AVAudioPlayer or AVSpeechSynthesizer to call back for each sentence (a sentence whose voice took over 6 s falls to the system voice). Bound added per sentence (VoiceBound, VoiceWatch) with marks voice-system, voice-stuck, relay-read, voice-idle, reply-read, repaired, kept, talk-done, snapshots-done, voiced, cared; the next probe says which stage it was.
+The sampler made no files: a failed `sample` ended its loop under bash -e and its errors went to /dev/null; it now logs them and tries sudo.
+ChatFollowsUITests failed in that run at app.launch() ("Failed to get background assertion ... Timed out"), before any check; it passed on 3519da08d.
+Why: A dead end the person can hit (Stop up, no reply); the cause is narrowed for the next probe
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56422 Crash-hunt: a sentence of her voice gets a bound (VoiceBound) so a silent sentence cannot hold her turn
+Decision: each sentence of her voice has a bound (VoiceBound). A sentence that never calls back after it should have ended is counted as stuck once, and the turn's wait for her voice to go quiet (untilIdle in StreamingRelay) is released. Only AVAudioPlayer and AVSpeechSynthesizer callbacks end a sentence today.
+Why: Compile 50860889840 (d0f6f0847): her emoji-only turn got mind-done at 18:49:04 and then no end for 600 s with the main thread free. Root cause not confirmed; the bound is not yet measured on a device or simulator.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5107 tool","b6165ddf:L5124 agent","b6165ddf:L5141 agent","b6165ddf:L5337 agent","b6165ddf:L5361 agent","b6165ddf:L5373 agent"],"by":["claude-code"]} -->
+
+## D-56423 Crash-hunt probe: stage marks after her model and a sampler that keeps running past a failed sample
+Decision: the release probe gets stage marks after her model (voiced, cared, voice-idle) and its sampler loop never ends on one failed `sample`; its errors go to build/samples.log, with a `sudo -n` fallback.
+Why: Compile 50860889840 printed 0 MAIN-STACK lines; one failed `sample` ended the loop under bash -e and its errors went to /dev/null. STAGE-LOG showed mind-done and then nothing, so the next probe needs marks to place a hang without stacks.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5096 agent","b6165ddf:L5097 tool","b6165ddf:L5107 tool","b6165ddf:L5234 agent","b6165ddf:L5246 agent","b6165ddf:L5256 agent","b6165ddf:L5262 agent","b6165ddf:L5268 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56413 Release probe 50860889840 (d0f6f0847): main-thread gaps with her mind up to 14.24 s; ChatFollowsUITests failed at launch
+Compile 50860889840 on d0f6f0847, completed failure. release-probe: test1TextWithNoMind passed (125.5 s), test2TextWithNoMindAndFullBodyPack passed (102.0 s), test4TextWithHerMindAndFullBodyPack passed (230.1 s); test3TextWithHerMind failed after 843.8 s. Heartbeat gaps: with mind running max 14.24 s (median 1.27 s, 15 windows over 1 s); no mind max 4.65 s. The new sampler printed no MAIN-STACK lines. apple: ChatFollowsUITests.testHerReplyToALongMessageComesOnScreen failed after 21.3 s at app.launch with "Failed to get background assertion for target app ... Timed out while acquiring background assertion"; it passed on 3519da08d.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5092 tool","b6165ddf:L5096 agent","b6165ddf:L5097 tool","b6165ddf:L5221 agent","b6165ddf:L5229 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56414 Linux fuzz of her turn with emoji messages did not reproduce the probe's hang
+A scratch Swift test ran her turn on emoji-only messages with a fake model (BrainSession, ReplayModel): 428 FUZZ lines in 10.05 s, no SLOW turn, test passed. The test file was then removed. The probe's emoji hang (F-crash-hunt-56412) is therefore not reproduced on Linux.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5306 agent","b6165ddf:L5308 tool","b6165ddf:L5315 agent"],"by":["claude-code"]} -->
+
+## D-56424 Crash-hunt: a cut reply waiting for the engine leaves the queue; while a cut reply holds the engine, her turns go to the
+Decision: Her talk reply holds a MindTicket; a stop with that ticket cuts only that reply. A cut reply still waiting for the engine leaves the queue. While a cut reply still holds the engine (MindGovernor `stuck`), her turns go to the next rung (PhoneHerMind.engineStuck; PhoneModel marks `mind-breaker`).
+Why: Review-62 SHOULD 2 (the agent's restatement): a cut that lands while her reply waits for the engine stopped the reply holding the engine, and the cut reply later took the engine and read its whole prompt with nobody listening.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5422 agent","b6165ddf:L5444 agent","b6165ddf:L5533 agent","b6165ddf:L5565 agent","b6165ddf:L5588 tool"],"by":["claude-code"]} -->
+
+## D-56425 Crash-hunt: a cut reply ends with the part line; the Lite alone line is voiced
+Decision: When her mind's bound cuts her reply, the next rung's answer is said with the lead line (MindCut.withLead), and a cut reply ends with MindCut.partLine, which the Watch and voice receive. The alone line from Lite goes through relayLite, so it is voiced.
+Why: Review-62 SHOULD 5 (the agent's restatement): Lite's voice after a cut spoke without the lead line the text showed, and partLine never reached the Watch or voice.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5616 agent","b6165ddf:L5620 agent","b6165ddf:L5664 agent","b6165ddf:L5672 agent","b6165ddf:L5680 agent","b6165ddf:L5681 tool"],"by":["claude-code"]} -->
+
+## D-56426 Crash-hunt: a scaffold gate keeps her prompt's frame out of her reply
+Decision: AmikaCore/Sources/AmikaCore/BrainScaffold.swift holds back text that matches frame markers ("[End of what you know. What he says now:]", "[Context: time ...]", "messages waiting for him") before it reaches her reply. It is wired into the reading loop in BrainTurn.swift; ScaffoldGateTests covers splits across tokens.
+Why: Review-62 SHOULD 6, and release probe 50835857965 showed "Your day looks busy.<End of what you know. What he says now: Context: ti..." in her reply.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5734 agent","b6165ddf:L5743 agent","b6165ddf:L5752 agent","b6165ddf:L5758 tool","b6165ddf:L5707 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56415 Main-gap bar on the last probe log: all six cases fail the 1 s bar
+main_gap_bar.py (new; crash-hunt S1) checks each release-probe case's main-thread max gap against 1 s. Run on the scratchpad log rp3.log, every case FAILs: no-mind max=3.303, no-mind-fullbody max=8.681, mind idle max=16.251, mind running max=29.219 (22 windows over), mind-fullbody idle max=6.931, mind-fullbody running max=12.939. Output: `MAIN-GAP-BAR run bar=1s FAIL (6 of 6)`. The script's 3 pytest tests pass.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5772 agent","b6165ddf:L5774 agent","b6165ddf:L5776 agent","b6165ddf:L5780 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56416 A main-actor class's init cannot be a property default in an NSObject subclass (Compile 50884777287)
+Compile 50884777287 (fce8156af) failed to build both apple and release-probe on StreamingRelay.swift:38: 'default argument cannot be both main actor-isolated and nonisolated'. PhoneStreamVoice (@MainActor NSObject subclass, override init) had 'private let watch = VoiceWatch { ... }' where VoiceWatch is @MainActor. Reproduced on Linux with swiftc -swift-version 6 -typecheck on a small file; fixed by declaring 'private let watch: VoiceWatch' and setting it in init before super.init(). The probe gave no data in that run.
+Why: The Linux gate compiles only AmikaCore, so this reached the Mac build and cost a release-probe run.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56417 The release probe's main-gap bar measured XCTest's own queries (Compile 50923883147)
+Compile 50923883147 (d1ed90c5c, all jobs green, 16/16 probe turns answered): MAIN-GAP-BAR FAIL 6 of 6 (no-mind 15.8 s, mind running 26.0 s). All 7 main-thread samples (main_stacks.py) have XCTest's XCTElementQuery/__XCTPerformOnMainRunLoop (predicate evaluation by valueForKey over the snapshot tree) as the heavy path, with no frame of Amika, SwiftUI, audio or image code. The probe polled every 0.5 s with two descendants(.any) queries plus app.snapshot(). Changed to one snapshot walk every 3 s (ReleaseProbeUITests.screen). Same run: prompt-read prefill 4-25 s per turn on the runner CPU (first token 42.6 s cold); scaffold-cut fired in 6 turns.
+Why: The 1 s main-thread bar failed on every case, with and without her mind; the samples say the waiting test, not her code,
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56427 Her prompt reading is reported, not given its own bound
+Decision: Her prompt reading (prefill) is reported on the stage log (`prompt-read`, `cut-reading-prompt`, `cpu-retry`) and is not given a separate time bound. Her first-token bound already covers waiting for the engine, loading it and reading her prompt together.
+Why: review-62 SHOULD 3 asked for the prompt-reading time to be visible; the code comment says her first-token bound covers the three together, and how long the reading took is now visible while it runs.
+Rejected: a separate prompt-reading bound (not stated in the transcript).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L5885 agent","b6165ddf:L5886 agent","b6165ddf:L5909 agent"],"by":["claude-code"]} -->
+
+## D-56428 Release probe looks at the app once every 3 s
+Decision: The release probe takes one look at the app every 3 s (chat lines, Stop, and the queue's Send now), not every 0.5 s with whole-tree queries (commit 5a1f06e82).
+Why: Compile 50923883147's main-thread samples had XCTest's element queries as the heavy path in all 7 samples, with no frame of her code, so the 1 s main-gap bar measured the probe itself.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6386 agent","b6165ddf:L6396 agent","b6165ddf:L6428 agent","b6165ddf:L6497 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56418 Prompt reading on the macOS runner's CPU takes 4 to 25 s per turn
+Compile 50923883147 (d1ed90c5c) release probe: `STAGE prompt-read` lines show prompt reading on the runner's CPU took 4 to 25 s per turn (prefillMs 6251 to 21911, read tokens 286 to 999 of prompts of about 3400 to 3600 tokens); the cold first token took 42.6 s. The scaffolding cut fired in 6 of her turns before this fix.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6446 tool","b6165ddf:L6386 agent"],"by":["claude-code"]} -->
+
+## D-56429 CI main-thread bar: no window >= 3 s while her mind runs, no worse than idle; the under-1 s bar is the iPhone's
+Lead's ruling, relayed by cross-session message 2026-12-22: on CI (release-probe, main_gap_bar.py) a mind=running row passes when no 5 s window has a main-thread gap >= 3 s and none is longer than the longest idle gap in the same run; idle rows are printed as reference. The under-1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield's freeze probe: zero stalls > 2 s during a streamed reply, read from the person's checkup report). Rejected: keeping 1 s on CI (cannot pass on the runner). Compile 50923883147 under the new bar: mind running max 26.0 s FAIL, mind-fullbody running 8.7 s FAIL; idle max 15.8 s.
+Why: The lead's ruling E (freeze-root report): the 3-vCPU simulator runner misses 3.5 s with her mind idle, so under 1 s cann
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56430 Crash-hunt cause 1: her pet publish runs off main; a typed turn's still-thinking publishes no pet
+Decision: the pet's publish (widget snapshot and reload) runs on a serial queue off main through AmikaCore LatestWins, where only the newest waiting job runs; a typed turn's 'still thinking' publishes nothing.
+Why: the lead's freeze-root ranking (cause 1): the pet publish ran on the main thread at each turn step, still-thinking included.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6550 agent","b6165ddf:L6585 agent","b6165ddf:L6605 agent","b6165ddf:L6606 agent","b6165ddf:L6607 tool"],"by":["claude-code"]} -->
+
+## D-56431 Crash-hunt cause 4: system voice and audio session run on one serial queue off main
+Decision: AVSpeechSynthesizer calls (speak, stop, pause, continue) and the streamed reply's AVAudioSession set-up run on MouthSpeech.audio, one serial queue; continue reports back on main.
+Why: the lead's freeze-root cause 4: those calls ran on main (D-139 sampled 34 s on the Watch).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6621 agent","b6165ddf:L6636 agent","b6165ddf:L6650 agent","b6165ddf:L6659 agent","b6165ddf:L6682 agent"],"by":["claude-code"]} -->
+
+## D-56432 Crash-hunt cause 5: Chat follows a stored draftIsEmpty flag, not the draft text
+Decision: Chat's scroll-follow observes StreamingRelay.draftIsEmpty, which changes only when emptiness flips, so each token redraws only the draft row.
+Why: the lead's freeze-root cause 5: ChatView.body read streaming.draft, so every text event re-evaluated the whole Chat.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6687 agent","b6165ddf:L6701 agent","b6165ddf:L6707 agent","b6165ddf:L6718 tool","b6165ddf:L6722 agent","b6165ddf:L6723 agent"],"by":["claude-code"]} -->
+
+## D-56433 Crash-hunt cause 7: Chat's file is written off main; every wipe drops the waiting write and waits for it
+Decision: PhoneWiring writes Chat's file through PhonePrivateFiles.chatWriter (LatestWins); wipe() and deleteAll() drop the write waiting and wait for the running one.
+Why: the lead's freeze-root cause 7 (the chat file was encoded and written on main per new line). A queued write landing after Delete All would bring the wiped chat back, so the wipe waits.
+Rejected: writing without a wipe wait (checked at L6736: the queued write could restore a wiped chat).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6736 agent","b6165ddf:L6748 agent","b6165ddf:L6752 tool","b6165ddf:L6768 agent","b6165ddf:L6777 agent","b6165ddf:L6778 agent"],"by":["claude-code"]} -->
+
+## D-56434 Crash-hunt freeze proofs A-D as release-probe switches, run on case mind only
+Decision: the release probe gets switches (no pet published, she never speaks, and similar) and samples the app's main thread on each stall; proofs A-D are timed per switch on the simulator. Switch runs are added to ReleaseProbeUITests with a no-poll run (rarePoll).
+Why: the lead's freeze-root proof request: to name which step holds the main thread, each switch removes one suspect and the run shows whether the gap closes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6861 agent","b6165ddf:L6916 agent","b6165ddf:L6924 agent","b6165ddf:L6931 agent","b6165ddf:L6962 agent"],"by":["claude-code"]} -->
+
+## F-ci-56408 pip-audit fails on Pillow CVE-2026-137940 (no fixed release), on every branch
+`pip-audit` reports 'Found 1 known vulnerability in 1 package': pillow 13.0.0, CVE-2026-137940, no fix version. Known; the lead's fix (reasoned ignore list and guard test, RT-12) is on claude/v15-audit-pillow (36b14ccb2) and lands on the lead after its gate. Report as 'exit 1 on pip-audit (CVE-2026-137940, known)'; do not change the check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6517 tool","b6165ddf:L7006 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56419 Release probe timings and main-thread gaps on the 3-vCPU simulator (run 50923883147)
+Per-case XCUI times: test1TextWithNoMind 155 s, test2TextWithNoMindAndFullBodyPack 116 s, test3TextWithHerMind 302.7 s, test4TextWithHerMindAndFullBodyPack 280 s. Under bar E: no-mind idle max 15.830 s; no-mind-fullbody idle max 3.937 s; mind idle max 10.653 s, running max 26.015 s (FAIL, 8 windows of 3 s or more); mind-fullbody idle max 14.795 s, running max 8.680 s (FAIL). The idle rows show the simulator stalls with her mind idle too.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6800 tool","b6165ddf:L6805 agent","b6165ddf:L6825 tool","b6165ddf:L6833 agent"],"by":["claude-code"]} -->
+
+## F-tests-56404 Test lint refuses DispatchQueue.global() in AmikaCore tests
+A test that puts work on DispatchQueue.global() fails `lint_test_waits` with: 'a test puts its work on a global queue: start it on a thread of its own (OffPool.start) and block only inside OffPool.run, or mark a deliberate use `// wait-lint: queue` with why'. Fixed by `Thread { gate.lock.withLock { gate.open = true } }.start()` in LatestWinsTests.swift; lint then passed (12 tests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6941 tool","b6165ddf:L6948 agent","b6165ddf:L6949 tool"],"by":["claude-code"]} -->
+
+## F-tests-56405 noStemOffTheTurnsTask fails when a new AmikaCore file leaves the turn's task
+`noStemOffTheTurnsTask` in DeleteAllDuringLearnTests.swift:308 fails with 'a new place leaves the turn's task: read it for stems of his words, then list it' when a new file uses Thread, DispatchQueue or Task.detached. The gate (check_all.sh) found it for LatestWins.swift (listed in `found`, not in `known`). Fix: read the file for stems of his words, add it to the `known` dictionary with its reason.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7000 tool","b6165ddf:L7005 agent","b6165ddf:L7006 tool","b6165ddf:L7011 agent","b6165ddf:L7012 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56420 Compile 50960220952: the freeze fixes cut 3 s stalls while she answers from 24 of 50 windows to 4 of 108; the first bar
+Release probe on 8a4e7fb3f code, re-scored by main_gap_bar.py with windows assigned by overlap: before (50923883147, d1ed90c5c) windows >= 3 s while running 11 of 25 (mind) and 13 of 25 (mind-fullbody); after 1 of 28 (no pet), 1 of 32 (no voice), 2 of 48 (test looks every 30 s, pet and voice on). Not a clean before/after: the UI test's look went from every 0.5 s to every 3 s in between. The remaining stalls (3.1, 17.2, 5.5, 8.2 s) come right after the test types a second message while she answers; the main thread is waiting, with little CPU; what it waits for is not known. Case mind (no switch) ended before its first message: the test's tap got no keyboard focus. The first overlap-free bar labelled the 17.2 s stall idle because its line is logged after mind-done.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56435 Main-gap bar: a stall counts against her reply when it falls in a window her mind ran; her learner is no idle reference
+Decision: the release probe's MAIN-GAP-BAR assigns each stall to the windows her mind ran in (overlap), and her learner is not treated as idle.
+Why: the bar pushed in 8a4e7fb3f counted the 17.2 s stall as idle time and passed two of the three cases (the agent's report of the Compile 50960220952 results, L7369). Re-scoring the saved logs with the fixed bar gave FAIL on all three switch cases.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7310 agent","b6165ddf:L7316 tool","b6165ddf:L7369 agent"],"by":["claude-code"]} -->
+
+## D-56436 Crash-hunt pushes go out when the gate fails only at the known pip-audit check
+Decision: push when check_all.sh fails only at pip-audit on CVE-2026-137940, which fails on every branch (F-ci-56408). The commit subject names the gate exit code.
+Why: not stated in the transcript beyond the agent's note that it left the Pillow check alone as the lead asked (L7099). The lead's own words are not in this transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7099 agent","b6165ddf:L7113 tool","b6165ddf:L7120 tool","b6165ddf:L7126 tool"],"by":["claude-code"]} -->
+
+## F-build-56410 Linux swiftc cannot typecheck the CF run-loop calls in the release probe's main-loop helper
+swiftc -typecheck on Linux with only import Foundation fails: cannot find 'CFRunLoopGetMain' in scope; the same for CFRunLoopCopyCurrentMode and CFRunLoopIsWaiting. The helper that reports the main run loop is mainLoop() in AmikaPhone/Services/ReleaseProbe.swift (Mac-only). It was rewritten with explicit CFRunLoop and CFRunLoopMode types in 3edd4410f. swiftc -parse passes on Linux; only the macOS Compile proves it typechecks.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7331 tool","b6165ddf:L7338 agent","b6165ddf:L7344 tool"],"by":["claude-code"]} -->
+
+## F-ci-56409 Compile 50960220952: core-mac was cancelled after no macOS runner was assigned
+core-mac was queued from 03:07:38Z and cancelled at 04:13:55Z with 'The job was not acquired by Runner of type hosted even after multiple attempts' and 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' A Compile can finish with core-mac cancelled and no result for it. Re-dispatch when a runner is free.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7305 tool","b6165ddf:L7309 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56421 Release probe plain mind case: the typed message never reached the keyboard on Compile 50960220952
+Compile 50960220952 (d02719901): test1TextWithNoMind and test2TextWithNoMindAndFullBodyPack were skipped. test3TextWithHerMind failed at ReleaseProbeUITests.swift:102 after 'PROBE mind launch: app running', so the plain mind case had no baseline. The other three cases answered all 12 checked messages. A keyboard retry was added in 3edd4410f (local, gate pending).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7235 agent","b6165ddf:L7243 tool","b6165ddf:L7369 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56422 Product bar 50947221124: turns 3 and 5 'never ended' is the test counting rendered rows, not her
+StormRealPathUITests.turn waits for herLines > before, counting rows of a LazyVStack: rows off screen are not in the count. Turn 5 (while-answering) began with 4 of her lines rendered (mind=4) and ended with 2, so the wait could not end; the stage log has both its turns, 02:52:49 and 02:53:40, with mind-done. Turn 3 (emoji): her newest line changed from 'Context 2026-10-08...' to 'You don't have to be ashamed of me...' while the count stayed 2, status none, stop none, queued 0: strong sign she answered, not proof. The stage summary has nothing between 02:40:38 and 02:51:16, not even turn 2's end, which the test saw on screen by 02:40:56: the log lost lines there, so 'no turn started' does not follow from it. Read in the code: a typed Send either shows his line and starts a turn or puts it in the queue; no path that clears the field and does neither was found, 'come with me' (float) aside. mind.cut() in heard() sets a flag and does not wait. Fix belongs to crash-storm: wait for her newest line to change, by its text or turn id, never a rendered count.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56423 Compile 50960220952 test3: the tap on Chat's field brought no keyboard focus; the app had stalled, then ran freely for a
+Launch 03:55:20. Main stalled 3.1, 1.9, 2.3, 6.1 and 2.4 s up to 03:55:44.6, before any turn and with no engine-in in the log. From 03:55:51 to the failure at 03:56:06 the longest gap was 1.1 s, and the field still had no focus. So the test did not simply give up during the stall: the tap was lost, or focus was dropped. The tap's own time was not logged, so which of the two is not known. No code in Chat drops focus. The next run prints each tap's result and time (TAP LOST).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56437 Release probe's keyboard retry prints `TAP LOST` before retrying, so a lost tap shows in the log
+Decision: when the Chat field has no keyboard focus after a tap, the release probe prints `TAP LOST` with the time and result, then retries.
+Why: test3 gave no keyboard focus on Compile 50960220952 and the log could not say whether the tap or the focus was lost; the agent wanted the retry not to hide the problem.
+Rejected: a silent retry, which would hide a lost tap the same way the earlier logs did.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7515 agent","b6165ddf:L7516 agent"],"by":["claude-code"]} -->
+
+## D-56438 Stop the running gate before merging the lead, then gate once
+Decision: stop gate bg6nqtxc3 and merge lead 5ffe331cd first, then run one full gate on the merged tree.
+Why: the running gate would only test a tree the agent was about to change (the lead's message asked for answers to (2) and (3) on the merged code).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7384 agent","b6165ddf:L7397 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56424 Product bar 50947221124 stage log: turn 3 has no start line; turn 5's messages did reach her mind
+On run 50947221124 (storm branch at 52da20af), the stage log has no STAGE start for turn 3 (emoji), and a gap from 02:40:38 to 02:51:16. Turn 5 (sent while she answered) had both its messages reach mind-done (02:52:49 and 02:53:40). The storm stuck line for turn 5 read status none, queued 0, send false, field empty, keyboard true, so the turn was not waiting on the queue. The lead's reading that turn 3 never started is not confirmed by the log.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7433 tool","b6165ddf:L7447 tool","b6165ddf:L7531 agent"],"by":["claude-code"]} -->
+
+## F-merge-56400 A git merge of the lead fails while memory/.records.jsonl has local changes
+Tried: `git merge --no-commit --no-ff 5ffe331cd` with uncommitted notes. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". Worked: commit the memory notes first (`git add memory; git commit`), then merge. The merge then stopped with a conflict in docs/compile/REQUEST.md, both sides adding a line at the end, which was resolved by hand.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7400 tool","b6165ddf:L7405 agent","b6165ddf:L7411 tool"],"by":["claude-code"]} -->
+
+## D-56439 Apple-model reply bound: 60 s to first word, 30 s quiet
+Decision: a reply from Apple's on-device model is cut if no first word comes within 60 s, or it goes quiet for 30 s, the same way her mind's bound works.
+Why: the simulator cannot run Apple's model, so the limits are the agent's own choice and are not measured on a device.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7703 agent","b6165ddf:L7662 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56425 Apple's on-device model reply had no time limit, so a hung reply held the turn
+LiteAmika.swift (`session.streamResponse`) and PhoneBrain.swift's `LanguageModelSession` reply had no time bound, unlike her mind (MindBound.onDevice, 180 s first token, 30 s quiet). A hung reply would leave the turn open: every later Send only queues, and Stop does nothing on the Lite path. Found by reading the code; not seen happening and not tied to the crash probe. A bound and a `letGo` that drops a cancelled session are written in a worktree, not yet compiled or tested.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7638 agent","b6165ddf:L7649 agent","b6165ddf:L7662 agent","b6165ddf:L7703 agent"],"by":["claude-code"]} -->
+
+## D-56440 Crash-hunt: Delete All waits for the pet snapshot write before it clears
+Decision: Delete All (`PetStore.clear()` in `wipeThisPhone`, AmikaPhone/Models/PhoneModel.swift) waits for the pet writer (`petWriter` in AmikaPhone/Pet/PhonePet.swift) to finish before clearing, so a pre-wipe pet snapshot cannot land after the wipe.
+Why: the Fable review of 9e38fce49 (MUST) found that freeze cause 1 (10d9a1634) moved the pet write off main, and `PetStore.clear()` did not wait for it, so the snapshot (counts, first names, digest) could be written after Delete All.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7820 agent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## D-56441 Crash-hunt: a Lite typed turn waits at most 30 s for the crisis screen's verdict
+Decision: in liteText, `await turnVerdict(id, text)` is bounded at 30 s; past that the turn falls back to the phrase check. A slow screen still gives its own verdict, and actions that cannot be undone still wait for the full screen (the agent cites D-67001).
+Why: the Fable review found that liteText's `await turnVerdict` had no bound, so a hung crisis screen held a Lite typed turn and Send for good.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## D-56442 Crash-hunt: the Apple reply time limit ignores time the app was suspended
+Decision: the MindBound reply watch in AmikaCore/Sources/AmikaCore/MindBound.swift no longer counts time the app spent suspended, so a healthy reply is not cut on resume.
+Why: the Fable review suspected that the watch used systemUptime and so cut a reply after a suspension over 30 s. Not measured on a device or simulator.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## F-build-56411 Parse-check Swift test files without a full build
+Parse-check Swift test files without building: `export PATH=/opt/swift/usr/bin:$PATH`, then swiftc -frontend -parse <file>... (unverified). It prints `PARSE OK` when the files parse. Used on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift and MindBoundTests.swift.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7896 agent","b6165ddf:L7902 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56426 MindBound's reply limit stretches when the task pool is starved (reviewer's reading, not measured)
+MindBound.swift:88 counts time watched, capped at `2 * tick` per tick, so a starved task pool stretches the limit: with 10 s ticks a 60 s limit can take about 300 s. Still finite. Found by reading (Fable review of 8b475a13f); not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7948 subagent","b6165ddf:L7955 agent"],"by":["claude-code"]} -->
+
+## F-tests-56406 A sed fix that did not match left the test build failing
+Tried: a sed on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift to add a closing parenthesis on line 120. The pattern did not match, so the file still failed to compile and no test ran. Error: `error: expected ')' in expression list` at LatestWinsTests.swift:121:9. Worked: a second sed on line 120, a check with `sed -n 120p`, then the parse check (see the build finding on parse-checking).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7891 tool","b6165ddf:L7895 agent","b6165ddf:L7896 agent"],"by":["claude-code"]} -->
+
+## D-56443 review-62 fixes get no Compile of the worker's own; the queued Compile was stopped
+Decision: the review-62 fixes on ec4d60be3 get no Compile from this worker. It stopped its queued Compile (task bn6dbsprd); the lead's macOS Compile of ec4d60be3 is the check.
+Why: the lead's message: 'No Compile of your own: first-run merges ec4d60be3 now and its Compile checks your code on macOS; I'll send you what it finds.'
+Rejected: keep the queued Compile running alongside the lead's.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7997 tool","b6165ddf:L8002 agent","b6165ddf:L8003 agent","b6165ddf:L8004 tool"],"by":["claude-code"]} -->
+
+## F-general-56400 The Bridge's Lite history lives under amika-watch-bridge/, not bridge/ at the repo root
+Tried: `sed -n 1,80p bridge/lite_history.py` to read the Bridge's Lite history; it failed with `sed: can't read bridge/lite_history.py: No such file or directory`. Worked: `git ls-files | grep "lite_history.py$"` found `amika-watch-bridge/bridge/lite_history.py`, with its tests at `amika-watch-bridge/tests/test_lite_history.py`. Use the full path from the repo root.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8048 tool","b6165ddf:L8055 agent","b6165ddf:L8057 tool"],"by":["claude-code"]} -->
+
+## D-56444 Review-62 MUST 1: a Stop, pause or resume asked just after speak is held at the call (SpeechLine)
+Decision: AmikaCore's SpeechLine keeps what was asked of her voice at the call, so a Stop drops the sentence that waits, and a pause holds it, even before the synthesizer has been told. Shared/MouthSpeech.swift and AmikaPhone/Services/StreamingRelay.swift use PlaybackGeneration `reads` in place of `readTurn`.
+Why: review-62 MUST 1, as the agent wrote it in the code: "the system voice's work runs on one queue off main (Shared/MouthSpeech.swift), so for a moment after `speak` the synthesizer has not been told yet."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8152 agent","b6165ddf:L8161 agent","b6165ddf:L8162 tool"],"by":["claude-code"]} -->
+
+## D-56445 Review-62 MUST 2 and MUST 3: bound the awaits the trace lists, with no short limit on the late-yes booking path
+Decision: wait limits are added for the awaits in the hang trace (AwaitBound.swift, from edit3.py), but no short limit is put on a booking that could still land late.
+Why: the trace said: "Don't put a short limit on these. A late 'yes' after she said it failed is the double-booking risk."
+Rejected: a short limit on the booking path.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8182 subagent","b6165ddf:L8193 agent","b6165ddf:L8320 agent"],"by":["claude-code"]} -->
+
+## F-build-56412 Editing a file during swift build --build-tests fails the build
+Tried: `swift build --build-tests` in AmikaCore while a test file was being edited failed with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift' was modified during the build` and then `error: fatalError`. Worked: rerun the build after the edit is finished; the rerun gave `BUILD EXIT 0`. Do not edit source or test files while a build runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8314 tool","b6165ddf:L8319 agent","b6165ddf:L8325 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56427 Awaits that can hang on the iPhone (code reading, not measured)
+Subagent trace at e6323a284, code reading only; not built or run. Unbounded or weakly bounded:
+- planNow() can wait forever: PocketMindAdapter uses one serial queue, and MindGovernor.load waits `while busy` with no limit (MindGovernor.swift:451).
+- PH:590 awaits follow-up bookings with no limit before the ledger is saved.
+- The Bridge's 5 s keep-alives defeat the app's 20 s idle timeout (streaming.py:463-468, BridgeClient.streamIdleTimeout).
+- The timeout in AnalyzerSpeech.transcripts is a task-group child, so it cannot return past a child that ignores cancellation.
+- ModelFetcher.isReady() does not hash the model file; it reads a record and the size (dead end).
+- PM:2336's comment says the hands' deed wait has no limit; the code bounds it at 30 s (LateFlag.verdictBound).
+Side: in deliver's late-flag task, PhoneHands.undo (PH:645) and PhoneRecap run before the late crisis card is shown; a hang there keeps the card from appearing. Show the card first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8182 subagent"],"by":["claude-code"]} -->
+
+## F-tools-56403 A python edit script that asserts each match once stopped partway
+Tried: edit3.py (a python script that replaces each pattern and asserts it occurs exactly once) raised `Traceback (most recent call last):` and `File "/tmp/claude-0/s/655946696220/scratchpad/edit3.py", line 348, in <module>` at its `sub(M,[` call. Worked (not yet confirmed): the heard() pairs were removed from the script, then it was to be re-run. Check each file's diff afterwards.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8331 tool","b6165ddf:L8337 agent"],"by":["claude-code"]} -->
+
+## D-56446 Soul-parity tests pass within: 600 for SoulTurnOrder.run; the app keeps its 30 s limit
+Decision: in AmikaCore tests, calls to `SoulTurnOrder.run` pass `within: 600`. The app's soul screen keeps its 30 s limit.
+Why: gate 1 failed in `SoulParityTests` when the 30 s limit ran out on an overloaded test machine. These tests check the screen's verdict, not the limit, and R-97200 bounds test waits at 600 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8689 tool","b6165ddf:L8693 agent","b6165ddf:L8704 agent"],"by":["claude-code"]} -->
+
+## D-56447 Keep-alive test asserts events <= 1
+Decision: in `aBridgeThatOnlyKeepsAliveIsALostConnection`, `#expect(events == 1)` became `#expect(events <= 1)`, with a comment that a keep-alive is no event (0 when a loaded machine took longer than the limit).
+Why: the focused run failed with `(events → 0) == 1` at AwaitBoundTests.swift:201:9 under load.
+Rejected: Why not stated for keeping the stricter check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8597 tool","b6165ddf:L8605 agent"],"by":["claude-code"]} -->
+
+## D-56448 Her model's idle unload moves off the main thread
+Decision: the idle timer at `AmikaPhone/Services/PhoneMind.swift:128` runs `governor.unloadIfIdle()` via `DispatchQueue.global(qos: .userInitiated).async`, with a source-text test.
+Why: a code reading found the timer unloads her model on the main thread, which could cause a short freeze when she is idle. The agent did not measure how long; this is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8651 agent","b6165ddf:L8670 agent","b6165ddf:L8693 agent"],"by":["claude-code"]} -->
+
+## F-build-56413 Swift #expect cannot call a mutating member on an immutable value
+A `#expect` calling the mutating seen.isNew(...) (unverified) on a let in LatestWinsTests.swift failed `swift build --build-tests` with: `error: cannot use mutating member on immutable value: '$0' is immutable`. What worked: a `var said: [Bool] = []` filled in a for ids in [...] (unverified) loop, then asserted.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8570 tool","b6165ddf:L8574 agent"],"by":["claude-code"]} -->
+
+## F-ci-56410 Gate on 9f1b2b73e exited 1 in the AmikaCore swift test step
+check_all.sh on `9f1b2b73e` exited 1 with `FAILED: AmikaCore swift test`: 4804 tests in 822 suites, 5 issues (1 known). Failing: ShareLearnTests `theAppMarksBeforeTheTurnAndStepsAtTheKeep` (ShareLearnTests.swift:141:9, a source-text check), and SoulParityTests `theTurnOrderRunsScreenThenSoulThenMind` (2 issues) and `theSoulScreensFlagChangesTheSoulAndTheMind` (1 issue), where the 30 s limit ran out under load. Nothing was pushed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L8666 agent","b6165ddf:L8689 tool","b6165ddf:L8704 agent"],"by":["claude-code"]} -->
+
+## F-crash-56400 Swift refuses a default that makes a main-actor object and awaits on the main actor inside
+"default argument cannot be both main actor-isolated and nonisolated" (Compiles 50884777287, 51038705817): a property's or parameter's default that both makes a @MainActor object (VoiceWatch) and holds a `@MainActor in` closure with an `await` in it. Either alone compiles; `lazy` and `static` do not help. Make the object in init. swiftc 6.2.4 on Linux gives the same error with -emit-sil (-typecheck does not show it). `.github/scripts/lint_isolation.py` (lint_defaults) catches it, with tests.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-56401 Apple: MPMusicPlayerController is for the main thread only
+Apple's page for MPMusicPlayerController says: "Only use a music player on the app's main thread." (developer.apple.com/tutorials/data/documentation/mediaplayer/mpmusicplayercontroller.json, read 2026-12-22). So PhoneMusic's player calls (setQueue, play, playbackState) cannot move off main; only the library read can, and it already has. Candidate for the wait itself: prepareToPlay() async before play(). Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

@@ -177,7 +177,9 @@ public enum OnboardingStep: Sendable, Equatable, Codable {
     /// goes on; "Add my Mac" opens `bridgeSetup`. A flow saved before these steps existed still decodes.
     /// `crisisCountry`: the helpline country for the crisis card, after Try (so the taps to her first reply stay as
     /// they were), suggested from the device's region, skippable (the lead's gap check, problem 7 (c)).
-    case checks, welcome, disclaimer, mind, permission(OnboardingPermission), watch, mac, bridgeSetup, demo, crisisCountry,
+    /// `look`: her look (docs/briefs/first-run.md), after the greeting, only in a flow that offers it (no art pack was
+    /// kept when it began): the stand-in, Add her look (Files, the importer's own checks) or Later.
+    case checks, welcome, look, disclaimer, mind, permission(OnboardingPermission), watch, mac, bridgeSetup, demo, crisisCountry,
          defaults, done
 }
 
@@ -188,6 +190,14 @@ public enum MindChoice: String, Sendable, Codable {
     case later
     /// This build offers no mind file (the manifest's mind is pending): she answers as Lite.
     case none
+}
+
+/// Her look's step: what happened there.
+public enum LookChoice: String, Sendable, Codable {
+    /// A pack was imported on the step: her new look shows, then Continue.
+    case added
+    /// Later: she keeps the stand-in; the Home card and Settings offer it again.
+    case later
 }
 
 /// The Mac step: what they chose.
@@ -230,6 +240,8 @@ public enum OnboardingEvent: Sendable, Equatable {
     case tried(DemoTry)
     /// The helpline country screen's Continue, with the country shown (a CrisisCountry code).
     case chooseCrisisCountry(String)
+    /// Her look's step: the picked pack was imported (ArtPackImport) and is kept now.
+    case lookAdded
 }
 
 public struct OnboardingFlow: Sendable, Equatable, Codable {
@@ -254,6 +266,11 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     public private(set) var mindChoice: MindChoice?
     /// The Mac step (nil: not reached yet).
     public private(set) var macChoice: MacChoice?
+    /// Her look's step is in this flow: no art pack was kept when it began (nil: a flow from before the step existed,
+    /// which does not show it).
+    public private(set) var lookOffered: Bool?
+    /// Her look's step (nil: not reached, skipped because a pack is kept, or a flow from before it existed).
+    public private(set) var lookChoice: LookChoice?
     /// A flow saved before her mind's step: where it stood, gone back to once her mind is chosen (review E6).
     public private(set) var resumeAfterMind: OnboardingStep?
     /// Step 5's toggles, starting from the spec's defaults (Voice on, Hourly on, Quiet Hours 11pm-7am, Manual Look on,
@@ -262,9 +279,11 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     /// First run. `known`: permissions the system already has an answer for; their steps are not shown again
     /// (iOS shows its prompt only once).
+    /// `offersLook`: show her look's step after the greeting (the app passes true when no art pack is kept).
     public init(known: [OnboardingPermission: PermissionAnswer] = [:], settings: AmikaSettings = AmikaSettings(),
-                device: OnboardingDevice = .phone) {
+                device: OnboardingDevice = .phone, offersLook: Bool = false) {
         step = .checks
+        lookOffered = offersLook
         self.device = device
         reason = .firstRun
         answers = known
@@ -285,6 +304,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         switch step {
         case .checks, .welcome, .disclaimer, .watch, .mac, .demo, .crisisCountry, .defaults: true
         case .mind: false  // Download or Later, each its own button
+        case .look: lookChoice == .added  // Add her look or Later; Continue once her new look shows
         case .permission(let permission): !asksHere(permission)
         case .bridgeSetup: connection?.bridgeOK == true
         case .done: false
@@ -303,7 +323,15 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
 
     public var canSkip: Bool {
         if case .permission(let permission) = step { return permission.canSkip }
-        return step == .crisisCountry
+        return step == .crisisCountry || (step == .look && lookChoice == nil)
+    }
+
+    /// A pack is kept now (imported in Settings, or from the Mac) while the flow waits on her look's step, or before
+    /// it: the step has nothing to offer and is left out. A pack added on the step itself keeps the step's result.
+    public mutating func lookIsKept() {
+        guard lookOffered == true, lookChoice == nil else { return }
+        lookOffered = false
+        if step == .look { step = .disclaimer }
     }
 
     /// True when this device shows the system prompt (or, for Health, the switch that leads to it) for `permission`.
@@ -316,7 +344,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
     /// Once she is live (her mind chosen, or the Bridge answered) there is nothing to skip: [Finish] ends live.
     public var canUseDemoMode: Bool {
         switch step {
-        case .checks, .welcome, .disclaimer, .done: false
+        case .checks, .welcome, .look, .disclaimer, .done: false
         // Her mind's step has its own way on (Later), so "Demo" is never read before she is chosen.
         case .mind: false
         case .permission, .watch, .mac, .bridgeSetup, .demo, .crisisCountry, .defaults:
@@ -335,7 +363,7 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         // Review E6: a first run saved before her mind's step existed goes back to it (answers already given are not
         // asked again), so it never finishes without her mind's choice.
         switch step {
-        case .checks, .welcome, .disclaimer, .mind, .done: break
+        case .checks, .welcome, .look, .disclaimer, .mind, .done: break
         case .permission, .watch, .mac, .bridgeSetup, .demo, .crisisCountry, .defaults:
             if reason == .firstRun, mindChoice == nil {
                 resumeAfterMind = step  // then back where it stood
@@ -362,6 +390,13 @@ public struct OnboardingFlow: Sendable, Equatable, Codable {
         case (.checks, .next):
             step = .welcome
         case (.welcome, .next):
+            step = lookOffered == true ? .look : .disclaimer
+        case (.look, .lookAdded) where lookChoice == nil:
+            lookChoice = .added  // her new look on the same screen, then Continue
+        case (.look, .skip) where lookChoice == nil:
+            lookChoice = .later
+            step = .disclaimer
+        case (.look, .next) where lookChoice == .added:
             step = .disclaimer
         case (.disclaimer, .next):
             step = .mind
