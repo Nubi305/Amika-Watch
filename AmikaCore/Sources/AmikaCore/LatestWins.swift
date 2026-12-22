@@ -32,8 +32,16 @@ public final class LatestWins: @unchecked Sendable {
         if start { queue.async { self.drain() } }
     }
 
-    /// Runs after every job submitted before it has run or been replaced (tests; never on the main thread in the app).
+    /// Returns once every job submitted before it has run or been replaced. Called on main only where it must read
+    /// what the jobs wrote (one file write at most).
     public func flush() { queue.sync {} }
+
+    /// Delete All: the job waiting is dropped, never run, and this returns once the one running (if any) is done, so
+    /// nothing written before the wipe lands after it.
+    public func discardAndWait() {
+        lock.withLock { if waiting != nil { waiting = nil; _dropped += 1 } }
+        queue.sync {}
+    }
 
     private func drain() {
         while true {

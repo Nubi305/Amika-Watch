@@ -54,6 +54,43 @@ struct LatestWinsTests {
         #expect(gate.lock.withLock { gate.log } == [1, 2, 3] && worker.dropped == 0)
     }
 
+    @Test func aWipeDropsTheJobWaitingAndWaitsForTheOneRunning() {
+        let worker = LatestWins(label: "test.latest.wipe")
+        let gate = Gate()
+        worker.submit {
+            // R-97200: bounded at 600 s
+            for _ in 0..<600_000 where !gate.lock.withLock({ gate.open }) { Thread.sleep(forTimeInterval: 0.001) }
+            gate.lock.withLock { gate.log.append(1) }
+        }
+        #expect(within { worker.ran == 0 })
+        worker.submit { gate.lock.withLock { gate.log.append(2) } }  // written before the wipe: must never land after it
+        DispatchQueue.global().async { gate.lock.withLock { gate.open = true } }
+        worker.discardAndWait()
+        #expect(gate.lock.withLock { gate.log } == [1])  // the running one finished first; the waiting one never ran
+        worker.flush()
+        #expect(gate.lock.withLock { gate.log } == [1])
+    }
+
+    // Cause 7: Chat's file was written on main at each new line; Delete All and a forget keep their order with it.
+    @Test func chatsFileIsWrittenOffMainAndEveryWipeWaitsForIt() throws {
+        let root = PhoneHandsTurnBeginsWiringTests.root
+        let wiring = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneWiring.swift"), encoding: .utf8)
+        let changed = try AppReviewRound13WatchTests.body(of: "chatChanged", in: wiring)
+        #expect(changed.contains("PhonePrivateFiles.chatWriter.submit {"))
+        #expect(!changed.components(separatedBy: "PhonePrivateFiles.chatWriter.submit {")[0].contains("ChatCache.encode("))
+        let wipe = try AppReviewRound13WatchTests.body(of: "wipe", in: wiring)
+        let drop = try #require(wipe.range(of: "PhonePrivateFiles.chatWriter.discardAndWait()"))
+        let remove = try #require(wipe.range(of: "PhonePrivateFiles.file(PrivateFiles.chat).remove()"))
+        #expect(drop.lowerBound < remove.lowerBound)
+        let files = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhonePrivateFiles.swift"), encoding: .utf8)
+        let all = try AppReviewRound13WatchTests.body(of: "deleteAll", in: files)
+        #expect(all.contains("chatWriter.discardAndWait()"))
+        let forget = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneForget.swift"), encoding: .utf8)
+        let flush = try #require(forget.range(of: "PhonePrivateFiles.chatWriter.flush()"))
+        let read = try #require(forget.range(of: "let saved = PhonePrivateFiles.read(PrivateFiles.chat"))
+        #expect(flush.lowerBound < read.lowerBound)
+    }
+
     // The app's side, pinned on Linux (the lead's cause 1): a typed turn's "still thinking" moves her face and the
     // Chat label only, never the pet's publish; the publish writes and reloads on the worker, not on main.
     @Test func stillThinkingOnATypedTurnPublishesNothingAndThePublishIsOffMain() throws {
