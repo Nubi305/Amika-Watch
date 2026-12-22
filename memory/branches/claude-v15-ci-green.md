@@ -438,3 +438,43 @@ SpeechLayer.mouth(at:) and beats(at:) scanned every sound, lip closure and stres
 Why: Lead's Compile 50998758663 sample and a gdb sample of talkingBlinksFaster on Linux
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-3524 Motion: mouth and beat read only the spans near the frame
+Decision: SpeechLayer.mouth(at:) and beats(at:) read only the sounds, lip closures and stresses near the frame's time (binary search, 1 s slack), not the whole plan. Why: a gdb sample of talkingBlinksFaster on Linux put 11 of 12 samples in these two functions, since every frame scanned about 5,000 sounds for a 10-minute plan. Result: debug frame 46-63 to 27-35 us, the hash of 18,003 frames unchanged, talkingBlinksFaster 136.6 to 8.5 s, motion suites 196 to 93 s (Linux numbers; the phone is not measured).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6412 agent","ffbb743a:L6468 tool","ffbb743a:L6474 tool","ffbb743a:L6488 tool"],"by":["claude-code"]} -->
+
+## D-3525 MotionPose add and mix stop at the shorter pose instead of trapping
+Decision: MotionPose add and mix use the shorter pose's bone count, with no precondition. Why: the crash lint fails on precondition in AmikaCore sources (test_lint_crash.py). Behaviour change: a pose with fewer bones no longer traps. Every real pose has the same number of bones.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6780 tool","ffbb743a:L6789 agent"],"by":["claude-code"]} -->
+
+## D-3526 OpenGreeting and OnceLookup tests prove order, not elapsed time
+Decision: herMindsWriteIsBounded holds the write until the test releases it (600 s backstop) and checks that bounded returned false while it was held; OnceLookup tests hold the lookup with a semaphore and poll. The wall-clock bars (10 s, 0.2 s, 0.1 s) are removed. Why: the lead's message: 'C. OpenGreetingTests.herMindsWriteIsBounded failed on inject-guard's core-mac (job 157458072707): 10.077 s against 10 s ... It proves an order with a clock. Make it prove the order.' Rejected: keeping the clock bar with a larger number. Sibling tests that check how much work a call does (TurnDoor:489, CrisisScreen:109, MindGovernorLoad:320) were left as they are.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6275 tool","ffbb743a:L6588 agent","ffbb743a:L6619 agent","ffbb743a:L6641 tool","ffbb743a:L6646 agent"],"by":["claude-code"]} -->
+
+## F-build-3503 test_brains needs amika-phone-turn newer than its sources; a comment-only edit does not relink it
+Tried: a gate run started, then a comment was edited in AmikaCore/Sources/AmikaCore/Motion/MotionSpeech.swift while the gate ran. Error: `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/Motion/MotionSpeech.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. `swift build --product amika-phone-turn` printed `Build of product 'amika-phone-turn' complete!` without relinking, because the file time did not change. What worked: `rm .build/debug/amika-phone-turn`, then the same build relinked it, and the gate passed (exit 0).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6931 tool","ffbb743a:L6938 tool","ffbb743a:L6946 agent","ffbb743a:L6953 tool","ffbb743a:L7004 tool"],"by":["claude-code"]} -->
+
+## F-ci-3528 test_lint_crash.py bans precondition in AmikaCore sources
+`.github/scripts/test_lint_crash.py::test_the_shipping_tree_passes_and_every_allowed_entry_is_used` failed with `AssertionError: AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift:131: trap: precondition(other.angles.count >= angles.count, "a pose with fewer bones")`. What worked: removed the precondition and used the shorter pose's count (min). Then `python3 -m pytest -q .github/scripts/test_lint_crash.py` gave 9 passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6780 tool","ffbb743a:L6789 agent","ffbb743a:L6791 tool"],"by":["claude-code"]} -->
+
+## F-tests-3506 A guard-off mutation must sit after the lookup starts, or it tests nothing
+Tried: a guard-off mutation of OnceLookup.get that returned before startIfNeeded(). The tests still passed, so the mutation tested nothing. What worked: the mutation was moved after startIfNeeded(), and then askingBeforeItIsMadeDoesNotWaitForTheMaking failed (`Expectation failed: (!answered.isSet → false)`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6635 tool","ffbb743a:L6639 agent","ffbb743a:L6641 tool"],"by":["claude-code"]} -->
+
+## F-tools-3509 Cross-session messages from the lead can arrive hours late
+The lead's messages sent at 07:57 and 08:08 reached the ci-green session about 4 hours later, after it had already pushed 720379ea7. A worker session cannot reply by message; its final message is the report to the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6275 tool","ffbb743a:L7029 agent"],"by":["claude-code"]} -->
+
+## F-tools-3510 Chained sleeps of up to 598 s with grep ran in this session
+sleep 595; grep ... log | tail -1 (unverified) and sleep 598; grep ...; cat <task output> (unverified) ran with timeout 600000 and returned normal results, and so did sleep 240; cat <task output> (unverified). So a sleep chained with grep or cat is not always refused, as the blocked-sleep notes say.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L6691 agent","ffbb743a:L6723 agent","ffbb743a:L6745 agent","ffbb743a:L6890 agent"],"by":["claude-code"]} -->
