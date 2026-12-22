@@ -6,11 +6,11 @@ import XCTest
 /// printed as BODY-FRAME-TIME (device numbers: not measured). The hour is fixed (`-AmikaHour 14`, R-024).
 final class AliveBodyUITests: XCTestCase {
     /// `probe`: the DEBUG frame-time label under her (left out of the audit, which would measure it as a screen text).
-    private func launch(probe: Bool) -> XCUIApplication {
+    private func launch(probe: Bool, faint: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.fullBody.enabled", "YES", "-AmikaHour", "14",
                                "-AmikaUITestLookPack", "body"]
-            + (probe ? ["-AmikaBodyFrameProbe"] : [])
+            + (probe ? ["-AmikaBodyFrameProbe"] : []) + (faint ? ["-AmikaBodyFrameProbeFaint"] : [])
         app.launch()
         SystemAlert.answer()
         return app
@@ -37,7 +37,22 @@ final class AliveBodyUITests: XCTestCase {
     }
 
     func testAccessibilityAuditWithHerFullBody() throws {
-        let app = launch(probe: false)
+        try audit(launch(probe: false))
+    }
+
+    /// The audit above bites: with one text on her as light as what is behind it, the same audit fails.
+    func testTheAuditFailsWhenATextOnHerCannotBeRead() throws {
+        let app = launch(probe: true, faint: true)
+        XCTAssertTrue(app.staticTexts["bodyFrameProbe"].firstMatch.waitForExistence(timeout: 60), "no faint text")
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = true
+        options.issueMatcher = { $0.compactDescription.localizedCaseInsensitiveContains("contrast") || $0.compactDescription.contains("4.5:1") }
+        try XCTExpectFailure("a text nobody can read must fail the audit", options: options) {
+            try audit(app)
+        }
+    }
+
+    private func audit(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.descendants(matching: .any)["amikaFace"].firstMatch.waitForExistence(timeout: 60), "no body")
         AuditRules.settle(app)
         let tabBar = AuditRules.tabBarFrame(app)

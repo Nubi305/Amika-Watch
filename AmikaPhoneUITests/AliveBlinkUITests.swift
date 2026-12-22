@@ -15,6 +15,26 @@ final class AliveBlinkUITests: XCTestCase {
         try AliveBlinkCheck.run(app: app, face: face, name: "phone", test: self)
     }
 
+    /// The check above bites: it fails when something other than her eyes moves (here her head), and when nothing blinks
+    /// (nothing imported: the glow has no eyes).
+    func testTheBlinkCheckFailsWhenHerHeadMovesOrNothingBlinks() throws {
+        for (arguments, said) in [(["-AmikaAliveHeadTest", "-AmikaUITestLookPack", "bust"], "pixels changed outside the eye region"),
+                                  (["-AmikaAliveBlinkTest", "-AmikaUITestLookPack", "none"], "no blink seen")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle"] + arguments
+            launch(app)
+            let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+            XCTAssertTrue(face.waitForExistence(timeout: 30), "nothing of hers")
+            let options = XCTExpectedFailure.Options()
+            options.isStrict = true
+            options.issueMatcher = { $0.compactDescription.contains(said) }
+            try XCTExpectFailure("the blink check must fail: \(said)", options: options) {
+                try AliveBlinkCheck.run(app: app, face: face, name: "bite", test: self, shots: 6)
+            }
+            app.terminate()
+        }
+    }
+
     /// docs/briefs/motion.md: her head moves while her shoulders stay (AliveHeadCheck).
     func testHerHeadMovesOnHerShoulders() throws {
         let app = XCUIApplication()

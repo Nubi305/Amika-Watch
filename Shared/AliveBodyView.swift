@@ -101,7 +101,9 @@ struct AliveBodyView: View {
         .overlay(alignment: .bottom) {
             if BodyFrameProbe.enabled {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    Text(BodyFrameProbe.summary).font(.caption2).accessibilityIdentifier("bodyFrameProbe")
+                    Text(BodyFrameProbe.summary).font(.caption2)
+                        .foregroundStyle(BodyFrameProbe.faint ? Color.white.opacity(0.5) : Color.primary)
+                        .accessibilityIdentifier("bodyFrameProbe")
                 }
             }
         }
@@ -297,8 +299,11 @@ enum AliveClipCache {
 enum BodyFrameProbe {
     #if DEBUG
     static let enabled = ProcessInfo.processInfo.arguments.contains("-AmikaBodyFrameProbe")
+    /// The probe's text nearly as light as what is behind it, so a UI test can show the accessibility audit fails on it.
+    static let faint = ProcessInfo.processInfo.arguments.contains("-AmikaBodyFrameProbeFaint")
     #else
     static let enabled = false
+    static let faint = false
     #endif
     private static let lock = NSLock()
     nonisolated(unsafe) private static var times: [Double] = []

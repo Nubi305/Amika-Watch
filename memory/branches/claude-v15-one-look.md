@@ -81,3 +81,20 @@ Why: R-003 says "Every change gets tests, and they pass before you push." Also t
 The quick gate's pip-audit failure (pillow CVE) is gone after lead merge `5ffe331cd` brought in `8d784bf42` (RT-12: one script reads the ignore list for the gate and CI; a test runs it). On the step 1 tree the quick part exited 0 (`quick 0`, 'ALL PASSED').
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1051 agent","b5c1150d:L1106 tool","b5c1150d:L1114 tool"],"by":["claude-code"]} -->
+
+## D-49206 Tests answer iOS's notification alert instead of changing the app
+Decision: the one-look UI tests dismiss iOS's own notification permission alert in a shared helper (AmikaPhoneUITests/SystemAlert.swift), not by changing Home or the app.
+Why: the alert is iOS's system dialog that the hourly's first-run ask produces on a fresh simulator, and it covered her face in every screenshot of Compile 50960243483.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1277 agent","b5c1150d:L1293 agent","b5c1150d:L1298 agent"],"by":["claude-code"]} -->
+
+## D-49207 One-look step 4 pictures on one labelled sheet per look
+Decision: every surface's picture for a look goes on one labelled sheet, not one image per surface.
+Why: the Compile log keeps at most 30 pictures, and step 4 would have printed 33 ("Step 4 would print 33 pictures and the Compile log keeps at most 30").
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1312 agent","b5c1150d:L1313 agent"],"by":["claude-code"]} -->
+
+## F-ci-49202 A fresh iOS simulator's notification alert covers Home and fails the alive-blink check
+Compile 50960243483 (one-look step 1, on 55d67202d): AliveBlinkUITests testSheBlinksAndOnlyHerEyesMove failed at AliveBlinkCheck.swift:108 with 'pixels changed outside the eye region'. The cause was iOS's own notification permission alert in front of Home, which the hourly's first-run ask produces on a fresh simulator; it covered her in every screenshot. 13 of 15 probe tests passed. Fix: AmikaPhoneUITests/SystemAlert.swift answers the alert (waitForNonExistence, timeout 600) and tests call SystemAlert.answer() after app.launch(). Build: DynamicTypeUITests already handles the same alert via addUIInterruptionMonitor.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1237 agent","b5c1150d:L1241 tool","b5c1150d:L1263 tool","b5c1150d:L1273 tool","b5c1150d:L1277 agent","b5c1150d:L1293 agent","b5c1150d:L1298 agent"],"by":["claude-code"]} -->
