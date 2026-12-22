@@ -337,7 +337,53 @@ final class MindDownload {
     /// Bumped by wipe(): a run begun before Delete All ends without setting `ready` or `failure` (review S1).
     @ObservationIgnored private var wipes = 0
 
-    var mind: PhoneModelEntry? { probeMind ?? (Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind) }
+    var mind: PhoneModelEntry? { probeMind ?? (Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind(for: choice)) }
+
+    /// Settings > Her mind (mind-up, docs/MIND_UP.md): her current mind or the new one. The default is the current one.
+    private(set) var choice: HerMindChoice = MindDownload.seed != nil ? .current : HerMindChoice.stored(.standard)
+    /// The choices Settings shows: none (no picker) unless this build's manifest has both minds.
+    var choices: [HerMindChoice] { Self.seed != nil ? [] : HerMindChoice.offered(by: PhoneModels.manifest) }
+    /// The file each choice would load, for the picker's names and sizes.
+    func entry(for choice: HerMindChoice) -> PhoneModelEntry? { PhoneModels.manifest?.mind(for: choice) }
+
+    /// They chose a mind in Settings. Not while a download runs (Settings disables the picker then). Each mind keeps its
+    /// own file; one not here yet asks first, with its own size and licence (the consent is per file). Her turn in
+    /// flight ends on the model it began on; then that model goes and the chosen one is made from its own file
+    /// (PhoneHerMind.mindChanged): one model in memory at a time.
+    func choose(_ new: HerMindChoice) {
+        guard Self.seed == nil, new != choice, !running, choices.contains(new) else { return }
+        memoryNote = nil
+        MindLoadGuard.storeNote(nil, .standard)
+        switchTo(new)
+    }
+
+    /// Why the memory guard (MindLoadGuard) sent her back to her current mind, for Settings; kept in UserDefaults so
+    /// it is still said after a relaunch, and cleared by the person's next choice or Delete All.
+    private(set) var memoryNote: String? = MindDownload.seed != nil ? nil : MindLoadGuard.storedNote(.standard)
+
+    /// The governor refused to load the new mind's file: the app had less memory than its measured peak, or no
+    /// reading (PhoneMind's loadCheck, on every load). She goes back to her current mind, and Settings says why.
+    func stayOnCurrent(note: String) {
+        memoryNote = note
+        MindLoadGuard.storeNote(note, .standard)
+        guard choice == .new else { return }
+        switchTo(.current)
+    }
+
+    private func switchTo(_ new: HerMindChoice) {
+        new.store(.standard)
+        choice = new
+        wipes += 1  // a run begun for the other mind ends without setting `ready` or `failure`
+        fetcher = nil
+        failure = nil
+        done = nil
+        voicePart = 0
+        ready = false
+        firstCheck = Task {
+            await refreshReady()
+            await PhoneHerMind.shared.mindChanged()
+        }
+    }
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept|refused: a made-up 2.5 GB mind and no network at all, so
@@ -558,7 +604,16 @@ final class MindDownload {
         consent = nil
         voicePart = 0
         UserDefaults.standard.removeObject(forKey: Keys.consent)
-        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
+        // Pinned (review-63): a fresh start is on her current mind, the default, and Settings' memory note goes too.
+        HerMindChoice.forget(.standard)
+        memoryNote = nil
+        let wasNew = choice != .current
+        if Self.seed == nil { choice = .current }
+        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else {
+            // Files kept: `ready` was the 12B's file; it is read again for her current mind's.
+            if wasNew, Self.seed == nil { ready = false; firstCheck = Task { await refreshReady() } }
+            return
+        }
         try? FileManager.default.removeItem(at: PhoneModels.directory)
         fetcher = nil
         ready = false
