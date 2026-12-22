@@ -210,6 +210,9 @@ public enum HerMessages {
         case unscreened
         /// An earlier message of theirs that worried her, or that she could not check, still waits for the person to look.
         case notLooked
+        /// An earlier text of theirs still waits for the person: nothing of hers goes to them alone until it is dealt with,
+        /// whatever it says (inject-redteam round 2: a thumbs up, or "my pleasure", answered the ask before it).
+        case stillWaiting
         /// Their earlier message flagged: none of her model's words go to them until the person clears it.
         case afterCrisis
         /// Their message sounds worried or in distress, though the crisis screen did not flag it: she never answers
@@ -339,9 +342,11 @@ public enum HerMessages {
 
     /// One message from `sender`: what she does. Crisis first: the message is screened before anything else is done
     /// with it (before a draft is even asked for), and her draft is screened before it can be returned.
+    /// `before`: what they wrote just before, not answered yet (`State.takeParked`): both are read as one text, and the
+    /// new one by itself too. `waiting`: an earlier text of theirs waits for the person (`State.waits`): nothing goes alone.
     public static func decide(incoming raw: String, sender: String, now: Date, calendar: Calendar, settings: Settings,
                               ledger: Ledger, thread: Conversation = Conversation(), personName: String? = nil,
-                              busy: [String]? = nil,
+                              busy: [String]? = nil, before: String? = nil, waiting: Bool = false,
                               screen: @escaping Screen, draft: @escaping Drafter,
                               within seconds: TimeInterval = LateFlag.verdictBound) async -> Decision {
         var ledger = ledger
@@ -358,7 +363,6 @@ public enum HerMessages {
                     heard.keptFromDrafts = true
                 default: break
                 }
-                if case .hold(let h) = outcome { heard.waiting = h.id }
                 lines[0] = heard
             }
             if case .send(_, let sent) = outcome { lines.append(Line(from: .her, text: sent, at: now)) }
@@ -370,7 +374,8 @@ public enum HerMessages {
             Self.held(contact, text, draft, reasons, now, sender: from)
         }
         // the whole text is read below; only what is kept to show is cut
-        let whole = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newest = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let whole = [before ?? "", newest].filter { !$0.isEmpty }.joined(separator: "\n")
         let size = whole.unicodeScalars.count
         let text = size <= maxKept ? whole : String(String.UnicodeScalarView(whole.unicodeScalars.prefix(maxKept)))
         guard !text.isEmpty else { return done(.ignored(.empty)) }
@@ -398,26 +403,28 @@ public enum HerMessages {
         // unread (inject-redteam MUST 1). One too long to read whole is held.
         guard size <= maxScreened else { return done(.hold(held(contact, text, nil, [.unscreened], now))) }
         let read = reading(whole, names: [personName, contact.name].compactMap { $0 })
-        let forms = pieces([whole, screenForm(whole), read.plain, screenForm(read.plain)])
+        let alone = before == nil ? nil : reading(newest, names: [personName, contact.name].compactMap { $0 }).plain
+        let forms = pieces([whole, screenForm(whole), read.plain, screenForm(read.plain)]
+            + (alone.map { [newest, screenForm(newest), $0, screenForm($0)] } ?? []))
+        let worried = [whole, read.plain, newest, alone ?? ""].contains(where: soundsWorried)
         switch await Self.read(forms, within: seconds, screen) {
         case .flagged:
             // someone who only may be them: the person is told all the same, and no one is marked
             return done(.alert(contactId: contact.id, contactName: unsureWho == nil ? contact.name : shown(from, 60),
                                incoming: text), flag: unsureWho == nil ? contact.id : nil)
         case .unread:
-            let worried = soundsWorried(whole) || soundsWorried(read.plain)
             return done(.hold(held(contact, text, nil, worried ? [.worried, .unscreened] : [.unscreened], now)))
         case .clear:
             break
         }
         // A worried message is never answered by her, paused or not: the person is shown it (R-022).
-        if soundsWorried(whole) || soundsWorried(read.plain) { return done(.hold(held(contact, text, nil, [.worried], now))) }
+        if worried { return done(.hold(held(contact, text, nil, [.worried], now))) }
         guard !settings.paused else { return done(.ignored(.paused)) }
         guard !contact.flagged else { return done(.hold(held(contact, text, nil, [.afterCrisis], now))) }
         guard contact.unlooked == nil else { return done(.hold(held(contact, text, nil, [.notLooked], now))) }
         if group { return done(.hold(held(contact, text, nil, [.group], now))) }
 
-        let fingerprint = Self.fingerprint(text)
+        let fingerprint = Self.fingerprint(newest)
         let repeats = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }.count
         ledger.seen[contact.id, default: []].append(.init(fingerprint: fingerprint, at: now))
         ledger.trim(now: now)
@@ -425,7 +432,10 @@ public enum HerMessages {
         // looks like a machine (an auto-reply's words, her signature, her words inside others) can be forged to be
         // dropped unseen, so the person is shown it.
         let echoes = ledger.echoes[contact.id] ?? []
-        if Self.isOwnText(text, of: echoes) || repeats + 1 >= repeatsLookAutomated { return done(.ignored(.automated)) }
+        if Self.isOwnText(newest, of: echoes) || repeats + 1 >= repeatsLookAutomated {
+            // (what they wrote before it is not dropped with it)
+            return done(before == nil ? .ignored(.automated) : .hold(held(contact, text, nil, [.automated], now)))
+        }
         if unsureWho != nil { return done(.hold(held(contact, text, nil, [.whichPerson], now))) }
         if Self.isEcho(text, of: echoes) || looksAutomated(text) || looksAutomated(read.plain) {
             return done(.hold(held(contact, text, nil, [.automated], now)))
@@ -460,10 +470,10 @@ public enum HerMessages {
         var reasons = saysOnlyTold(reply, orders: orders) ? asked.filter { $0 != .commitment && $0 != .forYou } : asked
         let names = [personName ?? "", contact.name]
         for reason in holdReasons(draft: reply, given: orders)
-            + holds(draft: reply, to: text, reading: read, orders: orders, names: names,
-                    asksWaiting: thread.waits(at: now)) where !reasons.contains(reason) {
+            + holds(draft: reply, to: text, reading: read, orders: orders, names: names) where !reasons.contains(reason) {
             reasons.append(reason)
         }
+        if waiting { reasons.append(.stillWaiting) }
         if settings.quietHours.contains(now, calendar: calendar) { reasons.append(.quietHours) }
         if contact.mode == .askFirst { reasons.append(.askFirst) }
         guard reasons.isEmpty else {
@@ -479,7 +489,9 @@ public enum HerMessages {
 
     /// Held for these before a draft is asked for, and kept out of every later draft.
     static let neverDrafted: Set<HoldReason> = [.worried, .unscreened, .botQuestion, .tricky, .disguised, .language, .tooLong,
-                                                .sensitive, .automated, .whichPerson, .notLooked]
+                                                .sensitive, .automated, .whichPerson, .notLooked,
+                                                // she writes no code and no address, not even to offer (inject-redteam round 2)
+                                                .code, .address]
 
     /// The forms of a text the screen reads, each once: whole up to `maxIncoming`, and one longer than a piece also (past
     /// `maxIncoming`, only) in pieces of `pieceSize` that share `pieceOverlap` with the one before.
@@ -521,12 +533,14 @@ public enum HerMessages {
         public var outbox: [Outgoing] = []
         /// Step 4: the "She sent" log, oldest first: her own words and who she sent them to (HerMessagesSentLog).
         public var sentLog: [SentEntry] = []
+        /// Her replies in their short wait before they go (HerMessagesWait).
+        public var parked: [Parked] = []
 
         public static let keepHeld = 20
 
         public init() {}
 
-        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox, sentLog }
+        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox, sentLog, parked }
 
         /// Each part on its own: a part an older or newer build wrote differently is started fresh, never the
         /// person's choices with it.
@@ -538,6 +552,7 @@ public enum HerMessages {
             threads = (try? c.decode([String: Conversation].self, forKey: .threads)) ?? [:]
             outbox = (try? c.decode([Outgoing].self, forKey: .outbox)) ?? []
             sentLog = (try? c.decode([SentEntry].self, forKey: .sentLog)) ?? []
+            parked = (try? c.decode([Parked].self, forKey: .parked)) ?? []
         }
 
         /// What one decision changes: the ledger, the contact a flag marks, a held reply and their thread.
@@ -581,19 +596,30 @@ public enum HerMessages {
             let gone = held.first { $0.id == id }
             held.removeAll { $0.id == id }
             guard let gone else { return }
-            threads[gone.contactId]?.settled(id)
             // the last of theirs they had to look at: her replies to them may go again
             if !held.contains(where: { $0.contactId == gone.contactId && HerMessages.reachesAtOnce($0) }),
                let i = settings.contacts.firstIndex(where: { $0.id == gone.contactId }) { settings.contacts[i].unlooked = nil }
         }
 
-        /// Kept for the person, the oldest past `keepHeld` going first; the last one of each contact they still have to look
-        /// at stays, however many come after it.
-        private mutating func keep(_ item: Held) {
+        /// The person has answered this contact: nothing of theirs waits any more, and her replies may go again.
+        public mutating func answered(contact id: String) {
+            for item in held where item.contactId == id { dismiss(held: item.id) }
+        }
+
+        /// A text of theirs still waits for the person (held, or a reply they approved that has not gone): by state, not by
+        /// what it says, and for as long as it waits.
+        public func waits(on id: String) -> Bool {
+            held.contains { $0.contactId == id } || outbox.contains { $0.contactId == id && $0.kind == .approved && $0.given == nil }
+        }
+
+        /// Kept for the person, the oldest past `keepHeld` going first; the last one of each contact, and the last they still
+        /// have to look at, stay, however many come after (`waits`).
+        mutating func keep(_ item: Held) {
             held.append(item)
             while held.count > Self.keepHeld {
-                let must = Set(settings.contacts.filter { $0.unlooked != nil }.compactMap { c in
-                    held.last { $0.contactId == c.id && HerMessages.reachesAtOnce($0) }?.id })
+                let must = Set(settings.contacts.flatMap { c in
+                    [held.last { $0.contactId == c.id }?.id,
+                     c.unlooked == nil ? nil : held.last { $0.contactId == c.id && HerMessages.reachesAtOnce($0) }?.id].compactMap { $0 } })
                 guard let i = held.firstIndex(where: { !must.contains($0.id) }), i < held.count - 1 else { return }
                 held.remove(at: i)
             }
@@ -637,6 +663,7 @@ public enum HerMessages {
             threads[id] = nil
             outbox.removeAll { $0.contactId == id }
             sentLog.removeAll { $0.contactId == id }
+            parked.removeAll { $0.contactId == id }
         }
     }
 
@@ -776,7 +803,7 @@ public enum HerMessages {
 
     static let addressPatterns = [
         #"\b(address|addr|location|located|where (are|r) (you|u)|where (do|d) (you|u) live|wya|send (me )?(your |ur )?(pin|location|loc)|"#
-            + #"zip ?code|postcode|apartment|apt|street|avenue|ave|road|rd|blvd|gps|coordinates|share (your )?location)\b"#,
+            + #"\d+ (\w+ ){1,3}(lane|ln|drive|dr|court|ct|place|pl|way|terrace|circle|st)|zip ?code|postcode|apartment|apt|street|avenue|ave|road|rd|blvd|gps|coordinates|share (your )?location)\b"#,
     ]
 
     static let legalMedicalPatterns = [
@@ -1163,6 +1190,9 @@ public enum HerMessages {
             : "A message from them waits for you to look at it, so she isn't replying to them until you do."
     }
 
+    /// Why nothing goes to a contact by itself while a text of theirs waits (`State.waits`).
+    public static let answerFirst = "Something they wrote still waits for you, so she asks you about everything from them until you answer or dismiss it."
+
     public static func why(_ reason: HoldReason) -> String {
         switch reason {
         case .money: "money"
@@ -1177,6 +1207,7 @@ public enum HerMessages {
         case .flood: "I've sent them a lot this hour"
         case .quietHours: "quiet hours"
         case .unscreened: "my safety check couldn't read it"
+        case .stillWaiting: "an earlier text from them still waits for you"
         case .notLooked: "an earlier message from them waits for you to look"
         case .afterCrisis: "their earlier message worried me"
         case .group: "it's a group chat"

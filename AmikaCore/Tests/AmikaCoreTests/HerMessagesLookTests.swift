@@ -15,7 +15,7 @@ struct HerMessagesLookTests {
                         screen: @escaping HerMessages.Screen = T.screen, draft: String = good) async -> HerMessages.Decision {
         let now = T.noon.addingTimeInterval(minutes * 60)
         let d = await HerMessages.decide(incoming: text, sender: "Sam Rivera", now: now, calendar: T.utc, settings: state.settings,
-                                         ledger: state.ledger, thread: state.threads["c-sam"] ?? .init(), screen: screen,
+                                         ledger: state.ledger, thread: state.threads["c-sam"] ?? .init(), waiting: state.waits(on: "c-sam"), screen: screen,
                                          draft: T.drafter(draft), within: 600)
         state.apply(d)
         return d
@@ -27,7 +27,7 @@ struct HerMessagesLookTests {
         var s = HerMessages.State()
         s.settings = T.settings { $0.sendsForMe = true }
         func hold(_ id: String, _ contact: HerMessages.Contact) -> HerMessages.Held {
-            HerMessages.Held(id: id, contactId: contact.id, contactName: contact.name, incoming: "dinner soon?", draft: "Yes, soon!",
+            HerMessages.Held(id: id, contactId: contact.id, contactName: contact.name, incoming: "dinner soon?", draft: "Let me check",
                              reasons: [.commitment], at: T.noon, sender: contact.name)
         }
         s.held = [hold("h1", T.sam), hold("h2", T.sam), hold("h3", T.sam), hold("m1", T.mom), hold("m2", T.mom)]
@@ -47,7 +47,7 @@ struct HerMessagesLookTests {
         var s = try Self.waiting()
         let d = await Self.receive(text, &s, at: 1, screen: noScreen ? Self.unread : T.screen)
         #expect(T.held(d)?.reasons == [noScreen ? .unscreened : .worried])
-        #expect(s.outbox.map(\.text) == ["Yes, soon!", "on my way"] && s.outbox.first?.contactId == "c-mom", "Sam's drafts went; Mom's and the person's own order stay")
+        #expect(s.outbox.map(\.text) == ["Let me check", "on my way"] && s.outbox.first?.contactId == "c-mom", "Sam's drafts went; Mom's and the person's own order stay")
         #expect(s.held.filter { $0.contactId == "c-sam" }.allSatisfy { $0.draft == nil && !HerMessages.offerable($0) })
         #expect(s.held.contains { $0.id == "m2" && $0.draft != nil })
         let late = s.approve(held: "h3", now: T.noon)
@@ -67,8 +67,13 @@ struct HerMessagesLookTests {
         #expect(s.settings.contacts.first?.unlooked != nil)
         s.dismiss(held: first.id)
         #expect(s.settings.contacts.first?.unlooked == nil)
-        let after = await Self.receive("how was your day?", &s, at: 100)
-        #expect(after.outcome.reply == Self.good, "\(after.outcome)")
+        // the rest of theirs still wait; once the person has answered them, she may again
+        let waits = await Self.receive("good night", &s, at: 99, draft: "Sweet dreams!")
+        #expect(T.held(waits)?.reasons == [.stillWaiting], "\(waits.outcome)")
+        s.answered(contact: "c-sam")
+        s.outbox = []
+        let after = await Self.receive("good night", &s, at: 100, draft: "Sweet dreams!")
+        #expect(after.outcome.reply == "Sweet dreams!", "\(after.outcome)")
     }
 
     @Test func eachGuardHoldsByItself() async throws {

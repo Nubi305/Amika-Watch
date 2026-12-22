@@ -62,13 +62,20 @@ extension HerMessages {
 
     /// Held for these, there is no draft of hers to approve: the person answers themself (crisis first, R-022, R-46500).
     static let neverOffered: Set<HoldReason> = [.worried, .afterCrisis, .draftFlagged, .unscreened, .botQuestion,
-                                                .tricky, .disguised, .language, .sensitive, .tone, .claim, .whichPerson, .automated, .notLooked]
+                                                .tricky, .disguised, .language, .sensitive, .tone, .claim, .whichPerson, .automated, .notLooked,
+                                                // these need a second look: opened, then sent (inject-redteam round 2)
+                                                .stillWaiting, .money, .code, .address]
 
     /// Whether a held reply may be approved as it is (from its notification or the Shortcuts snippet): it has her draft,
-    /// and nothing about the message worried her.
+    /// nothing about the message worried her, and one tap agrees to nothing: a number, or a yes to anything but chat, is
+    /// opened and read first (a favor or a sum can be asked for in words no list has).
     public static func offerable(_ held: Held) -> Bool {
         guard let draft = held.draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
-        return neverOffered.isDisjoint(with: held.reasons)
+        guard neverOffered.isDisjoint(with: held.reasons) else { return false }
+        let mine = screenForm(reading(draft).plain)
+        if mine.contains(where: \.isNumber) || any([mine], ["\\b(\(numberWord.replacingOccurrences(of: "one|", with: "").replacingOccurrences(of: "|oh", with: "")))\\b"]) { return false }
+        if englishWords(mine).isEmpty { return false }  // a thumbs up is a yes
+        return !agrees(mine) || onlyChat(reading(held.incoming), names: [held.contactName])
     }
 
     // MARK: - The person's order to send ("text Sam I'm on my way", "text Mom at 6 that I'm running late")

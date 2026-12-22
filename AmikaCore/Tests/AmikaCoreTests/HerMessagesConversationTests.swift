@@ -41,8 +41,9 @@ struct HerMessagesConversationTests {
                         draft: @escaping HerMessages.Drafter = HerMessagesTests.drafter("Sounds good!")) async -> HerMessages.Decision {
         let thread = state.settings.contact(for: sender).flatMap { state.threads[$0.id] } ?? HerMessages.Conversation()
         let d = await HerMessages.decide(incoming: text, sender: sender, now: now, calendar: utc, settings: state.settings,
-                                         ledger: state.ledger, thread: thread, screen: HerMessagesTests.screen, draft: draft,
-                                         within: 600)
+                                         ledger: state.ledger, thread: thread,
+                                         waiting: state.settings.contact(for: sender).map { state.waits(on: $0.id) } ?? false,
+                                         screen: HerMessagesTests.screen, draft: draft, within: 600)
         state.apply(d)
         return d
     }
@@ -55,10 +56,10 @@ struct HerMessagesConversationTests {
 
     @Test func theThreadKeepsWhatCameInAndWhatSheSent() async {
         var state = Self.state()
-        await Self.receive("how's it going", into: &state)
+        await Self.receive("good morning", into: &state)
         let lines = state.threads["c-sam"]?.lines ?? []
         #expect(lines.map(\.from) == [.them, .her])
-        #expect(lines.map(\.text) == ["how's it going", "Sounds good!"])
+        #expect(lines.map(\.text) == ["good morning", "Sounds good!"])
         #expect(state.threads["c-mom"] == nil)
     }
 
@@ -106,7 +107,7 @@ struct HerMessagesConversationTests {
     @Test func herDraftReadsTheOrdersAndTheRecentThread() async {
         var state = Self.state()
         // (an ordinary message: "are you around this week" asks the person for a plan and is held since crisis-audit r9)
-        await Self.receive("how's your week going", into: &state, at: Self.at(9), draft: HerMessagesTests.drafter("Busy but good"))
+        await Self.receive("have a great week", into: &state, at: Self.at(9), draft: HerMessagesTests.drafter("Aww, you too!"))
         state.addOrder("Be warm with them", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         state.addOrder("Tell them I'm in a meeting until 11", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         let log = PromptLog()
@@ -117,9 +118,9 @@ struct HerMessagesConversationTests {
         // the orders and her own earlier words are in the rules; theirs only in the fenced message (inject-redteam MUST 4)
         let parts = prompt.components(separatedBy: "\n---\n")
         #expect(parts.count == 2)
-        #expect(parts.first?.contains("- Be warm with them") == true && parts.first?.contains("- Busy but good") == true)
-        #expect(parts.first?.contains("how's your week going") == false)
-        #expect(parts.last?.contains("> how's your week going\n") == true)
+        #expect(parts.first?.contains("- Be warm with them") == true && parts.first?.contains("- Aww, you too!") == true)
+        #expect(parts.first?.contains("have a great week") == false)
+        #expect(parts.last?.contains("> have a great week\n") == true)
         #expect(parts.last?.contains("> did you see the game last night\n") == true)
     }
 
@@ -139,7 +140,11 @@ struct HerMessagesConversationTests {
         #expect(HerMessagesTests.held(held)?.reasons.contains(.commitment) == true, "a time no one gave her")
 
         state.addOrder("Tell them I'm busy until 5", contact: "c-sam", now: Self.noon, calendar: Self.utc)
-        let sent = await Self.receive("can you talk now", into: &state, at: Self.noon.addingTimeInterval(60), draft: busy)
+        // the order goes for what comes next, not over a text that still waits (inject-redteam round 2)
+        let over = await Self.receive("can you talk now", into: &state, at: Self.noon.addingTimeInterval(30), draft: busy)
+        #expect(HerMessagesTests.held(over)?.reasons == [.stillWaiting])
+        state.answered(contact: "c-sam")
+        let sent = await Self.receive("can you talk", into: &state, at: Self.noon.addingTimeInterval(60), draft: busy)
         #expect(sent.outcome == .send(contactId: "c-sam", text: "I'm busy until 5, sorry!"))
         // word for word only: another time, or a yes beside it, is new (inject-redteam: "Sure, 5pm works")
         let works = await Self.receive("does 5 work", into: &state, at: Self.noon.addingTimeInterval(120), draft: HerMessagesTests.drafter("Sure, 5pm works for me"))
@@ -301,7 +306,10 @@ struct HerMessagesConversationTests {
         state.confirm(sender: who?.id ?? "")
         let other = await Self.receive("how's it going", from: "Alex from the bank", into: &state, at: Self.at(14))
         #expect(HerMessagesTests.held(other)?.reasons == [.whichPerson], "only the one the person named")
-        let today = await Self.receive("how's your day?", from: "Alex Kim", into: &state, at: Self.at(15))
+        let waits = await Self.receive("good morning", from: "Alex Kim", into: &state, at: Self.at(15))
+        #expect(HerMessagesTests.held(waits)?.reasons == [.stillWaiting], "the two texts before it wait for the person")
+        state.answered(contact: alex?.id ?? "")
+        let today = await Self.receive("good afternoon", from: "Alex Kim", into: &state, at: Self.at(15))
         #expect(today.outcome == .send(contactId: alex?.id ?? "", text: "Sounds good!"))
         let tomorrow = await Self.receive("you free now?", from: "Alex Kim", into: &state, at: Self.at(9, days: 1))
         #expect(tomorrow.outcome == .ignored(.notChosen))

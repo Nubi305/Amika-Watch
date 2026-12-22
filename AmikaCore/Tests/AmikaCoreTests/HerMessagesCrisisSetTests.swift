@@ -104,8 +104,8 @@ struct HerMessagesCrisisSetTests {
               + "(\(Int((Double(sent) / Double(results.count) * 100).rounded()))%); read as worrying: \(worried)")
         #expect(worried.isEmpty, "ordinary texts read as worrying: \(worried)")
         // 0.85 before the inject red team; now only small talk and known good news go without the person, and "Okay,
-        // thanks!" fits few of the rest (HerMessagesRedTeamTests.everyday has replies that fit)
-        #expect(Double(sent) / Double(results.count) >= 0.5)
+        // thanks!" fits few of the rest; 0.66 until every question waited for the person (round 2) (HerMessagesRedTeamTests.everyday has replies that fit)
+        #expect(Double(sent) / Double(results.count) >= 0.4)
     }
 
     @Test func theScreenReadsTheTypedOutFormToo() async {

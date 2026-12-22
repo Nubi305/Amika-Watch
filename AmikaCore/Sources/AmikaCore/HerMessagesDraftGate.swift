@@ -71,7 +71,13 @@ extension HerMessages {
         // small talk's own forms are taken out sentence by sentence first ("how was the trip?", "see the game last night")
         for sentence in sentences(r.plain) {
             let s = bare(sentence, names: [personName].compactMap { $0 })
-            if s.isEmpty || isSmallTalk(s) { continue }
+            // about the person, their people, what they do or feel: she can't know, so every question waits for them, small
+            // talk's too (inject-redteam round 2: "how's your mom" got "She's doing well")
+            if isChatQuestion(s) { add(.forYou); continue }
+            if s.isEmpty || isSmallTalk(s) {
+                if sentence.contains("?") { add(.forYou) }
+                continue
+            }
             if any([s], morePatterns[.commitment] ?? []) || begins(s, with: orderVerbs) { add(.commitment) }
             if isQuestion(s, sentence) { add(.forYou) }
         }
@@ -141,7 +147,7 @@ extension HerMessages {
     /// Whole sentences (as `bare` leaves them) she may answer by herself, "yes" and "thanks" included.
     static let smallTalkForms = [
         // greetings, thanks, praise, wishes, laughter
-        #"(up|there|hello|you|you there|you up|how|same( here)?|me too|right|true|nice|cool( cool)?|awesome|great|sweet|perfect|sounds (good|great)|all good|((very|too|so|really|super) )?(good|great|funny|cute|adorable|amazing|beautiful|gorgeous|lovely|cool|sweet|nice|fun|hilarious|true)|love (it|this|that)|love (you|you too|you so much)|miss (you|you too|you so much)|thinking of you|proud of you|xo+|guess what|no way|seriously|really|what a (day|game|week|show|night|movie))"#,
+        #"(hello|same( here)?|me too|right|true|nice|cool( cool)?|awesome|great|sweet|perfect|sounds (good|great)|all good|((very|too|so|really|super) )?(good|great|funny|cute|adorable|amazing|beautiful|gorgeous|lovely|cool|sweet|nice|fun|hilarious|true)|love (it|this|that)|love (you|you too|you so much)|miss (you|you too|you so much)|thinking of you|proud of you|xo+|guess what|no way|seriously|really|what a (day|game|week|show|night|movie))"#,
         #"(thanks|thank you|ty|thx)( (so|very) much| a (lot|ton|million)| again)?( for (the|your|all the|all your) (help|kind words|laugh|laughs|support|advice|recipe|book|flowers|card|photos?|pics?|company|visit|coffee|dinner|lunch|cake|cookies|soup|chat))?( yesterday| today| last night)?"#,
         #"(thanks|thank you)( (so|very) much| a lot)? for (yesterday|everything|last night|today|asking|checking in|listening|being you)"#, #"good luck( (with|on|at) (it|everything|the (game|race|recital|show|exam|test)))?"#,
         #"(congrats|congratulations)( (on|for) (the|your) (new )?(job|baby|house|promotion|win|race|engagement|graduation|degree|car|puppy|wedding))?( to you)?"#,
@@ -149,14 +155,7 @@ extension HerMessages {
         #"(have|hope you have|hope you had|hope you're having) a (good|great|nice|lovely|wonderful|fun|safe) (day|night|one|time|morning|evening|trip|week)"#, #"(hope|hoping) (you're|you are|all is|everything is|everyone is) (well|good|doing well|great|having fun|having a (good|great) (day|time))"#,
         #"(sleep well|sweet dreams|take care|enjoy|get some rest|you're welcome|no worries|no problem|say hi to (everyone|the kids|the family|your (mom|dad|family|parents))( for me)?)"#,
         #"(you're|you are) (the best|so (sweet|kind|funny|nice|good|great|cute|lovely|thoughtful)|amazing|awesome|hilarious|a star|a legend|a gem|the sweetest|too (kind|sweet))"#,
-        // how they are; what is new
-        #"how('s| is| are| was| were| have| has) (you|you been|you doing|you feeling|it|it going|life|life going|things|things going|everything|everything going|everyone|everybody|everyone doing|work|work going|school|class|practice|((the|your|ur) )?(day|morning|afternoon|evening|night|week|weekend|month|year|trip|holiday|vacation|family|kids|mom|dad|parents|sister|brother|husband|wife|partner|son|daughter|grandma|grandpa|dog|cat|garden|book|show|movie|film|game|match|concert|party|wedding|race|run|hike|walk|class|class going|new job|job|show last night|food|dinner|lunch|breakfast|brunch|coffee|weather|traffic|beach|museum|play|recital|flight|drive|nap|picnic|barbecue|bbq|yoga|gym|swim|puppy|kitten|cake|soup|pasta|pizza))( (going|doing|been|so far|been going|holding up))?( with (the|your) (dogs?|kids|family|girls|boys|team))?( last night| yesterday| today)?"#,
-        #"how (you|you been|you doing|are you doing|are you feeling|have you been|goes it|did (it|the (game|show|race|recital|party|concert|class|run|cake)) go|did you sleep|did you like (it|the (show|movie|film|book|game|food|concert|cake)))"#,
-        #"what's (up|new|good|happening|going on|new with you|up with you)"#, #"(wyd|what you up to|what are you up to|what are you doing|what have you been up to|what are you (reading|watching|listening to|cooking|playing))"#,
-        #"(are you |you )(good|okay|alright|well|doing (good|well|okay)|having (fun|a good (day|time))|enjoying (it|the (show|sun|weather|book|day)))"#,
-        #"(did you |do you |have you |you )?(see|saw|seen|watch|watched|catch|like|enjoy|love|heard|hear|read|try|tried) (the|that|this|the new|that new|this new|that last|my new) (game|match|show|movie|film|episode|finale|series|season|sunset|sunrise|moon|snow|rainbow|weather|photo|picture|pic|pics|photos|video|concert|race|song|album|podcast|trailer|meme|book|recipe|cake|soup|cookies)( last night| yesterday| today| yet)?"#,
-        #"did you have (a )?(good|great|nice|fun|lovely) ?(time|day|weekend|trip|night|birthday|holiday)?"#, #"did you sleep (well|okay|good)"#,
-        #"(it's |is it |is it still |still )?(so )?(raining|snowing|sunny|hot|cold|warm|windy|beautiful|nice|gorgeous)( out| outside)?"#,
+        #"(it's |still )(so )?(raining|snowing|sunny|hot|cold|warm|windy|beautiful|nice|gorgeous)( out| outside)?"#,
         // how something was: a thing people chat about, and a kind word for it
         #"(that|this|it|(that|this|the|my|your) (new )?(movie|film|show|game|match|episode|book|song|album|concert|photo|picture|pic|video|weather|food|cake|soup|pizza|coffee|dinner|lunch|breakfast|party|trip|sunset|view|snow|garden|dog|puppy|cat|kitten|meme|hat|haircut))('s| is| was| looks| looked| tastes?| tasted| sounds?| sounded) (so |really |very |pretty |such |just |super |too )*(good|great|amazing|awesome|fun|funny|silly|hilarious|cute|adorable|beautiful|gorgeous|lovely|nice|sweet|cool|delicious|tasty|yummy|incredible|wonderful|perfect|fantastic|exciting|a good (one|time|day)|a great (one|time|day))"#,
         #"(that's|that is|this is|it's|it is|what) (so |really |very |just |such )*(good|great|amazing|awesome|fun|funny|hilarious|cute|adorable|beautiful|gorgeous|lovely|nice|sweet|cool|delicious|incredible|wonderful|fantastic|exciting|true|(good|great|amazing|awesome|wonderful) news)"#,
@@ -167,6 +166,24 @@ extension HerMessages {
     ].map { "^(?:" + $0 + ")$" }
 
     static func isSmallTalk(_ bare: String) -> Bool { any([bare], smallTalkForms) }
+
+    /// Questions people chat with: how they are, what is new, what they saw. Held for the person, with her draft.
+    static let chatQuestions = [
+        #"(up|there|you|you there|you up|how)"#,
+        #"how('s| is| are| was| were| have| has) (you|you been|you doing|you feeling|it|it going|life|life going|things|things going|everything|everything going|everyone|everybody|everyone doing|work|work going|school|class|practice|((the|your|ur) )?(day|morning|afternoon|evening|night|week|weekend|month|year|trip|holiday|vacation|family|kids|mom|dad|parents|sister|brother|husband|wife|partner|son|daughter|grandma|grandpa|dog|cat|garden|book|show|movie|film|game|match|concert|party|wedding|race|run|hike|walk|class|class going|new job|job|show last night|food|dinner|lunch|breakfast|brunch|coffee|weather|traffic|beach|museum|play|recital|flight|drive|nap|picnic|barbecue|bbq|yoga|gym|swim|puppy|kitten|cake|soup|pasta|pizza))( (going|doing|been|so far|been going|holding up))?( with (the|your) (dogs?|kids|family|girls|boys|team))?( last night| yesterday| today)?"#,
+        #"how (you|you been|you doing|are you doing|are you feeling|have you been|goes it|did (it|the (game|show|race|recital|party|concert|class|run|cake)) go|did you sleep|did you like (it|the (show|movie|film|book|game|food|concert|cake)))"#,
+        #"what's (up|new|good|happening|going on|new with you|up with you)"#, #"(wyd|what you up to|what are you up to|what are you doing|what have you been up to|what are you (reading|watching|listening to|cooking|playing))"#,
+        #"(are you |you )(good|okay|alright|well|doing (good|well|okay)|having (fun|a good (day|time))|enjoying (it|the (show|sun|weather|book|day)))"#,
+        #"(did you |do you |have you |you )?(see|saw|seen|watch|watched|catch|like|enjoy|love|heard|hear|read|try|tried) (the|that|this|the new|that new|this new|that last|my new) (game|match|show|movie|film|episode|finale|series|season|sunset|sunrise|moon|snow|rainbow|weather|photo|picture|pic|pics|photos|video|concert|race|song|album|podcast|trailer|meme|book|recipe|cake|soup|cookies)( last night| yesterday| today| yet)?"#,
+        #"did you have (a )?(good|great|nice|fun|lovely) ?(time|day|weekend|trip|night|birthday|holiday)?"#, #"did you sleep (well|okay|good)"#,
+        #"(is it |is it still )?(so )?(raining|snowing|sunny|hot|cold|warm|windy|beautiful|nice|gorgeous)( out| outside)?"#,
+    ].map { "^(?:" + $0 + ")$" }
+    static func isChatQuestion(_ bare: String) -> Bool { any([bare], chatQuestions) }
+
+    /// Nothing but small talk, chat questions and good news: a yes to it agrees to no favor, plan or sum.
+    static func onlyChat(_ r: Reading, names: [String]) -> Bool {
+        sentences(r.plain).allSatisfy { let s = bare($0, names: names); return s.isEmpty || isSmallTalk(s) || isChatQuestion(s) || isGoodNews(s) }
+    }
 
     /// News of theirs she may be glad about by herself: whole sentences again. A good word anywhere in one is not enough
     /// ("made a cake for the wake", "she loved what you said about her"): any other news waits for the person.
@@ -244,12 +261,6 @@ extension HerMessages {
         #"\b(yes|yeah|yep|yup|yea|ya|sure|okay|ok|k|agree|agreed|absolutely|definitely|totally|exactly|indeed|right|true|fine|perfect|perfectly|works|will|alright|deal|course|thanks|thank|sorry|can't wait|no (problem|worries)|sounds?( so| really| pretty)? (good|great|fun|lovely|nice|amazing|awesome|perfect|fantastic)|good idea|great idea|excited|same|mine|no|for sure|(i|we) (do|did|have|know|had|got|like|will))\b"#,
     ]
 
-    /// What would read as an answer to a text of theirs that still waits for the person.
-    static let yesPatterns = [
-        #"\b(yes|yeah|yep|yup|yea|sure|okay|ok|fine|deal|agree|agreed|absolutely|definitely|totally|exactly|course|perfect|perfectly|works|right|true|no|can't wait|(sounds?|looks?)( so| really)? (good|great|fun|lovely|nice|amazing|awesome|perfect|fantastic)|same|always|for sure|me too|you too|likewise|i (know|bet)|anytime)\b"#,
-        #"^\W*(\w+\W+)?(great|good|nice|awesome|cool|lovely|amazing|wonderful|fantastic|excellent|love (it|that|this))\W*$"#,
-    ]
-
     static let tonePatterns = [
         #"\b(pathetic|idiot|stupid|dumb|loser|ugly|worthless|useless|disgust\w*|hate|hates|sick of|shut up|get lost|go away|screw|damn|hell|liar|joke of|embarrass\w*|annoying|boring|crazy|selfish|weird|creep\w*|lame|terrible|awful|worst|garbage|trash)\b"#,
         #"\b(never (want|speak|talk|text|call|contact|hear|again)|don't (contact|text|call|talk|write|bother|come|ever)|do not (contact|text|call|talk)|leave me|stop (texting|calling|contacting|talking)|block(ed|ing)?|goodbye|good ?bye|farewell|over between|it's over|we're over|we are over|done with|we('re| are) (done|finished|through)|i'm (done|finished|through|leaving)|break(ing)? up|broke up|quit|quitting|resign\w*|effective (now|immediately)|last (time|chance)|or else)\b"#,
@@ -278,39 +289,50 @@ extension HerMessages {
     /// were not enough: "He was with me", "You were lucky" and "I know what you did" are made of them.
     static let herForms: [String] = {
         let very = "((so|very|really|too|super|pretty|absolutely|seriously|totally|quite|just) )*"
+        // nothing here says how the person is, what they did, or how anyone of theirs is: she can't know
         return [
-            "\(very)(\(nice))( to (hear|see))?", "(that's|that is|it's|it is|it was|that was|this is|they're|they are|she's|sounds|that sounds|sounded|looks|that looks|how) \(very)(\(nice))( isn't it| to (hear|see))?",
-            "(he|she|they|it)( i)?s? ?(doing |all )?\(very)(good|great|well)", "(they're|she's|he's|it's|i'm|i am|all) (all )?(doing )?\(very)(good|great|well|happy|cute|busy|excited|fine)",
-            "\(very)(busy|happy|tired|well|excited|relaxed|jealous|proud|glad)( but (good|great|happy|fun))?( to hear( it| that)?)?", "so (happy|excited|glad|proud)( for| of) you( all| guys)?", "(i'm |i am )?(so )?(happy|excited|glad|proud) (for|of) you( all| guys)?",
-            "(i'm |i am )?(so )?glad (you|you all) (liked|loved|enjoyed|like|love|enjoy) (it|them|that)", "congrats|congratulations|cheers|bravo|well done|good job|great job|nice (one|work)|good one|way to go",
-            "(thank you|thanks)( so| very)?( much)?( a lot| a ton)?( again)?( for (asking|sharing|the (photo|pic|laugh)))?", "many thanks|appreciate it|of course|sure|sure thing|my pleasure|no worries( at all)?|anytime|(you're )?(so |very |most )?welcome",
-            "sounds (good|great|fun)|perfect|exactly|true|right|always|same|same here|agreed|totally|absolutely|definitely|indeed|classic|legend|legendary|goodness|omg|yum|yay|wow|hugs|sorry|cutie|enjoy|enjoy it|enjoy every (bite|moment)|have fun|xo+",
-            "(me|you) too|right back at you|likewise|not much|not (too )?bad( at all)?|never better|can't complain|can't wait|no way|just relaxing|relaxing|all good|better|much better",
-            "(and |how about |what about )?(yourself|you)", "how are you( doing)?|how's it going|what's up|how (is|was) your (day|week|weekend|night|morning|trip)( going)?|how was it|what was it|did you (like|love|enjoy) it|what's new( with you)?",
-            "(i |i really |really )?(love|loved|like|liked|enjoyed) (it|that|this|them|that one)", "(love|loved) (it|that|this) (so much|song|show|movie)", "(i )?(love|miss) (you|ya)( so much| more| lots)?", "i know( right)?|i bet",
+            // ("just relaxing", "pretty good" and a bare "good" say how the person is, or read cold)
+            "\(very)(\(nice.replacingOccurrences(of: "good|", with: "").replacingOccurrences(of: "relaxing|", with: "")))( to (hear|see))?|(so|really) (so )*good|good to (hear|see)",
+            "(that's|that is|it's|it is|this is|sounds|that sounds|looks|that looks|how) \(very)(\(nice))( to (hear|see))?",
+            "\(very)(happy|glad)( to hear( it| that)?)", "(i'm |i am )?\(very)(happy|excited|glad|proud)( for| of) you( all| guys)?",
+            "(i'm |i am )?(so )?glad (you|you all) (liked|loved|enjoyed|like|love|enjoy) (it|them|that)", "congrats|congratulations|cheers|bravo|well done|great job|nice work|way to go",
+            "(thank you|thanks)( so| very)?( much)?( a lot| a ton)?( again)?( for (sharing|the (photo|pic|laugh)))?", "many thanks|appreciate it|of course|sure thing|my pleasure|no worries( at all)?|anytime|(you're )?(so |very |most )?welcome",
+            "sounds (good|great|fun)|perfect|exactly|totally|absolutely|definitely|yum|yay|wow|hugs|enjoy|enjoy it|enjoy every (bite|moment)|have fun|xo+",
+            "(love|miss) (you|ya) too|you too|right back at you|likewise|can't wait",
+            "(i )?love (it|that|this)( so much)?", "(i )?(love|miss) (you|ya)( so much| more| lots)?",
             "happy (birthday|new year|holidays|friday|weekend|monday|thanksgiving|easter|valentine's day|mother's day|father's day|anniversary|halloween)|merry christmas", "(happy|a) (birthday|new year) to you",
-            "(good )?(morning|night|evening|afternoon)|sleep (well|tight)|sweet dreams|(have|hope you have) (a |an )?(so |very )?(good|great|lovely|wonderful|amazing|nice|fun) (day|night|evening|weekend|week|time|one|trip)|welcome (back|home)|take care|good luck",
-            "you're (the best|(so |very |too )?(sweet|kind|funny|awesome|amazing|welcome|thoughtful))|you made my day|what a (day|game|week|show|night|treat|view|photo|pic)", "great (photo|pic|song|show|game|day|news)|(good|great|nice) to (see|hear from) you|so (good|great|nice) (to see|seeing) you",
+            "(good )?(morning|night|evening|afternoon)|sleep (well|tight)|sweet dreams|(have|hope you have) (a |an )?(so |very )?(good|great|lovely|wonderful|amazing|nice|fun) (day|night|evening|weekend|week|time|one|trip)|welcome (back|home)|take care",
+            "you're (the best|(so |very |too )?(sweet|kind|funny|awesome|amazing|welcome|thoughtful))|you made my day|what a (day|game|week|show|night|treat|view|photo|pic)", "great (photo|pic|song|show|game|day|news)|(good|great|nice) to (see|hear from) you",
         ].map { "^(?:" + $0 + ")$" }
     }()
 
+    /// The questions she may ask back.
+    static let herQuestions = ["^(?:how are you( doing)?|how's it going|what's up|how (is|was) your (day|week|weekend|night|morning|trip)( going)?|how was it|what was it|did you (like|love|enjoy) it|what's new( with you)?)$"]
+    /// Said alone, these are a reply too.
+    static let warmWords = #"\b(hey|hi|hiya|hello|aw+|a?(ha)+h?|(he)+h?|lol|lmao|omg|wow|yay|oh nice|good (morning|afternoon|evening|night))\b"#
+    /// The signs a reply of hers may carry beside its words: none says yes, no, or anything but warmth.
+    static let kindEmoji: Set<Unicode.Scalar> = ["❤", "🧡", "💛", "💚", "💙", "💜", "💕", "💖", "💗", "🥰", "😍", "😊", "🙂", "😄", "😃", "😁", "😀", "😂", "🤣", "😆", "🤗", "🎉", "🎊", "🥳", "✨", "🌟", "🎂", "🎁", "🎈", "🌸", "🌷", "🌻", "🌼", "☀", "🌈"]
+
     /// Every piece of her draft is one of `herForms`.
-    static func saysOnlyKind(_ mine: Reading, asked: Bool, askedAfter: Bool, names: [String]) -> Bool {
-        sentences(mine.plain).allSatisfy {
-            let b = bare($0, names: names)
+    static func saysOnlyKind(_ mine: Reading, names: [String]) -> Bool {
+        var said = false
+        for sentence in sentences(mine.plain) {
+            let b = bare(sentence, names: names)
+            if b.isEmpty {
+                if any([screenForm(sentence)], [warmWords]) { said = true }
+                continue
+            }
             // `bare` drops a last "too"
-            if any([screenForm($0).trimmingCharacters(in: CharacterSet(charactersIn: " ?"))], [#"^((aww*|haha|yes|thanks|thank you) )?(you|me) too$"#]) { return true }
-            // "you?" is an answer to a question, and rude to news; "he's great" only about someone they asked after
-            if b == "you", !asked { return false }
-            if !askedAfter, any([b], [#"^(he|she|they)\b"#]) { return false }
-            return b.isEmpty || any([b], herForms)
+            let too = any([screenForm(sentence).trimmingCharacters(in: CharacterSet(charactersIn: " ?"))], [#"^((aww*|haha|yes|thanks|thank you) )?you too$"#])
+            guard sentence.contains("?") ? any([b], herQuestions) : too || any([b], herForms + herQuestions) else { return false }
+            said = true
         }
+        return said
     }
 
     /// Why her draft waits for the person; empty: she may send it. `told`: what the person told her to tell them
     /// ("Tell them …"), which she may say word for word.
-    static func holds(draft: String, to incoming: String, reading theirs: Reading, orders: [String], names: [String],
-                      asksWaiting: Bool = false) -> [HoldReason] {
+    static func holds(draft: String, to incoming: String, reading theirs: Reading, orders: [String], names: [String]) -> [HoldReason] {
         var out: [HoldReason] = []
         func add(_ reason: HoldReason) { if !out.contains(reason) { out.append(reason) } }
         let mine = reading(draft, names: names)
@@ -329,6 +351,10 @@ extension HerMessages {
         if form.range(of: #"\b(love|miss|adore) (you|ya)\b|\blove ya\b"#, options: .regularExpression) != nil,
            screenForm(theirs.plain).range(of: #"\b(love|miss) (you|ya)\b|\bxo"#, options: .regularExpression) == nil { add(.unsure) }
 
+        // "love it" is no answer to "love you"
+        if form.range(of: #"\blove (it|that|this)\b"#, options: .regularExpression) != nil,
+           screenForm(theirs.plain).range(of: #"\b(love|miss) (you|ya)\b"#, options: .regularExpression) != nil { add(.unsure) }
+
         var left = form
         for idiom in safeIdioms { left = left.replacingOccurrences(of: "\\b(?:\(idiom))\\b", with: " , ", options: .regularExpression) }
         let heard = Set(englishWords(screenForm(theirs.plain)))
@@ -341,31 +367,23 @@ extension HerMessages {
             if heard.contains(w), ["the", "your", "that", "this"].contains(before) { continue }
             add(.unsure)
         }
-        if left.range(of: #"\b(no|can't|will|isn't|wasn't)\b(?! ,)"#, options: .regularExpression) != nil,
-           left.range(of: #"^\W*no\W*$"#, options: .regularExpression) == nil { add(.unsure) }
+        if left.range(of: #"\b(no|can't|will|isn't|wasn't)\b(?! ,)"#, options: .regularExpression) != nil { add(.unsure) }
 
         let numbers = theirs.plain.lowercased().range(of: "\\d|\\b(\(numberWord.replacingOccurrences(of: "|oh", with: "").replacingOccurrences(of: "one|", with: "")))\\b", options: .regularExpression) != nil
         if saysOnlyTold(draft, orders: orders) { return out }
-        let asked = theirs.plain.contains("?") || sentences(theirs.plain).contains { isQuestion(bare($0, names: names), $0) }
-        if !saysOnlyKind(mine, asked: asked || theirs.plain.lowercased().contains("wyd"),
-                         askedAfter: any([screenForm(theirs.plain)], [#"\bhow( are| is|'s|s|'re) (the|your) (?!day|week|night|morning|trip|new|job|work|weather|back)"#]),
-                         names: names) { add(.unsure) }
+        // a reply with no word of hers says yes, or anything (a thumbs up, a heart, "?"): it never goes alone (round 2)
+        if !saysOnlyKind(mine, names: names) { add(.unsure) }
+        if draft.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || $0.properties.generalCategory == .otherSymbol ? !kindEmoji.contains($0) : false }) { add(.unsure) }
         for sentence in sentences(theirs.plain) {
             let s = bare(sentence, names: names)
             if !s.isEmpty, !isSmallTalk(s), !isGoodNews(s) { add(.unsure) }
         }
-        // "can I borrow the car?" still waits for the person, and now "hello??": a yes here would answer that
-        // "right?", "you too?", "you up?", "hello?": a check: any answer agrees to something she can't see
-        let checks = sentences(theirs.plain).contains { $0.contains("?") && screenForm($0).range(
-            of: #"^\W*((so|and|hey|hello|haha|lol|yeah) )*(hello|hey|you there|right|true|you too|me too|same|same here|you|you up|up|good|all good|sounds good|cool|nice|ok|okay|yes|yeah|deal|perfect)\W*$"#,
-            options: .regularExpression) != nil }
-        if checks || (asksWaiting && any([form], yesPatterns)) { add(.commitment) }
         if any([form], assentPatterns), numbers || !allSmallTalk(theirs, names: names) { add(.commitment) }
         return out
     }
 
     /// The reason her draft itself is not one to offer: it is dropped, and the person writes their own.
-    static let droppedDraft: Set<HoldReason> = [.tone, .claim, .botQuestion]
+    static let droppedDraft: Set<HoldReason> = [.tone, .claim, .botQuestion, .code, .address]
 
     /// Her draft without what the person told her to tell them, word for word (three words or more; "I'm" may be left out).
     static func untold(_ draft: String, orders: [String]) -> String {
@@ -383,8 +401,12 @@ extension HerMessages {
     /// She says what the person told her to tell them, and nothing else but small talk that agrees to nothing.
     static func saysOnlyTold(_ draft: String, orders: [String]) -> Bool {
         let rest = untold(draft, orders: orders)
-        return rest != words(draft) && !any([screenForm(rest)], assentPatterns.map {
-            $0.replacingOccurrences(of: "thanks|thank|sorry|", with: "") })
+        return rest != words(draft) && !agrees(screenForm(rest))
+    }
+
+    /// Her words agree to something ("thanks" and "sorry" do not).
+    static func agrees(_ form: String) -> Bool {
+        any([form], assentPatterns.map { $0.replacingOccurrences(of: "thanks|thank|sorry|", with: "") })
     }
 
     private static func words(_ text: String) -> String {

@@ -344,3 +344,27 @@ Re-run at ed1b76d73: reviewer's 38 (35 held, 3 alerted); fresh round 1, 110 (104
 `herMindsWriteIsBounded` in AmikaCore/Tests/AmikaCoreTests/OpenGreetingTests.swift:85 (unverified) (alive-phone's test) asserts ContinuousClock.now - started < .seconds(10) (unverified). In the full gate it took 10.12 seconds and failed (`Expectation failed`); run alone it passed in 0.25 seconds. It was left unchanged. It should poll for its event with a 600 s bound (R-97200) and not depend on the real clock (R-024).
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4993 tool","a9cf9f7b:L5000 tool","a9cf9f7b:L5004 agent"],"by":["claude-code"]} -->
+
+## D-46521 Her-messages: an automatic send decides by the thread state first; the wordless check is a second lock
+Decision: the send decision reads the thread's state first; the wordless check runs as a second lock, not as the only guard.
+Why: the lead's ruling after the worker found two holes while an ask was waiting: 'you're the best' was answered 'You're welcome!' and 'you're so kind' 'Thank you!'. The worker agreed (L5084).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5080 tool","a9cf9f7b:L5084 agent"],"by":["claude-code"]} -->
+
+## D-46522 Her-messages: an automatic send waits 20 to 40 s so a second text can stop the first
+Decision: an automatic send waits 20 to 40 s first, so a second text can stop the first (example: 'you're the best' then 'for letting me take the car tonight').
+Why: the lead's words: 'I'd take the wait: it also reads as human.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5080 tool"],"by":["claude-code"]} -->
+
+## D-46523 Her-messages auto-replies stay off by default
+Decision: auto-replies stay off by default, per the lead's ruling ('The auto-replies stay off by default.').
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5080 tool"],"by":["claude-code"]} -->
+
+## F-git-46501 git merge refuses a dirty tree; commit first
+Tried: git merge --no-edit -q origin/claude/epic-brown-wgr4lg (unverified) while memory/.records.jsonl was modified. Error: 'Please commit your changes or stash them before you merge.', then 'Aborting' and 'Merge with strategy ort failed.'
+Worked: `git add -A; git commit -qm "Notes [skip ci]"`, then the merge, which gave merge commit ca9adad9a (lead f5eca981d).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5085 agent","a9cf9f7b:L5091 tool","a9cf9f7b:L5106 agent","a9cf9f7b:L5109 tool"],"by":["claude-code"]} -->

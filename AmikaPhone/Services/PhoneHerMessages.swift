@@ -39,7 +39,15 @@ final class PhoneHerMessages {
     /// A tap on one of her notifications: Settings opens on the setup screen, where held replies wait.
     var showSetup = false
     /// Messages are read one at a time, in the order they came (two at once would each keep a ledger without the other).
-    private var last: Task<String, Never>?
+    private var last: Task<Pending, Never>?
+    /// The newest text of each contact she answers: a reply still in its wait goes only when nothing came after its text.
+    private var newest: [String: UUID] = [:]
+
+    /// What reading one message came to: nothing to send, or a reply that starts its short wait (HerMessagesWait).
+    private enum Pending: Sendable {
+        case done
+        case waits(HerMessages.Parked, HerMessages.Decision)
+    }
 
     private init() { state = Self.load() }
 
@@ -104,63 +112,101 @@ final class PhoneHerMessages {
         save()
     }
 
-    /// Reply for Me: her reply to `message` from `sender`, or empty (she holds it, ignores it, or alerts the person).
+    /// Reply for Me: her reply to `message` from `sender`, or empty (she holds it, ignores it, or alerts the person). A reply
+    /// waits a little first (`HerMessages.waitForMore` from when the text came): a second text stops it, and is read with it.
     func reply(to message: String, from sender: String) async -> String {
+        let came = Date(), token = UUID()
+        let contact = state.settings.contact(for: sender)?.id
+        if let contact { newest[contact] = token }
         let previous = last
         let task = Task { @MainActor in
             _ = await previous?.value
-            return await self.handle(message, sender)
+            return await self.handle(message, sender, came: came)
         }
         last = task
-        return await task.value
+        guard case .waits(let item, let decision) = await task.value else { return "" }
+        // the next message is read while this one waits
+        var cutOff = false
+        do {
+            try await Task.sleep(for: .seconds(max(0, HerMessages.waitForMore - Date().timeIntervalSince(came))))
+        } catch { cutOff = true }  // the automation was stopped: nothing is sent, the person is asked
+        guard !PhoneIntentDoor.deleting else { return "" }
+        // a later text of theirs is about to be read, and takes this one with it
+        if let contact, newest[contact] != token, state.parked.contains(where: { $0.id == item.id }) { return "" }
+        syncPause()
+        var ended = HerMessages.Waited.nothing
+        update { ended = $0.finish(item, decision, now: Date(), cutOff: cutOff) }
+        switch ended {
+        case .nothing: return ""
+        case .send(let text): return text
+        case .hold(let held):
+            await tell(held)
+            return ""
+        }
     }
 
-    private func handle(_ message: String, _ sender: String) async -> String {
-        guard !PhoneIntentDoor.deleting else { return "" }
+    private func handle(_ message: String, _ sender: String, came: Date) async -> Pending {
+        guard !PhoneIntentDoor.deleting else { return .done }
         syncPause()  // step 4: the Control Center control's pause, taken first
+        await recoverCutOff()
         let name = PhoneIntentDoor.model?.persona.userName
-        let now = Date()
         // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.ask)
-        let thread = state.settings.contact(for: sender).flatMap { state.threads[$0.id] } ?? HerMessages.Conversation()
+        let contact = state.settings.contact(for: sender)?.id
+        let thread = contact.flatMap { state.threads[$0] } ?? HerMessages.Conversation()
+        // their text before this one, whose reply had not gone yet: both are one now
+        var before: String?
+        if let contact { update { before = $0.takeParked(contact: contact) } }
         let decision = await HerMessages.decide(
-            incoming: message, sender: sender, now: now, calendar: .current, settings: state.settings, ledger: state.ledger,
-            thread: thread, personName: name, busy: Self.busy(now: now), screen: Self.screen,
+            incoming: message, sender: sender, now: came, calendar: .current, settings: state.settings, ledger: state.ledger,
+            thread: thread, personName: name, busy: Self.busy(now: came), before: before,
+            waiting: contact.map { state.waits(on: $0) } ?? false, screen: Self.screen,
             draft: Self.drafter(mind: PhoneHerMind.shared.textDrafter(
                 inFront: UIApplication.shared.applicationState == .active)))
         // Delete All while she read it: nothing of it is kept or sent.
-        guard !PhoneIntentDoor.deleting else { return "" }
-        // The person paused, turned it off or forgot them while she drafted: nothing is sent.
-        if case .send(let id, _) = decision.outcome, !stillSends(to: id, at: now) {
-            state.apply(decision, sending: false)
-            save()
-            return ""
+        guard !PhoneIntentDoor.deleting else { return .done }
+        if case .send = decision.outcome {
+            var item: HerMessages.Parked?
+            update { item = $0.park(decision, sender: sender) }
+            return item.map { .waits($0, decision) } ?? .done
         }
-        state.apply(decision)
-        save()
+        update { $0.apply(decision) }
         switch decision.outcome {
         case .alert(let id, let contactName, let incoming):
             await notify(id: HerMessages.alertId(id), title: HerMessages.alertTitle(contactName),
                          body: HerMessages.alertBody(contactName, incoming: incoming), level: .timeSensitive)
         case .hold(let held):
-            // A worried message reaches them at once; quiet hours are shown without a sound. A draft she may offer as it
-            // is gets Send on the notification (#23).
-            // crisis-audit r9: a message the screen could not read in time reaches them as a worried one does.
-            let level: UNNotificationInterruptionLevel = HerMessages.reachesAtOnce(held) ? .timeSensitive
-                : held.reasons.contains(.quietHours) ? .passive : .active
-            let offered = HerMessages.offerable(held)
-            await notify(id: HerMessages.heldId(held.id), title: HerMessages.holdTitle(held), body: HerMessages.holdBody(held),
-                         level: level, category: offered ? HerMessages.heldCategory : HerMessages.notificationCategory,
-                         item: offered ? held.id : nil)
+            await tell(held)
         case .send, .ignored:
             break
         }
-        return decision.outcome.reply
+        return .done
     }
 
-    private func stillSends(to id: String, at now: Date) -> Bool {
-        syncPause()
-        return state.settings.enabled && !state.settings.paused
-            && state.settings.contacts.contains { $0.id == id && !$0.flagged && $0.unlooked == nil && $0.answered(at: now) }
+    /// The person is asked about a reply she holds. A worried message, or one the screen could not read in time, reaches
+    /// them at once (crisis-audit r9); quiet hours are shown without a sound. A draft she may offer as it is gets Send on
+    /// the notification (#23).
+    private func tell(_ held: HerMessages.Held) async {
+        let level: UNNotificationInterruptionLevel = HerMessages.reachesAtOnce(held) ? .timeSensitive
+            : held.reasons.contains(.quietHours) ? .passive : .active
+        let offered = HerMessages.offerable(held)
+        await notify(id: HerMessages.heldId(held.id), title: HerMessages.holdTitle(held), body: HerMessages.holdBody(held),
+                     level: level, category: offered ? HerMessages.heldCategory : HerMessages.notificationCategory,
+                     item: offered ? held.id : nil)
+    }
+
+    /// Replies whose wait the app did not live through: the person is asked about them.
+    private func recoverCutOff() async {
+        guard !state.parked.isEmpty else { return }
+        var cut: [HerMessages.Held] = []
+        update { cut = $0.recoverParked(now: Date()) }
+        for held in cut { await tell(held) }
+    }
+
+    /// The person answered them: nothing of theirs waits any more.
+    func answered(_ contact: HerMessages.Contact) {
+        let ids = state.held.filter { $0.contactId == contact.id }.map { HerMessages.heldId($0.id) }
+        update { $0.answered(contact: contact.id) }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
     }
 
     // MARK: - The screen and her drafter
@@ -298,6 +344,7 @@ final class PhoneHerMessages {
     func appActive() async {
         guard !PhoneIntentDoor.deleting else { return }
         syncPause()
+        await recoverCutOff()
         var missed: [HerMessages.Outgoing] = []
         var went: [HerMessages.Outgoing] = []
         update {

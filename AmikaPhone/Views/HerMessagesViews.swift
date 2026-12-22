@@ -181,6 +181,8 @@ private struct ContactRow: View {
                 if contact.flagged || contact.unlooked != nil {
                     Text(HerMessages.waitsForLook(contact))
                         .font(.footnote)
+                } else if PhoneHerMessages.shared.state.waits(on: contact.id) {
+                    Text(HerMessages.answerFirst).font(.footnote)
                 }
             }
         }
@@ -286,6 +288,10 @@ struct HerPersonScreen: View {
                         Text(HerMessages.waitsForLook(contact))
                             .font(.footnote)
                         Button("I've Checked on Them") { messages.update { $0.clearFlag(contact: contact.id) } }
+                    } else if messages.state.held.contains(where: { $0.contactId == contact.id }) {
+                        Text(HerMessages.answerFirst).font(.footnote)
+                        Button("I've Answered Them") { messages.answered(contact) }
+                            .accessibilityHint("Clears every reply held for \(contact.name), so she can answer them again")
                     }
                     if let until = contact.until, until <= Date() {
                         Button("Answer Them Again") { _ = messages.take(.answer(name: contact.name, until: nil)) }

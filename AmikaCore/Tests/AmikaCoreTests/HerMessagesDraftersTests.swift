@@ -196,10 +196,11 @@ struct HerMessagesDraftersTests {
                                               draft: Self.chain(mind: Self.mindDrafter(Self.mind(worrying, inFront: true)),
                                                                           onDevice: nil))
         #expect(d.outcome.reply.isEmpty, "a flagged draft is never sent")
+        // (a question about their day is the person's to answer since inject-redteam round 2: held, with her draft)
         let sent = await HerMessagesTests.decide("how was your day?",
                                                  draft: Self.chain(mind: Self.mindDrafter(Self.mind(DraftEngine(loaded: .cpu), inFront: true)),
                                                                              onDevice: nil))
-        #expect(sent.outcome == .send(contactId: "c-sam", text: "Pretty good, thanks for asking!"))
+        #expect(HerMessagesTests.held(sent)?.reasons.contains(.forYou) == true && HerMessagesTests.held(sent)?.draft == "Pretty good, thanks for asking!")
         // a promise in her mind's draft is held for the person, as Apple's model's would be
         let promise = DraftEngine(pieces: ["See you at 7!"], loaded: .cpu)
         let held = await HerMessagesTests.decide("how was your day?",

@@ -124,11 +124,11 @@ struct HerMessagesOutboxTests {
 
     @Test func anApprovalIsBoundToItsRecipientAndExactWords() async {
         var state = Self.state()
-        state.apply(await HerMessagesTests.decide("can you venmo me 20", draft: HerMessagesTests.drafter("Let me check tonight")))
+        state.apply(await HerMessagesTests.decide("dinner soon?", draft: HerMessagesTests.drafter("Let me check")))
         let held = state.held.first
         #expect(held.map(HerMessages.offerable) == true)
         let item = state.approve(held: held?.id ?? "", now: Self.noon)
-        #expect(item?.kind == .approved && item?.text == "Let me check tonight")
+        #expect(item?.kind == .approved && item?.text == "Let me check")
         #expect(item?.contactId == "c-sam" && item?.to == "Sam Rivera", "the held reply's own sender, exactly as they wrote (MUST 6)")
         #expect(state.held.isEmpty)
         #expect(state.approve(held: held?.id ?? "", now: Self.noon) == nil, "approved once")

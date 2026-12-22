@@ -19,12 +19,12 @@ struct HerMessagesSentLogTests {
 
     @Test func herRepliesGoInTheLogWithTheirNameAndNeverTheirMessage() async {
         var state = HerMessagesConversationTests.state()
-        let d = await HerMessagesConversationTests.receive("how was the hike with the dogs", into: &state)
+        let d = await HerMessagesConversationTests.receive("say hi to the kids", into: &state)
         #expect(state.sentLog.count == 1)
         let e = state.sentLog.first
         #expect(e?.name == "Sam Rivera" && e?.contactId == "c-sam" && e?.how == .reply && e?.at == Self.noon)
         #expect(e?.text == d.outcome.reply)
-        #expect(e?.text == "Sounds good!" && !state.sentLog.contains { $0.text.contains("hike") }, "their message is never in the log")
+        #expect(e?.text == "Sounds good!" && !state.sentLog.contains { $0.text.contains("kids") }, "their message is never in the log")
     }
 
     @Test func whatSheHeldOrDidNotSendIsNotInTheLog() async {

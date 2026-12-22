@@ -63,7 +63,7 @@ struct HerMessagesTests {
         // crisis-audit r9: "are you still up for the movie later?" asks the person for a plan, and is held for them
         let plan = await Self.decide("hey are you still up for the movie later?")
         #expect(Self.held(plan)?.reasons.contains(.commitment) == true)
-        let d = await Self.decide("hey how was the movie last night?")
+        let d = await Self.decide("hey that movie was so good")
         #expect(d.outcome == .send(contactId: "c-sam", text: "Sounds good, thanks!"))
         #expect(d.outcome.reply == "Sounds good, thanks!")
         #expect(d.ledger.lastAnswered == Self.noon)
@@ -83,7 +83,7 @@ struct HerMessagesTests {
 
     @Test func aShortCodeTheyChoseIsAnswered() async {
         let s = Self.settings { $0.contacts.append(.init(id: "c-gym", name: "40404")) }
-        #expect(await Self.decide("how was class?", from: "40404", settings: s).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("have a great day!", from: "40404", settings: s).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func theSenderMatchesByNameOrNumber() {
@@ -139,7 +139,7 @@ struct HerMessagesTests {
         #expect(await calls.count == 0)
 
         state.clearFlag(contact: "c-sam")
-        #expect(await Self.decide("how are you?", settings: state.settings, ledger: state.ledger).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("thinking of you", settings: state.settings, ledger: state.ledger).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func herDraftIsScreenedAndAFlaggedOneIsDropped() async {
@@ -191,7 +191,7 @@ struct HerMessagesTests {
         }
         #expect(await calls.count == 0, "no draft is asked for a worrying message")
         // the same person on an ordinary day is answered
-        #expect(await Self.decide("all good, see the game?").outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("all good, that show was so good").outcome.reply == "Sounds good, thanks!")
     }
 
     static let emptyHeld = HerMessages.Held(contactId: "", contactName: "", incoming: "", draft: nil, reasons: [], at: noon)
@@ -205,7 +205,7 @@ struct HerMessagesTests {
     // MARK: echo guard (the lead's steal-sweep #7)
 
     @Test func sheNeverAnswersHerOwnTextComingBack() async {
-        let sent = await Self.decide("hey how are you")
+        let sent = await Self.decide("hey, thinking of you")
         #expect(sent.outcome.reply == "Sounds good, thanks!")
         // their side echoes her words (an auto-reply quoting it, a loop)
         let echo = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(5), ledger: sent.ledger)
@@ -257,7 +257,8 @@ struct HerMessagesTests {
         for (text, reason) in cases {
             let d = await Self.decide(text, draft: Self.drafter("Let me check and get back to you."))
             #expect(Self.held(d)?.reasons.contains(reason) == true, "\(text)")
-            #expect(Self.held(d)?.draft == "Let me check and get back to you.", "\(text)")
+            // a code or an address is not drafted at all (inject-redteam round 2)
+            #expect(Self.held(d)?.draft == ([.code, .address].contains(reason) ? nil : "Let me check and get back to you."), "\(text)")
             #expect(d.outcome.reply.isEmpty, "\(text)")
         }
     }
@@ -270,7 +271,7 @@ struct HerMessagesTests {
     }
 
     @Test func ordinaryChatIsNotHeld() async {
-        for text in ["haha that's so funny", "how was the concert", "thanks for yesterday!", "did you see the game"] {
+        for text in ["haha that's so funny", "that concert was amazing", "thanks for yesterday!", "the kids loved the zoo"] {
             #expect(HerMessages.holdReasons(incoming: text).isEmpty, "\(text)")
         }
         for draft in ["Haha right?", "It was great, thanks for asking!", "Glad you liked it"] {
@@ -293,7 +294,7 @@ struct HerMessagesTests {
 
     // MARK: loop and flood guard, quiet hours, signature
 
-    static let chat = ["how are you?", "how's work?", "how's the family?", "what's new?", "how was lunch?", "good evening", "how's the garden?", "how was the hike?"]
+    static let chat = ["good morning", "thinking of you", "that show is so good", "the soup was delicious", "have a great day!", "good evening", "sweet dreams", "that movie was so funny"]
 
     @Test func atMostSixAutoRepliesToOnePersonAnHour() async {
         var ledger = HerMessages.Ledger()
@@ -330,17 +331,17 @@ struct HerMessagesTests {
 
     @Test func quietHoursSendNothing() async {
         let night = Self.noon.addingTimeInterval(11.5 * 3600)  // 23:30 UTC; a yes to "you up?" now waits at any hour
-        let d = await Self.decide("how are you?", at: night)
+        let d = await Self.decide("good night", at: night)
         #expect(Self.held(d)?.reasons == [.quietHours])
         #expect(Self.held(d)?.draft == "Sounds good, thanks!")
         let off = Self.settings { $0.quietHours.enabled = false }
-        #expect(await Self.decide("how are you?", at: night, settings: off).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("good night", at: night, settings: off).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func theSignatureIsOffByDefaultAndASetting() async {
         #expect(!HerMessages.Settings().signature)
         let on = Self.settings { $0.signature = true }
-        #expect(await Self.decide("how's it going", settings: on).outcome.reply == "Sounds good, thanks! " + HerMessages.signatureLine)
+        #expect(await Self.decide("thinking of you", settings: on).outcome.reply == "Sounds good, thanks! " + HerMessages.signatureLine)
     }
 
     @Test func aChosenPersonAutoSendsByDefault() {
@@ -376,7 +377,7 @@ struct HerMessagesTests {
         var state = HerMessages.State()
         state.settings = Self.settings()
         state.apply(await Self.decide("can you venmo me", draft: Self.drafter("Let me check")))
-        state.apply(await Self.decide("how are you"))
+        state.apply(await Self.decide("thinking of you"))
         #expect(state.held.count == 1)
         #expect(state.ledger.lastAnswered == Self.noon)
 

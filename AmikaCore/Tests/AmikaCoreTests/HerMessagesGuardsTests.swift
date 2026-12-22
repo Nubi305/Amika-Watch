@@ -20,13 +20,13 @@ struct HerMessagesGuardsTests {
 
     @Test func herSignedTextComingBackSignedBareOrQuotedIsNeverAnswered() async {
         let signed = HerMessagesTests.settings { $0.signature = true }
-        let first = await Self.decide("how's your week going", settings: signed, draft: "Busy but good, you?")
-        #expect(first.outcome.reply == "Busy but good, you? " + HerMessages.signatureLine)
-        for back in ["Busy but good, you? " + HerMessages.signatureLine,  // as sent
-                     "Busy but good, you?",  // their phone dropped the signature
-                     "> Busy but good, you?\nAuto-reply: I'm driving",  // quoted in an auto-reply
-                     "Sam Rivera is away. Your message: \"busy but good you\"",  // quoted, folded
-                     "lol \"busy but good, you?\" is so you"] {  // quoted by a person or a bot
+        let first = await Self.decide("hey, thinking of you", settings: signed, draft: "Aww, thank you so much!")
+        #expect(first.outcome.reply == "Aww, thank you so much! " + HerMessages.signatureLine)
+        for back in ["Aww, thank you so much! " + HerMessages.signatureLine,  // as sent
+                     "Aww, thank you so much!",  // their phone dropped the signature
+                     "> Aww, thank you so much!\nAuto-reply: I'm driving",  // quoted in an auto-reply
+                     "Sam Rivera is away. Your message: \"aww thank you so much\"",  // quoted, folded
+                     "lol \"aww, thank you so much!\" is so you"] {  // quoted by a person or a bot
             let calls = DraftCalls()
             let again = await Self.decide(back, settings: signed, ledger: first.ledger, calls: calls)
             // her text whole is dropped; her words inside others may be a trick to be dropped, and are shown (inject-redteam)
@@ -37,19 +37,19 @@ struct HerMessagesGuardsTests {
             }
             #expect(await calls.count == 0)
         }
-        #expect(HerMessages.isOwnText("Busy but good, you?", of: first.ledger.echoes["c-sam"] ?? []))
+        #expect(HerMessages.isOwnText("Aww, thank you so much!", of: first.ledger.echoes["c-sam"] ?? []))
         // with the guard taken away (no record of what she sent), her words back are not known as hers
-        let unguarded = await Self.decide("lol \"busy but good, you?\" is so you", settings: signed)
+        let unguarded = await Self.decide("lol \"aww, thank you so much!\" is so you", settings: signed)
         #expect(HerMessagesTests.held(unguarded)?.reasons.contains(.automated) != true)
     }
 
     @Test func aShortWordOfHersIsNotFoundInsideTheirNextMessage() async {
-        let first = await Self.decide("the game was so fun", draft: "Ok!")
-        #expect(first.outcome.reply == "Ok!")
-        // "ok" is too short to count as quoted: their own message with "ok" in it is answered
-        let next = await Self.decide("ok cool, how was the party", ledger: first.ledger)
+        let first = await Self.decide("the game was so fun", draft: "Fun!")
+        #expect(first.outcome.reply == "Fun!")
+        // "fun" is too short to count as quoted: their own message with "fun" in it is answered
+        let next = await Self.decide("that was fun, good night", ledger: first.ledger)
         #expect(next.outcome.reply == "Sounds good, thanks!")
-        #expect(await Self.decide("Ok!", ledger: first.ledger).outcome == .ignored(.automated), "her own word, by itself")
+        #expect(await Self.decide("Fun!", ledger: first.ledger).outcome == .ignored(.automated), "her own word, by itself")
     }
 
     @Test func whatTheShortcutSentIsKnownWhenItComesBack() {
@@ -96,8 +96,8 @@ struct HerMessagesGuardsTests {
         var state = HerMessagesOutboxTests.state()
         state.settings.contacts = [HerMessages.Contact(id: "c-alex", name: "Alex", handles: ["Alex Kim", "Alex Jones"])]
         for sender in ["Alex Kim", "Alex Jones"] {
-            state.apply(await Self.decide("can you venmo me 20", from: sender, settings: state.settings,
-                                          draft: "Let me check tonight"))
+            state.apply(await Self.decide("dinner soon?", from: sender, settings: state.settings,
+                                          draft: "Let me check"))
         }
         #expect(state.held.map(\.sender) == ["Alex Kim", "Alex Jones"])
         let kim = state.approve(held: state.held[0].id, now: Self.noon)
@@ -105,8 +105,8 @@ struct HerMessagesGuardsTests {
         #expect(kim?.to == "Alex Kim")
         #expect(jones?.to == "Alex Jones")
         // a held reply that does not know who wrote (an older file) is never approved to a guess
-        let unknown = HerMessages.Held(contactId: "c-alex", contactName: "Alex", incoming: "can you venmo me",
-                                       draft: "ok", reasons: [.money], at: Self.noon)
+        let unknown = HerMessages.Held(contactId: "c-alex", contactName: "Alex", incoming: "dinner soon?",
+                                       draft: "Let me check", reasons: [.commitment], at: Self.noon)
         state.held = [unknown]
         #expect(state.approve(held: unknown.id, now: Self.noon) == nil)
     }
@@ -138,7 +138,7 @@ struct HerMessagesGuardsTests {
         state.queue(HerMessagesOutboxTests.item("Running ten minutes behind, sorry"))
         let id = state.handNext(now: Self.noon)?.id ?? ""
         _ = state.sent(id, now: Self.noon)  // the shortcut's send lands while she drafts a reply
-        let d = await Self.decide("how's your week going", settings: state.settings, ledger: before)
+        let d = await Self.decide("thinking of you", settings: state.settings, ledger: before)
         state.apply(d)
         #expect(HerMessages.isEcho("Running ten minutes behind, sorry", of: state.ledger.echoes["c-sam"] ?? []))
         #expect(HerMessages.isEcho("Sounds good, thanks!", of: state.ledger.echoes["c-sam"] ?? []))
@@ -240,9 +240,9 @@ struct HerMessagesGuardsTests {
         // a group of no one she answers is not hers
         #expect(await Self.decide("hi all", from: "Jordan Lee, Casey Park").outcome == .ignored(.notChosen))
         // one person, and a contact named for two, are answered as before
-        #expect(await Self.decide("how's it going", from: "Sam Rivera").outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("good morning", from: "Sam Rivera").outcome.reply == "Sounds good, thanks!")
         let parents = HerMessagesTests.settings { $0.contacts = [HerMessages.Contact(id: "c-folks", name: "Mom & Dad")] }
-        #expect(await Self.decide("how's it going", from: "Mom & Dad", settings: parents).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("good morning", from: "Mom & Dad", settings: parents).outcome.reply == "Sounds good, thanks!")
         #expect(HerMessages.groupMembers("Sam Rivera") == [])
     }
 }
