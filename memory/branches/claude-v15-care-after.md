@@ -280,3 +280,8 @@ After a new scenario was added to amika-brain/tools/learn_hold_parity.py, the Sw
 Constructing `BrainCrisisScreen(guardModel: nil)` in a Swift test fails the build with: `'any BrainCrisisScreen' cannot be constructed because it has no accessible initializers`. Use BrainPhoneTurn(session: ..., screen: BrainPhraseScreen()) (unverified) (defined at AmikaCore/Sources/AmikaCore/BrainPhoneTurn.swift:18); other tests in AmikaCoreTests do the same.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3781 tool","3f48a690:L3791 tool","3f48a690:L3794 agent"],"by":["claude-code"]} -->
+
+## F-tests-87807 Bridge live care-after test assumed the episode ends at 40 h
+amika-brain/tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing (unverified) set the clock to `began + 40 * 3600`. Under the 24-hour episode end the care episode can last to 56 h, so the full amika-brain run failed with `FAILED tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing` (1 failed, 5841 passed, 858.49 s). Fixed by jumping the clock to `began + 60 * 3600`. Gate then passed (commit `10db4f5`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3977 tool","3f48a690:L4025 agent","3f48a690:L4031 agent","3f48a690:L4159 agent"],"by":["claude-code"]} -->
