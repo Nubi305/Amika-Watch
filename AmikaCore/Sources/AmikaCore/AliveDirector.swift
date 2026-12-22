@@ -8,15 +8,34 @@ import Foundation
 /// What her eyes do this instant. The same keys as the art manifest's eye variants (art/MANIFEST.md).
 public enum AliveEyes: String, Sendable, CaseIterable, Codable {
     case open, half, closed, happyClosed, surprised, lookUp
+    /// face-life (2026-12-22), optional in a pack (FaceSet): where she looks (left and right are hers on screen: the
+    /// viewer's left and right), a smile of the eyes, delight, and tears held back.
+    case lookLeft, lookRight, lookDown, soft, wide, tears
+
+    /// Her lids are open in it (a blink may close them, and a glance may replace it).
+    public var isOpen: Bool {
+        switch self {
+        case .open, .lookUp, .lookLeft, .lookRight, .lookDown, .soft, .wide, .tears, .surprised: true
+        case .half, .closed, .happyClosed: false
+        }
+    }
 }
 
 /// Mouth shapes: closed, the five vowels LipSync estimates, and the two expression mouths. Same keys as the manifest.
 public enum AliveMouth: String, Sendable, CaseIterable, Codable {
     case closed, a, i, u, e, o, smile, frown
+    /// face-life, optional in a pack: an open laugh, a pout, a one-sided smile, and the small smile she rests on.
+    case laugh, pout, smirk, smallSmile
+
+    /// A smile of any size (never shown for words that are sorry for them: Feeling.isSorry).
+    public var smiles: Bool { self == .smile || self == .laugh || self == .smirk || self == .smallSmile }
 }
 
+/// Her brows. `worried` and `focused` are the first schema's names (they draw the pack's `sad` and `raised`); the
+/// others are face-life's, each the pack's state of the same name (`oneUp`: `one_up`).
 public enum AliveBrows: String, Sendable, CaseIterable, Codable {
     case none, worried, focused
+    case raised, sad, cross, oneUp
 }
 
 /// The conditions under which she must be a calm still (spec 19.1 Reduce Motion; Always On dims the screen and
@@ -345,6 +364,51 @@ public struct GazeSchedule: Sendable, Equatable {
     }
 }
 
+/// Which eye picture her gaze asks for (face-life): `look_left`, `look_right`, `look_down` or `look_up` once she
+/// looks far enough that way, her open eyes inside the dead zone. A direction is entered at `enter` and left only
+/// inside `leave`, and no picture is replaced before it has shown for `hold`, so a gaze that drifts along an edge
+/// never flickers. Left and right are hers on screen (gazeX > 0: the viewer's right, `look_right`).
+public struct GazeEyes: Sendable, Equatable {
+    public static let enter = 0.22
+    public static let leave = 0.12
+    public static let hold: TimeInterval = 0.2
+
+    public private(set) var shown = AliveEyes.open
+    private var since: TimeInterval = -.infinity
+
+    public init() {}
+
+    /// The direction a gaze asks for, given the one showing.
+    static func wanted(x: Double, y: Double, shown: AliveEyes) -> AliveEyes {
+        // The one showing stays until the gaze is back inside `leave` on its own axis.
+        switch shown {
+        case .lookRight where x >= leave && abs(y) < abs(x) + 0.1: return shown
+        case .lookLeft where x <= -leave && abs(y) < abs(x) + 0.1: return shown
+        case .lookDown where y >= leave && abs(x) < abs(y) + 0.1: return shown
+        case .lookUp where y <= -leave && abs(x) < abs(y) + 0.1: return shown
+        default: break
+        }
+        if abs(x) >= abs(y) {
+            if x >= enter { return .lookRight }
+            if x <= -enter { return .lookLeft }
+        } else {
+            if y >= enter { return .lookDown }
+            if y <= -enter { return .lookUp }
+        }
+        return .open
+    }
+
+    public mutating func eyes(x: Double, y: Double, at t: TimeInterval) -> AliveEyes {
+        if t < since { since = -.infinity }   // the clock went back
+        let wanted = Self.wanted(x: x, y: y, shown: shown)
+        if wanted != shown, t - since >= Self.hold {
+            shown = wanted
+            since = t
+        }
+        return shown
+    }
+}
+
 /// Her breath (MOTION_SPEC "Body at rest"): 12-20 breaths a minute, each a little different in length (3.2-4.8 s, up
 /// to 5 s when she is sleepy), the inhale shorter than the exhale (40 / 60), eased.
 public struct BreathCycle: Sendable, Equatable {
@@ -503,6 +567,7 @@ public struct AliveDirector: Sendable, Equatable {
     private var listen = ListenCues()
     private var readySeen: TimeInterval = -.infinity
     private var jumpSeen: TimeInterval = -.infinity
+    private var gazeEyes = GazeEyes()
     private var head: HeadMotion
     private var mouthBlend = MouthBlend()
     private var body: BodyLife
@@ -590,7 +655,7 @@ public struct AliveDirector: Sendable, Equatable {
     /// How far the chin drops for a mouth: its openness for the speaking shapes, none for a smile or frown.
     public static func jaw(_ mouth: AliveMouth, open: Double) -> Double {
         switch mouth {
-        case .closed, .smile, .frown: 0
+        case .closed, .smile, .frown, .pout, .smirk, .smallSmile: 0
         default: min(1, max(0, open))
         }
     }
@@ -750,6 +815,10 @@ public struct AliveDirector: Sendable, Equatable {
         let smiling = state == .happy && sinceChange.truncatingRemainder(dividingBy: Self.smileEvery) < Self.smileLength
         if state == .happy, !smiling { (frame.eyes, frame.eyeOpenness) = (.open, 1) }
         if state == .listening, !conditions.care, sinceChange < Self.perkUp { frame.eyes = .surprised }
+        // Where she looks shows in her eyes, when the pack draws them looking there (GazeEyes; else her open eyes).
+        if !conditions.care, frame.eyes == .open {
+            frame.eyes = gazeEyes.eyes(x: frame.gazeX, y: frame.gazeY, at: t)
+        }
         if state == .happy ? !smiling : !Self.eyesClosedFor(state), progress >= 0.5 {
             frame.eyeOpenness = blink
             if blink <= 0.05 {

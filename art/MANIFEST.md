@@ -94,13 +94,56 @@ States: eyes `open half closed happy_closed surprised look_up`; mouth `closed a 
 brows `raised sad`; blush `on`. A tool may leave out states it cannot make (the pose model makes no blush);
 `emotions` then names only states that exist.
 
+### More of a face (optional, face-life, 2026-12-22)
+
+A pack may add these states, drawn by hand from her approved art (no tool here makes them). They are additive:
+a pack without them plays as before, and a pack with them is never refused for one that is missing.
+
+| Layer | State | What it shows |
+|---|---|---|
+| eyes | `look_left` | her eyes turned to the **viewer's left** (left and right are hers on screen, not her own left and right), lids as in `open` |
+| eyes | `look_right` | her eyes turned to the viewer's right |
+| eyes | `look_down` | her eyes lowered, upper lids a little down |
+| eyes | `soft` | a smile of the eyes: open, warm, slightly narrowed from below |
+| eyes | `wide` | delight: wider than `open`, bright (not startled: that is `surprised`) |
+| eyes | `tears` | open, wet, tears held at the lower lid (moved, or sad with someone) |
+| brows | `raised` | both up (surprise, a laugh) |
+| brows | `sad` | inner ends up |
+| brows | `cross` | inner ends down |
+| brows | `one_up` | one up, one level (teasing) |
+| mouth | `laugh` | open, laughing |
+| mouth | `pout` | closed, pushed out |
+| mouth | `smirk` | closed, one corner up |
+| mouth | `small_smile` | closed, the small smile she rests on |
+| blush | `on` | as before |
+
+The runtime shows `look_left`, `look_right`, `look_down` and `look_up` from where she looks (gaze x > 0 is the
+viewer's right), with a dead zone and a hold so they never flicker (`GazeEyes`), and the others from what she
+feels (`FeltFace`, docs/ALIVE.md "Feelings that breathe"). What a pack lacks:
+
+| Missing | Drawn instead |
+|---|---|
+| `look_left`, `look_right`, `look_down`, `soft` | her open eyes (the layer default) |
+| `wide` | `surprised`, else open |
+| `tears` | `half`, else open |
+| `laugh`, `smirk`, `small_smile` | `smile`, else the closed mouth |
+| `pout` | the closed mouth |
+| a brows state | nothing |
+
+A feeling takes its fuller look only when the pack has the pictures that look stands on; otherwise it keeps the
+look it had before face-life, whole. A runtime from before face-life reads a manifest with these states (and with
+layers it has never heard of), imports the pack with every file, and never draws them: states and layers are
+looked up by name, and nothing lists the names it must know. `art/alive.py`'s own check does list them
+(`FACE_LIFE_STATES`); a copy from before 2026-12-22 calls them unknown.
+
 Keep-out circles (`keep_out` in a tool's `regions.json`, image px: `[{cx, cy, r}]`) never reach the manifest:
 the tools cut them out of every mask, hard-edged and after feathering, so a facial mark such as a mole always
 shows the base.
 
 The runtime (branch `claude/v15-alive`, `AmikaCore/Sources/AmikaCore/AliveManifest.swift`) bundles each target
 as `amika_alive_<target>_<file stem>` images plus a data asset `amika_alive_<target>_manifest`, and maps its
-brow names `worried` -> `sad`, `focused` -> `raised`.
+brow names `worried` -> `sad`, `focused` -> `raised` (kept; face-life's `raised`, `sad`, `cross` and `oneUp` draw
+the state of their own name).
 
 Keys are snake_case. Unknown keys are ignored by readers, so fields can be added without a new schema.
 

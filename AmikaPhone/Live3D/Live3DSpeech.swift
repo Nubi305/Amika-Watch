@@ -84,7 +84,7 @@ final class Live3DSpeech {
         case .u: .ou
         case .e: .ee
         case .o: .oh
-        case .closed, .smile, .frown: nil
+        case .closed, .smile, .frown, .laugh, .pout, .smirk, .smallSmile: nil
         }
         return (shape.open, vowel.map { [$0: 1] } ?? [:])
     }

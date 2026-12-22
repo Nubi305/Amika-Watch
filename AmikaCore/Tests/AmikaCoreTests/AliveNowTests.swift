@@ -243,9 +243,11 @@ struct FeelingTests {
     }
 
     @Test func itComesAndGoesAndLetsGo() {
+        // Whole while she says it and 0.9 s after, then down to a trace that stays (face-life; FaceLifeTests has the rest).
         var felt = FeltFace(.happy, at: 10, for: 2)
-        #expect(felt.strength(at: 9.9) == 0 && felt.strength(at: 11) == 1 && felt.strength(at: 14) > 0.9)
-        #expect(felt.done(at: 15.3) && felt.strength(at: 15.3) == 0)
+        #expect(felt.strength(at: 9.9) == 0 && felt.strength(at: 11) == 1 && felt.strength(at: 12.8) == 1)
+        #expect(abs(felt.strength(at: 14) - FeltFace.traceLevel) < 1e-9 && !felt.done(at: 15.3))
+        #expect(felt.done(at: 12 + FeltFace.lingers) && felt.strength(at: 12 + FeltFace.lingers) == 0)
         // Nobody holds one face: her eyes are open again between two smiles.
         let long = FeltFace(.happy, at: 0, for: 12)
         let eyes = (0..<120).map { long.eyes(at: Double($0) / 10) }
@@ -256,7 +258,8 @@ struct FeelingTests {
             for (a, b) in zip(run, run.dropFirst()) where a != b { #expect(a == .half || b == .half, "\(f)") }
         }
         felt.letGo(at: 11)
-        #expect(!felt.done(at: 11.3) && felt.done(at: 11 + FeltFace.fall))
+        #expect(!felt.done(at: 11.3) && abs(felt.strength(at: 11 + FeltFace.settle) - FeltFace.traceLevel) < 1e-9)
+        #expect(felt.done(at: 11 + FeltFace.settle + FeltFace.traceLasts))
     }
 
     @Test func herMindsTagsTravelWithEachSentence() async throws {

@@ -62,7 +62,13 @@ EYE_STATES = ("open", "half", "closed", "happy_closed", "surprised", "look_up")
 MOUTH_STATES = ("closed", "a", "i", "u", "e", "o", "smile", "frown")
 BROW_STATES = ("raised", "sad")
 BLUSH_STATES = ("on",)
-LAYER_STATES = {"eyes": EYE_STATES, "mouth": MOUTH_STATES, "brows": BROW_STATES, "blush": BLUSH_STATES}
+# face-life (2026-12-22, art/MANIFEST.md "More of a face"): states a pack may add, drawn by hand from her approved
+# art. No tool here makes them; a pack without them plays as before, and a runtime that does not know one ignores it.
+FACE_LIFE_STATES = {"eyes": ("look_left", "look_right", "look_down", "soft", "wide", "tears"),
+                    "mouth": ("laugh", "pout", "smirk", "small_smile"),
+                    "brows": ("cross", "one_up"), "blush": ()}
+LAYER_STATES = {"eyes": EYE_STATES + FACE_LIFE_STATES["eyes"], "mouth": MOUTH_STATES + FACE_LIFE_STATES["mouth"],
+                "brows": BROW_STATES + FACE_LIFE_STATES["brows"], "blush": BLUSH_STATES}
 LAYER_ORDER = ("eyes", "brows", "mouth", "blush")  # composite order over the base
 LAYER_DEFAULTS = {"eyes": "open", "mouth": "closed", "brows": None, "blush": None}
 

@@ -435,6 +435,56 @@ care (R-2200). `HerBehaviourTests` drives the real HomeWander and TouchReply thr
 peeks, taps, holds, calls, talks and care episodes, and finds no change the machine refuses. It is a checked spec: the
 parts keep their own rules, and nothing in the app consults it at run time.
 
+## Feelings that breathe (docs/briefs/face-life.md, steps 1 and 2)
+
+Core only so far (`AmikaCore/Sources/AmikaCore/FaceLife.swift`, `Feeling.swift`, `GazeEyes` in `AliveDirector.swift`;
+`FaceLifeTests`). The apps still lay the single `FeltFace` over her frame with the first schema's states; handing
+them `FaceLife`, the pack's `faceSet` and one shared `Mood` is the next push.
+
+**A feeling over time** (`FeltFace`), seconds from the start of her sentence, at her usual quickness:
+
+| What | When |
+|---|---|
+| her eyes' picture | 0.105 |
+| her brows and blush | 0.165 (60 ms after her eyes) |
+| her mouth (not while her voice has it) | 0.245 (80 ms after her brows); fades in over 0.14 s |
+| her head and body | from 0.24, a quarter in at 0.345 (100 ms after her mouth), whole at 0.54 |
+| whole | until 0.9 s after the sentence ends |
+| settling | 0.9 s: her head eases to 40 % of its tilt, then her face's pictures change to the trace's |
+| the trace | 9 s: a small smile (2.5 s of it with a softer lid); after a sad word her mouth closed and sad brows 2.5 s |
+| going | the last 1.5 s of the trace |
+
+Her mood makes it 15 % quicker when she is glad and 15 % slower when she is low, so the gaps stay between 48 and
+118 ms. A neutral next sentence settles her to the trace at once; the next feeling starts from whatever is on
+her face and takes it over channel by channel (`FaceLife`), except that a smile never stays into words that do
+not smile: it drops at once. A big expression (a laugh, delight, surprise, tears) comes at most once in 4 s: a
+second one sooner is its milder kind (happy, sad) or, for surprise, not shown.
+
+**What each feeling shows.** With a full set, and with a pack from before face-life (which is what build 51 showed,
+picture for picture: `withTodaysPacksEveryFeelingAtItsPeakIsBuild51s`):
+
+| Feeling (her mind's tags) | Full set | A pack from before |
+|---|---|---|
+| smile (`smile`) | eyes `soft`, smiling shut once as the sentence ends; mouth `smile` | smiling shut once; `smile` |
+| happy (`happy`, `relieved`) | `soft`, smiling shut 1.1 s every 4.4 s; `smile` | the same without `soft` |
+| laughing (`laughing`) | smiling shut 1.8 s every 3.3 s, `soft` between; brows `raised`; mouth `laugh`; blush | smiling shut; `smile`; blush |
+| delighted (`very_happy`) | `wide` and brows `raised` 0.55 s, then as happy; `laugh` 1.2 s, then `smile`; blush | as laughing |
+| teasing (`playful`) | `soft`; brows `one_up`; `smirk`; blush | as laughing |
+| tender (`caring`, `very_caring`, `protective`) | `soft`; `small_smile`; blush | `half` lids 2.2 s every 5 s; `smile`; blush |
+| shy (`shy`, `very_shy`, `embarrassed`) | `look_right` 1.7 s every 5 s; `small_smile`; blush | `half` 1.7 s every 5 s; `smile`; blush |
+| sad (`sad`, `disappointed`, `tired`, `sleepy`, `worried`, `fear`, `anxious`, and any words sorry for them) | `look_down`; brows `sad`; `frown` | `half`; brows `sad`; `frown` |
+| tearful (`tearful`, `very_sad`) | `tears`; brows `sad`; `frown` | as sad |
+| surprised (`surprise`) | `surprised`, brows `raised`, mouth `o` for 1.1 s; then `small_smile` | `surprised`, `o`; then `smile` |
+| cross (`angry`, `very_angry`, `frustrated`, `cold`) | brows `cross`; mouth closed | brows `raised` (the old `focused`); closed |
+| sulky (`jealous`) | `look_left` 1.6 s every 4.5 s; brows `cross`; `pout` | as cross |
+
+**Her mood** (`Mood`): the mean of the last ten minutes' feelings, each counting less by the minute. At rest (idle,
+or waiting for her name) her mouth is closed when she is low or a sad or cross word came in the last two minutes,
+else her `small_smile` (a pack without one keeps her `smile`, as before). She smiles by herself every 14 to 30 s
+when glad, every 35 to 70 s otherwise, never when low, hurt, in a turn, as a calm still, or in care.
+
+**Never in care**: `FaceLife.apply` drops every feeling and returns the director's frame; the app clears the mood.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

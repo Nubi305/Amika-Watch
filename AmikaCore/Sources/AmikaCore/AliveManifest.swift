@@ -261,13 +261,30 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     static let eyeNames: [AliveEyes: String] = [
         .open: "open", .half: "half", .closed: "closed", .happyClosed: "happy_closed", .surprised: "surprised",
-        .lookUp: "look_up",
+        .lookUp: "look_up", .lookLeft: "look_left", .lookRight: "look_right", .lookDown: "look_down", .soft: "soft",
+        .wide: "wide", .tears: "tears",
     ]
-    static let eyeFallbacks: [AliveEyes: [String]] = [.half: ["closed"], .happyClosed: ["closed"]]
+    static let mouthNames: [AliveMouth: String] = [.smallSmile: "small_smile"]
+    /// What is drawn for a state the pack lacks, nearest first; after them the layer's default (her open eyes, her
+    /// closed mouth). A pack without face-life's states draws what it drew before them (FaceSet, FaceLifeTests).
+    static let eyeFallbacks: [AliveEyes: [String]] = [
+        .half: ["closed"], .happyClosed: ["closed"],
+        .lookLeft: ["open"], .lookRight: ["open"], .lookDown: ["open"], .soft: ["open"],
+        .wide: ["surprised", "open"], .tears: ["half", "open"],
+    ]
     static let mouthFallbacks: [AliveMouth: [String]] = [
         .i: ["e", "a"], .e: ["i", "a"], .u: ["o", "a"], .o: ["u", "a"],
+        .laugh: ["smile"], .smirk: ["smile"], .smallSmile: ["smile"], .pout: ["closed"],
     ]
-    static let browNames: [AliveBrows: String] = [.worried: "sad", .focused: "raised"]
+    /// The first schema's `worried` and `focused` draw `sad` and `raised`, as they always did. A missing brow state
+    /// draws nothing.
+    static let browNames: [AliveBrows: [String]] = [
+        .worried: ["sad"], .focused: ["raised"], .raised: ["raised"], .sad: ["sad"], .cross: ["cross"],
+        .oneUp: ["one_up"],
+    ]
+
+    static func name(_ eyes: AliveEyes) -> String { eyeNames[eyes] ?? eyes.rawValue }
+    static func name(_ mouth: AliveMouth) -> String { mouthNames[mouth] ?? mouth.rawValue }
 
     /// The patch for a layer state; a missing state falls back (closest shape, then the layer default). nil = draw
     /// nothing (the base shows it, or the layer has nothing for it).
@@ -279,22 +296,34 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     }
 
     public func eyes(_ wanted: AliveEyes) -> Patch? {
-        pick("eyes", [Self.eyeNames[wanted] ?? "open"] + (Self.eyeFallbacks[wanted] ?? []))
+        pick("eyes", [Self.name(wanted)] + (Self.eyeFallbacks[wanted] ?? []))
     }
 
     public func mouth(_ wanted: AliveMouth) -> Patch? {
-        pick("mouth", [wanted.rawValue] + (Self.mouthFallbacks[wanted] ?? []))
+        pick("mouth", [Self.name(wanted)] + (Self.mouthFallbacks[wanted] ?? []))
     }
 
     /// Brows and blush are optional layers with no default: absent or unknown = nothing drawn.
     public func brows(_ wanted: AliveBrows) -> Patch? {
-        guard let name = Self.browNames[wanted], let patch = layers["brows"]?.states[name] else { return nil }
-        return patch.file == nil ? nil : patch
+        guard let states = layers["brows"]?.states else { return nil }
+        for name in Self.browNames[wanted] ?? [] { if let patch = states[name] { return patch.file == nil ? nil : patch } }
+        return nil
     }
 
     public func blush(_ on: Bool) -> Patch? {
         guard on, let patch = layers["blush"]?.states["on"] else { return nil }
         return patch.file == nil ? nil : patch
+    }
+
+    /// The face states this pack draws by their own names (FaceSet): what a feeling may ask of it.
+    public var faceSet: FaceSet {
+        func has(_ layer: String, _ name: String) -> Bool { layers[layer]?.states[name] != nil }
+        var eyes = Set(AliveEyes.allCases.filter { has("eyes", Self.name($0)) })
+        eyes.insert(.open)   // the base shows them
+        var mouths = Set(AliveMouth.allCases.filter { has("mouth", Self.name($0)) })
+        mouths.insert(.closed)
+        let brows = Set(AliveBrows.allCases.filter { b in (Self.browNames[b]?.first).map { has("brows", $0) } ?? false })
+        return FaceSet(eyes: eyes, mouths: mouths, brows: brows, blush: has("blush", "on"))
     }
 
     // MARK: groups: her head moves on her shoulders
