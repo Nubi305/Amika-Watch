@@ -34,6 +34,24 @@ struct TurnStagesTests {
         TurnStages.markOnce("ts-quiet-once")
     }
 
+    @Test func aSlowStepIsMarkedWithItsMillisecondsAndAQuickOneIsNot() {
+        withSink { lines in
+            TurnStages.begin("ts-slow-turn")
+            let quick = TurnStages.started()
+            lines.move(0.04)
+            TurnStages.markSlow("ts-slow-quick", from: quick)
+            let slow = TurnStages.started()
+            lines.move(0.25)
+            TurnStages.markSlow("ts-slow-step", from: slow, "kind=text")
+            #expect(lines.mine("ts-slow-quick").isEmpty)
+            #expect(lines.mine("ts-slow-step") == ["STAGE ts-slow-step t=0.290 ms=250 kind=text"])
+        }
+        let old = TurnStages.sink
+        TurnStages.sink = nil
+        defer { TurnStages.sink = old }
+        #expect(TurnStages.started() == nil)  // no sink: nothing timed
+    }
+
     @Test func marksCountSecondsFromTheTurnsBeginning() {
         withSink { lines in
             TurnStages.begin("ts-turn")

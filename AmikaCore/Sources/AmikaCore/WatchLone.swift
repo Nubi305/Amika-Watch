@@ -89,7 +89,7 @@ public enum WatchLone {
         guard turn == talkId else { return .keep }
         guard !answerShown else { return .nothing }
         switch state {
-        case .thinking, .failed(.tooSlow): return .take
+        case .thinking, .failed(.tooSlow), .failed(.linkLost): return .take
         default: return .nothing
         }
     }

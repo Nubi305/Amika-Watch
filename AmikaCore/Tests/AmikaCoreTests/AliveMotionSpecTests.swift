@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// docs/research/MOTION_SPEC.md, "Acceptance checks": each check over simulated minutes, on the drawn Amika's director
+// docs/research/MOTION_SPEC.md, "Acceptance checks": each check over simulated minutes, on the art pack's director
 // (AliveDirector, BodyLife). Seeds and times are injected: nothing here reads the clock (R-024).
 @Suite("Alive motion spec")
 struct AliveMotionSpecTests {

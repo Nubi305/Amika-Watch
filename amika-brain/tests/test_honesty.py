@@ -145,7 +145,8 @@ def test_lite_amika_applies_the_rule_where_its_reply_is_made():
     # phone-turn's Lite follow-up: the turn's crisis verdict goes in, and the draft is LiteDraft's (whole sentences
     # through the same said(), nothing while a reply is held).
     assert "Honesty.said(raw, to: text, earlier: earlier, crisis: crisis)" in swift
-    assert "liteDraft = liteDrafting.shown(for: partial)" in swift and 'crisis = screened?.kind == "crisis"' in swift
+    # On a care turn nothing is drawn, and CareReply.said speaks instead (care-after, message E).
+    assert 'liteDraft = care || careTurns.isFlagged(id) ? "" : liteDrafting.shown(for: partial)' in swift and 'crisis = screened?.kind == "crisis"' in swift
     lite = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text(encoding="utf-8")
     assert "Honesty." not in lite
 

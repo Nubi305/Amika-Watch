@@ -227,11 +227,14 @@ struct WatchLoneDeedsTests {
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
         let handle = try Self.body("handle", in: model)
         let own = try #require(handle.range(of: "case .talkReply(let r) where WatchLoneStore.shared.deeds.flag(in: r) != nil:\n            loneTurnFlagged(r)"))
+        let again = try #require(handle.range(of: "case .talkReply(let r) where flaggedLoneTurns.contains(r.id):\n            break"))
         let first = try #require(handle.range(of: "case .talkReply("))
-        #expect(own.lowerBound == first.lowerBound, "another case would take it and leave the timer")
+        #expect(again.lowerBound == first.lowerBound && again.lowerBound < own.lowerBound)
+        #expect(!handle[again.upperBound..<own.lowerBound].contains("case .talkReply("), "another case would take it and leave the timer")
         let flagged = try Self.body("loneTurnFlagged", in: model)
         #expect(flagged.contains("LateFlag.line(undone: WatchLoneStore.shared.undo(turn: reply.id))"))
         #expect(flagged.contains("aloneCare(care)"), "the card")
+        #expect(flagged.contains("flaggedLoneTurns.insert(reply.id)"), "her line of what was stopped stays")
         let undo = try Self.body("undo", in: Self.source("AmikaWatch/Services/WatchLoneStore.swift"))
         #expect(undo.contains("let gone = deeds.undo(turn: turn)\n        withdraw(gone)\n        save()"))
         let kept = try Self.body("sendKeptTurn", in: model)
@@ -250,6 +253,53 @@ struct WatchLoneDeedsTests {
         #expect(typed.contains("text: text, at: request.timestamp)"), "given up on and kept: still its own time")
         #expect(try Self.body("sendKeptTurn", in: model).contains("text: turn.text, timestamp: turn.at,"))
         #expect(try Self.body("sendDoneTurn", in: model).contains("text: turn.text, timestamp: turn.at,"))
+    }
+
+    /// R-27805, the lead's ruling: a timer is a job for her hands, not an answer. After the check-in rang it still stands,
+    /// and the care with it; their own words to her on the Watch, said after it rang, end it.
+    @Test func aTurnDoneOnTheWatchNeverAnswersTheCheckIn() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let day = try #require(cal.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 15)))
+        let rang = day.addingTimeInterval(16 * 3600), later = rang.addingTimeInterval(1800)
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: day, calendar: cal)
+        ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: rang, hers: true), now: day, calendar: cal)
+        ledger.turnEnded(.clear, at: later, source: .watch, saidAt: nil, calendar: cal)
+        #expect(ledger.careHold && ledger.careEpisode(at: later.addingTimeInterval(60), calendar: cal))
+        #expect(ledger.bookings.contains { $0.kind == .checkIn }, "the check-in stands")
+        ledger.turnEnded(.clear, at: later.addingTimeInterval(120), source: .watch, saidAt: later, calendar: cal)
+        #expect(!ledger.careEpisode(at: later.addingTimeInterval(180), calendar: cal), "their own words answer it")
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("if request.doneOnWatch == nil { SpeaksFirstPhone.watchSaid(request.id, at: request.timestamp) }"))
+        #expect(!(try Self.body("fileDoneOnWatch", in: model)).contains("watchSaid("))
+    }
+
+    /// care-after's M5 on the Watch's own turns: the card is raised before the model screen, and before her hands.
+    @Test func aFlagRaisesTheCardBeforeAnythingElseOfAWatchTurn() throws {
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let filed = try Self.body("fileDoneOnWatch", in: model)
+        let known = try #require(filed.range(of: "doneOnWatch = Array("))
+        let read = try #require(filed.range(of: "readNow(id, request.text)"))
+        let screen = try #require(filed.range(of: "await screenFirst(id, request.text).value"))
+        #expect(known.lowerBound < read.lowerBound && read.lowerBound < screen.lowerBound)
+        let late = try Self.body("answerLateOrder", in: model)
+        let raised = try #require(late.range(of: "raise(id, screened)"))
+        let hands = try #require(late.range(of: "PhoneHands.shared.line(for:"))
+        #expect(late.contains("within: TurnDoor.lateWait)") && raised.lowerBound < hands.lowerBound)
+    }
+
+    /// WristCard: only the answer to a turn begun after the card takes it down. A kept turn was typed before.
+    @Test func theAnswerToAnOlderKeptTurnNeverTakesTheCardDown() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(try Self.body("sendKeptTurn", in: model).contains("beginTypedTurn(turn.id, kept: true)"))
+        #expect(try Self.body("beginTypedTurn", in: model).contains("if kept { lastCare = nil } else { newTurnForCard(talkId) }"))
+        var card = WristCard()
+        card.after(.turnStarted(id: "a"))
+        card.after(.turnStarted(id: "b"))
+        card.after(.flagged(CareNotice(categories: [.selfHarm], sources: ["user"])))
+        card.after(.replied(turn: "a", care: nil, real: true))
+        #expect(card.care != nil)
     }
 
     // MARK: a turn that reaches the iPhone late

@@ -239,3 +239,9 @@ Skip SpeaksFirstPhone.watchSaid for a text_request with doneOnWatch, with a test
 Why: The lead's ruling, 2026-12-22: it is a job for her hands, as wrist errands and the Quick Idea are (R-27805)
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-63618 watch-alone goes into batch68 once care-after is merged
+Decision: watch-alone goes into the next joint build (batch68), merged with care-after now that care-after is on the lead.
+Why: the lead: "Lead: unparked. The person asked today to focus on her doing real things and speaking first on the phone and the Apple Watch."
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L2087 tool"],"by":["claude-code"]} -->

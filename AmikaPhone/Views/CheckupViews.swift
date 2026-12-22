@@ -98,7 +98,7 @@ struct CheckupScreen: View {
                 }
             }
             if let latest = model.latest, !model.running {
-                Section("Report") {
+                Section(amika: "Report") {
                     Text(latest.report.text)
                         .font(.footnote.monospaced())
                         .fixedSize(horizontal: false, vertical: true)
@@ -109,7 +109,7 @@ struct CheckupScreen: View {
                 }
             }
             if model.entries.count > 1 {
-                Section("Earlier reports") {
+                Section(amika: "Earlier reports") {
                     ForEach(model.entries.dropFirst()) { entry in
                         NavigationLink(entry.at.formatted(date: .abbreviated, time: .shortened)) {
                             ScrollView {

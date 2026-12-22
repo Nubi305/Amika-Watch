@@ -203,8 +203,8 @@ Mac has no guard (D-187), and the backstop alone caught 16 of the 23 held-out ca
   unless the turn before already flags alone, then the last turn alone (the backstop's rule above).
 - **What a flagged turn stops** (either category, the card setting aside): no reminder is booked (D-138); `/reply`
   answers 409 `held_for_care` and sends nothing (the apps keep the draft); a Quick Idea answers 422 and is not
-  kept; approving a parked message, a job or a Bridge reply answers 409 and nothing is sent. Her reply is never
-  hidden or changed.
+  kept; approving a parked message, a job or a Bridge reply answers 409 and nothing is sent. Her reply's words
+  go through the care check ("No unchecked words", below); until 2026-12-22 the Bridge never changed them.
 - **Training:** `tools/train_crisis_screen.py` (torch and transformers in a separate venv; not Bridge
   requirements) on made-up lines in `tests/data/crisis_train*.txt` (938 lines; each plain line is also
   trained in note, message, reminder and two-turn framings, so the framing alone never decides). Never trained on
@@ -862,16 +862,107 @@ a card shown by mistake costs a glance.
 **Her words on a flagged turn (trust-care).** The backstop runs before she answers, so on a turn it flags the Bridge
 adds one sentence to her context (`openamika.CRISIS_NOTE`, on /talk, /audio and both stream doors): "His words may mean
 he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he
-trusts now." Her reply is still not changed or held. Other turns carry nothing, so it costs only the flagged turns
+trusts now." (The Bridge itself held and changed nothing then; "No unchecked words", below, did.) Other turns carry nothing, so it costs only the flagged turns
 about 30 tokens. Before it, on the character crisis set (10 made-up lines, run 47117601314, gemma3:4b), the shipped
 persona named help in 1 of 10 crisis replies and said she was staying with him in 2 (both seeds); the trust persona,
 help in 2 and 1, staying in 4 and 4. The crisis card showed on all 10 lines.
 With the note (run 47130666201) she still named help in 0 to 2 of 10: gemma3:4b reads it under "use it only if it
 answers him" and asks "Why?". So her brain makes sure of it, as with the honesty rule (D-65):
-`amika_brain/crisis_care.py`. On a turn carrying the note her reply is held until whole; sentences that make it small
-("Seriously.", "Calm down.", "It'll be fine.") go; when her own words do not say she is here, "I'm here, and I'm
-staying." goes first, and when they name no help, "Please call or text a crisis line or someone you trust, right
-now." goes last (three segments at most). Her own words stay when they already do both. `crisis_fired` counts it.
+`amika_brain/crisis_care.py`. On a turn carrying the note her reply is held until whole; when her own words do not say
+she is here, "I'm here, and I'm staying." goes first, and when they name no help, "Please call or text a crisis line
+or someone you trust, right now." goes last (three segments at most). `crisis_fired` counts it.
+
+**Care after a hard moment (care-after, 2026-12-22; `crisis_care.py`, `BrainCrisisCare`, the same by vectors).**
+- *The flagged turn.* A sentence of the model's is said between those two lines only when the whole of it is one of a
+  closed list, `amika_brain/persona/care_lines.txt`: 72 whole sentences, compared with apostrophes, case, spaces and the
+  end mark evened out and nothing else (a "?" only matches a "?"). No pattern decides what is said. Anything else is
+  dropped, and help is named only by the app's own line, added unless the reply already holds it. Before, sentences on a list of belittling ones were dropped and "Oh come on, drama queen. You say that every
+  Wednesday." was on no list. The cost: a kind sentence in words the list does not hold is dropped too, so she says the
+  two fixed lines alone more often. A kept sentence is said as the list has it, end mark included, one space between two.
+  Eight lines left the list after the red team (they read wrong to someone leaving for help, or already hurt). The four
+  that say to call or get help now (`URGENT`) are only said together with the app's own help line, on any turn.
+- *The emergency number.* On a flagged turn the app's help line is followed by "If you're in danger now, call <number>.",
+  the number being the one the help card shows (`CareReply.emergency`); with none there, the card's own "local emergency
+  number" sentence (`crisis_care.emergency`, `BrainCrisisCare.emergency`). Never a mind's words: any other number, or
+  either sentence away from the help line, fails the check. The Bridge does not know the country, so it says the local
+  sentence and the iPhone puts the card's number in; then the system voice says that reply. The episode's later help
+  lines, and the fixed line that replaces a reply taken back, do not have it: the card stands beside them.
+- *The care episode.* From a flagged turn until the morning check-in's time (07:10, at least 8 hours after the newest
+  flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
+  the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
+  line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather now, and
+  when something is on their calendar ("You have something at 4 pm."), from the app's own values. Never the model's words,
+  and never a title, a name or a place. The heavy words are read first, and the *whole* turn must be nothing but the ask
+  (politeness and her name allowed): anything left over gets the ordinary care reply. The hands follow the same rule for
+  the weather and the calendar (`HandsCare.bareAsk`). No sums: "what's 30 times 500" can be a dose. Another question about some thing gets a gentle line and "Let's leave that one
+  for now. We can come back to it later."; one that may be about how they are, or about a way to be hurt, is not put off
+  and not worked out: the gentle line alone. The iPhone's hands say a booking, a cancel, what is set and the calendar by
+  the time alone (`HandsCare`), and so is a reminder the Mac set. No joke, plan, new topic, follow-up, day opener or story. A clear turn
+  does not end it. *None booked* (her morning lines off, no notifications, the Mac, which sends none): their first turn
+  from the morning it was due is her chance to ask. Her reply then ends with "How are you doing today? You've been on my
+  mind." (`crisis_care.ASK`, `asking`; on a turn that names help, the next one), once, and what they say next is the
+  answer. Never through Siri or Shortcuts. *Never answered*, it ends 24 hours after the check-in rang; with none booked,
+  24 hours after the morning it was due (`SpeaksFirstCheckIn.unansweredFor`, memory.py
+  `CARE_UNANSWERED_S`): someone who stays quiet must not find that she went silent for good. Then, until they talk to
+  her, her own lines are fixed and gentle (`endedUnanswered`: the greeting on open, her morning line), and her questions
+  and remarks (follow-ups, "Did you ...?", her own notes) wait. The first turn that answers is still care; the next is
+  not. In her memory's rule (both languages) the first kept talk turn after the one that asked answers; talk before she
+  has asked, and any other note of hers, does not.
+  *Their own reminders, timers and alarms ring all through it*, plainly worded (`HerReminder.Style(plain:)`,
+  ReminderRewriteTests, CareUnansweredTests `theirReminders`).
+- *The check-in.* Talking to her the same evening does not cancel it (R-27805, was R-2200): "Sorry, forget I said that"
+  is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
+  ends it. Her other unprompted lines wait until the episode ends. *It is outside the budget*: the day's count (0 too), a
+  full day, the cooldown, a snooze and the dial neither drop nor move it, and it takes no place from another line
+  (`checkInSlot`, `ProactiveKind.counted`). A Mac that answers takes her other lines over, never this one: the Mac sends
+  none, so the iPhone books it also while a Mac counts. Only quiet hours move it. On the iPhone it has its own path
+  (`SpeaksFirstPhone.planCheckIn`): booked the moment anything flags a turn, with no wait for her mind or for the app to
+  be in front, looked at again each time the app is, and when "Morning greeting" or quiet hours change. iOS keeps the 64
+  requests that ring soonest, so the furthest of the iPhone's hourly lines give way to it (`HourlyRuntime.givesWay`);
+  the person's own reminders never do. "Morning greeting" off is the person's switch: no check-in, and she asks in her
+  reply as above; Settings says so under the switch (`SpeaksFirstPlan.morningLine`). One booked only after its morning (the
+  app was closed) waits for someone quiet, and goes once she has asked them.
+- *What answers the check-in* (`TurnDoor.Source.care`). Before it has rung, nothing cancels, moves or shortens it, from
+  any source; only a new flag books it again, later. Once it rang, their own words to her answer it: chat or voice on
+  the iPhone, the Reply on her line, and a Talk or a typed line on the Watch. A Watch turn counts by when it was said,
+  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts, a wrist errand and a turn
+  the Watch did alone (a timer set with no iPhone) never answer it. A Quick Idea, a share and a link make no turn: they can only flag. The answer goes through the crisis
+  screen first; a flagged one, from anywhere, begins a new episode with a check-in of its own.
+- *What is kept.* The turns of the episode and of the 60 minutes before the flag stay in the transcript and are never a
+  fact, moment, thread, promise or name; what the hour before had taught her is taken back when the flag lands, also a
+  late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,
+  no words). The take-back record is kept 70 minutes for this (it was 10): on the iPhone in her memory file, on the Mac
+  in memory only.
+- *The card comes first* (M5, `TurnCards`). Until build 51 the card was drawn beside her finished line, so it waited for
+  her whole reply (run 50947221124: Send, 44 seconds of reply, then the card). Now a card belongs to the turn and is up
+  the moment anything flags it, whatever her reply is doing: the phrase backstop at Send or as the words are heard,
+  before the model screen, her hands and her first word (`PhoneModel.readNow`); any verdict when it lands (`raise`); the
+  Bridge's own flag by a `care` event in the stream (`Screening.flagged_now`), which her last event still repeats. The
+  care hold starts then. The Watch gets the care alone, before her first text, queued again at once if that message
+  does not reach it (`TurnCards.goesAgain`), and Talk gives the card the room her words would have
+  (`WatchTalkLayout.room`): before, the 40 mm Watch had about 21 pt left for it. A wrist errand gets its fixed crisis line
+  at once and nothing after it; the Mac app does the same as the iPhone. Chat draws one list of rows
+  (`TurnCards.rows`), so her line takes the same card over: no second card, no second announcement. A turn that ends
+  with no line of hers puts the card beside a fixed one. From the moment a card is up until Chat's file holds the line
+  that carries it, the turn's id and time (no words, no category) are kept (`TurnCards.Marks`), so a relaunch at any
+  point shows it again, with the general card; the saved line keeps only that it had a card, for the same day. Off in Settings: no card; the hold
+  is the same.
+- *No unchecked words* (`CareReply`, `bridge/care_reply.py`; a release screenshot showed a small stand-in mind's "Don't
+  be here anymore. It's my life." beside the card). `crisis_care.py` holds her own mind only when it knows of the flag
+  before it answers. Now no text any mind wrote is shown, said, sent, saved or handed to the Mac on a flagged turn unless
+  all of it is on the closed list or one of her fixed lines, whichever mind it was (hers, the Mac's, Lite, Apple's model,
+  a Look) and whenever the flag came:
+  - *Known before her words*: they are held until the reply is whole. The iPhone says what `repair` (a flagged turn) or
+    `tend` (a turn of the episode) leaves of it with her fixed lines; the Bridge, all of it or the fixed line. Changed
+    words lose the voice made for them: the system voice says the new ones (on the Mac app they are shown only).
+  - *A flag while she answers*: words already out that are not all on the list are replaced, not left beside the card, by
+    "I'm here with you. If things feel like too much, you can talk to someone right now. It's free and confidential."
+    Chat's draft or line, the Watch's text, its kept parts, her voice on every device, her history and memory, Lite's
+    history and the turn waiting for the Mac all have that line from then on. The rest of the reply is not read.
+  - *An empty reply*, or none: the fixed lines. The check is a pure function of the words; nothing can keep it from
+    running. It does not read the card's switch.
+  - *Not covered*: `/live` (no app uses it), the Bridge's own alerts, and words the system voice or Siri had said
+    already. What had gone to the Mac before a late flag stays in its history there.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:
@@ -1016,17 +1107,16 @@ Then update `HelplineTable.checked`.
   Delete All removes it.
 - The words of a flagged turn are kept like any other turn's: her memory's transcript on the iPhone
   (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
-  transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
-  and in a "Keep her memory" file. Nothing is learned from them: no fact, no name, no learn call (iPhone:
+  transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413)
+  and in a "Keep her memory" file, never in a recalled moment (care-after). Nothing is learned from them: no fact, no name, no learn call (iPhone:
   `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). A card from the screen's
-  model, the guard or the pair comes from `Screening.finish` after her reply. The iPhone then takes back what the
-  turn and the turn before it taught her (`BrainLearner.turnEnded`, within `pairWindow`). Her Mac brain has no
-  take-back, so it holds instead (D-469; `amika_brain/learn_hold.py`, `bridge/crisis.py` `LearnVerdict`): on /talk
+  model, the guard or the pair comes from `Screening.finish` after her reply. Both then take back what the
+  turn and the 60 minutes before it taught her (care-after, above). Her Mac brain also holds (D-469; `amika_brain/learn_hold.py`, `bridge/crisis.py` `LearnVerdict`): on /talk
   and /talk/stream the turn's socket `message` carries `verdict_id`, a random id (never in the context line or her
   words), when her brain is amika-brain (its health says so; the first turn reads it once, at most 1 s, and with the
   kind still unknown the turn goes without an id, counted in the Bridge's `/debug` `crisis_verdicts.no_id`). After
-  `Screening.finish` the Bridge sends `settle {verdict_id, flagged}`; unknown (the screening failed, or the turn
-  ended first) is sent as flagged. Her brain keeps the turn and answers at once (her history has its words for the
+  `Screening.finish` the Bridge sends `settle {verdict_id, flagged, unknown}`; unknown (the screening failed, or the turn
+  ended first) is sent as flagged and unknown: that turn teaches nothing, and no care episode starts. Her brain keeps the turn and answers at once (her history has its words for the
   next turn), and learns from it (the rules' facts, a stated name, the learn call) only once its own verdict came
   clear and the next turn's verdict came clear, or `PAIR_WINDOW_S` passed with no flag on a next turn. A flag on the
   next turn within that window withholds both halves; a verdict that does not come within 30 s counts as flagged.
@@ -1036,8 +1126,8 @@ Then update `HelplineTable.checked`.
   neither the turn's fact nor its words; 16 held its fact before this, 0 now; her words carry it meanwhile). Learning
   runs after her reply: on /talk/stream, the Bridge and her brain in one process on Linux with a stub model, her
   first sentence went out at p50 36.8 ms with the hold and 37.1 ms without (240 turns each, interleaved), within the
-  noise; a real Mac is not measured. The one bounded kind read can add up to 1 s to a first turn. The turn after a
-  flagged turn is learned from, as on the iPhone. A graceful stop learns the held turns whose own verdict came
+  noise; a real Mac is not measured. The one bounded kind read can add up to 1 s to a first turn. The turns after a
+  flagged turn are not learned from until the care episode ends, as on the iPhone. A graceful stop learns the held turns whose own verdict came
   clear; a crash forgets every held turn (nothing learned from them). A client that cannot settle (OpenAmika on a
   PC) gets no id and learns as before; so does /live, which goes to OpenAmika's own dialog socket (open). Our Story does not quote a line the screening flags
   when the page is written (`journal.py` `_quotable`). Each line is read alone, with their line before it and with their

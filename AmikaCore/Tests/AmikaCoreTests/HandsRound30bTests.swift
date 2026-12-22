@@ -148,7 +148,7 @@ struct HandsRound30bTests {
         for call in ["screened: await turnVerdict(id, text), turnId: id) {", "screened: screened, turnId: id) else { return false }", "screened: screened, turnId: id) {", "screened: verdict, turnId: id)"] {
             #expect(s.contains(call), "\(call)")
         }
-        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,"))  // the spoken path, the same call (filed: ShareInbox.filedReply on a turn with shared data)
+        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: relay.careReplaced ? line.text : PhoneHands.shared.history(turnId: id) ?? filed,"))  // the spoken path, the same call (filed: ShareInbox.filedReply on a turn with shared data)
         let button = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Views/HandsUndoButton.swift"), encoding: .utf8)
         #expect(button.contains("Button(\"\(HandsAfter.buttonSaid)\")") || button.contains("Button(\"Undo\")"))
         #expect(button.contains("Task { await model.undoHands(undoing: turnId) }"))

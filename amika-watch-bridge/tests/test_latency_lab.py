@@ -239,7 +239,10 @@ def test_the_shipped_apps_call_what_the_lab_models():
     assert "guard !finished.contains(chunk.id) else { return .finishedAlready }" in door  # phoneRemembersFinished
     assert "case .finishedAlready," in phone and "switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {" in phone
     assert "ChunkAssembler.iPhone(startedAt:" in door and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
-    assert "case .talkStart(" in phone and ".talkStart(id: id, sessionId: self.sessionId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
+    # watchAnnouncesTurn (audit 22.3-u6): said as soon as the microphone runs; watch-alive step 3 holds a refused one.
+    assert "case .talkStart(" in phone and "sendUp(.talkStart(id: talkId, sessionId: sessionId, timestamp: now)" in watch
+    mic_runs = watch.split("WatchPresence.shared.listeningStarted()", 1)[1]
+    assert "self.sendTalkStart()" in mic_runs.split("self.sendCarried(id: id)", 1)[0]
 
 
 def test_the_shipped_apps_upload_what_the_lab_models():

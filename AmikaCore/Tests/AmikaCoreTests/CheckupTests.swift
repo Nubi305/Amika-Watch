@@ -56,9 +56,13 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
         return [CheckupFile(kind: .mind, bytes: 2_500_000_000, checksumGood: true),
                 CheckupFile(kind: .crisis, bytes: 90_000_000, checksumGood: true)]
     }
+    var lookLines = [CheckupLook(.home, look: .model3D), CheckupLook(.widget, look: .artPack, packVersion: "1a2b3c4d5e6f"),
+                     CheckupLook(.watch, look: nil, note: .noWatch)]
+    func looks() async -> [CheckupLook] { note("looks"); return lookLines }
     func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
     func startHangWatch() async { note("hangStart") }
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
+    func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
 }
 
@@ -113,6 +117,59 @@ struct CheckupTests {
         #expect(report.results.filter { $0.check == .crisisCard }.allSatisfy { $0.verdict == .fail })
         #expect(report.results.contains { $0.check == .watchReachable && $0.note == .noWatch })
         #expect(CheckupResult(.mindFirstToken, value: 3_500, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)).verdict == .fail)
+    }
+
+    @Test("Her look: one line per surface; a surface with less than Home fails, nothing imported is not measured")
+    func herLook() async {
+        let probes = FakeCheckupProbes()
+        let text = await run(probes).text
+        #expect(text.contains("her look, Home: 3D model PASS\n"))
+        #expect(text.contains("her look, Widgets: Art pack 1a2b3c4d PASS\n"))
+        #expect(text.contains("her look, Watch: - NOT MEASURED [no Watch paired]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .model3D), CheckupLook(.floatWindow, look: .placeholder),
+                            CheckupLook(.widget, look: .placeholder, note: .noAppGroup)]
+        let gaps = await run(probes).text
+        #expect(gaps.contains("her look, Floating window: Not imported FAIL [not as Home]\n"))
+        #expect(gaps.contains("her look, Widgets: Soft glow FAIL [no App Group in this build]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .placeholder), CheckupLook(.widget, look: .placeholder)]
+        let none = await run(probes)
+        #expect(none.results.filter { $0.check == .herLook }.allSatisfy { $0.verdict == .notMeasured })
+        #expect(none.text.contains("her look, Home: Not imported NOT MEASURED\n"))
+    }
+
+    @Test("The app has the App Group and its extensions don't (TestFlight, extension_app_group off): the checkup says so")
+    func herLookWithoutTheExtensionsGroup() async {
+        #expect(HerLook.extensionsShare(appHasGroup: true, stamp: "YES") && HerLook.extensionsShare(appHasGroup: true, stamp: nil))
+        #expect(!HerLook.extensionsShare(appHasGroup: false, stamp: "YES"))
+        let shared = HerLook.extensionsShare(appHasGroup: true, stamp: "NO")
+        let pack = "1a2b3c4d5e6f"
+        let probes = FakeCheckupProbes()
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: pack), CheckupLook(.watch, look: .artPack, packVersion: pack)]
+            + [HerSurface.widget, .liveActivity, .complication].map {
+                CheckupLook.inExtension($0, look: .artPack, packVersion: pack, shared: shared)
+            }
+        let text = await run(probes).text
+        #expect(text.contains("her look, Home: Art pack 1a2b3c4d PASS\n") && text.contains("her look, Watch: Art pack 1a2b3c4d PASS\n"))
+        for title in ["Widgets", "Live Activity", "Watch complication"] {
+            #expect(text.contains("her look, \(title): Soft glow FAIL [no App Group in this build]\n"), "\(title)")
+        }
+        #expect(CheckupLook.inExtension(.widget, look: .artPack, packVersion: pack, shared: true).look == .artPack)
+        // Set aside after a crash: imported, so never called "Not imported".
+        probes.lookLines = [CheckupLook(.home, look: .placeholder, note: .lookResting)]
+        #expect(await run(probes).text.contains("her look, Home: Soft glow NOT MEASURED [resting after a crash]\n"))
+        // Safe Mode's one still picture, and a pack that can't be read.
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: pack, note: .lookResting)]
+        #expect(await run(probes).text.contains("her look, Home: Art pack 1a2b3c4d PASS [resting after a crash]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .placeholder, note: .lookDamaged)]
+        #expect(await run(probes).text.contains("her look, Home: Soft glow NOT MEASURED [art pack damaged, import it again]\n"))
+        // A still never claims to know what was imported when it can't look.
+        #expect(!HerLookText.still(sharesAppGroup: false).contains("import"))
+    }
+
+    @Test("A kept report from before the look lines still opens")
+    func olderReport() throws {
+        let old = #"{"check":"launch cold","value":900,"unit":"ms","verdict":"PASS"}"#
+        #expect(try JSONDecoder().decode(CheckupResult.self, from: Data(old.utf8)).look == nil)
     }
 
     @Test("Sealed learner: her real learner resumed from inside the checkup leaves the person's queue whole; outside it learns it")
@@ -213,6 +270,8 @@ struct CheckupTests {
         let off = await run(probes)
         let line = off.results.first { $0.check == .hangs }
         #expect(line?.verdict == .notMeasured && line?.note == .hangWatchOff)
+        #expect(report.text.contains("freeze probe's processor time in a minute: 12 ms (bar <= 600 ms) PASS"))
+        #expect(off.text.contains("freeze probe's processor time in a minute: - "))
         #expect(off.text.contains("main-thread hangs over 250 ms: - ") && off.text.contains("NOT MEASURED [hang watch off]"))
     }
 
@@ -260,6 +319,8 @@ struct CheckupTests {
         probes.env = CheckupEnvironment(appVersion: "1.5 Jordan Rivera", appBuild: "35 C39XK2ABCD12",
                                         iosVersion: "27.2.1 (4E1F7A2B-1C3D-4E5F-8A9B-0C1D2E3F4A5B)",
                                         watchOSVersion: "Jordan's iPhone", modelName: "gemma-Jordan-Rivera-42 Larch Lane")
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: "Jordan Rivera"),
+                            CheckupLook(.widget, look: .artPack, packVersion: "C39XK2ABCD12")]
         // What speech to text heard, a transcript with names and places: only its score may be kept.
         probes.transcript = "Jordan Rivera at 42 Larch Lane Springfield jordan@example.com +1 555 0100 acct-7781 37.7749 -122.4194 my sister Mia"
         return probes

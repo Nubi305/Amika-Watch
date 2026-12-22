@@ -32,7 +32,7 @@ struct MemoryNotesSection: View {
                     .accessibilityAction(named: "Forget") { forget(note) }
                 }
             } header: {
-                Text("She'll bring up")
+                Text("She'll bring up").foregroundStyle(colors.text)
             }
             .accessibilityIdentifier("memoryNotes")
         }

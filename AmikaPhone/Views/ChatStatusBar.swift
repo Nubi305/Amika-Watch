@@ -5,6 +5,7 @@
 // NOT COMPILED on Linux; judged by the macOS CI.
 import SwiftUI
 import AmikaCore
+import UIKit
 
 /// Her reply while it streams, with a cursor until it is whole.
 struct StreamingDraftRow: View {
@@ -57,6 +58,10 @@ struct ChatComposer: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// First-run step 8: whether the keyboard is up, from iOS's own notices, so Done shows while it is. The field's
+    /// focus state did not follow the keyboard here (Compile 50677854923: no Done, and Return on the empty field left
+    /// the keyboard up), so Done and Return put it away directly (KeyboardAway, as a flagged turn does).
+    @State private var keyboardUp = false
 
     var body: some View {
         @Bindable var streaming = model.streaming
@@ -65,9 +70,12 @@ struct ChatComposer: View {
                 Banner(.warning, title: message, actionTitle: TalkInterruption.resumeTitle) { streaming.resumeAfterInterruption() }
             }
             // Round 42-2: words typed while she was busy and flagged by the phrase backstop: the card now, not when
-            // their turn starts.
-            if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
-                CrisisCardView(card: card)
+            // their turn starts. care-after M5: Chat draws that turn's own card above; here only the one no turn will
+            // carry (the queue was full, the words stayed in the field).
+            if model.earlyCard == nil {
+                if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
+                    CrisisCardView(card: card)
+                }
             }
             // Round 46-1: Send or Talk during Delete All: the fixed line, and the card when his words were flagged.
             // 48-1, 48-3: the line while a wipe runs; a card once flagged stays until a turn is next taken.
@@ -111,7 +119,12 @@ struct ChatComposer: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Message Amika")
                     .accessibilityIdentifier("chatInput")
-                    .onSubmit { model.sendTyped() }
+                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { KeyboardAway.now() } else { model.sendTyped() } }
+                    // Step 8 (the QA's "return on the empty field"): Return with nothing typed puts the keyboard
+                    // away. The field is multi-line, so its Return can arrive as a new line rather than a submit.
+                    .onChange(of: streaming.input) { _, text in
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; KeyboardAway.now() }
+                    }
                 if ChatQueue.clean(streaming.input) == nil {
                     AmikaButton(streaming.recording ? "Listening" : "Talk", systemImage: streaming.recording ? "waveform" : "mic.fill",
                                 kind: .secondary, fullWidth: false) { model.phoneTalkTapped() }
@@ -121,11 +134,19 @@ struct ChatComposer: View {
                     AmikaButton("Send", systemImage: AmikaSymbol.send, kind: .primary, fullWidth: false) { model.sendTyped() }
                         .accessibilityIdentifier("chatSend")
                 }
+                // Step 8: the keyboard can always be put away (a drag on the conversation does it too).
+                if keyboardUp {
+                    AmikaButton("Done", systemImage: "keyboard.chevron.compact.down", kind: .secondary, fullWidth: false) { KeyboardAway.now() }
+                        .accessibilityHint("Puts the keyboard away")
+                        .accessibilityIdentifier("chatKeyboardDone")
+                }
             }
         }
         .padding(.horizontal, AmikaSpacing.l)
         .padding(.vertical, AmikaSpacing.s)
         .background(.bar)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
     }
 
     private func queuedText(_ item: QueuedMessage) -> some View {

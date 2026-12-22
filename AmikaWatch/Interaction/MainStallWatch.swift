@@ -73,7 +73,7 @@ extension WatchViewModel {
         let speaking = VoiceMouth.shared.speaking
         let conditions = AliveEnvironment.conditions(reduceMotion: false, luminanceReduced: false)
         let alive = AliveDirector.frameInterval(state: state, speaking: speaking, conditions: conditions)
-        let player = AliveArtLibrary.shared.art != nil ? "AliveSpritePlayer" : "AmikaFace/PNG"
+        let player = HerLookSource.now(on: .watch).look == .artPack ? "AliveSpritePlayer" : "HerPlaceholder"
         let talkCase: String = switch talk.state {  // the case only: speaking and replay carry her words
         case .idle: "idle"
         case .listening: "listening"
@@ -86,7 +86,7 @@ extension WatchViewModel {
         let fmt = { (t: TimeInterval?) in t.map { String(format: "%.3f", $0) } ?? "paused" }
         return "face=\(state) player=\(player) speaking=\(speaking) talk=\(talkCase)"
             + " stream: open=\(!streaming.isFinal && !streaming.isEmpty) final=\(streaming.isFinal) chars=\(streaming.text.count)"
-            + " intervals: alive=\(fmt(alive)) aliveDebug=\(fmt(AliveDebug.interval(alive))) amikaFace=\(fmt(1.0 / 30))"
-            + " pngFace=0.050 streamBlink=\(fmt(streaming.isFinal ? nil : StreamingText.blinkPeriod / 2))"
+            + " intervals: alive=\(fmt(alive)) aliveDebug=\(fmt(AliveDebug.interval(alive)))"
+            + " streamBlink=\(fmt(streaming.isFinal ? nil : StreamingText.blinkPeriod / 2))"
     }
 }

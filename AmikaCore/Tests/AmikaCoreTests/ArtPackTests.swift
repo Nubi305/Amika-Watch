@@ -141,6 +141,26 @@ struct ArtPackTests {
         #expect(store.folder(target: "watch-41") != nil && store.folder(target: "phone") == nil)
     }
 
+    /// one-look: a pack that is kept and damaged is told from none, and a picture cut short is not whole.
+    @Test func aDamagedPackIsStillKeptAndACutPictureIsNotWhole() throws {
+        let store = ArtPackStore(root: tempRoot())
+        defer { store.deleteAll() }
+        #expect(!store.keepsPack && !store.isWhole(target: "watch-41", name: "base.png"))
+        let (target, bytes) = Self.target("1")
+        for f in target.files { try store.stage(version: Self.version("1"), target: "watch-41", file: f, data: bytes[f.name]!) }
+        #expect(!store.keepsPack)  // staged is not kept
+        try store.commit(version: Self.version("1"), targets: ["watch-41": target])
+        #expect(store.keepsPack && store.isWhole(target: "watch-41", name: "base.png"))
+        #expect(!store.isWhole(target: "watch-41", name: "other.png") && !store.isWhole(target: "phone", name: "base.png"))
+        let base = try #require(store.fileURL(target: "watch-41", name: "base.png"))
+        try Data(bytes["base.png"]!.dropLast()).write(to: base)
+        #expect(!store.isWhole(target: "watch-41", name: "base.png") && store.keepsPack)
+        try FileManager.default.removeItem(at: base)
+        #expect(!store.isWhole(target: "watch-41", name: "base.png") && store.keepsPack)
+        store.deleteAll()
+        #expect(!store.keepsPack)
+    }
+
     @Test func aNewVersionReusesUnchangedFilesAndReplacesTheOldPack() throws {
         let store = ArtPackStore(root: tempRoot())
         defer { store.deleteAll() }
@@ -171,7 +191,7 @@ struct ArtPackTests {
         for f in t.files { try store.stage(version: Self.version("1"), target: "watch-41", file: f, data: b[f.name]!) }
         try store.commit(version: Self.version("1"), targets: ["watch-41": t])
         #expect(store.installed() != nil)
-        #expect(store.manifest(target: "watch-41") == nil, "no eyes.closed / mouth.a: the drawn face is used")
+        #expect(store.manifest(target: "watch-41") == nil, "no eyes.closed / mouth.a: the placeholder shows")
     }
 
     /// Records every path the store hands to its `protect` hook (the apps set backup exclusion and file protection

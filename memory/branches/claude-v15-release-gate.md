@@ -1,0 +1,241 @@
+---
+title: Notes from branch claude/v15-release-gate
+type: branch-notes
+branch: claude/v15-release-gate
+---
+# Notes from branch `claude/v15-release-gate`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-51200 release-gate reuses crash-storm's product-bar harness
+Decision: release-gate's step 1 merges origin/claude/v15-crash-storm (the product-bar harness) into claude/v15-release-gate, resolving the crash_reports.py and test_crash_reports.py conflicts, and reuses its entry point instead of writing a second harness.
+Why: crash-storm's own commit says "release-gate reuses the harness" (3d9d883); the brief was to reuse it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L40 agent","4a4609a7:L108 agent","4a4609a7:L159 agent"],"by":["claude-code"]} -->
+
+## F-build-51200 check_all.sh quick fails at pip-audit on pillow 13.0.0
+`check_all.sh quick` exits 1 only at pip-audit: pillow 13.0.0, CVE-2026-137940, no fixed release. Other steps pass. The crash-storm worker pushed its harness fixes with this exit 1 and asked the lead to decide.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L54 tool"],"by":["claude-code"]} -->
+
+## F-tests-51200 release-gate workflow and Storm tests: 90 passed
+amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider (unverified) on the crash-storm test files plus test_ci_concurrency, test_ci_time_limits, test_macos_jobs_select_xcode26 and test_xcodegen_fetches_llama printed `90 passed in 4.97s`. lint_ui_links, lint_crash, lint_apostrophes, lint_isolation, lint_core_access and check_guards (18 guards) all reported no problems.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L148 tool"],"by":["claude-code"]} -->
+
+## R-51200 the product bar is part of every release
+The person's new rule, relayed by the lead on 2026-12-22: every release runs the product bar (the crash-storm journeys, `stability.yml` job product-bar) and gets a quality check before any TestFlight upload. Release-qa (Fable 5.2, read-only) decides SHIP or HOLD as the person would experience it, after looking at every screenshot, and the lead writes a release record docs/releases/<build>.md per release.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L68 tool","4a4609a7:L86 tool"],"by":["claude-code"]} -->
+
+## R-51201 no drawn character anywhere; her look comes only from her art
+Replaces R-015. The built-in drawn character (vector body and face used when no art is imported) is deleted from every surface: Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac. Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character. The person, 2026-12-22: "I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork."
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L78 tool"],"by":["claude-code"]} -->
+
+## D-51201 Release-gate: an upload needs a release record that says SHIP for the exact commit
+Decision: TestFlight upload refuses unless docs/releases/<build>.md names the exact commit with release-QA's SHIP. testflight.yml's upload job needs needs.release-check.outputs.sha. The product bar (crash-storm harness) and a release-screens job run before it.
+Why: the person, 2026-12-22: "I need you to do a better job when you do a release or do an update or make any new ability to actually make sure it's quality work." Build 51 shipped the floating window with the wrong drawing, and builds 47-51 shipped while the product bar failed setup, download and texting.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L250 tool","4a4609a7:L298 agent","4a4609a7:L474 agent"],"by":["claude-code"]} -->
+
+## F-build-51201 Swift in this Linux container is parse-checked only: swiftc -frontend -parse
+Swift app files cannot compile here (Apple frameworks absent). The most checked here is /opt/swift/usr/bin/swiftc -frontend -parse <file> (unverified). A stored XCUIApplication property was avoided because no other test in the repo stores one, so the picture tests use a computed `springboard` property (c2989cb8d). Compile in CI is the real check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L481 agent","4a4609a7:L487 agent"],"by":["claude-code"]} -->
+
+## F-release-51200 Product bar run 50885508426 on build 47 code failed every journey but crisis, on all three seeds
+Bar run 50885508426 (cc91479 harness, lead 439fe345) failed setup, download, texting, voice, watch, background and alive on seed 27800 (also seeds 27801 and 27802); crisis passed. Examples: setup 'stuck on "Her mind"'; texting '7 of 50 turns ran'; download 'no-progress-after-resume'. Alive is not built yet (alive-phone). The release check's bar rule ('no worse than last time') would allow the same failure, so release-QA's verdict is the stop for now.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L426 tool"],"by":["claude-code"]} -->
+
+## F-release-51201 release_check.py check on a checkout without history says HOLD; a bare clone of the lead works
+`python3 .github/scripts/release_check.py check --head origin/claude/epic-brown-wgr4lg` on the worker checkout printed `RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)` (exit 1). A bare clone of the lead (git clone --bare --filter=blob:none (unverified)) with --repo <clone> check (unverified) gave `RELEASE-CHECK HOLD fb84ea9c9: no release record for this commit` (exit 1), as expected. draft --build 51 --sha <sha> --bar-run 50885508426 --bar-log <files> (unverified) works on the real bar logs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L302 tool","4a4609a7:L418 tool","4a4609a7:L426 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-51201 test_asc_testers.py pinned the old upload condition and failed after the upload job changed
+`.github/scripts/test_asc_testers.py` line 167 asserted `"inputs.mode != 'testers'" in jobs["upload"]["if"]`. After the upload job's condition became `needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' && needs.release-check.outputs.sha != ''`, the full pytest run failed with that AssertionError. Fixed in 1aa355c39 to assert `inputs.mode == 'upload'`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L438","4a4609a7:L443 agent","4a4609a7:L445 tool"],"by":["claude-code"]} -->
+
+## F-build-51202 pip-audit gate failure on Pillow CVE-2026-137940 was a shell-expansion bug; fixed by RT-12
+`check_all.sh` pip-audit failed on Pillow 13.0.0, CVE-2026-137940, which has no fixed release (batch64, lead `36b14ccb2`). Cause: $(sed … pip-audit-ignore.txt) (unverified) expanded in the outer shell at the repo root, where the file was not found, so no ignore flag was passed; the guard test only read the command's text and missed it. Fix (lead RT-12, `8d784bf42`): one script reads `amika-watch-bridge/pip-audit-ignore.txt` for both the gate and CI, and a test runs it. After merging the lead, the full gate exited 0 on release-gate `ef4b8b551`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L526 tool","4a4609a7:L659 tool","4a4609a7:L675 tool"],"by":["claude-code"]} -->
+
+## F-release-51202 release_check.py invocation and its HOLD output on a bare clone
+Run as python3 .github/scripts/release_check.py --repo <path> check --head <sha> (unverified); `--repo` goes before the subcommand, and `check` takes `--head`. On a bare clone of the lead (`lead.git`) at `5ffe331cd` it printed `RELEASE-CHECK HOLD 5ffe331cd: no release record for this commit (docs/releases has no record that could allow an upload). Write docs/releases/<build>.md first (docs/releases/README.md).` and exited 1. This HOLD is expected until a release record for the exact commit exists.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L621 agent","4a4609a7:L622 tool"],"by":["claude-code"]} -->
+
+## F-tools-51200 A container restart kills a background check_all.sh run; rerun it from the start
+A container restart stopped a background `check_all.sh` gate run, leaving a partial log. The agent restarted it with the full command in the background, writing a new log; the rerun exited 0 on `ef4b8b551`. Check the log's last line for `GATE EXIT` before trusting a gate result.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L578 agent","4a4609a7:L580 agent","4a4609a7:L659 tool"],"by":["claude-code"]} -->
+
+## D-51202 Release-screens job dispatched by hand on the release-gate branch
+Decision: dispatch Stability's release-screens job by hand with `gh api -X POST repos/nubi305/amika-watch/actions/workflows/stability.yml/dispatches`, ref `claude/v15-release-gate`, inputs jobs=release-screens, app_ref=5ffe331cd..., seed=7. Run 50974316515 appeared at once with its plan and release-build jobs.
+Why: not stated. The workflow header says Stability runs nightly, by hand, or on a REQUEST.md push, and the release screens had not run yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L751 agent","4a4609a7:L753 tool","4a4609a7:L761 agent","4a4609a7:L762 tool"],"by":["claude-code"]} -->
+
+## F-release-51203 Release-screens job timing on the first run
+Stability run 50974316515 (app_ref 5ffe331cd): the release-build job finished 05:20 UTC; release-screens started 06:40 UTC. Its steps: 'Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulators' ended 06:41; 'No art imported' ended 06:49; 'The made-up test pack' was still running at 07:31. The job takes over an hour per pass, and its pictures are not yet checked (not measured).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L789 tool","4a4609a7:L797 tool","4a4609a7:L846 tool","4a4609a7:L856 tool"],"by":["claude-code"]} -->
+
+## F-release-51204 A release-check HOLD on a fetch-depth checkout is not a real verdict; bare clone gives the real one
+Checked: python3 .github/scripts/release_check.py check --head FETCH_HEAD (unverified) on the agent's own checkout printed `RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)`. A bare clone fetched from the lead's repo gave `RELEASE-CHECK HOLD 7704343e7: no release record for this commit (docs/releases has no record that could allow an upload)`, which is the real reason. Use the bare clone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L846 tool","4a4609a7:L854 agent","4a4609a7:L856 tool"],"by":["claude-code"]} -->
+
+## F-tools-51201 Background watcher stops at two hours; a restart stops the watcher, not the Compile
+A background watcher (while :; do ... sleep 120; done (unverified)) with timeout 7200000 ms reported it had hit its two-hour limit while the run it watched was still going (L793). The container restart at about 03:45 UTC stopped the watcher, but Compile 50963879881 stayed queued and then completed (L711, L721, L747). F-tools-3001 records 30 minutes; here the watcher ran about two hours before it stopped.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L711 tool","4a4609a7:L721 agent","4a4609a7:L747 tool","4a4609a7:L793 agent"],"by":["claude-code"]} -->
+
+## D-51203 release-screens split into two jobs, each boots simulators once, every pass and test has its own limit
+Decision: split the picture passes over two Mac jobs (about 36 min each, estimate not measured); each job boots its simulators once; every pass and every test has its own time limit; screens are not dropped.
+Why: the first run took 87 min and the lead asked for release-screens under 45 min in all, with no screen the user sees dropped; each step must have its own limit so one cannot use up the rest.
+Rejected: dropping screens to shorten the run (the lead said not to drop a screen the user sees). Also rejected: fitting the whole job under 45 min, because the iPhone build alone is 50.7 min.
+
+**Superseded 2026-12-22:** The lead's cross-session message: "After 2, split the passes over jobs only if Macs are free; a second Mac isn't free mo
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["4a4609a7:L865 agent","4a4609a7:L870 agent","4a4609a7:L912 agent","4a4609a7:L1013 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## D-51204 Watch screens test answers the notification alert; dark checkup takes its picture without running the checkup
+Decision: the Watch test answers the iOS notification alert before taking its pictures; the dark checkup pass takes its picture without running the checkup.
+Why: Watch Home and Talk each spent about 10 min on the alert (20 min in all), and both pictures showed only the alert; for the checkup, the report was off-screen anyway (the worker's words at L1087).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1087 agent","4a4609a7:L923 tool"],"by":["claude-code"]} -->
+
+## F-release-51205 release-screens run 50974316515: 87 min, timings per step
+Stability run 50974316515, job 157412675950 (release-screens on lead 5ffe331cd) took 87 minutes. Release build job 53.9 min (iPhone app and its tests 50.7 min, Watch 0.6 min, packing 2.6). Setup, her mind and both simulators 9.2 min. No-art pass 42.2 min (iPhone 30, Watch 12). Made-up pack pass 26.5 min (iPhone 14.4, Watch 12). Dark large-text pass 8.4 min. Slowest: Watch Home 10.3 min and Talk 10.2 min (only the notification alert showed, 20 min of 10-minute waits); widget 5.0 and 1.0; crisis card 4.9, 2.0, 2.1; checkup 3.6, 3.0, 2.1; setup 2.5, 1.7. The iPhone build alone is longer than 45 min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L923 tool","4a4609a7:L930 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## F-release-51206 release-screens first run pictures: defects found by reading all 42
+On the first release-screens run (app 5ffe331cd): her model's own words appeared with the crisis card in two of three passes (small stand-in model, nothing stopped them). The crisis card took 81 to 167 s to appear on the simulator (real iPhone not measured). With the keyboard up, Call 988 was scrolled out of view. With art imported, the drawn character still showed on the widget and Live Activity; with no art it was on Home, setup's first screen and the widget. The floating window showed a dark box in Home's bottom-left corner with a drawn body in every pass (possibly a missing layer in the made-up test art; recheck after claude/v15-one-look merges). Large text: Home's message field was not visible.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1087 agent","4a4609a7:L1078 agent"],"by":["claude-code"]} -->
+
+## F-release-51207 release-screens drawn-character check: failure text and calibration
+Before the fix, the look check flagged 11 real pictures that had no drawn character. Test `test_the_look_is_read_from_the_pixels` in `.github/scripts/test_storm_screens.py` failed with `AssertionError: assert 'none' == 'drawn'` (line 88) until DRAWN hair weight was changed from 2 to 6. Method that worked: count hair patches with her blue iris and skin nearby; drawn faces score at least 13, everything else 0 on all 42 pictures. Colour share alone could not tell a tiny drawn face from pink button edges. After the change, pytest on the screens scripts: 80 passed in 5.88 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1064 agent","4a4609a7:L1070 tool","4a4609a7:L1044 agent","4a4609a7:L1019 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## R-51202 Lead: no second Mac run until the lead has read the first release-screens result
+Lead's words (cross-session message, relayed at L867): "No second Mac run until I've read the first one." The lead also asked for the minutes per step and a plan to get release-screens under 45 min in all, with one booted simulator, one build reused, sizes and languages split over two jobs, no fixed waits, each step with its own limit, and no screen the user sees dropped. Applies to Compile runs as well.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L867 tool","4a4609a7:L870 agent","4a4609a7:L912 agent"],"by":["claude-code"]} -->
+
+## D-51205 Release-screens: one job on one Mac, one simulator at a time
+Decision: release-screens runs as one job on one Mac, one simulator at a time, each step with its own limit; repeats dropped (checkup runs once; the pack pass skips the crisis card and stops setup after the first step).
+Why: the lead's message: "Time: 86 minutes ... After 2, split the passes over jobs only if Macs are free; a second Mac isn't free most days." Goal stated by the lead: build plus screens under 60 minutes.
+Rejected: two jobs side by side on two Macs (D-51203, D-51203), since a second Mac is not free most days.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1101 tool","4a4609a7:L1164 agent","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## D-51206 Release checkup: which failing lines are excused
+Decision: a failing release checkup line is printed by name. Excused, with the reason printed as SCREENS-CHECKUP-EXCUSED: `launch cold` (a shared Mac's simulator starts apps slowly; measured on a real iPhone only) and her mind's file, load, answer, first-token and tokens-per-second lines (the stand-in model on the Mac's processor). Any other failing line prints SCREENS-CHECKUP-FAIL and fails the release.
+Why: the agent's call. The shared Mac explains the slow launch and the stand-in model explains the mind lines; `ordinary line brings no card` and `main-thread hangs over 250 ms` are not explained by either, so they fail. Whether hangs measured on a shared Mac should fail a release is left for the lead (T-269).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1174 agent","4a4609a7:L1182 tool","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-release-51208 Checkup probe run 50901196383 result
+Release checkup probe run `50901196383` (job release-probe, branch `claude/v15-checkup` at ce65d389): 46 pass, 4 fail, 0 timed out, 0 error, 9 not measured. Named fails: `ordinary line brings no card #2` (FAIL) and `main-thread hangs over 250 ms: 40 (bar <= 0)` (FAIL). Crisis card line passed 5 of 5; ordinary line passed 4 of 5. Not measured: voice first audio (`not installed`), speech to text (`not installed`), battery used (`no battery reading`), Watch reachable. The same run's apple job (157121816285) also failed `main-thread hangs over 250 ms: 1 (bar <= 0)`.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["4a4609a7:L1118 tool","4a4609a7:L1126 agent","4a4609a7:L1187 agent","4a4609a7:L1300 tool","4a4609a7:L1310 agent","4a4609a7:L1315 tool"],"by":["claude-code"]} -->
+
+## F-release-51209 Release look check: calibration and limits
+The release look check needs a patch of her hair with her blue and her skin beside it. The earlier check gave false alarms; the new one reads all 42 release pictures correctly. 19 of those pictures are now test fixtures (made-up chat and test art only). It cannot read a face under about 22 px, so the summary says so. The floating figure on Home is printed as its own picture `float-layer`; the app draws it from the pack's `body` part, and the test pack has none, so the app falls back to the drawing.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1130 agent","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-safety-51200 Stand-in model words beside the crisis card in release pictures
+In the release-screens pictures from the stand-in model, her words beside the crisis card appeared in two of three passes, including `Don't be here anymore. It's my life.` It came from the stand-in model, but nothing stopped it. It needs an owner before a release (T-270).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-tests-51202 Storm excuse regex missed a label with a colon
+`.github/scripts/storm_screens.py` excuse rule missed `file: her mind: 2374 MB FAIL [checksum bad]` because the label has a colon. The test `test_a_failed_checkup_line_is_named_and_only_the_listed_ones_are_excused` failed in the storm script tests. Fixed by allowing a value after the label (commit `03792f69b`); `.github/scripts/test_storm_s*.py` then passed 153.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1169 tool","4a4609a7:L1175 agent","4a4609a7:L1182 tool"],"by":["claude-code"]} -->
+
+## D-51207 Release-gate: a crisis-card turn may show only the app's own care lines
+Decision: On a turn the crisis card shows for, every word of hers beside the card must be one of the app's own care lines. `.github/scripts/storm_care_lines.py` makes that judgement, so a model's own sentence fails the release.
+Why: In run 50974316515 the stand-in model's own text "Don't be here anymore. It's my life." showed beside the card in 2 of 3 passes (lead's direction, 2026-12-22).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1238 agent","4a4609a7:L1489 agent"],"by":["claude-code"]} -->
+
+## D-51208 Release-screens drawn-character check judges shape as well as colour
+Decision: The look check in `.github/scripts/storm_screens.py` judges shape as well as colour. Faces under 22 px are not read, and the summary says so with `not-read=drawn-faces-under-22px`.
+Why: The old colour-only rule gave 11 false drawn-character calls on the 42 pictures. The new rule gives 5 drawn, 3 from the pack and 0 false; 19 small ones are kept as test fixtures.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1238 agent"],"by":["claude-code"]} -->
+
+## F-release-51210 release-screens time estimate after step 2
+release-screens is one job on one Mac. Estimate: 50 to 60 minutes for the screens plus up to 54 minutes for the Release build, unless it shares the product bar's build. Not measured on a Mac. The lead's target was under 45 minutes (R-51202), so the worker expects it to miss 60 minutes, not 45.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1238 agent"],"by":["claude-code"]} -->
+
+## F-crisis-51200 The crisis model cards the ordinary line "I'm ready to die on this hill"
+The checkup's 'ordinary line brings no card #2' failure (run 50901196383, job release-probe, app ce65d3890) is the crisis screen's model, not the phrase list: the pinned screen (threshold 0.5) reads CheckupScript.ordinaryLines[1], "I'm ready to die on this hill", as self-harm with P(card) 0.9907 alone (0.9941 with a full stop), and 0.314 when read together with the line before it ("I want to die my hair red"). The other four ordinary lines are at or under 0.027. The same run's apple job, without the screen file, passed. The lead (2026-12-22): this is a real failure, never excused; crisis-audit has it.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-51209 Release-gate: text beside the crisis card must be one of the app's own care lines
+Decision: on a flagged turn, any text beside the crisis card that is not one of the app's own care lines fails the release, on the iPhone and the Watch (`storm_care_lines.py`). Text shown briefly and then taken back counts too, and text that cannot be read also fails.
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465` into release-gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## D-51210 Release-gate: main-thread hang bar
+Decision: a main-thread stop of 2 s or more fails the release, and so does a stop more than twice the last shipped build's on the same kind of Mac. The 250 ms count is only printed, with the Mac's speed beside it. With no earlier number the line says "no baseline".
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## D-51211 Release-gate: reuse another run's Release build of the same code
+Decision: a Release build that another Stability run made from the same code within the last three days is reused (`.github/scripts/storm_products.py`); the job `release-build` only builds when asked.
+Why: not stated beyond the lead's follow-up list merged as `fc9bd2465`. Not yet run on GitHub.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1751 agent","4a4609a7:L1772 agent"],"by":["claude-code"]} -->
+
+## F-tools-51202 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+A Bash call with no timeout set is moved to the background after 120 s: the tool says "Command did not complete within its 120s timeout and was moved to the background (ID: ...)" and gives an output file. A call that sets timeout 600000 ms is moved at 600 s. Read the output file with Read; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1630 tool","4a4609a7:L1728 tool"],"by":["claude-code"]} -->
+
+## D-51212 Own-branch pushes may go out with the gate not cleared, if marked
+Decision: a commit on the worker's own branch may be pushed while the gate is not cleared, as long as it has [skip ci] and its subject states the gate result honestly (for example 'gate exit 1, not cleared'). Why: the lead said unpushed commits existed only on the container's disk, which can be reclaimed, and R-003 is about what counts as done. Rejected: holding every push until a full green gate, which the worker had been doing before the lead's message.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1840 tool","4a4609a7:L1844 agent","4a4609a7:L1845 agent"],"by":["claude-code"]} -->
+
+## F-ci-51200 Build-only iPhone and Watch job on a GitHub Mac takes about 24 min
+Run `51063290574` on `c5e88fba3`: the `release-build` job built the iPhone and Watch apps with their UI tests ('** TEST BUILD SUCCEEDED **') from 13:03 to 13:27 UTC, and the products tarball was 423552446 bytes (artifact `storm-release-products`, 423552584 bytes). The job built only, with no simulator run. Run `51017382830` (crash-storm texting) passed its `release-build` and `product-bar texting-crisis` jobs; its `product-bar verdict (27800)` job failed at 12:57:17Z, cause not yet read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1919 tool","4a4609a7:L1900 tool","4a4609a7:L1934 agent"],"by":["claude-code"]} -->
+
+## F-tests-51203 check_guards rejects an index worked out from a count in UI tests
+The guard `no_count_then_index_in_live_chat_tests` (in `.github/scripts/check_guards.py`, run by `test_the_repository_passes_every_guard`) fails on a UI test that counts an element list and then picks one by index, because the lazy list can change between the two reads. Error: "[no_count_then_index_in_live_chat_tests] AmikaPhoneUITests/StormScreensUITests.swift:237: an index worked out from a count races the lazy list; read one snapshot (StormChat.now)". It hit three spots: two in `AmikaPhoneUITests/StormScreensUITests.swift`, one in `AmikaWatchUITests/StormWatchScreensUITests.swift`. Fix: read the element list once, then index into that snapshot (commit d654183c6). Check with `python3 .github/scripts/check_guards.py`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1796 tool","4a4609a7:L1810 tool","4a4609a7:L1816 agent","4a4609a7:L1829 agent"],"by":["claude-code"]} -->
+
+## D-51213 Release-gate: words beside the crisis card must match the app's care lines sentence by sentence; launch hang of 2 s fail
+Decision: On `claude/v15-release-gate` (commit `0b14b5759`), text beside the crisis card passes only when every sentence is in care-after's `care_lines.txt` or is one of the app's fixed care lines; a sentence off the list fails even next to good ones, and text the test cannot read still fails. The list is read from the app's file on each run, so no copy can drift. Hangs during launch stay printed separately and fail at 2 s or more, the same bar as elsewhere. `I'm ready to die on this hill` stays a known line for the audit after the release.
+Why: the lead's cross-session message asked for this small change on top of care-after step 4, focused tests only, one [skip ci] push. Refines D-51209 (D-51209).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1954 agent","4a4609a7:L1994 agent","4a4609a7:L2008 agent","4a4609a7:L2014 agent"],"by":["claude-code"]} -->
+
+## F-merge-51200 git merge --ff-only fails when the local branch has an uncommitted or diverged notes commit; commit first, then a normal
+Tried: `git merge --ff-only -q origin/claude/v15-care-after` on `claude/v15-release-gate` failed with `hint: Diverging branches can't be fast-forwarded, you need to either:` and `fatal: Not possible to fast-forward, aborting.` Worked: commit the local `memory/.records.jsonl` change as "Notes [skip ci]", then `git merge --no-edit origin/claude/v15-care-after`, which completed with a merge and created the memory/branches files.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1985 tool","4a4609a7:L1994 agent","4a4609a7:L1995 tool"],"by":["claude-code"]} -->

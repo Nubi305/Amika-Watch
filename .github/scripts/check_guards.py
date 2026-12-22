@@ -40,6 +40,12 @@ KSCRASH_ONLY_PRODUCT = "Recording"
 # The modules that product is made of and app code may import: neither can send. The core one has the backtrace call the
 # freeze probe uses (AmikaPhone/Services/PhoneFreezeProbe.swift).
 KSCRASH_MODULES = {"KSCrashRecording", "KSCrashRecordingCore"}
+# The one version its source was read at (NativeCrashCatcher.swift, PhoneFreezeProbe.swift): another one is another review.
+KSCRASH_VERSION = "2.6.1"
+
+# An import line and its module. Spaces and tabs only: a \s would cross the newline and swallow the next import.
+IMPORT = re.compile(r"(?:^|;)[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|package|internal|private|fileprivate)[ \t]+)?import[ \t]+"
+                    r"(?:(?:typealias|struct|class|enum|actor|protocol|let|var|func)[ \t]+)?(\w+)", re.M)
 
 # docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
 # the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's
@@ -287,6 +293,15 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
                 url = re.search(r"^\s+url:\s*(\S+)", m.group(2), re.M)
                 if url and url.group(1) not in ALLOWED_REMOTE_PACKAGES:
                     problems.append(f"project.yml: remote package {m.group(1)} is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)")
+                if not url:
+                    continue
+                pin = re.search(r"^\s+exactVersion:\s*[\"']?([\w.+-]+)", m.group(2), re.M)
+                loose = re.search(r"^\s+(from|version|majorVersion|minorVersion|minVersion|maxVersion|branch|revision):", m.group(2), re.M)
+                if not pin or loose:
+                    problems.append(f"project.yml: remote package {m.group(1)} must be pinned with exactVersion: (spec 17.2)")
+                elif m.group(1) == "KSCrash" and pin.group(1) != KSCRASH_VERSION:
+                    problems.append(f"project.yml: KSCrash must stay at {KSCRASH_VERSION}, the version whose source was read, "
+                                    f"not {pin.group(1)} (D-27808)")
         for m in ANALYTICS.finditer(text):
             problems.append(f"project.yml:{line_of(text, m.start())}: {m.group(0)} (no analytics or crash SDK, spec 16.12-c)")
     for pkg in sorted(root.rglob("Package.swift")):
@@ -310,14 +325,14 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
                                 f"{m.group(1) or 'the whole package'} (local-only, D-27808)")
     for f in swift_files(root, SWIFT_DIRS):
         code = lex_swift(f.read_text()).code
-        for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
+        for m in IMPORT.finditer(code):
             if m.group(1).startswith("KSCrash") and m.group(1) not in KSCRASH_MODULES:
                 problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)}: only KSCrashRecording(Core) "
                                 "(local-only, D-27808)")
         if re.search(r"\bsendAllReports\b|\bsendReport\w*\(|reportStore\??\.sink\b|\.sink\s*=", code) and \
-                re.search(r"^\s*import\s+KSCrash", code, re.M):
+                any(m.group(1).startswith("KSCrash") for m in IMPORT.finditer(code)):
             problems.append(f"{rel(root, f)}: KSCrash's report store must never send (no sink, no send call; D-27808)")
-        for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
+        for m in IMPORT.finditer(code):
             if ANALYTICS.fullmatch(m.group(1)):
                 problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)} (spec 16.12-c)")
     for req in sorted((root / "amika-watch-bridge").glob("requirements*.txt")):
@@ -514,6 +529,24 @@ def ui_snapshot_on_main_actor(root: Path) -> list[str]:
                 continue
             problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: .snapshot() outside a @MainActor function "
                             "(main-actor isolated, result not Sendable: Xcode 26 refuses it)")
+    return problems
+
+
+_LIVE_CHAT_TESTS = re.compile(r"^(Storm|ReleaseProbe)\w*\.swift$")
+
+
+def no_count_then_index_in_live_chat_tests(root: Path) -> list[str]:
+    """`element(boundBy: count - 1)` after a count is two queries: Chat's lazy list moves between them while she
+    answers, and XCTest fails the test ("No matches found for Element at index 5": bar run 50973509758, 13 times). The
+    Storm and Release probe tests read Chat from one snapshot (StormChat.now); an index there may only be a number."""
+    problems = []
+    for f in swift_files(root, UI_TEST_DIRS):
+        if not _LIVE_CHAT_TESTS.match(f.name):
+            continue
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\belement\(\s*boundBy\s*:(?!\s*\d+\s*\))", code):
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: an index worked out from a count races the lazy "
+                            "list; read one snapshot (StormChat.now)")
     return problems
 
 
@@ -808,7 +841,7 @@ def start_state_only_in_debug(root: Path) -> list[str]:
 
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
-          ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
+          ui_snapshot_on_main_actor, no_count_then_index_in_live_chat_tests, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
           no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests,
           no_int_that_overflows_on_the_watch, start_state_only_in_debug]

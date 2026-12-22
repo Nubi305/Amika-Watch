@@ -67,7 +67,7 @@ struct LateChunkAfterDeleteAllTests {
         let handled = watch[apply.upperBound..<applyEnd.lowerBound]
         // Round 34: the card line before the guard also needs a step of this turn (a wipe's fresh receiver has none).
         #expect(handled.hasPrefix("\n        defer {\n"))
-        #expect(handled.contains("            if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }\n"
+        #expect(handled.contains("            if !step.otherTurn, let care = receiver.care, lastCare != care { lastCare = care }\n"
             + "            keepOpenTurn()\n        }\n        guard !step.otherTurn, !step.duplicate else { return }"))
         for effect in ["Keys.lastText", "amika.lastReplyMode", "transcript.append", "replay.finish", "notifyReplyIfInBackground",
                        "player.speak"] {

@@ -27,6 +27,12 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case debugBuild = "debug build"
     case damaged = "damaged, being sent again"
     case noRoom = "not enough memory to load it"
+    case noAppGroup = "no App Group in this build"
+    case notAsHome = "not as Home"
+    /// Her look is imported and set aside after a crash (Safe Mode, or its own guard): one still picture, or the glow.
+    case lookResting = "resting after a crash"
+    /// Her art pack is kept and cannot be read.
+    case lookDamaged = "art pack damaged, import it again"
     /// A number no device gives (a planted or broken reading): it is left out, not printed.
     case outOfRange = "out of range"
     /// The process was started by iOS (prewarm, a background relaunch), not by a tap: its start-to-active time is
@@ -72,10 +78,12 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case watchScreenTime = "Watch crisis screen, 40-word turn, slowest 1 in 20"
     case watchScreenMemory = "Watch memory spare after 200 reads"
     case watchScreenBattery = "Watch battery used by 200 reads"
+    case herLook = "her look"
     case fileMind = "file: her mind"
     case fileVoice = "file: her voice"
     case fileCrisis = "file: crisis screen"
     case hangs = "main-thread hangs over 250 ms"
+    case freezeProbeCost = "freeze probe's processor time in a minute"
     case errors = "errors caught"
     case diagnosticsCrashes = "crashes since last checkup"
     case diagnosticsHangs = "hangs over 8 s since last checkup"
@@ -91,6 +99,41 @@ public struct CheckupBar: Codable, Sendable, Equatable {
     public func passes(_ value: Double) -> Bool { direction == .atMost ? value <= limit : value >= limit }
 }
 
+/// What one surface shows of her (docs/briefs/one-look.md): never a name or a path, only which look and the start of
+/// the art pack's version hash.
+public struct CheckupLook: Codable, Sendable, Equatable {
+    public var surface: HerSurface
+    /// nil: not known here (no Watch paired).
+    public var look: HerLook?
+    public var packVersion: String?
+    public var note: CheckupNote?
+
+    public init(_ surface: HerSurface, look: HerLook?, packVersion: String? = nil, note: CheckupNote? = nil) {
+        (self.surface, self.look, self.packVersion, self.note) = (surface, look, Self.hash(packVersion), note)
+    }
+
+    /// A widget, Live Activity or complication: `look` is what it would show, `shared` whether it can read the art at
+    /// all (HerLook.extensionsShare).
+    public static func inExtension(_ surface: HerSurface, look: HerLook, packVersion: String?, shared: Bool) -> CheckupLook {
+        guard shared else { return CheckupLook(surface, look: .placeholder, note: .noAppGroup) }
+        return CheckupLook(surface, look: look, packVersion: packVersion)
+    }
+
+    /// The version's first eight characters when it is a hash, else nothing.
+    static func hash(_ s: String?) -> String? {
+        guard let s, s.count >= 8, s.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+        return String(s.prefix(8))
+    }
+
+    /// Her art shows: pass. Nothing is imported at all: not measured. Home has her and this surface has only the
+    /// glow (a 3D model with no art pack, or no App Group): fail.
+    func verdict(home: HerLook?) -> CheckupVerdict {
+        guard let look else { return .notMeasured }
+        if look != .placeholder { return .pass }
+        return (home ?? .placeholder) == .placeholder ? .notMeasured : .fail
+    }
+}
+
 /// One line of the report.
 public struct CheckupResult: Codable, Sendable, Equatable {
     public var check: CheckupCheck
@@ -101,6 +144,14 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     public var bar: CheckupBar?
     public var verdict: CheckupVerdict
     public var note: CheckupNote?
+    /// The `herLook` lines: the surface and what it shows.
+    public var look: CheckupLook?
+
+    public init(_ look: CheckupLook, home: HerLook?) {
+        let verdict = look.verdict(home: home)
+        self.init(.herLook, value: nil, unit: .count, bar: nil, verdict: verdict, note: look.note ?? (verdict == .fail ? .notAsHome : nil))
+        self.look = look
+    }
 
     public init(_ check: CheckupCheck, index: Int? = nil, value: Double?, unit: CheckupUnit, bar: CheckupBar?,
                 verdict: CheckupVerdict? = nil, note: CheckupNote? = nil) {
@@ -122,6 +173,13 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     }
 
     public var line: String {
+        if let look {
+            // Without the App Group nothing is known of an import there, and a resting or damaged look is imported.
+            let glow = look.look == .placeholder && (note == .lookResting || note == .lookDamaged)
+            let shown = note == .noAppGroup || glow ? "Soft glow"
+                : look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
+            return "\(check.rawValue), \(look.surface.title): \(shown) \(verdict.rawValue)" + (note.map { " [\($0.rawValue)]" } ?? "")
+        }
         var out = check.rawValue
         if let index { out += " #\(index)" }
         out += ": "

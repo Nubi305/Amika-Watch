@@ -76,6 +76,7 @@ class PhoneTurnIn(BaseModel):
     user: str = Field(min_length=1, max_length=MAX_TEXT)
     amika: str = Field(min_length=1, max_length=MAX_TEXT)
     at: str = Field(max_length=40)
+    forgot: Optional[List[str]] = Field(default=None, max_length=200)  # "Forget that.": the turns that went on the iPhone
 
 
 class PhoneTurnsIn(BaseModel):
@@ -177,7 +178,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         status_code = 200
         if poster is not None and turns:
             try:
-                payload = {"turns": [{"turn_id": t.turn_id, "user": t.user, "reply": t.amika} for t in turns]}
+                payload = {"turns": [{"turn_id": t.turn_id, "user": t.user, "reply": t.amika,
+                                      **({} if t.forgot is None else {"forgot": t.forgot})} for t in turns]}
                 status, data = await poster(TURNS_PATH, payload, FILE_TIMEOUT_S)
                 if status == 200 and isinstance(data, dict) and data.get("ok", True):
                     out.brain = "filed"

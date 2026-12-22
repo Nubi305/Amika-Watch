@@ -20,13 +20,23 @@ public struct CachedChatLine: Codable, Sendable, Equatable {
     /// Optional: a Chat saved by an older build, or a line of no turn (Demo, a hand-off), has none.
     public var turnId: String?
 
-    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false, phone: Bool? = nil, turnId: String? = nil) {
+    /// care-after: this line of hers had the crisis card beside it. Nothing of what flagged it. Optional, as above.
+    public var card: Bool?
+
+    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false, phone: Bool? = nil, turnId: String? = nil,
+                card: Bool? = nil) {
         self.fromAmika = fromAmika
         self.text = text
         self.at = at
         self.lite = lite
         self.phone = phone
         self.turnId = turnId
+        self.card = card
+    }
+
+    /// Its card after a relaunch, for as long as a lost one is shown again (TurnCards.markerKept): general words.
+    public func careAgain(now: Date) -> CareNotice? {
+        card == true && abs(now.timeIntervalSince(at)) < TurnCards.markerKept ? TurnCards.lostCare : nil
     }
 
     /// The label of this line, as ReplyMode.
@@ -73,6 +83,7 @@ public enum ChatCache {
             if let nearest {
                 taken.insert(nearest)
                 if line.lite { remote[nearest].lite = true }
+                if line.card == true { remote[nearest].card = true }
                 if line.phone == true { remote[nearest].phone = true }  // the Bridge's copy has no label: the iPhone's is kept
             } else {
                 onlyLocal.append(line)

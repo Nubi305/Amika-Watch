@@ -229,7 +229,7 @@ def test_install_md_is_mac_first_and_keeps_no_mac_with_watchbridge_as_an_unteste
     assert "separate Apple ID" in section and "asks for that Apple ID's" in section and "password" in section
     assert "third-party" in section and "not signed" in section
     assert "**It is public:**" in section and "no API key" in section and "no private art (D-009)" in section
-    assert "the CI-built app shows the drawn face" in section and "ART_PACK_DIR" in section
+    assert "the CI-built app shows a soft glow instead of her" in section and "ART_PACK_DIR" in section
     assert "ALIVE.md#art-from-your-pc" in section
     assert section.count("- [ ]") >= 7
     for item in ("your own", "SmartScreen", "free Apple ID", "complication", "App Group", "One Watch"):

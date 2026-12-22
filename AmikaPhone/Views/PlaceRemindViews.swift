@@ -25,6 +25,7 @@ struct PlaceRemindersScreen: View {
                 PlaceAnchorRow(place: .work, spot: anchors.work) { reload() }
             } header: {
                 Text("Home and work")
+                    .foregroundStyle(.amikaText)
             } footer: {
                 Text("She asks for these the first time you say \"when I get home\" or \"when I get to work\". Kept only on this iPhone.")
                     .foregroundStyle(.amikaText)
@@ -50,6 +51,7 @@ struct PlaceRemindersScreen: View {
                 }
             } header: {
                 Text("Watching (\(watches.count) of \(PlaceReminders.regionLimit))")
+                    .foregroundStyle(.amikaText)
             } footer: {
                 Text("Each rings once, then she stops watching it. She keeps no record of where you go.")
                     .foregroundStyle(.amikaText)
@@ -60,6 +62,7 @@ struct PlaceRemindersScreen: View {
                     .accessibilityIdentifier("places.shortcutsHelp")
             } header: {
                 Text("If one doesn't ring")
+                    .foregroundStyle(.amikaText)
             }
         }
         .amikaScreenBackground()

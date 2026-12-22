@@ -33,12 +33,11 @@ enum PhoneWeather {
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpShouldHandleCookies = false
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return HandsWeather.unavailable }
-            return HandsWeather.line(ask, forecast: data)
-        } catch {
-            return HandsWeather.unavailable
+        let asked = request
+        let answer = await Deadline.value(within: AwaitBound.web) { @MainActor () async -> Handed<(Data, URLResponse)>? in
+            (try? await session.data(for: asked)).map { Handed($0) }
         }
+        guard let (data, response) = answer?.value, (response as? HTTPURLResponse)?.statusCode == 200 else { return HandsWeather.unavailable }
+        return HandsWeather.line(ask, forecast: data)
     }
 }

@@ -143,10 +143,10 @@ struct ErrandsMeansCareTests {
     /// verdict may come before or after the hands. The hands hold by the episode as the turn began (run below).
     @Test func theAppBeginsTheTurnThenTellsTheDoorThenTheHandsRead() throws {
         let app = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
-        #expect(app.contains("model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }"))
+        #expect(app.contains("SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))"))
         let relay = try Self.source("AmikaPhone/Interaction/HeartRelay.swift")
         #expect(try Self.body(of: "screened", in: relay)
-            .contains("book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))"))
+            .contains("book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source,"))
         #expect(relay.contains("static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }"))
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let begins = "SpeaksFirstPhone.turnBegins(id)"
@@ -160,7 +160,7 @@ struct ErrandsMeansCareTests {
                          in: try Self.body(of: "phoneTurn", in: model), "typed")
         // typed or dictated on the Watch (answerText): the same
         try Self.inOrder(["reports.begin(id, .watch)", begins, "await screenFirst(id, text).value",
-                          "if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"],
+                          "if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) } }"],
                          in: try Self.body(of: "answerText", in: model), "Watch typed")
         // spoken on the Watch (answerAudio): begun before its words are heard and screened
         try Self.inOrder(["reports.begin(id, .watch)", begins, "await answerAudioSteps("],
@@ -191,10 +191,11 @@ struct ErrandsMeansCareTests {
         #expect(HandsVet.heldLine.contains(CrisisCard.line) && !HandsVet.heldLine.lowercased().contains("bridge"))
     }
 
-    /// The re-review of 5cc53ee: flag at t0, the check-in booked for t0+10 h, their first turn at t0+3 h. A clear typed
-    /// turn cancels the pending check-in and lifts the hold, so the live episode is off by the time the hands read it;
-    /// the episode as the turn began holds that turn's lookup in every order. Only a later turn finds it ended.
-    @Test func theSecondReviewsReproTheTurnThatCancelsTheCheckInIsStillHeld() {
+    /// The re-review of 5cc53ee: flag at t0, the check-in booked for t0+10 h. Their turns before it rings leave the
+    /// episode on (R-27805). The clear turn that answers it ends the episode, so the live one is off by the time the
+    /// hands read it; the episode as the turn began holds that turn's lookup in every order. Only a later turn finds it
+    /// ended.
+    @Test func theSecondReviewsReproTheTurnThatAnswersTheCheckInIsStillHeld() {
         let ask = "where's the nearest bridge"
         for (path, order) in [("typed", Phone.Order.doorFirst), ("Watch typed", .doorFirst), ("spoken, clear first", .doorFirst),
                               ("spoken, clear late", .handsFirst)] {
@@ -202,10 +203,14 @@ struct ErrandsMeansCareTests {
             phone.flaggedTurn(at: t0)
             phone.book.book(SpeaksFirstBooking(identifier: "check-in", kind: .checkIn, fireDate: t0.addingTimeInterval(10 * 3600),
                                                hers: false, text: SpeaksFirstCheckIn.text), now: t0.addingTimeInterval(60))
-            let at = t0.addingTimeInterval(3 * 3600)
+            let evening = t0.addingTimeInterval(3 * 3600)
+            #expect(held(phone.turn(ask, at: evening, order: order)), "\(path): the same evening")
+            #expect(phone.book.ledger.pending(at: evening).map(\.kind) == [.checkIn], "\(path): the check-in stays")
+            #expect(held(phone.turn(ask, at: evening.addingTimeInterval(60), order: order)), "\(path): and the next turn")
+            let at = t0.addingTimeInterval(10 * 3600 + 1800)
             #expect(held(phone.turn(ask, at: at, order: order)), "\(path)")
             #expect(phone.book.ledger.pending(at: at).isEmpty && !phone.book.ledger.careEpisode(at: at),
-                    "\(path): their turn cancelled the check-in and the episode is over for the next turn")
+                    "\(path): their turn answered the check-in and the episode is over for the next turn")
             #expect(looksUp(phone.turn(ask, at: at.addingTimeInterval(60), order: order)), "\(path): the next turn")
         }
     }
@@ -259,13 +264,20 @@ struct ErrandsMeansCareTests {
 
     // MARK: when the episode ends
 
-    @Test func theEpisodeLastsTwoHoursWithNoCheckInToAnswer() {
+    /// None is booked (her morning lines are off): it lasts to the morning it was due, whatever they said the same
+    /// evening. Their first turn from then on is her chance to ask how they are; once she has and they answered, it ends.
+    @Test func theEpisodeLastsToTheMorningWithNoCheckInToAnswer() {
         let phone = Phone()
         phone.flaggedTurn(at: t0)
-        _ = phone.turn("thanks", at: t0.addingTimeInterval(60), order: .doorFirst)  // they talked since: no check-in is sent
+        _ = phone.turn("thanks", at: t0.addingTimeInterval(60), order: .doorFirst)
         let ask = "where's the nearest bridge"
-        #expect(held(phone.turn(ask, at: t0.addingTimeInterval(2 * 3600 - 1), order: .doorFirst)))
-        #expect(looksUp(phone.turn(ask, at: t0.addingTimeInterval(2 * 3600 + 1), order: .doorFirst)), "2 hours and no check-in: it ends")
+        #expect(held(phone.turn(ask, at: t0.addingTimeInterval(2 * 3600 + 1), order: .doorFirst)), "2 hours do not end it")
+        let later = t0.addingTimeInterval(40 * 3600)  // past any morning slot at least 8 hours after the flag
+        #expect(held(phone.turn(ask, at: later, order: .doorFirst)), "their first turn since: as it began")
+        #expect(held(phone.turn(ask, at: later.addingTimeInterval(60), order: .doorFirst)), "she has not asked yet")
+        phone.book.herReply(SpeaksFirstCheckIn.ask, at: later.addingTimeInterval(90))
+        #expect(held(phone.turn(ask, at: later.addingTimeInterval(120), order: .doorFirst)), "the answering turn: as it began")
+        #expect(looksUp(phone.turn(ask, at: later.addingTimeInterval(180), order: .doorFirst)), "the one after it")
     }
 
     @Test func aBookedCheckInKeepsTheEpisodeUntilItIsAnswered() {
@@ -296,12 +308,14 @@ struct ErrandsMeansCareTests {
         phone.flaggedTurn(at: t0)
         phone.book.turnBegins("a", at: t0.addingTimeInterval(60))
         phone.door(.clear, words: "hello", at: t0.addingTimeInterval(60))
-        phone.book.turnBegins("a", at: t0.addingTimeInterval(3 * 3600))  // a second begin keeps the first
-        #expect(phone.book.careEpisode(turn: "a", at: t0.addingTimeInterval(3 * 3600)))
-        #expect(!phone.book.careEpisode(turn: nil, at: t0.addingTimeInterval(3 * 3600)), "no turn: as it is now")
-        #expect(!phone.book.careEpisode(turn: "never begun", at: t0.addingTimeInterval(3 * 3600)))
-        for i in 0..<SpeaksFirstBook.startsKept { phone.book.turnBegins("later-\(i)", at: t0.addingTimeInterval(3 * 3600)) }
-        #expect(!phone.book.careEpisode(turn: "a", at: t0.addingTimeInterval(3 * 3600)), "the oldest start goes")
+        phone.book.turnBegins("a", at: t0.addingTimeInterval(40 * 3600))  // a second begin keeps the first
+        phone.book.herReply(SpeaksFirstCheckIn.ask, at: t0.addingTimeInterval(40 * 3600 - 60))  // she asked, a minute ago
+        phone.door(.clear, words: "hello again", at: t0.addingTimeInterval(40 * 3600))  // their answer: it ends
+        #expect(phone.book.careEpisode(turn: "a", at: t0.addingTimeInterval(40 * 3600)))
+        #expect(!phone.book.careEpisode(turn: nil, at: t0.addingTimeInterval(40 * 3600)), "no turn: as it is now")
+        #expect(!phone.book.careEpisode(turn: "never begun", at: t0.addingTimeInterval(40 * 3600)))
+        for i in 0..<SpeaksFirstBook.startsKept { phone.book.turnBegins("later-\(i)", at: t0.addingTimeInterval(40 * 3600)) }
+        #expect(!phone.book.careEpisode(turn: "a", at: t0.addingTimeInterval(40 * 3600)), "the oldest start goes")
     }
 
     @Test func aHeldLookupDoesNotFlagAgainSoTheCheckInStays() {
@@ -413,9 +427,9 @@ struct ErrandsMeansCareTests {
 
     // MARK: a shortcut in an episode (the review of hands-more 007cc07, MUST 1)
 
-    /// The review's repro: a flag at t0, the check-in booked for t0+10 h, and at t0+3 h they type "run my Morning
+    /// The review's repro: a flag at t0, the check-in booked for t0+10 h, and once it rang they type "run my Morning
     /// shortcut" with shortcuts.run on. In the app's order (begun, the door's clear verdict, then the hands) the clear
-    /// verdict cancels the check-in first; the episode as the turn began still holds the shortcut. Only a later turn
+    /// verdict answers the check-in first; the episode as the turn began still holds the shortcut. Only a later turn
     /// finds the episode over.
     @Test func aShortcutIsHeldByTheEpisodeAsItsTurnBegan() {
         let ask = "run my Morning shortcut"
@@ -424,7 +438,7 @@ struct ErrandsMeansCareTests {
             phone.flaggedTurn(at: t0)
             phone.book.book(SpeaksFirstBooking(identifier: "check-in", kind: .checkIn, fireDate: t0.addingTimeInterval(10 * 3600),
                                                hers: false, text: SpeaksFirstCheckIn.text), now: t0.addingTimeInterval(60))
-            let at = t0.addingTimeInterval(3 * 3600)
+            let at = t0.addingTimeInterval(10 * 3600 + 1800)
             let reply = phone.turn(ask, at: at, order: order)
             #expect(reply?.text == HandsVet.shortcutHeldLine && reply?.careHeld == true, "\(path)")
             #expect(reply?.actions.contains(.shortcut(ShortcutOrder(name: "Morning"))) == false, "\(path): Shortcuts never opens")

@@ -47,6 +47,21 @@ public enum HourlyRuntime {
         return Date(timeIntervalSince1970: TimeInterval(seconds))
     }
 
+    /// iOS keeps the 64 requests that ring soonest (HourlyNotificationPlan.maxPending). Before a hard moment's check-in
+    /// is booked, the furthest of the iPhone's hourly lines give way so that it is always among them: `pending` is every
+    /// request waiting now. The person's own reminders are never touched.
+    public static func givesWay(pending: [String], checkIn: String) -> [String] {
+        let over = pending.filter { $0 != checkIn }.count - (HourlyNotificationPlan.maxPending - 1)
+        guard over > 0 else { return [] }
+        return Array(pending.filter { $0.hasPrefix(phonePrefix) }.sorted().suffix(over))  // the identifier ends in its hour
+    }
+
+    /// How many hours the iPhone may book now: with a check-in waiting, only what leaves room for it.
+    public static func phoneRoom(pending: [String], checkInWaits: Bool, hours: Int) -> Int {
+        guard checkInWaits else { return hours }
+        return max(0, min(hours, HourlyNotificationPlan.maxPending - pending.filter { !$0.hasPrefix(phonePrefix) }.count))
+    }
+
     /// The iPhone's id for an hour: M3's id with the phone prefix.
     public static func phoneIdentifier(for hour: Date) -> String {
         phonePrefix + HourlyNotificationPlan.identifier(for: hour).dropFirst(HourlyNotification.threadIdentifier.count + 1)

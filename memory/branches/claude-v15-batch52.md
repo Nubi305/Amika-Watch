@@ -223,3 +223,63 @@ Why: The user asked again for maximum ambition. The biggest gap to a working pro
 watch-mind (Fable, 2026-12-21, docs/research/WATCH_MIND.md on claude/v15-watch-mind): SystemLanguageModel lists no watchOS; watchOS 27 gets PrivateCloudComputeLanguageModel only (network, managed entitlement, per-user daily quota, paid expansion announced). Watch apps are capped at 75 MB with no On-Demand Resources or Background Assets, so any model file arrives after install. llama.cpp, MLX, ExecuTorch, LiteRT and Apple's Core AI LLM tooling don't target watchOS; Core ML and the Core AI framework do. Hobbyist 135M-350M models run at about 15 tok/s (unverified). Verdict: build now the Watch acting alone without a model (full crisis screen sent from the iPhone, small deeds, sync marks); a generative Watch brain only on the person's decision about the cloud model.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27801 TestFlight build 51 ready: lead fb84ea9c9 (batch63: float)
+Build 51 = lead fb84ea9c9 (float ad04ebeff on top of build 49's f9c35491e): upload run 50918450145, testers run 50930523902, Apple's ready-to-test email 23:50 UTC 2026-12-21. Floating over other apps (Picture in Picture, starts from a tap; an old 'come with me' expires after 4 s). Device facts (window opens on leaving, battery) not measured; float step 8 (0d9c6a277, not yet on the lead) adds checkup lines for them.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-27804 Main-thread freeze: cause unproven; ranked suspects and the CI bar ruling
+freeze-root 2026-12-21: the 3-vCPU runner alone breaks 1 s (mind idle: 12 of 117 windows >= 1 s, longest 3.5 s); the longest stalls (29.2/16.3/14.2 s) began before her first words were handled while the model kept streaming; four start 0.3-1.5 s after the still-thinking mark; fault log shows main waiting on a Default-QoS thread via NSCondition near AVAudioBuffer errors. Suspects in order: (1) still-thinking publishes the pet on main (widget reload + Live Activity start, PhonePet publishPet / Activity.request); (2) CPU starvation; (3) the probe's app.snapshot() every 0.5 s; (4) audio session and synthesizer on main (StreamingRelay, MouthSpeech); (5) ChatView.body re-evaluated per token; (6) long-message screen step; (7) chat cache written on main. Not the governor or engine lock. Ruling sent to crash-hunt: CI bar becomes no window >= 3 s while mind=running and no worse than mind=idle; the < 1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield freeze probe, zero stalls > 2 s during a streamed reply). Proof plan: sample on the stall, thread_info starved-vs-blocked, ms marks, one switch per run (NoPet/NoVoice/NoPoll).
+Why: freeze-root (Fable) read the release-probe stage logs: no run has produced a main-thread stack sample yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-stability-27800 Product bar on build 47 (simulator): crisis passes, everything else fails; 0 crashes
+crash-storm seeds 27800/27801 (run 50885508426, build 47, lead 439fe3452): setup stuck on 'Her mind' asking to download though the file is on disk; download paused at 3% and no progress after Resume; texting and voice replies all the 'I couldn't answer that just now' line, turns 6-7 never ended; Watch 'iPhone not connected' for 600 s in paired simulators; crisis card 11.3-13.3 s (pass); 0 crashes on iPhone and Watch. Build 47 predates crash-hunt's stall fixes (build 49). crash-storm asked to rerun on build 51 and split each failure into app bug vs harness with evidence.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27817 pip-audit: Pillow CVE-2026-137940 ignored while unreachable, with a guard test (RT-12)
+Branch claude/v15-audit-pillow 36b14ccb2: amika-watch-bridge/pip-audit-ignore.txt is the one list check_all.sh and ci.yml read; tests/test_pip_audit_ignore.py fails if shipped Bridge code uses ImageMath while the id is ignored, if an ignored id lacks a docs/SECURITY.md row, or if the gate and CI stop reading the same list (both shown to bite). Drop the line when a fixed Pillow ships. Full gate running; lands on the lead after it passes (no file the Compile builds changed).
+Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release; the vulnerable ImageMath i
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27805 After a flagged turn Amika sends one fixed check-in, never written by her model; talking to her that evening does not ca
+Replaces R-2200.
+
+After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27818 week-sim findings routed: care-after (crisis M1-M4), memory-max (M5 + memory SHOULDs), routines, her-sense (hands + spea
+care-after (Opus, new): no model line between the fixed care lines unless a care check passes; care tone on every turn of the episode; R-27805 (talking that evening doesn't cancel the check-in); nothing kept from the minutes around a flag. memory-max: M5 (moved event drops the new time) + quoting a fabricated sentence, wrong-fact corrections, recall crowding, never-retired changes, over-eager facts. routines: gym read-back, switch/skip, vitamins/Sunday-call, nudges counted in budget, habit before 7 waits, routines into the eval channel. her-sense (Opus, new): hands answer from memory before 'I can't' (calendar, Wikipedia, news, shopping list, Forget); speaks first by default with real sentences. Batch64 = lead fb84ea9c9 + crash-shield 95c69ab6e (review-58 MERGE) + audit-pillow 36b14ccb2; gate and Compile running.
+Why: week-sim (Fable) ran a made-up week through the lead and two branches; the crisis evening failed worst (4 on the lead, 1
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27819 Wave 5: bar-fix (Opus) for the product bar's app bugs; inject-redteam (Fable) for other people's words steering her
+bar-fix (session_01E2FzvmzUyA2KVcopkdy7o7): setup not seeing a present model file, download Resume with no progress, texting fallback, unended turns, Stop and background; cause with file:line first, a test that fails without each fix, a bar re-run through crash-storm. inject-redteam (session_01E2FzvjdR9BCeKUk3K6GcHQ, Fable, read-only): incoming texts, mail, web, calendar, notifications and links carrying instructions, hidden text, chains through drafts and memory, and crisis-stopping text, on the lead and her-messages/her-skills merged. Asked the person to run Settings > About > Run her checkup on build 51 and share the report (nothing personal in it, review-63).
+Why: The user asked again for maximum ambition. The product bar fails setup, download, texting, Stop and background (build 47
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-field-27800 Field report (build 51): the floating window shows the wrong drawing, looks like a video, and tells them nothing
+The person: 'You're using the bad wrong drawing for her floating around, and she looks more like a video, not like a 3-D model or an actual assistant, and she doesn't do anything she needs to be able to tell you what's going on.' Code read: FloatFrameView (AmikaPhone/Float/FloatRenderer.swift) draws BodySprites when a pack is loaded, else BodyCanvas (the drawn vector body) on a flat purple gradient; a bubble shows only when she wants attention. Routed to float: same look source as Home (3D model, else art pack, else default) chosen by one function; full-bleed framing and her scene behind her; an always-on status line (what she's doing, next thing, new messages, due reminders, her last reply's first line) through the proactive gate; honest KNOWN_ISSUES line that PiP is always an opaque video window.
+Why: The person's own words on 2026-12-22 after using build 51's Picture in Picture float.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27806 Delete the built-in drawn artwork: only her approved art (or her 3D model) ever shows, never a fallback drawing
+Replaces R-015.
+
+The user, 2026-12-22: 'I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork.' Rule: the built-in drawn character (the vector body and face used when no art is imported) is deleted from every surface (Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac). Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character, plus a one-tap way to bring her art in. Every new ability uses that one source; a guard fails the build if any surface draws a character from anywhere else. Kept from R-015: she is fully alive (head movement, expression and smile, lip sync, blinking, motion, never a static pose), following the private reference (D-009, never in git).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27807 Every release, update and new ability is quality-checked as the person will see and use it before it reaches them
+The user, 2026-12-22: 'I need you to do a better job when you do a release or do an update or make any new ability to actually make sure it's quality work.' Rule: no TestFlight upload until the exact build has passed, beyond the gate and the Compile: (1) the product bar on that sha with no journey worse than the last release, crisis passing and 0 crashes; (2) screenshots of every surface the release touches (Home, floating window, Watch, widgets, Lock Screen, crisis card, setup, the new ability's screens), showing her look only from the one look source (R-27806); (3) each new ability walked end to end as the person would, in the simulator; (4) a release-QA reviewer (Fable, not the builder) saying SHIP with what was checked and what was not. The release note to the person says plainly what is new, what was checked, and what is known broken.
+Why: The user, 2026-12-22, after build 51 shipped the float with the wrong drawing and builds shipped while the product bar f
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

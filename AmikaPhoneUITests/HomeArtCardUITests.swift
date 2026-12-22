@@ -3,7 +3,7 @@ import XCTest
 
 /// No art pack (docs/briefs/alive-phone.md, step 5; ArtCard): Home shows "Bring her to life: import her art" with its
 /// steps, once; Not Now ends it for good; with a pack kept it never shows; in care it never shows. She wanders with
-/// the drawn body all the while. Made-up art only (`-AmikaUITestFullBodyPack`, never her private pack, D-009); the
+/// the placeholder glow all the while. Made-up art only (`-AmikaUITestFullBodyPack`, never her private pack, D-009); the
 /// hour is fixed (R-024). `-AmikaArtCard` lets the card show under `-AmikaUITest`.
 final class HomeArtCardUITests: XCTestCase {
     override func setUp() {
@@ -44,7 +44,7 @@ final class HomeArtCardUITests: XCTestCase {
         // Steal #18: the card names the states a pack fills.
         let states = element(app, "artCardStates")
         XCTAssertTrue(states.exists && states.label.contains("walk"), "the pack's states: \(states.label)")
-        // She lives with the drawn body under the card: the wander probe is there.
+        // She lives as the placeholder glow under the card: the wander probe is there.
         XCTAssertTrue(element(app, "homeWanderProbe").waitForExistence(timeout: 60), "no wander under the card")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "home-art-card"

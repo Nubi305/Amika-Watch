@@ -11,10 +11,10 @@ public enum PhoneHomeLayout {
     /// At the accessibility text sizes she shrinks so the text has room: this share of the window height.
     public static let faceShareLargeText = 0.36
     /// She may be wider than the screen (a portrait, cropped at the sides), at most this multiple of its width: at
-    /// 1.45 the drawing's sides past 0.155 and 0.845 of her square are cut; the drawn face (0.19 to 0.81) never is.
+    /// 1.45 the picture's sides past 0.155 and 0.845 of her square are cut; a face within 0.19 to 0.81 never is.
     public static let maxWidthMultiple = 1.45
-    /// Where words may start over her, as a share of her square from its top: below her chin. The drawn face's
-    /// chin is at 0.88 of the square and her hair ends at 0.90 (Shared/AmikaFace.swift, AmikaDrawing).
+    /// Where words may start over her, as a share of her square from its top: below her chin. A portrait's
+    /// chin is taken to be at 0.88 of the square at the lowest.
     public static let wordsStart = 0.90
     /// Never smaller than this, whatever the window.
     public static let minFace = 160.0
@@ -89,7 +89,7 @@ public enum PhoneHomeLayout {
     public static let aboveShare = 0.3
 
     /// `width` x `height`: the space between the greeting and the message bar. `aspect`: her figure's width over its
-    /// height (the pack's canvas, or the drawn body's framing).
+    /// height (the pack's canvas).
     public static func fullBodyPlan(width: Double, height: Double, aspect: Double,
                                     padding: Double = AmikaSpacing.phonePadding,
                                     spacing: Double = AmikaSpacing.s) -> FullBodyPlan {

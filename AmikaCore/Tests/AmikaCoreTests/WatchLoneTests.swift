@@ -163,6 +163,7 @@ struct WatchLoneTests {
             WatchLone.giveUp(turn: "a", talkId: talkId, state: state, answerShown: shown)
         }
         #expect(give(.thinking(since: 0, slow: false)) == .take && give(.failed(.tooSlow)) == .take)
+        #expect(give(.failed(.linkLost(.notSent))) == .take && give(.failed(.linkLost(.unknown))) == .take)
         #expect(give(.thinking(since: 0, slow: true), shown: true) == .nothing, "the iPhone has it: her answer began")
         #expect(give(.idle) == .nothing, "they stopped it")
         #expect(give(.thinking(since: 0, slow: false), talkId: "b") == .keep, "a newer turn stays on screen, this one is not lost")
@@ -175,7 +176,8 @@ struct WatchLoneTests {
     }
 
     @Test func typingIsOfferedBesideRetryOnlyWithNoIPhone() {
-        #expect(TalkState.failed(.iPhoneNotReachable).offersTypingToo)
+        #expect(TalkState.failed(.iPhoneNotReachable).offersTypingToo && TalkState.failed(.linkLost(.notSent)).offersTypingToo)
+        #expect(!TalkState.failed(.linkLost(.unknown)).offersTypingToo, "the iPhone may have it all")
         #expect(!TalkState.failed(.tooSlow).offersTypingToo && !TalkState.idle.offersTypingToo)
     }
 
