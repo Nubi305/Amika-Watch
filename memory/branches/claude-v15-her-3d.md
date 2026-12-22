@@ -1,0 +1,48 @@
+---
+title: Notes from branch claude/v15-her-3d
+type: branch-notes
+branch: claude/v15-her-3d
+---
+# Notes from branch `claude/v15-her-3d`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-85600 Her-3d stand-in is written by Python (tools/her3d/vrm.py), not by Blender or VRoid
+Decision: the stand-in VRM 1.0 file is written by tools/her3d/vrm.py (unverified) from numpy arrays. The body comes from MakeHuman's CC0 base mesh data read by `tools/her3d/extract_body.py`. Why: the VRoid Studio, Blender and MakeHuman download hosts were refused by the agent proxy (see the tools finding on blocked hosts); the transcript gives no other reason. Rejected: Blender. bpy 5.3.1 from PyPI was installed in a scratchpad venv at L63, but the writer does not use it ('No Blender.').
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L44 agent","6ad6c1b4:L48 tool","6ad6c1b4:L63 agent","6ad6c1b4:L131 agent","6ad6c1b4:L145 agent"],"by":["claude-code"]} -->
+
+## F-art-85600 Her-3d body source: MakeHuman base mesh data (CC0)
+The stand-in's body comes from MakeHuman's CC0 base mesh. `tools/her3d/extract_body.py` reads the data in a clone of github.com/makehumancommunity/mpfb2 at 30c159e4632ce72a6c0c6ec9650987cf432608cc and writes `tools/her3d/base_body.npz` (11,231 vertices, 11,156 quads, head left out). LICENSE.ASSETS.md says the assets are CC0 1.0. The GPL source is not used or run. Bone positions come from `rigs/standard/rig.game_engine.json`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L102 agent","6ad6c1b4:L104 tool","6ad6c1b4:L114 agent","6ad6c1b4:L119 tool","6ad6c1b4:L131 agent","6ad6c1b4:L136 tool"],"by":["claude-code"]} -->
+
+## F-art-85601 VRoid Studio facts from web search (unconfirmed)
+From web search results, not fetched pages: VRoid Studio v2.14 is the newest release found. It needs macOS 11+, with 16 GB recommended. The search did not confirm VRM 1.0 export; docs/research/MODEL_3D.md says it was added in v1.20, and that was not checked here. The VRoid guidelines point to Articles 5 and 11 of the Terms of Use, which were not retrieved. Nothing was found on BepInEx or plugin modding, so the terms must be read on vroid.com before any such use.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L47 tool","6ad6c1b4:L89 agent","6ad6c1b4:L97 tool","6ad6c1b4:L98 tool"],"by":["claude-code"]} -->
+
+## F-art-85602 Spring checks on the her-3d stand-in (Linux, VRMKit 0.12.0)
+`springcheck` on `t1.vrm` (20 springs, 60 checks): 0 of 60 pass as written and 44 of 60 after `springcheck --tune`, which took about 8 minutes on 4 cores. All 30 skirt checks pass after tuning. The 16 failures are on hair chains, for example `HairBang2 head yaw lag 83 ms`. Measured on Linux only, not on the phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L297 agent","6ad6c1b4:L330 tool","6ad6c1b4:L331 tool","6ad6c1b4:L348 agent"],"by":["claude-code"]} -->
+
+## F-art-85603 Stand-in previews render on Linux with three.js and @pixiv/three-vrm
+The previews use three and @pixiv/three-vrm from npm in a scratchpad `web/` folder, shot by `web/shots.cjs` in a headless browser with WebGL. The 'GPU stall due to ReadPixels' driver message is harmless. A 404 for `m.vrm` appeared when the file was not yet written, so write the VRM before running the shots.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L123 agent","6ad6c1b4:L162 tool","6ad6c1b4:L169 tool"],"by":["claude-code"]} -->
+
+## F-mac-85600 The person's Mac is recorded as Intel x64 with about 7 GB free
+docs/research/MODEL_3D.md was changed from 'Apple silicon' to 'Intel, x64, about 7 GB free'. No source for the figure appears in the transcript, so treat it as unconfirmed until the user says so.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L298 agent"],"by":["claude-code"]} -->
+
+## F-tests-85600 Lid-gap test must compare curves on one x grid
+In `tools/her3d/test_her3d.py`, the blink test compared the two lid curves index by index and measured a gap of 0.0119 against a limit of 0.01, so it failed on a blink that was fine. The test now interpolates both curves on one shared x grid. 8 of 8 pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L304 tool","6ad6c1b4:L309 agent","6ad6c1b4:L315 tool"],"by":["claude-code"]} -->
+
+## F-tools-85600 Blocked download hosts from the her-3d session
+The agent proxy refused these hosts with HTTP 403 or no connection (curl gave 000): download.blender.org, download.vroid.com, vroid.com, files.makehumancommunity.org, extensions.blender.org. The MakeHuman GitHub page gave 403, while raw.githubusercontent.com gave 200 and the repo cloned through the git proxy. The proxy's notice says: 'Don't test which hosts work.' Use the allowed hosts, or ask the person to allow the host needed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L44 agent","6ad6c1b4:L48 tool"],"by":["claude-code"]} -->
