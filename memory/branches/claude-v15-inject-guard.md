@@ -133,3 +133,30 @@ The Bridge's full `pytest -q -x --maxfail=20 tests` in this container gave `5782
 The inject-guard gate on lead 7704343 exited 1 on one fixture id in ApprovalsAndJobsTests. It was fixed; the whole Swift suite then exited 0 and all other steps passed. Next step was a Compile by workflow_dispatch, then report to the lead.
 
 <!-- librarian {"since":"2026-12-22","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-66208 Cancel a queued Compile that would build an older commit; dispatch again after the gate
+Decision: the queued Compile 50986994245 on f5fab00 was cancelled with `gh api -X POST repos/nubi305/amika-watch/actions/runs/50986994245/cancel` (returned 0). A new Compile is to be dispatched on the gated commit 86bb4a2 after the full gate exits 0.
+Why: it would have built the older commit f5fab00, which lacks the errand-test fix and the pairing UI test (the agent's own reason at L1437: "because it would have built the older commit").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1431 agent","bab13026:L1437 agent"],"by":["claude-code"]} -->
+
+## F-ci-66200 Full check_all.sh gate timings on the inject-guard run (Linux)
+The full `bash .github/scripts/check_all.sh` gate took about 45 minutes. Step timings seen: evals pytest 411 passed in 184 s; art pytest 292 passed in 375 s; memory vectors 331 passed; Bridge pytest 4524 passed, 24 skipped in 491 s; AmikaCore `swift test` 4896 tests in 838 suites in about 375 to 390 s. Lint steps and check_guards passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1254 tool","bab13026:L1267 tool","bab13026:L1269 tool","bab13026:L1281 tool","bab13026:L1312 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66204 Approval ids in the shared fixture now carry a content hash; the Swift contract test must expect them
+After the inject-guard change, approval ids in `AmikaCore/Tests/AmikaCoreTests/Fixtures/bridge/approvals_response.json` carry a content hash: `oc-mock01` became `oc-mock01.f0575fe7b8e8e804` and `oj-hermes-j-ok-ap1` became `oj-hermes-j-ok-ap1.9a409496909c99a7`. The old Swift test `decodesApprovals` in `ApprovalsAndJobsTests.swift:204` still expected `oc-mock01`, and the gate failed with "Expectation failed: (call.id == "oc-mock01" ...". Fixed by changing the test's expected ids (and the decide and mock-URL lines) to the bound ids; the whole Swift suite then exited 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1294 tool","bab13026:L1298 agent","bab13026:L1308 agent","bab13026:L1311 tool"],"by":["claude-code"]} -->
+
+## F-intent-66200 Tell's declined order speaks the Ask-in-Amika line, not 'Got it.'
+A Tell order the app now declines is answered with the `askInAmikaLine` ("Ask me in Amika" wording from AgentHands), not the plain talk reply. Only a plain talk turn says "Got it.", so a declined order does not sound as if it were done. An errand through Ask now asks first too, and the errand UI test in WaysInUITests was changed to expect the ask.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1401 agent","bab13026:L1402 agent","bab13026:L1406 tool","bab13026:L1422 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-66200 A known-issue Swift test counts as passing in the gate
+`aCasualAskWithNoSubjectIsAKnownGap()` records a known issue at `SpeaksFirstCheckInSpaceTests.swift:45:13` ("casual \"need some space\" with no subject is not read as an ask for space"). It is reported as "passed ... with 1 known issue" and the Swift step still exits 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1294 tool","bab13026:L1312 tool"],"by":["claude-code"]} -->

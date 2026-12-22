@@ -161,7 +161,8 @@ final class PairingUITests: XCTestCase {
         let warning = app.descendants(matching: .any)["pairingReplaceWarning"].firstMatch
         XCTAssertTrue(warning.waitForExistence(timeout: 15), "the screen does not say what the code replaces")
         let both = NSPredicate(format: "label CONTAINS '192.168.1.20' AND label CONTAINS 'evil.example'")
-        XCTAssertTrue(app.staticTexts.matching(both).firstMatch.exists, "the warning does not name both Bridges")
+        let named: Bool = app.staticTexts.matching(both).firstMatch.exists
+        XCTAssertTrue(named, "the warning does not name both Bridges")
         shot(app, "phone-pair-replace-warning")
         app.buttons["pairingConfirmButton"].tap()
         let replace = app.buttons["Replace It"].firstMatch
