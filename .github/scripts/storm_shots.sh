@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # release-gate (docs/briefs/release-gate.md, step 2): the release-screens job's passes.
 #   storm_shots.sh watch PRODUCTS_DIR      boots a Watch simulator with the Release Watch app (WATCH, WATCH_BUNDLE)
-#   storm_shots.sh pass none|pack|pack-dark-large
+#   storm_shots.sh pass none|pack|pack-dark-large iphone|watch
 # A pass lays the made-up pack down or takes it away (storm_seed_pack.py), runs the picture tests, and prints the
 # pictures (storm_screens.py). Everything it says is also kept in build/screens.log for the job's summary.
 # Needs SIM and BUNDLE (storm_sim.sh). A Watch that cannot be had is said and costs only the Watch's pictures.
@@ -26,6 +26,7 @@ if [ "$1" = watch ]; then
 fi
 
 PASS="$2"
+DEVICE="$3"
 PRODUCTS=build/dd/Build/Products
 case "$PASS" in none) PACK=--remove ;; *) PACK= ;; esac
 
@@ -35,9 +36,11 @@ tests() {
   run=$(ls "$PRODUCTS/$scheme"*.xctestrun 2>/dev/null | head -1)
   [ -n "$run" ] || { echo "SCREENS-$name no $scheme tests in the products" | say; return; }
   local only=(); for t in "$@"; do only+=("-only-testing:$t"); done
+  # Ten minutes for one test at the most: a hung one is stopped, its pictures and the other tests are kept.
   TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_SCREENS="$PASS" xcodebuild test-without-building -xctestrun "$run" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     -destination "id=$device" -resultBundlePath "build/$name-$PASS.xcresult" "${only[@]}" 2>&1 \
-    | grep --line-buffered -E "SCREENS-|STORM-BAR|error:|Test Case|\*\* TEST" | awk 'NR<=400 { print; fflush() }' | say
+    | grep --line-buffered -E "SCREENS-|STORM-BAR|error:|Test Case|exceeded execution time|\*\* TEST" | awk 'NR<=400 { print; fflush() }' | say
 }
 
 # print DEVICE NAME: the pictures of one result bundle.
@@ -57,8 +60,11 @@ seed() {
   python3 .github/scripts/storm_seed_pack.py --device "$DEVICES/$1/data" --prefix "$2" $PACK | say
 }
 
-seed "$SIM" "$BUNDLE"
+took() { echo "SCREENS-TOOK pass=$PASS device=$DEVICE seconds=$SECONDS" | say; }
+trap took EXIT
+
 if [ "$PASS" = pack-dark-large ]; then
+  seed "$SIM" "$BUNDLE"
   xcrun simctl ui "$SIM" appearance dark
   xcrun simctl ui "$SIM" content_size accessibility-large
   tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests/testHome \
@@ -69,8 +75,12 @@ if [ "$PASS" = pack-dark-large ]; then
   pictures iphone iphone
   exit 0
 fi
-tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests AmikaPhoneUITests/StormBarUITests
-pictures iphone iphone
+if [ "$DEVICE" = iphone ]; then
+  seed "$SIM" "$BUNDLE"
+  tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests AmikaPhoneUITests/StormBarUITests
+  pictures iphone iphone
+  exit 0
+fi
 if [ -n "${WATCH:-}" ]; then
   seed "$WATCH" "$WATCH_BUNDLE"
   tests "$WATCH" AmikaWatch watch AmikaWatchUITests/StormWatchScreensUITests
@@ -80,11 +90,10 @@ if [ -n "${WATCH:-}" ]; then
   mkdir -p "build/screens-face-$PASS"
   xcrun simctl io "$WATCH" screenshot "build/screens-face-$PASS/screen-watch-face.png" > /dev/null 2>&1 \
     || echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=no-screenshot" | say
-  echo "SCREENS-NOT-MEASURED surface=watch-complication device=watch pass=$PASS reason=a-simulator-cannot-put-a-complication-on-a-face" | say
   pictures watch watch
   python3 .github/scripts/storm_screens.py print --folder "build/screens-face-$PASS" --device watch --pass "$PASS" | say
 else
-  for s in watch-home watch-talk watch-face watch-complication; do
+  for s in watch-home watch-talk watch-face; do
     echo "SCREENS-NOT-MEASURED surface=$s device=watch pass=$PASS reason=no-watch-simulator" | say
   done
 fi

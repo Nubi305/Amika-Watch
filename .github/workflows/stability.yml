@@ -112,13 +112,14 @@ jobs:
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
+      # ARCHS: a generic destination in Release builds for Intel too, which no simulator here runs (the runner is arm64).
       - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
         run: |
           set -o pipefail
           xcodegen
           mkdir -p build
           xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       # The product bar's watch journey (StormWatchBarUITests on a paired iPhone and Watch): the Watch app and its UI tests
       # in Release, beside the iPhone's. A failure here leaves the iPhone's products whole; the bar says watch was not
@@ -129,7 +130,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -scheme AmikaWatch -configuration Release -destination "generic/platform=watchOS Simulator" \
-            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/watch-release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: Pack the products
         run: |
@@ -382,8 +383,15 @@ jobs:
   release-screens:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',release-screens,')
+    # Two jobs side by side on the one build, each with one simulator boot (run 50974316515 took 87 minutes in one job).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: no-art, want: "none:iphone"}
+          - {part: pack, want: "none:watch,pack:iphone,pack:watch,pack-dark-large:iphone"}
     runs-on: macos-15
-    timeout-minutes: 240
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -408,22 +416,39 @@ jobs:
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
           [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
-          .github/scripts/storm_shots.sh watch build/dd/Build/Products
-      - name: No art imported
-        timeout-minutes: 75
+      - name: The Watch simulator
+        if: matrix.part == 'pack'
+        timeout-minutes: 10
         continue-on-error: true
-        run: .github/scripts/storm_shots.sh pass none
-      - name: The made-up test pack
-        timeout-minutes: 75
-        continue-on-error: true
-        run: .github/scripts/storm_shots.sh pass pack
-      - name: The app's screens, dark, large text
+        run: .github/scripts/storm_shots.sh watch build/dd/Build/Products
+      - name: No art imported, iPhone
+        if: matrix.part == 'no-art'
         timeout-minutes: 45
         continue-on-error: true
-        run: .github/scripts/storm_shots.sh pass pack-dark-large
+        run: .github/scripts/storm_shots.sh pass none iphone
+      - name: No art imported, Watch
+        if: matrix.part == 'pack'
+        timeout-minutes: 12
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass none watch
+      - name: The made-up test pack, iPhone
+        if: matrix.part == 'pack'
+        timeout-minutes: 25
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack iphone
+      - name: The made-up test pack, Watch
+        if: matrix.part == 'pack'
+        timeout-minutes: 12
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack watch
+      - name: The app's screens, dark, large text
+        if: matrix.part == 'pack'
+        timeout-minutes: 14
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack-dark-large iphone
       - name: The screens (SCREENS-SUMMARY)
         if: always()
-        run: python3 .github/scripts/storm_screens.py summary --log build/screens.log
+        run: python3 .github/scripts/storm_screens.py summary --log build/screens.log --want "${{ matrix.want }}"
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

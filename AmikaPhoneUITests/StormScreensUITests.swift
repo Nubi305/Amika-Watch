@@ -1,4 +1,5 @@
 // Runs on the macOS runner (.github/workflows/stability.yml, job release-screens); not compiled in the Linux container.
+import UIKit
 import XCTest
 
 /// release-gate (docs/briefs/release-gate.md, step 2): one picture of every surface the person sees, from the Release
@@ -8,9 +9,11 @@ import XCTest
 ///
 /// Each surface is its own test, so one that cannot be reached costs only its own picture: it prints
 /// `SCREENS-NOT-MEASURED surface=... reason=...` and the job's summary fails on it. Every wait polls for its event,
-/// bounded at 600 s (R-97200). Made-up words only (D-009).
+/// and all the waits of one test share 480 s (within R-97200's 600), so one lost surface cannot use up the job's time.
+/// Made-up words only (D-009).
 final class StormScreensUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private var deadline = Date.distantFuture
     private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     /// Which pass this is (none, pack, pack-dark-large); nil outside the release-screens job.
@@ -19,6 +22,7 @@ final class StormScreensUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         guard Self.pass(env) != nil else { throw XCTSkip("only the release-screens job runs this (STORM_SCREENS)") }
+        deadline = Date().addingTimeInterval(480)
     }
 
     // MARK: helpers
@@ -43,8 +47,7 @@ final class StormScreensUITests: XCTestCase {
 
     @discardableResult
     private func poll(until done: () -> Bool) -> Bool {
-        let started = Date()
-        while Date().timeIntervalSince(started) < 600 {
+        while Date() < deadline {
             if done() { return true }
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }
@@ -88,9 +91,15 @@ final class StormScreensUITests: XCTestCase {
         link.tap()
         let run = element(app, "checkupRun")
         guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
+        // In large text the report is under the fold: the picture there is of the page, and the run (2 minutes) is the
+        // other passes'.
+        if Self.pass(env) == "pack-dark-large" {
+            settle(1)
+            return Self.keep(app.screenshot(), "checkup", in: self)
+        }
         run.tap()
         let report = element(app, "checkupReport")
-        guard poll(until: { report.exists && report.label.contains("summary:") }) else { return missed("checkup", "no-report-within-600-s") }
+        guard poll(until: { report.exists && report.label.contains("summary:") }) else { return missed("checkup", "no-report-in-time") }
         // The look-source line, once the checkup has one (claude/v15-one-look, "Her look: ..."), and the summary.
         let lines = report.label.split(separator: "\n").filter { $0.lowercased().contains("look") || $0.contains("summary:") }
         for line in lines { print("SCREENS-SAYS surface=checkup pass=\(Self.pass(env) ?? "-") text=\"\(line)\"") }
@@ -100,7 +109,9 @@ final class StormScreensUITests: XCTestCase {
 
     // MARK: outside the app
 
-    /// Her floating window, over iOS's own Settings: no Amika icon on that screen to be taken for her.
+    /// Her floating window. iOS offers no Picture in Picture in CI's simulator, so the window over other apps is looked
+    /// for but its absence fails nothing (storm_screens.py names it never seen here). What it would show is on Home:
+    /// the picture layer the system floats, 30 x 40 points in the bottom left corner, cut out with what is around it.
     func testFloat() {
         guard let app = launched() else { return missed("float", "app-did-not-open") }
         SettingsNav.open(.appearance, in: app)
@@ -111,6 +122,16 @@ final class StormScreensUITests: XCTestCase {
         Tabs.open("Amika", in: app)
         guard poll(until: { element(app, "amikaFace").exists }) else { return missed("float", "no-home") }
         settle(6)  // the inline layer plays before the system can float it
+        let screen = XCUIScreen.main.screenshot().image
+        if let cut = Self.corner(of: screen, points: CGSize(width: 90, height: 170)) {
+            let attachment = XCTAttachment(image: cut)
+            attachment.name = "screen-float-layer"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            print("SCREENS-TAKEN surface=float-layer")
+        } else {
+            missed("float-layer", "picture-not-cut")
+        }
         XCUIDevice.shared.press(.home)
         guard poll(until: { app.state != .runningForeground }) else { return missed("float", "app-did-not-leave") }
         settle()
@@ -123,10 +144,21 @@ final class StormScreensUITests: XCTestCase {
             $0.range(of: "PIP|Picture in Picture|PictureInPicture", options: .regularExpression) != nil
         }
         for line in tree.prefix(5) { print("SCREENS-FLOAT \(line.trimmingCharacters(in: .whitespaces).prefix(160))") }
-        // Always taken; under another name when no window is up, so a picture without her is not counted as hers.
-        Self.keep(XCUIScreen.main.screenshot(), tree.isEmpty ? "no-floating-window" : "float", in: self)
+        if tree.isEmpty {
+            print("SCREENS-NOT-MEASURED surface=float device=iphone pass=\(Self.pass(env) ?? "-") reason=no-picture-in-picture-window-on-this-simulator")
+        } else {
+            Self.keep(XCUIScreen.main.screenshot(), "float", in: self)
+        }
         settings.terminate()
-        if tree.isEmpty { missed("float", "no-picture-in-picture-window-on-this-simulator") }
+    }
+
+    /// The bottom left corner of a screenshot, at its own scale.
+    private static func corner(of image: UIImage, points: CGSize) -> UIImage? {
+        guard let whole = image.cgImage else { return nil }
+        let scale = CGFloat(whole.width) / image.size.width
+        let box = CGRect(x: 0, y: CGFloat(whole.height) - points.height * scale,
+                         width: points.width * scale, height: points.height * scale)
+        return whole.cropping(to: box).map { UIImage(cgImage: $0) }
     }
 
     /// Her Live Activity: it starts in front while she thinks for longer than StillThinking.after (12 s), so the
@@ -153,9 +185,14 @@ final class StormScreensUITests: XCTestCase {
         settle(1)
         let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
         top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.95)))
+        // Her card has to be on it: in run 50974316515's first pass it was not, and the bare Lock Screen counted.
+        let card = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Thinking'")).firstMatch
+        let shown = poll { card.exists || hers.count > before }  // her reply ends the activity
         settle()
-        Self.keep(XCUIScreen.main.screenshot(), "live-activity", in: self)
+        let there = shown && card.exists
+        Self.keep(XCUIScreen.main.screenshot(), there ? "live-activity" : "no-live-activity", in: self)
         XCUIDevice.shared.press(.home)
+        if !there { missed("live-activity", "no-activity-on-the-lock-screen") }
     }
 
     /// The small Home Screen widget, added as a person adds it: hold an empty spot, Edit, Add Widget, search.
