@@ -146,3 +146,13 @@ Measured by `springcheck --time-motion`, `springcheck --dump-motion` and `tools/
 Why: Countering the pelvis's roll in the legs kept the soles level but let the feet travel up to 5.7 cm with the hips.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-build-18201 springcheck's release build takes about 460 to 475 s cold on this Linux PC
+`swift build -c release --product springcheck` in tools/live3d/springcheck took 460 to 475 s from a cold build (run in the background; the 600 s tool limit was hit once). An incremental rebuild after a source edit takes 4 to 9 s. Swift is at /opt/swift/usr/bin, not on PATH.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1230 tool","27b22fcf:L1283 tool"],"by":["claude-code"]} -->
+
+## F-tools-18202 save_note refuses a note that names an identifier not in the session or project files
+`save_note` returned: "`WeightShiftLayer.stance().pop` isn't in this session's transcript or the project's files, so it may be mistyped. Correct them and save again." The note was resent with the same text and saved with that identifier marked (unverified). An empty call fails the schema check first (kind, title and body required). Check every identifier against the code before saving, or resend it knowing it is marked unverified.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1378 tool","27b22fcf:L1384 agent","27b22fcf:L1362 tool"],"by":["claude-code"]} -->
