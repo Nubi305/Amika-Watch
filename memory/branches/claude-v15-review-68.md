@@ -125,3 +125,23 @@ Blocked by the apple build error (AliveMemoryWarningTests lines 34 and 52). Read
 Mutation check of `AmikaCore/Sources/AmikaCore/ArtPackMove.swift` on one-look 32e5f488a (run in a scratch worktree, removed afterwards; Swift via /opt/swift/usr/bin). Turned off with no failing test: the re-check of the group's copy before the app's copy is deleted after a move; the isIntact check before leftovers without pack.json are deleted; discardStaging after a failed copy (output 'SURVIVES failed copy leaves staging'); the same-folder refusal ('SURVIVES same folder not refused'); the same-version rule. Caught: older app copy dropped though the group's is not intact; a whole pack not beating a damaged one; app copy never deleted after the move; app pack with no group pack losing; older app pack winning.
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L800 tool","c7113a4b:L814 tool","c7113a4b:L824 agent"],"by":["claude-code"]} -->
+
+## F-ci-52203 Compile 51024203473 on one-look 2129962: apple red at Probe with six failed tests
+Compile 51024203473 on claude/v15-one-look at 2129962: apple failed at Probe (BUILD SUCCEEDED, 20 tests passed, six failed). OneLookSurfacesTests testAfterAPackIsReplacedNoProcessDrawsTheOldOne: widget 110 still draws the old pack (0.028 against a 0.001 bar); widget 44 0.024; liveActivity 56 0.028. OneLookUITests testHomesCornerIsThePageAtALargeTextSize: 237 > 12 (bust, dark, large text). OneLookUITests testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy: safe-mode-bust pixels=180498 head=0.000. Also AliveBodyUITests testTheAuditFailsOnUnreadableWordsAndATooSmallButtonOnHer, HomeTouchUITests testALongPressBringsHerCloseAndHome, OneLookUITests testHomeHasNoStraySquareAndHerLightHasNoHardSides. Commit 818c3cbab says these are fixed; its apple result is not read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L978 tool","c7113a4b:L984 tool","c7113a4b:L994 tool"],"by":["claude-code"]} -->
+
+## F-ci-52204 Batch67 Compile 51049591556 on d104cdb40: AmikaCore test failures and a cancelled apple job
+Shared Compile 51049591556 on claude/v15-batch67 at d104cdb40: apple cancelled; core-mac (others) failed at AmikaCore swift test with 5082 tests in 864 suites and 2 issues (1 known issue). Failures: LatestWinsTests.swift:170 `stillThinkingOnATypedTurnPublishesNothingAndThePublishIsOffMain` (the owed-reload order check: `writes[1]` lacked `if Self.petReload.take(job) {`); SpeaksFirstCheckInSpaceTests.swift:45 `aCasualAskWithNoSubjectIsAKnownGap` recorded a known issue. release-probe green. Fix c8b1be108 takes the owed reload first; 861a523c9 pushed with [skip ci]; neither is read on a Compile yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L947 tool","c7113a4b:L953 tool","c7113a4b:L961 agent","c7113a4b:L962 tool","c7113a4b:L968 tool"],"by":["claude-code"]} -->
+
+## F-tests-52202 ArtPackMove stopped-switch guards survive mutation on one-look 818c3cbab
+Mutation check (scratchpad mut5.py, 13 mutations, worktree at 818c3cbab, run with PATH=/opt/swift/usr/bin:$PATH): 11 mutations fail their named test. Two survive, meaning no test fails: `move does not finish a stopped switch` and `launch does not finish a stopped switch` (ArtPackMove). The baseline (unmutated) run passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L905 agent","c7113a4b:L924 tool","c7113a4b:L933 tool"],"by":["claude-code"]} -->
+
+## F-tools-52204 screens_from_log.py takes a log file and an output directory
+`python3 .github/scripts/screens_from_log.py` with no arguments fails with `IndexError: list index out of range`. With <log> <out dir> (unverified) (for example apple24.log and a shots folder) it wrote 8 screenshots and printed 8 screenshots -> <out dir> (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L992 agent","c7113a4b:L994 tool"],"by":["claude-code"]} -->
