@@ -50,6 +50,19 @@ final class OneLookUITests: XCTestCase {
         shoot(pack, "home-bust")
     }
 
+    /// Safe Mode's Home (release-qa saw the old drawing there, Compile 50945166446) shows the same look as Home.
+    func testSafeModesHomeShowsThePackElseTheGlow() {
+        for pack in ["none", "bust"] {
+            let app = launch(pack, ["-AmikaPetState", "idle", "-AmikaUITestSafeMode"])
+            let banner = app.descendants(matching: .any)["safeModeBanner"].firstMatch
+            XCTAssertTrue(banner.waitForExistence(timeout: 600), "not in Safe Mode")
+            let missing = (face(app).value as? String) == Self.notImported
+            XCTAssertEqual(missing, pack == "none", "Safe Mode's Home with \(pack)")
+            shoot(app, "safe-mode-\(pack)")
+            app.terminate()
+        }
+    }
+
     func testWelcomeShowsThePackElseTheGlow() {
         for pack in ["none", "bust"] {
             let app = launch(pack, ["-AmikaResetOnboarding"])
