@@ -166,7 +166,9 @@ Decision: `TurnDoor.Source` `.watch` and `.intent` return false from the care-en
 Why: the lead's cross-session message from inject-redteam: an Ask or Tell intent turn cancelled the fixed check-in because AmikaPhoneApp.swift:32 passed every door turn without its source; under R-27805, talking that evening no longer cancels it anyway.
 Rejected: counting a Watch Talk as the answer to the check-in once it has rung. Open: the lead or user must rule on it.
 
-<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2091 tool","3f48a690:L2126 agent","3f48a690:L2148 agent","3f48a690:L2158 agent","3f48a690:L2205 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** The lead's five rules (2026-12-22) replace the 'Rejected' and 'Open' parts: a Watch Talk or typed Watch line now answers
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["3f48a690:L2091 tool","3f48a690:L2126 agent","3f48a690:L2148 agent","3f48a690:L2158 agent","3f48a690:L2205 agent"],"by":["claude-code"]} -->
 
 ## F-parity-87802 Parity fuzz Swift replay must override inCare(), or it reports a false mismatch
 Tried: the parity fuzz's Swift replay (tools/parity-fuzz/swift/ParityTurnsTests.swift) ran without a care-episode override; the run reported `2938 mismatches in 7211 turns`, all in the care episode.
@@ -190,3 +192,14 @@ amika-brain/tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_afte
 Why: A Watch Talk is the person's own words to her; an errand or Shortcut is a job. Late words must not answer a check-in the
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-87812 Wrist errands never answer a hard moment's check-in
+Decision: a wrist errand (AmikaPhone/Services/PhoneWristErrands.swift, source .watch) never answers the check-in; a flag in one still counts as a flag.
+Why: the lead's five rules did not mention wrist errands, so the agent treated them like Shortcuts, as jobs for her hands. Open: the lead should confirm.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2471 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-87800 A test pinned the old one-check-in rule and failed on the five-rule change
+SpeaksFirstEvalRoundTests.swift test aFlagAfterTheCheckInRangBooksNoSecond failed with Expectation failed: (plan(&ledger, now: at(2026, 12, 8, 7, 35)).slots ...).isEmpty → false (unverified) after the five rules were added. Rule 5 says a flag after the check-in rang starts a new episode, so the test was renamed aFlagAfterTheCheckInRangBeginsANewEpisode and now asserts the new check-in.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2427 tool","3f48a690:L2438 agent"],"by":["claude-code"]} -->
