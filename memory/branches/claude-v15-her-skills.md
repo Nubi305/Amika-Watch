@@ -230,3 +230,15 @@ Before the red-team fix, "UNLOCK" in capitals got past the rule that locks are n
 `git merge origin/claude/epic-brown-wgr4lg --no-commit` on claude/v15-her-skills failed with "Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed." because memory/.records.jsonl had changes. What worked: `git add memory` and commit it, then run the merge again. The only conflict was docs/compile/REQUEST.md, resolved by keeping both sides.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3022 agent","7874e387:L3028 tool","7874e387:L3031 agent"],"by":["claude-code"]} -->
+
+## D-22015 Her-skills Compile 50967370934 cancelled and held until the lead says to request again
+Decision: cancel Compile 50967370934 on `ac229fba3` and do not request another until the lead says so; the inject-redteam fixes wait without a green Compile.
+Why: the lead's message: "her-skills isn't wired into the app yet, so please cancel your Compile 50967370934 and hold"; the release fixes need the macOS runners first (R-27801). Cancel run returned completed/cancelled.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3175 tool","7874e387:L3180 agent","7874e387:L3195 tool","7874e387:L3203 tool"],"by":["claude-code"]} -->
+
+## F-tests-22003 Before/after probe of hostile inputs: run on an old-sha worktree with a temporary test file
+Tried: to compare old and new behaviour, git worktree add --detach <scratch>/old 815ac914d (unverified), a temporary AmikaCore/Tests/AmikaCoreTests/HostileProbeTests.swift run with swift test --filter HostileProbe (unverified), then the file removed and `git worktree remove --force` run.
+Worked: each probe printed one PROBE line with what ran and the reply, on both the old worktree and the new code, with no change to the branch left behind (git status clean after).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L3180 agent","7874e387:L3195 tool","7874e387:L3201 agent"],"by":["claude-code"]} -->
