@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, monkey, watch-monkey, lifecycle, soak"
+        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, release-screens, monkey, watch-monkey, lifecycle, soak"
         default: all
       app_ref:
         description: "App commit or branch to test (empty: this run's commit)"
@@ -69,7 +69,7 @@ jobs:
   # run it; none builds again.
   release-build:
     needs: plan
-    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || contains(needs.plan.outputs.jobs, ',product-bar,')
+    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || contains(needs.plan.outputs.jobs, ',product-bar,') || contains(needs.plan.outputs.jobs, ',release-screens,')
     runs-on: macos-15
     timeout-minutes: 80
     steps:
@@ -123,8 +123,8 @@ jobs:
       # The product bar's watch journey (StormWatchBarUITests on a paired iPhone and Watch): the Watch app and its UI tests
       # in Release, beside the iPhone's. A failure here leaves the iPhone's products whole; the bar says watch was not
       # measured.
-      - name: AmikaWatch in Release with its UI tests (build-for-testing, watchOS Simulator; product bar only)
-        if: contains(needs.plan.outputs.jobs, ',product-bar,')
+      - name: AmikaWatch in Release with its UI tests (build-for-testing, watchOS Simulator; product bar and release screens)
+        if: contains(needs.plan.outputs.jobs, ',product-bar,') || contains(needs.plan.outputs.jobs, ',release-screens,')
         continue-on-error: true
         run: |
           set -o pipefail
@@ -373,6 +373,57 @@ jobs:
             watch_crashes=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$WATCH_BUNDLE" --count) || { echo "BAR the Watch's crash reports could not be read"; exit 1; }
           fi
           python3 .github/scripts/storm_bar.py --realpath build/product-bar.log --bar build/bar.log --download build/download.log --voice build/voice.log --watch build/watch.log --watch-crashes "$watch_crashes" --crashes "$crashes" --turns 50 --seed "$BAR_SEED"
+
+  # Every surface, on screen (docs/briefs/release-gate.md step 2): the Release app the product bar runs, pictured on
+  # each surface the person sees, with no art imported, with the made-up test pack, and the app's own screens again in
+  # dark mode at a large text size. Pictures are base64 JPEGs in the log (.github/scripts/screens_from_log.py); a
+  # SCREENS-LOOK line per picture says which look of hers is on it, read from its pixels. Fails when the drawn
+  # character is on any (R-27806) or a surface was not captured. A release record names this run.
+  release-screens:
+    needs: [plan, release-build]
+    if: contains(needs.plan.outputs.jobs, ',release-screens,')
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app commit, with this run's harness
+        run: |
+          cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
+          "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulators
+        run: |
+          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
+          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
+          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+          .github/scripts/storm_shots.sh watch build/dd/Build/Products
+      - name: No art imported
+        timeout-minutes: 75
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass none
+      - name: The made-up test pack
+        timeout-minutes: 75
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack
+      - name: The app's screens, dark, large text
+        timeout-minutes: 45
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack-dark-large
+      - name: The screens (SCREENS-SUMMARY)
+        if: always()
+        run: python3 .github/scripts/storm_screens.py summary --log build/screens.log
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

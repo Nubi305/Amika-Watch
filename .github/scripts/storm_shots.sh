@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# release-gate (docs/briefs/release-gate.md, step 2): the release-screens job's passes.
+#   storm_shots.sh watch PRODUCTS_DIR      boots a Watch simulator with the Release Watch app (WATCH, WATCH_BUNDLE)
+#   storm_shots.sh pass none|pack|pack-dark-large
+# A pass lays the made-up pack down or takes it away (storm_seed_pack.py), runs the picture tests, and prints the
+# pictures (storm_screens.py). Everything it says is also kept in build/screens.log for the job's summary.
+# Needs SIM and BUNDLE (storm_sim.sh). A Watch that cannot be had is said and costs only the Watch's pictures.
+set -uo pipefail
+ENV_FILE="${GITHUB_ENV:-/dev/null}"
+DEVICES="$HOME/Library/Developer/CoreSimulator/Devices"
+LOG=build/screens.log
+mkdir -p build
+say() { tee -a "$LOG"; }
+
+if [ "$1" = watch ]; then
+  WAPP="$2/Release-watchsimulator/Amika.app"
+  [ -d "$WAPP" ] || { echo "SCREENS-WATCH no Release Watch app in the build's products" | say; exit 0; }
+  WATCH=$(python3 .github/scripts/pick_simulator.py watchOS "46mm|45mm|44mm|Watch") || { echo "SCREENS-WATCH no Watch simulator" | say; exit 0; }
+  xcrun simctl boot "$WATCH" 2>/dev/null || true
+  xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
+  xcrun simctl install "$WATCH" "$WAPP" || { echo "SCREENS-WATCH the Watch app did not install" | say; exit 0; }
+  WATCH_BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$WAPP/Info.plist")
+  { echo "WATCH=$WATCH"; echo "WATCH_BUNDLE=$WATCH_BUNDLE"; } >> "$ENV_FILE"
+  echo "SCREENS-WATCH booted, the Release Watch app installed" | say
+  exit 0
+fi
+
+PASS="$2"
+PRODUCTS=build/dd/Build/Products
+case "$PASS" in none) PACK=--remove ;; *) PACK= ;; esac
+
+# tests DEVICE_UDID SCHEME NAME ONLY...: runs them, keeps the result bundle, prints their lines.
+tests() {
+  local device="$1" scheme="$2" name="$3" run; shift 3
+  run=$(ls "$PRODUCTS/$scheme"*.xctestrun 2>/dev/null | head -1)
+  [ -n "$run" ] || { echo "SCREENS-$name no $scheme tests in the products" | say; return; }
+  local only=(); for t in "$@"; do only+=("-only-testing:$t"); done
+  TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_SCREENS="$PASS" xcodebuild test-without-building -xctestrun "$run" \
+    -destination "id=$device" -resultBundlePath "build/$name-$PASS.xcresult" "${only[@]}" 2>&1 \
+    | grep --line-buffered -E "SCREENS-|STORM-BAR|error:|Test Case|\*\* TEST" | awk 'NR<=400 { print; fflush() }' | say
+}
+
+# print DEVICE NAME: the pictures of one result bundle.
+pictures() {
+  local out="build/screens-$2-$PASS"
+  [ -d "build/$2-$PASS.xcresult" ] && xcrun xcresulttool export attachments --path "build/$2-$PASS.xcresult" --output-path "$out" > /dev/null
+  python3 .github/scripts/name_screens.py "$out" || true
+  python3 .github/scripts/storm_screens.py print --folder "$out" --device "$1" --pass "$PASS" | say
+}
+
+# seed DEVICE_UDID BUNDLE: opened once first, so that the system has made every container; the widget extension's is
+# made when the system first asks it for a widget.
+seed() {
+  xcrun simctl launch "$1" "$2" > /dev/null 2>&1 || true
+  sleep 5  # pacing: the first launch makes the folders
+  xcrun simctl terminate "$1" "$2" > /dev/null 2>&1 || true
+  python3 .github/scripts/storm_seed_pack.py --device "$DEVICES/$1/data" --prefix "$2" $PACK | say
+}
+
+seed "$SIM" "$BUNDLE"
+if [ "$PASS" = pack-dark-large ]; then
+  xcrun simctl ui "$SIM" appearance dark
+  xcrun simctl ui "$SIM" content_size accessibility-large
+  tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests/testHome \
+    AmikaPhoneUITests/StormScreensUITests/testArtInSettings AmikaPhoneUITests/StormScreensUITests/testCheckup \
+    AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
+  xcrun simctl ui "$SIM" appearance light
+  xcrun simctl ui "$SIM" content_size large
+  pictures iphone iphone
+  exit 0
+fi
+tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests AmikaPhoneUITests/StormBarUITests
+pictures iphone iphone
+if [ -n "${WATCH:-}" ]; then
+  seed "$WATCH" "$WATCH_BUNDLE"
+  tests "$WATCH" AmikaWatch watch AmikaWatchUITests/StormWatchScreensUITests
+  # The Watch face as it is with her app installed. A simulator has no way to put a complication on it.
+  xcrun simctl terminate "$WATCH" "$WATCH_BUNDLE" > /dev/null 2>&1 || true
+  sleep 5  # pacing: the app's closing animation
+  mkdir -p "build/screens-face-$PASS"
+  xcrun simctl io "$WATCH" screenshot "build/screens-face-$PASS/screen-watch-face.png" > /dev/null 2>&1 \
+    || echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=no-screenshot" | say
+  echo "SCREENS-NOT-MEASURED surface=watch-complication device=watch pass=$PASS reason=a-simulator-cannot-put-a-complication-on-a-face" | say
+  pictures watch watch
+  python3 .github/scripts/storm_screens.py print --folder "build/screens-face-$PASS" --device watch --pass "$PASS" | say
+else
+  for s in watch-home watch-talk watch-face watch-complication; do
+    echo "SCREENS-NOT-MEASURED surface=$s device=watch pass=$PASS reason=no-watch-simulator" | say
+  done
+fi
+exit 0

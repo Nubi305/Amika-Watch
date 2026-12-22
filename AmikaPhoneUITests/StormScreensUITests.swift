@@ -1,0 +1,200 @@
+// Runs on the macOS runner (.github/workflows/stability.yml, job release-screens); not compiled in the Linux container.
+import XCTest
+
+/// release-gate (docs/briefs/release-gate.md, step 2): one picture of every surface the person sees, from the Release
+/// app with no test switch. The job runs it with no art imported and with the made-up test pack laid down
+/// (storm_seed_pack.py); .github/scripts/storm_screens.py prints the pictures and reads which look of hers is on each.
+/// Setup's screens and the crisis card come from StormBarUITests, which takes the same pictures as it walks.
+///
+/// Each surface is its own test, so one that cannot be reached costs only its own picture: it prints
+/// `SCREENS-NOT-MEASURED surface=... reason=...` and the job's summary fails on it. Every wait polls for its event,
+/// bounded at 600 s (R-97200). Made-up words only (D-009).
+final class StormScreensUITests: XCTestCase {
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    /// Which pass this is (none, pack, pack-dark-large); nil outside the release-screens job.
+    static func pass(_ env: [String: String]) -> String? { env["STORM_SCREENS"].flatMap { $0.isEmpty ? nil : $0 } }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        guard Self.pass(env) != nil else { throw XCTSkip("only the release-screens job runs this (STORM_SCREENS)") }
+    }
+
+    // MARK: helpers
+
+    /// Keeps a picture under the name storm_screens.py reads.
+    static func keep(_ shot: XCUIScreenshot, _ surface: String, in test: XCTestCase) {
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "screen-\(surface)"
+        attachment.lifetime = .keepAlways
+        test.add(attachment)
+        print("SCREENS-TAKEN surface=\(surface)")
+    }
+
+    private func missed(_ surface: String, _ reason: String) {
+        print("SCREENS-NOT-MEASURED surface=\(surface) device=iphone pass=\(Self.pass(env) ?? "-") reason=\(reason)")
+        XCTFail("\(surface): \(reason)")
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    @discardableResult
+    private func poll(until done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if done() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        return false
+    }
+
+    /// Lets an animation or a system transition end before a picture. Pacing, not a wait for anything.
+    private func settle(_ seconds: TimeInterval = 3) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
+
+    private func launched() -> XCUIApplication? {
+        let app = XCUIApplication()
+        app.launch()
+        return poll { app.tabBars.buttons["Amika"].exists } ? app : nil
+    }
+
+    // MARK: the app's own screens
+
+    func testHome() {
+        guard let app = launched() else { return missed("home", "app-did-not-open") }
+        Tabs.open("Amika", in: app)
+        guard poll(until: { element(app, "amikaFace").exists }) else { return missed("home", "no-face-element") }
+        settle()
+        Self.keep(app.screenshot(), "home", in: self)
+    }
+
+    func testArtInSettings() {
+        guard let app = launched() else { return missed("settings-art", "app-did-not-open") }
+        SettingsNav.open(.mind, in: app)
+        let row = element(app, "artPackStatus")
+        guard Reach.element(row, in: app, drags: 30) else { return missed("settings-art", "row-not-reached") }
+        print("SCREENS-SAYS surface=settings-art pass=\(Self.pass(env) ?? "-") text=\"\(row.label) \((row.value as? String) ?? "")\"")
+        settle(1)
+        Self.keep(app.screenshot(), "settings-art", in: self)
+    }
+
+    func testCheckup() {
+        guard let app = launched() else { return missed("checkup", "app-did-not-open") }
+        SettingsNav.open(.about, in: app)
+        let link = element(app, "checkupLink")
+        guard Reach.element(link, in: app, drags: 30) else { return missed("checkup", "link-not-reached") }
+        link.tap()
+        let run = element(app, "checkupRun")
+        guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
+        run.tap()
+        let report = element(app, "checkupReport")
+        guard poll(until: { report.exists && report.label.contains("summary:") }) else { return missed("checkup", "no-report-within-600-s") }
+        // The look-source line, once the checkup has one (claude/v15-one-look, "Her look: ..."), and the summary.
+        let lines = report.label.split(separator: "\n").filter { $0.lowercased().contains("look") || $0.contains("summary:") }
+        for line in lines { print("SCREENS-SAYS surface=checkup pass=\(Self.pass(env) ?? "-") text=\"\(line)\"") }
+        settle(1)
+        Self.keep(app.screenshot(), "checkup", in: self)
+    }
+
+    // MARK: outside the app
+
+    /// Her floating window, over iOS's own Settings: no Amika icon on that screen to be taken for her.
+    func testFloat() {
+        guard let app = launched() else { return missed("float", "app-did-not-open") }
+        SettingsNav.open(.appearance, in: app)
+        let toggle = app.switches["floatSwitch"].firstMatch
+        guard Reach.element(toggle, in: app, drags: 30) else { return missed("float", "no-float-switch") }
+        if (toggle.value as? String) != "1" { toggle.switches.firstMatch.tap() }
+        guard poll(until: { (toggle.value as? String) == "1" }) else { return missed("float", "switch-stayed-off") }
+        Tabs.open("Amika", in: app)
+        guard poll(until: { element(app, "amikaFace").exists }) else { return missed("float", "no-home") }
+        settle(6)  // the inline layer plays before the system can float it
+        XCUIDevice.shared.press(.home)
+        guard poll(until: { app.state != .runningForeground }) else { return missed("float", "app-did-not-leave") }
+        settle()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        guard poll(until: { settings.state == .runningForeground }) else { return missed("float", "ios-settings-did-not-open") }
+        settle()
+        // The system's window for it. Its name is Apple's own and may change: the lines that mention it are printed.
+        let tree = springboard.debugDescription.split(separator: "\n").filter {
+            $0.range(of: "PIP|Picture in Picture|PictureInPicture", options: .regularExpression) != nil
+        }
+        for line in tree.prefix(5) { print("SCREENS-FLOAT \(line.trimmingCharacters(in: .whitespaces).prefix(160))") }
+        // Always taken; under another name when no window is up, so a picture without her is not counted as hers.
+        Self.keep(XCUIScreen.main.screenshot(), tree.isEmpty ? "no-floating-window" : "float", in: self)
+        settings.terminate()
+        if tree.isEmpty { missed("float", "no-picture-in-picture-window-on-this-simulator") }
+    }
+
+    /// Her Live Activity: it starts in front while she thinks for longer than StillThinking.after (12 s), so the
+    /// message is long enough to keep a small mind reading, then Notification Center's cover shows the Lock Screen.
+    func testLiveActivity() {
+        guard let app = launched() else { return missed("live-activity", "app-did-not-open") }
+        Tabs.open("Chat", in: app)
+        let input = element(app, "chatInput")
+        guard poll(until: { input.exists && input.isHittable }) else { return missed("live-activity", "no-message-field") }
+        input.tap()
+        input.typeText(String(repeating: "Today was long: the bus was late, the meeting ran over, and the soup I made was too salty. ", count: 24))
+        let send = element(app, "chatSend")
+        guard poll(until: { send.exists && send.isHittable }) else { return missed("live-activity", "no-send") }
+        send.tap()
+        let status = element(app, "chatStatus")
+        let hers = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: '"))
+        let before = hers.count
+        var thinking = false
+        poll {
+            thinking = status.exists && status.label.contains("still thinking")
+            return thinking || hers.count > before
+        }
+        guard thinking else { return missed("live-activity", "she-answered-before-12-s") }
+        settle(1)
+        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+        top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.95)))
+        settle()
+        Self.keep(XCUIScreen.main.screenshot(), "live-activity", in: self)
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// The small Home Screen widget, added as a person adds it: hold an empty spot, Edit, Add Widget, search.
+    func testWidget() {
+        guard launched() != nil else { return missed("widget", "app-did-not-open") }  // she writes the widget's data
+        settle()
+        XCUIDevice.shared.press(.home)
+        guard poll(until: { springboard.icons.firstMatch.exists }) else { return missed("widget", "no-home-screen") }
+        settle()
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        let edit = springboard.buttons["Edit"].firstMatch
+        guard poll(until: { edit.exists && edit.isHittable }) else { return missed("widget", "no-edit-button") }
+        edit.tap()
+        let add = springboard.buttons["Add Widget"].firstMatch
+        guard poll(until: { add.exists && add.isHittable }) else { return missed("widget", "no-add-widget") }
+        add.tap()
+        let search = springboard.searchFields.firstMatch
+        guard poll(until: { search.exists && search.isHittable }) else { return missed("widget", "no-widget-search") }
+        search.tap()
+        search.typeText("Amika")
+        let cell = springboard.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Amika'")).firstMatch
+        guard poll(until: { cell.exists && cell.isHittable }) else { return missed("widget", "not-in-the-gallery") }
+        cell.tap()
+        let place = springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
+        guard poll(until: { place.exists && place.isHittable }) else { return missed("widget", "no-add-in-the-gallery") }
+        settle()
+        place.tap()
+        settle()
+        let done = springboard.buttons["Done"].firstMatch
+        if done.exists, done.isHittable { done.tap() }
+        settle()
+        // The widget is the "Amika" icon that is far larger than an app's; cut out, so the app's icon is not on it.
+        let icons = springboard.icons.matching(NSPredicate(format: "label CONTAINS 'Amika'"))
+        var widget: XCUIElement?
+        for i in 0..<icons.count where icons.element(boundBy: i).frame.width > 120 { widget = icons.element(boundBy: i) }
+        guard let widget else {
+            Self.keep(XCUIScreen.main.screenshot(), "no-widget", in: self)
+            return missed("widget", "not-on-the-home-screen-after-adding")
+        }
+        Self.keep(widget.screenshot(), "widget", in: self)
+    }
+}

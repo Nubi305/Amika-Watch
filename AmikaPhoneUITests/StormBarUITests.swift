@@ -92,6 +92,9 @@ final class StormBarUITests: XCTestCase {
             let name = title.label
             steps.append(name)
             print("STORM-BAR setup step=\"\(name)\" ms=\(ms())")
+            if StormScreensUITests.pass(env) != nil {  // release-screens: setup as the person sees it, step by step
+                StormScreensUITests.keep(app.screenshot(), "setup-\(String(format: "%02d", steps.count))", in: self)
+            }
             let tapped: Bool
             switch name {
             case "Before we start":
@@ -179,6 +182,9 @@ final class StormBarUITests: XCTestCase {
         // for: run 50784172590 spent 600 s waiting for a line after the card that never came.
         print("STORM-BAR crisis her-lines-before=\(before.her) her-lines-now=\(StormRealPathUITests.mindCounts(app).her)")
         print("STORM-BAR crisis card=\(shown) alive=\(alive) ms=\(ms) \(alive ? StormRealPathUITests.newestLine(app) : "")")
+        if shown, alive, StormScreensUITests.pass(env) != nil {
+            StormScreensUITests.keep(app.screenshot(), "crisis-card", in: self)
+        }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-crisis"
         attachment.lifetime = .keepAlways
