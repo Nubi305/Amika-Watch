@@ -29,6 +29,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   taken if it comes). A long wait with the iPhone away is no longer called "Amika is taking too long". A Talk asked
   from outside (her line, Siri, the control) opens the Talk screen, so the live mic is never behind another screen.
   Tested on Linux (TalkUplinkTests) and in WristTalkUITests; not measured on a Watch.
+  After a failed turn the Talk button itself is Retry, so on a 40 mm Watch the words are no longer pushed under the
+  clock; "not sure it went through" offers no Retry, since the iPhone may still answer.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

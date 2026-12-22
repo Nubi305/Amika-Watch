@@ -26,6 +26,18 @@ final class WristTalkUITests: XCTestCase {
         wait(for: [says], timeout: 600)
     }
 
+    /// The words and the button under them are whole: on the screen, not under the back button or each other.
+    private func fits(_ app: XCUIApplication, button: String, line: UInt = #line) {
+        let words = app.staticTexts["talkStateLabel"].firstMatch.frame
+        let press = app.buttons[button].firstMatch.frame
+        let back = app.navigationBars.buttons.firstMatch.frame
+        print("WATCH-FIT words=\(words) \(button)=\(press) back=\(back) window=\(app.frame)")
+        XCTAssertFalse(back.isEmpty, "no back button to measure against", line: line)
+        XCTAssertGreaterThanOrEqual(words.minY, back.maxY - 1, "the words are under the title row", line: line)
+        XCTAssertGreaterThanOrEqual(press.minY, words.maxY - 1, "the button is over the words", line: line)
+        XCTAssertLessThanOrEqual(press.maxY, app.frame.maxY, "the button runs off the screen", line: line)
+    }
+
     func testATalkAskedFromOutsideOpensTheTalkScreenListening() {
         let app = launch([])
         waitForState(app, "Listening...")
@@ -38,6 +50,7 @@ final class WristTalkUITests: XCTestCase {
         waitForState(app, "Not sent - Open iPhone app to reconnect")
         XCTAssertTrue(app.buttons["talkRetryButton"].firstMatch.waitForExistence(timeout: 600), "no Retry under it")
         screenshot(app, "wrist-talk-not-sent")
+        fits(app, button: "talkRetryButton")
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             print("AUDIT-WATCH [wrist-talk-not-sent] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' | \(issue.detailedDescription)")
@@ -49,5 +62,7 @@ final class WristTalkUITests: XCTestCase {
         let app = launch(["-AmikaSeedLinkLost", "unknown"])
         waitForState(app, "I'm not sure it went through - check iPhone")
         screenshot(app, "wrist-talk-not-sure")
+        XCTAssertFalse(app.buttons["talkRetryButton"].exists, "not sure must not ask for a second telling")
+        fits(app, button: "talkButton")
     }
 }

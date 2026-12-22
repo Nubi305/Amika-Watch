@@ -121,6 +121,8 @@ extension TalkFailure {
         switch self {
         case .micDenied, .micSilent: .typeInstead
         case .watchNotPaired: nil
+        // watch-alive: "I'm not sure it went through" asks for no second telling; the iPhone may still answer it.
+        case .linkLost(.unknown), .linkLost(.done): nil
         case .iPhoneNotReachable, .didNotHear, .tooSlow, .linkLost, .bridge: .retry
         }
     }
@@ -786,6 +788,13 @@ public enum WatchTalkLayout {
     public static let streamScreenShare = 0.3
     /// The Talk button row's height (AmikaPrimaryButtonStyle(minHeight: minTap + 4)).
     public static let buttonRowHeight: Double = AmikaSpacing.minTap + 4
+
+    /// Whether Talk's middle (her face, or Type instead) takes its place. Not when the Talk button itself is Retry, nor
+    /// under the link's own words: with them, three lines on a 40 mm Watch went under the clock.
+    public static func showsStage(_ state: TalkState) -> Bool {
+        if case .failed(.linkLost) = state { return false }
+        return state.failureAction != .retry
+    }
 
     /// Her face while her words are up: never below this (smaller, not hidden)...
     public static let smallestStreamFace: Double = 32

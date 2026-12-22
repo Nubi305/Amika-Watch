@@ -152,9 +152,6 @@ struct TalkStage: View {
 
     var body: some View {
         switch model.talk.state.failureAction {
-        case .retry?:
-            AmikaButton(TalkFailureAction.retry.title, systemImage: AmikaSymbol.retry, kind: .secondary) { model.tapTalk() }
-                .accessibilityIdentifier("talkRetryButton")
         case .typeInstead?:
             NavigationLink { TypedTalkView(model: model) } label: {
                 Label(TalkFailureAction.typeInstead.title, systemImage: "keyboard")
@@ -163,9 +160,27 @@ struct TalkStage: View {
             }
             .buttonStyle(.glass)
             .accessibilityIdentifier("typeInsteadButton")
-        case nil:
+        case .retry?, nil:  // Retry is the Talk button itself (TalkButtonLabel)
             AmikaAvatar(state: model.petState, size: faceSize)
                 .onChange(of: model.petState) { model.publishPet() }
+        }
+    }
+}
+
+/// The Talk button's label: the mic, or Retry after a failed turn (the same tap: it listens again). Its word shows
+/// when the button has the width for it (alone in its row; next to Replay it is the symbol).
+struct TalkButtonLabel: View {
+    let retries: Bool
+
+    var body: some View {
+        if retries {
+            ViewThatFits(in: .horizontal) {
+                Label(TalkFailureAction.retry.title, systemImage: AmikaSymbol.retry).lineLimit(1)
+                Image(systemName: AmikaSymbol.retry)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
         }
     }
 }

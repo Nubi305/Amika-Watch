@@ -138,6 +138,7 @@ struct TalkView: View {
 
     var body: some View {
         let streamUp = WatchTalkLayout.showsStream(streamText: model.streaming.text)
+        let retries = model.talk.state.failureAction == .retry
         VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
             if streamUp {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight, announcesWhenFinal: !model.settings.voice) {
@@ -174,7 +175,8 @@ struct TalkView: View {
                     }
                 }
                 .defaultScrollAnchor(.bottom)
-                TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
+                // Amika, or Type instead when the mic is not allowed (spec 16.10); Retry is the Talk button below.
+                if WatchTalkLayout.showsStage(model.talk.state) { TalkStage(model: model) }
                 Text(model.talkLabel).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("talkStateLabel")
@@ -182,13 +184,14 @@ struct TalkView: View {
             if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
             HStack(spacing: AmikaSpacing.s) {
                 Button { model.tapTalk() } label: {
-                    Image(systemName: AmikaSymbol.talk).frame(maxWidth: .infinity)
+                    TalkButtonLabel(retries: retries)
                 }
                 .buttonStyle(AmikaPrimaryButtonStyle(minHeight: WatchTalkLayout.buttonRowHeight))
-                .accessibilityIdentifier("talkButton")
-                .accessibilityLabel("Talk, double-tap to talk to Amika")
+                .accessibilityIdentifier(retries ? "talkRetryButton" : "talkButton")
+                .accessibilityLabel(retries ? TalkFailureAction.retry.title : "Talk, double-tap to talk to Amika")
                 .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
-                TalkStopOrReplay(model: model)  // Stop, or Replay of her last answer (spec 4.1)
+                // After a failed turn there is nothing to stop, so Retry has the row (Replay stays when there is one).
+                if !retries || model.canReplay { TalkStopOrReplay(model: model) }  // Stop, or Replay of her last answer (spec 4.1)
             }
             .modifier(TalkSwipeCancel(model: model))  // spec 19.2: swipe down on Talk = cancel
         }
