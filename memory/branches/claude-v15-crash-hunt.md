@@ -453,3 +453,9 @@ Rejected: not stated.
 Compile 50923883147 (d1ed90c5c) release probe: `STAGE prompt-read` lines show prompt reading on the runner's CPU took 4 to 25 s per turn (prefillMs 6251 to 21911, read tokens 286 to 999 of prompts of about 3400 to 3600 tokens); the cold first token took 42.6 s. The scaffolding cut fired in 6 of her turns before this fix.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6446 tool","b6165ddf:L6386 agent"],"by":["claude-code"]} -->
+
+## D-56429 CI main-thread bar: no window >= 3 s while her mind runs, no worse than idle; the under-1 s bar is the iPhone's
+Lead's ruling, relayed by cross-session message 2026-12-22: on CI (release-probe, main_gap_bar.py) a mind=running row passes when no 5 s window has a main-thread gap >= 3 s and none is longer than the longest idle gap in the same run; idle rows are printed as reference. The under-1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield's freeze probe: zero stalls > 2 s during a streamed reply, read from the person's checkup report). Rejected: keeping 1 s on CI (cannot pass on the runner). Compile 50923883147 under the new bar: mind running max 26.0 s FAIL, mind-fullbody running 8.7 s FAIL; idle max 15.8 s.
+Why: The lead's ruling E (freeze-root report): the 3-vCPU simulator runner misses 3.5 s with her mind idle, so under 1 s cann
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
