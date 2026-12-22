@@ -62,8 +62,10 @@ def summary(turn: dict, n: int) -> str:
     last = f'{turn["marks"][-1][0]} t={turn["marks"][-1][1]}' if turn["marks"] else "none"
     detail = next((d for s, _, d in reversed(turn["marks"]) if s in MIND_ENDS and d), "")
     times = " ".join(f"{s}={next((t for m, t, _ in turn['marks'] if m == s), 'none')}" for s in TIMES)
+    engine = next((d for m, _, d in turn["marks"] if m == "engine-load" and d), "")  # how it computed, when it loaded here
     return (f'STORM-STAGES turn={n} at={turn["at"]} path={path} marks={len(names)} last="{last}" end={end} {times}'
             + (f' end-detail="{detail[:80]}"' if detail else "")
+            + (f' engine="{engine[:40]}"' if engine else "")
             + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
 
 

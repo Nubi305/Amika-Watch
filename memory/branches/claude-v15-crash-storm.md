@@ -383,3 +383,31 @@ Also to check: after an interrupted download, the app shows no error and waits f
 On batch64 run 50973509758 (seed 27800, SIMULATOR), the 11 timed texting turns took 34,079 to 124,754 ms (per turn; the slowest was the first load). First-token over 36 turns: min 2.983 s, median 16.064 s, max 78.894 s. Mind is the small Qwen2.5-0.5B-Instruct q4_0. These are simulator numbers, not phone numbers.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5330 agent","d6068725:L5337 tool"],"by":["claude-code"]} -->
+
+## D-83822 crash-storm takes bar-fix 4cb0028c1 as a merge (1739de57)
+Decision: merge `claude/v15-bar-fix` at `4cb0028c1` into `claude/v15-crash-storm` with --no-ff and [skip ci] (merge 1739de57). It brings the signed bar build and setup that sees her mind on disk.
+Why: the lead asked for bar-fix at 4cb0028c1 to be taken ("Taking `bar-fix` at `4cb0028c1` as the lead asked.").
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5416 agent","d6068725:L5431 agent"],"by":["claude-code"]} -->
+
+## D-83823 Lead's bar policy: no more batch64 bar runs; one texting-shard run on 7704343e7
+Decision: do not run the product bar on batch64 again. The next real run is on the release candidate, after one-look, care-after and crash-hunt are in; the lead sends its sha. Until then, once the reader is fixed, run the texting shard once on the lead `7704343e7`. Gate must exit 0. Final message to the lead.
+Why: the lead's cross-session message: "Don't run the bar on batch64 again."
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5395 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83817 Ad hoc codesign after an unsigned build does not help the simulator's background download
+Built with CODE_SIGNING_ALLOWED=NO, Amika's background URLSession is refused on the simulator. Ad hoc codesign afterwards was tried in run 50955429796 and still refused. bar-fix signs the Amika build with xcodebuild instead (F-ci-56802).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5421 tool"],"by":["claude-code"]} -->
+
+## F-tools-83804 Storm pytest run killed with exit 143 under a 100 s timeout
+`timeout 100 python3 -m pytest -q .github/scripts/test_storm_scripts.py .github/scripts/test_check_guards.py` printed `check_guards: 19 guards, no problems` and then ended `Exit code 143` (Terminated) with no pytest result. The storm tests need a longer run, in the background.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5483 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83818 A full bar is split over five Macs; its longest part was the iPhone's Release build (43 min)
+Measured on runs 50947221124 and 50973509758: iPhone Release build 43 min; build 51's texting 29 min, Watch 34, voice 12, download 12. storm_plan.py BAR_SHARDS splits product-bar over five Macs, storm_case.sh ends each case at its own limit, storm_bar_shards.py joins the logs in job product-bar-verdict (the job whose log release_check.py must read now). ARCHS=arm64 for the build: its saving is not measured yet. `run: crisis,texting app: <sha>` puts both on one Mac and builds the crisis check's control (storm_late_card.py).
+Why: Release candidates should finish in about an hour (the lead, 2026-12-22)
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

@@ -49,7 +49,7 @@ final class StormVoiceUITests: XCTestCase {
             let alert = springboard.alerts.firstMatch
             guard alert.exists else { return false }
             let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-            if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
             print("STORM-BAR voice alert answered")
             return false
         }
@@ -68,8 +68,8 @@ final class StormVoiceUITests: XCTestCase {
         Tabs.open("Chat", in: app)
         let talk = any.matching(identifier: "chatTalk").firstMatch
         guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("no-talk-button") }
-        // The newest line, not a count: Chat's list is lazy (StormRealPathUITests.Chat).
-        func hisNewest() -> String { StormRealPathUITests.Chat.now(app).his }
+        // The newest line, not a count: Chat's list is lazy (StormChat).
+        func hisNewest() -> String { StormChat.now(app).his }
         let hisBefore = hisNewest()
         let answer = StormRealPathUITests.Answer(app)
         // What Talk says while it waits (Listening, thinking, an error), each time it changes, so a turn that never

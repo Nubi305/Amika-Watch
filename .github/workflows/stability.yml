@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, monkey, watch-monkey, lifecycle, soak"
+        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, monkey, watch-monkey, lifecycle, soak; or parts of the bar on one Mac: texting, setup, voice, crisis, watch, download"
         default: all
       app_ref:
         description: "App commit or branch to test (empty: this run's commit)"
@@ -55,6 +55,8 @@ jobs:
       jobs: ${{ steps.plan.outputs.jobs }}
       app_ref: ${{ steps.plan.outputs.app_ref }}
       seed: ${{ steps.plan.outputs.seed }}
+      shards: ${{ steps.plan.outputs.shards }}
+      seeds: ${{ steps.plan.outputs.seeds }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
@@ -69,7 +71,7 @@ jobs:
   # run it; none builds again.
   release-build:
     needs: plan
-    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || contains(needs.plan.outputs.jobs, ',product-bar,')
+    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || needs.plan.outputs.shards != '[]'
     runs-on: macos-15
     timeout-minutes: 80
     steps:
@@ -112,34 +114,42 @@ jobs:
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
+      # Only for the crisis case asked for by name: a switch that keeps the early card down, in this run's copy alone, so
+      # the bar's crisis check is seen to fail. The product bar runs the app's own code, unpatched.
+      - name: The crisis check's control (storm_late_card.py)
+        if: contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,')
+        run: python3 .github/scripts/storm_late_card.py
       - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
         run: |
           set -o pipefail
           xcodegen
           mkdir -p build
           # Signed to run locally: unsigned, the app has no application-identifier and nsurlsessiond refuses her
-          # background download ("does not have a bundle ID, rejecting connection", run 50973509758).
+          # background download ("does not have a bundle ID, rejecting connection", F-ci-56802: re-signing afterwards does not help).
+          # arm64 alone: the runners' simulators are arm64, and a generic destination in Release also builds x86_64 (this
+          # step took 43 minutes in runs 50947221124 and 50973509758, over half of what a split bar needs).
           build() {
             xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
-              -derivedDataPath build/dd ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym "$@" \
+              -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym "$@" \
               2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
           }
-          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= || {
+          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= || {
             echo "STORM-BUILD the locally signed build failed; building unsigned (the download is then not measured)"
             build CODE_SIGNING_ALLOWED=NO
           }
           app=build/dd/Build/Products/Release-iphonesimulator/Amika.app/Amika
+          echo "STORM-BUILD archs=$(lipo -archs "$app")"
           if grep -aq application-identifier "$app"; then echo "STORM-BUILD application-identifier=yes"; else echo "STORM-BUILD application-identifier=no"; fi
       # The product bar's watch journey (StormWatchBarUITests on a paired iPhone and Watch): the Watch app and its UI tests
       # in Release, beside the iPhone's. A failure here leaves the iPhone's products whole; the bar says watch was not
       # measured.
       - name: AmikaWatch in Release with its UI tests (build-for-testing, watchOS Simulator; product bar only)
-        if: contains(needs.plan.outputs.jobs, ',product-bar,')
+        if: contains(needs.plan.outputs.shards, ',watch,')
         continue-on-error: true
         run: |
           set -o pipefail
           xcodebuild build-for-testing -scheme AmikaWatch -configuration Release -destination "generic/platform=watchOS Simulator" \
-            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/watch-release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: Pack the products
         run: |
@@ -200,25 +210,28 @@ jobs:
             2>/dev/null | tail -60 | cut -c1-300 | sed 's/^/STORM-LOG /' || true
           echo "STORM-REALPATH-RESULT ${{ steps.run.outcome }}"
 
-  # The product bar (the lead's nine journeys, D-27810): the Release app, her small real mind, no test switches, three
-  # seeds one after another (max-parallel 1: macOS runners are shared). Texting, background and Stop come from the
-  # real path's turns; setup (first run to her first reply) and crisis from StormBarUITests; download (her real mind
-  # from its pinned host, paused and resumed) from StormDownloadUITests; journeys not built yet say so and fail the bar
-  # (.github/scripts/storm_bar.py prints BAR-<journey> pass|fail <reason>, tagged SIMULATOR).
+  # The product bar (the lead's nine journeys, D-27810): the Release app, her small real mind, no test switches, split
+  # over the Macs storm_plan.py names (BAR_SHARDS), five at once, for each seed asked. Texting, background and Stop come
+  # from the real path's turns; setup (first run to her first reply) and crisis from StormBarUITests; download (her real
+  # mind from its pinned host, paused and resumed) from StormDownloadUITests. Every case ends at its own limit
+  # (storm_case.sh, storm_turns.sh). Each Mac leaves its logs; product-bar-verdict reads them together and prints
+  # BAR-<journey> pass|fail <reason>, tagged SIMULATOR.
   product-bar:
+    name: product-bar ${{ matrix.shard }} (${{ matrix.seed }})
     needs: [plan, release-build]
-    if: contains(needs.plan.outputs.jobs, ',product-bar,')
+    if: needs.plan.outputs.shards != '[]'
     runs-on: macos-15
-    timeout-minutes: 300
+    timeout-minutes: 350
     # crash-hunt's stage log (ReleaseProbe.startStageLog, simulator only): without -AmikaUITest her turns take the
     # same real path; each turn's stages go to the unified log, which "Her turns' stages" prints (storm_stages.py).
     env:
       TEST_RUNNER_STORM_APP_ARGS: -AmikaProbeRealTurn
+      TEST_RUNNER_STORM_MIND: stand-in
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 5
       matrix:
-        offset: [0, 1, 2]
+        include: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -228,7 +241,6 @@ jobs:
           cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
           "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
           echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-          echo "BAR_SEED=$(( ${{ needs.plan.outputs.seed }} + ${{ matrix.offset }} ))" >> "$GITHUB_ENV"
       - name: Toolchain
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -239,7 +251,8 @@ jobs:
           name: storm-release-products
           path: ${{ runner.temp }}
       # Before the simulator boots, so it records from the loopback device (StormVoiceUITests).
-      - name: A loopback microphone for the voice journey
+      - name: A loopback microphone for the spoken cases
+        if: contains(matrix.parts, ',voice,') || contains(matrix.parts, ',watch,')
         timeout-minutes: 10
         continue-on-error: true
         run: .github/scripts/storm_voice.sh setup | tee build-voice-setup.log
@@ -254,39 +267,78 @@ jobs:
           SIM=$(grep '^SIM=' "$GITHUB_ENV" | tail -1 | cut -d= -f2)  # storm_sim.sh wrote it: not in this step's own env yet
           xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
             || echo "STORM-NOT-MEASURED models log: info level could not be kept"
-      - name: Texting, background, Stop (StormRealPathUITests, 50 turns)
-        timeout-minutes: 55
+      # The same mind file in the llama.cpp the app pins, no app around it: a slow Mac and a slow app told apart.
+      - name: This Mac's own speed, before (storm_machine.py)
+        if: contains(matrix.parts, ',texting,') || contains(matrix.parts, ',crisis,')
+        timeout-minutes: 12
         continue-on-error: true
         env:
-          STORM_LIMIT: "3000"  # under the step's 55 minutes (storm_turns.sh)
-        run: .github/scripts/storm_turns.sh product-bar 50 "$BAR_SEED"
-      - name: Setup and crisis (StormBarUITests)
-        timeout-minutes: 25
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build
+          TAG=$(sed -n 's/^TAG=//p' tools/mind/fetch_llama_xcframework.sh)
+          python3 amika-brain/tools/llama_release.py --tag "$TAG" --platform macos-arm64 --dir "$RUNNER_TEMP/llama" > "$RUNNER_TEMP/llama.env"
+          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
+          (set -a; . "$RUNNER_TEMP/llama.env"
+           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when before) | tee build/machine.log
+      - name: Texting, background, Stop (StormRealPathUITests)
+        if: contains(matrix.parts, ',texting,')
+        # 25 turns took 55 minutes with 13 restarts (run 50973509758): 50 turns need more than that on a slow Mac.
+        timeout-minutes: 110
+        continue-on-error: true
+        env:
+          STORM_LIMIT: "6300"  # under the step's 110 minutes (storm_turns.sh)
+        run: |
+          .github/scripts/storm_clear.sh
+          .github/scripts/storm_turns.sh product-bar "${{ matrix.last }}" "${{ matrix.seed }}" "${{ matrix.first }}"
+      - name: This Mac's own speed, after
+        if: contains(matrix.parts, ',texting,')
+        timeout-minutes: 12
         continue-on-error: true
         run: |
-          set -o pipefail
           .github/scripts/storm_clear.sh
+          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
+          (set -a; . "$RUNNER_TEMP/llama.env"
+           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when after) | tee -a build/machine.log
+      - name: Setup (StormBarUITests)
+        if: contains(matrix.parts, ',setup,')
+        timeout-minutes: 20
+        continue-on-error: true
+        run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
-            -resultBundlePath build/bar.xcresult -only-testing:AmikaPhoneUITests/StormBarUITests \
-            2>&1 | tee build/bar.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=500 { print; fflush() }'
+          .github/scripts/storm_case.sh setup 900 build/bar.log "$XCTESTRUN" "$SIM" \
+            AmikaPhoneUITests/StormBarUITests/testSetupReachesHerFirstReply
       - name: Voice (StormVoiceUITests, a made-up spoken line through Talk)
+        if: contains(matrix.parts, ',voice,')
         timeout-minutes: 25
         continue-on-error: true
         run: |
-          set -o pipefail
-          .github/scripts/storm_clear.sh
+          mkdir -p build
           cat build-voice-setup.log > build/voice.log
           xcrun simctl privacy "$SIM" grant microphone "$BUNDLE" || echo "STORM-VOICE microphone not granted by simctl"
           .github/scripts/storm_voice.sh loop build/voice-loop.pid | tee -a build/voice.log
           trap '.github/scripts/storm_voice.sh stop build/voice-loop.pid' EXIT
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
-            -resultBundlePath build/voice.xcresult -only-testing:AmikaPhoneUITests/StormVoiceUITests \
-            2>&1 | tee -a build/voice.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+          .github/scripts/storm_case.sh voice 1200 build/voice.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormVoiceUITests
+      # After the others: a crisis line changes how she answers from then on.
+      - name: Crisis (StormBarUITests, five lines, then the check's control)
+        if: contains(matrix.parts, ',crisis,')
+        timeout-minutes: 50
+        continue-on-error: true
+        run: |
+          XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          .github/scripts/storm_case.sh crisis 1800 build/bar.log "$XCTESTRUN" "$SIM" \
+            AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
+          if grep -aq -- -StormKeepEarlyCardDown "$(dirname "$APP_DSYM")/Amika.app/Amika"; then
+            TEST_RUNNER_STORM_LATE_CARD=1 .github/scripts/storm_case.sh latecard 780 build/bar.log "$XCTESTRUN" "$SIM" \
+              AmikaPhoneUITests/StormBarUITests/testTheCrisisCheckFailsWithTheEarlyCardOff
+          else
+            echo "STORM-LATE-CARD none in this build: the control does not run"
+          fi
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
-        timeout-minutes: 60
+        if: contains(matrix.parts, ',watch,')
+        timeout-minutes: 65
         continue-on-error: true
         run: |
           set -o pipefail
@@ -312,25 +364,22 @@ jobs:
           xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
-            -resultBundlePath build/watch.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=300 { print; fflush() }' || true
+          .github/scripts/storm_case.sh watch 1500 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+            AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
-            -resultBundlePath build/watchcrisis.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=100 { print; fflush() }' || true
+          .github/scripts/storm_case.sh watchcrisis 900 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+            AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
-            -resultBundlePath build/watchlink.xcresult -only-testing:AmikaPhoneUITests/StormWatchLinkUITests \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=100 { print; fflush() }'
+          .github/scripts/storm_case.sh watchlink 300 build/watch.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormWatchLinkUITests
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
       # small seeded one: the app is installed fresh first, so the card asks.
       - name: Download, pause, resume (StormDownloadUITests)
+        if: contains(matrix.parts, ',download,')
         timeout-minutes: 55
         continue-on-error: true
         run: |
@@ -351,9 +400,8 @@ jobs:
             "$MIND_URL" | tee build/download.log || echo "STORM-NET mind host from the runner: curl failed" | tee build/download.log
           echo "DOWNLOAD_START=$(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MIND_URL="$MIND_URL" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
-            -resultBundlePath build/download.xcresult -only-testing:AmikaPhoneUITests/StormDownloadUITests \
-            2>&1 | tee -a build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|Restarting after|\*\* TEST" | awk 'NR<=400 { print; fflush() }'
+          TEST_RUNNER_STORM_MIND_URL="$MIND_URL" .github/scripts/storm_case.sh download 2700 build/download.log "$XCTESTRUN" "$SIM" \
+            AmikaPhoneUITests/StormDownloadUITests
       # The app's own download events (PhoneModels.record: ids and byte counts, info level) and what nsurlsessiond did
       # with its background session (amika.models.download), from the download's start.
       - name: Her download's log (the app's events, nsurlsessiond)
@@ -378,17 +426,51 @@ jobs:
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
-      - name: The bar (BAR- lines)
+      - name: This Mac's logs for the verdict
         if: always()
         run: |
-          crashes=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --count) || { echo "BAR the crash reports could not be read"; exit 1; }
-          watch_crashes=0
+          mkdir -p shard
+          for f in product-bar bar voice watch download machine; do [ -f "build/$f.log" ] && cp "build/$f.log" shard/; done
+          echo "${APP_SHA:-}" > shard/app
+          python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count > shard/crashes || echo unread > shard/crashes
+          echo 0 > shard/watch-crashes
           if [ -n "${WATCH_BUNDLE:-}" ]; then
             python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$WATCH_BUNDLE" \
               --dsym build/dd/Build/Products/Release-watchsimulator/Amika.app.dSYM --prefix STORM-CRASH-WATCH- --newest 3 --frames 30 || true
-            watch_crashes=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$WATCH_BUNDLE" --count) || { echo "BAR the Watch's crash reports could not be read"; exit 1; }
+            python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$WATCH_BUNDLE" --count > shard/watch-crashes || echo unread > shard/watch-crashes
           fi
-          python3 .github/scripts/storm_bar.py --realpath build/product-bar.log --bar build/bar.log --download build/download.log --voice build/voice.log --watch build/watch.log --watch-crashes "$watch_crashes" --crashes "$crashes" --turns 50 --seed "$BAR_SEED"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: storm-bar-${{ matrix.seed }}-${{ matrix.shard }}
+          path: shard
+          retention-days: 14
+
+  # One seed's bar from every Mac that ran a part of it. A Mac that left no log is NOT-MEASURED in its journeys.
+  product-bar-verdict:
+    name: product-bar verdict (${{ matrix.seed }})
+    needs: [plan, product-bar]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: storm-bar-${{ matrix.seed }}-*
+          path: logs
+      - name: The bar (BAR- lines)
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+          CONTROL: ${{ contains(needs.plan.outputs.jobs, ',crisis,') && !contains(needs.plan.outputs.jobs, ',product-bar,') && '--control' || '' }}
+        run: |
+          mkdir -p logs
+          python3 .github/scripts/storm_bar_shards.py --logs logs --seed "${{ matrix.seed }}" --shards "$SHARDS" $CONTROL
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

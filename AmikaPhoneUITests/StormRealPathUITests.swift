@@ -138,51 +138,11 @@ final class StormRealPathUITests: XCTestCase {
         String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
     }
 
-    /// Chat as one snapshot of the app: every line and badge in it, in reading order. One snapshot, never a count and
-    /// then an index: the list is lazy and moves between the two, and XCTest fails the test ("No matches found for
-    /// Element at index 5", 13 times in run 50973509758). `read` is false when there was no snapshot to read.
-    struct Chat: Sendable {
-        var read = false
-        var nodes: [(id: String, label: String)] = []
-
-        static func now(_ app: XCUIApplication) -> Chat {
-            // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (ReleaseProbeUITests' shape).
-            MainActor.assumeIsolated { onMain(app) }
-        }
-
-        @MainActor
-        private static func onMain(_ app: XCUIApplication) -> Chat {
-            guard app.state == .runningForeground, let root = try? app.snapshot() else { return Chat() }
-            var chat = Chat(read: true)
-            var stack: [any XCUIElementSnapshot] = [root]
-            while let node = stack.popLast() {
-                if ["chatHerLine", "chatHisLine", "phoneBadge", "liteBadge"].contains(node.identifier)
-                    || (node.label.hasPrefix("Amika: ") && node.identifier != "streamingDraft") {
-                    chat.nodes.append((node.identifier, node.label))
-                }
-                stack.append(contentsOf: node.children.reversed())
-            }
-            return chat
-        }
-
-        /// The newest line (hers or his) is hers.
-        var newestIsHers: Bool { nodes.last { $0.id == "chatHerLine" || $0.id == "chatHisLine" }?.id == "chatHerLine" }
-        /// Her newest whole line, and his.
-        var her: String { nodes.last { $0.label.hasPrefix("Amika: ") }?.label ?? "" }
-        var his: String { nodes.last { $0.id == "chatHisLine" }?.label ?? "" }
-        /// Her newest line was made by her own mind: its "on iPhone" badge comes after it (no badge, or Lite's: not hers).
-        var newestIsHerMinds: Bool {
-            nodes.last { ["chatHerLine", "phoneBadge", "liteBadge"].contains($0.id) }?.id == "phoneBadge"
-        }
-
-        func count(_ id: String) -> Int { nodes.filter { $0.id == id }.count }
-    }
-
     /// Her newest whole line and how many badges of each mind are on screen: "phone" ("on iPhone" badge) or "lite".
     /// Run 50728283292 ended five turns with her-mind-lines=0; this says what she said instead. Made-up chat on a tiny
     /// made-up-story model only (D-009): no one's words.
     static func newestLine(_ app: XCUIApplication) -> String {
-        let chat = Chat.now(app)
+        let chat = StormChat.now(app)
         guard chat.read else { return "her=none" }
         return "mind=\(chat.count("phoneBadge")) lite=\(chat.count("liteBadge")) her=\"\(short(chat.her, 70))\""
     }
@@ -192,20 +152,25 @@ final class StormRealPathUITests: XCTestCase {
     /// are in the tree, so a count stands still while she answers (run 50947221124, turn 5: both replies done, the count
     /// 2 for 600 s). The same words twice (a fixed line) count once his line was seen newest in between.
     final class Answer {
-        private let before: Chat
+        private let before: StormChat
         private var sawHis = false
 
-        init(_ app: XCUIApplication) { before = Chat.now(app) }
+        init(_ app: XCUIApplication) { before = StormChat.now(app) }
 
         func came(_ app: XCUIApplication) -> Bool {
-            let now = Chat.now(app)
+            let now = StormChat.now(app)
             guard now.read else { return false }  // nothing seen: not a sign of his line
             guard now.newestIsHers else { sawHis = true; return false }
             return sawHis || (before.read && now.her != before.her)
         }
     }
 
-    static func newestIsHerMinds(_ app: XCUIApplication) -> Bool { Chat.now(app).newestIsHerMinds }
+    /// The job names the mind it put on the iPhone (STORM_MIND, "stand-in" for the small one); her real one otherwise.
+    static func madeBy(_ app: XCUIApplication, _ env: [String: String]) -> String {
+        StormChat.now(app).madeBy(mind: env["STORM_MIND"] ?? "her-mind")
+    }
+
+    static func newestIsHerMinds(_ app: XCUIApplication) -> Bool { StormChat.now(app).newestIsHerMinds }
 
     // MARK: one turn
 
@@ -276,7 +241,7 @@ final class StormRealPathUITests: XCTestCase {
             let ms = Int(Date().timeIntervalSince(started) * 1000)
             slowest = max(slowest, ms)
             let alive = app.state != .notRunning
-            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms) \(alive ? Self.newestLine(app) : "")")
+            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms) \(alive ? Self.newestLine(app) + " made-by=" + Self.madeBy(app, env) : "")")
             if !alive {
                 crashes += 1
                 print("STORM-CRASH turn \(n) \(kind.rawValue) seed=\(seed): the app stopped running")
@@ -315,6 +280,18 @@ final class StormRealPathUITests: XCTestCase {
         shot(app, "storm-end")
         XCTAssertEqual(crashes, 0, "the app crashed \(crashes) time(s) on her real path (seed \(seed))")
         XCTAssertEqual(unanswered, 0, "\(unanswered) turn(s) did not end within 600 s (seed \(seed))")
+    }
+}
+
+extension StormChat {
+    /// Chat now, from one snapshot. .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread
+    /// (ReleaseProbeUITests' shape).
+    static func now(_ app: XCUIApplication) -> StormChat { MainActor.assumeIsolated { onMain(app) } }
+
+    @MainActor
+    private static func onMain(_ app: XCUIApplication) -> StormChat {
+        let root: (any XCUIElementSnapshot)? = app.state == .runningForeground ? (try? app.snapshot()) : nil
+        return walk(root, id: { $0.identifier }, label: { $0.label }, children: { $0.children })
     }
 }
 

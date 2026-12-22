@@ -61,7 +61,7 @@ final class StormWatchBarUITests: XCTestCase {
             let alert = carousel.alerts.firstMatch
             guard alert.exists else { return }
             let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-            if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
             print("STORM-BAR watch alert answered")
         }
         func end(_ reason: String?) {

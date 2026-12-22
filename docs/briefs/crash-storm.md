@@ -39,3 +39,21 @@ workers own it). Gate exit 0 for the scripts you add, with tests (R-003). A Fabl
 
 Rules: R-002, R-003, R-004, R-018 (Apple builds on GitHub's Macs), R-97200, R-024, D-009 (made-up art and made-up chat
 only), D-188. CI logs are public: no identifiers, no secrets. Push only to `claude/v15-crash-storm`.
+
+## The bar's time (2026-12-22, measured on runs 50947221124 and 50973509758)
+
+A full bar on one Mac took 100 minutes a seed after a 45-minute build (build 51, seed 27800); batch64 took 87 minutes
+and did not finish. Its longest parts: the iPhone's Release build 43 minutes, 50 turns of texting 29 minutes (build 51),
+the Watch 34, the voice 12, the download 12, getting a Mac ready 5 to 7.
+
+So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/storm_plan.py`: texting 1-25, texting
+26-50, Watch, setup + voice + crisis, download), each case ends at its own limit (`storm_case.sh`), and
+`product-bar-verdict` puts the logs together. The build is arm64 only, where it built x86_64 too.
+
+- One seed: the build, then the longest shard (the Watch, about 40 minutes at build 51's pace). With the build at its old
+  43 minutes that is about 85 minutes; about an hour needs the build near 20, which arm64 alone should bring close. NOT
+  measured yet: the next Mac run prints `STORM-BUILD archs=` and its step time says it.
+- Three seeds are 15 shards on five Macs: about three times the shards' part.
+- For a release candidate: `run: product-bar app: <sha> seeds: 1 seed: 27800`. Nightly keeps three seeds.
+- Parts on one Mac: `run: crisis,texting app: <sha> seed: 27800`. Asked for by name, `crisis` also builds the control
+  (`storm_late_card.py`): the same check on a copy whose early card is off must fail.

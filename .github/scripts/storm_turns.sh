@@ -3,7 +3,7 @@
 # query after the app crashes (run 50689331689), so this starts it again from the turn after the one under way
 # (STORM_FIRST_TURN; each turn has its own seeded generator), up to three crashes. A crash is a new crash report of
 # the app's bundle, waited for up to STORM_GATE_WAIT s (default 90) after a failed test, whatever turn it was on.
-#   storm_turns.sh NAME TURNS SEED      (env: SIM, BUNDLE, JOB_START; the products in build/dd/Build/Products)
+#   storm_turns.sh NAME TURNS SEED [FIRST]   turns FIRST (1) to TURNS (env: SIM, BUNDLE, JOB_START; the products in build/dd/Build/Products)
 # Prints STORM-CRASH / STORM-STOPPED lines and `STORM-TURNS NAME crashes=N`; exits 1 on a crash, a failed test, or
 # a test that never printed its end line.
 # STORM_LIMIT (seconds, default none): the script ends its own test run then, before the step's time limit cuts the
@@ -24,7 +24,7 @@ if [ "${STORM_LIMIT:-0}" -gt 0 ]; then
     pkill -TERM -f "build/$NAME-from-[0-9]"; sleep 20; pkill -KILL -f "build/$NAME-from-[0-9]" ) > /dev/null 2>&1 &
   watchdog=$!
 fi
-first=1; crashes=0; status=0; seen=$(count)
+first="${4:-1}"; crashes=0; status=0; seen=$(count)
 while :; do
   echo 0 > "$MARK"
   TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_TURNS="$TURNS" TEST_RUNNER_STORM_SEED="$SEED" TEST_RUNNER_STORM_FIRST_TURN="$first" \
