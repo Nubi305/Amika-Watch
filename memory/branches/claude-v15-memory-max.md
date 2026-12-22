@@ -246,3 +246,20 @@ Why: the lead's cross-session message said to push 'right away with [skip ci]: t
 `.github/scripts/lint_apostrophes.py` flags a code pattern that reads one apostrophe mark (curly or not) with the message 'a string of code with one apostrophe mark: straighten instead'. The first full gate on memory-max's merge exited 1 on this: `FAILED .github/scripts/test_lint_apostrophes.py::test_the_repository_passes`, with findings at `amika-brain/amika_brain/memory.py` lines 803, 820, 841, 955, 1497 and five lines of `AmikaCore/Sources/AmikaCore/MemoryRules.swift`. Fixed in cae8ba0cb: the curly mark is removed from those patterns in both ports; lint then reports 0 findings in 6 files.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4500 tool","87e2473a:L4503 agent","87e2473a:L4510 tool","87e2473a:L4515 tool","87e2473a:L4525 tool","87e2473a:L4539 tool","87e2473a:L4555 agent"],"by":["claude-code"]} -->
+
+## D-54315 Spoken 'Forget that' with no day takes the last thing told (forget-fix step 1, Python first)
+Decision: a spoken 'Forget that' said as the whole message takes the last thing she was told, found by `forget_thread` in Python's memory; the Swift twin (ForgetSpoken.swift, MemoryStoreForget.swift) is to follow on the same branch `claude/v15-forget-fix`.
+Why: the review-67 found faults in the memory round, and the worker chose to start with 'A, the forget fix' (the review's first MUST).
+Rejected: not stated. The lead has not ruled on this change; D-473 (spoken Forget removes only rows the store ties to the fact) is still the current ruling.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4624 agent","87e2473a:L4944 agent","87e2473a:L5045 agent"],"by":["claude-code"]} -->
+
+## F-memory-54304 thread_of misses 'I've got a big presentation on Wednesday.'
+Tried: M.thread_of("I've got a big presentation on Wednesday.", date(2026,11,30)) (unverified) returned None, while "I've got a presentation on Wednesday." also returned None and "My dog's been poorly." returned (None, 'undated'). The forget_that.json fixture line was changed to "I've got a job interview at the dairy on Wednesday." so the dated thread is found. Not yet fixed in the picker.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5022 agent","87e2473a:L5023 tool","87e2473a:L5028 agent"],"by":["claude-code"]} -->
+
+## F-tools-54302 Swift toolchain is at /opt/swift/usr/bin, not on the default PATH
+What worked: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift build` ran in the worker's shell. A plain `swift` call is not on the default PATH in this shell (see F-tools-55).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5110 agent"],"by":["claude-code"]} -->
