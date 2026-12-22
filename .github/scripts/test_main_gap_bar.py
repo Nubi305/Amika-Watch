@@ -22,9 +22,9 @@ STAGE-LOG 16:37:54.766 [amika.phone:stage] STAGE main-gap max=0.834 beats=23
 def test_each_case_gets_a_line_and_only_her_mind_running_is_judged():
     out = bar.verdicts(LOG.splitlines())
     assert out[0] == "MAIN-GAP-BAR case=no-mind mind=idle windows=2 max=0.830 over1=0 over3=0 ref"
-    assert out[1] == "MAIN-GAP-BAR case=mind mind=idle windows=2 max=0.834 over1=0 over3=0 ref"
-    assert out[2] == "MAIN-GAP-BAR case=mind mind=running windows=2 max=29.219 over1=2 over3=1 FAIL"
-    assert out[-1] == "MAIN-GAP-BAR run bar=3s-while-running idle-max=0.834 FAIL (1 of 1)"
+    assert out[1] == "MAIN-GAP-BAR case=mind mind=idle windows=1 max=0.400 over1=0 over3=0 ref"
+    assert out[2] == "MAIN-GAP-BAR case=mind mind=running windows=3 max=29.219 over1=2 over3=1 FAIL"
+    assert out[-1] == "MAIN-GAP-BAR run bar=3s-while-running idle-max=0.830 FAIL (1 of 1)"
 
 
 def test_running_passes_under_3_s_and_no_worse_than_idle():
@@ -48,5 +48,27 @@ def test_no_lines_is_not_measured_and_no_mind_judges_nothing():
 
 
 def test_a_cut_ends_her_mind_running():
-    lines = ["STAGE launch case=mind", "STAGE mind-request t=0", "STAGE mind-cut no first token n=0", "STAGE main-gap max=2.0"]
-    assert bar.verdicts(lines)[0] == "MAIN-GAP-BAR case=mind mind=idle windows=1 max=2.000 over1=1 over3=0 ref"
+    lines = ["STAGE launch case=mind", "STAGE mind-request t=0", "STAGE mind-cut no first token n=0",
+             "STAGE main-gap max=0.5", "STAGE main-gap max=2.0"]
+    assert bar.verdicts(lines)[1] == "MAIN-GAP-BAR case=mind mind=idle windows=1 max=2.000 over1=1 over3=0 ref"
+
+
+def test_a_stall_while_she_answers_is_not_idle_when_its_line_comes_after_mind_done():
+    """Compile 50960220952, case mind-novoice, 04:03:15-04:03:43: the stall's line came 1 s after mind-done."""
+    lines = ["STAGE launch case=mind", "STAGE main-gap max=0.9", "STAGE mind-request t=0.450 messages=42",
+             "STAGE main-gap max=1.589", "STAGE mind-done t=21.545 n=220 stop=length", "STAGE main-gap max=17.221",
+             "STAGE main-gap max=0.2"]
+    out = bar.verdicts(lines)
+    assert out[1] == "MAIN-GAP-BAR case=mind mind=running windows=2 max=17.221 over1=2 over3=1 FAIL"
+    assert out[-1] == "MAIN-GAP-BAR run bar=3s-while-running idle-max=0.900 FAIL (1 of 1)"
+
+
+def test_her_learner_running_is_shown_and_is_never_the_idle_reference():
+    lines = ["STAGE launch case=mind", "STAGE main-gap max=0.9", "STAGE engine-in t=58 compute=cpu attempt=1",
+             "STAGE main-gap max=11.948", "STAGE prompt-read t=60 compute=cpu", "STAGE main-gap max=10.297",
+             "STAGE mind-request t=0", "STAGE engine-in t=1 compute=cpu attempt=1", "STAGE main-gap max=2.0",
+             "STAGE prompt-read t=9 compute=cpu", "STAGE mind-done t=9"]
+    out = bar.verdicts(lines)
+    assert "MAIN-GAP-BAR case=mind mind=learning windows=2 max=11.948 over1=2 over3=2 shown" in out
+    assert "MAIN-GAP-BAR case=mind mind=running windows=1 max=2.000 over1=1 over3=0 FAIL" in out  # worse than idle 0.9
+    assert out[-1] == "MAIN-GAP-BAR run bar=3s-while-running idle-max=0.900 FAIL (1 of 1)"

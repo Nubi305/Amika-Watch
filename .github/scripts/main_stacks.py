@@ -43,6 +43,15 @@ def heavy(lines: list[str], start: int, share: float, width: int, limit: int) ->
     return total, out, leaf
 
 
+TAKEN = re.compile(r"^Date/Time:\s+\S+ (\S+)", re.M)
+
+
+def taken(text: str) -> str:
+    """When the sample was really taken (its own header): a starved runner attaches seconds after the file is named."""
+    m = TAKEN.search(text)
+    return m.group(1) if m else "unknown"
+
+
 def main_path(text: str, share: float = 0.3, width: int = 200, limit: int = 60) -> list[str]:
     """The main thread's frames seen in at least `share` of its samples, indented by depth; then any other thread
     whose heavy path runs the app's code (`(in Amika)`) and ends in no wait: a thread that was busy, not parked."""
@@ -69,8 +78,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--share", type=float, default=0.3)
     args = ap.parse_args(argv)
     for f in sorted(args.files):
-        path = main_path(Path(f).read_text(errors="replace"), args.share)
-        print(f"MAIN-STACK {Path(f).stem}")
+        text = Path(f).read_text(errors="replace")
+        path = main_path(text, args.share)
+        print(f"MAIN-STACK {Path(f).stem} taken={taken(text)}")
         for line in path or ["no main thread in this sample"]:
             print(f"MAIN-STACK   {line}")
     return 0

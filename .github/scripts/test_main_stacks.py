@@ -57,3 +57,11 @@ def test_a_busy_thread_in_the_app_is_printed_and_a_parked_one_is_not():
     assert "busy thread Thread_33000: 900 samples" in text and "BrainReply.read" in text
     assert "Thread_34000" not in text  # parked in a wait
     assert "llama_decode" not in text  # busy, but none of the app's own code
+
+
+def test_a_file_says_when_it_was_really_taken(tmp_path, capsys):
+    f = tmp_path / "late-040634.txt"
+    f.write_text("Analysis of sampling Amika\nDate/Time:       2001-01-01 04:06:47.120 +0000\n" + SAMPLE)
+    assert ms.main([str(f)]) == 0
+    assert "MAIN-STACK late-040634 taken=04:06:47.120\n" in capsys.readouterr().out
+    assert ms.taken(SAMPLE) == "unknown"

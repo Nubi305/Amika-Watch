@@ -95,15 +95,39 @@ final class ReleaseProbeUITests: XCTestCase {
         return running
     }
 
-    private func send(_ app: XCUIApplication, _ text: String) -> Bool {
+    /// Types and sends one message. The field is tapped again until it has the keyboard: one tap on a starved runner
+    /// can miss it, and typing without it ends the case (Compile 50960220952 lost case `mind` that way). Each step's
+    /// host clock is printed, so a main-stall in the stage log can be set against the test's own typing.
+    private func send(_ app: XCUIApplication, _ text: String, _ case_: String, _ name: String) -> Bool {
         let input = element(app, "chatInput")
         guard input.waitForExistence(timeout: 60) else { return false }
-        input.tap()
+        var taps = 0
+        let started = Date()
+        repeat {
+            input.tap()
+            taps += 1
+            let tapped = Date()
+            while !focused(input), Date().timeIntervalSince(tapped) < 10 { Thread.sleep(forTimeInterval: 1) }
+        } while !focused(input) && Date().timeIntervalSince(started) < 120
+        clock(case_, name, "focused taps=\(taps)")
+        guard focused(input) else { return false }
         input.typeText(text)
+        clock(case_, name, "typed")
         let send = element(app, "chatSend")
         guard send.waitForExistence(timeout: 30) else { return false }
         send.tap()
+        clock(case_, name, "sent")
         return true
+    }
+
+    private func focused(_ input: XCUIElement) -> Bool { (input.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+
+    /// `PROBE <case> <message>: clock <step> at HH:mm:ss.SSS`: the stage log's clock, and no words.
+    private func clock(_ case_: String, _ name: String, _ step: String) {
+        let now = DateFormatter()
+        now.locale = Locale(identifier: "en_US_POSIX")
+        now.dateFormat = "HH:mm:ss.SSS"
+        print("PROBE \(case_) \(name): clock \(step) at \(now.string(from: Date()))")
     }
 
     /// One case: launch with `arguments`, then each message, the last two sent back to back (one while she answers).
@@ -114,14 +138,14 @@ final class ReleaseProbeUITests: XCTestCase {
         guard alive(app, case_, "launch") else { return }
         app.tabBars.buttons["Chat"].tap()
         for (i, message) in Self.messages.enumerated() {
-            guard send(app, message.text) else {
+            guard send(app, message.text, case_, message.name) else {
                 XCTFail("\(case_): could not send \(message.name)")
                 _ = alive(app, case_, "send \(message.name)")
                 return
             }
             if i == Self.messages.count - 1 {
                 // One while she is still answering: sent at once behind the last, it waits in the queue.
-                guard send(app, "And one more thing while you answer.") else { XCTFail("\(case_): second send"); return }
+                guard send(app, "And one more thing while you answer.", case_, "queued") else { XCTFail("\(case_): second send"); return }
             }
             let sent = Date()
             let answered = poll(app) { let now = screen(app); return !now.stop && now.lines.last?.id == "chatHerLine" }

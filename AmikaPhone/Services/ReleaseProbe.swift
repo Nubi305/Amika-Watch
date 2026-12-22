@@ -134,7 +134,7 @@ enum ReleaseProbe {
     private static let bodies = Tally()
 
     /// A: while the main thread has not beaten for 1, 2, 4, 8, 16, 32 s, a thread of its own logs
-    /// `STAGE main-late age=<n> cpu=<s> state=<s>` (compile.yml samples the app on `age=1`). B: every 250 ms of a stall
+    /// `STAGE main-late age=<n> cpu=<s> state=<s> loop=<s> mode=<s>` (compile.yml samples the app on `age=1`). B: every 250 ms of a stall
     /// it reads the main thread's run state; when the main thread beats again it logs
     /// `STAGE main-stall s=<s> cpu=<s> running=<n> waiting=<n> other=<n>`: CPU used and mostly running is starved or
     /// busy; little CPU and mostly waiting is blocked (a lock, a semaphore, a synchronous call).
@@ -152,7 +152,7 @@ enum ReleaseProbe {
             }
             if let level = stall.crossed(age: age, cpu: beatCPU) {
                 let used = (stat?.cpu ?? beatCPU) - beatCPU
-                log.notice("STAGE main-late age=\(level) cpu=\(String(format: "%.2f", used), privacy: .public) state=\(stateName(stat?.state), privacy: .public)")
+                log.notice("STAGE main-late age=\(level) cpu=\(String(format: "%.2f", used), privacy: .public) state=\(stateName(stat?.state), privacy: .public) \(mainLoop(), privacy: .public)")
             }
         }
         timer.resume()
@@ -160,6 +160,17 @@ enum ReleaseProbe {
     }
 
     nonisolated(unsafe) private static var lateTimer: DispatchSourceTimer?
+
+    /// What a waiting main thread waits in: `loop=asleep` is its run loop with nothing it was woken for (a beat that
+    /// did not reach it, not code that holds it), `loop=awake` is a wait inside a call made on it (a lock, another
+    /// process). `mode` is the run loop's mode, whose sources and timers are the only ones served.
+    private static func mainLoop() -> String {
+        let main: CFRunLoop = CFRunLoopGetMain()
+        let current: CFRunLoopMode? = CFRunLoopCopyCurrentMode(main)
+        var mode = "none"
+        if let current { mode = current.rawValue as String }
+        return "loop=\(CFRunLoopIsWaiting(main) ? "asleep" : "awake") mode=\(mode)"
+    }
 
     /// The main thread's CPU seconds so far and its run state (TH_STATE_*), or nil.
     private static func threadStat(_ port: thread_act_t) -> (cpu: Double, state: Int32)? {

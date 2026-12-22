@@ -510,3 +510,8 @@ A test that puts work on DispatchQueue.global() fails `lint_test_waits` with: 'a
 `noStemOffTheTurnsTask` in DeleteAllDuringLearnTests.swift:308 fails with 'a new place leaves the turn's task: read it for stems of his words, then list it' when a new file uses Thread, DispatchQueue or Task.detached. The gate (check_all.sh) found it for LatestWins.swift (listed in `found`, not in `known`). Fix: read the file for stems of his words, add it to the `known` dictionary with its reason.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7000 tool","b6165ddf:L7005 agent","b6165ddf:L7006 tool","b6165ddf:L7011 agent","b6165ddf:L7012 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56420 Compile 50960220952: the freeze fixes cut 3 s stalls while she answers from 24 of 50 windows to 4 of 108; the first bar
+Release probe on 8a4e7fb3f code, re-scored by main_gap_bar.py with windows assigned by overlap: before (50923883147, d1ed90c5c) windows >= 3 s while running 11 of 25 (mind) and 13 of 25 (mind-fullbody); after 1 of 28 (no pet), 1 of 32 (no voice), 2 of 48 (test looks every 30 s, pet and voice on). Not a clean before/after: the UI test's look went from every 0.5 s to every 3 s in between. The remaining stalls (3.1, 17.2, 5.5, 8.2 s) come right after the test types a second message while she answers; the main thread is waiting, with little CPU; what it waits for is not known. Case mind (no switch) ended before its first message: the test's tap got no keyboard focus. The first overlap-free bar labelled the 17.2 s stall idle because its line is logged after mind-done.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
