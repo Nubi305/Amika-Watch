@@ -22,6 +22,9 @@ struct AmikaWatchApp: App {
     init() {
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         WatchCrashShield.start()
+        #if DEBUG || targetEnvironment(simulator)
+        HerLookTestPack.installIfAsked()  // -AmikaUITestLookPack only: a made-up art pack, or none
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
         #if DEBUG && targetEnvironment(simulator)

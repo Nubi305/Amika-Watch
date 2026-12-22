@@ -477,49 +477,25 @@ struct AmikaPetGallery: View {
     AmikaPetGallery().padding().background(.black)
 }
 
-/// The Watch home's (and iPhone Home's) Amika: the alive layered art when its manifest is present (D-27), else the private PNG set (git-ignored AmikaWatch/PrivateAssets.xcassets, D-009: amika_idle,
-/// _listening, _thinking, _talking, _happy, _alert, _blink) when it has the art for this state, otherwise the
-/// code-drawn AmikaFace. CI has no catalog, so CI tests the fallback. Same accessibility either way.
+/// Her in a square, alive: her art pack, else the placeholder (HerLookSource, Shared/HerLook.swift).
 struct AmikaAvatar: View {
     let state: PetState
     var size: CGFloat = 120
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    var surface: HerSurface = .here
+    /// The Lab's own director, whose frames it counts.
+    var box: AliveDirectorBox?
 
     var body: some View {
-        if let art = AliveArtLibrary.shared.art {
-            // Alive (D-27): the layered private art (downloaded from the PC, else bundled), blinking, breathing and
-            // lip-syncing.
-            AliveSpritePlayer(state: state, size: size, art: art)
-        } else if let first = state.pngAsset, AmikaArt.has(first) {
-            let still = reduceMotion || luminanceReduced
-            // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame).
-            TimelineView(.animation(minimumInterval: 0.05, paused: still)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                let name = state.pngFrame(elapsed: t, reduceMotion: still) ?? first
-                let frame = PetFrame.at(t, state: state, reduceMotion: still)
-                Image(AmikaArt.has(name) ? name : first)
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(frame.scale)
-                    .offset(y: frame.bounce * size / 100)
-            }
-            .frame(width: size, height: size)
-            .accessibilityElement()
-            .accessibilityLabel(state.spokenLabel)
-            .accessibilityAddTraits(.isImage)
-            .accessibilityIdentifier("amikaFace")
+        if let art = HerLookSource.now(on: surface).square {
+            AliveSpritePlayer(state: state, size: size, art: art, square: true, box: box)
         } else {
-            // No private art (CI, a fresh checkout): the drawn face, alive.
-            AliveFace(state: state, size: size)
+            HerPlaceholder(state: state, width: size, height: size, box: box)
         }
     }
 }
 
 enum AmikaArt {
-    /// What the catalog was found to hold, by name: the catalog never changes while the app runs, and the PNG avatar
-    /// asks up to 20 times a second (swiftui-pro round 1; each ask was an asset-catalog lookup on main).
+    /// What the catalog was found to hold, by name: the catalog never changes while the app runs.
     private static let known = OSAllocatedUnfairLock(initialState: [String: Bool]())
 
     /// True when the app's asset catalog has this image (none ship yet: generated art comes from another session).

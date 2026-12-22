@@ -10,6 +10,25 @@ final class FloatFramesUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var answered = false
+
+    /// The notification ask comes up over the first launch and stays over the next ones: it covered her in every
+    /// picture of run 50956552280. Waited for on the first launch only, then answered.
+    private func answerAlert() {
+        let alert = springboard.alerts.firstMatch
+        guard answered ? alert.exists : alert.waitForExistence(timeout: 20) else {
+            answered = true
+            return
+        }
+        answered = true
+        for label in ["Don’t Allow", "Don't Allow", "Allow"] where alert.buttons[label].exists {
+            alert.buttons[label].tap()
+            break
+        }
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 60), "the system alert stayed up")
+    }
+
     private func check(_ name: String, says: String, pack: Bool = false) {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaHour", "14", "-AmikaFloatProof", name,
@@ -17,6 +36,7 @@ final class FloatFramesUITests: XCTestCase {
         app.launch()
         let frame = app.images["floatProof"].firstMatch
         XCTAssertTrue(frame.waitForExistence(timeout: 120), "no frame of her window")
+        answerAlert()
         let line = app.staticTexts["floatProofLine"].firstMatch
         let look = pack ? "painted body" : "not imported"
         // The pack is kept a moment after Home appears: polled, bounded at 600 s (R-97200).
@@ -27,6 +47,7 @@ final class FloatFramesUITests: XCTestCase {
         XCTAssertTrue(line.label.contains("look \(look) "), "wrong look: \(line.label)")
         XCTAssertTrue(line.label.contains(says), "wrong line: \(line.label)")
         XCTAssertEqual(frame.frame.width / frame.frame.height, 0.75, accuracy: 0.01)
+        XCTAssertFalse(springboard.alerts.firstMatch.exists, "a system alert covers her")
         let shot = XCTAttachment(screenshot: frame.screenshot())
         shot.name = "float-frame-\(pack ? "body" : "none")-\(name)"
         shot.lifetime = .keepAlways

@@ -328,8 +328,11 @@ struct AliveSpritePlayer: View {
     let state: PetState
     var size: CGFloat = 120
     let art: AliveArtSet
+    /// In a square: a whole body is cut to her head and shoulders (AliveManifest.headSquare).
+    var square = false
+    var box: AliveDirectorBox?
 
-    @State private var box = AliveDirectorBox()
+    @State private var ownBox = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
@@ -337,23 +340,19 @@ struct AliveSpritePlayer: View {
         let fullBody = art.manifest.isFullBody
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
-        let interval = fullBody
+        let interval = AliveDebug.interval(fullBody
             ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
-            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  turnLimit: art.manifest.headTurnLimit)
+            let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
+                                              turnLimit: art.manifest.headTurnLimit)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
-            ZStack(alignment: .topLeading) {
-                if let old = alive.outgoing {
-                    AliveComposite(art: art, frame: old, size: size)
-                }
-                AliveComposite(art: art, frame: alive, size: size).opacity(alive.incomingOpacity)
-            }
-            .opacity(luminanceReduced ? 0.7 : 1)
+            AliveLayers(art: art, frame: alive, size: size, square: square)
+                .opacity(luminanceReduced ? 0.7 : 1)
         }
-        // A bust is square; her whole body is as tall as its canvas is at this width.
-        .frame(width: size, height: size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
+        // A bust is square; her whole body is as tall as its canvas is at this width, unless cut to a square.
+        .frame(width: size, height: square && fullBody
+            ? size : size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
         .accessibilityAddTraits(.isImage)
@@ -369,7 +368,7 @@ struct AliveSpritePlayer: View {
 }
 
 /// Device facts for the alive art: which targets suit this screen, and the lip-sync profile. The art itself is
-/// AliveArtLibrary's (ArtPackDisplay.swift): the downloaded pack, then the bundled catalog, then the drawn face.
+/// AliveArtLibrary's (ArtPackDisplay.swift): the downloaded pack, then the bundled catalog.
 @MainActor
 enum AliveArt {
     /// The lip-sync profile calibrated on her voice (private catalog), else the synthetic default.
@@ -397,7 +396,7 @@ enum AliveArt {
 }
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so
-/// screenshots taken over time differ only in the eye region (the CI judge for blinking on the drawn fallback).
+/// screenshots taken over time differ only in the eye region (the CI judge for blinking, on the made-up test pack).
 /// `-AmikaAliveHeadTest` keeps everything still except the head, turned 6 degrees about the neck for 0.6 s of every
 /// 1.2 s (the CI judge for her head moving on her shoulders).
 enum AliveDebug {

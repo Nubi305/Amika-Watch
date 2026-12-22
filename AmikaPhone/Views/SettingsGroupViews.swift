@@ -213,7 +213,7 @@ struct AmikaArtSettingsSection: View {
         } header: {
             Text("Amika")
         } footer: {
-            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
+            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead.").foregroundStyle(.amikaText)
         }
     }
 }
@@ -259,7 +259,6 @@ struct CrisisSettingsSection: View {
 struct AppearanceSettingsSection: View {
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
     @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
-    @AppStorage(Look3DSwitch.key) var look3D = Look3DSwitch.defaultOn
     @State private var picking = false
     private var her3D: Her3DModel { Her3DModel.shared }
 
@@ -270,16 +269,13 @@ struct AppearanceSettingsSection: View {
                 ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
             }
             .accessibilityIdentifier("themePicker")
-            // docs/briefs/alive-body.md: her whole drawn body on Home instead of head and shoulders.
+            // docs/briefs/one-look.md: what every screen shows, her 3D model, her art pack, or nothing imported.
+            LabeledContent("Her look", value: HerLookSource.now(on: .home).look
+                .line(packVersion: ArtPackFiles.store?.installed()?.version))
+                .accessibilityIdentifier("herLookStatus")
+            // docs/briefs/alive-body.md: her whole body on Home instead of head and shoulders.
             Toggle(FullBodySwitch.title, isOn: $fullBody)
                 .accessibilityIdentifier("fullBodySwitch")
-            // D-605, docs/briefs/live-3d.md: her live 3D look, in beta. Drawn stays the default until the person has
-            // seen the 3D look and approved it.
-            Picker(Look3DSwitch.title, selection: $look3D) {
-                Text(Look3DSwitch.drawn).tag(false)
-                Text(Look3DSwitch.threeD).tag(true)
-            }
-            .accessibilityIdentifier("look3DPicker")
             // Round 3: her own VRM from VRoid Studio, checked and tuned here, kept only on this iPhone (Live3DImport.swift).
             Button(Her3DModelText.importTitle) { picking = true }
                 .disabled(her3D.working != nil)
@@ -303,9 +299,9 @@ struct AppearanceSettingsSection: View {
                 if let result = her3D.lastResult {
                     Text(result).foregroundStyle(.amikaText).accessibilityIdentifier("her3DModelResult")
                 }
-                if look3D {
-                    Text(her3D.kept ? Look3DSwitch.footerHers : Look3DSwitch.footer).foregroundStyle(.amikaText)
-                }
+                Text(her3D.kept
+                     ? "Her 3D model shows in the app, in beta. Her floating window, widgets, notifications and your Watch show her art pack."
+                     : "Only the look you import shows: her 3D model, or her art pack (Amika's art).").foregroundStyle(.amikaText)
             }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: Her3DModelTypes.all) { result in

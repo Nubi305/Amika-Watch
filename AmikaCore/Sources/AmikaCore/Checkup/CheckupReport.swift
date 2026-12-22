@@ -29,6 +29,11 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case floatNoFrames = "she has not floated yet"
     case floatTooShort = "under 10 minutes floated on battery"
     case wholePhone = "the whole phone, not her alone"
+    case floatLook3D = "her 3D model"
+    case floatLookPack = "her art pack"
+    case floatLookNone = "no look imported"
+    case floatPackHome3D = "her art pack; Home shows her 3D model"
+    case floatLightHome3D = "a light; Home shows her 3D model"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
@@ -62,6 +67,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case floatOpened = "float: window opened on leaving the app"
     case floatDraw = "float: frame draw time, average"
     case floatBattery = "float: battery per hour while floating"
+    case floatLook = "float: the same look as Home"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {

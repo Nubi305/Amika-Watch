@@ -47,6 +47,8 @@ final class FloatStep6Tests: XCTestCase {
     private var uptime: TimeInterval = 0
     /// Each test's own made-up time, an hour apart, so one test's bubble never holds the next one's line back.
     private static var run = 0
+    /// The made-up uptime only goes forward across tests, as a phone's does: her window's clock is shared.
+    private static var lastUptime: TimeInterval = 0
     private var at = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
     override func setUp() async throws {
@@ -55,7 +57,7 @@ final class FloatStep6Tests: XCTestCase {
         savedReader = float.readLines
         Self.run += 1
         at = Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(Self.run) * 3600)
-        uptime = ProcessInfo.processInfo.systemUptime
+        uptime = max(ProcessInfo.processInfo.systemUptime, Self.lastUptime) + 10
         voice = FakeFloatVoice()
         float.voice = voice
         float.voiceOn = true
@@ -90,6 +92,7 @@ final class FloatStep6Tests: XCTestCase {
 
     private func tick(_ seconds: TimeInterval, _ conditions: FloatConditions) {
         uptime += 1
+        Self.lastUptime = uptime
         _ = AmikaFloat.shared.tick(at.addingTimeInterval(seconds), uptime: uptime, now: conditions)
     }
 

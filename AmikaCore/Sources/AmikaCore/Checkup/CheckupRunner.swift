@@ -432,15 +432,18 @@ extension CheckupRunner {
         let opened = CheckupBar.atLeast(CheckupBars.floatOpened)
         let draw = CheckupBar.atMost(CheckupBars.floatDrawMs)
         let battery = CheckupBar.atMost(CheckupBars.floatBatteryPerHour)
+        let look = CheckupBar.atLeast(1)
         guard let float else {
             return [CheckupResult(.floatOpened, value: nil, unit: .ratio, bar: opened, note: .notInThisBuild),
                     CheckupResult(.floatDraw, value: nil, unit: .ms, bar: draw, note: .notInThisBuild),
-                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .notInThisBuild)]
+                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .notInThisBuild),
+                    CheckupResult(.floatLook, value: nil, unit: .count, bar: look, note: .notInThisBuild)]
         }
         guard float.supported else {
             return [CheckupResult(.floatOpened, value: nil, unit: .ratio, bar: opened, note: .floatUnsupported),
                     CheckupResult(.floatDraw, value: nil, unit: .ms, bar: draw, note: .floatUnsupported),
-                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .floatUnsupported)]
+                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .floatUnsupported),
+                    CheckupResult(.floatLook, value: nil, unit: .count, bar: look, note: .floatUnsupported)]
         }
         let r = float.record
         return [CheckupResult(.floatOpened, value: r.openedShare, unit: .ratio, bar: opened,
@@ -448,7 +451,20 @@ extension CheckupRunner {
                 CheckupResult(.floatDraw, value: r.averageDrawMs, unit: .ms, bar: draw,
                               note: r.averageDrawMs == nil ? .floatNoFrames : nil),
                 CheckupResult(.floatBattery, value: r.batteryPerHour, unit: .percent, bar: battery,
-                              note: r.batteryPerHour == nil ? .floatTooShort : .wholePhone)]
+                              note: r.batteryPerHour == nil ? .floatTooShort : .wholePhone),
+                CheckupResult(.floatLook, value: r.look.map { $0 == r.homeLook ? 1 : 0 }, unit: .count, bar: look,
+                              note: lookNote(r))]
+    }
+
+    /// Which look the window used; a fixed sentence, never a name or a file.
+    private static func lookNote(_ r: FloatRecord) -> CheckupNote {
+        guard let look = r.look else { return .floatNoFrames }
+        if look != r.homeLook, r.homeLook == .model3D { return look == .artPack ? .floatPackHome3D : .floatLightHome3D }
+        return switch look {
+        case .model3D: .floatLook3D
+        case .artPack: .floatLookPack
+        case .placeholder: .floatLookNone
+        }
     }
 }
 

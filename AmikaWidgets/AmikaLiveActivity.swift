@@ -10,7 +10,7 @@ struct AmikaPetLiveActivity: Widget {
         ActivityConfiguration(for: AmikaPetAttributes.self) { context in
             // Lock Screen and StandBy.
             HStack(spacing: 12) {
-                AmikaFace(state: context.state.state, size: 56, animated: false)
+                AmikaStill(state: context.state.state, size: 56, surface: .liveActivity)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     Text(context.state.line).font(.system(.body, design: .rounded)).foregroundStyle(.white)
@@ -30,7 +30,7 @@ struct AmikaPetLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    AmikaFace(state: context.state.state, size: 52, animated: false)
+                    AmikaStill(state: context.state.state, size: 52, surface: .liveActivity)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(AmikaColor.pink)
@@ -44,12 +44,12 @@ struct AmikaPetLiveActivity: Widget {
                     Text(context.state.line).font(.system(.body, design: .rounded))
                 }
             } compactLeading: {
-                AmikaFace(state: context.state.state, size: 24, animated: false)
+                AmikaStill(state: context.state.state, size: 24, surface: .liveActivity)
             } compactTrailing: {
                 Text(context.state.needsYou > 0 ? "\(context.state.needsYou)" : context.state.state.shortLine)
                     .font(.caption2).foregroundStyle(AmikaColor.pink).lineLimit(1).frame(maxWidth: 64)
             } minimal: {
-                AmikaFace(state: context.state.state, size: 22, animated: false)
+                AmikaStill(state: context.state.state, size: 22, surface: .liveActivity)
             }
             .widgetURL(AmikaLinks.liveActivity(jobsRunning: context.state.jobsRunning).url)
             .keylineTint(AmikaColor.pink)

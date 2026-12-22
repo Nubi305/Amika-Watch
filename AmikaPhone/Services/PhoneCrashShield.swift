@@ -34,6 +34,9 @@ final class PhoneCrashShield {
     func start() {
         guard !started else { return }
         started = true
+        // KSCrash next to the shield (local-only, NativeCrashCatcher; its folder is the shield's, so the shield is made
+        // just before): its handlers catch a crash in anything made after this line.
+        NativeCrashCatcher.install(shieldFolder: AppCrashShield.folder)
         let shield = self.shield
         // Marked before anything else App.init makes can crash (re-review: a crash while the app was being made, or
         // while its first screen opened, never counted, so Safe Mode could not break a launch loop). Not in a prewarm:
@@ -43,6 +46,7 @@ final class PhoneCrashShield {
             allows: { AppCrashShield.allows(.artPack) },
             begin: { AppCrashShield.shared.begin(.artPack) },
             end: { AppCrashShield.shared.end(.artPack) })
+        HerLookSource.model3D = { Live3DModel.ready }
         safeMode = shield.safeMode
         offer = shield.offer
         // Said once, on the banner; not in Safe Mode, whose banner covers it.
@@ -67,6 +71,13 @@ final class PhoneCrashShield {
         })
         shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
         PhoneHangWatch.shared.start()
+        PhoneFreezeProbe.shared.start()  // what main was doing in each stop of 0.25 s or more
+        // What KSCrash recorded about the last run (off the main thread): the cause on the card's report.
+        NativeCrashCatcher.readAndAttach { report in PhoneCrashShield.shared.nativeArrived(report) }
+        #if DEBUG
+        NativeCrashCatcher.forceTestCrashIfAsked()
+        PhoneFreezeProbe.forceTestFreezeIfAsked()
+        #endif
         // UIApplication.shared is not read in App.init (it runs before UIApplicationMain). Two seconds on, a launch
         // still marked with the app in the background connected no scene: it was a launch into the background, which
         // proves nothing either way (not measured: a background launch suspended within those 2 s and then ended by
@@ -116,6 +127,12 @@ final class PhoneCrashShield {
         shelfRevision += 1
     }
 
+    /// KSCrash's cause for the last run (NativeCrashCatcher.readAndAttach): the card shows it if it is still up.
+    func nativeArrived(_ report: ShieldReport) {
+        if offer?.id == report.id { offer = report }
+        shelfRevision += 1
+    }
+
     func markSent(_ id: String) {
         shield.shelf.markSent(id)
         shelfRevision += 1
@@ -133,7 +150,8 @@ final class PhoneCrashShield {
 
     /// The banner's "Send report": the report of the bad ending that started Safe Mode, as the card shows it.
     func offerLastReport() {
-        offer = shield.shelf.all().first { $0.kind == .crash }
+        let crashes = shield.shelf.all().filter { $0.kind == .crash }
+        offer = crashes.first { $0.ending != nil } ?? crashes.first  // a crash out of sight did not start Safe Mode
     }
 
     func dismissAnnouncements() { announcements = [] }
@@ -145,9 +163,10 @@ final class PhoneCrashShield {
         if offer == nil { offer = report }
     }
 
-    /// Delete All: the reports and the breadcrumbs (the guards' levels stay: they are about this build).
+    /// Delete All: the reports, the breadcrumbs and KSCrash's reports (the guards' levels stay: they are about this build).
     func deleteAll() {
-        shield.deleteAll()
+        PhoneFreezeProbe.shared.forget()
+        AppCrashShield.deleteAll()
         offer = nil
         shelfRevision += 1
     }

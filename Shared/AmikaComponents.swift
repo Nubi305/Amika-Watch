@@ -420,14 +420,10 @@ struct SkeletonRow: View {
 
 // MARK: Stage
 
-/// Where Amika stands: a soft pink glow, then her art. Her art is the private PNG set (git-ignored
-/// PrivateAssets.xcassets, D-009) when the build has it, else `fallback` (the pet session's code-drawn AmikaFace).
-struct Stage<Fallback: View>: View {
-    /// The private image to try first, e.g. "amika_idle".
-    var art: String?
+/// Where Amika stands: a soft pink glow behind `content`, a view that shows her (HerLookSource's look).
+struct Stage<Content: View>: View {
     var height: CGFloat = amikaOnWatch ? 110 : 240
-    var label = "Amika"
-    @ViewBuilder var fallback: Fallback
+    @ViewBuilder var content: Content
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -442,26 +438,10 @@ struct Stage<Fallback: View>: View {
                            center: .center, startRadius: 4, endRadius: height * 0.62)
                 .clipShape(amikaOnWatch ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: AmikaRadius.stage, style: .continuous)))
                 .accessibilityHidden(true)
-            if let art, AmikaPrivateArt.has(art) {
-                Image(art).resizable().scaledToFit().padding(amikaOnWatch ? 4 : AmikaSpacing.l)
-                    .accessibilityLabel(label)
-            } else {
-                fallback
-            }
+            content
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-    }
-}
-
-enum AmikaPrivateArt {
-    /// True when this build's asset catalog holds the image (only the user's local builds do; CI never has it).
-    static func has(_ name: String) -> Bool {
-        #if canImport(UIKit)
-        UIImage(named: name) != nil
-        #else
-        false
-        #endif
     }
 }
 

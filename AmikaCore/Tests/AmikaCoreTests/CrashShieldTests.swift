@@ -415,7 +415,7 @@ struct CrashShieldTests {
         #expect(next.guards.level(.look3D) == .off && !next.allows(.look3D))
         #expect(next.allows(.mind) && next.allows(.voice))
         let lines = next.guards.takeAnnouncements()
-        #expect(lines.count == 1 && lines[0].contains("drawn look"))
+        #expect(lines.count == 1 && lines[0].contains("art pack"))
         #expect(next.guards.takeAnnouncements().isEmpty)  // said once
         #expect(next.offer?.steppedDown == [ShieldReport.Step(subsystem: .look3D, level: .off)])
         #expect(launch(dir).guards.level(.look3D) == .off)  // the rest of this build

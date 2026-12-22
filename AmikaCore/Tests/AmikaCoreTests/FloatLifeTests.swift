@@ -367,4 +367,28 @@ struct FloatCheckupTests {
         let hot = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r))
         #expect(hot.contains { $0.check == .floatBattery && $0.verdict == .fail })
     }
+
+    /// The field report on build 51: the window and Home ask one source; the checkup says which look, and says so
+    /// when Home's 3D model is one the window cannot draw.
+    @Test func theCheckupNamesTheWindowsLookAndWhereItDiffersFromHome() {
+        for model in [false, true] {
+            for pack in [false, true] {
+                let kept = HerLook.Kept(model3D: model, artPack: pack)
+                let window = HerLook.pick(kept, on: .floatWindow), home = HerLook.pick(kept, on: .home)
+                #expect((window == home) == !model, "only her 3D model may differ")
+                var r = FloatRecord(build: "51")
+                r.showed(window, home: home)
+                let line = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r)).first { $0.check == .floatLook }
+                #expect(line?.verdict == (model ? .fail : .pass))
+                #expect(line?.note == (model ? (pack ? .floatPackHome3D : .floatLightHome3D) : (pack ? .floatLookPack : .floatLookNone)))
+            }
+        }
+    }
+
+    /// A record kept by a build before the look was in it still reads.
+    @Test func anOlderRecordStillDecodes() throws {
+        let old = #"{"build":"51","leaves":2,"opened":1,"frames":3,"drawMs":30,"batterySeconds":0,"batteryUsed":0}"#
+        let r = try JSONDecoder().decode(FloatRecord.self, from: Data(old.utf8))
+        #expect(r.leaves == 2 && r.look == nil)
+    }
 }

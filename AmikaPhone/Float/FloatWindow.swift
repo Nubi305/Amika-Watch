@@ -356,6 +356,7 @@ final class AmikaFloat: NSObject {
                 budget.record(took)
                 if floating {
                     record.drew(ms: took * 1000)
+                    if let used = renderer.lastSource { record.showed(used, home: HerLookSource.now(on: .home).look) }
                     if record.frames % 600 == 0 { saveRecord() }
                 }
             }

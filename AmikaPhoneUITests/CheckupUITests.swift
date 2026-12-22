@@ -53,7 +53,7 @@ final class CheckupUITests: XCTestCase {
         XCTAssertTrue(text.contains("errors caught: 0"), text)
         // Floating's three lines, what it did on this phone (docs/briefs/float.md): read where the person sees them.
         for label in ["float: window opened on leaving the app:", "float: frame draw time, average:",
-                      "float: battery per hour while floating:"] {
+                      "float: battery per hour while floating:", "float: the same look as Home:"] {
             XCTAssertTrue(text.contains(label), "no \(label) line: \(text)")
         }
         XCTAssertFalse(text.contains("2026") || text.contains("2027"), "a date in the report: \(text)")

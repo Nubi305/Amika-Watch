@@ -271,6 +271,11 @@ public enum FloatFraming {
     }
 }
 
+public enum FloatLookText {
+    /// Her 3D model is imported and no art pack is: the window cannot draw the model.
+    public static let only3D = "My 3D look is in the app"
+}
+
 /// The person's switch and the words around it (docs/briefs/float.md step 2; R-016: a switch they control).
 public enum FloatSwitchText {
     public static let title = "Let her float over your screen"
@@ -521,6 +526,9 @@ public struct FloatRecord: Codable, Sendable, Equatable {
     /// Seconds floated on battery, and the share of the battery used meanwhile (0...1).
     public private(set) var batterySeconds = 0.0
     public private(set) var batteryUsed = 0.0
+    /// The look the window last showed, and Home's at that moment (HerLook).
+    public private(set) var look: HerLook?
+    public private(set) var homeLook: HerLook?
     private var leftAt: TimeInterval?
 
     public init(build: String) { self.build = build }
@@ -547,6 +555,8 @@ public struct FloatRecord: Codable, Sendable, Equatable {
         frames += 1
         drawMs += ms
     }
+
+    public mutating func showed(_ look: HerLook, home: HerLook) { (self.look, homeLook) = (look, home) }
 
     /// A stretch floated on battery, with the battery level (0...1) at its start and end.
     public mutating func floatedOnBattery(seconds: TimeInterval, from start: Double, to end: Double) {

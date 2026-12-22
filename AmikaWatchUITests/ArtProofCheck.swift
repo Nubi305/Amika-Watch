@@ -7,7 +7,7 @@ import CoreGraphics
 
 /// The art-pack proof (docs/ALIVE.md "Proof on a simulator"): which art is on screen, read from a screenshot.
 /// The made-up pack (art/proofpack.py) is a green block head whose eye and mouth states each have one flat colour;
-/// the drawn fallback face has none of those colours. So the share of the face's pixels in each colour says whether
+/// the placeholder's glow has none of those colours. So the share of the face's pixels in each colour says whether
 /// the pack is drawn, and which eye and mouth state.
 enum ArtProofCheck {
     // art/proofpack.py HEAD, EYES, MOUTHS (mouth "closed" is a dark bar and is not looked for).
@@ -67,7 +67,7 @@ enum ArtProofCheck {
         var showsPack: Bool { head >= ArtProofCheck.headShare }
         /// The eye state drawn (the largest share over the threshold), nil when none of the pack's.
         var eyeState: String? { Self.top(eyes) }
-        /// The mouth state drawn; nil for the closed mouth (or the drawn face).
+        /// The mouth state drawn; nil for the closed mouth (or the placeholder).
         var mouthState: String? { Self.top(mouths) }
 
         static func top(_ shares: [String: Double]) -> String? {

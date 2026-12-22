@@ -10,54 +10,50 @@ enum FloatFigure {
     case painted(AliveArtSet, shape: FloatFraming.Shape, frame: AliveFrame)
     /// Her pack's body in parts and its clips.
     case parts([BodySprites.Item], old: [BodySprites.Item]?, canvas: VRect, opacity: Double)
-    /// No look imported: a light that breathes, not a character.
-    case none(breath: Double)
+    /// Nothing the window can draw: a light that breathes, not a character. `words` say why.
+    case light(breath: Double, words: String)
 
-    /// The look's name, for her checkup and the tests.
+    /// The look's name, for the tests.
     var name: String {
         switch self {
         case .painted(_, let shape, _): shape == .body ? "painted body" : "art pack"
         case .parts: "art pack body"
-        case .none: "not imported"
+        case .light: "not imported"
         }
     }
 }
 
-/// Which look she has, asked in this one place. It follows Home's choice for an imported pack. When claude/v15-one-look
-/// lands its shared source (3D model, else art pack, else its placeholder), this asks that instead and goes.
+/// Her look in the window: HerLookSource decides it (docs/briefs/one-look.md), as for Home. This only picks which of
+/// that look's pictures fills the window, by Home's own switch (FullBodySwitch) and in Home's order (AliveBodyView with
+/// it on, AmikaAvatar with it off).
 @MainActor
 enum FloatLook {
-    enum Source {
-        case body(AliveArtSet)
-        case pack(AliveArtSet)
-        case none
+    static var fullBody: Bool {
+        UserDefaults.standard.object(forKey: FullBodySwitch.key) as? Bool ?? FullBodySwitch.defaultOn
     }
 
-    static var source: Source {
-        let library = AliveArtLibrary.shared
-        let whole = UserDefaults.standard.bool(forKey: FullBodySwitch.key)
-        if whole, let body = library.fullBody { return .body(body) }
-        if let art = library.art { return .pack(art) }
-        return .none
+    /// The set shown, and how; nil: her light.
+    static func art(_ now: HerLookNow, fullBody: Bool) -> (set: AliveArtSet, shape: FloatFraming.Shape)? {
+        guard now.look == .artPack else { return nil }
+        if fullBody, let whole = now.wholeBody { return (whole, .body) }
+        if let bust = now.bust { return (bust, .bust) }
+        return now.wholeBody.map { ($0, .body) }
     }
 
     /// The figure for one frame of her life layer.
-    static func figure(_ source: Source, frame: AliveFrame) -> FloatFigure {
-        switch source {
-        case .body(let art):
-            return .painted(art, shape: .body, frame: frame)
-        case .pack(let art):
-            // Her body in parts when Home shows her whole; a part that will not load shows her bust, never a drawing.
-            if UserDefaults.standard.bool(forKey: FullBodySwitch.key),
-               let canvas = art.manifest.body?.canvasRect(.threeQuarter),
-               let items = BodySprites.resolve(art: art, frame: frame) {
-                let old = frame.outgoing.flatMap { BodySprites.resolve(art: art, frame: $0, ownsClipCache: false) }
-                return .parts(items, old: old, canvas: canvas, opacity: frame.incomingOpacity)
-            }
-            return .painted(art, shape: .bust, frame: frame)
-        case .none:
-            return .none(breath: frame.scale)
+    static func figure(_ now: HerLookNow, fullBody: Bool, frame: AliveFrame) -> FloatFigure {
+        guard let (set, shape) = art(now, fullBody: fullBody) else {
+            // Her 3D model is in the app but no picture of her is: never ask for what they already brought.
+            let has3D = HerLookSource.now(on: .home).look == .model3D
+            return .light(breath: frame.scale, words: has3D ? FloatLookText.only3D : HerLookText.bringIn)
         }
+        // Her body in parts when Home shows her whole; a part that will not load shows her bust.
+        if fullBody, shape == .bust, let canvas = set.manifest.body?.canvasRect(.threeQuarter),
+           let items = BodySprites.resolve(art: set, frame: frame) {
+            let old = frame.outgoing.flatMap { BodySprites.resolve(art: set, frame: $0, ownsClipCache: false) }
+            return .parts(items, old: old, canvas: canvas, opacity: frame.incomingOpacity)
+        }
+        return .painted(set, shape: shape, frame: frame)
     }
 
     /// Home's colours, read where there is no view to give them.
@@ -82,7 +78,6 @@ struct FloatFrameView: View {
     var bubble: String?
 
     static let size = CGSize(width: FloatWindowSize.width, height: FloatWindowSize.height)
-    static let bringHerIn = "Bring her look in"
 
     var body: some View {
         ZStack {
@@ -118,17 +113,19 @@ struct FloatFrameView: View {
                 context.opacity = opacity
                 BodySprites.draw(items, view: view, size: size, in: &context)
             }
-        case .none(let breath):
+        case .light(let breath, let words):
             VStack(spacing: 18) {
                 Circle()
                     .fill(RadialGradient(colors: [Color(palette.accentFill).opacity(0.9), Color(palette.accentFill).opacity(0.15)],
                                          center: .center, startRadius: 4, endRadius: 80))
                     .frame(width: 150, height: 150)
                     .scaleEffect(breath)
-                Text(Self.bringHerIn)
+                Text(words)
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(Color(palette.text))
             }
+            .padding(.horizontal, 18)
             .offset(y: -30)
         }
     }

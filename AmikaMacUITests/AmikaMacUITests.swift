@@ -258,7 +258,7 @@ final class AmikaMacUITests: XCTestCase {
         text("deleteAll", in: app).click()
         XCTAssertTrue(says("Deleted. Amika keeps nothing on this Mac.", in: app).waitForExistence(timeout: 10))
         open("status", in: app)
-        let gone = NSPredicate(format: "label == %@ OR value == %@", "Drawn face", "Drawn face")
+        let gone = NSPredicate(format: "label == %@ OR value == %@", "Not imported", "Not imported")
         wait(for: [expectation(for: gone, evaluatedWith: text("artPackStatus", in: app))], timeout: 15)
     }
 

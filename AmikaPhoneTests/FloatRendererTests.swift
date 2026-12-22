@@ -5,8 +5,8 @@ import AmikaCore
 @testable import Amika
 
 /// docs/briefs/float.md step 1: her window's frames are drawn, the right size, as sample buffers the Picture in
-/// Picture layer takes; she walks in the window while lively and stands still in care. No pack
-/// is installed in these tests (D-009). Every hour is made up (R-024).
+/// Picture layer takes; she walks in the window while lively and stands still in care. No pack is
+/// installed in these tests (D-009): the placeholder's glow stands in. Every hour is made up (R-024).
 @MainActor
 final class FloatRendererTests: XCTestCase {
     func testAFrameIsHerWindowsSizeAndOpaque() throws {

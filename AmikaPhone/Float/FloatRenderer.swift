@@ -32,6 +32,8 @@ final class FloatRenderer {
     private(set) var lastStatus: String?
     /// The look the last frame used (FloatFigure.name).
     private(set) var lastLook: String?
+    /// HerLookSource's look on the last frame (her checkup).
+    private(set) var lastSource: HerLook?
     /// What the last frame showed: a frame that would show the same is not drawn again (redraw only on change).
     private var lastShown: Shown?
 
@@ -57,11 +59,8 @@ final class FloatRenderer {
         let walk = stroll.frame(at: t, still: conditions.still)
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
-        let source = FloatLook.source
-        let art: AliveArtSet? = switch source {
-        case .body(let set), .pack(let set): set
-        case .none: nil
-        }
+        let look = HerLookSource.now(on: .floatWindow), fullBody = FloatLook.fullBody
+        let art = FloatLook.art(look, fullBody: fullBody)?.set
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive, turnLimit: art?.manifest.headTurnLimit,
                               clips: conditions.still ? nil : art?.manifest.clipLengths)
         if walk.walking {
@@ -88,7 +87,7 @@ final class FloatRenderer {
             alive.headY -= 1.5 * rise
             lift += 6 * rise
         }
-        let figure = FloatLook.figure(source, frame: alive)
+        let figure = FloatLook.figure(look, fullBody: fullBody, frame: alive)
         let palette = FloatLook.palette
         let now = Shown(alive: alive, walk: walk, bubble: bubble, status: status, palette: palette, look: figure.name)
         if let lastShown, lastShown == now { return nil }
@@ -106,6 +105,7 @@ final class FloatRenderer {
         lastBubble = bubble?.text
         lastStatus = status?.text
         lastLook = figure.name
+        lastSource = look.look
         lastShown = now
         return image
     }

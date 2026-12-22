@@ -1,0 +1,83 @@
+---
+title: Notes from branch claude/v15-one-look
+type: branch-notes
+branch: claude/v15-one-look
+---
+# Notes from branch `claude/v15-one-look`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## F-tools-49200 is not in the notes CLI on claude/v15-one-look
+On branch claude/v15-one-look, `node .context-librarian/cli.mjs show R-27806` returned `no entry R-27806`. The entry is in origin/claude/v15-batch52 at memory/branches/claude-v15-batch52.md (line 274); read it with git show on that branch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L37 tool","b5c1150d:L51 tool","b5c1150d:L61 agent"],"by":["claude-code"]} -->
+
+## R-49200 delete the built-in drawn artwork; only her approved art shows
+Delete the built-in drawn artwork: only her approved art (or her 3D model) ever shows, never a fallback drawing. Replaces R-015's 'drawn vector for now' (the user, 2026-12-22).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L51 tool"],"by":["claude-code"]} -->
+
+## D-49200 One look for every surface: her approved art only, no drawn fallback
+Decision: AmikaCore's HerLook.swift picks her look in one place for every surface: her imported 3D model, else her imported art pack, else a neutral glow placeholder that is not a character. Shared/HerLook.swift's HerLookSource is the apps' one caller, and no view decides for itself. The built-in drawn artwork is removed.
+Why: the user, 2026-12-22: only her approved art (or her 3D model) ever shows, never a fallback drawing (rule R-49200).
+Rejected: not stated.
+Not measured: nothing compiled or run yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L364 agent","b5c1150d:L397 agent","b5c1150d:L416 tool"],"by":["claude-code"]} -->
+
+## F-tools-49201 Bash output over about 39 KB is saved to a file, not shown inline
+Tried: `cat` and `sed` of large Swift files and grep output (L285, L286, L351, L355) returned "Output too large (50.7KB). Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/b5c1150d-bf8b-5078-b01b-c8fa0f662473/tool-results/bv1ple55n.txt" with only the start and end shown. Outputs of 39.3KB, 43.8KB, 52.5KB were saved the same way.
+Worked: grep or sed on the saved file path (L365 grep on bdovzowpp.txt). Keep each Bash read small enough to show inline.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L285 tool","b5c1150d:L286 tool","b5c1150d:L351 tool","b5c1150d:L355 tool","b5c1150d:L365 agent"],"by":["claude-code"]} -->
+
+## D-49201 Bring her look in button on Home while nothing of hers is imported
+Decision: Home shows a 'Bring her look in' control over the placeholder while nothing of hers is imported. One tap goes to Import Her Art or Import Her 3D Model, the same imports as in Settings (ArtPackSync, Her3DModel). It says why when a file is refused, and goes when her look is in.
+Why: docs/briefs/one-look.md step 1, as the code comment in AmikaPhone/Pet/BringHerLookIn.swift states it. Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L523 agent"],"by":["claude-code"]} -->
+
+## D-49202 UI tests use a made-up look pack through -AmikaUITestLookPack
+Decision: UI tests get her look from a made-up pack in Shared/HerLookTestPack.swift, chosen by the launch option -AmikaUITestLookPack (bust, body, none). The body mode is a jointed body of blocks so her rig moves.
+Why: not stated explicitly in the transcript; the drawn face is being removed (rule R-49200) and her real art stays out of git (D-009).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L523 agent","b5c1150d:L591 agent","b5c1150d:L600 agent"],"by":["claude-code"]} -->
+
+## D-49203 One-look step 1: drawn body code deleted; AmikaFace renamed AmikaAvatar; her look comes only from HerLookSource
+Decision: Her drawn fallback code is deleted from AmikaCore (BodyFigure.swift, DrawnMouth.swift, the drawn parts of Pet.swift, VectorScene.swift and AliveBody.swift). Shared/AmikaFace.swift is renamed Shared/AmikaAvatar.swift, and her look comes only from HerLookSource (Shared/HerLook.swift).
+Why: R-49200 (delete the built-in drawn artwork; only her approved art shows) and D-49200 (one look for every surface).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L745 tool","b5c1150d:L776 agent","b5c1150d:L812 agent"],"by":["claude-code"]} -->
+
+## D-49204 lint_one_look.py guard runs in check_all.sh and ci.yml
+Decision: `.github/scripts/lint_one_look.py` fails when any app, widget, Watch or Mac target shows Amika from anything but HerLookSource. It runs in `.github/scripts/check_all.sh` and in `.github/workflows/ci.yml` after lint_int32_literals.
+Why: the user's words, as quoted in the script's docstring: "delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L821 agent","b5c1150d:L829 agent","b5c1150d:L840 agent"],"by":["claude-code"]} -->
+
+## F-build-49200 Full AmikaCore swift test on this Linux PC takes about 380 to 410 s
+`swift test --package-path AmikaCore` on the one-look tree ran 4706 tests in 812 suites and printed `Test run with 4706 tests in 812 suites failed after 408.735 seconds with 3 issues (including 1 known issue)`. Run it in the background and read the output file; a foreground run hits the Bash limit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L963 tool","b5c1150d:L985 agent"],"by":["claude-code"]} -->
+
+## F-ci-49200 Quick gate pip-audit fails on pillow 13.0.0 (CVE-2026-137940)
+The quick gate's pip-audit step printed `Found 1 known vulnerability in 1 package` for pillow 13.0.0, ID CVE-2026-137940, and the gate printed `FAILED: pip-audit`. The lead's commit 8d784bf42 (`pip-audit RT-12 fix`, one script reads the ignore list for gate and CI) was merged into tmp-step2 at 4c8b0a097; whether it clears the step has not been re-run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L932 tool","b5c1150d:L1000 tool","b5c1150d:L1010 tool"],"by":["claude-code"]} -->
+
+## F-tests-49200 DeleteAll knownStoringCalls must list every storing call in the apps
+Full `swift test --package-path AmikaCore` failed `everyStoringCallInTheAppsIsAListedStore` on `AmikaPhone/Services/PhoneHerPicture.swift .write(to:` (Expectation failed: found.subtracting(known) == []). The file's write was missing from DeleteAll.knownStoringCalls; fixed in commit 38e16a133 (not yet re-run on the full tree).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L963 tool","b5c1150d:L970 agent","b5c1150d:L972 tool","b5c1150d:L977 tool","b5c1150d:L984 agent"],"by":["claude-code"]} -->
+
+## D-49205 One-look steps are gated and pushed one at a time, with one Compile per push
+Decision: Each one-look step is merged with the lead's latest first, gated on that merged tree, and pushed with its own Compile. Step 1 (`1048b7949`) was pushed alone as `55d67202d` with Compile `50960243483`. Steps 2-4 (`440801c06`, `761804968`, `8831b536e`) stay local until their Swift, art and script checks pass.
+Why: R-003 says "Every change gets tests, and they pass before you push." Also the lead's rule: one Compile when at most one is running.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1063 agent","b5c1150d:L1086 agent","b5c1150d:L1123 agent","b5c1150d:L1124 agent","b5c1150d:L1170 agent","b5c1150d:L1171 tool","b5c1150d:L1179 agent","b5c1150d:L1194 agent"],"by":["claude-code"]} -->
+
+## F-ci-49201 Quick gate pip-audit passes again after the RT-12 fix
+The quick gate's pip-audit failure (pillow CVE) is gone after lead merge `5ffe331cd` brought in `8d784bf42` (RT-12: one script reads the ignore list for the gate and CI; a test runs it). On the step 1 tree the quick part exited 0 (`quick 0`, 'ALL PASSED').
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1051 agent","b5c1150d:L1106 tool","b5c1150d:L1114 tool"],"by":["claude-code"]} -->

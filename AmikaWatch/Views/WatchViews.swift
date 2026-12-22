@@ -6,7 +6,7 @@ import AmikaCore
 
 private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 19.1 #FF6FAE
 
-// Amika herself: AmikaAvatar (Shared/AmikaFace.swift): the PNG set when the asset catalog has it, else the drawn face.
+// Amika herself: AmikaAvatar (Shared/AmikaFace.swift), her look from HerLookSource (Shared/HerLook.swift).
 
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
@@ -49,9 +49,8 @@ struct AmikaHomeView: View {
                     // v1.5 #26: hold Amika to talk, let go to send (or tap, per the Talk mode setting). The hold area
                     // wraps design's stage; the Talk screen opens from "Tap to Talk" below.
                     HoldToTalkArea(model: model) {
-                        // Design's stage (glow); the pet's AmikaAvatar inside it plays the private art (D-009) for the
-                        // pet state when the catalog has it, else draws her.
-                        Stage(art: nil, height: WatchHomeLayout.stageHeight(avatar: face)) {
+                        // Design's stage (glow) with her in it: her art pack's look, else the placeholder.
+                        Stage(height: WatchHomeLayout.stageHeight(avatar: face)) {
                             AmikaAvatar(state: model.petState, size: face)  // spec 4.1's 120 pt where it fits
                         }
                         .onChange(of: model.petState, initial: true) { model.publishPet() }
