@@ -1,0 +1,434 @@
+{
+ "note": "routines, the week-sim round: a third held-out set, made up, every utterance; written and committed before the rules were changed; scored once. single: one thing with its days and time (or not one). change: she keeps gym Mon,Wed,Fri 06:30 and piano Sat 10:00. off: said Sunday 2027-03-07 18:00 with gym Tue,Thu 19:00 and piano Sat 10:00",
+ "single": [
+  {
+   "text": "I swim every Tuesday and Friday at 7 in the morning.",
+   "routine": {
+    "days": "Tue,Fri",
+    "steps": [
+     {
+      "label": "swim",
+      "time": "07:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every Wednesday I visit my grandma at 4.",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "label": "visit grandma",
+      "time": "16:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I walk the dog every evening at 6.",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "walk the dog",
+      "time": "18:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I take my iron pill every night at 9.",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "iron pill",
+      "time": "21:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "On Saturdays I play tennis at 10.",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "label": "tennis",
+      "time": "10:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I go to yoga on Mondays and Thursdays at 6:30 in the evening.",
+   "routine": {
+    "days": "Mon,Thu",
+    "steps": [
+     {
+      "label": "yoga",
+      "time": "18:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every weekday at 12:30 I eat lunch.",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "lunch",
+      "time": "12:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I water the plants every Sunday morning at 9.",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "label": "water the plants",
+      "time": "09:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I phone my brother every Friday at 8pm.",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "label": "phone brother",
+      "time": "20:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "We cook together every Thursday at 6.",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "label": "cook",
+      "time": "18:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I meditate daily at 7am.",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "meditate",
+      "time": "07:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I go to choir every Tuesday night at 7:30.",
+   "routine": {
+    "days": "Tue",
+    "steps": [
+     {
+      "label": "choir",
+      "time": "19:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every morning at 6 I feed the cats.",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "feed the cats",
+      "time": "06:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I study Spanish every weeknight at 8.",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "study spanish",
+      "time": "20:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I go running Monday, Wednesday and Saturday at 6 in the morning.",
+   "routine": {
+    "days": "Mon,Wed,Sat",
+    "steps": [
+     {
+      "label": "running",
+      "time": "06:00"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I feel awful every morning at 7.",
+   "routine": null
+  },
+  {
+   "text": "It rains every day at 4.",
+   "routine": null
+  },
+  {
+   "text": "The bus is late every morning at 8.",
+   "routine": null
+  },
+  {
+   "text": "My neighbour plays drums every night at 10.",
+   "routine": null
+  },
+  {
+   "text": "Every night at 3 I lie awake.",
+   "routine": null
+  },
+  {
+   "text": "I hate Mondays at 9.",
+   "routine": null
+  },
+  {
+   "text": "I used to swim every Tuesday at 7.",
+   "routine": null
+  },
+  {
+   "text": "I don't walk every evening at 6.",
+   "routine": null
+  },
+  {
+   "text": "I might run every morning at 6.",
+   "routine": null
+  },
+  {
+   "text": "Remind me to stretch every day at 8.",
+   "routine": null
+  },
+  {
+   "text": "Do I take my pills every night at 9?",
+   "routine": null
+  },
+  {
+   "text": "I have a meeting on Tuesday at 10.",
+   "routine": null
+  },
+  {
+   "text": "I cry every night at 11.",
+   "routine": null
+  },
+  {
+   "text": "I want to swim every Friday at 7.",
+   "routine": null
+  },
+  {
+   "text": "I walk every other day at 6.",
+   "routine": null
+  },
+  {
+   "text": "I love my coffee every morning at 8.",
+   "routine": null
+  },
+  {
+   "text": "She calls me every Sunday at 5.",
+   "routine": null
+  },
+  {
+   "text": "I was up every night at 2.",
+   "routine": null
+  },
+  {
+   "text": "I go to work every day.",
+   "routine": null
+  },
+  {
+   "text": "Every Friday at 5 everyone leaves early.",
+   "routine": null
+  }
+ ],
+ "change": [
+  {
+   "text": "I'm moving the gym to Tuesdays and Thursdays at 7pm.",
+   "want": {
+    "name": "gym",
+    "days": "Tue,Thu",
+    "time": "19:00"
+   }
+  },
+  {
+   "text": "I've switched the gym to weekday evenings at 6.",
+   "want": {
+    "name": "gym",
+    "days": "weekdays",
+    "time": "18:00"
+   }
+  },
+  {
+   "text": "I'm changing piano to Sundays at 11.",
+   "want": {
+    "name": "piano",
+    "days": "Sun",
+    "time": "11:00"
+   }
+  },
+  {
+   "text": "Piano is on Sundays now.",
+   "want": {
+    "name": "piano",
+    "days": "Sun",
+    "time": "10:00"
+   }
+  },
+  {
+   "text": "I moved the gym to 7:15.",
+   "want": {
+    "name": "gym",
+    "days": "Mon,Wed,Fri",
+    "time": "07:15"
+   }
+  },
+  {
+   "text": "The gym is at 8 in the morning from now on.",
+   "want": {
+    "name": "gym",
+    "days": "Mon,Wed,Fri",
+    "time": "08:00"
+   }
+  },
+  {
+   "text": "I go to the gym on Tuesday and Thursday evenings at 7 now.",
+   "want": {
+    "name": "gym",
+    "days": "Tue,Thu",
+    "time": "19:00"
+   }
+  },
+  {
+   "text": "I'm switching the gym to a cheaper one.",
+   "want": null
+  },
+  {
+   "text": "I'm moving to Denver in June.",
+   "want": null
+  },
+  {
+   "text": "I'm switching my phone to a new plan.",
+   "want": null
+  },
+  {
+   "text": "I moved the gym to tomorrow.",
+   "want": null
+  },
+  {
+   "text": "Should I move the gym to Tuesdays at 7?",
+   "want": null
+  },
+  {
+   "text": "My sister switched the gym to Tuesdays at 7.",
+   "want": null
+  },
+  {
+   "text": "I'm not moving the gym to Tuesdays.",
+   "want": null
+  },
+  {
+   "text": "Maybe I'll switch the gym to evenings at 7.",
+   "want": null
+  }
+ ],
+ "off": [
+  {
+   "text": "Thursday's gym is off this week.",
+   "want": {
+    "name": "gym",
+    "day": "2027-03-11"
+   }
+  },
+  {
+   "text": "No gym on Tuesday.",
+   "want": {
+    "name": "gym",
+    "day": "2027-03-09"
+   }
+  },
+  {
+   "text": "I'm skipping piano on Saturday.",
+   "want": {
+    "name": "piano",
+    "day": "2027-03-13"
+   }
+  },
+  {
+   "text": "I can't make the gym on Thursday.",
+   "want": {
+    "name": "gym",
+    "day": "2027-03-11"
+   }
+  },
+  {
+   "text": "Piano is cancelled this Saturday.",
+   "want": {
+    "name": "piano",
+    "day": "2027-03-13"
+   }
+  },
+  {
+   "text": "I'll miss the gym on Tuesday.",
+   "want": {
+    "name": "gym",
+    "day": "2027-03-09"
+   }
+  },
+  {
+   "text": "Tuesday's gym is off, I'm at the dentist.",
+   "want": {
+    "name": "gym",
+    "day": "2027-03-09"
+   }
+  },
+  {
+   "text": "The gym was awful on Tuesday.",
+   "want": null
+  },
+  {
+   "text": "No point in the gym on Tuesday.",
+   "want": null
+  },
+  {
+   "text": "Tuesday's meeting is off.",
+   "want": null
+  },
+  {
+   "text": "Is Tuesday's gym off this week?",
+   "want": null
+  },
+  {
+   "text": "I skipped the gym on Thursday.",
+   "want": null
+  },
+  {
+   "text": "No gym on Wednesday.",
+   "want": null
+  },
+  {
+   "text": "The gym is closing for good.",
+   "want": null
+  }
+ ]
+}
