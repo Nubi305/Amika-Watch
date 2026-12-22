@@ -126,6 +126,19 @@ struct ForgetTopicTests {
         #expect(try texts(s) == before)
     }
 
+    /// Done before she answers, the ask is kept without the name, and learning from it later takes nothing more.
+    @Test func theAskIsKeptWithoutTheName() throws {
+        let s = try store(["I want to learn to bake bread this spring.", "My sister Wren lives in Galway."])
+        let ask = "Forget what I said about wanting to bake bread.", at = noon.timeIntervalSince1970
+        let said = try #require(s.closeForget(ask, turnId: "ask", before: nil))
+        #expect(said.state == .gone && !said.line.contains("bread") && said.keptLine == said.line)
+        _ = try MemoryStoreBrainMemory(store: s).keepOrThrow(BrainKeptTurn(turnId: "ask", text: ask, reply: said.keptLine, raw: said.keptLine), at: at)
+        let kept = try #require(try s.recentTurns(1).last)
+        #expect(kept.userText == "Forget that.")
+        _ = try s.learnFrom(kept.userText, at: at + 60, turnId: "ask")
+        #expect(try texts(s).contains("galway"), "a done Forget is not done again to the last thing told")
+    }
+
     @Test func talkThatIsNoForgetIsLeftAlone() {
         for text in ["I can't forget what you said about bread", "Don't forget the bread", "I forgot what I said about bread", "Did you forget what I said?"] {
             #expect(ForgetSpoken.topics(in: text) == nil, "\(text)")
