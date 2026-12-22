@@ -62,3 +62,13 @@ A session started in a scratch worktree (`/tmp/claude-0/s/397092506203/scratchpa
 `LinkPolicy.dedupedAtGate` in `AmikaCore/Sources/AmikaCore/WatchLink.swift:43` returns isAcked(type:) && type != "quick_idea" (unverified), so a re-sent `quick_idea` is not dropped as a repeat. Before the fix, a re-sent idea was dropped for 26 h at `AmikaPhone/Services/PhoneServices.swift:451`, so it was never screened, kept or acked.
 
 <!-- librarian {"since":"2026-12-22","evidence":["8071e180:L593 tool","8071e180:L599 tool","8071e180:L590 agent"],"by":["claude-code"]} -->
+
+## F-ci-78303 pip-audit fails every trial merge with the lead: pillow 13.0.0 CVE-2026-137940
+pip-audit -r requirements.txt (unverified) in amika-watch-bridge/ reports "Found 1 known vulnerability in 1 package": `pillow` 13.0.0, CVE-2026-137940. It fails the full gate (EXIT 1) on trial merges of the review-64 branches into lead `fb84ea9c9` and of the step 3 branch into `f5eca981d`. Neither branch touches requirements.txt; every other gate step passed. The pin belongs to the lead and is not fixed in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L731 tool","8071e180:L735 tool","8071e180:L740 tool","8071e180:L798 tool"],"by":["claude-code"]} -->
+
+## F-ci-78304 Read a Compile's job, not its run conclusion: run 50992992223 said failure, its apple job passed
+Compile run 50992992223 on head 78d0a5c reports conclusion `failure` because core-mac was cancelled. Its apple job 157427706280 succeeded, and its log (`gh api repos/nubi305/amika-watch/actions/jobs/157427706280/logs`) shows the wrist UI tests passing: WristTalkUITests testATalkAskedFromOutsideOpensTheTalkScreenListening and testWordsThatMayHaveArrivedAreNotSaidToBeUnsent, WristTapUITests testHerLineWithHerFace and testTheCheckInShowsOnlyItsFixedLine. The log's WATCH-FIT lines give the Talk and Retry button frames on the 40 mm Watch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L961 agent","8071e180:L966 tool","8071e180:L970 agent","8071e180:L971 tool"],"by":["claude-code"]} -->
