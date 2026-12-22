@@ -200,3 +200,8 @@ Tried: the first gate version used `firstSentence`, which waits for the next sen
 `testkit/evals/character/replies/ordinary.json` holds 581 of her real replies (573 distinct texts) to his ordinary lines, from gemma3:4b with the shipped prompt; 348 from the held-out set and 233 from the week set. Each entry has `he`, `she`, `acted` and `gates_fired`. Use it to measure how often a rule on her replies fires on ordinary talk. It is the false-fire check for the prompt-leak gate (0 of 581 fired).
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1617 agent","59bbbead:L1622 tool","59bbbead:L1633 tool","59bbbead:L1667 tool"],"by":["claude-code"]} -->
+
+## F-ci-56805 Bar probe 51019614674 (7e7784e): download passes with real kept bytes; Stop during the model load still waits for the lo
+Before the fast-Stop change: download one start, pause and resume at 149823391 bytes, ready 55 s after the start; Stop before a word 12 s (ended with the 17 s model load), mid-reply 1 s, background answered, CRASH-NONE. One reply was 'You're the one who asked for a reply. This is how I should respond.': talk about replying, not copied prompt text, so PromptLeak is not expected to catch it. The same line came for two turns running; the repeat guard looks inside one reply only.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

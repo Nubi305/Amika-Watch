@@ -186,7 +186,12 @@ public struct ReplyStopReader: Sendable {
     }
 }
 
-/// Her model with `stop` on each reply. Outside BoundedBrainModel, so a word that waits here never counts as a stall.
+/// Her model with the gate on each reply: `stop` (turn markers, her prompt's own lines) and PromptLeak (the prompt that
+/// was really sent). Everything of hers comes through here: her turn's session (Chat, her voice, notifications, the
+/// widget, the Watch, Siri, her memory) and the greeting written ahead. A reply with nothing good before the cut is
+/// written once more; nothing good again, she says one plain line. Outside BoundedBrainModel, so a word that waits here
+/// never counts as a stall. A crisis turn goes through untouched: nothing here may hold or end it (BrainSession cleans
+/// it once whole, before its care lines are put in).
 public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     public let inner: BrainModel
     let stop: ReplyStop
@@ -194,34 +199,50 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     public init(_ inner: BrainModel, stop: ReplyStop) { (self.inner, self.stop) = (inner, stop) }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-        let upstream = UncheckedBox(inner.stream(messages))
+        if BrainCrisisCare.flagged(messages.last?.content ?? "") { return inner.stream(messages) }
+        let model = UncheckedBox(inner)
         return AsyncThrowingStream { go in
             let task = Task { [stop] in
-                var reader = ReplyStopReader(stop)
+                let leak = PromptLeak(messages)
                 do {
-                    for try await token in upstream.value {
-                        let hers = reader.feed(token)
-                        if !hers.isEmpty { go.yield(hers) }
-                        guard reader.ended else { continue }
-                        TurnStages.mark("mind-marker")
-                        break
+                    for _ in 0..<2 {
+                        let good = try await Self.once(model.value.stream(messages), stop: stop, leak: leak) { go.yield($0) }
+                        if good || Task.isCancelled { return go.finish() }
                     }
-                    if !reader.ended {
-                        let rest = reader.finish()
-                        if !rest.isEmpty { go.yield(rest) }
-                    }
+                    TurnStages.mark("mind-leak", "plain line")
+                    go.yield(PromptLeak.plainReply)
                     go.finish()
                 } catch {
                     go.finish(throwing: error)
                 }
-                guard reader.ended else { return }
-                // The model is stopped as a Stop stops it: reading on while cancelled ends its stream as cancelled.
-                withUnsafeCurrentTask { $0?.cancel() }
-                var rest = upstream.value.makeAsyncIterator()
-                _ = try? await rest.next()
             }
             go.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// One reply. False: it was cut before a word of hers, and nothing of it was handed on.
+    private static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, leak: PromptLeak,
+                             hand: @escaping @Sendable (String) -> Void) async throws -> Bool {
+        let upstream = UncheckedBox(reply)
+        // Its own task: cancelling it stops the model as a Stop does, and a second try can still follow.
+        let reading = Task { () throws -> Bool in
+            var (marker, prompt) = (ReplyStopReader(stop), PromptLeakReader(leak))
+            func give(_ text: String) { if !text.isEmpty { hand(text) } }
+            for try await token in upstream.value {
+                give(prompt.feed(marker.feed(token)))
+                if marker.ended || prompt.end != nil { break }
+            }
+            if !marker.ended, prompt.end == nil { give(prompt.feed(marker.finish())) }
+            give(prompt.finish())
+            guard marker.ended || prompt.end != nil else { return true }
+            TurnStages.mark("mind-gate", prompt.end?.rawValue ?? "marker")
+            // Reading on while cancelled ends the model's stream as cancelled.
+            withUnsafeCurrentTask { $0?.cancel() }
+            var rest = upstream.value.makeAsyncIterator()
+            _ = try? await rest.next()
+            return prompt.gaveWords
+        }
+        return try await withTaskCancellationHandler { try await reading.value } onCancel: { reading.cancel() }
     }
 }
 

@@ -193,9 +193,10 @@ final class ReleaseProbeUITests: XCTestCase {
         let stop = element(app, "chatStop")
         let draft = element(app, "streamingDraft")
 
-        // Stop while she thinks (before a word), then Stop once her words come; a new message after each.
-        for early in [true, false] {
-            let name = early ? "stop-before-a-word" : "stop-mid-reply"
+        // Stop while her mind loads (the first message), while it reads the prompt (loaded by then), then once her words
+        // come; a new message after each. The app's own times are STAGE stop-tapped, stop-shown and mind-done.
+        for name in ["stop-before-a-word", "stop-while-she-reads", "stop-mid-reply"] {
+            let early = name != "stop-mid-reply"
             var hadWords = false
             var tapped: Date?
             // Three tries: on a slow runner a reply can end between her first words and the tap (Compile 50963490338).
@@ -221,7 +222,7 @@ final class ReleaseProbeUITests: XCTestCase {
             }
             guard let tapped else { return XCTFail("\(name): not measured, three replies ended before the tap") }
             let ended = poll(app) { !stop.exists && !draft.exists }
-            print("PROBE \(name): ended=\(ended) after=\(Int(Date().timeIntervalSince(tapped)))s words-before-stop=\(hadWords)")
+            print(String(format: "PROBE \(name): ended=\(ended) after=%.1fs words-before-stop=\(hadWords)", Date().timeIntervalSince(tapped)))
             XCTAssertTrue(ended, "\(name): Stop did not end her reply")
             let last = linesOnScreen(app).last
             XCTAssertFalse(last?.id == "chatHerLine" && Self.fixedLine(last?.label), "\(name): a Stop is not a failure to answer")

@@ -1814,12 +1814,15 @@ extension PhoneModel {
     func stopAmika() {
         guard let sessionId = streaming.currentSessionId else { return }
         let playedMs = streaming.playedMs
+        TurnStages.mark("stop-tapped")
         // Stop in the iPhone's status bar on a Watch turn: the Watch stops her voice now (review r2 N4); the turn's
         // closing message (error "interrupted") then ends it there.
         if streaming.currentFromWatch, let id = streaming.currentId {
             connectivity.send(.talkInterrupted(id: id, timestamp: Date().timeIntervalSince1970))
         }
         streaming.markStopped()
+        petCancelled()  // her face with the button, not at the turn's end
+        TurnStages.mark("stop-shown")
         PhonePresence.shared.stopped()  // presence: the clip stops, and the next turn gets none
         Task { _ = try? await client().stopTalk(sessionId: sessionId, playedMs: playedMs) }
     }
@@ -2502,7 +2505,8 @@ extension PhoneModel {
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
-                                             rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }) { chunk in
+                                             rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) },
+                                             madeHere: true) { chunk in
             // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
             // Watch, where a late chunk would be shown, saved and announced after its wipe.
             TurnStages.markOnce("shown")
@@ -2600,7 +2604,10 @@ extension PhoneModel {
                                  at: ISO8601.string(Date(), timeZone: .current)))
         }
         brain.remember(heard, sessionId: sessionId)
-        petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
+        // Not after a Stop: her face has left the turn already (stopAmika).
+        if case .interrupted = relay.outcome {} else {
+            petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
+        }
         phoneBrainAfterTurn()
         if fromWatch, !phoneTurnActive, streaming.queue.count > 0 { phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) } }
         return true
