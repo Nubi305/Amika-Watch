@@ -1,13 +1,20 @@
 """The factory runs on a private design, so it must open no network connection (D-009): not from Python, and not from
 the native code under numpy, scipy and Pillow either."""
+import json
 import platform
 import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
+from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import preview  # noqa: E402
+import render  # noqa: E402
+
 LOCKED = f"import sys; sys.path.insert(0, {str(HERE)!r}); import offline; offline.lock(); "
 
 # A seccomp filter, set by the process on itself and kept across exec: the kernel kills it at socket(), connect() or
@@ -30,24 +37,65 @@ if libc.prctl(38, word(1), word(0), word(0), word(0)) or libc.prctl(22, word(2),
     sys.exit("no seccomp: " + os.strerror(ctypes.get_errno()))
 os.execv(sys.argv[1], sys.argv[1:])
 """
-linux = pytest.mark.skipif(sys.platform != "linux" or platform.machine() not in ("x86_64", "aarch64"),
-                           reason="the kernel filter is Linux's")
+LINUX = sys.platform == "linux" and platform.machine() in ("x86_64", "aarch64")
+linux = pytest.mark.skipif(not LINUX, reason="the kernel filter is Linux's")
 
 
 def run(*args):
     return subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True, timeout=600)
 
 
-@linux
-def test_the_whole_command_makes_no_network_call_even_from_native_code(tmp_path):
+@pytest.fixture(scope="module")
+def made(tmp_path_factory):
     """From the drawings to a tuned model, then its pictures and the likeness report: what a private design goes through."""
-    out, design = tmp_path / "a.vrm", HERE / "standin_drawn"
-    r = run("-c", KERNEL, sys.executable, HERE / "make.py", "--design", design, "--out", out)
+    at, design = tmp_path_factory.mktemp("made"), HERE / "standin_drawn"
+    watch = ["-c", KERNEL, sys.executable] if LINUX else []
+    r = run(*watch, HERE / "make.py", "--design", design, "--out", at / "a.vrm")
     assert r.returncode == 0, r.stderr
-    assert out.read_bytes()[:4] == b"glTF" and '"springs"' in r.stdout
-    r = run("-c", KERNEL, sys.executable, HERE / "preview.py", out, "--out", tmp_path / "look", "--design", design, "--only", "likeness", "views")
-    assert r.returncode == 0, r.stderr
-    assert (tmp_path / "look/likeness.png").exists() and (tmp_path / "look/body.png").exists()
+    look = run(*watch, HERE / "preview.py", at / "a.vrm", "--out", at / "look", "--design", design, "--only", "likeness", "views")
+    assert look.returncode == 0, look.stderr
+    return at, r.stdout
+
+
+@linux
+def test_the_whole_command_makes_no_network_call_even_from_native_code(made):
+    at, said = made
+    assert (at / "a.vrm").read_bytes()[:4] == b"glTF" and '"springs"' in said
+    assert (at / "look/likeness.png").exists() and (at / "look/body.png").exists()
+
+
+def test_the_finished_model_comes_close_to_the_drawings_in_every_view(made):
+    report = json.loads((made[0] / "look/likeness.json").read_text())
+    for view in ("front", "side", "back"):
+        assert report[view]["silhouette"] >= 0.92 and report[view]["colour"] <= 13, (view, report[view])
+
+
+def test_at_most_a_few_springs_miss_a_bar(made):
+    missed = json.loads(made[1].strip().splitlines()[-1])["springs"]
+    assert len(missed) <= 6, missed  # springcheck names the same six
+
+
+def test_her_legs_stay_inside_the_skirt_as_she_walks(made):
+    """They once came through a narrow skirt at every step."""
+    assert max(legs_through(render.Model(made[0] / "a.vrm"))) < 12
+
+
+def legs_through(m):
+    """Pixels of leg or boot in front of the skirt, through one stride seen from three sides."""
+    preview.MODEL[:] = [m, 1.66]
+    names = {p["name"] for p in m.parts}
+    m.materials[next(p["material"] for p in m.parts if p["name"] == "Skirt")]["double"] = False  # its outside only: below the hem a leg does show before the inside
+    legs = {n for n in names if n.startswith(("Leg", "Boot"))}
+    assert len(legs) == 4 and "Skirt" in names
+    out = []
+    for m.R, m.P in preview.play(("walk", [1 + i / 8 for i in range(8)])):
+        for yaw in (0.0, 0.55, np.pi / 2):
+            cam = render.camera([0, 0.5, 0], yaw, tall=1.1)
+            bare, skirt = render.draw(m, cam, 220, 220, hide=names - {"Skirt"}, mask=True, outlines=False, fine=1)
+            both = render.draw(m, cam, 220, 220, hide=names - {"Skirt"} - legs, outlines=False, fine=1)
+            differs = np.abs(np.asarray(bare, float) - np.asarray(both, float)).max(axis=-1) > 40
+            out.append(int((differs & ndimage.binary_erosion(skirt, iterations=3)).sum()))
+    return out
 
 
 @linux

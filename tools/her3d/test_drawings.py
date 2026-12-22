@@ -28,10 +28,13 @@ def drawn(tmp_path_factory):
     return design, reader, out, info
 
 
-def test_she_comes_close_to_the_drawings_in_every_view(drawn):
+def test_as_built_she_comes_close_to_the_drawings(drawn):
+    """Before her springs move; test_offline.py holds the finished, tuned file to the same bar."""
     design, reader, out, info = drawn
     assert info["triangles"] < 40_000
-    report, shots = likeness.compare(render.Model(out), design, reader)
+    m = render.Model(out)
+    m.settle = lambda seconds: None
+    report, shots = likeness.compare(m, design, reader)
     for view in ("front", "side", "back"):
         assert report[view]["silhouette"] >= 0.92 and report[view]["colour"] <= 13, (view, report[view])
     assert len(report["most_off"]) == 3

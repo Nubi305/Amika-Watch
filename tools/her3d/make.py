@@ -168,7 +168,7 @@ def build(design: dict, out: Path) -> dict:
 
     cap = lambda node, a, b, r: {"node": node, "shape": {"capsule": {"offset": [round(float(x), 5) for x in a], "radius": r, "tail": [round(float(x), 5) for x in b]}}}
     ball = lambda node, a, r: {"node": node, "shape": {"sphere": {"offset": [round(float(x), 5) for x in a], "radius": r}}}
-    colliders, legs, upper = [], [], []
+    colliders, legs, upper, bars = [], [], [], []
     for s in ("left", "right"):
         for bone, tail, r in ((f"{s}UpperLeg", f"{s}LowerLeg", 0.075), (f"{s}LowerLeg", f"{s}Foot", 0.055)):
             legs.append(len(colliders))
@@ -177,6 +177,13 @@ def build(design: dict, out: Path) -> dict:
         for down, r in ((0.55, 0.10), (0.80, 0.11), (1.0, 0.115)):
             legs.append(len(colliders))
             colliders.append(ball(f"{s}UpperLeg", (J[f"{s}LowerLeg"] - J[f"{s}UpperLeg"]) * down, r))
+        # Behind her the skirt hangs between the legs, and slid off a ball round the trailing shin: these bars lie across it.
+        out_, in_ = np.array([0.05 if s == "left" else -0.05, 0, 0]), np.array([-0.15 if s == "left" else 0.15, 0, 0])
+        for down in (0.0, 0.2, 0.4, 0.6):
+            legs.append(len(colliders))
+            bars.append(len(colliders))
+            at = (J[f"{s}Foot"] - J[f"{s}LowerLeg"]) * down
+            colliders.append(cap(f"{s}LowerLeg", at + out_, at + in_, 0.09))
     legs.append(len(colliders))
     colliders.append(ball("hips", (0, -0.01, 0.0), 0.135))
     for node, a, b, r in (("upperChest", (-0.055, 0.12, -0.005), (0.055, 0.12, -0.005), 0.075), ("chest", (0, 0.0, 0.0), (0, 0.10, 0.0), 0.088), ("hips", (0, 0.0, 0.0), (0, 0.10, 0.0), 0.105)):
@@ -208,7 +215,7 @@ def build(design: dict, out: Path) -> dict:
             if any(i in groups[g]["colliders"] for g in s["colliderGroups"]):
                 for joint in s["joints"][1:]:
                     q = sk.heads[sk[joint["node"]]] - start
-                    gap = np.linalg.norm(q - along * np.clip(q @ along / max(along @ along, 1e-9), 0, 1)) - joint["hitRadius"] - 0.003
+                    gap = np.linalg.norm(q - along * np.clip(q @ along / max(along @ along, 1e-9), 0, 1)) - joint["hitRadius"] - (0.033 if i in bars else 0.003)  # room behind the legs for the skirt to swing
                     shape["radius"] = round(float(max(min(shape["radius"], gap), 0.01)), 5)
     presets = expressions()
     exp = {k: {"preset": k in presets} | ({"overrideBlink": "block"} if k == "happy" else {}) for k in faces}
