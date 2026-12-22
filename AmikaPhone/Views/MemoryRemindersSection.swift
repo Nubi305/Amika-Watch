@@ -41,7 +41,7 @@ struct MemoryRemindersSection: View {
                     .accessibilityIdentifier("memoryReminder-\(reminder.id)")
                 }
             } header: {
-                Text("Your reminders")  // no identifier on the Section: it would replace each row's own
+                Text("Your reminders").foregroundStyle(palette.colors.text)  // no identifier on the Section: it would replace each row's own
             }
         }
     }

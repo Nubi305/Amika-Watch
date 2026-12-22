@@ -3,7 +3,7 @@
 
   dynamic  the classes in $SLOW (DynamicTypeUITests and the like), plus what the packing below gives it
   rest     every class no other shard lists (it skips theirs, so a class this reader misses still runs here)
-  late, more, extra  a share of the other classes (or tests), by their minutes
+  late, more, extra, tail  a share of the other classes (or tests), by their minutes
 
 Why by minutes (ci-green): "rest" (every class but $SLOW) ran into its 115-minute step on every full run on the lead
 from 2026-12-05 (job 145728385830) to 2026-12-18 (run 50387419750) and reached only the classes A-E. Split A-L/M-Z
@@ -17,8 +17,13 @@ Run 50462183383 (packed so) put every shard in its step but one, which ran out a
 up to four times as long as in the run before (testNewScreensPassTheAuditLight 33 minutes, twice past its budget).
 So MINUTES holds the larger of two runs' minutes, and there are five shards.
 
+The merge of the lead at 7704343e7 brought 16 classes MINUTES lacked: at DEFAULT they put every shard at 84 minutes,
+measured they come to 108 (the largest one Compile apple job ran each in, retries included, from 2026-12-19 to
+2026-12-22; ReleaseProbeUITests never ran there), so the five would hold 90 each. A sixth shard, "tail", keeps each
+near 75 and under the bound of 80.
+
 A class or test MINUTES lacks counts DEFAULT. Items are packed largest first into the shard with the fewest
-minutes, $SLOW's minutes starting in "dynamic". With the tests of 2026-12-19 the five hold about 68 minutes each;
+minutes, $SLOW's minutes starting in "dynamic". With the tests of 2026-12-22 the six hold about 75 minutes each;
 the step's limit is 115, about 10 of it the build.
 """
 from __future__ import annotations
@@ -32,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "AmikaPhoneUITests"
 TARGET = "AmikaPhoneUITests"
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b", re.M)
-SHARDS = ("dynamic", "rest", "late", "more", "extra")
+SHARDS = ("dynamic", "rest", "late", "more", "extra", "tail")
 DEFAULT = 5.0
 
 # Minutes per class, or per test as "Class/test", in runs 50445764852 and 50462183383 (all shards), retries included:
@@ -48,6 +53,11 @@ MINUTES: dict[str, float] = {
     "PhoneWatchReplyUITests": 0.1, "PhoneWiringUITests": 10.8, "PocketUITests": 2.9, "ReduceMotionUITests": 0.1,
     "ResilienceUITests": 2.1, "SettingsGroupsUITests": 9.2, "SparksUITests": 0.7, "StreamingUITests": 1.2,
     "WaysInUITests": 4.5,
+    # Measured in Compile apple jobs (job id): the classes the lead's 7704343e7 brought.
+    "AbilitiesUITests": 12.4, "AliveJourneyUITests": 1.1, "ChatFollowsUITests": 1.9, "CheckupUITests": 11.4,
+    "CrashShieldUITests": 4.0, "FloatUITests": 22.3, "HomeArtCardUITests": 2.7, "HomeAttentionUITests": 10.9,
+    "HomeFullBodyUITests": 0.7, "HomeSettingsUITests": 15.9, "HomeTouchUITests": 12.2, "HomeWanderUITests": 5.2,
+    "Live3DUITests": 2.1, "OpenGreetingUITests": 0.3, "SiriToolsUITests": 5.5,
     "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.9,
     "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.7,
     "EasySetupUITests/testLaterWithNoMacIsLiveOnLiteNotDemo": 2.2,

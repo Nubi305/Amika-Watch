@@ -83,6 +83,7 @@ jobs:
       - run: python3 .github/scripts/lint_ui_links.py  # a UI test's link goes through AppLinks: XCUIApplication.open starts a new process
       - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
       - run: python3 .github/scripts/lint_section_headers.py  # iPhone section headers in palette text: the system grey failed the contrast audit (ci-green)
+      - run: python3 .github/scripts/lint_reflection_names.py  # no name built by reflection per call in AmikaCore: MotionBone's held the macOS test pool (ci-green)
       - run: python3 .github/scripts/lint_int32_literals.py  # a literal over the real Watch's 32-bit Int: a compile error only its device build meets (F-ci-147)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
@@ -106,7 +107,8 @@ jobs:
     timeout-minutes: 140
     # Shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
     # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). The classes are
-    # packed into five shards by their minutes in runs 50445764852 and 50462183383 (.github/scripts/phone_shards.py),
+    # packed into six shards by their minutes in runs 50445764852 and 50462183383 and Compile apple jobs (a sixth since the
+    # merge of the lead at 7704343e7: five would plan 90 minutes each; .github/scripts/phone_shards.py),
     # EasySetupUITests test by test, "dynamic" holding the classes in SLOW (ci-green: one "rest" ran into its 115-minute step on every full run on the lead from
     # 2026-12-05 to run 50387419750; split by name, A-L ran out again in EasySetupUITests and M-Z took 97 minutes of
     # tests). Every test class runs in one shard and a new class lands in one by itself. Each shard builds the app for
@@ -114,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [dynamic, rest, late, more, extra]
+        shard: [dynamic, rest, late, more, extra, tail]
     env:
       SLOW: DynamicTypeUITests PhoneWiringUITests PairingUITests
     steps:

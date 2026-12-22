@@ -308,3 +308,32 @@ MotionSpecTests + MotionPartsTests: 38 tests in 2 suites, 165.650 s (timed run; 
 Lead's instruction to a worker: "Fix it by sharding or by making the slow suites faster. Use the numbers from your macOS measurement. Don't raise the timeout without a measured reason; if one is truly needed, put the evidence in a commit of its own." (cross-session message, relayed to ci-green session ffbb743a).
 
 <!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4127 agent","ffbb743a:L4128 tool"],"by":["claude-code"]} -->
+
+## D-3515 MotionBone and MotionExpression names are static tables; a lint blocks reflection in AmikaCore
+Decision: `MotionBone.names`, `MotionBone.mirrors` and `MotionExpression.presets` are stored tables built once, used by `MotionBone.vrmName`, `MotionBone.mirror` and MotionExpression.vrmPreset (unverified). `.github/scripts/lint_reflection_names.py` fails on `String(describing: self)`, `\(self)` and `Mirror(reflecting:` in AmikaCore sources; it runs in .github/workflows/ci.yml and .github/scripts/check_all.sh.
+Why: two core-mac stalls on 7704343e7 (see the finding on motion reflection). Locally the motion suites took 497 s serial for 38 tests before the change, and 238 s for 41 tests after (longest case talkingBlinksFaster 53.5 s to 30.7 s). The lint reported 2 problems before the fix and 0 after.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L4568 tool","ffbb743a:L4605 tool","ffbb743a:L4626 tool","ffbb743a:L4587 tool","ffbb743a:L4670 tool","ffbb743a:L4599 tool"],"by":["claude-code"]} -->
+
+## F-ci-3522 core-mac swift test stalls on reflection in the motion code (Compiles 50966845757, 50956552280 on 7704343e7)
+Both core-mac runs stalled with no output: 'SWIFT-TEST-STALLED no output for 150 s, 497 s into the run' (50966845757, run 157342445578) and '... 286 s into the run' (50956552280, run 157308563052). The lead's watchdog stack sample shows the test threads inside MotionDirector's seeded cases (talkingBlinksFaster, noPoseRepeatsAtLagsOfTwoToSixtySeconds) going through `MotionBone.mirror.getter` and `MotionBone.vrmName.getter` (MotionTypes.swift:24-25, 30) into `Mirror.init(internalReflecting:subjectType:customAncestor:)` and swift_allocObject (unverified). `String(describing: self)` and the per-call name search hold Swift concurrency's pool threads (3 on macos-15), like F-ci-123. Fixed by the decision below.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L4447 tool","ffbb743a:L4463 tool","ffbb743a:L4473 tool","ffbb743a:L4540 tool","ffbb743a:L4520 tool"],"by":["claude-code"]} -->
+
+## F-ci-3523 Compile queue: core-mac and release-probe use Mac time; numbers since 2026-12-20 05:00 UTC
+Across 184 `compile.yml` runs: core-mac ran in 182 (2549 min, mean 14.0); 353 of those minutes were in the 27 runs where AmikaCore was unchanged from the branch's previous Compile. apple ran in 180 (4418 min, mean 24.5). release-probe ran in 98 (1436 min, mean 14.7): 73 runs under 3 min (13 min total) were not asked, yet each took a Mac; its 'Asked?' step only greps docs/compile/REQUEST.md for the line `release-probe`; 25 asked runs took 1423 min. These are proposal numbers for the lead; nothing in the queue was changed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L4638 tool","ffbb743a:L4645 tool","ffbb743a:L4652 tool","ffbb743a:L4660 tool","ffbb743a:L4666 agent","ffbb743a:L4668 tool"],"by":["claude-code"]} -->
+
+## F-ci-3524 core-mac stalls of 2026-12-22: MotionBone names built by reflection on every frame held all three macOS pool threads; bu
+Watchdog stack samples (swift_test_watch.sh, core-mac): run 50966845757 Thread_21027 in MotionSpecTests.everyValueStaysFiniteBoundedAndSmooth(seed:) MotionDirectorTests.swift:556 -> simulate :40 -> MotionDirector.frame(at:input:) MotionDirector.swift:126 -> IdleSchedule.basePose(at:) MotionClips.swift:286 -> MotionPose.mirrored() MotionTypes.swift:128 -> MotionBone.mirror.getter :24 -> Sequence.first(where:) -> MotionBone.vrmName.getter :30 -> String.init(describing:) -> Mirror.init(internalReflecting:) / swift_allocObject; run 50956552280 Thread_25550 the same chain under sheReactsWithinAQuarterSecondOfThePersonFinishing(seed:) :402. CPU work that never suspends (the F-ci-145 kind), not blocking (F-ci-123): mirror searched allCases comparing names made by reflection, per bone per frame. Fix: MotionBone.names/mirrors and MotionExpression.presets are static tables built once (MotionNameTableTests checks they equal the reflection rule); lint_reflection_names.py fails on String(describing: self), "\(self)" and Mirror(reflecting: in AmikaCore/Sources unless marked `// reflection-lint: once`. Motion suites serial on Linux: 497 s -> 234 s, longest case 53.5 -> 30.7 s (talkingBlinksFaster). Whole suite at 3 threads (taskset -c 0-2, LIBDISPATCH_COOPERATIVE_POOL_STRICT=1) under the 150 s watchdog: about 6 min a run, clean.
+Why: Compile 50966845757 and 50956552280 stalled (SWIFT-TEST-STALLED) on unrelated branches with no failing test
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-3516 iPhone UI tests in six shards (tail added): the lead's 7704343e7 brought 16 classes; five would plan 90 min each, the bo
+Measured the new classes' minutes from Compile apple jobs (2026-12-19..22, largest job each, retries included; total 108 min; ReleaseProbeUITests never ran there, counts DEFAULT 5) into phone_shards.MINUTES and added a sixth shard 'tail' to ci.yml's apple matrix: about 75 min each. The 80-minute bound was not loosened. Cost: one more macOS job per full ci.yml run (another app build, about 10 min). Rejected: raising the bound (R-3501-like; the step limit is 115 with about 10 of it the build).
+Why: test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once failed after the merge (83.8 > 80 at DEFAULT minut
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

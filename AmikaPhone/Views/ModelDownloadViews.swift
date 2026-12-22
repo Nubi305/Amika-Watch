@@ -40,7 +40,7 @@ struct MindChoiceSection: View {
                 .disabled(download.running)
                 .accessibilityIdentifier("mindChoice")
             } header: {
-                Text(HerMindChoiceText.title)
+                Text(HerMindChoiceText.title).foregroundStyle(.amikaText)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if let note = download.memoryNote {
