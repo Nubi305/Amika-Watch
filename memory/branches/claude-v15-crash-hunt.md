@@ -606,3 +606,18 @@ Decision: the MindBound reply watch in AmikaCore/Sources/AmikaCore/MindBound.swi
 Why: the Fable review suspected that the watch used systemUptime and so cut a reply after a suspension over 30 s. Not measured on a device or simulator.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7816 subagent","b6165ddf:L7880 agent"],"by":["claude-code"]} -->
+
+## F-build-56411 Parse-check Swift test files without a full build
+Parse-check Swift test files without building: `export PATH=/opt/swift/usr/bin:$PATH`, then swiftc -frontend -parse <file>... (unverified). It prints `PARSE OK` when the files parse. Used on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift and MindBoundTests.swift.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7896 agent","b6165ddf:L7902 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56426 MindBound's reply limit stretches when the task pool is starved (reviewer's reading, not measured)
+MindBound.swift:88 counts time watched, capped at `2 * tick` per tick, so a starved task pool stretches the limit: with 10 s ticks a 60 s limit can take about 300 s. Still finite. Found by reading (Fable review of 8b475a13f); not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7948 subagent","b6165ddf:L7955 agent"],"by":["claude-code"]} -->
+
+## F-tests-56406 A sed fix that did not match left the test build failing
+Tried: a sed on AmikaCore/Tests/AmikaCoreTests/LatestWinsTests.swift to add a closing parenthesis on line 120. The pattern did not match, so the file still failed to compile and no test ran. Error: `error: expected ')' in expression list` at LatestWinsTests.swift:121:9. Worked: a second sed on line 120, a check with `sed -n 120p`, then the parse check (see the build finding on parse-checking).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7891 tool","b6165ddf:L7895 agent","b6165ddf:L7896 agent"],"by":["claude-code"]} -->
