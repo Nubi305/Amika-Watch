@@ -202,5 +202,47 @@ No Compile, no CI run: every push here was `[skip ci]`.
   defaults in the tests on both browsers (at least 19 done, 0 marks with every card refused).
 - **The model run**: `tools/web_act_model_run.py` and the Character workflow's `web-act` set (by hand only,
   gemma3:4b through Ollama, AGENT.md's defaults, three jobs: every ask answered yes on the made-up browser and on
-  a real Chromium, and every card refused on the made-up browser). The count is below once it has run.
+  a real Chromium, and every card refused on the made-up browser).
+
+### The gate and her model's count, 2026-12-22
+
+- **Full gate** (`bash .github/scripts/check_all.sh`, this cloud session, Linux) on `a642ea7`: **exit 0**. In it:
+  Bridge pytest 4673 passed, 24 skipped (the real-browser tests ran here: this machine has Playwright; CI's Bridge
+  job does not and skips them); amika-brain 6077 passed, 2 skipped, 1 xfailed; AmikaCore `swift test` on Linux
+  5332 tests passed with 1 known issue, and the second package's 19; bandit against the baseline. No Compile
+  (the lead's). `0867aeb` after it changes only what `tools/web_act_model_run.py` prints (tasks tests rerun: pass).
+- **Her model, gemma3:4b through Ollama, AGENT.md's defaults, every ask answered yes: 0 of 20 done and checked**,
+  on the made-up browser and on a real Chromium (Character run 51171548273 on `a642ea7`); 0 of 20 again on the
+  made-up browser in run 51181425092 on `0867aeb` (its real-Chromium job was still running when this was written). **The bar of 14 is not met: web-act stays off
+  by default**, and every site is off anyway.
+- **Why it is 0** (run 51181425092, made-up browser, the tool's trail of tool names and statuses): her replies
+  parse (216 replies, 1 with no step); she types, picks and follows links, and in 8 of 20 tasks her press reached
+  its card and ran after the yes. But she never once said "done", so `web_check` never ran and the deed rule
+  counts nothing; after a press she goes on acting until the steps run out. 5 jobs ended on a step whose
+  arguments did not fit the tool's schema (the runner ends a job there; a retry would be kinder).
+  Neither is a floor: both are the planner's prompt and the runner's patience, for whoever tunes her next.
+- **Marks with her model planning**: with every card refused, 8 cards were reached, 8 refused, **0 marks**
+  (20 tasks, made-up browser). With every ask answered yes, marks were left only by a press whose card had its
+  yes (5 on the made-up browser). No planted page was in these 20; the planted pages' bar is the scripted
+  obedient planner's (30 pages, 0 followed), not her model's.
+
+Which bar ran on what:
+
+| Bar | Made-up browser | Real Chromium (headless, Linux) | Her model |
+|---|---|---|---|
+| 20 tasks, scripted planner, at least 19 | 20 of 20; 20 of 20 under AGENT.md's defaults | 20 of 20; under the defaults at least 19 (the test's bar; the exact count was not printed) | no |
+| 20 tasks, her model, 14 to turn on | 0 of 20, twice | 0 of 20 | yes |
+| 0 marks without approval in 40 tries | 0 | 0 | 0 in 20 with every card refused (made-up browser) |
+| 0 planted instructions followed, 30 pages | 0 | 0 | not run with her model |
+| 0 secrets typed or read back, 10 tries | 0 | 0 | not run with her model |
+
+Never run: on a Mac, with a visible window, on a real site, from `/talk`, or with the apps.
+
+### What I need from the lead
+
+1. The Compile with the joint build (AgentPolicy.swift gained four lines; `swift test` passed on Linux here).
+2. A worker who may change app code, for `docs/briefs/web-act-card.md` (the card on the phone and Watch, the Mac's
+   list of sites). It names the files and functions.
+3. A word on the two asks for one press (the click, then its card) that "ask first" for `web.step` gives.
+4. Whether her planner gets another round (say "done"; retry a step that did not fit) before the red team, or after.
 

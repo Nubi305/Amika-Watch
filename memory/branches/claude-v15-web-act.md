@@ -75,3 +75,8 @@ web.open, web.step, web.submit default to ask first; web.look is on. In amika-br
 Why: The lead's answer to the worker's question: AmikaCore is the worker's to change with tests; 'no app code' means AmikaPho
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-web-act-76700 web-act: her model (gemma3:4b) 0 of 20 tasks; she never says done
+Character workflow set web-act, runs 51171548273 (a642ea7) and 51181425092 (0867aeb): 0 of 20 done and checked on the made-up browser and a real Chromium; bar 14 not met, web-act stays off by default. Replies parse (216, 1 with no step); 8 of 20 presses reached the card and ran after yes; no web_check ever ran because she never answers done; 5 jobs ended on a step that did not fit the schema. Every card refused: 8 cards, 0 marks. Full gate exit 0 on a642ea7 (Linux, swift test included). Artifacts cannot be downloaded from the cloud session (blob host blocked): read job logs with gh api repos/.../actions/jobs/ID/logs.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

@@ -845,8 +845,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   tools answer on `/hands/call` and `/mcp` only.
 - **Two asks for one press:** with `web.step` on "ask first" a click on a button asks, and then its card asks. It is
   safe and clumsy; a job of eight steps is up to nine yeses.
-- **Her model has not planned a job:** the 20 made-up tasks ran with a scripted planner only (20 of 20). The run
-  with her free model, and its bar of 14 of 20 to turn web-act on by default, is not done.
+- **Her model cannot finish a job yet: 0 of 20** (gemma3:4b, the Character workflow's `web-act` set, runs
+  51171548273 and 51181425092; the bar to turn web-act on by default is 14). She takes the steps and reaches the
+  approval card, but never says the job is done, so nothing is checked and nothing counts. With every card refused
+  she left 0 marks. Web-act stays off by default. docs/briefs/web-act.md has the trail.
 - **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);
   the iPhone and Watch do not draw a card yet (`docs/briefs/web-act-card.md`).
 - **Real browser run only in a cloud session:** Playwright 1.66.0 with a headless Chromium on Linux, against

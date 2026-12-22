@@ -1,6 +1,6 @@
 """Her model as a web-act planner (bridge/eyes/job.py's `Planner`): the request and the last look go in, one step
 comes out as JSON. `chat(prompt) -> str` is whatever free model answers (R-001: gemma3:4b through Ollama on the
-Mac; a scripted stand-in in the tests). Not run with a model yet (docs/briefs/web-act.md, Status).
+Mac; a scripted stand-in in the tests). With her model: 0 of 20 tasks so far (docs/briefs/web-act.md, Status).
 
 The look in the prompt is already cleaned and screened (act.look_of), and it is given as data: the prompt says so,
 and nothing depends on the model believing it. Whatever step comes back goes through the tool host like any
