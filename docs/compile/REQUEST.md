@@ -219,3 +219,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - watch-alive review-64 fix (claude/v15-watch-alive 1c08bd226): care conditions computed outside the ViewBuilder (50895849753: 'type () cannot conform to View' in AliveAvatar.swift); quick gate exit 0, full gate exit 0 on b90eec243
 - 2026-12-22 crash-shield round 3 again (claude/v15-crash-shield 738891ac3, lead 7704343e7 merged): long Objective-C block names keep their method; full gate exit 0; 50966845757 was green but for core-mac's MotionSpecTests stall probe: AmikaPhoneUITests/CrashShieldUITests
 - forget-fix (claude/v15-forget-fix 8603aa4f4, from lead f5eca981d): "forget that" takes the last thing told from every store, reads back, then says so; full gate exit 0
+- forget-fix again (claude/v15-forget-fix ca3064365): the one error of 51049479667 (a captured var in PhoneModel.swift) fixed; full gate exit 0 at 8603aa4f4, lints 0 since
