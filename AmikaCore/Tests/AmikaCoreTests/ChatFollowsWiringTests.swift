@@ -18,6 +18,7 @@ struct ChatFollowsWiringTests {
         #expect(rest.contains("ScrollViewReader { proxy in"))
         #expect(rest.contains("Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)"))
         #expect(rest.contains("} else if newest.newLine(fromThem: !line.fromAmika) {\n                    follow(proxy)"))
+        #expect(rest.contains(".onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }"))  // crash-hunt cause 5
         #expect(rest.contains("if newest.saw(spot) { follow(proxy) }"))  // her words, by the conversation's height
         #expect(rest.contains("withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: anchor) }"))
     }
@@ -26,6 +27,9 @@ struct ChatFollowsWiringTests {
     @Test func oneScrollerAndAWayBack() throws {
         let views = try source("AmikaPhone/Views/PhoneViews.swift")
         #expect(views.components(separatedBy: "to: Self.bottomID").count == 2)
+        // follow(_:) itself refuses while they are scrolled up, so a caller that only knows "her words began" can't pull them
+        #expect(views.contains("private func follow(_ proxy: ScrollViewProxy) {\n        guard newest.mayFollow else { return }\n"))
+        #expect(views.contains("var mayFollow: Bool { rules.following }"))
         #expect(views.components(separatedBy: "proxy.scrollTo(").count == 3, "both in ChatFollow.settle")
         #expect(views.contains("ChatNewestButton(newest: newest) { follow(proxy) }"))
         #expect(views.contains(".accessibilityLabel(\"Go to the newest message\")"))
@@ -38,7 +42,9 @@ struct ChatFollowsWiringTests {
         let from = try #require(views.range(of: "struct ChatView: View {"))
         let to = try #require(views.range(of: "enum ChatScroll {"))
         let chat = String(views[from.lowerBound..<to.lowerBound])
-        #expect(!chat.contains("liteDraft") && !chat.contains("streaming.draft") && !chat.contains("newest.following"))
+        // the stored flag (draftIsEmpty) flips twice a reply; the draft itself changes at each word
+        let noFlag = chat.replacingOccurrences(of: "streaming.draftIsEmpty", with: "")
+        #expect(!chat.contains("liteDraft") && !noFlag.contains("streaming.draft") && !chat.contains("newest.following"))
         #expect(chat.contains("LiteDraftRow(model: model)") && chat.contains("StreamingDraftRow(model: model)"))
     }
 

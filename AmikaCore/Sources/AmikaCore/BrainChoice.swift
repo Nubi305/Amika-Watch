@@ -1106,14 +1106,17 @@ public enum PhoneBrainTurn {
             if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
+        TurnStages.mark("snapshots-done")
         let end = stream.finish(latest, repair: repair)
         guard !end.text.isEmpty else {
             if sent, let care = await care() { await emit(.care(care)) }
             return .failed(sentAnything: sent)
         }
         await send(end.pieces)
+        TurnStages.mark("voiced")
         var done = StreamDone(text: end.text)
         done.care = await care()
+        TurnStages.mark("cared")
         await emit(.done(done))
         return .answered(text: end.text, honestyFired: end.fired)
     }

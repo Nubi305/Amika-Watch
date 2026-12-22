@@ -16,6 +16,12 @@ import AmikaCore
 /// the inner synthesizer, as before).
 /// @unchecked Sendable: the synthesizer calls back on its own thread; `delegate` is set once on main before speaking
 /// and only read there after; everything for her mouth hops to the main actor.
+/// An utterance handed to `MouthSpeech.audio` (AVSpeechUtterance is not Sendable; the caller does not touch it after).
+private final class UtteranceBox: @unchecked Sendable {
+    let utterance: AVSpeechUtterance
+    init(_ utterance: AVSpeechUtterance) { self.utterance = utterance }
+}
+
 final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     let synthesizer = AVSpeechSynthesizer()
     weak var delegate: AVSpeechSynthesizerDelegate?
@@ -28,29 +34,50 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
     var isSpeaking: Bool { synthesizer.isSpeaking }
     var isPaused: Bool { synthesizer.isPaused }
 
+    /// The system voice's work and the audio session's changes, off the main thread, in the order they were asked
+    /// (crash-hunt freeze-root cause 4: the synthesizer and the session held the iPhone's main thread; D-139 sampled
+    /// 34 s on the Watch). Every MouthSpeech call goes here; its delegate callbacks still hop to main, as before.
+    static let audio = DispatchQueue(label: "amika.voice.audio", qos: .userInitiated)
+
     /// Speaks `utterance`; when nothing else is being said her mouth starts on its plan now (the synthesizer's own
-    /// didStart re-anchors it), so it moves even when that callback is late.
+    /// didStart re-anchors it), so it moves even when that callback is late. Returns at once.
     func speak(_ utterance: AVSpeechUtterance) {
-        if !synthesizer.isSpeaking {
-            let owner = ObjectIdentifier(self)
-            let text = utterance.speechString
-            let rate = Double(utterance.rate)
-            Task { @MainActor in
-                VoiceMouth.shared.wordsBegan(text: text, rate: rate, owner: owner)
-                MouthTrace.note("speak: \(text.utf16.count) chars, rate \(rate)")
+        let owner = ObjectIdentifier(self)
+        let box = UtteranceBox(utterance)
+        Self.audio.async { [self] in  // self is Sendable (above); the synthesizer is reached through it
+            let utterance = box.utterance
+            let started = TurnStages.started()
+            defer { TurnStages.markSlow("speech-speak", from: started) }  // proof C, on this queue
+            if !synthesizer.isSpeaking {
+                let text = utterance.speechString
+                let rate = Double(utterance.rate)
+                Task { @MainActor in
+                    VoiceMouth.shared.wordsBegan(text: text, rate: rate, owner: owner)
+                    MouthTrace.note("speak: \(text.utf16.count) chars, rate \(rate)")
+                }
             }
+            synthesizer.speak(utterance)
         }
-        synthesizer.speak(utterance)
     }
 
-    @discardableResult
-    func stopSpeaking(at boundary: AVSpeechBoundary) -> Bool { synthesizer.stopSpeaking(at: boundary) }
+    /// Stops after what was asked before it. Returns at once.
+    func stopSpeaking(at boundary: AVSpeechBoundary) {
+        Self.audio.async { [self] in _ = synthesizer.stopSpeaking(at: boundary) }
+    }
 
-    @discardableResult
-    func pauseSpeaking(at boundary: AVSpeechBoundary) -> Bool { synthesizer.pauseSpeaking(at: boundary) }
+    /// Pauses after what was asked before it. Returns at once.
+    func pauseSpeaking(at boundary: AVSpeechBoundary) {
+        Self.audio.async { [self] in _ = synthesizer.pauseSpeaking(at: boundary) }
+    }
 
-    @discardableResult
-    func continueSpeaking() -> Bool { synthesizer.continueSpeaking() }
+    /// Continues after what was asked before it; `then` gets whether it did, on the main actor.
+    func continueSpeaking(then: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+        Self.audio.async { [self] in
+            let resumed = synthesizer.continueSpeaking()
+            guard let then else { return }
+            Task { @MainActor in then(resumed) }
+        }
+    }
 
     /// The word at `range` and whether a sentence ends right after it (. ? ! before the next word).
     static func word(in text: String, range: NSRange) -> (word: String, endsSentence: Bool) {

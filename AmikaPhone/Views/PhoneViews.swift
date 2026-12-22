@@ -217,12 +217,15 @@ struct ChatView: View {
     /// (its stage log) yet no line of hers came on screen, read as landing below the screen. ChatFollowsUITests.
     static let bottomID = "chatBottom"
 
-    /// The only scroll to the newest line: new lines, her words, their Send and the way back all come here.
+    /// The only scroll to the newest line: new lines, her words, their Send and the way back all come here. It does
+    /// nothing while they are scrolled up, so no caller can pull them away.
     private func follow(_ proxy: ScrollViewProxy) {
+        guard newest.mayFollow else { return }
         newest.settle(proxy, to: Self.bottomID, anchor: .bottom, reduceMotion: reduceMotion)
     }
 
     var body: some View {
+        let _ = ReleaseProbe.chatBody()  // proof C: how often Chat's whole body runs (simulator probe only)
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
@@ -323,6 +326,9 @@ struct ChatView: View {
                       abs(line.at.timeIntervalSinceNow) < 30 else { return }
                 Announce.queued("Amika: \(line.text)")
             }
+            // Her first streamed words (crash-hunt freeze-root cause 5): a stored flag written only when it flips, never the
+            // draft. follow() keeps the rule: scrolled up, or a crisis card held in view, nothing moves.
+            .onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }
             }  // ScrollViewReader
         }
     }
@@ -344,6 +350,9 @@ final class ChatFollow {
     private(set) var following = true
     @ObservationIgnored private var rules = ChatFollowing()
     @ObservationIgnored private var scrolling: Task<Void, Never>?
+
+    /// Whether a scroll to the newest line is allowed now. Read from the rules, so reading it observes nothing.
+    var mayFollow: Bool { rules.following }
 
     /// Written only when it changes: a view that reads it then runs once.
     private func publish() {

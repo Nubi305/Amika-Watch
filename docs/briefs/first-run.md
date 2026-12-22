@@ -174,6 +174,11 @@ crisis card is held on screen until they move. The source pins in `ChatFollowsWi
 name the combined code; `ChatFollowsUITests` and `FirstDayChatUITests` are unchanged; `ChatScrolledUpUITests` is new.
 `MindDownloadGate.decide` and a download iOS refuses are bar-fix's.
 
+With crash-hunt 0fb67f869 (the lead's request): crash-hunt's `StreamingRelay.draftIsEmpty` is a stored flag written only
+when it flips, and only `StreamingDraftRow` reads the draft. Chat's `onChange(of: draftIsEmpty)` calls `follow(_:)`,
+which now refuses by itself while they are scrolled up or a crisis card is held, so her first words can't pull them
+down. `FreezeCausesTests` is unchanged and passes. The body runs at the flag's two flips a reply, not at each word.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

@@ -136,6 +136,7 @@ struct MacNeedTalkTests {
         #expect(model.contains("brain.decided(heard)"))
         // The away line with her reply: PhoneTurnRoute's macAwayWithHer (a line, her mind ready, the Mac's need).
         #expect(model.contains("let herTurnForAway = route.path == .macAwayWithHer ? herMind.turn : nil"))
-        #expect(model.contains("snapshots = MacAway.withHer(awayLine, herTurn.snapshots("))
+        // Her reply ends with the part line when her bound cut it partway (crash-hunt review-62 SHOULD 5).
+        #expect(model.contains("snapshots = MacAway.withHer(awayLine, MindCut.endingWithPartLine(\n                herTurn.snapshots(mindHeard,"))
     }
 }

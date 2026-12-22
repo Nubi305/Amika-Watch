@@ -139,6 +139,35 @@ public enum MindCut {
 
     /// The next rung's answer as she says it.
     public static func withLead(_ answer: String) -> String { "\(leadLine) \(answer)" }
+
+    /// Her reply's snapshots (BrainPhoneTurn.snapshots), ending with `partLine` when her bound cut it partway
+    /// (review-62 SHOULD 5): the part line is then the end of her reply, so it is voiced, sent to the Watch and kept
+    /// in Chat with the rest of it, as any sentence of hers. `cut` is read once the stream broke (her session's
+    /// `finished` sets it first). Anything else passes through unchanged: a cut before a word still breaks the
+    /// stream (the next rung answers), and a failure that is not a cut still fails.
+    public static func endingWithPartLine(_ snapshots: AsyncThrowingStream<String, Error>,
+                                          cut: @escaping @Sendable () -> Bool) -> AsyncThrowingStream<String, Error> {
+        let upstream = UncheckedBox(snapshots)
+        return AsyncThrowingStream { go in
+            let task = Task {
+                var latest = ""
+                do {
+                    for try await snapshot in upstream.value {
+                        latest = snapshot
+                        go.yield(snapshot)
+                    }
+                    go.finish()
+                } catch {
+                    let said = latest.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !Task.isCancelled, cut(), !said.isEmpty else { return go.finish(throwing: error) }
+                    TurnStages.mark("mind-part-line")
+                    go.yield("\(said) \(partLine)")
+                    go.finish()
+                }
+            }
+            go.onTermination = { _ in task.cancel() }  // Stop, barge-in: her turn's stream ends, and her model with it
+        }
+    }
 }
 
 extension MindBound {

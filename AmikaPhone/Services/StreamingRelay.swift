@@ -33,8 +33,20 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     private var readTurn = 0
     /// Settings: how fast the system voice reads a sentence that came without her voice.
     var speed = VoiceSpeed.normal
+    /// Crash-hunt (VoiceBound): each sentence's bound. A sentence that never calls back stops her voice for the turn,
+    /// so her turn ends (`untilIdle` returns) with her words on screen, never a Stop that stays up.
+    /// Made in init (a property default cannot call a main-actor init here: Compile 50884777287).
+    private let watch: VoiceWatch
+    /// The sentence the system voice is reading, for its bound after a pause.
+    private var readingText = ""
 
     override init() {
+        watch = VoiceWatch { seconds, fire in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                fire()
+            }
+        }
         super.init()
         speech.delegate = self
     }
@@ -55,15 +67,20 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func newTurn() { startedWords = 0 }
 
     func begin() {
+        let started = TurnStages.started()
+        defer { TurnStages.markSlow("voice-begin", from: started) }
         stop()
         finishedSeconds = 0
         startedWords = 0
         noddedThisTurn = false
         // Always Listening's session is left as it is (its mic keeps running), as PhoneTalkVoice does.
         if PhoneListening.shared.isListening { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
-        try? session.setActive(true)
+        // Off main, before any sentence the system voice reads (MouthSpeech.audio runs in order): crash-hunt cause 4.
+        MouthSpeech.audio.async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers])
+            try? session.setActive(true)
+        }
     }
 
     /// A sentence that came without her voice (spec 4.6, never silent): the system voice reads it in its turn.
@@ -86,6 +103,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard isSpeaking else { return }
         MouthTrace.note("stream pause")
         paused = true
+        watch.ended()  // a paused sentence is not stuck; resume arms it again
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
     }
@@ -94,8 +112,14 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard paused else { return }
         paused = false
         if reading {
-            if !speech.continueSpeaking() { sentenceEnded() }
+            watch.start(VoiceBound.read(readingText, rate: speed.speechRate)) { [weak self] in self?.stuck("system voice") }
+            let turn = readTurn
+            speech.continueSpeaking { [weak self] resumed in
+                guard let self, !resumed, self.readTurn == turn, self.reading, !self.paused else { return }
+                self.sentenceEnded()
+            }
         } else if let player {
+            watch.start(VoiceBound.played(player.duration - player.currentTime)) { [weak self] in self?.stuck("her voice") }
             if !player.play() { sentenceEnded() }
         } else {
             playNext()
@@ -104,6 +128,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     func stop() {
         MouthTrace.note("stream stop")
+        watch.ended()
         readTurn += 1
         waiting.removeAll()
         if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
@@ -137,6 +162,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
                 if played {
                     player = next
+                    watch.start(VoiceBound.played(next.duration)) { [weak self] in self?.stuck("her voice") }
                     startedWords += words
                     return
                 }
@@ -145,6 +171,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
                 // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
                 reading = true
+                readingText = text
+                TurnStages.mark("voice-system")
+                watch.start(VoiceBound.read(text, rate: speed.speechRate)) { [weak self] in self?.stuck("system voice") }
                 startedWords += BrainHeard.words(text)
                 let turn = readTurn
                 SystemVoice.withEnglish { [weak self] voice in
@@ -162,7 +191,15 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         releaseWaiters()
     }
 
+    /// A sentence past its bound (VoiceBound): her voice stops for this turn, so the turn can end; her words stay.
+    private func stuck(_ what: String) {
+        MouthTrace.note("stream sentence stuck (\(what)): her voice stops for this turn")
+        TurnStages.mark("voice-stuck", "what=\(what)")
+        stop()
+    }
+
     private func sentenceEnded() {
+        watch.ended()
         MouthTrace.note("stream sentence ended: \(waiting.count) waiting, reading \(reading)")
         if let player { VoiceMouth.shared.ended(owner: ObjectIdentifier(player)) }
         finishedSeconds += player?.duration ?? 0
@@ -206,12 +243,22 @@ final class StreamingRelay {
     /// What she is doing and how many typed messages wait (ChatStatusBar).
     private(set) var status = ChatStatus()
 
+    /// Sets `draftIsEmpty` when it flips; never writes the same value (that would wake its readers).
+    private func draftChanged() {
+        let empty = draft.text.isEmpty
+        if empty != draftIsEmpty { draftIsEmpty = empty }
+    }
+
     /// Crash-hunt: "still thinking" while she is thinking and none of her words have shown (StillThinking).
     func stillThinking(_ on: Bool) {
         status.stillThinking = on && status.phase == .thinking && draft.text.isEmpty
     }
     /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
     private(set) var draft = StreamingText()
+    /// Whether `draft` is empty, changed only when that flips (crash-hunt freeze-root cause 5): Chat's scroll-follow
+    /// reads this, not `draft`, so the whole Chat is not evaluated again for each of her words; only
+    /// StreamingDraftRow reads `draft`.
+    private(set) var draftIsEmpty = true
     private(set) var queue = ChatQueue()
     private(set) var interruption = TalkInterruption()
     /// The iPhone's Talk button is recording.
@@ -356,6 +403,7 @@ final class StreamingRelay {
         speakingHere = speakHere
         note = nil
         draft.reset()
+        draftChanged()
         status.phase = .thinking
         if speakHere { voice.begin() }
         var diverted = false
@@ -394,6 +442,7 @@ final class StreamingRelay {
                 case .done, .error: await readAgain()  // the closing message carries the card
                 default: break
                 }
+                let handling = TurnStages.started()  // proof C: one event's work on main, from here to the loop's end
                 let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
                 // A crisis care event: her care hold now, so her face and body stay calm through the rest of the reply
                 // (it was set only at the stream's end; crisis audit 2026-12-20, hole 13).
@@ -413,11 +462,14 @@ final class StreamingRelay {
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
                 if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+                draftChanged()
                 if !draft.text.isEmpty { status.stillThinking = false }  // her first words: no longer "still thinking"
+                TurnStages.markSlow("event-slow", from: handling, "kind=\(event.probeKind)")
             }
         } catch {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
         }
+        TurnStages.mark("relay-read")  // crash-hunt: the stream's end; her voice may still play
         if !diverted, wipedSerial != serial {  // a turn Delete All ended sends nothing more, its close included
             if relay.isRunning { await readAgain() }  // Stop or a broken stream closes the turn here
             let now = Date().timeIntervalSince1970
@@ -426,9 +478,11 @@ final class StreamingRelay {
         }
         if speakHere, voice.isSpeaking, !stopped {
             status.phase = .speaking
-            await voice.untilIdle()  // a queued message never cuts her off; Stop does
+            await voice.untilIdle()  // a queued message never cuts her off; Stop does (and VoiceBound, a stuck sentence)
+            TurnStages.mark("voice-idle")
         }
         draft.reset()
+        draftChanged()
         status.phase = .idle
         current = nil
         watchTurn = nil
@@ -451,6 +505,7 @@ final class StreamingRelay {
         watchTurn = nil
         heardAtStop = nil
         draft.reset()
+        draftChanged()
         interruption.dismiss()
         clearQueue()
     }
