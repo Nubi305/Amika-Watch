@@ -58,3 +58,18 @@ Bar run 50885508426 (cc91479 harness, lead 439fe345) failed setup, download, tex
 `.github/scripts/test_asc_testers.py` line 167 asserted `"inputs.mode != 'testers'" in jobs["upload"]["if"]`. After the upload job's condition became `needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' && needs.release-check.outputs.sha != ''`, the full pytest run failed with that AssertionError. Fixed in 1aa355c39 to assert `inputs.mode == 'upload'`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L438","4a4609a7:L443 agent","4a4609a7:L445 tool"],"by":["claude-code"]} -->
+
+## F-build-51202 pip-audit gate failure on Pillow CVE-2026-137940 was a shell-expansion bug; fixed by RT-12
+`check_all.sh` pip-audit failed on Pillow 13.0.0, CVE-2026-137940, which has no fixed release (batch64, lead `36b14ccb2`). Cause: $(sed … pip-audit-ignore.txt) (unverified) expanded in the outer shell at the repo root, where the file was not found, so no ignore flag was passed; the guard test only read the command's text and missed it. Fix (lead RT-12, `8d784bf42`): one script reads `amika-watch-bridge/pip-audit-ignore.txt` for both the gate and CI, and a test runs it. After merging the lead, the full gate exited 0 on release-gate `ef4b8b551`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L526 tool","4a4609a7:L659 tool","4a4609a7:L675 tool"],"by":["claude-code"]} -->
+
+## F-release-51202 release_check.py invocation and its HOLD output on a bare clone
+Run as python3 .github/scripts/release_check.py --repo <path> check --head <sha> (unverified); `--repo` goes before the subcommand, and `check` takes `--head`. On a bare clone of the lead (`lead.git`) at `5ffe331cd` it printed `RELEASE-CHECK HOLD 5ffe331cd: no release record for this commit (docs/releases has no record that could allow an upload). Write docs/releases/<build>.md first (docs/releases/README.md).` and exited 1. This HOLD is expected until a release record for the exact commit exists.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L621 agent","4a4609a7:L622 tool"],"by":["claude-code"]} -->
+
+## F-tools-51200 A container restart kills a background check_all.sh run; rerun it from the start
+A container restart stopped a background `check_all.sh` gate run, leaving a partial log. The agent restarted it with the full command in the background, writing a new log; the rerun exited 0 on `ef4b8b551`. Check the log's last line for `GATE EXIT` before trusting a gate result.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L578 agent","4a4609a7:L580 agent","4a4609a7:L659 tool"],"by":["claude-code"]} -->
