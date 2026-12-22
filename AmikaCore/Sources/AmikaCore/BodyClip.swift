@@ -34,15 +34,21 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case talkRight = "talk_right_presses"
     /// A laugh behind her fingers, for good news.
     case laugh
+    /// Her weight goes to the other foot, drawn (docs/reports/pose-sheets): an idle move.
+    case standShift = "stand_shift"
 
     /// The clips any sentence can carry.
     public static let talking: [BodyClipName] = [.talkBoth, .talkLeft, .talkRight]
+    /// What a plain sentence uses while a pack draws none of those.
+    static let insteadOfTalking: [BodyClipName] = [.chest, .chin, .hips, .clasped]
+    /// What she does by herself when nothing happens. A wave and a shrug say something: never here.
+    static let idle: [BodyClipName] = [.hair, .clasped, .hips, .chin, .standShift]
 
     /// Whether it may start while she says a line. A hair tuck, her hands on her hips or clasped in front are ways to
     /// stand and listen: they say nothing on a word, so they wait until she is quiet.
     public var playsWhileTalking: Bool {
         switch self {
-        case .hair, .hips, .clasped, .walk: false
+        case .hair, .hips, .clasped, .walk, .standShift: false
         case .wave, .chest, .chin, .shrug, .talkBoth, .talkLeft, .talkRight, .laugh: true
         }
     }

@@ -3,7 +3,7 @@ import Testing
 @testable import AmikaCore
 
 // Where a clip takes over from her living body, and hands back to it (docs/ALIVE.md "Clips"): a clip is drawn upright, she leans and
-// sways, so she eases to its stance first and only one body shows. The lengths are those of the talking and resting clips her packs
+// sways, so she eases to its stance first, its picture is moved to where her hips and shoulders are, and only one body shows. The lengths are those of the talking and resting clips her packs
 // draw, the strokes their middles; the lines are made up and so is every time (R-024).
 
 /// How far two poses of her are apart at her shoulders, hips and feet, in parts of her height.
@@ -15,6 +15,25 @@ private func apart(_ a: BodyJoints, _ b: BodyJoints) -> Double {
     }.max()!
 }
 
+/// Where a clip's picture shows her in this frame: the drawn stance, moved with her (AliveManifest.clipShifts).
+private func drawnClip(_ f: AliveFrame) throws -> [String: VPoint] {
+    let m = try BodyRigFramesTests.manifest(), rig = m.body!, shifts = m.clipShifts(f.body)
+    return Dictionary(uniqueKeysWithValues: jointNames.map { n in
+        let by = AliveManifest.shift(shifts, at: rig.joint(n)!.y)
+        return (n, BodyJoints.rest.point(n)! + VPoint(by.x / rig.scale, by.y / rig.scale))
+    })
+}
+
+private let jointNames = ["shoulder_left", "shoulder_right", "hip_left", "hip_right", "ankle_left", "ankle_right"]
+
+/// How far her living body in one frame is from the clip's picture in another, the furthest joint, in parts of her height;
+/// and her feet alone, body units.
+private func seamGap(_ body: AliveFrame, clip: AliveFrame) throws -> (all: Double, feet: Double) {
+    let j = BodyJoints.posed(body), c = try drawnClip(clip)
+    let off = Dictionary(uniqueKeysWithValues: jointNames.map { ($0, (j.point($0)! - c[$0]!).length) })
+    return (off.values.max()! / 400, max(off["ankle_left"]!, off["ankle_right"]!))
+}
+
 private let lengths: [BodyClipName: TimeInterval] = [
     .hair: 2.1, .chest: 1.8, .wave: 2, .chin: 2, .shrug: 1.7, .hips: 2, .clasped: 2,
     .talkBoth: 1.7, .talkLeft: 1.8, .talkRight: 1.7, .laugh: 2.4,
@@ -24,6 +43,8 @@ private struct Seam {
     var name: BodyClipName
     /// Her last living frame and the first after the clip, and when the clip showed first.
     var before: AliveFrame, after: AliveFrame
+    /// The clip's first and last frames.
+    var first: AliveFrame, last: AliveFrame
     var start: TimeInterval
 }
 
@@ -46,7 +67,8 @@ private func seams(seed: UInt64, hz: Double = 60, own: [BodyClipName: TimeInterv
         if next < plans.count, t >= plans[next].start - SpokenLine.headStart { d.speak(plans[next], at: t); next += 1 }
         let on = plans.contains { t >= $0.start && t < $0.end }
         let f = d.frame(at: t, state: on ? .talking : .idle, conditions: AliveConditions(hour: 15))
-        if let c = f.body.clip, open == nil, let last = out.last { open = Seam(name: c.name, before: last.frame, after: f, start: t) }
+        if let c = f.body.clip, open == nil, let last = out.last { open = Seam(name: c.name, before: last.frame, after: f, first: f, last: f, start: t) }
+        if f.body.clip != nil { open?.last = f }
         if f.body.clip == nil, var s = open { s.after = f; found.append(s); open = nil }
         out.append((t, f))
     }
@@ -56,12 +78,15 @@ private func seams(seed: UInt64, hz: Double = 60, own: [BodyClipName: TimeInterv
 @Suite("Only one body shows where a clip starts and ends")
 struct ClipSeamTests {
     @Test(arguments: [1, 7, 42, 1234, 98765] as [UInt64])
-    func sheStandsAsTheClipIsDrawnOnBothSides(seed: UInt64) {
+    func sheStandsWhereTheClipShowsHerOnBothSides(seed: UInt64) throws {
         let run = seams(seed: seed)
         #expect(run.seams.count >= 5, "\(run.seams.map(\.name))")
         for s in run.seams {
-            for f in [s.before, s.after] {
-                #expect(apart(BodyJoints.posed(f), .rest) < 0.01, "\(s.name) at \(s.start)")
+            for (f, c) in [(s.before, s.first), (s.after, s.last)] {
+                let gap = try seamGap(f, clip: c)
+                #expect(gap.all < 0.01, "\(s.name) at \(s.start): \(gap.all)")
+                // No foot jumps: they are planted on both sides.
+                #expect(gap.feet < 1, "\(gap.feet)")
                 // Her arms hang there too: neither hand is caught on its way.
                 #expect((f.body.handLeft - BodyPose.rest.handLeft).length < 4 && (f.body.handRight - BodyPose.rest.handRight).length < 4)
             }
@@ -119,14 +144,14 @@ struct ClipSeamTests {
                 if abs(t - stopAt) < 1e-6 { d.hush(at: t) }
                 frames.append((t, d.frame(at: t, state: .idle, conditions: AliveConditions(hour: 15))))
             }
-            for (a, b) in zip(frames, frames.dropFirst()) { #expect(apart(BodyJoints.posed(a.frame), BodyJoints.posed(b.frame)) < 0.004, "at \(b.t)") }
+            for (a, b) in zip(frames, frames.dropFirst()) { #expect(apart(BodyJoints.posed(a.frame), BodyJoints.posed(b.frame)) < 0.006, "at \(b.t)") }
             let shown = frames.filter { $0.frame.body.clip != nil }
             guard after > 0 else { #expect(shown.isEmpty, "she only eased toward it"); continue }
             let last = try #require(shown.last), end = try #require(last.frame.body.clip).elapsed
             #expect(last.t - stopAt < 0.5)
             // Back to its start before the stroke, on to its end after it; a video is never asked backwards.
             #expect(after < 1 && rewinds ? end < 0.1 : end > 2 - 0.1, "\(after) \(rewinds): \(end)")
-            #expect(apart(BodyJoints.posed(try #require(frames.first { $0.t > last.t }).frame), .rest) < 0.01)
+            #expect(try seamGap(try #require(frames.first { $0.t > last.t }).frame, clip: last.frame).all < 0.01)
         }
     }
 

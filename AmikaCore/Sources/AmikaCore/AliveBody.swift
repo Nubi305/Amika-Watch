@@ -28,6 +28,9 @@ public enum BodySkeleton {
     public static let upperArm = 54.0
     public static let forearm = 50.0
     public static let thigh = 94.0
+    /// How much of her hips' shift her upper body takes at the waist: the rest is the turn there. At most a unit opens
+    /// between them at her widest shift.
+    public static let waistFollows = 0.9
     public static let shin = 94.0
 }
 
@@ -146,7 +149,7 @@ public enum ArmPose: String, Sendable, CaseIterable, Codable {
 public enum BodyFidget: String, Sendable, CaseIterable, Codable {
     case hairTuck, clasp, lookAround, stretch, handRub
 
-    /// The occasional variants (MOTION_SPEC: quirks, never the base idle): one every 1-4 minutes, none twice in 5.
+    /// The occasional variants (MOTION_SPEC: quirks, never the base idle): one every 12-30 s, none twice in a minute.
     public static let variants: [BodyFidget] = [.hairTuck, .lookAround, .handRub]
 
     /// How long it lasts, seconds (the arms ease there and back inside it).
@@ -157,6 +160,15 @@ public enum BodyFidget: String, Sendable, CaseIterable, Codable {
         case .lookAround: 2.8
         case .stretch: 3.4
         case .handRub: 3.2
+        }
+    }
+
+    /// The pack's clip of the same move: it plays in its place where the pack draws it.
+    var clips: [BodyClipName] {
+        switch self {
+        case .hairTuck: [.hair]
+        case .clasp, .handRub: [.clasped]
+        case .lookAround, .stretch: []
         }
     }
 
@@ -245,12 +257,15 @@ public struct BodyPose: Sendable, Equatable {
         self.fidget = fidget
     }
 
-    /// Toward standing at rest by `k` (1: there), as a clip's first and last frames are drawn.
-    mutating func stand(_ k: Double) {
-        guard k > 0 else { return }
+    /// Toward the stance a clip is drawn in by `k` (1: there): her arms hang, and by `legs` both legs carry her. Her hips' and
+    /// shoulders' place, breath and skirt stay hers: a clip's picture is moved by them (AliveManifest.clipShifts). `all`: those too
+    /// (the walk, whose picture is not moved).
+    mutating func stand(_ k: Double, legs: Double, all: Bool = false) {
+        guard k > 0 || legs > 0 else { return }
         let to = BodyPose.rest, left = 1 - k
-        for v in [\BodyPose.hipX, \.hipDrop, \.weight, \.torsoRoll, \.breath, \.leanIn, \.hairSwing, \.sleeveSwingLeft,
-                  \.sleeveSwingRight, \.skirtSwing] { self[keyPath: v] *= left }
+        for v in [\BodyPose.hipDrop, \.weight] { self[keyPath: v] *= 1 - legs }
+        for v in [\BodyPose.hairSwing, \.sleeveSwingLeft, \.sleeveSwingRight] { self[keyPath: v] *= left }
+        if all { for v in [\BodyPose.hipX, \.torsoRoll, \.breath, \.leanIn, \.skirtSwing] { self[keyPath: v] *= left } }
         handLeft = handLeft.mix(to.handLeft, k)
         handRight = handRight.mix(to.handRight, k)
         if k > 0.5 { (handShapeLeft, handShapeRight) = (to.handShapeLeft, to.handShapeRight) }
@@ -268,32 +283,32 @@ public struct BodyPose: Sendable, Equatable {
 /// The body's life layer: one per face (AliveDirector holds it). Everything is seeded and driven by `t`.
 public struct BodyLife: Sendable, Equatable {
     /// Contrapposto (docs/research/POSE_RULES.md) at MOTION_SPEC's pace: her weight moves to the other leg every
-    /// 20-60 s (never longer, even sleepy, and never twice within `weightGapMin`), easing over about two seconds after
+    /// 10-25 s (never longer, even sleepy, and never twice within `weightGapMin`), easing over about two seconds after
     /// an anticipation (`anticipation`: she first presses onto the leg she is leaving, to unweight the other foot),
     /// never in perfect symmetry: never back to both feet, each time a different share (`weightShare`). The hip rises
     /// on the weight leg (the relaxed hip drops and its knee bends) and her shoulders tilt the other way. Between
     /// shifts her hips and torso sway on noise (`swayNoise`), so she is never fully still.
-    public static let weightEvery: ClosedRange<Double> = 20...60
-    public static let weightGapMin: TimeInterval = 15
+    public static let weightEvery: ClosedRange<Double> = 10...25
+    public static let weightGapMin: TimeInterval = 8
     public static let weightShare: ClosedRange<Double> = 0.55...1
     /// The anticipation: this long, this much further onto the leg she leaves.
     public static let anticipation: TimeInterval = 0.5
     public static let anticipationShare = 0.3
-    /// A variant (hair tuck, look around, hand rub) every 1-4 minutes; the same one never twice within `variantRepeat`.
-    public static let fidgetEvery: ClosedRange<Double> = 60...240
-    public static let variantRepeat: TimeInterval = 300
+    /// A variant (hair tuck, look around, hand rub; the pack's clip of it where it has one) every 12-30 s; the same one never twice within `variantRepeat`.
+    public static let fidgetEvery: ClosedRange<Double> = 12...30
+    public static let variantRepeat: TimeInterval = 60
     /// Hip sway (body units) and torso sway (degrees) from noise between weight shifts.
-    public static let hipSway = 0.9
-    public static let torsoSway = 0.45
+    public static let hipSway = 1.8
+    public static let torsoSway = 1.0
     /// The morning stretch starts this long after she first appears.
     public static let stretchDelay: TimeInterval = 1.5
     /// A touch holds her attention this long.
     public static let attentionTime: TimeInterval = 2.5
     /// The most her hips shift and the relaxed hip drops (body units), and her shoulders tilt the other way (degrees:
     /// the shoulder over the weight leg drops).
-    public static let hipShift = 4.0
-    public static let hipDropMax = 3.0
-    public static let torsoLean = 1.6
+    public static let hipShift = 7.0
+    public static let hipDropMax = 5.0
+    public static let torsoLean = 3.0
 
     private var random: AliveRandom
     private var nextWeightAt: TimeInterval
@@ -312,7 +327,7 @@ public struct BodyLife: Sendable, Equatable {
     private var clipAt: TimeInterval = -.infinity
     private var clipLength: TimeInterval = 0
     /// Stop cut the clip short (hush): when, how far in it was, and which end it hurries to, in how long.
-    private var clipCut: (at: TimeInterval, from: TimeInterval, to: TimeInterval, time: TimeInterval)?
+    private var clipCut: (at: TimeInterval, from: TimeInterval, to: TimeInterval, time: TimeInterval, even: Double)?
     /// When she began to ease to the upright stance a clip is drawn in (`settleTime` before it), and how far she was.
     private var settleAt: TimeInterval = -.infinity
     private var settleFrom = 0.0
@@ -321,12 +336,15 @@ public struct BodyLife: Sendable, Equatable {
     /// When the last clip was over, and how upright she was then: she eases back from there.
     private var letGoAt: TimeInterval = -.infinity
     private var letGoFrom = 0.0
+    private var letGoLegs = 0.0
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
     /// She says a line now (DrawnSpeech): only a clip that suits talking may start.
     var inLine = false
     /// When her last line ended, or will.
     var lineEnd: TimeInterval = -.infinity
+    /// When each clip last started.
+    private var startedClips: [BodyClipName: TimeInterval] = [:]
     private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
@@ -339,7 +357,15 @@ public struct BodyLife: Sendable, Equatable {
     private var last: TimeInterval?
     private var attention: (x: Double, y: Double, at: TimeInterval)?
 
-    private var weight = BodySpring(omega: 3.0, zeta: 1)
+    // A move of a line (DrawnSpeech.Move): her head goes first, her shoulders follow it `shouldersLate` after.
+    private var turnTarget = 0.0
+    private var turnFrom: TimeInterval = -.infinity
+    private var headTurn = BodySpring(omega: 7, zeta: 1)
+    private var turn = BodySpring(omega: 3.6, zeta: 1)
+    private var weight = BodySpring(omega: 3.0, zeta: 0.75)
+    // A shift goes up her: her torso after her hips, her head's counter-tilt after her torso (`headCounter`).
+    private var torsoFollow = BodySpring(omega: BodyLife.torsoPace, zeta: 0.6)
+    private var headCounter = BodySpring(omega: 2 / BodyLife.headAfterTorso, zeta: 1)
     private var handLX = BodySpring(ArmPose.rest.targets.left.x, omega: 6, zeta: 1)
     private var handLY = BodySpring(ArmPose.rest.targets.left.y, omega: 6, zeta: 1)
     private var handRX = BodySpring(ArmPose.rest.targets.right.x, omega: 6, zeta: 1)
@@ -349,7 +375,7 @@ public struct BodyLife: Sendable, Equatable {
     private var hair = BodySpring(omega: 7, zeta: 0.28)
     private var sleeveL = BodySpring(omega: 6, zeta: 0.3)
     private var sleeveR = BodySpring(omega: 6, zeta: 0.3)
-    private var skirt = BodySpring(omega: 5.5, zeta: 0.32)
+    private var skirt = BodySpring(omega: 6, zeta: 0.32)
     private var lastHeadX: Double?
     private var lastHipX: Double?
     private var lastHandLX: Double?
@@ -360,7 +386,7 @@ public struct BodyLife: Sendable, Equatable {
         clipRandom = AliveRandom(seed: seed ^ 0x6E57)
         swaySeed = seed ^ 0x51A7
         nextWeightAt = start + 2
-        nextFidgetAt = start + random.uniform(30...90)
+        nextFidgetAt = start + random.uniform(6...14)
         nextClipAllowed = start
     }
 
@@ -381,6 +407,8 @@ public struct BodyLife: Sendable, Equatable {
         handLX.snap(still.handLeft.x); handLY.snap(still.handLeft.y)
         handRX.snap(still.handRight.x); handRY.snap(still.handRight.y)
         lean.snap(0)
+        turnTarget = 0
+        turn.snap(0); headTurn.snap(0); torsoFollow.snap(0); headCounter.snap(0)
         for k in [\BodyLife.hair, \BodyLife.sleeveL, \BodyLife.sleeveR, \BodyLife.skirt] { self[keyPath: k].snap(0) }
         fidget = nil
         (clip, clipCut) = (nil, nil)
@@ -404,7 +432,7 @@ public struct BodyLife: Sendable, Equatable {
     }
 
     /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
-    /// and the last started 20–40 s ago or more. A cue not taken within `cueWait` is dropped.
+    /// and the last started 8–16 s ago or more. A cue not taken within `cueWait` is dropped.
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
         cued = (cue, t)
     }
@@ -417,7 +445,6 @@ public struct BodyLife: Sendable, Equatable {
         if let l = lastPlayed, l.name == name || start < l.end + DrawnSpeech.rest.lowerBound - 1e-6 { return }
         begin(name, length: length, start: start, at: t)
         nextClipAllowed = max(nextClipAllowed, start + length + DrawnSpeech.rest.lowerBound)
-        nextWeightAt = max(nextWeightAt, start + length)
         fidget = nil
     }
 
@@ -431,7 +458,7 @@ public struct BodyLife: Sendable, Equatable {
         let from = t - clipAt
         let back = timing.map { $0.rewinds && from < $0.stroke } ?? false
         let to = back ? 0 : clipLength
-        clipCut = (t, from, to, abs(to - from) / Self.hushSpeed)
+        clipCut = (t, from, to, abs(to - from) / Self.hushSpeed, evenLegs(at: t))
         lastPlayed = (c, clipEnd)
     }
 
@@ -445,10 +472,12 @@ public struct BodyLife: Sendable, Equatable {
         if clip != nil { letGo(at: t) }
         (clip, clipAt, clipLength, clipCut) = (name, start, length, nil)
         (settleAt, settleFrom) = (t, settled)
+        startedClips[name] = start
     }
 
     /// The clip is over at `t` (its end, or something cut it): she eases back into her living pose from there.
     private mutating func letGo(at t: TimeInterval) {
+        letGoLegs = evenLegs(at: t)
         (clip, clipCut) = (nil, nil)
         (letGoAt, letGoFrom) = (t, settled)
     }
@@ -458,6 +487,16 @@ public struct BodyLife: Sendable, Equatable {
         func ease(_ x: Double) -> Double { let x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
         guard clip != nil else { return letGoFrom * (1 - ease((t - letGoAt) / Self.settleTime)) }
         return t >= clipAt ? 1 : settleFrom + (1 - settleFrom) * ease((t - settleAt) / (clipAt - settleAt))
+    }
+
+    /// How far both legs carry her at `t`: a clip's picture stands so, and it can only move her hips together. All the way
+    /// where the picture takes over and hands back, not at all in between.
+    private func evenLegs(at t: TimeInterval) -> Double {
+        func ease(_ x: Double) -> Double { let x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
+        guard clip != nil else { return letGoFrom > 0 ? letGoLegs * settled / letGoFrom : 0 }
+        guard clip != .walk, t >= clipAt else { return settled }
+        if let cut = clipCut { return cut.time > 0 ? 1 - (1 - cut.even) * ease((cut.at + cut.time - t) / cut.time) : 1 }
+        return 1 - ease((t - clipAt) / Self.settleTime) * ease((clipAt + clipLength - t) / Self.settleTime)
     }
 
     /// How far she stands in a clip's upright stance in the last pose: her lean with her words gives way by it too.
@@ -491,7 +530,7 @@ public struct BodyLife: Sendable, Equatable {
     }
 
     /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
-    public static let clipEvery: ClosedRange<Double> = 20...40
+    public static let clipEvery: ClosedRange<Double> = 8...16
     public static let cueWait: TimeInterval = 3
     /// A cue whose clips are all for when she is quiet waits this long for her line to end.
     static let quietCueWait: TimeInterval = 12
@@ -502,8 +541,8 @@ public struct BodyLife: Sendable, Equatable {
     public static let thinkingCueAfter: TimeInterval = 1.5
 
     /// A weight shift that a move rides on (POSE_RULES.md: every gesture rides a weight shift): to `side` (else the
-    /// other leg), held until the move ends. A clip holds the weight where it is instead (it starts and ends on the
-    /// idle body as it was).
+    /// other leg), held until the move ends. A clip rides none of its own: its picture goes
+    /// with her weight wherever that is.
     private mutating func ride(side: Double?, at start: TimeInterval, until end: TimeInterval) {
         guard start - lastShiftAt >= Self.weightGapMin else { return }   // a shift just happened: the move rides it
         let s = side ?? (weightTarget == 0 ? (random.unit() < 0.5 ? -1 : 1) : -(weightTarget < 0 ? -1.0 : 1.0))
@@ -521,6 +560,37 @@ public struct BodyLife: Sendable, Equatable {
         lastShiftAt = t
     }
 
+    /// Her shoulders start after her head by this much.
+    static let shouldersLate: TimeInterval = 0.18
+    /// Her head's shift (hundredths of the face's width) and tilt for a degree her shoulders are about to turn.
+    static let headLead = (x: 0.5, roll: 0.55)
+
+    /// Moves with her line: her weight goes to `weight` (-1...1), her shoulders turn `roll` degrees after her head.
+    mutating func step(_ m: DrawnSpeech.Move, at t: TimeInterval) {
+        guard !walking else { return }
+        shift(to: m.weight, at: t)
+        anticipating?.until = t + Self.anticipation / 2   // quicker than at rest: it goes with a word
+        nextWeightAt = max(nextWeightAt, t + Self.weightGapMin)
+        (turnTarget, turnFrom) = (m.roll, t)
+    }
+
+    /// Her line is over: her shoulders come back; her weight stays where it went.
+    mutating func endLine(at t: TimeInterval) {
+        guard turnTarget != 0 else { return }
+        (turnTarget, turnFrom) = (0, t)
+    }
+
+    /// How quickly her torso follows her hips: about 0.2 s behind (the critic's 2.2 put it 0.6 s behind).
+    static let torsoPace = 6.5
+    /// Her head stays more level than her shoulders in a weight shift: it tilts back by this share of their lean, this much later.
+    static let headKeepsLevel = 0.5
+    static let headAfterTorso: TimeInterval = 0.15
+
+    /// What her head does with her body, as of the last pose: ahead of her shoulders in a turn, after them in a shift.
+    var headWithBody: (x: Double, roll: Double) {
+        (Self.headLead.x * headTurn.value, Self.headLead.roll * headTurn.value - Self.headKeepsLevel * headCounter.value)
+    }
+
     /// When the last weight shift started (tests).
     public var lastWeightShift: TimeInterval { lastShiftAt }
 
@@ -530,6 +600,12 @@ public struct BodyLife: Sendable, Equatable {
         case .idle, .happy, .waitingForYou: true
         default: false
         }
+    }
+
+    /// When a shift planned for `due` may start instead, if it comes within `weightGapMin` of the one at `last`; nil: it may.
+    static func tooSoon(_ due: TimeInterval, after last: TimeInterval) -> TimeInterval? {
+        let least = last + weightGapMin
+        return last.isFinite && due < least ? least : nil
     }
 
     /// The pose at `t`. `breath` is the face's breath (0...1); `headX` her head's shift (hundredths of the face's
@@ -547,11 +623,12 @@ public struct BodyLife: Sendable, Equatable {
         if t - nextWeightAt > BlinkSchedule.catchUp { nextWeightAt = t }
         if t - nextFidgetAt > BlinkSchedule.catchUp { nextFidgetAt = t + 2 }
 
-        // Weight shifts (contrapposto): to the other leg every 20-60 s, a little rarer when sleepy (never past 60 s).
+        // Weight shifts (contrapposto): to the other leg every 10-25 s, a little rarer when sleepy (never past 25 s).
         while t >= nextWeightAt {
             let side: Double = weightTarget == 0 ? (random.unit() < 0.5 ? -1 : 1) : -(weightTarget < 0 ? -1.0 : 1.0)
-            if lastShiftAt.isFinite, nextWeightAt - lastShiftAt < Self.weightGapMin {
-                nextWeightAt = lastShiftAt + Self.weightGapMin
+            // Compared as the time it is set to: `next - last < gap` can stay true for next = last + gap (rounding), for ever.
+            if let later = Self.tooSoon(nextWeightAt, after: lastShiftAt) {
+                nextWeightAt = later
                 continue
             }
             let first = weightTarget == 0
@@ -570,22 +647,36 @@ public struct BodyLife: Sendable, Equatable {
         }
         while t >= nextFidgetAt {
             let at = nextFidgetAt
-            let pool = DayPose.fidgets(hour: hour).filter {  // her day (DayPose)
-                at - (variantAt[$0] ?? -.infinity) >= Self.variantRepeat }
-            if quiet, clipNow(at: at) == nil, !pool.isEmpty {
-                let f = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
-                fidget = f
-                fidgetAt = at
-                variantAt[f] = at
-                if f.arms != .rest { ride(side: nil, at: fidgetAt, until: fidgetAt + f.duration) }
+            // Her day's idle moves (DayPose), each as the pack draws it where it does, and the ways to stand only a pack has.
+            let day = DayPose.fidgets(hour: hour)
+            let own = day.filter { f in !f.clips.contains { clipLengths[$0] != nil } && at - (variantAt[f] ?? -.infinity) >= Self.variantRepeat }
+            let late = DayEnergy.isLate(hour: hour)   // sleepy: only the soft ones
+            let drawn = BodyClipName.idle.filter { c in
+                clipLengths[c] != nil && at - (startedClips[c] ?? -.infinity) >= Self.variantRepeat
+                    && !day.isEmpty && (!late || c == .hair || c == .clasped)
             }
             nextFidgetAt += random.uniform(Self.fidgetEvery)
+            guard quiet, !inLine, cued == nil, clip == nil else { continue }
+            let clips = at >= nextClipAllowed && !walking ? drawn : []
+            guard !own.isEmpty || !clips.isEmpty else { continue }
+            let k = min(own.count + clips.count - 1, Int(random.unit() * Double(own.count + clips.count)))
+            if k < clips.count {
+                begin(clips[k], length: clipLengths[clips[k]] ?? 0, start: t + Self.settleTime, at: t)
+                nextClipAllowed = t + clipRandom.uniform(Self.clipEvery)
+                fidget = nil
+            } else {
+                let f = own[k - clips.count]
+                (fidget, fidgetAt, variantAt[f]) = (f, at, at)
+                if f.arms != .rest { ride(side: nil, at: fidgetAt, until: fidgetAt + f.duration) }
+                // Only her eyes went: her body's own move comes soon.
+                if f == .lookAround, !drawn.isEmpty { nextFidgetAt = min(nextFidgetAt, at + f.duration + random.uniform(1...4)) }
+            }
         }
         var current = fidgetNow(at: t)
         if !quiet, current != nil { current = nil; fidget = nil }   // a turn starts: the fidget gives way
 
         // Clips (BodyClip.swift): a cue (a greeting, a touch, thanks, thinking...) plays one the pack draws, at most
-        // one every 20–40 s, none in a care turn. Thinking is a cue of its own as she starts it.
+        // one every 8–16 s, none in a care turn. Thinking is a cue of its own as she starts it.
         if state == .thinking {
             if thinkingSince == nil { thinkingSince = lastState == nil ? -.infinity : t }
             if let since = thinkingSince, since.isFinite, t - since >= Self.thinkingCueAfter {
@@ -623,7 +714,6 @@ public struct BodyLife: Sendable, Equatable {
                 let name = choices[min(choices.count - 1, Int(clipRandom.unit() * Double(choices.count)))]
                 begin(name, length: clipLengths[name] ?? 0, start: t + Self.settleTime, at: t)
                 nextClipAllowed = t + clipRandom.uniform(Self.clipEvery)
-                nextWeightAt = max(nextWeightAt, clipAt + clipLength)
                 fidget = nil
                 current = nil
             }
@@ -653,6 +743,7 @@ public struct BodyLife: Sendable, Equatable {
         }
         if care {
             weightTarget = 0
+            turnTarget = 0
             attention = nil
         }
 
@@ -662,11 +753,17 @@ public struct BodyLife: Sendable, Equatable {
         let weightGoal = anticipating?.target ?? weightTarget
         if dt > 0, dt < 1 {
             weight.step(toward: weightGoal, dt: dt)
+            torsoFollow.step(toward: Self.torsoLean * weight.value, dt: dt)
+            headCounter.step(toward: torsoFollow.value, dt: dt)
+            headTurn.step(toward: turnTarget, dt: dt)
+            if t >= turnFrom + Self.shouldersLate { turn.step(toward: turnTarget, dt: dt) }
             handLX.step(toward: targetL.x, dt: dt); handLY.step(toward: targetL.y, dt: dt)
             handRX.step(toward: targetR.x, dt: dt); handRY.step(toward: targetR.y, dt: dt)
             lean.step(toward: leanTarget, dt: dt)
         } else {
             weight.snap(weightTarget)
+            headTurn.snap(turnTarget); turn.snap(turnTarget)
+            torsoFollow.snap(Self.torsoLean * weightTarget); headCounter.snap(0)
             anticipating = nil
             handLX.snap(targetL.x); handLY.snap(targetL.y)
             handRX.snap(targetR.x); handRY.snap(targetR.y)
@@ -679,11 +776,12 @@ public struct BodyLife: Sendable, Equatable {
         // Secondary motion: each pendulum is pushed by its anchor's speed (it trails), gravity pulls it back to 0.
         let headAnchor = headX * 1.0 + headRoll * 0.9 + hipX * 0.7
         swing(&hair, anchor: headAnchor, last: &lastHeadX, dt: dt, gain: 2.2, limit: 14)
-        swing(&skirt, anchor: hipX, last: &lastHipX, dt: dt, gain: 2.6, limit: 10)
+        // By as much as her hips' path grew (hipShift 4 to 7) less for each unit: it hangs from them, it is not thrown about.
+        swing(&skirt, anchor: hipX, last: &lastHipX, dt: dt, gain: 1.5, limit: 6)
         swing(&sleeveL, anchor: handLX.value, last: &lastHandLX, dt: dt, gain: 0.55, limit: 18)
         swing(&sleeveR, anchor: handRX.value, last: &lastHandRX, dt: dt, gain: 0.55, limit: 18)
 
-        let torso = Self.torsoLean * w + swayOn * Self.torsoSway * AliveDirector.swayNoise(t, seed: swaySeed ^ 0x7070)
+        let torso = torsoFollow.value + turn.value + swayOn * Self.torsoSway * AliveDirector.swayNoise(t, seed: swaySeed ^ 0x7070)
         var pose = BodyPose(hipX: hipX, hipDrop: Self.hipDropMax * abs(w), weight: w, torsoRoll: torso,
                             breath: breath, leanIn: lean.value, hairSwing: hair.value, sleeveSwingLeft: sleeveL.value,
                             sleeveSwingRight: sleeveR.value, skirtSwing: skirt.value, fidget: current?.fidget)
@@ -692,7 +790,7 @@ public struct BodyLife: Sendable, Equatable {
         pose.handShapeLeft = shapeL
         pose.handShapeRight = shapeR
         pose.clip = playing
-        pose.stand(settled)
+        pose.stand(settled, legs: evenLegs(at: t), all: clip == .walk)
         return pose
     }
 

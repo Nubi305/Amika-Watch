@@ -64,7 +64,7 @@ struct AliveFullBodyTests {
         let skirt = try #require(m.groups?.first { $0.name == "skirt" })
         var frame = AliveDirector.still(.idle)
         #expect(m.placement(for: skirt, frame: frame).roll == 0)
-        frame.body.skirtSwing = 5
+        frame.body.skirtSwing = AliveManifest.fullSkirtSwing / 2
         let place = m.placement(for: skirt, frame: frame)
         #expect(abs(place.roll - 1.5) < 1e-9 && place.about == AliveManifest.Point(x: 540, y: 1100))
         #expect(place.dx == 0 && place.dy == 0)          // the waistband stays put; the hem swings

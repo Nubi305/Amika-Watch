@@ -309,7 +309,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     /// The most a skirt may sway, degrees (art/alive.py SKIRT_SWAY_MAX).
     public static let skirtSwayLimit = 6.0
     /// BodyPose.skirtSwing at which the skirt turns its full sway_deg (BodyLife's skirt spring limit).
-    public static let fullSkirtSwing = 10.0
+    public static let fullSkirtSwing = 6.0
     /// The share of the breath scale (AliveFrame.scale, 1 ... 1.03) a full-body picture stretches above the waist:
     /// a whole body breathing as much as a bust would heave.
     public static let torsoBreathShare = 0.25

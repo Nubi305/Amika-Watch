@@ -48,7 +48,8 @@ struct BodyClipTests {
     @Test func herHipRisesOnTheWeightLegAndHerShouldersTiltTheOtherWay() {
         let frames = Self.run(.idle, seconds: 40)
         var checked = 0
-        for f in frames where abs(f.body.weight) > 0.4 {
+        // Where she stands on it: on the way there her shoulders come after her hips.
+        for (i, f) in frames.enumerated() where i > 15 && abs(f.body.weight) > 0.4 && abs(f.body.weight - frames[i - 15].body.weight) < 0.05 {
             let j = BodyJoints.posed(f)
             let side = f.body.weight > 0 ? 1.0 : -1   // 1: weight on her screen-right leg
             // y down: the weight side's hip is higher (smaller y), its shoulder lower (larger y).
@@ -66,14 +67,14 @@ struct BodyClipTests {
     @Test func herWeightMovesEveryFewSecondsNeverSymmetric() {
         let frames = Self.run(.working, seconds: 600)   // no fidget or clip holds the weight here
         let w = frames.map(\.body.weight)
-        // MOTION_SPEC: leg to leg every 20-60 s: at least one a minute, at most one every 15 s.
+        // MOTION_SPEC: leg to leg every 10-25 s, never within 8 s: three to six a minute.
         var crossings: [Int] = []
         for i in 1..<w.count where (w[i - 1] < 0) != (w[i] < 0) { crossings.append(i) }
         let perMinute = Double(crossings.count) / 10
         print(String(format: "MOTION-SPEC weight shifts: %.1f/min", perMinute))
-        #expect(perMinute >= 1 && perMinute <= 4, "\(perMinute) shifts a minute")
+        #expect(perMinute >= 3 && perMinute <= 6, "\(perMinute) shifts a minute")
         let gaps = zip(crossings, crossings.dropFirst()).map { Double($1 - $0) / 30 }
-        #expect(gaps.allSatisfy { $0 >= 15 && $0 <= 62 }, "gaps \(gaps)")
+        #expect(gaps.allSatisfy { $0 >= 7 && $0 <= 27 }, "gaps \(gaps)")
         // Never back to both feet: after the first shift, hardly a frame near the middle (only passing through).
         let afterStart = w.dropFirst(4 * 30)
         #expect(Double(afterStart.filter { abs($0) < 0.1 }.count) / Double(afterStart.count) < 0.15)
@@ -114,7 +115,7 @@ struct BodyClipTests {
         #expect(BodyCue.playful.clips == [.hips] && BodyCue.dontKnow.clips == [.shrug])
         #expect(BodyCue.thinking.clips == [.chin] && BodyCue.askBack.clips == [.chin])
         // Every clip but the walk (Home's wander plays that one while she walks) answers some cue.
-        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk, .laugh] + BodyClipName.talking))
+        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk, .laugh, .standShift] + BodyClipName.talking))
     }
 
     // MARK: the director
@@ -133,13 +134,13 @@ struct BodyClipTests {
         #expect(shy.map(\.name) == [.clasped])
     }
 
-    @Test func atMostOneClipEveryTwentyToFortySeconds() {
+    @Test func atMostOneClipEveryEightToSixteenSeconds() {
         for seed in [1, 2, 3] as [UInt64] {
             let cues = stride(from: 0.5, to: 150, by: 1.0).map { ($0, BodyCue.greeting) }
             let s = Self.starts(Self.play(seconds: 150, cues: cues, seed: seed))
-            #expect(s.count >= 4 && s.count <= 8, "seed \(seed)")
+            #expect(s.count >= 9 && s.count <= 19, "seed \(seed)")
             for (a, b) in zip(s, s.dropFirst()) {
-                #expect(b.t - a.t >= 20 - 0.05 && b.t - a.t <= 41, "seed \(seed)")
+                #expect(b.t - a.t >= 8 - 0.05 && b.t - a.t <= 17.1, "seed \(seed)")
             }
         }
     }

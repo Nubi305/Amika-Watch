@@ -175,8 +175,8 @@ struct AliveMotionSpecTests {
         #expect(halfPeriods.count > 10 && Self.cv(halfPeriods) > 0.3, "half-period CV \(Self.cv(halfPeriods))")
     }
 
-    /// Review-49: the gaps between weight shifts (lastWeightShift) fall within the spec's 15-60 s, for each seed.
-    @Test func weightShiftsComeEveryFifteenToSixtySeconds() {
+    /// Review-49: the gaps between weight shifts (lastWeightShift) fall within 8-25 s (the motion critic's pace), for each seed.
+    @Test func weightShiftsComeEveryEightToTwentyFiveSeconds() {
         for seed: UInt64 in [1, 2, 3] {
             var life = BodyLife(seed: seed, start: 0)
             var shifts: [Double] = []
@@ -187,8 +187,8 @@ struct AliveMotionSpecTests {
             let gaps = zip(shifts, shifts.dropFirst()).map { $1 - $0 }
             print(String(format: "MOTION-SPEC weight shifts seed %d: %d in 30 min, gaps %.1f-%.1f s", Int(seed), shifts.count,
                          gaps.min() ?? 0, gaps.max() ?? 0))
-            #expect(gaps.count >= 25, "seed \(seed): \(gaps.count) gaps")
-            #expect(gaps.allSatisfy { $0 >= 15 && $0 <= 60 + 0.1 }, "seed \(seed): \(gaps.min() ?? 0)...\(gaps.max() ?? 0)")
+            #expect(gaps.count >= 72, "seed \(seed): \(gaps.count) gaps")
+            #expect(gaps.allSatisfy { $0 >= 8 && $0 <= 25 + 0.1 }, "seed \(seed): \(gaps.min() ?? 0)...\(gaps.max() ?? 0)")
         }
     }
 
@@ -253,7 +253,7 @@ struct AliveMotionSpecTests {
         #expect(checked >= 8)
     }
 
-    @Test func variantsComeEveryOneToFourMinutesNeverTheSameTwiceInFive() {
+    @Test func variantsComeEveryTwelveToThirtySecondsNeverTheSameTwiceInAMinute() {
         for seed: UInt64 in [1, 2, 3] {
             var life = BodyLife(seed: seed, start: 0)
             var starts: [(t: Double, f: BodyFidget)] = []
@@ -268,11 +268,11 @@ struct AliveMotionSpecTests {
             let gaps = zip(starts, starts.dropFirst()).map { $1.t - $0.t }
             let perMinute = Double(starts.count) / 60
             print(String(format: "MOTION-SPEC variants seed %d: %.2f/min, shortest gap %.0f s", Int(seed), perMinute, gaps.min()!))
-            #expect(perMinute >= 0.25 && perMinute <= 1, "seed \(seed): \(perMinute) a minute")
-            #expect(gaps.allSatisfy { $0 >= 59.9 }, "seed \(seed): \(gaps.min()!)")
+            #expect(perMinute >= 1.5 && perMinute <= 5, "seed \(seed): \(perMinute) a minute")
+            #expect(gaps.allSatisfy { $0 >= 11.9 }, "seed \(seed): \(gaps.min()!)")
             for v in BodyFidget.variants {
                 let times = starts.filter { $0.f == v }.map(\.t)
-                #expect(zip(times, times.dropFirst()).allSatisfy { $1 - $0 >= 300 - 0.1 }, "seed \(seed) \(v)")
+                #expect(zip(times, times.dropFirst()).allSatisfy { $1 - $0 >= 60 - 0.1 }, "seed \(seed) \(v)")
             }
         }
     }

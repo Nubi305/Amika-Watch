@@ -117,3 +117,30 @@ BodyPose.stand(1) holds breath, hips, weight, hair and skirt at 0 for the whole 
 git merge of origin/claude/v15-batch67 (head ea0b53730) into claude/v15-voice-wire conflicted in AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift and memory/branches/claude-v15-batch52.md. MotionTypes.swift was resolved with a Python regex keeping the incoming side (the lead said ci-green's MotionTypes.swift wins). The batch52 notes conflict is unresolved, and the merge is uncommitted at the end of the session.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2541 agent","1063e2fc:L2543 tool"],"by":["claude-code"]} -->
+
+## D-42208 Her clips no longer freeze her body
+Decision: with clips on, she keeps 82–111% of her usual movement over 30 s (Linux, made-up line; phone not measured).
+Why: talking clips held her still because BodyPose.stand(1) zeroes movement for the whole clip (F-art-42203).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2645 agent","1063e2fc:L2823 agent"],"by":["claude-code"]} -->
+
+## D-42209 Her weight shifts to the other leg every 20–60 s
+Decision: her weight moves to the other leg every 20–60 s, each time a different share (0.55–1), never back to both feet.
+Why: MOTION_SPEC, step 7; it was every 2–4 s before (docs/ALIVE.md).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2846 tool"],"by":["claude-code"]} -->
+
+## F-build-42200 A second swift test run waits on the first run's .build lock
+Two `swift test` runs in AmikaCore/ at once: the second prints "Another instance of SwiftPM (PID: 5193) is already running using '/home/user/Amika-Watch/AmikaCore/.build', waiting until that process has finished execution..." and waits, so a focused run looks hung. Check with ps -eo pid,etimes,args | grep swift-test (unverified), stop the old run (pkill -f swift-test (unverified), `pkill -f AmikaCorePackageTests.xctest`), then start the new one.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2754 tool","1063e2fc:L2755 tool","1063e2fc:L2761 tool","1063e2fc:L2765 agent"],"by":["claude-code"]} -->
+
+## F-alive-body-42200 A loop that puts a time off by a gap must compare with last + gap, not next - last < gap
+BodyLife.pose hung for ever in tests: (last + 8) - last < 8 can stay true through rounding at small times. At the app's clock (seconds since 2001, about 8e8) 200,000 random tries never hit it, so builds before 2026-12-22 have it only on small clocks. Fixed by BodyLife.tooSoon; test aShiftPutOffOnceIsAllowedThen.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-alive-body-42201 A clip is one flat picture: moving its hem with the skirt broke her legs
+Number tests all passed; one rendered strip showed it (shrug, 25 px at the hem, 2 px at the knee). Skirt gain 2.6 to 1.5 and limit 10 to 6 degrees, the hem's swing spread down to her ankles, none for a rig without a skirt; test herLegsNeverKinkInAMovedClip.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

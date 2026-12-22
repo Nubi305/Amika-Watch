@@ -244,6 +244,11 @@ enum BodySprites {
                                                     endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
                 }
             } else {
+                // A band of a clip's picture, leaning with her (AliveManifest.inBands).
+                if let band = item.draw.band {
+                    layer.clip(to: Path(CGRect(x: rect.minX, y: CGFloat(band.lowerBound), width: rect.width,
+                                               height: CGFloat(band.upperBound - band.lowerBound))))
+                }
                 layer.draw(item.image, in: rect)
             }
         }

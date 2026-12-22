@@ -807,6 +807,9 @@ public struct AliveDirector: Sendable, Equatable {
             frame.gazeX = touch.x
             frame.gazeY = touch.y
         }
+        // Before the first words of a reply she looks up, and comes back to you as she starts.
+        let lookUp = conditions.care || listeningNow ? 0 : speech.lookUp(at: t)
+        if lookUp > 0 { frame.gazeY += (min(frame.gazeY, -0.7) - frame.gazeY) * lookUp }
         // A big gaze jump brings a blink with it.
         let jump = gaze.lastJump
         if jump.at > jumpSeen {
@@ -854,16 +857,21 @@ public struct AliveDirector: Sendable, Equatable {
         frame.headRoll = pose.roll
         frame.headX = pose.x
         frame.headY = pose.y
+        // Her head turns first with a move of her line, her shoulders follow; in a weight shift it comes last and stays level.
+        let ahead = body.headWithBody, turns = min(HeadMotion.rollLimit, headTurnLimit)
+        frame.headRoll = min(turns, max(-turns, frame.headRoll + ahead.roll * turns / HeadMotion.rollLimit))
+        frame.headX = min(HeadMotion.xLimit, max(-HeadMotion.xLimit, frame.headX + ahead.x))
         if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
         if let clip = speech.clipDue(at: t, ahead: BodyLife.settleTime), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
+        if inLine, let move = speech.moveDue(at: t) { body.step(move, at: t) }
+        if t >= speech.plan?.end ?? -.infinity { body.endLine(at: t) }
         body.inLine = inLine && t < (speech.plan?.end ?? t)
         if let end = speech.plan?.end { body.lineEnd = end }
         frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
-        // Her lean gives way while she stands as a clip draws her.
-        let lean = speech.leaning(at: t), own = 1 - body.standing
+        let lean = speech.leaning(at: t), own = 1 - (body.walking ? body.standing : 0)
         frame.body.leanIn += own * lean.leanIn
         frame.body.torsoRoll += own * lean.roll
         return frame
@@ -933,9 +941,11 @@ public struct HeadMotion: Sendable, Equatable {
     /// Limits: degrees, and hundredths of the face's width.
     public static let rollLimit = 8.0
     public static let xLimit = 3.0
-    public static let yLimit = 2.5
+    public static let yLimit = 4.5
+    /// How far her head comes up above rest: its moves with her voice go down.
+    public static let upLimit = 1.0
     /// A nod: the head dips this far (hundredths of the face's width) and is back in `nodTime`.
-    public static let nodDepth = 1.6
+    public static let nodDepth = 3.5
     public static let nodTime: TimeInterval = 0.75
     /// A sentence end: at least this much voice, then this much quiet.
     public static let sentenceVoiced: TimeInterval = 0.8
@@ -1091,9 +1101,9 @@ public struct HeadMotion: Sendable, Equatable {
         default:
             break
         }
-        tR += calmness * 2.2 * drift(t, 1) + 1.6 * loudness * drift(t, 4)
+        tR += calmness * 2.2 * drift(t, 1) + 3.0 * loudness * drift(t, 4)
         tX += calmness * 0.7 * drift(t, 2) + 1.1 * gazeX
-        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 1.0 * loudness + 2.2 * emphasis   // MOTION_SPEC: her head follows her voice
+        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 1.8 * loudness + 4.0 * emphasis   // MOTION_SPEC: her head follows her voice
 
         if line == nil {
             roll.value += said.roll
@@ -1116,6 +1126,6 @@ public struct HeadMotion: Sendable, Equatable {
         let dip = Self.nodDepth * nodDepth * Self.nodShape((t - nodAt) / Self.nodTime)
         func clamp(_ v: Double, _ limit: Double) -> Double { min(limit, max(-limit, v)) }
         let turn = clamp((roll.value + 0.8 * dip * side + said.roll) * turnLimit / Self.rollLimit, turnLimit)
-        return (turn, clamp(x.value + said.x, Self.xLimit), clamp(y.value + dip + said.y, Self.yLimit))
+        return (turn, clamp(x.value + said.x, Self.xLimit), max(-Self.upLimit, clamp(y.value + dip + said.y, Self.yLimit)))
     }
 }

@@ -30,8 +30,8 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   in; thinking, chin up and turned the other way; waiting, a tilt; sad, head down. The head follows her eyes, a few
   frames late, and settles without overshoot. While she speaks the head dips with the voice's emphasis and sways with
   its loudness, and gives a small settling nod when a sentence ends (0.8 s of voice, then 0.25 s quiet). `nod`: one
-  nod, 1.6 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
-  limits 8 degrees, 3 % across, 2.5 % up or down. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
+  nod, 3.5 % of the face's width down and back in 0.75 s. Every change goes through a critically damped spring;
+  limits 8 degrees, 3 % across, 4.5 % down and 1 % up. Grouped art caps the turn lower (`head.max_turn_deg`, 1.8
   degrees when absent; more only for hair bands whose seam check, `head.seam_turn_deg`, allows it;
   art/MANIFEST.md): the whole turn (tilt, sway, speech, nod) is scaled to fit under it, and the
   shifts stay as they are. Without one, 8. Calm stills keep the head at rest and ease out of it afterwards.
@@ -111,7 +111,7 @@ keeps each bone's turn from rest inside these ranges (constants on `AliveManifes
 | Skinned arm (`arm_left`, `arm_right`): shoulder | −45° to +20° (negative lifts it away from her) | the painting |
 | Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
 | Thighs, shins | not limited | the skeleton barely bends them |
-| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
+| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±6) | the waist |
 | Torso | not limited (a lean of a few degrees) | |
 
 Only the painted parts are limited, not the skeleton. A pose past a limit keeps the part at the limit, so the
@@ -122,23 +122,33 @@ hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverT
 
 Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBody.swift):
 
-- Her weight moves to the other leg every 20–60 s (MOTION_SPEC, step 7; it was every 2–4 s), each time a different
+- Her weight moves to the other leg every 10–25 s (the motion critic, 2026-12-22: at MOTION_SPEC's 20–60 s and half the
+  size she stood stiff; 3–6 shifts a minute is tested), each time a different
   share (0.55–1), and never back to both feet: never symmetric. Each shift starts with an anticipation (she unweights
   the old leg first, 0.5 s), then eases over. Between shifts her hips and torso sway on noise. A fidget or clip that
-  moves her weight counts as a shift (at least 15 s apart).
-- The hip rises on the weight leg: the relaxed hip drops (up to 3 body units) and its knee bends. Her shoulders tilt
-  the other way (up to 1.6°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
+  moves her weight counts as a shift (at least 8 s apart). A shift goes up her: her torso about 0.2 s after her hips, her
+  head's counter-tilt about 0.14 s after her torso (LivingIdleTests measures both).
+- The hip rises on the weight leg: the relaxed hip drops (up to 5 body units) and its knee bends. Her shoulders tilt
+  the other way (up to 3°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
   as the hips; the sign is flipped.)
 - Not done: her torso does not lean toward the relaxed side, beyond the shoulder tilt; with a rigid painted torso
-  the waist must meet the skirt.
-- Each arm fidget moves her weight to a leg and holds it there until it ends. A clip holds her weight where it was,
-  so it ends on the idle body as it began.
+  the waist must meet the skirt (at most one body unit opens between them).
+- Each arm fidget moves her weight to a leg and holds it there until it ends. Through a clip her weight goes on as it was.
+- By herself, in a quiet state, she makes an idle move every 12–30 s, the same one never twice in a minute: the pack's
+  `hair`, `clasped`, `hips`, `chin` and `stand_shift` clips where it has them, else her rig's own fidgets. Never `wave` or
+  `shrug`, which say something; none in a care turn or a calm still.
 
 Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
 gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
 
 - A clip's frames take the place of her body while it plays.
-- One body at a time: a clip is drawn upright with her arms hanging at both ends, while she leans, sways and may have
+- She goes on living through a clip: its picture (and a `front`) is drawn in bands across, each moved and leaned as far as
+  her own hips, waist, shoulders and skirt are at that height (`AliveManifest.clipShifts`, `inBands`), nothing at her
+  ankles, so her weight, breath and skirt never stop. Between a clip's ends her neck, shoulders, waist, hips and hem travel
+  0.82–1.11 of what they travel without clips (LivingLineTests allows 0.8); at its ends the picture is at most 1.6 body
+  units (0.4 % of her height) off her body, her feet 0. The hair in the picture moves with her head and shoulders only.
+  The table below was measured before this, when she came fully upright first; her pixels have not been measured again.
+- One body at a time: a clip is drawn with her arms hanging at both ends, while she sways and may have
   a hand up. She eases to that stance over the 0.25 s before a clip and back over the 0.25 s after it
   (`BodyLife.settleTime`); a talking clip is told that much sooner, so its stroke stays on its word, and a cue's clip
   starts 0.25 s after the cue. Then the clip takes over with a fade of 2 frames at most, one of them half solid,
@@ -194,8 +204,8 @@ BodyClipTests, VoiceFeedTests) over simulated minutes, seeded, never the real cl
 | Idle gaze shift every 2–5 s; listening on the person 70–80 % | 2–5 s; 77 %, longest look 4.9 s |
 | Breath 12–20/min | 15.0/min |
 | Sway 0.05–0.5 Hz noise, not a sine | 93 % of its power in that band |
-| Weight shift every 20–60 s, with anticipation | 1.5/min (tested: gaps 15–62 s) |
-| Variants (hair touch, look around, hand rub) every 1–4 min, never twice in 5 min | 0.37–0.40/min, at least 65 s apart; the same one never within 300 s |
+| Weight shift every 10–25 s, with anticipation (the spec says 20–60 s; the critic's pace since 2026-12-22) | tested: 3–6/min, gaps 8–25 s |
+| Variants (hair touch, look around, hand rub) every 12–30 s, never twice in a minute (the spec says 1–4 min, 5 min) | tested: 1.5–5/min |
 | Listening nod ~700 ms after a pause | 0.7 s after a loudness dip (no pitch on the listen path) |
 | A visible reaction within 250 ms of them finishing | 133–163 ms |
 | The head follows her voice; the mouth leads the audio by 100–300 ms | head and loudness r = 0.52; lead 150 ms |
@@ -380,8 +390,7 @@ long they were away (`OpenGreeting.absenceRule`), and a line of hers that does g
 `DayPose` (AmikaCore) maps the local hour to what she is doing: waking (5-7), morning (7-11), midday (11-14), afternoon
 (14-18), evening (18-23) and asleep. Each has a pool of idle moves (the morning stretches, the afternoon rubs her
 hands, asleep has none: she dozes), and `BodyLife` draws its next fidget at random from the hour's pool, never the same
-one twice within 5 minutes, at MOTION_SPEC's pace (one every 1-4 minutes; the source's 8 s rotation would read as
-restless). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
+one twice within a minute, one every 12-30 s (it was 1-4 minutes; the person found her still and stiff). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
 the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). Tests: `DayPoseTests` (made-up hours).
 
 ## One list of states every pack fills (steal sweep #18)
@@ -502,6 +511,13 @@ or the Kokoro stand-in; the real `outputLatency` of the Watch speaker or AirPods
 synthetic audio only.
 
 ## Her body on her words
+
+Her standing body goes with every line, whatever the pack draws: every 2.4–4.3 s, on the start of a phrase, her weight goes to
+the other leg or her shoulders turn after her head (`DrawnSpeech.Move`), with her feet planted. A pack without the three
+`talk_*` clips uses `chest`, `chin`, `hips` and `clasped` on her stresses instead; `AliveManifest.missingTalkingClips` names what it
+lacks. She looks up before the first words of a reply. In a 16–18 s plain reply with only the seven older clips the longest she
+goes without some part of her body moving 6 points (standing 700 points tall) is 2.6 s. None of it in a sad line, a care turn,
+Reduce Motion or Low Power (LivingLineTests).
 
 Her head, brows, blinks, lean and talking clips follow the line she says (AmikaCore `DrawnSpeech`; the brief is
 docs/briefs/voice-motion.md). The iPhone's two players (`PhoneStreamVoice`, `PhoneVoice`) make one call at each point to
