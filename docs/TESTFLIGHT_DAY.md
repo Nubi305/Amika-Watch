@@ -62,7 +62,10 @@ signing in step 8 is expected to add it: **not confirmed** ([TESTFLIGHT_RULES.md
      (and Recently Deleted) once the upload worked: Apple offers it once, so a new key is the way back if it's lost.
    - **Variables** tab > New repository variable: `AMIKA_BUNDLE_PREFIX` = the prefix from step 3, without
      `.amikawatch`.
-8. **Build and upload.** Actions > **TestFlight** > Run workflow > Run. The checks and the archive took 15 minutes
+8. **Build and upload.** The build needs a release record first: `docs/releases/<build>.md` for exactly this code,
+   with release-QA's SHIP ([releases/README.md](releases/README.md)). Without one the upload stops at `release-check`
+   and says why; `mode` = `check` asks without building.
+   Actions > **TestFlight** > Run workflow > Run. The checks and the archive took 15 minutes
    on the rehearsal run 47630574319; signing and the upload: not measured. What it prints when something is wrong:
    - `TestFlight is not set up (missing: …)`: a secret or the variable from step 7 is missing or misspelled.
    - `ASC_KEY_P8_BASE64 does not hold a private key`: the pasted text isn't the whole `.p8` (step 7, the `.p8` on
