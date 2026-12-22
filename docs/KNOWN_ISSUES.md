@@ -172,8 +172,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   read by a few closed patterns: asked another way, or beside a heavy word ("take", "train", "high"), it gets no answer.
   The calendar, what is set and a booking are said by the time alone, never what they are. Other fixed lines of the hands
   (which of several to cancel, a list, a message or calendar entry read back, music, the weather somewhere they named) still
-  repeat the person's own words or a place. "Forget that" said
-  in the episode is not run by the rules in talk on the Mac (the memory screen's Forget is). A flag on the iPhone's own
+  repeat the person's own words or a place. "Forget that" in the
+  episode does delete, and her line names nothing of theirs; when the Mac answers, the iPhone puts a gentle line in place
+  of that line, since it can't tell it from a mind's claim (the thing is gone all the same). A flag on the iPhone's own
   path is not known to a Mac that answers a later turn, and the other way round; so too with her asking how they are:
   when one asked and the other answers next, that other one's memory stays careful up to a day past the due morning, and
   the Mac may ask once more after a check-in that rang on the iPhone. With 64 or more reminders of the person's own that

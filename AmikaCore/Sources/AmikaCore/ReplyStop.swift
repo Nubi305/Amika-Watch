@@ -59,7 +59,8 @@ public struct ReplyStop: Sendable {
     enum Match { case no, maybe, yes }
 
     /// Whether something that ends the reply starts at `at`. `maybe`: it may, once more text has come.
-    func match(_ text: [Unicode.Scalar], at: Int) -> Match {
+    /// `lines`: the prompt's lines count too, not only turn markers.
+    func match(_ text: [Unicode.Scalar], at: Int, lines on: Bool = true) -> Match {
         let first = text[at]
         let opens = first == "<" || first == "["
         let wordStart = Self.lowerLetter(first) != nil && (at == 0 || !Self.inWord(text[at - 1]))
@@ -71,6 +72,7 @@ public struct ReplyStop: Sendable {
         }
         if opens, seen(Self.marker(text, at: at)) { return .yes }
         if wordStart, seen(Self.bareMarker(text, at: at)) { return .yes }
+        guard on else { return best }
         for line in lines where seen(Self.line(line, text, at: at)) { return .yes }
         if first == "[" || first == "(" {
             for line in bracketed where seen(Self.line(line, text, at: at)) { return .yes }
@@ -148,7 +150,19 @@ public struct ReplyStopReader: Sendable {
     private var given = 0
     public private(set) var ended = false
 
-    public init(_ stop: ReplyStop) { self.stop = stop }
+    /// False: a line of the prompt does not end the reply but is told by `lineStarted`, and is handed on after that.
+    private let linesEnd: Bool
+    private var line = Line.none
+    private enum Line { case none, started, past }
+
+    public init(_ stop: ReplyStop, linesEnd: Bool = true) { (self.stop, self.linesEnd) = (stop, linesEnd) }
+
+    /// Once, with `linesEnd` false: a line of the prompt starts at the next text; from there on only markers end it.
+    mutating func lineStarted() -> Bool {
+        guard line == .started else { return false }
+        line = .past
+        return true
+    }
 
     /// The part of her reply that is now certain; "" while nothing is. After `ended`, always "".
     public mutating func feed(_ text: String) -> String {
@@ -164,8 +178,11 @@ public struct ReplyStopReader: Sendable {
         var out = String.UnicodeScalarView()
         var at = given
         scan: while at < waiting.count {
-            switch stop.match(waiting, at: at) {
+            switch stop.match(waiting, at: at, lines: line == .none) {
             case .no: break
+            case .yes where !linesEnd && line == .none && stop.match(waiting, at: at, lines: false) != .yes:
+                line = .started
+                break scan
             case .yes:
                 ended = true
                 break scan
@@ -201,30 +218,22 @@ public struct ReplyStopReader: Sendable {
 public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     public let inner: BrainModel
     let stop: ReplyStop
+    /// A care episode is on: a kind line said twice is meant, so her last replies are not compared.
+    let careEpisode: @Sendable () -> Bool
 
-    public init(_ inner: BrainModel, stop: ReplyStop) { (self.inner, self.stop) = (inner, stop) }
+    public init(_ inner: BrainModel, stop: ReplyStop, careEpisode: @escaping @Sendable () -> Bool = { false }) {
+        (self.inner, self.stop, self.careEpisode) = (inner, stop, careEpisode)
+    }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
         // A flagged turn, and every turn of the careful time after it (care-after): what may be said there is a closed
         // list of whole sentences, said on purpose more than once, so nothing is cut here as a repeat or a leak.
         if BrainCrisisCare.tends(messages.last?.content ?? "") { return inner.stream(messages) }
-        let model = UncheckedBox(inner)
+        let model = UncheckedBox(self)
         return AsyncThrowingStream { go in
-            let task = Task { [stop] in
-                let leak = PromptLeak(messages)
+            let task = Task {
                 do {
-                    // Her last replies; the second try is written without the exchange she copied, and is not compared.
-                    var (sent, earlier) = (messages, PromptLeak.earlier(messages, examples: stop.examples))
-                    for _ in 0..<2 {
-                        let (good, copied) = try await Self.once(model.value.stream(sent), stop: stop, reader: PromptLeakReader(leak, earlier: earlier.map(\.words))) { go.yield($0) }
-                        if good || Task.isCancelled { return go.finish() }
-                        if let copied {
-                            for exchange in earlier.reversed() where exchange.words == copied { sent.removeSubrange(exchange.at...(exchange.at + 1)) }
-                        }
-                        earlier = []
-                    }
-                    TurnStages.mark("mind-leak", "plain line")
-                    go.yield(PromptLeak.plainReply)
+                    try await model.value.write(messages) { go.yield($0) }
                     go.finish()
                 } catch {
                     go.finish(throwing: error)
@@ -234,22 +243,48 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
         }
     }
 
-    /// One reply. Not `good`: it was cut before a word of hers, and nothing of it was handed on.
-    private static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, reader: PromptLeakReader,
-                             hand: @escaping @Sendable (String) -> Void) async throws -> (good: Bool, copied: [String]?) {
+    /// Her reply to `messages`, written at most twice, else the plain line. A Stop (this task cancelled) asks nothing more.
+    func write(_ messages: [BrainMessage], hand: @escaping @Sendable (String) -> Void) async throws {
+        let leak = PromptLeak(messages)
+        // Her last replies; the second try is written without the exchange she copied, and is not compared.
+        var (sent, earlier) = (messages, careEpisode() ? [] : PromptLeak.earlier(messages, examples: stop.examples))
+        for _ in 0..<2 {
+            let reader = PromptLeakReader(leak, earlier: earlier.map(\.words))
+            let (good, copied) = try await Self.once(inner.stream(sent), stop: stop, reader: reader, hand: hand)
+            if good || Task.isCancelled { return }
+            if let copied {
+                for exchange in earlier.reversed() where exchange.words == copied { sent.removeSubrange(exchange.at...(exchange.at + 1)) }
+            }
+            earlier = []
+        }
+        TurnStages.mark("mind-leak", "plain line")
+        hand(PromptLeak.plainReply)
+    }
+
+    /// One reply. Not `good`: a leak, a marker or a copy came before a word of hers, and none was handed on.
+    /// A turn marker or a copied reply stops the model; after a leak it writes on, for a help line still to come.
+    static func once(_ reply: AsyncThrowingStream<String, Error>, stop: ReplyStop, reader: PromptLeakReader,
+                     hand: @escaping @Sendable (String) -> Void) async throws -> (good: Bool, copied: [String]?) {
         let upstream = UncheckedBox(reply)
         // Its own task: cancelling it stops the model as a Stop does, and a second try can still follow.
         let reading = Task { () throws -> (good: Bool, copied: [String]?) in
-            var (marker, prompt) = (ReplyStopReader(stop), reader)
+            var (marker, prompt) = (ReplyStopReader(stop, linesEnd: false), reader)
             func give(_ text: String) { if !text.isEmpty { hand(text) } }
-            for try await token in upstream.value {
-                give(prompt.feed(marker.feed(token)))
-                if marker.ended || prompt.end != nil { break }
+            func take(_ text: String) {
+                give(prompt.feed(text))
+                guard marker.lineStarted() else { return }
+                give(prompt.promptFollows())
+                give(prompt.feed(marker.feed("")))
             }
-            if !marker.ended, prompt.end == nil { give(prompt.feed(marker.finish())) }
+            for try await token in upstream.value {
+                take(marker.feed(token))
+                if marker.ended || prompt.end == .earlier { break }
+            }
+            if !marker.ended, prompt.end != .earlier { take(marker.finish()) }
             give(prompt.finish())
             guard marker.ended || prompt.end != nil else { return (true, nil) }
             TurnStages.mark("mind-gate", prompt.end?.rawValue ?? "marker")
+            guard marker.ended || prompt.end == .earlier else { return (prompt.gaveWords, nil) }
             // Reading on while cancelled ends the model's stream as cancelled.
             withUnsafeCurrentTask { $0?.cancel() }
             var rest = upstream.value.makeAsyncIterator()

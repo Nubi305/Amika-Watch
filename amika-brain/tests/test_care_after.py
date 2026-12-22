@@ -205,6 +205,19 @@ def test_in_the_episode_the_app_answers_a_plain_ask_and_nothing_of_her_minds_is_
         assert spoken(client.say(his, f"p{n}", SHOWN)) == said
 
 
+def test_forget_that_in_the_episode_names_nothing_of_theirs_and_leaves_the_episode_on(start, clients):
+    _brain, url, store, clock, _mind = start()
+    client = clients(url)
+    client.say(FLAGGED, "t1", NOTE)
+    until = store.care_until()
+    clock.now += 60
+    client.say("My sister Ines is moving to Lisbon.", "t2", SHOWN)
+    clock.now += 60
+    said = spoken(client.say("Forget that.", "t3", SHOWN))
+    assert said == "Okay, I've forgotten what you just told me." and "Ines" not in held(store)
+    assert until and store.care_until() == until
+
+
 # The lead's rows: a flag at each of these hours of a fixed day; the first 7:10 at least 8 h after it is the due morning.
 ROWS = [((2, 0), 1), ((6, 30), 1), ((12, 0), 1), ((23, 30), 2)]
 BASE = datetime(2026, 11, 18)
@@ -463,6 +476,9 @@ def test_a_forget_is_for_good_whatever_is_taken_back(tmp_path):
         store.add_turn("a", "I have an interview at the cannery on Friday.", "Ok.", "Ok.")
         store.learn_from("I have an interview at the cannery on Friday.", turn_id="a")
         assert "cannery" in held(store) and store.forget_thread() and "cannery" not in held(store)
+        for table in ("facts", "threads", "history"):  # nor does the take-back's own record hold it
+            rows = store.db.execute(f"SELECT * FROM taken_{table}").fetchall()  # nosec B608: the names above
+            assert not any("cannery" in str(row) for row in rows), table
         store.add_turn("b", FLAGGED, "Ok.", "Ok.")
         store.flag_turn("b")
         assert "cannery" not in held(store)

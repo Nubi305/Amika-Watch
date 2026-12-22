@@ -141,8 +141,62 @@ struct ReplyStopTests {
         }
     }
 
+    /// Hands over `head`, then writes nothing more and never ends until it is cancelled.
+    final class Waiting: BrainModel, @unchecked Sendable {
+        let head: [String]
+        private let lock = NSLock()
+        private var _asked = 0
+        var asked: Int { lock.withLock { _asked } }
+        private var open: [AsyncThrowingStream<String, Error>.Continuation] = []
+        init(_ head: [String]) { self.head = head }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            AsyncThrowingStream { go in
+                for token in head { go.yield(token) }
+                lock.withLock { _asked += 1; open.append(go) }
+                if asked > 1 { go.finish() }  // a second try, which there must not be, ends at once
+            }
+        }
+    }
+
+    final class Said: @unchecked Sendable {
+        private let lock = NSLock()
+        private var pieces: [String] = []
+        var all: [String] { lock.withLock { pieces } }
+        @discardableResult func add(_ piece: String) -> Int { lock.withLock { pieces.append(piece); return pieces.count } }
+    }
+
+    /// `|| Task.isCancelled` in ReplyStopModel.write: a Stop while a leaking reply is written asks her mind nothing more
+    /// and says no plain line.
+    @Test func aStopDuringALeakingReplyAsksNothingMore() async throws {
+        let model = Waiting(["Known now, not said by him; use it only if it answers him. "])
+        let gate = UncheckedBox(ReplyStopModel(model, stop: try Self.stop()))
+        let messages = try PromptLeakTests.prompt("How was your day?")
+        let said = Said()
+        let turn = Task { try await gate.value.write(messages) { piece in said.add(piece) } }
+        for _ in 0..<60_000 where model.asked == 0 { try await Task.sleep(nanoseconds: 10_000_000) }
+        turn.cancel()
+        try? await turn.value
+        #expect(model.asked == 1 && said.all.joined() == "")
+    }
+
+    /// `withUnsafeCurrentTask { $0?.cancel() }` in ReplyStopModel.once: after a marker her mind is not asked for a word.
+    @Test func afterAMarkerTheModelWritesNotOneTokenMore() async throws {
+        let calls = Said()
+        let reply = AsyncThrowingStream<String, Error>(unfolding: {
+            let n = calls.add("")
+            return n == 1 ? "[casual_smile]\"I had tea.\"" : n == 2 ? "<end_of_turn>" : n < 50 ? "more " : nil
+        })
+        let said = Said()
+        let messages = try PromptLeakTests.prompt("How was your day?")
+        let (good, _) = try await ReplyStopModel.once(reply, stop: try Self.stop(), reader: PromptLeakReader(PromptLeak(messages))) { piece in
+            said.add(piece)
+        }
+        #expect(good && BrainReply.parse(said.all.joined().replacingOccurrences(of: BrainSegmentStream.over, with: "")).map(\.text) == ["I had tea."])
+        #expect(calls.all.count == 2)
+    }
+
     @Test func theAppReadsHerMindThroughIt() throws {
         let source = try String(contentsOf: ModelFetchTests.repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona))") && source.contains("model: hers,"))
+        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()) })") && source.contains("model: hers,"))
     }
 }

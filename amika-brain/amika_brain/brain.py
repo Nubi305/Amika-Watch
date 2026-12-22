@@ -928,9 +928,10 @@ class AmikaBrain(Brain):
             # "Forget that.", or their answer to her "which one?": deleted and read back before she says a word of it
             # (memory.py `forget_spoken`). Never on a flagged turn (crisis care's), nor before a provisional one is confirmed.
             if not proactive and not images and not (crisis_care.flagged(context) or soul_flagged) and self.store.is_forget(turn.text):
-                line = await self._forget_said(turn, confirmed or await self._confirm(turn))
+                in_care = await asyncio.to_thread(self._in_care)  # care-after: then her line names nothing of theirs
+                line = await self._forget_said(turn, confirmed or await self._confirm(turn), named=not in_care)
                 if line is not None:
-                    await self._soul_answer(turn, line, emit, surface, said)
+                    await self._soul_answer(turn, line, emit, surface, said, tone="casual_neutral" if in_care else "casual_smile")
                     return
             # a pet ask refused inside a longer message: every care rule reads the rest, not the refused clause
             mind_heard = turn.text if proactive else (mind_text or turn.text)
@@ -1214,7 +1215,7 @@ class AmikaBrain(Brain):
             flagged = flagged or got.get("flagged") is True
         return flagged
 
-    async def _forget_said(self, turn: Turn, confirmed: bool) -> Optional[str]:
+    async def _forget_said(self, turn: Turn, confirmed: bool, named: bool = True) -> Optional[str]:
         """Does what `turn` asks to forget, in her memory and in what this session still holds; her line for it."""
         before = next((t.turn_id for t in reversed(self.history) if t is not turn and getattr(t, "kind", "talk") == "talk"), None)
         now, last = self._turn_n.get(turn.turn_id), self._turn_n.get(before or "")
@@ -1230,7 +1231,7 @@ class AmikaBrain(Brain):
         if done is None:
             return None
         self._forget_apply(done)
-        return done.line
+        return done.line if named else forget_line(done.state, choice=done.choice, left=done.left)
 
     def _forget_apply(self, done) -> None:
         """What went from her memory goes from this session too: the conversation, what waits to be learned, his name."""
@@ -1250,14 +1251,14 @@ class AmikaBrain(Brain):
                 self.persona.user_name = ""
                 self._take_name(next((f.text[len("His name is "):].rstrip(".") for f in self.store.facts() if f.key == "name"), ""))
 
-    async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment]) -> None:
+    async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment], tone: str = "casual_smile") -> None:
         """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the
         Save card. A saved edit is in her prompt from the next Talk."""
         from .soul import SAVED_REPLY
 
         if answer == SAVED_REPLY:
             self.soul_changed()
-        said.append(Segment(answer, "casual_smile"))
+        said.append(Segment(answer, tone))
         turn.reply, turn.raw, turn.said = answer, tagged(said), list(said)  # type: ignore[attr-defined]
         pending = self.soul_talk.pending if self.soul_talk is not None else None
         if pending is not None:
