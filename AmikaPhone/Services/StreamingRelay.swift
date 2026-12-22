@@ -275,6 +275,15 @@ final class StreamingRelay {
     func stillThinking(_ on: Bool) {
         status.stillThinking = on && status.phase == .thinking && draft.text.isEmpty
     }
+    /// A turn's steps before her words (the crisis screen, her hands): Chat shows her thinking, with Stop, from the
+    /// start. Never while a stream runs: `run` says its own.
+    func working(_ on: Bool) {
+        guard current == nil else { return }
+        status.phase = on ? .thinking : .idle
+    }
+    /// A turn is at those steps now (Stop then ends it: PhoneModel.stopBeforeHerWords).
+    var isWorking: Bool { current == nil && status.phase == .thinking }
+
     /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
     private(set) var draft = StreamingText()
     /// Whether `draft` is empty, changed only when that flips (crash-hunt freeze-root cause 5): Chat's scroll-follow

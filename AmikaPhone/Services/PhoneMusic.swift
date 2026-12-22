@@ -22,6 +22,8 @@ enum PhoneMusic {
                 await Task.detached(priority: .userInitiated) { Songs.find(mood: mood, artist: artist) }.value
             }?.items ?? []
             guard !songs.isEmpty else { return .nothingFound }
+            // Stop while the library was read: nothing plays (the turn's answer is dropped)
+            guard !PhoneHands.shared.stoppedHere else { return .nothingFound }
             player.setQueue(with: MPMediaItemCollection(items: songs.shuffled()))
             player.shuffleMode = .songs
             player.play()

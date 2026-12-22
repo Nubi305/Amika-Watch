@@ -37,6 +37,10 @@ public enum AwaitBound {
     /// One recording, in real time: the recorder's own 5 s and 10 s count sound, and a microphone that gives none
     /// would never reach them.
     public static let recording: TimeInterval = 20
+    /// Their calendar or contacts read (EventKit, Contacts): off the main thread, and she says so past it.
+    public static let personalRead: TimeInterval = 8
+    /// The next turn's wait for one Stop ended whose hands have not let go yet.
+    public static let olderTurn: TimeInterval = 10
     /// How long a paused voice (a call, Siri) holds its turn. After it the turn ends and Chat is free; Resume still
     /// plays the rest.
     public static let pausedVoice: TimeInterval = 60

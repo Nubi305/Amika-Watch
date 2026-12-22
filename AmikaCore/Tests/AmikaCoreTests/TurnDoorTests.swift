@@ -100,7 +100,7 @@ struct TurnDoorTests {
         #expect(body.contains("let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)"))
         #expect(body.contains("TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp)"))
         #expect(body.contains("case .giveUp:"))  // bounded or cancelled: nothing more told, no turn began (38-1)
-        #expect(body.contains("await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value"))
+        #expect(body.contains("await turnsAtWork.run(id) { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }"))
         // 32-1: every re-queue raises the flag before its task starts, as the door's own hand-over does
         #expect(model.components(separatedBy: "phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) }").count == 3)
         #expect(!model.contains("streaming.queue.count > 0 { Task { await phoneTurns"))
@@ -402,7 +402,8 @@ struct TurnDoorTests {
     /// on an iPhone: the order is read from the app's source, which compiles only on a Mac.
     @Test func everyAwaitOfATurnIsFollowedByTheWipeCheck() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(model.contains("private func gone(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
+        #expect(model.contains("private func gone(_ id: String) -> Bool { wiped(id) || turnsAtWork.isStopped(id) }"))
+        #expect(model.contains("private func wiped(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
         // The bodies whose every own await is checked, up to where the Mac's or Lite's reply is relayed (relay(),
         // relayLite and finishStreamedTurn check the fence themselves).
         let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
