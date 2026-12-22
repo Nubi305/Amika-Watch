@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// routines, review-66's re-check (MUST B): two sets of 60 made-up sentences, half of them no routine. Set 4
+// routines, review-66's re-check (MUST B): sets of 60 made-up sentences, half of them no routine. Sets 5 to 9 were each
+// written blind and scored once; 5 to 8 missed a bar and became tuning sets, 9 met both and stays held out. Set 4
 // (Fixtures/routines_told_4.json) was committed before the rules changed, scored on the old rules, then the rules were
 // changed on it: a tuning set from there on. A parse is right only when all of it matches (ToldScore).
 
@@ -79,7 +80,8 @@ struct RoutineBlind8Tests {
     }
 }
 
-/// Set 9: 60 more by a fifth writer who had not seen the rules, scored once after they were final; a miss is left as it is.
+/// Set 9: 60 more by a fifth writer who had not seen the rules, scored once after they were final: precision 0.96
+/// (26/27), recall 0.87 (26/30), no no-routine sentence read as one. The four misses are left as they are.
 @Suite("routines: 60 fresh sentences written blind, the last")
 struct RoutineBlind9Tests {
     @Test func theNinthSetMeetsTheBars() throws {

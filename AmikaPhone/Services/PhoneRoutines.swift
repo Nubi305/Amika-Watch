@@ -114,18 +114,26 @@ final class PhoneRoutines {
         return c
     }
 
-    @ObservationIgnored private var running = false
+    @ObservationIgnored private var running: Task<[String: RoutineAlarmOutcome], Never>?
     @ObservationIgnored private var again = false
 
     /// Books the routine alarms the book wants and cancels the rest (RoutineAlarmPass decides, tested in Core), then the
     /// nudges. Per routine: how its alarms came out on this pass (absent: nothing to book). One pass at a time; a call
-    /// during one runs again after it.
+    /// during one has it run once more, and waits for that.
     @discardableResult
     func pass(now: Date = Date()) async -> [String: RoutineAlarmOutcome] {
         guard !PhoneIntentDoor.deleting else { return [:] }  // review-66 SHOULD 1: never during Delete All
-        if running { again = true; return [:] }
-        running = true
-        defer { running = false }
+        if let running {  // waited for, so her line on this turn is said from what iOS answered, not before it
+            again = true
+            return await running.value
+        }
+        let task = Task { await self.run(now: now) }
+        running = task
+        return await task.value
+    }
+
+    private func run(now: Date) async -> [String: RoutineAlarmOutcome] {
+        defer { running = nil }
         var outcomes: [String: RoutineAlarmOutcome] = [:]
         repeat {
             again = false

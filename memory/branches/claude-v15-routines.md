@@ -248,3 +248,8 @@ Routines set 5 (`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_5.json`, 
 `AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_6.json` (key `held_out_6`): 60 made-up sentences, 30 routines and 30 non-routines, written by an opus subagent told not to read Swift source, fixtures, tests or notes and not to run the parser. Its format check passed (parses, counts, no duplicates, labels present in the sentence). The parser's score on it is not measured. It is to be scored once, with no tuning on it, after the rule edits.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3330 agent","65d3f358:L3349 subagent","65d3f358:L3355 agent"],"by":["claude-code"]} -->
+
+## F-routines-97408 Told-routine rules: blind scores of sets 5 to 9 (made-up sentences, 30 routines and 30 not in each)
+Each set was written by a writer who had not seen the rules and scored once: set 5 P 0.68 R 0.57 (1 false read-back), set 6 P 0.85 R 0.73 (1), set 7 P 0.96 R 0.77 (0), set 8 P 0.81 R 0.70 (0), set 9 P 0.96 R 0.87 (0). Sets 5 to 8 were tuned on after their score; set 9 stays held out, so do not tune on it. Precision counts a parse with one wrong or extra step as wrong. Tuned-set scores near 1.0 say nothing about new sentences.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
