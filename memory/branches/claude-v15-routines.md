@@ -148,9 +148,54 @@ Per the lead (cross-session message): a gate that fails only on pip-audit with P
 ## F-proactive-97400 A habit set for 06:30 is held until 07:00 by quiet hours
 `ProactiveGate.swift:252` holds a habit set at 06:30 until 07:00 because of quiet hours. The lead's position: a time the person sets themselves rings at that time.
 
-<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2102 tool"],"by":["claude-code"]} -->
+**Retired 2026-12-22:** Superseded by the new habit decision: a habit set for 06:30 now rings at 06:30 even in quiet hours.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["65d3f358:L2102 tool"],"by":["claude-code"]} -->
 
 ## F-routines-97402 The week-sim eval channel does not exercise the routine door
 The week-sim eval channel (`amika-phone-turn`, AmikaPhoneTurnKit) has no routine door, so week-sim scored `claude/v15-routines` identical to the lead. The lead asked for routines to be wired into the eval channel before routine rows can be judged.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2102 tool"],"by":["claude-code"]} -->
+
+## D-97411 A habit rings at the time they set it, even in quiet hours
+Decision: a habit rings at the time they set, even in quiet hours. It is held only in a care episode and the check-in window (R-2200). Habits are still not counted in the day's 2.
+Why: the week-sim round's commit subject says 'habits on time'; before this a 06:30 habit was held until 07:00 by quiet hours (superseded finding deleted).
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2459 agent","65d3f358:L2550 agent"],"by":["claude-code"]} -->
+
+## D-97412 A change or day off that she does not keep is not read as a new routine
+Decision: a sentence that moves or changes a routine is refused by the told-routine parse when it is a change, using RoutineChange.moved in RoutineTold.swift. A change she does not keep is not read as a new routine.
+Why: the channel week found 'a change to a routine she doesn't keep is read as a bogus evening routine'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2510 agent","65d3f358:L2540 agent"],"by":["claude-code"]} -->
+
+## D-97413 Routine nudge the person approved: not counted, not moved
+Decision: a routine's nudge for a routine they approved is not counted in the day's budget and does not move to a later time. A nudge whose alarm rings is skipped (test oneThingGetsItsNudgeUnlessItsAlarmRings).
+Why: not stated in the transcript beyond the week-sim round's test names.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2615 agent"],"by":["claude-code"]} -->
+
+## F-build-97405 ProactiveGate.check has no latest argument
+A test call gate.check(.routine(n), ..., latest: ...) (unverified) failed to compile with `extra argument 'latest' in call` and `cannot infer contextual base in reference to member 'skip'`. What worked: use gate.settle(.routine(n), ...) (unverified), which takes `latest:`. Swift test filter 'Routine|Proactive|Habit|LateFlag' then passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2391 tool","65d3f358:L2398 agent"],"by":["claude-code"]} -->
+
+## F-merge-97401 Lead merge refused while notes are uncommitted
+A `git merge --no-edit` of origin/claude/epic-brown-wgr4lg into claude/v15-routines stopped with 'Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed.' because memory/.records.jsonl and memory/branches/claude-v15-routines.md were modified. What worked: commit the memory/ notes first (commit 'Notes while routines' week-sim fixes were built [skip ci]'), then merge. The gate started before the merge was stopped with TaskStop, so it was run on the wrong tree.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2580 tool","65d3f358:L2586 agent","65d3f358:L2589 agent","65d3f358:L2596 agent"],"by":["claude-code"]} -->
+
+## F-merge-97402 docs/compile/REQUEST.md conflicts on the lead merge
+Merging the lead (5ffe331cd) into claude/v15-routines gave `CONFLICT (content): Merge conflict in docs/compile/REQUEST.md` (status UU). What worked: delete the marker lines with `sed -i -E '/^(<{7}|={7}|>{7})/d'`, keep both sides (the lead's and the routines entry), check with `git diff --check`, then commit. Merge commit 3e3a8af7d.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2597 tool","65d3f358:L2604 agent","65d3f358:L2605 agent"],"by":["claude-code"]} -->
+
+## F-recall-97400 Week-sim: green tea recall dropped after routines change
+In the routines week-sim channel (172 turns), the old run scored know given 21 of 31; the new run scores 20 of 31. The lost check: 'What do I drink in the morning?' at 03 11:45 (expects `green tea`, answered 'coffee' earlier). Stale facts kept out: 11 of 11. Cause not confirmed; suspected: turns the routine code answers are not filed to her memory, which changes what she recalls. The worker did not verify this.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2522 tool","65d3f358:L2545 tool","65d3f358:L2615 agent"],"by":["claude-code"]} -->
+
+## F-routines-97403 Routines held-out set 3: first scoring and the fixes
+The third routines held-out set (64 made-up utterances, committed as 0dc3030dc before the rules changed) scored once: precision 0.93 (26/28), recall 0.90 (26/29). Misses: 'I swim every Tuesday and Friday at 7 in the morning' read as Friday only; 'We cook together every Thursday at 6' read 6:00 not 18:00; 'I go to the gym on Tuesday and Thursday evenings at 7 now' read nil. After three fixes the set scores 28/29 precision and 28/29 recall. It is no longer blind.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2428 tool","65d3f358:L2434 agent","65d3f358:L2445 tool"],"by":["claude-code"]} -->
