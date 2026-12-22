@@ -86,7 +86,7 @@ jobs:
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
-          pip-audit -r requirements.txt
+          PIP_AUDIT=pip-audit bash ../.github/scripts/pip_audit.sh  # RT-12: one ignore list, shared with check_all.sh
       - name: "Art tests (no models: torch, diffusers and THA3 are stubbed or faked)"
         run: pip install pillow==13.0.0 numpy==2.5.5 pytest==9.1.1 && python -m pytest art -q
 
