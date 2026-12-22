@@ -20,6 +20,12 @@ public struct ForgetSaid: Sendable, Equatable {
     public var cut: [String] = []
     public var texts: [String] = []
 
+    public init(state: State, name: String = "", other: String = "", choice: Bool = false, left: Int = 0,
+                turns: [String] = [], cut: [String] = [], texts: [String] = []) {
+        (self.state, self.name, self.other, self.choice) = (state, name, other, choice)
+        (self.left, self.turns, self.cut, self.texts) = (left, turns, cut, texts)
+    }
+
     /// What she says.
     public var line: String { ForgetSpoken.line(self) }
     /// What is kept of it in her memory and the next prompt: the same with nothing named.

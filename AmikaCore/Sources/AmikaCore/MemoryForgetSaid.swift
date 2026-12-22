@@ -125,7 +125,7 @@ extension MemoryStore {
         let used = Double(try forgetMeta("forgot_at") ?? "") ?? -.infinity
         let own = try turnId.flatMap { try read("SELECT id FROM turns WHERE turn_id = ? LIMIT 1", [.text($0)]).first?[0].int }
         var rows = try read("SELECT turn_id, at, user_text FROM turns WHERE kind = 'talk' AND at <= ? AND id < ? ORDER BY id DESC LIMIT 200",
-                            [.real(at), .int(own ?? 1 << 62)]).map { (id: $0[0].text ?? "", at: $0[1].real ?? 0, said: $0[2].text ?? "") }
+                            [.real(at), .int(own ?? Int64.max)]).map { (id: $0[0].text ?? "", at: $0[1].real ?? 0, said: $0[2].text ?? "") }
         rows.removeAll { $0.id == turnId }
         if turnId == nil, let newest = rows.first, Py.eq(newest.said, text) { rows.removeFirst() }  // this message, kept already
         var told: ForgetTold?, since: [String] = [], earlier: Double?
