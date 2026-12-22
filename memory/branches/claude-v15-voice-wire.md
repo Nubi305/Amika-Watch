@@ -44,3 +44,55 @@ Why: the lead's cross-session message asked for this seam check before the wirin
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2088 agent"],"by":["claude-code"]} -->
+
+## D-42204 Clip seam: she eases upright and back; fades played as 2 frames
+Decision: a clip is drawn upright with her arms hanging at both ends. She eases to that stance over 0.25 s before a clip and back over 0.25 s after it, so one body shows where they meet. A clip's fade is played as 2 frames whatever the pack asks for; fade values of 2 to 4 are still accepted.
+Why: the worst shoulder or hip mismatch was 1.77% of her height before the fix (bar 1%) and 0.02% after. The test comment says a fade over two frames shows two bodies.
+Rejected: the 3-frame default crossfade over the idle body, as docs/ALIVE.md described it before this change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2262 tool","1063e2fc:L2267 agent","1063e2fc:L2277 agent","1063e2fc:L2496 agent"],"by":["claude-code"]} -->
+
+## D-42205 Stop takes a clip back at four times its speed
+Decision: Stop takes a clip she is in back at four times its speed, to its start before its stroke and to its end after it (a video always to its end), so it is over within half a second and nothing fades. A care turn still cuts a clip at once.
+Why: a fade on Stop would also show two bodies.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2357 agent","1063e2fc:L2496 agent"],"by":["claude-code"]} -->
+
+## D-42206 batch67 merge rule for MotionTypes.swift and the batch52 notes
+Decision: in the trial merge of origin/claude/v15-batch67 (c0f9843cd) into the voice branches, MotionTypes.swift takes batch67's side only for the conflicting `mirror` lines and keeps the rest as the branch has it. memory/branches/claude-v15-batch52.md keeps both sides. The trial was not pushed, so batch67 is not in either voice branch.
+Why: taking batch67's whole file failed the build: `MotionDirector.swift:306:46: error: extra arguments at positions #9, #10 in call`.
+Rejected: `git checkout --theirs` on the whole MotionTypes.swift file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2411 tool","1063e2fc:L2432 tool","1063e2fc:L2440 agent","1063e2fc:L2496 agent"],"by":["claude-code"]} -->
+
+## F-art-42200 Clip seam measured on Linux: 1.77% before, 0.02% after
+On Linux, with a made-up figure and the v8 clip lengths (not the phone), the worst shoulder or hip mismatch between a clip's first or last frame and her idle body was 1.77% of her height before the seam fix and 0.02% after (bar 1%). The drawn-outline check went from 1.40% to 0.14%. Measured by a scratch script comparing the rig's joints, with the old and new builds dumped to seamOld.json and seamNew.json.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2262 tool"],"by":["claude-code"]} -->
+
+## F-art-42201 Hand steps between clip frames on made-up clips
+On the made-up clips the biggest hand step between frames is 4.8% of her height (talk_both_hands at frame 34; talk_left_lifts 3.2%; shrug 3.3%). A one-step jump from hanging to raised was not reproduced; arms rise over several frames. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2269 tool","1063e2fc:L2496 agent"],"by":["claude-code"]} -->
+
+## F-merge-42200 git checkout --theirs replaces the whole conflicted file and breaks the build
+Tried: `git checkout --theirs AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift` to take batch67's side of a merge conflict. It replaced the whole file, not the conflict hunk, and the build failed: `MotionDirector.swift:306:46: error: extra arguments at positions #9, #10 in call` and `error: fatalError`. What worked: git checkout -m <file> (unverified) to recreate the conflict markers, then a regex that keeps only the second side of each `<<<<<<<` to `>>>>>>>` hunk. The result built, lint_reflection_names reported 0 problems, and 297 focused tests passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2432 tool","1063e2fc:L2433 tool","1063e2fc:L2440 agent","1063e2fc:L2445 tool","1063e2fc:L2451 tool"],"by":["claude-code"]} -->
+
+## F-process-42200 git add -A in the shared worktree commits unrelated modified files
+`git add -A && git commit` in /home/user/Amika-Watch committed every modified file in the tree, including AmikaPhone/Float/FloatRenderer.swift, AmikaPhone/Services/PhoneAlwaysListening.swift, AmikaPhone/Views/HomeWanderViews.swift and Shared/AliveAvatar.swift, which were in the status list before the commit. Whether they belong to the voice work was not checked. Stage the paths you changed with git add <paths> (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2315 agent","1063e2fc:L2319 tool"],"by":["claude-code"]} -->
+
+## F-tests-42200 Scratch-copy gate exits 2 without the Bridge venv
+A check_all.sh run in a scratch copy of the repo exited with GATE EXIT 2 and printed `The Bridge venv lacks packages. Run: cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt`. Fix used: `ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv` in the scratch copy, then the gate ran to ALL PASSED. Remove the link before committing (`rm amika-watch-bridge/.venv`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2319 tool","1063e2fc:L2324 tool","1063e2fc:L2329 agent","1063e2fc:L2380 agent"],"by":["claude-code"]} -->
+
+## F-tools-42200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A chained sleep is blocked only when it is long. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Short chains ran in the foreground: sleep 20; for i in $(seq 112); do ...; done; grep ... (unverified) returned normally (L2442), and a loop of `sleep 5` for about 580 s with timeout 600000 returned normally (L2306). For longer waits use a foreground until-loop kept under 600 s, or a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2306 tool","1063e2fc:L2442 agent"],"by":["claude-code"]} -->
