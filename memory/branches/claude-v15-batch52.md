@@ -159,3 +159,96 @@ QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaVie
 Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27802 Build 38: an iOS reclaim in the background can turn her on-device mind off (D-56405 lost)
+On the lead (crash-shield, build 38), a run ended by the system while a CPU reply is open counts against her mind even when the app was never in front: one such ending turns her mind off until Try again or a new build (in the background her mind always runs on the CPU, MindGovernor.swift:43). crash-hunt had the in-front rule (D-56405); its lead merge lost it. Fix assigned to crash-hunt, ahead of its stall steps; batch59 does not go to the lead until it lands.
+Why: review-59 (Fable), 2026-12-21: SubsystemGuard.swift:103 blames her mind when diedInFront || hasReducedLevel; measured wi
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27812 Build 39 (batch59) ships with review-59's MUST open: the lead already has that behaviour
+batch59 (remind-me + crash-hunt 617b6509b + the late-flag pin fix; gate full59b exit 0) goes to Compile 50747227418 and then the lead even though review-59 said NOT YET. Its one MUST (a background ending steps her mind down) is crash-shield's rule already on the lead. crash-hunt fixes it first, and it goes in batch60 with idea-care's crisis fix. Rejected: holding batch59 until the fix lands.
+Why: review-59's MUST (D-56405 lost) describes crash-shield's SubsystemGuard rule, which is already on the lead and in build
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-27800 springcheck's stale .build after a merge: seen three times, not reproduced by a checkout
+check_all's live3d springcheck step failed to compile AmikaCore (a path dependency) after merges that added AmikaCore files, until tools/live3d/springcheck/.build was removed. Building springcheck on the lead and then checking out batch59 in the same worktree did NOT reproduce it (swift build --build-tests rc 0), so the cause is not understood and the gate step is unchanged. Workaround: rm -rf tools/live3d/springcheck/.build and rerun that step.
+Why: full59 on batch59 (cannot find HabitsMessage), float 00813fac0 and checkup 0715c80b5 (cannot find WholeNumber); a lead b
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27803 Her Release reply was slow, not stalled: 4 llama.cpp threads starved the main thread on 3 cores
+On the CI simulator (CPU only, 3 cores): first token 122 s cold / 13 s warm, 3.5-5.9 s per token, never stopped; the app's main thread did not run for 15-38 s at a time (about 600 of 700 s). Fix on crash-hunt: MindPolicy.cores caps her threads at activeProcessorCount-1; MindBound.onDevice = 180 s first token, 30 s quiet (measured). Lead asked for a 'still thinking' state after 12 s and a main-thread max-gap log (bar under 1 s). Replaces the open question in F-crash-27801.
+Why: crash-hunt's release probe 50778812266 stage log (F-crash-hunt-56407), commit 06fb82ece
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27804 Amazing memory: she notes what they tell her, learns their routines, knows what's next, and sets alarms on her own
+Whatever they tell her, she keeps a note of it and can look back on it. She learns their routines (what they do, when, in what order), knows what comes next in a routine, and acts on it proactively: sets alarms, reminds, nudges, within the proactive budget (D-27809), quiet hours and crisis first (R-022). Their actual routine details stay out of the repo, tests and notes (made-up examples only).
+Why: The user, 2026-12-21: 'make sure she has an amazing memory. She needs to know my routines. If I tell her something, she
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27813 Lead to 439fe3452 (watch-link) on Compile 50822879925 at d00439f26: the commits after it are notes only
+The lead was fast-forwarded to 439fe3452 without a second Compile, because git diff d00439f26 439fe3452 touches only memory/. A notes-only commit on top of a green Compile counts as green.
+Why: review-60 MERGE (third pass) and crisis-audit r8 MERGE on d00439f26, Compile 50822879925 green; 439fe3452 adds only memo
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27814 Batch62: crash-hunt 3519da08d + checkup 0ac34fadf onto lead 439fe3452; six branches sent back
+Batch62 (claude/v15-batch62 f9c35491e) = lead 439fe3452 + crash-hunt 3519da08d + checkup 0ac34fadf; REQUEST.md conflicts kept both sides and the bare release-probe line was dropped (review-62's MUST). Gate and Compile 50885353942 started. Sent back with MUSTs: routines (review-66: late flag on the told turn, AlarmKit cap fallback, weekly repeating alarms, parse P 0.54/R 0.64 on fresh cases), her-messages (review-65 + crisis-audit r9: worrying incoming texts auto-answered 17 of 28, loop guard, hold rules, approval bound to the sender, gate exit 1, Compile red), her-skills (crisis-audit r9: reads run on a flagged turn, D-28914; waits list tied to LateFlag), mind-up (review-63: no Compile, guard at load time, two checkup lines), alive-phone (review-64: care hold vs episode, answerTouch on care), watch-alive (review-64: resent quick_idea dropped 26 h, no Compile). crash-hunt's newer fce8156af and review-62's SHOULDs (29 s main-thread gaps, cut while waiting for the engine) go to the next review. everywhere and float re-checks sent to review-57 and review-61.
+Why: review-62 and crisis-audit r9 said MERGE for crash-hunt (Compile 50835857965 green); review-63 said MERGE for checkup (C
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27800 TestFlight build 49 ready: lead f9c35491e (batch62: crash-hunt stall fixes + checkup)
+Build 49 = lead f9c35491e: upload run 50892512482, testers run 50902395654, Apple's ready-to-test email at 21:10 UTC 2026-12-21. Carries crash-hunt 3519da08d (MindBound cut, still-thinking after 12 s, cores-1 thread cap, chat follows) and checkup 0ac34fadf (one-tap self-test report). Known open: main-thread gaps up to 29 s while her reply streams (review-62 SHOULD 1, with crash-hunt).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27815 Batch63: float ad04ebeff onto the lead (fb84ea9c9), TestFlight build 51; memory-max and everywhere sent back
+Lead claude/epic-brown-wgr4lg fast-forwarded f9c35491e -> fb84ea9c9 (float). TestFlight upload run 50918450145 = build 51. review-67 NOT YET on memory-max: four new update rules damage notes the lead keeps (a day correction about something else rewrites an unrelated event; any 'I/we moved' closes home; 'finished' closes unrelated work; a moved event with detail drops the detail) and the held-out set was tuned on (h38; 0.878/0.050 without it) - a new held-out set must be committed alone before rule changes. review-57 round 5 NOT YET on everywhere: careHere misses IdeaStore.shared.care, so a Watch-flagged Quick Idea's crisis card is hidden by Always-On and the wrist greeting. first-run's MUST 3 re-check sent (Compile 50890600229: apple and core-mac green, release-probe cancelled).
+Why: review-61 third pass said MERGE at ad04ebeff; gate exit 0 (4719 Swift) and Compile 50910941154 green on all three jobs.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27816 Wave 3 (2026-12-21): freeze-root, week-sim, watch-mind (Fable) and her-morning (Opus); crash-shield adds the KSCrash han
+freeze-root (Fable, read-only): rank the freeze's causes from release-probe stack samples and code, with a proof plan; crash-hunt builds the fix. week-sim (Fable, read-only): a made-up week through AmikaCore and the Python twin, scoring the lead and the memory-max and routines branches. watch-mind (Fable): is a free on-Watch model real on watchOS 27, how the crisis screen would run there, verdict and first step. her-morning (Opus): tomorrow's pack in the nightly pass, a LongRunningIntent road, an ImUp intent, a scheduled Live Activity, a Focus filter; proactive gate, care and Delete All on each. crash-shield: the local-only KSCrash watchdog (hangs >= 250 ms with backtraces) and kill detection in the one-tap report, so the person's phone shows real freeze stacks.
+Why: The user asked again for maximum ambition. The biggest gap to a working product (R-27801) is the main thread stopping up
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-watch-27800 No on-device language model on the Apple Watch (watchOS 27): only Private Cloud Compute, a cloud model
+watch-mind (Fable, 2026-12-21, docs/research/WATCH_MIND.md on claude/v15-watch-mind): SystemLanguageModel lists no watchOS; watchOS 27 gets PrivateCloudComputeLanguageModel only (network, managed entitlement, per-user daily quota, paid expansion announced). Watch apps are capped at 75 MB with no On-Demand Resources or Background Assets, so any model file arrives after install. llama.cpp, MLX, ExecuTorch, LiteRT and Apple's Core AI LLM tooling don't target watchOS; Core ML and the Core AI framework do. Hobbyist 135M-350M models run at about 15 tok/s (unverified). Verdict: build now the Watch acting alone without a model (full crisis screen sent from the iPhone, small deeds, sync marks); a generative Watch brain only on the person's decision about the cloud model.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27801 TestFlight build 51 ready: lead fb84ea9c9 (batch63: float)
+Build 51 = lead fb84ea9c9 (float ad04ebeff on top of build 49's f9c35491e): upload run 50918450145, testers run 50930523902, Apple's ready-to-test email 23:50 UTC 2026-12-21. Floating over other apps (Picture in Picture, starts from a tap; an old 'come with me' expires after 4 s). Device facts (window opens on leaving, battery) not measured; float step 8 (0d9c6a277, not yet on the lead) adds checkup lines for them.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-27804 Main-thread freeze: cause unproven; ranked suspects and the CI bar ruling
+freeze-root 2026-12-21: the 3-vCPU runner alone breaks 1 s (mind idle: 12 of 117 windows >= 1 s, longest 3.5 s); the longest stalls (29.2/16.3/14.2 s) began before her first words were handled while the model kept streaming; four start 0.3-1.5 s after the still-thinking mark; fault log shows main waiting on a Default-QoS thread via NSCondition near AVAudioBuffer errors. Suspects in order: (1) still-thinking publishes the pet on main (widget reload + Live Activity start, PhonePet publishPet / Activity.request); (2) CPU starvation; (3) the probe's app.snapshot() every 0.5 s; (4) audio session and synthesizer on main (StreamingRelay, MouthSpeech); (5) ChatView.body re-evaluated per token; (6) long-message screen step; (7) chat cache written on main. Not the governor or engine lock. Ruling sent to crash-hunt: CI bar becomes no window >= 3 s while mind=running and no worse than mind=idle; the < 1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield freeze probe, zero stalls > 2 s during a streamed reply). Proof plan: sample on the stall, thread_info starved-vs-blocked, ms marks, one switch per run (NoPet/NoVoice/NoPoll).
+Why: freeze-root (Fable) read the release-probe stage logs: no run has produced a main-thread stack sample yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-stability-27800 Product bar on build 47 (simulator): crisis passes, everything else fails; 0 crashes
+crash-storm seeds 27800/27801 (run 50885508426, build 47, lead 439fe3452): setup stuck on 'Her mind' asking to download though the file is on disk; download paused at 3% and no progress after Resume; texting and voice replies all the 'I couldn't answer that just now' line, turns 6-7 never ended; Watch 'iPhone not connected' for 600 s in paired simulators; crisis card 11.3-13.3 s (pass); 0 crashes on iPhone and Watch. Build 47 predates crash-hunt's stall fixes (build 49). crash-storm asked to rerun on build 51 and split each failure into app bug vs harness with evidence.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27817 pip-audit: Pillow CVE-2026-137940 ignored while unreachable, with a guard test (RT-12)
+Branch claude/v15-audit-pillow 36b14ccb2: amika-watch-bridge/pip-audit-ignore.txt is the one list check_all.sh and ci.yml read; tests/test_pip_audit_ignore.py fails if shipped Bridge code uses ImageMath while the id is ignored, if an ignored id lacks a docs/SECURITY.md row, or if the gate and CI stop reading the same list (both shown to bite). Drop the line when a fixed Pillow ships. Full gate running; lands on the lead after it passes (no file the Compile builds changed).
+Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release; the vulnerable ImageMath i
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27805 After a flagged turn Amika sends one fixed check-in, never written by her model; talking to her that evening does not ca
+Replaces R-2200.
+
+After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
