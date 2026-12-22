@@ -36,3 +36,6 @@ run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
 build 51 again (fb84ea9c9) on the same fixed harness, the baseline for batch64.
 
 run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
+
+- 2026-12-22 the "before" numbers care-after is judged against, and the split harness's first Mac run: crisis and texting on the lead f5eca981d (batch65 + crash-shield), one seed. The card is expected late here.
+run: crisis,texting app: f5eca981d048cfb797db742e41dcbda23e45e0c8 seed: 27800
