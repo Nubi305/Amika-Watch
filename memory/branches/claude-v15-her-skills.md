@@ -199,3 +199,13 @@ The step in .github/workflows/ci.yml (unverified) (lines 711-717, timeout-minute
 Compile run 50895742335 failed in the apple job: the weather switch could not be found after scrolling past it, and the keyboard hid the Settings tab bar. This is the same failure F-tests-22001 records. The tests were fixed before dbae30dfa, which is green on Compile 50912286843.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2793 agent"],"by":["claude-code"]} -->
+
+## F-build-22006 AmikaCore swift test link error after a MindGovernor change: stale test object
+After the lead changed `MindPolicy.init` in `Sources/AmikaCore/MindGovernor.swift` (adds `cores`), `swift test` in AmikaCore failed at link time: `undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds7threads10hotThreads12gpuAvailable010resignWaitG0ACSd_S2iSbSdtcfC'` (from Tests/AmikaPhoneTurnTests/GovernorTests.swift:32). Cause: a test object in AmikaCore/.build/x86_64-unknown-linux-gnu/debug was older than the source edit. What worked: clear AmikaCore/.build/x86_64-unknown-linux-gnu/debug, then rerun the full gate (4747 Swift tests passed, 1 known issue). Same family as F-build-71.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2900 tool","7874e387:L2906 agent","7874e387:L2907 tool","7874e387:L2917 agent","7874e387:L2935 tool"],"by":["claude-code"]} -->
+
+## F-ci-22002 pip-audit fails the gate on Pillow CVE-2026-137940 (no fixed release); known, hits every branch
+`pip-audit` fails the full gate on Pillow 13.0.0, `CVE-2026-137940` (no fixed release). It hits every branch. Report it as `exit 1 on pip-audit (CVE-2026-137940, known)` and do not change the check (lead's instruction). The fix (a reasoned ignore list plus a guard test, RT-12) is on `claude/v15-audit-pillow` at 36b14ccb2 and lands on the lead after its gate. Her-skills review-65 was pushed on this basis at 9902e7de6: 4747 Swift tests pass, 1 known issue.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7874e387:L2878 tool","7874e387:L2935 tool","7874e387:L2955 agent"],"by":["claude-code"]} -->
