@@ -2,13 +2,14 @@
 import XCTest
 
 /// docs/briefs/alive-body.md step 1: with Settings' "Show her full body" on, Home shows all of her (AliveBodyView),
-/// alive, read by VoiceOver as before ("amikaFace"). The frame time of her body is measured here on the simulator and
+/// alive (a made-up jointed body, `-AmikaUITestLookPack body`), read by VoiceOver as before ("amikaFace"). The frame time of her body is measured here on the simulator and
 /// printed as BODY-FRAME-TIME (device numbers: not measured). The hour is fixed (`-AmikaHour 14`, R-024).
 final class AliveBodyUITests: XCTestCase {
     /// `probe`: the DEBUG frame-time label under her (left out of the audit, which would measure it as a screen text).
     private func launch(probe: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.fullBody.enabled", "YES", "-AmikaHour", "14"]
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.fullBody.enabled", "YES", "-AmikaHour", "14",
+                               "-AmikaUITestLookPack", "body"]
             + (probe ? ["-AmikaBodyFrameProbe"] : [])
         app.launch()
         return app

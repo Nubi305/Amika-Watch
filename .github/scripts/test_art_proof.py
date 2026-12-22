@@ -63,12 +63,12 @@ def test_only_a_bridge_on_this_machine_is_asked():
 
 
 LOG = """
-Test Case '-[AmikaPhoneUITests.ArtProofUITests testA_WithNoPackOnTheBridgeSheIsTheDrawnFace]' started.
-Test Case '-[AmikaPhoneUITests.ArtProofUITests testA_WithNoPackOnTheBridgeSheIsTheDrawnFace]' passed (31.2 seconds).
+Test Case '-[AmikaPhoneUITests.ArtProofUITests testA_WithNoPackOnTheBridgeThePlaceholderShows]' started.
+Test Case '-[AmikaPhoneUITests.ArtProofUITests testA_WithNoPackOnTheBridgeThePlaceholderShows]' passed (31.2 seconds).
 ArtProofUITests.swift:112: error: -[AmikaPhoneUITests.ArtProofUITests testB_HomeShowsThePackFromTheBridge] : XCTAssertTrue failed - Home does not show the pack's art 60 s after the Bridge answered: pixels=4 head=0.000
 Test Case '-[AmikaPhoneUITests.ArtProofUITests testB_HomeShowsThePackFromTheBridge]' failed (75.0 seconds).
 """
-A, B, WORDS = "testA_WithNoPackOnTheBridgeSheIsTheDrawnFace", "testB_HomeShowsThePackFromTheBridge", "Home does not show the pack's art"
+A, B, WORDS = "testA_WithNoPackOnTheBridgeThePlaceholderShows", "testB_HomeShowsThePackFromTheBridge", "Home does not show the pack's art"
 
 
 def test_the_no_pack_phase_is_good_only_when_the_pack_check_failed_for_the_right_reason():

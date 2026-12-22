@@ -1,6 +1,6 @@
 // docs/briefs/float.md step 1: her window's frames. Each frame is her body as Home draws it (the same life layer,
-// AliveDirectorBox with AliveDirector and BodyLife; the same drawing, BodySprites for her pack's body and clips and
-// BodyCanvas for the drawn body), moved by her walk in the window (FloatStroll), drawn into a pixel buffer and wrapped
+// AliveDirectorBox with AliveDirector and BodyLife; the same look, HerLookSource.figure: her pack's body and clips, else
+// the placeholder's glow), moved by her walk in the window (FloatStroll), drawn into a pixel buffer and wrapped
 // in a sample buffer for the Picture in Picture layer (FloatWindow.swift). What she does and how often a frame is
 // drawn are AmikaCore's (FloatLife.swift), tested on Linux.
 import AVFoundation
@@ -12,12 +12,7 @@ import AmikaCore
 /// One frame of her window: the background, her figure offset by her walk, and her bubble when she has something to
 /// say (step 3).
 struct FloatFrameView: View {
-    let scene: VScene
-    let old: VScene?
-    let sprites: [BodySprites.Item]?
-    let oldSprites: [BodySprites.Item]?
-    let canvasView: VRect?
-    let opacity: Double
+    let figure: HerFigure
     /// Her offset from the middle and her lift, in points of the window.
     let x: CGFloat
     let lift: CGFloat
@@ -28,24 +23,11 @@ struct FloatFrameView: View {
     static let framing = BodyFraming.full
 
     var body: some View {
-        let height = size.height * 0.9
-        let width = height * CGFloat(Self.framing.aspect)
         ZStack(alignment: .bottom) {
             LinearGradient(colors: [Color(amikaHex: "#2A2140"), Color(amikaHex: "#4A2F55")], startPoint: .top,
                            endPoint: .bottom)
-            Canvas { context, canvasSize in
-                if let sprites, let canvasView {
-                    if let oldSprites { BodySprites.draw(oldSprites, view: canvasView, size: canvasSize, in: &context) }
-                    context.opacity = opacity
-                    BodySprites.draw(sprites, view: canvasView, size: canvasSize, in: &context)
-                } else {
-                    if let old { BodyCanvas.draw(old, view: Self.framing.view, size: canvasSize, in: &context) }
-                    context.opacity = opacity
-                    BodyCanvas.draw(scene, view: Self.framing.view, size: canvasSize, in: &context)
-                }
-            }
-            .frame(width: width, height: height)
-            .offset(x: x, y: -lift - size.height * 0.03)
+            HerFigureView(figure: figure, box: CGSize(width: size.width, height: size.height * 0.9))
+                .offset(x: x, y: -lift - size.height * 0.03)
         }
         .overlay(alignment: .top) {
             if let bubble {
@@ -107,7 +89,7 @@ final class FloatRenderer {
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              clips: conditions.still ? nil : AliveArtLibrary.shared.art?.manifest.clipLengths)
+                              clips: conditions.still ? nil : HerLookSource.now(on: .floatWindow).bust?.manifest.clipLengths)
         if walk.walking {
             alive.body.weight = walk.weight
             alive.body.hipDrop = abs(walk.weight) * 1.5
@@ -123,18 +105,11 @@ final class FloatRenderer {
         let clipPlaying = alive.body.clip != nil
         let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying)
         if let lastShown, lastShown == now { return nil }
-        let pet = PetFrame.at(t, state: alive.state, reduceMotion: alive.still)
-        let art = AliveArtLibrary.shared.art
-        let sprites = BodySprites.resolve(art: art, frame: alive)
-        let oldSprites = alive.outgoing.flatMap { BodySprites.resolve(art: art, frame: $0, ownsClipCache: false) }
-        let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle)
-        let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle) }
-        let canvasView = sprites == nil ? nil : art?.manifest.body?.canvasRect(FloatFrameView.framing)
+        let figure = HerLookSource.figure(on: .floatWindow, frame: alive, framing: FloatFrameView.framing)
         let size = Self.pixels
         // The bubble's words: withheld in care (R-2200), whatever the caller passed.
         let words = conditions.care ? nil : bubble?.text
-        let view = FloatFrameView(scene: scene, old: old, sprites: sprites, oldSprites: oldSprites, canvasView: canvasView,
-                                  opacity: alive.incomingOpacity, x: CGFloat(walk.x) * size.width,
+        let view = FloatFrameView(figure: figure, x: CGFloat(walk.x) * size.width,
                                   lift: CGFloat(walk.lift), size: size, bubble: words)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1

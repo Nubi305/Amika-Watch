@@ -8,9 +8,10 @@
 //   (staged ones too) are excluded from backup and protected "complete until first user authentication" as the
 //   store creates them.
 // - AliveArtLibrary: the art the alive players draw. The downloaded pack first, then the bundled catalog (local Xcode
-//   builds), then nil: the drawn face. Observable, so a pack that arrives (or Delete All) changes the face at once.
-// - AmikaStill: her still for widgets and complications: the pack's base with the state's patches, else AmikaFace.
+//   builds), then nil. Observable, so a pack that arrives (or Delete All) changes her at once. Only HerLookSource
+//   (Shared/HerLook.swift) picks her look from it.
 import Foundation
+import ImageIO
 import Observation
 import SwiftUI
 #if canImport(UIKit)
@@ -92,13 +93,25 @@ enum AliveArtSource: Equatable {
 struct AliveArtSet {
     let manifest: AliveManifest
     let source: AliveArtSource
+    /// The share of their size the pack's pictures are decoded at (stills in a small process); nil: whole.
+    var share: Double?
+
+    /// The same art with its pictures decoded no larger than a square `pixels` wide needs: a widget extension has
+    /// little memory, and a Live Activity's picture must not be much larger than it is shown.
+    func decoded(for pixels: CGFloat) -> AliveArtSet {
+        let shown = manifest.headSquare?.width ?? manifest.canvas.width
+        let wanted = Double(pixels) / max(shown, 1)
+        var set = self
+        set.share = wanted < 0.9 ? max(wanted, 0.01) : nil
+        return set
+    }
 
     func image(_ file: String) -> Image? {
         switch source {
         case .catalog:
             return Image(AliveManifest.imageAsset(target: manifest.target ?? "", file: file))
         case .pack(let folder):
-            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file)) else { return nil }
+            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file), share: share) else { return nil }
             return Image(platformImage: image)
         }
     }
@@ -111,7 +124,7 @@ struct AliveArtSet {
     }
 
     /// The pack first (these targets best first, then any other target it keeps: the Watch keeps one), then the
-    /// catalog. nil: draw AmikaFace. A full-body target (tall, art/MANIFEST.md "Full body") is never the fallback
+    /// catalog. nil: none is here. A full-body target (tall, art/MANIFEST.md "Full body") is never the fallback
     /// for a bust; `strict` tries only `targets`.
     static func load(targets: [String], strict: Bool = false) -> AliveArtSet? {
         if let store = ArtPackFiles.store {
@@ -139,6 +152,12 @@ struct AliveArtSet {
         #endif
         return nil
     }
+
+    /// Her whole painted body (a "phone-full" set), when the pack has one.
+    static func loadWholeBody() -> AliveArtSet? {
+        guard let set = load(targets: AliveArt.fullBodyTargets, strict: true), set.manifest.isFullBody else { return nil }
+        return set
+    }
 }
 
 /// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. At most
@@ -154,12 +173,35 @@ enum AliveImageCache {
     #endif
     private static var images = ByteLRU<String, AmikaPlatformImage>(capBytes: capBytes)
 
-    static func image(at url: URL) -> AmikaPlatformImage? {
-        if let image = images.value(url.path) { return image }
+    /// `share`: decoded at that share of its size (AliveArtSet.decoded), nil whole.
+    static func image(at url: URL, share: Double? = nil) -> AmikaPlatformImage? {
+        let key = share.map { "\(url.path)#\($0)" } ?? url.path
+        if let image = images.value(key) { return image }
         AliveMemoryWarning.watch()
-        guard let image = AmikaPlatformImage(contentsOfFile: url.path) else { return nil }
-        images.insert(url.path, image, bytes: decodedBytes(image))
+        let decoded: AmikaPlatformImage? = if let share { smaller(url, share: share) } else {
+            AmikaPlatformImage(contentsOfFile: url.path)
+        }
+        guard let image = decoded else { return nil }
+        images.insert(key, image, bytes: decodedBytes(image))
         return image
+    }
+
+    /// The picture at `share` of its size, never decoded whole into this process's images.
+    private static func smaller(_ url: URL, share: Double) -> AmikaPlatformImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = facts[kCGImagePropertyPixelWidth] as? Double,
+              let height = facts[kCGImagePropertyPixelHeight] as? Double else { return nil }
+        let longest = max(1, (max(width, height) * share).rounded(.up))
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceShouldCacheImmediately: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: longest]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        #if canImport(UIKit)
+        return UIImage(cgImage: image)
+        #else
+        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        #endif
     }
 
     /// Its pixels at 4 bytes each.
@@ -221,7 +263,7 @@ final class AliveArtLibrary {
 
     /// crash-shield (AppCrashShield, set by the iPhone and Watch apps at launch; the Mac and the widgets leave it nil):
     /// whether her art pack may load (Safe Mode and its guard), and the guard's marker around each load, so a pack
-    /// that crashes the app is set aside for the stand-in on this build (docs/briefs/crash-shield.md step 4).
+    /// that crashes the app is set aside for the placeholder on this build (docs/briefs/crash-shield.md step 4).
     static var shield: ArtPackShield?
 
     private init() {
@@ -240,7 +282,7 @@ final class AliveArtLibrary {
 
     private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {
         guard let shield else { return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody()) }
-        guard shield.allows() else { return (nil, nil) }  // the stand-in: her drawn look
+        guard shield.allows() else { return (nil, nil) }  // the placeholder
         shield.begin()
         defer { shield.end() }
         return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody())
@@ -250,32 +292,10 @@ final class AliveArtLibrary {
         #if os(watchOS)
         return nil
         #else
-        guard let set = AliveArtSet.load(targets: AliveArt.fullBodyTargets, strict: true), set.manifest.isFullBody else {
-            return nil
-        }
+        guard let set = AliveArtSet.loadWholeBody() else { return nil }
         FullBodySwitch.turnOnOnceForArt()
         return set
         #endif
-    }
-}
-
-/// Her still for widgets and complications: the pack's (or catalog's) base with the state's patches, no motion; else
-/// the drawn AmikaFace. Same accessibility as AmikaFace.
-struct AmikaStill: View {
-    let state: PetState
-    var size: CGFloat = 44
-
-    var body: some View {
-        if let art = AliveArtSet.load(targets: AliveArt.targets) {
-            AliveComposite(art: art, frame: AliveDirector.still(state), size: size)
-                .frame(width: size, height: size)
-                .accessibilityElement()
-                .accessibilityLabel(state.spokenLabel)
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("amikaFace")
-        } else {
-            AmikaFace(state: state, size: size, animated: false)
-        }
     }
 }
 

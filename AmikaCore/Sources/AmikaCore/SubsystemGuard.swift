@@ -45,9 +45,9 @@ public extension ShieldSubsystem {
         case (.voice, _):
             "Amika's voice stopped the app on this version, so she speaks with the built-in voice until the next update or Try again."
         case (.look3D, _):
-            "Amika's 3D look stopped the app on this version, so she shows her drawn look until the next update or Try again."
+            "Amika's 3D look stopped the app on this version, so she shows her art pack until the next update or Try again."
         case (.artPack, _):
-            "Amika's art pack stopped the app on this version, so she shows her stand-in look until the next update or Try again."
+            "Amika's art pack stopped the app on this version, so a soft glow stands in her place until the next update or Try again."
         case (let other, _):
             "\(other.title.prefix(1).uppercased() + other.title.dropFirst()) stopped the app on this version, so it is off until the next update or Try again."
         }

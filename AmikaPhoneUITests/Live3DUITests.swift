@@ -2,14 +2,14 @@
 import XCTest
 import UIKit
 
-/// docs/briefs/live-3d.md step 1, the spike: with the 3D look on, Home loads the placeholder VRM through VRMKit into a
+/// docs/briefs/live-3d.md step 1, the spike: with a 3D model there, Home loads it (a made-up test VRM, `-AmikaLive3DModel`) through VRMKit into a
 /// RealityKit RealityView and frames her full body. Prints LIVE3D-STATUS (the loader's own error, word for word, if it
 /// fails), the simulator's frame intervals as LIVE3D-FRAME-TIME (device frame rate and heat: not measured), and keeps
 /// a full-resolution screenshot. The hour is fixed (`-AmikaHour 14`, R-024).
 final class Live3DUITests: XCTestCase {
-    func testHerPlaceholderLoadsAndDrawsIn3DOnHome() throws {
+    func testATestModelLoadsAndDrawsIn3DOnHome() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.look3D.enabled", "YES",
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaLive3DModel", "humanoid",
                                "-AmikaHour", "14", "-AmikaLive3DProbe"]
         app.launch()
         let stage = app.descendants(matching: .any)["amikaLive3D"].firstMatch
@@ -46,8 +46,8 @@ final class Live3DUITests: XCTestCase {
     /// (compile.yml). Prints LIVE3D-CLIP with the recorder's counts. Device: not measured.
     func testRecordsHerIdlingThenTalkingAsFrames() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.look3D.enabled", "YES",
-                               "-AmikaHour", "14", "-AmikaLive3DModel", "rig", "-AmikaLive3DClip"]
+        app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaHour", "14",
+                               "-AmikaLive3DModel", "rig", "-AmikaLive3DClip"]
         app.launch()
         let clip = app.staticTexts["live3DClip"].firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: 600), "no clip recorder on Home")

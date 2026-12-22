@@ -5,7 +5,7 @@ import ImageIO
 import CoreGraphics
 
 /// Screenshots of the face over time: at least two must differ (a blink was seen), and every changed pixel must lie in
-/// the eye region of the drawn face (AmikaFace: eye centres at (38, 60) and (62, 60) in its 100-unit space).
+/// the eye region of the art shown (HerLookTestPack, art/proofpack.py).
 enum AliveBlinkCheck {
     /// The eye region in the face's unit square, with a margin for anti-aliasing.
     static let eyes = CGRect(x: 0.24, y: 0.44, width: 0.52, height: 0.32)
@@ -111,11 +111,11 @@ enum AliveBlinkCheck {
 
 /// docs/briefs/motion.md: her head moves on her shoulders. `-AmikaAliveHeadTest` keeps everything still except the
 /// head, which turns 6 degrees about the neck and back every 1.2 s. Screenshots over time must change in the head, and
-/// never in the collar below the chin (AmikaFace: the collar is the body and stays).
+/// never in the shoulders below the chin (HerLookTestPack: the body group stays).
 enum AliveHeadCheck {
-    /// The collar's middle, below the chin and clear of the hair at any turn, in the face's unit square.
+    /// The shoulders' middle, below the chin and clear of the head at any turn, in the face's unit square.
     static let shoulders = CGRect(x: 0.30, y: 0.93, width: 0.40, height: 0.07)
-    /// The head: hair and face above the chin.
+    /// The head, above the chin.
     static let head = CGRect(x: 0.05, y: 0.05, width: 0.90, height: 0.75)
 
     static func run(app: XCUIApplication, face: XCUIElement, name: String, test: XCTestCase, shots: Int = 8) throws {

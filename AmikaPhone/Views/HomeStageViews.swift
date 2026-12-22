@@ -243,6 +243,8 @@ private struct HomeFace: View {
                 if canHold { Button("Talk") { model.wiring.talkTapped() } }
             }
             .onChange(of: model.petState, initial: true) { model.publishPet() }
+            // Nothing of hers imported: the placeholder, and one tap to bring her look in.
+            .overlay { if BringHerLookIn.offered { BringHerLookIn() } }
     }
 }
 

@@ -68,14 +68,14 @@ targets:
       # windows with h and c in and out (AmikaCore CoreMLSileroVAD, SpeechGate). Neither code path can read the other's
       # model, so both stay (about 2.4 MB together).
       - path: AmikaWatch/Models/SileroVAD.mlpackage
-      # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
-      # comes from the art pack the person imports (D-009).
+      # A made-up 3D test model (tools/live3d/make_test_humanoid.py), Debug builds only: a UI test asks for it. Never her
+      # own, which stays private (D-009), and never shown to the person: Release excludes it (settings below).
       - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
       # The test rig (make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18 expressions): Debug
       # builds only, for tests and the clip, with its springs as the spring tuner left them (tools/live3d/springcheck
       # --tune): the app applies the stored tuning to the untuned file at load (Live3DModel.tunedRig). Release excludes
-      # both (settings below). Made-up test data, not her model (D-009).
+      # both too. Made-up test data, not her model (D-009).
       - path: tools/live3d/TestRig.vrm
         buildPhase: resources
       - path: tools/live3d/TestRig_tuning.json
@@ -113,8 +113,8 @@ targets:
         AMIKA_HOMEKIT: "NO"
       configs:
         Release:
-          # The test rig and its tuning are for Debug builds and tests only.
-          EXCLUDED_SOURCE_FILE_NAMES: TestRig.vrm TestRig_tuning.json
+          # The made-up test models are for Debug builds and tests only: a person never sees one (one-look).
+          EXCLUDED_SOURCE_FILE_NAMES: TestHumanoid.vrm TestRig.vrm TestRig_tuning.json
   AmikaWatch:
     type: application
     platform: watchOS
@@ -254,6 +254,9 @@ targets:
     sources:
       - AmikaMac
       - Shared/AmikaFace.swift
+      # Her look, one source for every surface (docs/briefs/one-look.md).
+      - Shared/HerLook.swift
+      - Shared/HerLookTestPack.swift
       - Shared/AmikaDesign.swift
       - Shared/AmikaComponents.swift
       # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.

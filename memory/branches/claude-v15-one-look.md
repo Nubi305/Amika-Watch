@@ -30,3 +30,43 @@ Tried: `cat` and `sed` of large Swift files and grep output (L285, L286, L351, L
 Worked: grep or sed on the saved file path (L365 grep on bdovzowpp.txt). Keep each Bash read small enough to show inline.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L285 tool","b5c1150d:L286 tool","b5c1150d:L351 tool","b5c1150d:L355 tool","b5c1150d:L365 agent"],"by":["claude-code"]} -->
+
+## D-49201 Bring her look in button on Home while nothing of hers is imported
+Decision: Home shows a 'Bring her look in' control over the placeholder while nothing of hers is imported. One tap goes to Import Her Art or Import Her 3D Model, the same imports as in Settings (ArtPackSync, Her3DModel). It says why when a file is refused, and goes when her look is in.
+Why: docs/briefs/one-look.md step 1, as the code comment in AmikaPhone/Pet/BringHerLookIn.swift states it. Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L523 agent"],"by":["claude-code"]} -->
+
+## D-49202 UI tests use a made-up look pack through -AmikaUITestLookPack
+Decision: UI tests get her look from a made-up pack in Shared/HerLookTestPack.swift, chosen by the launch option -AmikaUITestLookPack (bust, body, none). The body mode is a jointed body of blocks so her rig moves.
+Why: not stated explicitly in the transcript; the drawn face is being removed (rule R-49200) and her real art stays out of git (D-009).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L523 agent","b5c1150d:L591 agent","b5c1150d:L600 agent"],"by":["claude-code"]} -->
+
+## D-49203 One-look step 1: drawn body code deleted; AmikaFace renamed AmikaAvatar; her look comes only from HerLookSource
+Decision: Her drawn fallback code is deleted from AmikaCore (BodyFigure.swift, DrawnMouth.swift, the drawn parts of Pet.swift, VectorScene.swift and AliveBody.swift). Shared/AmikaFace.swift is renamed Shared/AmikaAvatar.swift, and her look comes only from HerLookSource (Shared/HerLook.swift).
+Why: R-49200 (delete the built-in drawn artwork; only her approved art shows) and D-49200 (one look for every surface).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L745 tool","b5c1150d:L776 agent","b5c1150d:L812 agent"],"by":["claude-code"]} -->
+
+## D-49204 lint_one_look.py guard runs in check_all.sh and ci.yml
+Decision: `.github/scripts/lint_one_look.py` fails when any app, widget, Watch or Mac target shows Amika from anything but HerLookSource. It runs in `.github/scripts/check_all.sh` and in `.github/workflows/ci.yml` after lint_int32_literals.
+Why: the user's words, as quoted in the script's docstring: "delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L821 agent","b5c1150d:L829 agent","b5c1150d:L840 agent"],"by":["claude-code"]} -->
+
+## F-build-49200 Full AmikaCore swift test on this Linux PC takes about 380 to 410 s
+`swift test --package-path AmikaCore` on the one-look tree ran 4706 tests in 812 suites and printed `Test run with 4706 tests in 812 suites failed after 408.735 seconds with 3 issues (including 1 known issue)`. Run it in the background and read the output file; a foreground run hits the Bash limit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L963 tool","b5c1150d:L985 agent"],"by":["claude-code"]} -->
+
+## F-ci-49200 Quick gate pip-audit fails on pillow 13.0.0 (CVE-2026-137940)
+The quick gate's pip-audit step printed `Found 1 known vulnerability in 1 package` for pillow 13.0.0, ID CVE-2026-137940, and the gate printed `FAILED: pip-audit`. The lead's commit 8d784bf42 (`pip-audit RT-12 fix`, one script reads the ignore list for gate and CI) was merged into tmp-step2 at 4c8b0a097; whether it clears the step has not been re-run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L932 tool","b5c1150d:L1000 tool","b5c1150d:L1010 tool"],"by":["claude-code"]} -->
+
+## F-tests-49200 DeleteAll knownStoringCalls must list every storing call in the apps
+Full `swift test --package-path AmikaCore` failed `everyStoringCallInTheAppsIsAListedStore` on `AmikaPhone/Services/PhoneHerPicture.swift .write(to:` (Expectation failed: found.subtracting(known) == []). The file's write was missing from DeleteAll.knownStoringCalls; fixed in commit 38e16a133 (not yet re-run on the full tree).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L963 tool","b5c1150d:L970 agent","b5c1150d:L972 tool","b5c1150d:L977 tool","b5c1150d:L984 agent"],"by":["claude-code"]} -->

@@ -259,6 +259,7 @@ final class ArtPackSync {
             transfer.cancel()
         }
         ArtPackFiles.deleteAll()
+        PhoneHerPicture.deleteCopies()
         sendDeleteIfOwed()
         watchVersion = nil
         changed()
@@ -359,8 +360,8 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text(sync.keptFromFile ? "She shows the drawn face until you import her art again."
-                                           : "She shows the drawn face until the art downloads again from your Mac.")
+                    Text(sync.keptFromFile ? "Until you import her art again, a soft glow stands in her place."
+                                           : "Until the art downloads again from your Mac, a soft glow stands in her place.")
                 }
         }
     }
@@ -369,6 +370,6 @@ struct ArtPackRow: View {
         if sync.importing { return "Importing..." }
         if sync.syncing { return "Downloading..." }
         if !sync.keptTargets.isEmpty { return sync.keptFromFile ? "From a file" : "From your Mac" }
-        return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
+        return sync.onDisk ? "Not imported (download unfinished)" : "Not imported"
     }
 }
