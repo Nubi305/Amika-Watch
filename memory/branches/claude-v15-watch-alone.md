@@ -165,3 +165,23 @@ Guards in step 3 were checked by mutation (scratchpad mut3.py, one swift test --
 Tried: rsync -a --exclude .build --exclude .git ... ./ $S/w3/ (unverified) to copy the tree for a separate build. Error: "/bin/bash: line 1: rsync: command not found". Worked: `tar cf - --exclude=.build --exclude=.git --exclude=node_modules --exclude=.venv . | tar xf - -C $W`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1175 tool","64a08754:L1193 agent"],"by":["claude-code"]} -->
+
+## D-63610 watch-alone: the Watch alone starts timers only, once the iPhone says it files them
+With no iPhone in reach, a typed timer is booked on the Watch, only when the iPhone's settings push says files_watch_timers (an older iPhone app would run it twice), the Watch's full crisis reader read it clear, and no send of it may have arrived. The turn is marked done_on_watch and saved before the booking. Alarms, reminders and everything else stay queued. docs/CRISIS.md steps 3 and 4.
+Why: An alarm or a reminder needs the iPhone's lists and its full screen; a timer that waits for the iPhone is useless
+
+**Retired 2026-12-22:** Duplicate of D-63605
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-63611 watch-alone: the iPhone files and re-screens a turn done on the Watch, never runs it; every flag goes back
+PhoneModel.fileDoneOnWatch: both lines in Chat and her brain, the full pipeline's read. A flag, first or late (flaggedLate with doneOnWatch), goes to the Watch, where WatchDeedLedger.flag(in:) takes it before any other late-flag case, as the whole-text copy of a reply loses lateFlag; the timer goes and the card shows.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-63612 watch-alone: an order for a time that reaches the iPhone over 90 s late counts from when it was said
+HandsLate: this iPhone's hands take it, never the Mac's, whose clock is now; one whose time has passed is not set, and she says so.
+
+**Retired 2026-12-22:** Duplicate of D-63606
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
