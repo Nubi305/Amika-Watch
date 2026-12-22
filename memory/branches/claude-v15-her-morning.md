@@ -115,3 +115,19 @@ The full gate on `claude/v15-her-morning` at 590da81, with the lead's 5ffe331 me
 A foreground Bash wait of about 580 s (loop polling `gate.done` with sleep 10, timeout 600000) returned `Exit code 137` with a note that the command was killed while Claude Code was shutting down. The merged tree, the working tree and AmikaCore/.build survived. The gate was rerun from the start with run_in_background: true and finished with GATE EXIT 0.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1124 agent","7e5dfe6a:L1130 tool","7e5dfe6a:L1149 agent","7e5dfe6a:L1161 agent","7e5dfe6a:L1175 tool"],"by":["claude-code"]} -->
+
+## D-34708 Rename the widget file rather than the shared one for the duplicate-name build error
+Decision: rename `AmikaWidgets/LockVisitActivity.swift` to `AmikaWidgets/LockVisitLiveActivity.swift` (commit 7116aaf), and rename the local `waiting` to `booked` in `AmikaPhone/Services/PhoneLockVisit.swift`.
+Why: the compile error named the widget copy and the shared file was left alone; the local rename was made in case the compiler objects to the shadowed name, and the notes say it is not compiled on macOS yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1212 agent","7e5dfe6a:L1252 agent"],"by":["claude-code"]} -->
+
+## F-build-34701 Xcode rejects two files with the same name in one target, and the Linux checks do not catch it
+The apple job's build-for-testing failed with `error: Filename "LockVisitActivity.swift" used twice: '/Users/runner/work/Amika-Watch/Amika-Watch/AmikaWidgets/LockVisitActivity.swift' and '/Users/runner/work/Amika-Watch/Amika-Watch/Shared/LockVisitActivity.swift' (in target 'AmikaWidgets' from project 'AmikaWatch')`. The gate (`swiftc -parse`, Linux tests) passed on the same code. What worked: rename the widget copy to `AmikaWidgets/LockVisitLiveActivity.swift`, then check basenames per target: none duplicated across the 10 targets.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1203 tool","7e5dfe6a:L1212 agent","7e5dfe6a:L1214 tool","7e5dfe6a:L1215 tool"],"by":["claude-code"]} -->
+
+## R-34700 Outside text she repeats goes through the untrusted-text screen, never as her own sentence or reply
+Lead's instruction, relayed by cross-session message: "Make every outside text she repeats (calendar titles, reminder titles from shared lists, event locations) go through the same untrusted-text screen, shown as a quoted title (never as her own sentence), and never filed as her reply; same for tomorrow's pack and the Lock Screen Live Activity. Test with made-up hostile titles." Add it as a follow-up commit and say so in the final message.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1258 tool","7e5dfe6a:L1262 agent"],"by":["claude-code"]} -->
