@@ -129,41 +129,45 @@ public enum SpeaksFirstOpening {
     /// Grief and loss: code never opens these (her care rules leave those to them).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
 
-    /// Beside `grief`: loss, illness, a break-up, the law, money gone, dread. It only takes away from what `opensWith`
-    /// (or a plan's title) already lets in, so a word missing here never lets a fact of another kind through.
-    static let heavy = SpeaksFirstGate.re(#"\b(?:funerals|memorials|wakes|burials|cremat\w*|cemetery|graveside|ashes|mourn\w*|griev\w*|grief|condolences?|obituary|hospice|dead|dies|dying|passed|lost|lose|losing|losses|killed|suicid\w*|overdos\w*|miscarr\w*|stillb\w*|goodbyes?|put (?:down|to sleep)|life support|coma|cancer|chemo\w*|radiotherapy|tumou?rs?|biops\w*|oncolog\w*|surger\w*|operation|hospitals?|icu|stroke|(?:heart|panic) attacks?|ill|illness|sick|diagnos\w*|dementia|rehab|relaps\w*|abus\w*|assault\w*|divorc\w*|separat(?:ed|ion)|custody|br(?:eak|eaking|oke|oken)[ -]?up|breakups?|dumped|court (?:date|hearing)|hearing|police|jail|prison|evict\w*|fired|laid off|lay-?offs?|redundan\w*|bankrupt\w*|debts?|without|scans?|results?|last day|dread\w*|scared|afraid|terrified|worr(?:y|ied|ies|ying)|anxious|nervous|hates?|annoy\w*|fights?|fighting|argu(?:e|ed|ing|ments?))\b"#)
-
-    /// Something sore in it: in nothing she opens with, whatever the source (their memory, a calendar title, a reminder).
-    static func sore(_ text: String) -> Bool {
-        SpeaksFirstGate.found(grief, text) || SpeaksFirstGate.found(heavy, text) || MemoryRules.distress.test(text)
+    /// Whether a fact of theirs is of a kind she may open the day with: an everyday plan of theirs for that very day
+    /// (`dated`), or one they said they look forward to (PlainPlan's allow-list, on the whole sentence), that touches nothing
+    /// sore. Any other fact waits until they raise it (`raised`).
+    static func opensWith(_ text: String, dated: Bool, care: CareSubjects = .none) -> Bool {
+        PlainPlan.opens(text, dated: dated) && !care.touchesPlan(text)
     }
 
-    static let lookingForward = SpeaksFirstGate.re(#"\b(?:look(?:s|ing)? forward to|can'?t wait (?:to|for)|cannot wait (?:to|for)|excited (?:about|for|to))\b"#)
-    static let notReally = SpeaksFirstGate.re(#"\b(?:not|isn'?t|aren'?t|wasn'?t|never|don'?t|hardly|over|over with|end|ends|ended|done|finish\w*)\b"#)
-
-    /// Beside `others`, which `thing` checks: a plan with "he" or "his" in it is someone else's.
-    static let him = SpeaksFirstGate.re(#"\b(?:he|he's|him|his)\b"#)
-
-    /// Whether a fact of theirs is of a kind she may open the day with, by its shape and not by what it lacks: a plan of
-    /// theirs for that very day (`dated`, in the closed frames of `thing`: no other person in it), or what they said they
-    /// look forward to. Nothing sore in it. Any other fact waits until they raise it (`raised`).
-    static func opensWith(_ text: String, dated: Bool) -> Bool {
-        let plain = text.replacingOccurrences(of: "’", with: "'")
-        guard !sore(plain) else { return false }
-        if SpeaksFirstGate.found(lookingForward, plain) { return !SpeaksFirstGate.found(notReally, plain) }
-        return dated && !SpeaksFirstGate.found(him, plain) && thing(plain, dated: true) != nil
-    }
-
-    /// Whether `words` (theirs, this turn) bring up `text`: a word of meaning in both. For a sore one a name alone does
-    /// not do ("seeing Mara today" is no word on her mother's death), unless what they say is itself sore. Distress: never.
+    /// Whether `words` (theirs, this turn) bring up `text`: the subject itself, the very word. A shared name, relation or
+    /// describing word is not it ("Dad jokes" is no word on losing him), nor a verb ("hearing the rain", "my phone died").
+    /// Someone of theirs in both does it only when their words are grave too. Distress: never.
     static func raised(_ text: String, by words: String) -> Bool {
         guard !MemoryRules.distress.test(text) else { return false }
-        let shared = MemoryRules.stems(text).intersection(MemoryRules.stems(words)).subtracting(ordinaryDayWords)
-        if shared.isEmpty { return false }
-        if !sore(text) || sore(words) { return true }
-        let names = MemoryRules.stems(text.split(separator: " ").filter { $0.first?.isUppercase == true && !sore(String($0)) }.joined(separator: " "))
-        return !shared.subtracting(names).isEmpty
+        func all(_ s: String) -> Set<String> {
+            let plain = s.replacingOccurrences(of: "’", with: "'")
+            return Set(CareSubjects.words(plain.replacingOccurrences(of: hearingIt, with: " ", options: [.regularExpression, .caseInsensitive])))
+        }
+        let shared = all(text).intersection(all(words))
+        let names = namesIn(text).union(namesIn(words))
+        func someone(_ w: String) -> Bool { CareSubjects.relations.contains(w) || MemoryRules.givenNames.contains(w) || names.contains(w) }
+        if shared.contains(where: { $0.count > 2 && !someone($0) && !noSubject.contains($0) && !MemoryRules.stems($0).isSubset(of: ordinaryDayWords) }) { return true }
+        let grave = CareSubjects.found(in: text), said = CareSubjects.found(in: words)
+        return grave.contains { g in said.contains { !$0.isDisjoint(with: g) } }
     }
+
+    /// "hearing the rain": no hearing.
+    private static let hearingIt = #"\b(?:hearing|meeting|seeing|reading) (?=the|you|it|her|him|them|from|about|my|a )"#
+    /// Capitalised inside the text: names.
+    private static func namesIn(_ text: String) -> Set<String> {
+        Set(text.split(separator: " ").filter { $0.first?.isUppercase == true }.dropFirst(text.first?.isUppercase == true ? 1 : 0).flatMap { CareSubjects.words(String($0)) })
+    }
+    /// Words that describe or do, and name nothing.
+    static let noSubject = Set("""
+        the and but for with not was were are has had have been being that this these those there here they them their she her his him you your our its who what when where why how which while
+        last first new old big little small long short good bad nice great best worst lovely happy sad hard easy whole same other another much many more most very really just only even still again always never ever maybe some any every each both all lot lots bit way
+        lost lose losing loses died dies die dying dead passed passes killed broke break broken left leave leaving hurt hurts gone miss missed missing missing hate hates love loves loved like likes liked want wants wanted need needs hope hopes
+        look looks looking looked keep keeps kept make makes making made take takes taking took give gave put puts let lets tell told ask asked talk talked talking hear heard play plays playing played work works working worked call called calls calling come comes coming came went goes start started starts stop stopped end ended ends done did does doing try tried trying use used find found bring brought buy bought pay paid run runs running walk walking eat eating ate drink sit sat stand live lives living lived stay stayed moved move moving change changed open opened close closed
+        because about after before since until over under into out off down back again away around through without can could will would should must may might cannot also then than too not yes yeah okay please thanks thank sorry funny jokes joke empty full early late soon ago later
+        one two three four five six seven eight nine ten hundred years year days weeks months hours hour minutes minute times thing things stuff someone something anything nothing everything everyone people person place home house room
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
 
     /// Said in any greeting: these raise nothing.
     static let ordinaryDayWords = MemoryRules.stems("""
@@ -578,7 +582,7 @@ public enum SpeaksFirstOpening {
     /// of theirs with a day; `open`: her memory's due undated thread; `asked`: things already asked (once each, ever).
     public static func pick(kind: SpeaksFirstKind, ring: Date, calendar: Calendar, dated: [SpeaksFirstSource],
                             open: SpeaksFirstSource?, heard: [SpeaksFirstHeard], asked: Set<String>, people: [String] = [],
-                            notes: [SpeaksFirstHeard] = [], seed: Int = 0) -> SpeaksFirstPick? {
+                            notes: [SpeaksFirstHeard] = [], seed: Int = 0, care: CareSubjects = .none) -> SpeaksFirstPick? {
         guard kind == .morning || kind == .followUp, let day = MemoryDay.fromISO(iso(ring.timeIntervalSince1970, calendar)) else { return nil }
         let parts = calendar.dateComponents([.hour, .minute], from: ring)
         let slotHour = Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
@@ -622,8 +626,10 @@ public enum SpeaksFirstOpening {
             if asks && relation != .open && !ended(source, by: ring, calendar: calendar) { continue }
             if calledOff(source, heard: heard, notes: notes, calendar: calendar, asks: asks)
                 || told(source, heard: heard, notes: notes, calendar: calendar) { continue }
-            guard let read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
-                  let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned, day: source.eventOn) else { continue }
+            guard var read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty) else { continue }
+            // review-67: she names it only when it is an everyday plan and nothing sore; any other is its day alone.
+            if !PlainPlan.fits(read.thing) || care.touchesPlan(source.text) { read.thing = "" }
+            guard let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned, day: source.eventOn) else { continue }
             return SpeaksFirstPick(source: source, thing: read.thing, relation: relation, line: line, asks: asks, owned: read.owned)
         }
         return nil

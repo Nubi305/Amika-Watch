@@ -51,6 +51,8 @@ public struct TomorrowPack: Codable, Sendable, Equatable {
     public var birthdays: [TomorrowNote] = []
     public var followUp: TomorrowNote?
     public var facts: [TomorrowNote] = []
+    /// What is sore for them, as her memory had it when the pack was made; nil in a pack from an earlier build: unread.
+    public var care: CareSubjects? = CareSubjects.none
 
     public init(day: String, zone: String, madeAt: Date) { (self.day, self.zone, self.madeAt) = (day, zone, madeAt) }
 
@@ -72,7 +74,7 @@ public struct TomorrowPack: Codable, Sendable, Equatable {
     /// `booked`: whether a reminder is still theirs (one cancelled since is not said).
     public func morning(calendarOn: Bool, remindersOn: Bool, weatherOn: Bool, booked: (HandsBooking) -> Bool) -> MorningDayFacts {
         MorningDayFacts(events: calendarOn ? events : nil, reminders: remindersOn ? reminders?.filter(booked) : nil,
-                        weather: weatherOn ? weather : nil, routines: routines)
+                        weather: weatherOn ? weather : nil, routines: routines, care: care ?? .unreadable)
     }
 }
 
@@ -85,6 +87,8 @@ public struct TomorrowSources: Sendable {
     public var dates: [DateToRemember]
     /// Turns the crisis screen flagged, as the app knows them (her memory's own are added).
     public var flaggedTurns: Set<String>
+    /// With no memory to read: `.unreadable` when there is one that did not open.
+    public var careWithoutMemory: CareSubjects = .none
 
     public init(events: [CalendarEvent]? = nil, reminders: [HandsBooking]? = nil, weather: MorningWeather? = nil,
                 routines: [DayRoutine]? = nil, dates: [DateToRemember] = [], flaggedTurns: Set<String> = []) {
@@ -118,6 +122,8 @@ public enum Tomorrow {
         let marked = store.flatMap { try? $0.flaggedTurns() }
         let flagged = sources.flaggedTurns.union(marked ?? [])
         var pack = TomorrowPack(day: key(day, calendar), zone: calendar.timeZone.identifier, madeAt: now)
+        let care = store.map { marked == nil ? .unreadable : CareSubjects.read($0) } ?? sources.careWithoutMemory
+        pack.care = care
         let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
         pack.events = sources.events?.filter { $0.start < end && $0.ends > day }.sorted { $0.start < $1.start }
         pack.reminders = sources.reminders?.filter { b in
@@ -133,7 +139,7 @@ public enum Tomorrow {
         }
         let month = calendar.component(.month, from: day), dayOfMonth = calendar.component(.day, from: day)
         let year = calendar.component(.year, from: day)
-        pack.birthdays = sources.dates.filter { $0.month == month && $0.day == dayOfMonth && !($0.turnId.map(flagged.contains) ?? false) }
+        pack.birthdays = sources.dates.filter { $0.month == month && $0.day == dayOfMonth && !($0.turnId.map(flagged.contains) ?? false) && !$0.sore(care) }
             .compactMap { d in Birthdays.todayLine(d, year: year).map { TomorrowNote(key: d.key, text: $0) } }
         if let store, marked != nil { remember(store, into: &pack, now: now, calendar: calendar, flagged: flagged) }
         return pack
@@ -177,19 +183,19 @@ public enum Tomorrow {
     /// The part her prompt gets on the day's first turn, or [] when the day holds nothing. Short: what is still ahead, at
     /// most two events and two reminders. Outside words are marked UNTRUSTED as the calendar's are (BrainCalendar), and
     /// words that read as orders are left out.
-    /// Only what she may open a day with: its events, reminders, routines and birthdays with nothing sore in them, and a
-    /// fact that is a plan of theirs for the day or something they look forward to (SpeaksFirstOpening.opensWith). Any
-    /// other, the follow-up too, only when their words this turn raise it.
+    /// Only what she may open a day with: everyday plans from the calendar (OutsideWords.plan), their own reminders and
+    /// routines unless sore, birthdays, and a fact that is an everyday plan for the day or one they look forward to
+    /// (PlainPlan.opens). Any other, the follow-up too, only when their words this turn raise it.
     /// [] too when `words` (theirs, this turn) read as low: she answers them, not the calendar.
     public static func contextParts(_ pack: TomorrowPack, words: String, now: Date, calendar: Calendar, calendarOn: Bool, remindersOn: Bool,
                                     booked: (HandsBooking) -> Bool) -> [String] {
         guard !MemoryRules.distress.test(words) else { return [] }
-        func opens(_ text: String) -> Bool { !SpeaksFirstOpening.sore(text) || SpeaksFirstOpening.raised(text, by: words) }
-        func opens(_ note: TomorrowNote) -> Bool {
-            SpeaksFirstOpening.opensWith(note.text, dated: note.dated ?? false) || SpeaksFirstOpening.raised(note.text, by: words)
-        }
+        let care = pack.care ?? .unreadable
+        func raised(_ text: String) -> Bool { SpeaksFirstOpening.raised(text, by: words) }
+        func opens(_ text: String) -> Bool { OutsideWords.sayable(text, care: care) || raised(text) }
+        func opens(_ note: TomorrowNote) -> Bool { SpeaksFirstOpening.opensWith(note.text, dated: note.dated ?? false, care: care) || raised(note.text) }
         func plain(_ text: String, _ limit: Int = 90) -> String? {
-            guard opens(text), !BrainSanitize.looksLikeOrders(text) else { return nil }
+            guard !BrainSanitize.looksLikeOrders(text) else { return nil }
             let said = BrainSanitize.cleanUntrusted(text, limit: limit)
             return said.isEmpty ? nil : said
         }
@@ -198,20 +204,22 @@ public enum Tomorrow {
         }
         var said: [String] = []
         if calendarOn {
-            said += (pack.events ?? []).filter { $0.ends > now && opens($0.title) }.prefix(2).map { e in
-                BrainSanitize.untrusted(e.isAllDay ? "all day" : "at \(clock(e.start))", e.title.isEmpty ? "busy" : e.title, limit: 80,
-                                        withheld: BrainRules.sanitizeEventWithheld)
-            }
+            said += (pack.events ?? []).filter { $0.ends > now }.compactMap { e in
+                let named = OutsideWords.plan(e.title, care: care)?.trimmingCharacters(in: ["\""])
+                    ?? (raised(e.title) ? BrainSanitize.cleanUntrusted(e.title, limit: 80) : nil)
+                return named.map { BrainSanitize.untrusted(e.isAllDay ? "all day" : "at \(clock(e.start))", $0, limit: 80,
+                                                           withheld: BrainRules.sanitizeEventWithheld) }
+            }.prefix(2)
         }
         if remindersOn {
             said += (pack.reminders ?? []).filter { $0.fireAt > now.timeIntervalSince1970 && booked($0) && opens($0.text) }.prefix(2).compactMap { r in
                 plain(r.text).map { BrainSanitize.untrusted("reminder at \(clock(Date(timeIntervalSince1970: r.fireAt)))", $0, limit: 90) }
             }
         }
-        said += (pack.routines ?? []).filter { ($0.at ?? .distantFuture) > now }.compactMap { r in
+        said += (pack.routines ?? []).filter { ($0.at ?? .distantFuture) > now && opens($0.name) }.compactMap { r in
             plain(r.name, 40).map { BrainSanitize.untrusted(r.at.map { "routine at \(clock($0))" } ?? "routine", $0, limit: 40) }
         }.prefix(1)
-        said += pack.birthdays.compactMap { plain($0.text) }.prefix(2)
+        said += pack.birthdays.filter { opens($0.text) }.compactMap { plain($0.text) }.prefix(2)
         said += pack.facts.filter(opens).compactMap { plain($0.text) }.prefix(2)
         if let ask = pack.followUp.flatMap({ opens($0) ? plain($0.text) : nil }) { said.append("not asked about yet: \(ask)") }
         guard !said.isEmpty else { return [] }

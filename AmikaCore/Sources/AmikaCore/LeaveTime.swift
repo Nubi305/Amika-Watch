@@ -58,20 +58,21 @@ public enum LeaveTime {
         return LeaveNudge(key: key(event), title: event.title, address: address, start: event.start, fireAt: fire, rechecked: rechecked)
     }
 
-    /// "Leave in 10 to be at 'Dentist' by 3." `hideWords`, or a title she won't read out: "Leave in 10 to be there by 3."
+    /// "Leave in 10 to be at 'Dentist' by 3." `hideWords`, or a title that is no everyday plan: "Leave in 10 to be there by 3."
     /// The title is outside text (OutsideWords); the address is only asked of Maps, never said.
-    public static func line(_ n: LeaveNudge, timeZone: TimeZone, hideWords: Bool = false) -> String {
+    public static func line(_ n: LeaveNudge, timeZone: TimeZone, hideWords: Bool = false, care: CareSubjects = .none) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         let by = MorningDay.time(n.start, cal)
-        guard !hideWords, let title = OutsideWords.shown(n.title) else { return "Leave in 10 to be there by \(by)." }
+        guard !hideWords, let title = OutsideWords.plan(n.title, care: care) else { return "Leave in 10 to be there by \(by)." }
         return "Leave in 10 to be at \(title) by \(by)."
     }
 
     /// The nudge's notification: her name, her line, time-sensitive.
-    public static func notification(_ n: LeaveNudge, timeZone: TimeZone, hideWords: Bool = false) -> ReminderNotification {
+    public static func notification(_ n: LeaveNudge, timeZone: TimeZone, hideWords: Bool = false,
+                                    care: CareSubjects = .none) -> ReminderNotification {
         ReminderNotification(identifier: n.identifier, fireDate: n.fireAt, title: HerReminder.title,
-                             body: line(n, timeZone: timeZone, hideWords: hideWords), interruption: .timeSensitive)
+                             body: line(n, timeZone: timeZone, hideWords: hideWords, care: care), interruption: .timeSensitive)
     }
 
     /// Whether the one re-check is due for `n` now.

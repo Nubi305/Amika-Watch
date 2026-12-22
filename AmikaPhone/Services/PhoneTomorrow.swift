@@ -39,6 +39,12 @@ enum PhoneTomorrow {
         if t != talks { talks = t }
     }
 
+    /// What is sore for them, read from her memory now (off main); no memory open here: unreadable, never "nothing".
+    static func sore() async -> CareSubjects {
+        let store = PhoneHerMind.shared.memory()
+        return await Task.detached { store.map(CareSubjects.read) ?? .unreadable }.value
+    }
+
     static func clear() {
         epoch += 1
         PhonePrivateFiles.file(PrivateFiles.tomorrow).remove()
@@ -65,13 +71,15 @@ enum PhoneTomorrow {
         let cal = calendar
         let facts = await PhoneMorningDay.facts(ring: day, settings: settings, weather: weather)
         guard began == epoch, !PhoneIntentDoor.deleting, !inCare(now) else { return nil }
-        let sources = TomorrowSources(events: facts.events, reminders: facts.reminders, weather: facts.weather,
+        var sources = TomorrowSources(events: facts.events, reminders: facts.reminders, weather: facts.weather,
                                       routines: routines?.routines(on: day, calendar: cal),
                                       dates: PhoneBirthdays.on ? PhoneBirthdays.shown(now: now) : [],
                                       flaggedTurns: PhoneHands.shared.flaggedTurns)
+        sources.careWithoutMemory = .unreadable
+        let read = sources
         let store = PhoneHerMind.shared.memory(), earlier = pack
         let made = await Task.detached {  // off main: it reads her memory
-            Tomorrow.build(sources, store: store, day: day, now: now, calendar: cal, careEpisode: false, earlier: earlier)
+            Tomorrow.build(read, store: store, day: day, now: now, calendar: cal, careEpisode: false, earlier: earlier)
         }.value
         guard began == epoch, !PhoneIntentDoor.deleting, !inCare(now) else { return nil }
         pack = made

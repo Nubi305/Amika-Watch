@@ -104,8 +104,10 @@ enum PhoneBirthdays {
         if care { return careBegan(now: now) }
         var cal = Calendar.current
         cal.timeZone = .current
+        let sore = await PhoneTomorrow.sore()
+        guard !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
         var b = book
-        let plan = b.plan(contacts: contacts(), now: now, calendar: cal)
+        let plan = b.plan(contacts: contacts(), now: now, calendar: cal, care: sore)
         book = b
         withdraw(plan.withdraw)
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)

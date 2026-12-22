@@ -992,28 +992,37 @@ public struct WindDownWord: Sendable, Equatable {
     public var at: Date
     /// The ring that passed; nil: stay quiet.
     public var ring: Date?
+    /// The newest flagged turn the iPhone knew of when it said so: only a word that knows of the Watch's card clears it.
+    public var flagged: Date?
 
-    public init(at: Date, ring: Date?) { (self.at, self.ring) = (at, ring) }
+    public init(at: Date, ring: Date?, flagged: Date? = nil) { (self.at, self.ring, self.flagged) = (at, ring, flagged) }
+
+    /// A card the iPhone never heard of keeps the Watch quiet this long at most.
+    public static let careWindow: TimeInterval = 24 * 3600
+    /// The Watch shows its card a little after the turn the iPhone flagged, by its own clock.
+    static let slack: TimeInterval = 10 * 60
 
     /// The iPhone's word on the Watch's next one.
-    public static func make(settings: AmikaSettings, now: Date, calendar: Calendar, focus: FocusVoice,
+    public static func make(settings: AmikaSettings, now: Date, calendar: Calendar, focus: FocusVoice, flagged: Date?,
                             gate: (ProactiveItem) -> ProactiveVerdict) -> WindDownWord {
         guard focus.allows(.bedtime), let notice = BedtimeSchedule.notice(settings: settings, device: .watch),
               let next = BedtimeSchedule.fireDates(notice, after: now, count: 1, calendar: calendar).first,
-              gate(BedtimeSchedule.item(notice, at: next)).passes else { return WindDownWord(at: now, ring: nil) }
-        return WindDownWord(at: now, ring: next)
+              gate(BedtimeSchedule.item(notice, at: next)).passes else { return WindDownWord(at: now, ring: nil, flagged: flagged) }
+        return WindDownWord(at: now, ring: next, flagged: flagged)
     }
 
-    /// Whether the ring at `date` may sound. `careAt`: when the Watch last showed a crisis card: that
-    /// evening stays quiet, also when the iPhone never heard of it.
+    /// Whether the ring at `date` may sound. `careAt`: when the Watch last showed a crisis card. From then it stays quiet
+    /// until a later word of the iPhone's that knows of it passes a ring, or for `careWindow` when none comes.
     public func passes(_ date: Date, careAt: Date?) -> Bool {
         guard let ring, abs(ring.timeIntervalSince(date)) < 1 else { return false }
-        return careAt.map { date >= $0.addingTimeInterval(BedtimeSchedule.sameEvening) } ?? true
+        guard let careAt, date < careAt.addingTimeInterval(Self.careWindow) else { return true }
+        return at > careAt && flagged.map { $0 >= careAt.addingTimeInterval(-Self.slack) } ?? false
     }
 
     public func dictionary() -> [String: Any] {
         var d: [String: Any] = ["type": Self.type, "timestamp": at.timeIntervalSince1970]
         if let ring { d["ring"] = ring.timeIntervalSince1970 }
+        if let flagged { d["flagged"] = flagged.timeIntervalSince1970 }
         return d
     }
 
@@ -1026,7 +1035,8 @@ public struct WindDownWord: Sendable, Equatable {
 
     public init?(dictionary d: [String: Any]) {
         guard d["type"] as? String == Self.type, let at = (d["timestamp"] as? NSNumber)?.doubleValue else { return nil }
-        self.init(at: Date(timeIntervalSince1970: at), ring: (d["ring"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+        self.init(at: Date(timeIntervalSince1970: at), ring: (d["ring"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) },
+                  flagged: (d["flagged"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
     }
 }
 

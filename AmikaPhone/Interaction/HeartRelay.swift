@@ -199,6 +199,7 @@ enum BedtimePhone {
     /// settings, a flagged turn, the nightly pass, a Focus starting or ending).
     private static func tellWatch(_ settings: AmikaSettings) {
         PhoneConnectivityManager.shared.pushWindDown(WindDownWord.make(settings: settings, now: Date(), calendar: .current, focus: PhoneProactive.focus,
+                                                                       flagged: SpeaksFirstPhone.book.ledger.lastFlaggedAt,
                                                                        gate: { PhoneProactive.judge($0, settings: settings) }))
     }
 
@@ -409,9 +410,10 @@ enum SpeaksFirstPhone {
         PhoneProactive.forget(staleAsks)
         book.cancel(staleAsks, now: now)
         let hideWords = await PhoneHands.shared.herStyle(now: now).hideWords
+        let sore = await PhoneTomorrow.sore()
         let howItWent = HowItWent.slot(fired: PhoneHands.shared.firedReminders(now: now), closed: closedOrFlagged,
                                        ledger: book.ledger, now: now, calendar: .current, settings: model.settings,
-                                       hideWords: hideWords, on: asksOn, flaggedTurns: PhoneHands.shared.flaggedTurns)
+                                       hideWords: hideWords, on: asksOn, flaggedTurns: PhoneHands.shared.flaggedTurns, care: sore)
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },
@@ -576,6 +578,8 @@ struct MorningHomeCard: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) private var palette
     @State private var events: [CalendarEvent] = []
+    /// What is sore for them; until read, unreadable.
+    @State private var sore = CareSubjects.unreadable
 
     var body: some View {
         let now = Date()
@@ -585,7 +589,7 @@ struct MorningHomeCard: View {
             AmikaCard {
                 AmikaSectionHeader(title: "Morning", symbol: "sun.max")
                 Text(MorningLocal.text(now: now, calendar: .current, clock: HourClock.preferred(), settings: model.settings,
-                                       herLine: herLine, sleepMinutes: nil, events: events))
+                                       herLine: herLine, sleepMinutes: nil, events: events, care: sore))
                     .amikaFont(AmikaType.phoneBody)
                     .foregroundStyle(palette.colors.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -597,6 +601,7 @@ struct MorningHomeCard: View {
                     events = []
                     return
                 }
+                sore = await PhoneTomorrow.sore()
                 let source = EventKitCalendarSource()
                 let start = Date()
                 events = source.access == .granted ? source.events(from: start, to: start.addingTimeInterval(CalendarContext.horizon)) : []

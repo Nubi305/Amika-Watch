@@ -67,7 +67,7 @@ public enum HowItWent {
     /// never rang, so it is never here.
     public static func slot(fired: [HandsBooking], closed: (String) -> Bool, ledger: SpeaksFirstLedger, now: Date,
                             calendar: Calendar, settings: AmikaSettings, hideWords: Bool = false,
-                            on: Bool = enabledDefault, flaggedTurns: Set<String> = []) -> SpeaksFirstSlot? {
+                            on: Bool = enabledDefault, flaggedTurns: Set<String> = [], care: CareSubjects = .none) -> SpeaksFirstSlot? {
         if !on { return nil }
         // crisis-late (audit hole 7): a reminder a flagged turn booked is never asked about
         let fired = fired.filter { !flaggedTurns.contains($0.turnId ?? "") }
@@ -76,6 +76,7 @@ public enum HowItWent {
         let t = now.timeIntervalSince1970
         for b in fired.sorted(by: { $0.fireAt < $1.fireAt }) where b.kind == .reminder {
             guard b.fireAt <= t, t - b.fireAt < lookBack, !closed(b.id), !asked.contains(key(b.id)),
+                  OutsideWords.sayable(b.text, care: care),  // a sore one is never asked about
                   let line = question(b.text, hideWords: hideWords) else { continue }
             let rang = Date(timeIntervalSince1970: b.fireAt)
             let base = max(rang.addingTimeInterval(settle), now.addingTimeInterval(60))

@@ -63,7 +63,7 @@ private func session(_ model: BrainModel) throws -> BrainSession {
 
     @Test func eventTitlesAreShortSafePhrases() {
         #expect(OpenGreeting.eventWord("Team meeting") == "team meeting")
-        #expect(OpenGreeting.eventWord("NASA sync") == "NASA sync")
+        #expect(OpenGreeting.eventWord("1:1 sync") == "1:1 sync")
         #expect(OpenGreeting.eventWord("  ") == nil)
         #expect(OpenGreeting.eventWord(String(repeating: "a", count: 41)) == nil)
     }

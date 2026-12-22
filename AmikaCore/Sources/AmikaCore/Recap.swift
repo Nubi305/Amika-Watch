@@ -74,9 +74,13 @@ public struct RecapInputs: Sendable, Equatable {
     public var health: RecapRead<[RecapHealthNumber]> = .off
     /// Tomorrow's weather (evening only).
     public var weather: RecapRead<MorningWeather> = .off
+    /// What is sore for them (her memory): named in none of it.
+    public var care: CareSubjects = .none
 
     public init(calendar: RecapRead<[CalendarEvent]> = .off, reminders: RecapRead<[RecapReminder]> = .off,
-                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off) {
+                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off,
+                care: CareSubjects = .none) {
+        self.care = care
         self.calendar = calendar
         self.reminders = reminders
         self.health = health
@@ -132,13 +136,13 @@ public enum Recap {
             switch section {
             case .reminders:
                 switch inputs.reminders {
-                case .read(let r): add(section, reminders(r.filter { !flagged.contains($0.turnId ?? "") }, kind: kind))
+                case .read(let r): add(section, reminders(r.filter { !flagged.contains($0.turnId ?? "") }, kind: kind, care: inputs.care))
                 case .failed: failed.append(section)
                 case .off: break
                 }
             case .calendar:
                 switch inputs.calendar {
-                case .read(let e): add(section, events(e, kind: kind, ring: ring, cal: cal))
+                case .read(let e): add(section, events(e, kind: kind, ring: ring, cal: cal, care: inputs.care))
                 case .failed: failed.append(section)
                 case .off: break
                 }
@@ -169,10 +173,10 @@ public enum Recap {
 
     // MARK: - Sections
 
-    static func reminders(_ r: [RecapReminder], kind: RecapKind) -> String? {
+    static func reminders(_ r: [RecapReminder], kind: RecapKind, care: CareSubjects) -> String? {
         let done = r.filter(\.done).count
         let left = r.filter { !$0.done }
-        let first = left.first { !SpeaksFirstOpening.sore($0.text) }.map { OutsideWords.reminder($0.text) }  // grief is only counted
+        let first = left.lazy.compactMap { OutsideWords.own($0.text, care: care) }.first  // a sore one is only counted
         let span = kind == .evening ? "today" : "this week"
         switch (done, left.count) {
         case (0, 0): return nil
@@ -185,16 +189,16 @@ public enum Recap {
         }
     }
 
-    static func events(_ e: [CalendarEvent], kind: RecapKind, ring: Date, cal: Calendar) -> String? {
+    static func events(_ e: [CalendarEvent], kind: RecapKind, ring: Date, cal: Calendar, care: CareSubjects) -> String? {
         switch kind {
         case .evening:
             guard let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: ring)),
-                  let line = MorningDay.events(e, on: tomorrow, cal: cal, limit: 2) else { return nil }
+                  let line = MorningDay.events(e, on: tomorrow, cal: cal, limit: 2, care: care) else { return nil }
             return "Tomorrow" + String(line.dropFirst("Today".count))
         case .weekly:
             let start = cal.startOfDay(for: ring)
             guard let end = cal.date(byAdding: .day, value: 8, to: start) else { return nil }
-            let week = e.filter { $0.start > ring && $0.start < end && !SpeaksFirstOpening.sore($0.title) }.sorted { $0.start < $1.start }
+            let week = e.filter { $0.start > ring && $0.start < end }.sorted { $0.start < $1.start }
             guard let first = week.first else { return nil }
             let f = DateFormatter()
             f.calendar = cal
@@ -203,8 +207,8 @@ public enum Recap {
             f.dateFormat = "EEEE"
             let when = first.isAllDay ? "on \(f.string(from: first.start))"
                 : "on \(f.string(from: first.start)) at \(MorningDay.time(first.start, cal))"
-            return week.count == 1 ? "Next week: \(OutsideWords.event(first.title)) \(when)."
-                : "Next week: \(week.count) events, the first \(OutsideWords.event(first.title)) \(when)."
+            return week.count == 1 ? "Next week: \(OutsideWords.event(first.title, care: care)) \(when)."
+                : "Next week: \(week.count) events, the first \(OutsideWords.plan(first.title, care: care).map { $0 + " " } ?? "")\(when)."
         }
     }
 

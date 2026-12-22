@@ -68,7 +68,7 @@ enum PhoneRecap {
     private static func read(_ kind: RecapKind, ring: Date, settings: AmikaSettings, cal: Calendar) async -> RecapInputs {
         let policy = PhoneSoul.policy()
         let on: (RecapSection) -> Bool = { $0.enabled(UserDefaults.standard.object(forKey: $0.switchKey) as? Bool) }
-        var inputs = RecapInputs()
+        var inputs = RecapInputs(care: await PhoneTomorrow.sore())
         let day = cal.startOfDay(for: ring)
         let start = kind == .evening ? day : (cal.date(byAdding: .day, value: -6, to: day) ?? day)
         if on(.calendar), settings.calendarContext {

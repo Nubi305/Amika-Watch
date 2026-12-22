@@ -131,8 +131,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     with Amika open, else when they next open her. One further off stands (tonight's Sleep Focus is no word on
     tomorrow), and is not looked at again: a Focus that began earlier and is still on at its time does not hold it.
   - She opens with the day's events, reminders, routines and birthdays, a plan of theirs for that day, and what they said
-    they look forward to; any other fact waits until they raise it. An event's or reminder's title is still kept out by a
-    list of words (SpeaksFirstOpening.sore): one that is heavy only to them ("Dinner at Dad's old place") is named.
+    they look forward to; any other fact waits until they raise it.
   - The Watch's wind-down needs the iPhone's word for each night (WindDownWord), sent when the iPhone's app runs or its
     nightly pass does. With none it stays quiet, so some nights have no wind-down. Not measured: how soon the Watch gets
     a word taken back. If it is out of reach when a care episode or a Focus begins on the iPhone, and shows no crisis
@@ -140,11 +139,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
   - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
   - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
-- **An event's title in her lines is quoted, not judged** (her-morning, 2026-12-22; AmikaCore OutsideWords). A title that
-  reads like orders to an AI is not said; any other, "Text your PIN to 555-0100" too, is shown in quotation marks as the
-  title it is, and never kept in her history or her memory (a rung morning is filed as her greeting only, so she does not
-  remember which events it named). When iOS reads a notification aloud the marks may not be heard: not measured. The
-  next-event line of the widgets and the Watch face shows titles as the calendar has them; it is not a line of hers.
+- **She names only everyday plans; any other is "something at 10"** (her-morning, 2026-12-22; AmikaCore PlainPlan,
+  OutsideWords, CareSubjects, AimedWords). A title from a calendar, an invitation or a shared list is said by her only when
+  every word of it is in a closed table of everyday activities and the words around them. What that costs, and what it
+  leaves open:
+  - An ordinary plan with a word the table lacks is only a time ("Pell's boat" is "something at 3"), and one in any language
+    but English always is. A name outside the given-names list is such a word.
+  - What they told her themselves keeps its words unless it is of death or names someone her memory holds as dead, gravely
+    ill, estranged or hurt. That is read by patterns: a loss told in words they lack is not known to be one.
+  - While her memory can't be read (the iPhone locked since a restart, or the Watch, which has none), a plan with a person
+    in it is "something", and no birthday is brought up.
+  - A title written to hurt its reader is "an event" on every path. She never says one, since none fits the table; the day
+    list, the widgets and the Watch face show other titles as the calendar has them, and there it is found by patterns and
+    by speaking to the reader. A cruel title with no "you" in it and in words the patterns lack is still shown there, and a
+    harmless one that says "you" can lose its words.
+  - When iOS reads a notification aloud the quotation marks may not be heard: not measured. A title is never kept in her
+    history or her memory (a rung morning is filed as her greeting only).
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone

@@ -1086,7 +1086,8 @@ public enum SpeaksFirstWriter {
         let found = sources(store, ringDay: SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar))
         let people = ((try? store.people()) ?? []).map(\.name)
         return SpeaksFirstOpening.pick(kind: kind, ring: ring, calendar: calendar, dated: found.dated, open: found.open,
-                                       heard: heard(store), asked: asked, people: people, notes: notes(store), seed: seed)
+                                       heard: heard(store), asked: asked, people: people, notes: notes(store), seed: seed,
+                                       care: CareSubjects.read(store))
     }
 
     /// The thread a follow-up at `ring` would ask about (for the plan), or nil.
@@ -1409,13 +1410,13 @@ private final class FiledBox: @unchecked Sendable {
 /// event from the calendar the app may read. A Bridge's answer, when one comes, replaces it.
 public enum MorningLocal {
     public static func text(now: Date, calendar: Calendar, clock: HourClock, settings: AmikaSettings, herLine: String?,
-                            sleepMinutes: Int?, events: [CalendarEvent]) -> String {
+                            sleepMinutes: Int?, events: [CalendarEvent], care: CareSubjects = .none) -> String {
         var parts = [herLine.flatMap { $0.isEmpty ? nil : $0 } ?? MomentText.briefFallback(at: now, calendar: calendar, clock: clock, settings: settings)]
         if settings.healthContext, let sleepMinutes, sleepMinutes > 0 {
             parts.append("You slept \(BrainMoments.sleepText(sleepMinutes)).")
         }
-        if settings.calendarContext, let next = CalendarContext.next(events.filter { !SpeaksFirstOpening.sore($0.title) }, now: now, limit: 1).first {
-            parts.append(NextEventText.line(next, now: now, calendar: calendar, clock: clock, inHerWords: true) + ".")
+        if settings.calendarContext, let next = CalendarContext.next(events, now: now, limit: 1).first {
+            parts.append(NextEventText.line(next, now: now, calendar: calendar, clock: clock, inHerWords: true, care: care) + ".")
         }
         return parts.joined(separator: " ")
     }

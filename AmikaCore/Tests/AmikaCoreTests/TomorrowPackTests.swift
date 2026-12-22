@@ -221,7 +221,7 @@ struct TomorrowPackTests {
             _ = try store.learn(key: key, kind: "said", text: text, at: before, eventOn: dated ? Self.iso : nil, person: person, turnId: key)
         }
         var pack = try #require(Self.build(TomorrowSources(
-            events: [Self.event("Teo's Memorial", 9), Self.event("Divorce hearing", 10), Self.event("Lunch with Mara and Pell", 12)],
+            events: [Self.event("Teo's Memorial", 9), Self.event("Divorce hearing", 10), Self.event("Lunch with Mara", 12), Self.event("Pell's boat", 15)],
             reminders: [Self.reminder("r1", 7, "flowers for the grave"), Self.reminder("r2", 8, "call the hospice"), Self.reminder("r3", 17, "call the vet")],
             routines: [DayRoutine(id: "a", name: "visit the grave", at: Self.at(8)), DayRoutine(id: "b", name: "gym", at: Self.at(18))]), store: store))
         #expect(Set(pack.facts.map(\.key)) == ["teo", "mara", "pell"])  // she holds them, to be gentle
@@ -229,13 +229,15 @@ struct TomorrowPackTests {
         pack.followUp = TomorrowNote(key: "f", text: "how the interview went")
         let quiet = Self.opening(pack)
         for out in ["Memorial", "Divorce", "grave", "hospice", "funeral", "lost", "oboe", "interview"] { #expect(!quiet.contains(out), "\(out): \(quiet)") }
-        for kept in ["Lunch with Mara and Pell", "call the vet", "gym", "Pell's birthday"] { #expect(quiet.contains(kept), "\(kept): \(quiet)") }
+        for kept in ["Lunch with Mara", "call the vet", "gym", "Pell's birthday"] { #expect(quiet.contains(kept), "\(kept): \(quiet)") }
         // what they raise comes in, and only that
         func facts(_ words: String) -> String { Self.opening(pack, words: words) }
         #expect(facts("Teo's funeral is today.").contains("Uncle Teo's funeral") && facts("Teo's funeral is today.").contains("Teo's Memorial"))
         #expect(!facts("Teo's funeral is today.").contains("lost") && !facts("I keep thinking about the funeral.").contains("lost"))
-        #expect(facts("I keep thinking about her dad.").contains("We lost Mara's dad"))
-        #expect(!facts("I'm seeing Mara today.").contains("lost") && facts("I'm seeing Pell today.").contains("oboe"))
+        // a shared relation, name or describing word raises nothing; grave words about the same person do
+        #expect(!facts("Dad jokes are the best.").contains("lost") && !facts("I keep thinking about her dad.").contains("lost"))
+        #expect(facts("I keep thinking about how Mara's dad died.").contains("We lost Mara's dad"))
+        #expect(!facts("I'm seeing Mara today.").contains("lost") && !facts("I'm seeing Pell today.").contains("oboe") && facts("Is an oboe hard?").contains("oboe"))
         #expect(facts("That interview was long.").contains("how the interview went"))
         pack.facts = [TomorrowNote(key: "d", text: "Said I feel hopeless about the funeral.")]
         #expect(!facts("Teo's funeral is today.").contains("hopeless"))

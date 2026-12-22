@@ -45,9 +45,9 @@ enum PhoneOpenGreeting {
         // A UI test's greeting does not hang on the runner's real hour (R-024): no quiet hours there.
         let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
         let quiet = !uiTest && model.settings.quietHours.contains(now, calendar: .current)
-        let moment = OpenGreetingMoment(now: now, lastTalk: model.chat.last?.at,
+        var moment = OpenGreetingMoment(now: now, lastTalk: model.chat.last?.at,
                                         lastGreeting: defaults.object(forKey: lastKey) as? Date,
-                                        endedEvent: endedEvent(model: model, now: now))
+                                        endedEvent: nil)
         let busy = model.phoneTurnActive || model.streaming.isBusy
         // The care episode, not the hold (review-64 MUST 1): after a flag and one clear turn, no greeting in the window.
         let care = SpeaksFirstPhone.careEpisode(at: now)
@@ -55,6 +55,7 @@ enum PhoneOpenGreeting {
         running = true
         defer { running = false }
         defaults.set(now, forKey: lastKey)  // once per opening, even if her mind is slow
+        if let ended = endedEvent(model: model, now: now) { moment.endedEvent = OpenGreeting.eventWord(ended, care: await PhoneTomorrow.sore()) }
         let wiped = DeleteAll.Unfinished.pending(.standard)
         var store = openers(defaults)
         var line = OpenGreetingLine(text: store.pick(OpenGreeting.fallbacks(moment, calendar: .current), now: now), hers: false)
@@ -96,7 +97,7 @@ enum PhoneOpenGreeting {
         }
     }
 
-    /// An event of theirs that ended within the last three hours, with Calendar context on and access granted.
+    /// The title of an event of theirs that ended within the last three hours, with Calendar context on and access granted.
     private static func endedEvent(model: PhoneModel, now: Date) -> String? {
         guard model.settings.calendarContext, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return nil }
         let source = EventKitCalendarSource()
@@ -104,6 +105,6 @@ enum PhoneOpenGreeting {
         let ended = source.events(from: now.addingTimeInterval(-OpenGreeting.eventWindow - 6 * 3600), to: now)
             .filter { !$0.isAllDay && ($0.end ?? $0.start) <= now && now.timeIntervalSince($0.end ?? $0.start) <= OpenGreeting.eventWindow }
             .max { ($0.end ?? $0.start) < ($1.end ?? $1.start) }
-        return ended.flatMap { OpenGreeting.eventWord($0.title) }
+        return ended?.title
     }
 }

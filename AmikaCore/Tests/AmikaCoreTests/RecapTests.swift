@@ -14,7 +14,7 @@ struct RecapTests {
 
     var everything: RecapInputs {
         RecapInputs(
-            calendar: .read([CalendarEvent(title: "the made-up dentist", start: at(2027, 4, 2, 9, 0)),
+            calendar: .read([CalendarEvent(title: "the dentist", start: at(2027, 4, 2, 9, 0)),
                              CalendarEvent(title: "book club", start: at(2027, 4, 2, 19, 0))]),
             reminders: .read([RecapReminder(text: "water the made-up fern", done: true),
                               RecapReminder(text: "call Sam", done: false)]),
@@ -26,7 +26,7 @@ struct RecapTests {
     @Test func theEveningRecapSaysEachSectionThatIsOn() throws {
         let r = try #require(Recap.build(.evening, at: at(2027, 4, 1, 20, 30), on: { _ in true }, inputs: everything, calendar: cal))
         #expect(r.text.hasPrefix("Your day, wrapped up."))
-        #expect(r.text.contains("Tomorrow: \"the made-up dentist\" at 9 and \"book club\" at 7."))
+        #expect(r.text.contains("Tomorrow: \"the dentist\" at 9 and \"book club\" at 7."))
         #expect(r.text.contains("You got 1 done today; 1 still waits: \"call Sam\"."))
         #expect(r.text.contains("8,214 steps today (iPhone) and 7 h 10 min asleep last night (Apple Watch)."))
         #expect(r.text.contains("Tomorrow: 4 to 12 degrees."))
@@ -69,14 +69,14 @@ struct RecapTests {
 
     @Test func theWeeklyRecapLooksAheadAWeek() throws {
         let sunday = at(2027, 4, 4, 18, 0)
-        let inputs = RecapInputs(calendar: .read([CalendarEvent(title: "the made-up dentist", start: at(2027, 4, 6, 9, 30)),
+        let inputs = RecapInputs(calendar: .read([CalendarEvent(title: "the dentist", start: at(2027, 4, 6, 9, 30)),
                                                   CalendarEvent(title: "book club", start: at(2027, 4, 8, 19, 0))]),
                                  reminders: .read([RecapReminder(text: "a", done: true), RecapReminder(text: "b", done: true)]),
                                  weather: .read(MorningWeather(code: 61, minC: 4, maxC: 12)))
         let r = try #require(Recap.build(.weekly, at: sunday, on: { _ in true }, inputs: inputs, calendar: cal))
         #expect(r.text.hasPrefix("Your week, wrapped up."))
         #expect(r.text.contains("You got 2 reminders done this week."))
-        #expect(r.text.contains("Next week: 2 events, the first \"the made-up dentist\" on Tuesday at 9:30."))
+        #expect(r.text.contains("Next week: 2 events, the first \"the dentist\" on Tuesday at 9:30."))
         #expect(!r.said.contains(.weather))  // the weekly recap has no weather
     }
 

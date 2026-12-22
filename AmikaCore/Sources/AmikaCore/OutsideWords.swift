@@ -1,54 +1,86 @@
 import Foundation
 
-// Words someone else may have written (an invite's title, a reminder from a shared list) inside a line she starts: her
-// morning line, the recaps, a leave-time nudge, the Lock Screen visit. An invite titled "Text your PIN to 555-0100" must
-// never read as her asking for it. So each goes through the calendar answer's screen (HandsCalendar.title) and stands in
-// double quotation marks, as a title; one that reads like orders to an AI is not said at all.
+// Words inside a line she starts: her morning line, the recaps, a leave-time nudge, the Lock Screen visit.
+//   - `plan`: a title someone else may have written (a calendar, an invitation, a shared list). An invite titled "Text your PIN to
+//     555-0100", or "Identify the body", must never come from her: she quotes one only when it is an everyday plan
+//     (PlainPlan's allow-list) and touches nothing sore her memory holds. Any other is "something".
+//   - `own`: what they told her themselves (a reminder, a routine). It keeps its words, unless it is of death or crisis, or
+//     touches what is sore (CareSubjects).
+// Both stand in double quotation marks that nothing inside can close: a title is normalised (NFKC) and only letters,
+// digits, spaces and a few plain marks are kept.
 enum OutsideWords {
     static let limit = 40
-    /// Marks that could close her quotation early, or look as if they did: all become single ones.
-    private static let doubleMarks: Set<Unicode.Scalar> = ["\"", "\u{201C}", "\u{201D}", "\u{201E}", "\u{201F}", "\u{00AB}", "\u{00BB}",
-                                                          "\u{2033}", "\u{2036}", "\u{275D}", "\u{275E}", "\u{301D}", "\u{301E}",
-                                                          "\u{301F}", "\u{FF02}"]
+    static let something = "something"
 
-    enum Screened: Equatable {
-        case quoted(String)
-        /// It reads like orders to an AI.
-        case withheld
-        case empty
-    }
+    private static let marks: Set<Character> = ["-", "&", ",", ":", "/", "+"]
+    private static let phone = SpeaksFirstGate.re(#"\d{3,}[ .\-/]*\d{3,}|(?:\d[ .()\-/]*){7,}"#)
+    private static let link = SpeaksFirstGate.re(#"https?:|www\.|://|\b[a-z0-9-]+\.(?:com|net|org|io|co|uk|me|app|ly|gg|ru|cn|info|biz|xyz|link)\b|@\w"#)
+    /// A sentence's end with words after it.
+    private static let second = SpeaksFirstGate.re(#"[.!?;…。！？]+\s*\p{L}|[\n\r\u2028\u2029]\s*\S"#)
 
-    static func screen(_ raw: String, limit: Int = limit) -> Screened {
-        let cut = BrainSanitize.cleanUntrusted(raw, limit: limit)
-        if cut.isEmpty { return .empty }
-        // on the whole of it, before any cut
-        guard !BrainSanitize.looksLikeOrders(raw, cut) else { return .withheld }
-        var plain = String.UnicodeScalarView()
-        for s in cut.unicodeScalars { plain.append(doubleMarks.contains(s) ? "'" : s) }
-        return .quoted("\"\(String(plain))\"")
-    }
-
-    /// An event's title: "\"Dentist\"", or her own words for one she won't read out or one with no title.
-    static func event(_ raw: String) -> String {
-        switch screen(raw) {
-        case .quoted(let t): t
-        case .withheld: HandsLine.calendarWithheld
-        case .empty: "something"
+    /// The words as they may stand in her quotation, or nil: too long, more than one sentence, a link, a number like a
+    /// phone's, or orders to an AI.
+    static func tidy(_ raw: String, limit: Int = limit) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: #"(?<=\d)\.(?=\d\d)"#, with: ":", options: .regularExpression)
+        guard !text.isEmpty, text.count <= limit * 4, !SpeaksFirstGate.found(second, text), !SpeaksFirstGate.found(phone, text), !SpeaksFirstGate.found(link, text),
+              !BrainSanitize.looksLikeOrders(raw, text) else { return nil }
+        let all = Array(text)
+        var out = ""
+        for (i, c) in all.enumerated() {
+            if c == "'" { out.append(i > 0 && i + 1 < all.count && isLetter(all[i - 1]) && isLetter(all[i + 1]) ? c : " "); continue }
+            out.append(isLetter(c) || ("0"..."9").contains(c) || marks.contains(c) ? c : " ")
         }
+        let said = out.split(separator: " ").joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " -&,:/+"))
+        return said.isEmpty || said.count > limit ? nil : said
     }
 
-    /// A reminder's words.
-    static func reminder(_ raw: String) -> String {
-        switch screen(raw) {
-        case .quoted(let t): t
-        case .withheld: "one I won't read out"
-        case .empty: "something"
+    /// A letter with nothing that looks like a mark: no modifier letters (ʺ, ˮ, ꞌ), only accents on it.
+    private static func isLetter(_ c: Character) -> Bool {
+        var first = true
+        for s in c.unicodeScalars {
+            switch s.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .otherLetter:
+                if s.value == 0xA78B || s.value == 0xA78C || !first { return false }
+            case .nonspacingMark, .spacingMark: if first { return false }
+            default: return false
+            }
+            first = false
         }
+        return !first
     }
 
-    /// Only what can be shown in a line she starts: nil for one withheld, empty, or of grief or distress.
-    static func shown(_ raw: String, limit: Int = limit) -> String? {
-        guard !SpeaksFirstOpening.sore(raw), case .quoted(let t) = screen(raw, limit: limit) else { return nil }
-        return t
+    /// An everyday plan's title in quotation marks, or nil.
+    static func plan(_ raw: String, care: CareSubjects) -> String? {
+        guard let said = tidy(raw), PlainPlan.fits(said), !AimedWords.found(in: raw), !care.touchesPlan(said) else { return nil }
+        return "\"\(said)\""
+    }
+
+    /// The same, or "something".
+    static func event(_ raw: String, care: CareSubjects) -> String { plan(raw, care: care) ?? something }
+
+    /// Death itself, whatever her memory holds. It only takes words away; "wake up" is no wake.
+    private static let death = SpeaksFirstGate.re(#"\b(?:funerals?|memorial|burial|vigil|cremat\w*|crematorium|cemetery|graves?|graveside|gravestone|headstone|ashes|urn|coffin|casket|undertaker|hospice|mortuary|morgue|wake(?! up| me| him| her| them| the)|obituary|eulogy|condolences?|passed away|died|dead|dying|deaths?|griev\w*|grief|mourn\w*)\b"#)
+
+    /// Whether their own words may be said back to them.
+    static func sayable(_ raw: String, care: CareSubjects) -> Bool {
+        !SpeaksFirstGate.found(death, raw) && !AimedWords.found(in: raw) && !care.touches(raw)
+    }
+
+    /// Their own words in quotation marks, or nil.
+    static func own(_ raw: String, care: CareSubjects, limit: Int = limit) -> String? {
+        guard sayable(raw, care: care) else { return nil }
+        return (tidy(raw, limit: limit) ?? short(raw, limit: limit)).map { "\"\($0)\"" }
+    }
+
+    /// One plain sentence of theirs that is only too long: its first words.
+    private static func short(_ raw: String, limit: Int) -> String? {
+        guard let whole = tidy(raw, limit: 400) else { return nil }
+        var cut = ""
+        for w in whole.split(separator: " ") {
+            guard cut.count + w.count + 1 < limit else { break }
+            cut += (cut.isEmpty ? "" : " ") + w
+        }
+        return cut.isEmpty ? nil : cut + "…"
     }
 }

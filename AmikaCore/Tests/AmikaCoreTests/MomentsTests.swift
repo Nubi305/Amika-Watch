@@ -1176,8 +1176,9 @@ struct MomentsTests {
     /// The Watch books one night, and only the one the iPhone's gate passed: no word, no wind-down.
     @Test func theWatchsWindDownNeedsTheGatesWord() throws {
         let now = at(2026, 12, 2, 15, 0), eleven = at(2026, 12, 2, 23, 0)
-        func word(_ hold: ProactiveHold? = nil, focus: FocusVoice = .all, settings s: AmikaSettings = AmikaSettings()) -> WindDownWord {
-            WindDownWord.make(settings: s, now: now, calendar: ny, focus: focus) { item in
+        func word(_ hold: ProactiveHold? = nil, focus: FocusVoice = .all, settings s: AmikaSettings = AmikaSettings(),
+                  at made: Date? = nil, flagged: Date? = nil) -> WindDownWord {
+            WindDownWord.make(settings: s, now: made ?? now, calendar: ny, focus: focus, flagged: flagged) { item in
                 ProactiveVerdict(decision: hold.map { .skip($0) } ?? .pass(at: item.at, interruption: .active, voice: false), replaces: [])
             }
         }
@@ -1196,16 +1197,22 @@ struct MomentsTests {
         // a word is for its own night and hour only
         #expect(plan(word(), at(2026, 12, 3, 15, 0)).requests.isEmpty)
         #expect(plan(word(), start: 22).requests.isEmpty)
-        // a crisis card on the Watch that evening outranks a word that passed
-        #expect(plan(word(), careAt: at(2026, 12, 2, 14, 0)).requests.isEmpty && plan(word(), careAt: at(2026, 12, 1, 14, 0)).requests.count == 1)
+        // a crisis card on the Watch: quiet until a later word that knows of it, or a day later
+        let card = at(2026, 12, 2, 14, 0)
+        #expect(plan(word(), careAt: card).requests.isEmpty)  // the iPhone never heard of it
+        #expect(plan(word(flagged: at(2026, 11, 20, 9, 0)), careAt: card).requests.isEmpty)  // it knows of an older one only
+        #expect(plan(word(at: at(2026, 12, 2, 13, 0), flagged: card), careAt: card).requests.isEmpty)  // said before the card
+        #expect(plan(word(flagged: card - 60), careAt: card).requests.count == 1)  // it knows, and its gate passed
+        #expect(plan(word(.careEpisode, flagged: card - 60), careAt: card).requests.isEmpty)
+        #expect(plan(word(), careAt: at(2026, 12, 1, 23, 1)).requests.isEmpty && plan(word(), careAt: at(2026, 12, 1, 23, 0)).requests.count == 1)
         // quiet hours moved later after it rang: no second one the same evening
         var ten = AmikaSettings()
         ten.quietHours.start = ClockTime(hour: 22, minute: 0)
         let early = plan(word(settings: ten), start: 22)
         #expect(plan(WindDownWord(at: at(2026, 12, 2, 22, 30), ring: eleven), at(2026, 12, 2, 22, 30), memory: early.memory).requests.isEmpty)
         // over the wire and back; the newer one counts, and a word to stay quiet always does
-        let go = word(), stop = word(.careEpisode)
-        #expect(WindDownWord(dictionary: go.dictionary()) == go && WindDownWord(dictionary: stop.dictionary()) == stop && stop.ring == nil)
+        let go = word(flagged: card), stop = word(.careEpisode)
+        #expect(WindDownWord(dictionary: go.dictionary()) == go && go.flagged == card && WindDownWord(dictionary: stop.dictionary()) == stop && stop.ring == nil)
         #expect(WindDownWord(dictionary: ["type": "settings", "timestamp": 1.0]) == nil)
         let old = WindDownWord(at: go.at - 60, ring: go.ring), oldStop = WindDownWord(at: go.at - 60, ring: nil)
         #expect(old.kept(over: stop) == stop && go.kept(over: oldStop) == go && oldStop.kept(over: go) == oldStop && go.kept(over: nil) == go)
@@ -1219,6 +1226,7 @@ struct MomentsTests {
         #expect(try read("AmikaWatch/ViewModels/WatchViewModel.swift").components(separatedBy: "MomentsWatch.shared.careShown()").count == 3)
         #expect(try read("AmikaWatch/Interaction/QuickIdea.swift").contains("MomentsWatch.shared.careShown()"))
         #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").components(separatedBy: "if paired, installed { tellWatch(").count == 3)
+        #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").contains("flagged: SpeaksFirstPhone.book.ledger.lastFlaggedAt,"))
         for file in ["PhoneProactive", "PhoneTomorrow", "PhoneHands"] { #expect(try read("AmikaPhone/Services/\(file).swift").contains("BedtimePhone.plan()"), "\(file)") }
     }
 

@@ -122,7 +122,7 @@ final class MomentsWatch {
     /// The morning from the Watch alone (AmikaCore MorningLocal, tested).
     private func localMorning(sleep: Int?) -> String {
         MorningLocal.text(now: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings(), herLine: nil,
-                          sleepMinutes: sleep, events: DayStore.read())
+                          sleepMinutes: sleep, events: DayStore.read(), care: .unreadable)  // no memory here: no one is named
     }
 
     private func ask(_ request: MomentAsk) {
