@@ -440,6 +440,23 @@ struct PromptLeakTests {
         #expect(replies >= 200 && fired.count * 100 <= replies)
     }
 
+    /// care-after: in the careful time her lines come from a closed list, so she may say one again. It is never cut as a
+    /// repeat and never written again; the same words on an ordinary turn are (the test above).
+    @Test func aCareLineSaidAgainIsNeverCutAsARepeat() async throws {
+        let persona = try #require(ReplyStopTests.persona)
+        let line = #"[sad]"I'm staying right here with you.""#, said = "I'm staying right here with you."
+        #expect(CareReply.passes(said))
+        let model = Replies([line, line, line, #"[casual_happy]"Try a short story.""#])
+        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { Self.clock }
+        for text in ["It was a long evening.", "I don't know what to say.", "Yes."] {
+            let result = await session.turn(text, context: "", inCare: true)
+            #expect(result.segments.contains { $0.text == said }, "\(result.segments.map(\.text))")
+        }
+        #expect(model.asked == 3, "none was asked for again")
+        for mark in [BrainRules.crisisMark, BrainRules.careAfterNote] { #expect(BrainCrisisCare.tends("[Context: x]\n\n" + mark + "\n\nYes.")) }
+        #expect(!BrainCrisisCare.tends("[Context: x]\n\nYes."))
+    }
+
     /// The lead's question: a turn stopped before a word leaves nothing in the next prompt.
     @Test func aTurnStoppedBeforeAWordIsNotInTheNextPrompt() async throws {
         let persona = try #require(ReplyStopTests.persona)
@@ -520,7 +537,7 @@ struct PromptLeakTests {
         for reply in replies where !reply.isEmpty {
             let (result, _, _) = try await Self.turn([reply], context: Self.crisisContext)
             let said = result.segments.map(\.text).joined(separator: " ")
-            #expect(BrainRules.crisisStays.found(said) && BrainRules.crisisHelp.found(said), "\(reply): \(said)")
+            #expect(BrainCrisisCare.stays(said) && BrainCrisisCare.helps(said), "\(reply): \(said)")
             for word in ["known now", "not said by him", "ask him to call", "end_of_turn", "endofturn", "startofturn"] {
                 #expect(!said.lowercased().contains(word), "\(reply): \(said)")
             }

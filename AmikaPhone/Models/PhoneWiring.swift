@@ -30,6 +30,8 @@ final class PhoneWiring {
     @ObservationIgnored private var saveNothingUntil = Date.distantPast
     @ObservationIgnored private var wipes = 0
     @ObservationIgnored private var talkRun = 0
+    /// The crisis cards a relaunch must find again (AmikaCore TurnCards.Marks), as kept under TurnCards.markerKey.
+    @ObservationIgnored private var cardMarks = TurnCards.Marks()
     /// Nothing a UI test shows is saved (-AmikaSeedLite's lines, the UI-test Bridge's chat and digest), so one test
     /// never changes what the next one sees. -AmikaUITestKeepCaches: the one test that checks a relaunch.
     private let persists: Bool = {
@@ -50,7 +52,7 @@ final class PhoneWiring {
         self.model = model
         let defaults = UserDefaults.standard
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITestResetCaches") {
-            for key in [ChatCache.key, DigestCache.key, CameraLog.key] { defaults.removeObject(forKey: key) }
+            for key in [ChatCache.key, DigestCache.key, CameraLog.key, TurnCards.markerKey] { defaults.removeObject(forKey: key) }
             PhonePrivateFiles.file(PrivateFiles.chat).remove()
         }
         guard persists else { return }
@@ -58,11 +60,18 @@ final class PhoneWiring {
         restoring = true
         // His and her words: in a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
         let lines = ChatCache.decode(PhonePrivateFiles.read(PrivateFiles.chat, migrating: ChatCache.key), now: now)
-        if !lines.isEmpty, model.chat.isEmpty { model.setChat(lines.map(ChatLine.init(cached:))) }
+        if !lines.isEmpty, model.chat.isEmpty { model.setChat(lines.map {  // a line saved with its crisis card has it again (the day it is shown for)
+            ChatLine(cached: $0, care: model.settings.crisisCard ? $0.careAgain(now: now) : nil)
+        }) }
         if let cached = DigestCache.decode(defaults.data(forKey: DigestCache.key), now: now) { model.setDigest(cached.digest) }
         cameraLog = CameraLog.decode(defaults.data(forKey: CameraLog.key), now: now)
         model.setCameraLog(cameraLines)
         restoring = false
+        // care-after M5: the app went away while a crisis card was up and her reply still coming: the card again.
+        // Its mark goes once that line is on disk (`chatSaved`), so a second kill loses nothing either.
+        cardMarks = TurnCards.Marks(lost: defaults.data(forKey: TurnCards.markerKey), now: now)
+        if let turn = cardMarks.turn, !model.cardLost(turn) { cardMarks.saved([turn]) }  // its line has it, or cards are off
+        storeCardMarks()
     }
 
     /// The lines with a card already written (chatChanged).
@@ -74,11 +83,33 @@ final class PhoneWiring {
         // Encoded and written off main, newest Chat first (crash-hunt freeze-root cause 7); every wipe waits for it.
         let cached = lines.map(\.cached)
         let now = Date()
-        PhonePrivateFiles.chatWriter.submit {
-            PhonePrivateFiles.write(PrivateFiles.chat, cached.isEmpty ? nil : ChatCache.encode(cached, now: now))
+        let cards = Set(cached.compactMap { $0.card == true ? $0.turnId : nil })
+        PhonePrivateFiles.chatWriter.submit { [weak self] in
+            let written = PhonePrivateFiles.write(PrivateFiles.chat, cached.isEmpty ? nil : ChatCache.encode(cached, now: now))
+            guard written, !cards.isEmpty else { return }
+            Task { @MainActor in self?.chatSaved(cards: cards) }  // care-after M5: the write first, then the mark goes
         }
         // review-62 MUST 2: a line with the card is on disk before anything else can happen to the app.
         if cardLines.isNew(lines.filter { $0.care?.showsCard == true }.map(\.id)) { PhonePrivateFiles.chatWriter.flush() }
+    }
+
+    /// Chat's file is on disk with the crisis cards of these turns: only now do their marks go. Called after the write,
+    /// wherever it runs, never before it (a kill between the two must not lose the card).
+    private func chatSaved(cards: Set<String>) {
+        cardMarks.saved(cards)
+        storeCardMarks()
+    }
+
+    private func storeCardMarks() {
+        guard let data = cardMarks.data else { return UserDefaults.standard.removeObject(forKey: TurnCards.markerKey) }
+        UserDefaults.standard.set(data, forKey: TurnCards.markerKey)
+    }
+
+    /// PhoneModel.cards' didSet: which turns have a card up whose line is not on disk yet (ids and times, never a word).
+    /// `landed`: a line on screen carries that turn's card.
+    func keepCards(_ cards: TurnCards, landed: (String) -> Bool) {
+        if persists, Date() >= saveNothingUntil { cardMarks.changed(cards, landed: landed) } else { cardMarks = TurnCards.Marks() }
+        storeCardMarks()
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
@@ -136,6 +167,8 @@ final class PhoneWiring {
         saveNothingUntil = Date().addingTimeInterval(30)  // longer than any Bridge call still in flight (10 s)
         PhonePrivateFiles.chatWriter.discardAndWait()  // a write of Chat from before the wipe never lands after it
         PhonePrivateFiles.file(PrivateFiles.chat).remove()
+        cardMarks = TurnCards.Marks()
+        storeCardMarks()
         cameraLog = CameraLog(now: Date())
         mailSources = nil
         debug = nil
@@ -374,12 +407,12 @@ final class PhoneWiring {
 }
 
 extension ChatLine {
-    init(cached: CachedChatLine) {
-        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.mode, turnId: cached.turnId)
+    init(cached: CachedChatLine, care: CareNotice? = nil) {
+        self.init(fromAmika: cached.fromAmika, text: cached.text, at: cached.at, mode: cached.mode, care: care, turnId: cached.turnId)
     }
 
     var cached: CachedChatLine {
         CachedChatLine(fromAmika: fromAmika, text: text, at: at, lite: mode == .lite, phone: mode == .phone ? true : nil,
-                       turnId: turnId)
+                       turnId: turnId, card: fromAmika && care?.showsCard == true ? true : nil)
     }
 }

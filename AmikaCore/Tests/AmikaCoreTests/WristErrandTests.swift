@@ -176,7 +176,7 @@ struct WristErrandTests {
         let model = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let watch = try String(contentsOf: repo.appendingPathComponent("AmikaWatch/Interaction/WristErrandWatch.swift"), encoding: .utf8)
         let chips = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Views/ChatStatusBar.swift"), encoding: .utf8)
-        #expect(run.contains("onLate: { first.late($0) }") && run.contains("await first.settled(within: TurnDoor.lateWait)"))
+        #expect(run.contains("onLate: { first.late($0); flagged($0) }") && run.contains("await first.settled(within: TurnDoor.lateWait)"))
         #expect(model.contains("if !told.first, let late = lateTells.removeValue(forKey: id) { late(told.result) }"))
         let ready = try #require(run.range(of: "guard let model = PhoneIntentDoor.model else"))
         let arrive = try #require(run.range(of: "switch inbox.arrive(capture.id"))

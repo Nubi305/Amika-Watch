@@ -163,7 +163,31 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
   `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
   day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
-  change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
+  change). memory.py's `_low_lately` does the same since care-after.
+
+- **Care after a hard moment: what it does not do (care-after, 2026-12-22; docs/CRISIS.md).** She is plainer
+  while the episode lasts, until the next morning or longer: of her mind's words only 80 whole sentences are ever said, so
+  a kind sentence in other words is dropped and she often says a fixed line, the same few again and again; an ordinary
+  question gets a gentle line and "We can come back to it later.", and she does not bring it up herself. A plain ask is
+  read by a few closed patterns: asked another way, or beside a heavy word ("take", "train", "high"), it gets no answer.
+  The calendar, what is set and a booking are said by the time alone, never what they are. Other fixed lines of the hands
+  (which of several to cancel, a list, a message or calendar entry read back, music, the weather somewhere they named) still
+  repeat the person's own words or a place. "Forget that" in the
+  episode does delete, and her line names nothing of theirs; when the Mac answers, the iPhone puts a gentle line in place
+  of that line, since it can't tell it from a mind's claim (the thing is gone all the same). A flag on the iPhone's own
+  path is not known to a Mac that answers a later turn, and the other way round; so too with her asking how they are:
+  when one asked and the other answers next, that other one's memory stays careful up to a day past the due morning, and
+  the Mac may ask once more after a check-in that rang on the iPhone. With 64 or more reminders of the person's own that
+  ring before the check-in, iOS may drop it: she never takes theirs back. After an episode they
+  never answered, her fixed gentle lines are the ones she says first; if they speak first instead, her reply is an ordinary
+  one of her mind's. On the Mac the bridge's own alerts are not in this rule. A turn
+  whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
+  only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
+  stays settled. A person who only uses Siri, Shortcuts or wrist errands after the check-in rang has not
+  answered it: the episode (the care tone, no line of hers first, no place lookups) runs its 24 hours. A
+  card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
+  which no app uses yet, still gives the card on its last message. Not measured:
+  how the fixed lines read over a whole evening to a real person.
 
 - **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the
   thing she asked them about when that came after. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py
@@ -1127,15 +1151,15 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
   a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
-  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; it is not sent once
-  the person has talked to her since. A second flag before it rings moves it to the morning slot at least 8 hours after
-  the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
-  (crisis-reach), so any later turn of the person's means they talked since: no check-in. The hold reads each turn from
+  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; talking to her
+  the same evening does not cancel it (R-27805), and nothing else of hers is booked until it rang and was answered. A second flag before it rings moves it to the morning slot at least 8 hours after
+  the newest flag: one check-in an episode, never none. A flag after it rang begins a new episode with its own. A flag the screen gives late is timed by its own turn
+  (crisis-reach) and keeps its check-in. The hold reads each turn from
   the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
   clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
   unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted
   twice in the device day. Delete All clears the hold. With a Bridge that answered within a day the Mac's scheduler
-  counts and the iPhone books nothing; the one day that can hold more than 2: the phone's lines that rang before the
+  counts and the iPhone books nothing but a hard moment's check-in; the one day that can hold more than 2: the phone's lines that rang before the
   Mac answered again, plus the Mac's own (at most 3 moments a day). Her first evening on a simulator
   (FirstEveningUITests): not measured; Compile's probe skips it, for it needs the first-evening job's pairing link
   (Compile 47741648011).

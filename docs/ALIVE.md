@@ -342,7 +342,9 @@ check-in window after a flagged turn (R-2200, R-022), and the fixed check-in is 
 Review-64: the count is its own setting, `proactiveBudget`, any of 0 to 12 (default 4; `ProactiveBudget`). A preset
 sets it to the preset's count and the Stepper under the dial moves it; the dial keeps the cooldown. The gate
 (`ProactiveGate(quiet:calendar:settings:)`) and `SpeaksFirstPlan.dailyCap(settings)` read the clamped count. 0 means
-she never speaks first; the fixed check-in after a flag is outside the budget and still comes.
+she never speaks first; the fixed check-in after a flag is outside the budget and still comes, at any count and on a
+full day, and uses up none of it (`CheckInPathTests`). With "Morning greeting" off none is booked, and Settings' line for
+0 does not promise one: she asks how they are the next time they talk (docs/CRISIS.md).
 
 ## Care is the episode, not the hold (review-64)
 

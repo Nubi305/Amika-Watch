@@ -245,7 +245,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// The take-back record (review round 6, C-2): per write of learnFrom or learnInferred, each fact, thread and
     /// history row it touched and its state before (absent, or the whole row). Written by this connection's own
     /// (TEMP) triggers inside the write's transaction, while `recording` holds the write; kept in her memory file (a
-    /// take-back after a relaunch finds it), only for CrisisScreen.pairWindow after the write, and gone with the file
+    /// take-back after a relaunch finds it), only for `takeBackKept` (MemoryStoreCare) after the write, and gone with the file
     /// at Delete All. No AUTOINCREMENT: sqlite_sequence stays as memory.py's.
     static let takeBackSchema = """
         CREATE TABLE IF NOT EXISTS takeback (
@@ -476,7 +476,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// cc219285 move to the key their words have now (MemoryRules.straightKey). Where two rows meet, the newer fact is
     /// kept and the older one's words go to its history (not when they are the same words in another mark); of two
     /// threads the older is kept, at the further of the two states, so she does not ask twice. The take-back record
-    /// follows the keys it names (a write still inside CrisisScreen.pairWindow can be taken back after the move).
+    /// follows the keys it names (a write still inside `takeBackKept` can be taken back after the move).
     private func rekeyMarks() throws {
         if !(try read("SELECT 1 FROM meta WHERE name = 'straight_keys' AND value = '2'")).isEmpty { return }  // 2: and people
         try atomically {
@@ -1047,11 +1047,11 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// Runs `body` as one write whose every change to facts, threads and their history is recorded with its state
     /// before (the take-back record, `takeBackSchema`), in the caller's transaction. Records older than
-    /// CrisisScreen.pairWindow go first: no take-back reaches them. A write inside another write is part of it.
+    /// `takeBackKept` go first: no take-back reaches them. A write inside another write is part of it.
     private func recording<T>(at: Double, turnId: String?, source: String, _ body: () throws -> T) throws -> T {
         if !(try read("SELECT 1 FROM recording LIMIT 1")).isEmpty { return try body() }
         let now = clockFunction()
-        try write("DELETE FROM takeback WHERE recorded_at < ?", [.real(now - CrisisScreen.pairWindow)])
+        try write("DELETE FROM takeback WHERE recorded_at < ?", [.real(now - Self.takeBackKept)])
         let wid = (try read("SELECT COALESCE(MAX(wid), 0) + 1 FROM takeback").first?.first?.int) ?? 1
         try write("INSERT INTO recording (wid, written_at, turn_id, source, recorded_at) VALUES (?, ?, ?, ?, ?)",
                   [.int(wid), .real(at), turnId.map { .text(Py.prefix($0, 80)) } ?? .null, .text(source), .real(now)])
@@ -1084,6 +1084,12 @@ public final class MemoryStore: @unchecked Sendable {
     public func takeBack(turnId: String, source: String? = nil) throws -> Int {
         if let source { return try takeBack(writes: "turn_id = ? AND source = ?", [.text(Py.prefix(turnId, 80)), .text(source)]) }
         return try takeBack(writes: "turn_id = ?", [.text(Py.prefix(turnId, 80))])
+    }
+
+    /// Takes back what the writes for all of `turnIds` changed, as one: a key two of them wrote is as it was before both.
+    func takeBack(turnIds: [String]) throws -> Int {
+        guard !turnIds.isEmpty else { return 0 }
+        return try takeBack(writes: "turn_id IN (\(turnIds.map { _ in "?" }.joined(separator: ", ")))", turnIds.map { .text(Py.prefix($0, 80)) })
     }
 
     /// Whether a write for turn `turnId` (of `source`) is still in the take-back record.
@@ -1436,7 +1442,7 @@ public final class MemoryStore: @unchecked Sendable {
         let now = at ?? clockFunction()
         // a reply to a flagged turn is no promise to raise later: after a hard moment her check-in is the fixed one
         let rows = try read("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? AND turn_id NOT IN "
-                            + "(SELECT turn_id FROM flagged_turns) ORDER BY id", [.real(now - MemoryRules.promiseDays * 86400)])
+                            + "(SELECT turn_id FROM flagged_turns UNION SELECT turn_id FROM care_turns) ORDER BY id", [.real(now - MemoryRules.promiseDays * 86400)])
         var marks: [String: (String, Double?)] = [:]
         for row in try read("SELECT turn_id, n, state, at FROM promise_marks") {
             marks["\(row[0].text ?? "")\u{1}\(row[1].int ?? 0)"] = (row[2].text ?? "open", row[3].real)
@@ -1822,7 +1828,8 @@ public final class MemoryStore: @unchecked Sendable {
         var moments: [String] = []
         if !query.isEmpty && used < budget {
             let rows = try read("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
-                                + "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", [.int(Int64(skipRecent))])
+                                + "(SELECT MAX(id) FROM turns) - ? AND turn_id NOT IN (SELECT turn_id FROM flagged_turns "
+                                + "UNION SELECT turn_id FROM care_turns) ORDER BY id DESC LIMIT 2000", [.int(Int64(skipRecent))])
             let shown = chosen.map(\.fact.text)
             var scored: [(Double, Int, String, String)] = []
             for (index, row) in rows.enumerated() {

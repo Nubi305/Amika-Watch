@@ -323,11 +323,11 @@ struct MindBoundWiringTests {
         #expect(her.contains("lead: MindCut.leadLine"))
         // review-62 SHOULD 5: the alone line is voiced like any Lite line; relayLite goes through onPhone, so the
         // crisis card still comes (R-022)
-        #expect(her.contains("await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: heard, original: nil)"))
+        #expect(her.contains("await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: heard, original: nil, fromMind: true)"))
         #expect(!model.contains("onPhone(.lite(MindCut.aloneLine)"))
         let relayLite = try PhoneHandsTurnBeginsWiringTests.body(of: "relayLite", in: model)
         #expect(relayLite.contains("var reply = await onPhone(.lite(answer)"))
-        #expect(relayLite.contains("LiteVoice.shared.speak(answer)"))  // the line shown is the line said
+        #expect(relayLite.contains("LiteVoice.shared.speak(voiced)") && relayLite.contains("let voiced = reply.text"))  // the line shown is the line said
         // the part line ends the reply on both of her paths and on Apple's model's, not a Chat line of its own
         #expect(model.components(separatedBy: "MindCut.endingWithPartLine(").count == 4)
         #expect(model.components(separatedBy: "cut: { ending.cut }").count == 4)
@@ -340,8 +340,8 @@ struct MindBoundWiringTests {
         #expect(service[cutHere.upperBound...].prefix(90).contains("throw LiteError.stalled"))
         #expect(service.components(separatedBy: "throw LiteError.stalled").count == 2)
         #expect(lite.contains("} catch LiteError.stalled {"))  // a cut Lite reply says so, never "the Mac is away"
-        #expect(lite.contains("lead.map { \"\\($0) \\(answer)\" } ?? answer"))
-        #expect(lite.components(separatedBy: "if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }").count == 3)
+        #expect(lite.contains("lead.flatMap { check == nil ? \"\\($0) \\(answer)\" : nil } ?? answer"))  // care-after: a care turn has no lead line
+        #expect(lite.components(separatedBy: "if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original, fromMind: true) }").count == 3)
     }
 
     /// Snapshots as her session gives them: each the whole reply so far; then the end (`failure` nil) or a failure.

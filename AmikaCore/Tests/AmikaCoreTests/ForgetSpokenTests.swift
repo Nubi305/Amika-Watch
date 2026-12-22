@@ -70,6 +70,22 @@ struct ForgetSpokenTests {
         }
     }
 
+    /// care-after: in the careful time her line names nothing of theirs, and the careful time stays on.
+    @Test(arguments: [true, false]) func inTheEpisodeHerForgetLineNamesNothing(byLedger: Bool) async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: SayingModel(), maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let context = BrainTalkContext(time: "18:00")
+        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard") }
+        #expect(session.memory.inCare() == !byLedger)
+        var said: [String] = []
+        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context,
+                                             closing: { ForgetSaid(state: .gone, name: "the interview") }, turnId: "k2") { said.append(text) }
+        await turn.settled()
+        #expect(said == [ForgetSaid(state: .gone).line] && session.memory.inCare() == !byLedger)
+    }
+
     @Test func whatIsKeptIsTheLineSheSaidNotTheReplySheDidNot() async throws {
         let store = try BrainMemoryStoreTests.store()
         let model = SayingModel()
@@ -101,6 +117,73 @@ struct ForgetSpokenTests {
         let prompt = try #require(model.prompts.last)
         let hers = prompt.filter { $0.role == "assistant" }.map(\.content).joined(separator: "\n")
         #expect(!hers.contains("Brackwater") && !prompt.map(\.content).joined().contains("cannery"), "\(hers)")
+    }
+
+    /// Says its reply, then holds its end until it is let go: a turn whose words are said and not yet kept.
+    final class HeldModel: BrainModel, @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: AsyncThrowingStream<String, Error>.Continuation?
+        private var free = false
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            AsyncThrowingStream { go in
+                go.yield(#"[casual_smile]"Good luck, that sounds like a big day.""#)
+                let now = lock.withLock { () -> Bool in
+                    if !free { held = go }
+                    return free
+                }
+                if now { go.finish() }
+            }
+        }
+        func release() {
+            let go = lock.withLock { () -> AsyncThrowingStream<String, Error>.Continuation? in
+                free = true
+                defer { held = nil }
+                return held
+            }
+            go?.finish()
+        }
+    }
+
+    final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _said: ForgetSaid?, _rows: Int?
+        var said: ForgetSaid? { lock.withLock { _said } }
+        var rows: Int? { lock.withLock { _rows } }
+        func set(_ said: ForgetSaid?, rows: Int?) { lock.withLock { (_said, _rows) = (said, rows) } }
+    }
+
+    /// "Forget that." asked while the turn before it is still being answered: it waits for that turn's own write, so the
+    /// delete finds the words, and they are not kept a moment after she said they are gone.
+    @Test func aForgetRightAfterATurnWaitsForThatTurnsWrite() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let model = HeldModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let wired = UncheckedBox(turn)
+        store.onForgot { wired.value.forget($0) }
+        let context = BrainTalkContext(time: "18:00"), seen = Seen()
+        func rows() throws -> Int { try store.read("SELECT turn_id FROM turns WHERE turn_id = 'k1'").count }
+
+        let first = turn.snapshots(FableRound11Tests.interview, verdict: nil, context: context, turnId: "k1")
+        #expect(try rows() == 0, "the turn before is not kept yet")
+        let second = turn.snapshots("Forget that.", verdict: nil, context: context, closing: {
+            let before = try? store.read("SELECT turn_id FROM turns WHERE turn_id = 'k1'").count
+            let said = store.closeForget("Forget that.", turnId: "k2", before: "k1")
+            seen.set(said, rows: before)
+            return said
+        }, turnId: "k2")
+        model.release()
+        for try await _ in first {}
+        for try await _ in second {}
+        await turn.settled()
+
+        #expect(seen.rows == 1, "the delete ran after the turn's write")
+        #expect(seen.said?.state == .gone)
+        #expect(try rows() == 0, "and nothing was written after it")
+        let left = try store.read("SELECT text FROM facts UNION ALL SELECT text FROM threads UNION ALL SELECT user_text FROM turns")
+            .compactMap { $0.first?.text }
+        #expect(left.allSatisfy { !$0.contains("cannery") && !$0.contains("interview") }, "\(left)")
     }
 
     final class KeptBox: @unchecked Sendable {

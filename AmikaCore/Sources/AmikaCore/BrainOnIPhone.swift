@@ -192,10 +192,13 @@ extension BrainPhoneTurn {
                 // before. Her turn still runs: nothing of her own reply is said, and what is kept is the line with
                 // nothing named, so her next prompt does not hold the thing.
                 let closed = closing?()
+                // care-after: in the careful time her line names nothing of theirs (brain.py does the same).
+                let inCare = closed != nil && ((box.value.inCare?(turnId) ?? false) || box.value.session.memory.inCare())
+                let line = closed.map { inCare ? $0.keptLine : $0.line } ?? ""
                 if let closed {
                     box.value.session.forget(said: closed, name: (box.value.session.memory as? MemoryStoreBrainMemory)?.store.statedNameFact())
-                    spoken.say(closed.line)
-                    go.yield(closed.line)
+                    spoken.say(line)
+                    go.yield(line)
                 }
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
@@ -208,7 +211,7 @@ extension BrainPhoneTurn {
                         box.value.session.said(turnId, instead: closed.keptLine)
                         result.turn.kept = box.value.session.kept(turnId)
                     }
-                    result.turn.segments = [BrainSegment(closed.line, "casual_smile")]  // said, also when her mind gave nothing
+                    result.turn.segments = [BrainSegment(line, inCare ? "casual_neutral" : "casual_smile")]  // said, also when her mind gave nothing
                 }
                 // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
                 // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).

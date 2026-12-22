@@ -56,9 +56,12 @@ struct FreezeCausesTests {
         let relay = try file("AmikaPhone/Services/StreamingRelay.swift")
         let changed = try AppReviewRound13WatchTests.body(of: "draftChanged", in: relay)
         #expect(changed.contains("if empty != draftIsEmpty { draftIsEmpty = empty }"))
-        // every change of the draft is followed by draftChanged()
-        #expect(relay.components(separatedBy: "draft.reset()\n        draftChanged()").count - 1
-                == relay.components(separatedBy: "draft.reset()").count - 1)
+        // every change of the draft is followed by draftChanged(): in drawDraft (care-after: words taken back) at its end
+        let draw = try AppReviewRound13WatchTests.body(of: "drawDraft", in: relay)
+        #expect(draw.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("draftChanged()") || draw.contains("}\n        draftChanged()"))
+        let rest = relay.replacingOccurrences(of: "if !text.hasPrefix(draft.text) { draft.reset() }", with: "")
+        #expect(rest.components(separatedBy: "draft.reset()\n        draftChanged()").count == rest.components(separatedBy: "draft.reset()").count)
+        #expect(relay.components(separatedBy: "draft.append(").count == 2 && draw.contains("draft.append("), "one place adds her words")
         let row = try file("AmikaPhone/Views/ChatStatusBar.swift")
         #expect(row.contains("let draft = model.streaming.draft"))
     }

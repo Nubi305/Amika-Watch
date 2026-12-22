@@ -49,7 +49,8 @@ enum PhoneOpenGreeting {
         let quiet = !uiTest && model.settings.quietHours.contains(now, calendar: .current)
         let moment = OpenGreetingMoment(now: now, lastTalk: model.chat.last?.at,
                                         lastGreeting: defaults.object(forKey: lastKey) as? Date,
-                                        endedEvent: await endedEvent(model: model, now: now))
+                                        endedEvent: await endedEvent(model: model, now: now),
+                                        afterCare: SpeaksFirstPhone.book.ledger.endedUnanswered(at: now))
         let busy = model.phoneTurnActive || model.streaming.isBusy
         // The care episode, not the hold (review-64 MUST 1): after a flag and one clear turn, no greeting in the window.
         let care = SpeaksFirstPhone.careEpisode(at: now)
@@ -62,7 +63,7 @@ enum PhoneOpenGreeting {
         var drives = drives(defaults)
         let hour = Double(Calendar.current.component(.hour, from: now))
         let drive = drives.strongest(DriveInputs(now: now, lastTalk: moment.lastTalk, endedEvent: moment.endedEvent,
-                                                 hour: hour, careHold: care))
+                                                 hour: hour, careHold: care || moment.afterCare))
         #if canImport(MindLlama)
         if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             PhoneHerMind.shared.prepareIfReady()

@@ -22,13 +22,17 @@ public struct PrivateFile: Sendable {
     }
 
     /// The folder made (with its class, out of backups) before the first write; a write that fails keeps nothing.
-    public func write(_ data: Data?, files: ProtectedFolders) {
-        guard let data else { remove(); return }
+    /// True when `data` is on disk.
+    @discardableResult
+    public func write(_ data: Data?, files: ProtectedFolders) -> Bool {
+        guard let data else { remove(); return false }
         do {
             try files.make(folder, protection: Self.protection)
             try data.write(to: url, options: Self.writing)
+            return true
         } catch {
             remove()  // never a half-written file of his; the caller's state stays in memory for this run
+            return false
         }
     }
 

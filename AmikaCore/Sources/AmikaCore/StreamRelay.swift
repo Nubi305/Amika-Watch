@@ -60,6 +60,129 @@ public struct StreamRelay: Sendable {
     /// card already given is never taken back (TurnVerdicts.stronger).
     public mutating func rescreened(_ later: CareNotice?) {
         screened = TurnVerdicts.stronger(screened, later)
+        cardDue = true
+    }
+
+    // MARK: message E: no words of a mind's on a care turn without the care check (CareReply)
+
+    /// Set by the caller on a care turn whose words nothing has checked (the Mac's, Apple's model, a Look): her words and
+    /// her voice are held until the reply is whole, and only what CareReply says goes out. A flag that lands before any
+    /// of her words sets it too (`flagged`).
+    public var careCheck: CareReply.Check?
+    /// Her own mind knew of the flag before she began: BrainSession.turn checked every word, so a flag that is told
+    /// again changes nothing here.
+    public var tendedByHer = false
+    /// What went out is not what the mind wrote: whoever keeps the turn keeps `text`.
+    public private(set) var careReplaced = false
+    private var heldText = ""
+    private var heldSentences: [StreamSentence] = []
+    private var speech: [StreamSentence] = []
+
+    /// The sentences to say now, once each: what this iPhone speaks (a held one is not here until it is let go).
+    public mutating func takeSpeech() -> [StreamSentence] {
+        defer { speech = [] }
+        return speech
+    }
+
+    /// Her words so far may stay beside a crisis card.
+    public var wordsMayStay: Bool { tendedByHer || careReplaced || text.isEmpty || CareReply.passes(text) }
+
+    private var his: String { userText ?? transcript }
+
+    private var lookedBefore = false
+
+    /// A turn flagged before her stream began (their typed words, the iPhone's own verdict) holds her words from the first
+    /// one on, whatever the caller asked for and with the card switched off too.
+    private mutating func holdWhenFlagged() {
+        guard !lookedBefore else { return }
+        lookedBefore = true
+        guard !tendedByHer, careCheck?.flagged != true, screened?.showsCard == true
+                || userText.flatMap({ CrisisBackstop.care(forUserText: $0, cardEnabled: true) })?.showsCard == true else { return }
+        careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "")
+    }
+
+    /// A flag for this turn, now. No words of hers out yet, or only kind ones: the rest is held for the check. Words out
+    /// that a mind wrote freely: they are taken back, on the Watch too (LateFlag.watchCare), and the turn ends with the
+    /// fixed line. Also after the turn has ended, while its words are not in Chat yet.
+    public mutating func flagged(now: TimeInterval) -> [TalkReplyChunk] {
+        guard !wordsMayStay else {
+            if isRunning, !tendedByHer { careCheck = CareReply.Check(flagged: true, n: careCheck?.n ?? 0, context: careCheck?.context ?? "") }
+            return []
+        }
+        return replace(with: CareReply.line, now: now)
+    }
+
+    private mutating func replace(with line: String, now: TimeInterval) -> [TalkReplyChunk] {
+        text = line
+        careReplaced = true
+        held = nil
+        heldWords = nil
+        (heldText, heldSentences, sentAudio) = ("", [], [:])
+        speech = [StreamSentence(index: 0, text: line, avatarState: "idle")]
+        avatarState = "idle"
+        phase = .idle
+        sentSomething = true
+        var done = StreamDone(text: line, avatarState: "idle")
+        done.care = care
+        outcome = .finished(done)
+        let notice = careNotice
+        var chunk = LateFlag.watchCare(id: id, sessionId: sessionId, care: notice ?? CareNotice(categories: []), timestamp: now, undone: false)
+        chunk.textChunk = line
+        chunk.care = notice  // the card's switch is off: the line alone
+        chunk.mode = mode
+        chunk.spokenOnPhone = spokenOnPhone
+        return [chunk]
+    }
+
+    /// The held reply is whole: what the check says of it goes out, with her voice for it when nothing was changed.
+    private mutating func letGo(_ done: StreamDone, check: CareReply.Check, now: TimeInterval) -> [TalkReplyChunk] {
+        var done = done
+        guard !done.interrupted else {  // stopped: nothing more of hers is shown than what was
+            done.text = text
+            outcome = .interrupted(done)
+            return [last(fallback: done.fallback, error: done.error, now: now)]
+        }
+        let raw = (done.text.isEmpty ? text + heldText : done.text).trimmingCharacters(in: .whitespacesAndNewlines)
+        // a reminder the Bridge set (never on a flagged turn): the app says when, not the words it was given
+        let set = check.flagged ? nil : done.reminder.flatMap { HandsCare.line($0, now: Date(timeIntervalSince1970: now)) }
+        let said = set ?? CareReply.said(raw, his: his, check: check)
+        guard said.hasPrefix(text) else { return replace(with: said, now: now) }
+        var out: [TalkReplyChunk] = []
+        let rest = String(said.dropFirst(text.count))
+        text = said
+        careReplaced = said != raw
+        if !rest.isEmpty {
+            out.append(chunk(text: rest, audio: nil, now: now))
+            sentSomething = true
+        }
+        if careReplaced {
+            speech.append(StreamSentence(index: 0, text: rest.trimmingCharacters(in: .whitespaces), avatarState: "idle"))
+            done.avatarState = "idle"
+            if set == nil { done.reminder = nil }
+        } else {
+            for sentence in heldSentences { out += voiced(sentence, now: now) }
+        }
+        (heldText, heldSentences) = ("", [])
+        done.text = said
+        avatarState = done.avatarState
+        outcome = .finished(done)
+        out.append(last(fallback: done.fallback, error: done.error, now: now))
+        sentSomething = true
+        return out
+    }
+
+    /// Something that may flag the turn came since `takeCard` last looked (their words, a verdict, the turn's start).
+    private var cardDue = true
+    private var cardTaken = false
+
+    /// care-after M5: the turn's card, once, as soon as anything flags it: asked before the first event (typed words, a
+    /// verdict that was there), and after each event before any of it is shown, sent or spoken. Never her reply's end.
+    public mutating func takeCard() -> CareNotice? {
+        guard cardDue, !cardTaken else { return nil }
+        cardDue = false
+        guard let care = careNotice, care.showsCard else { return nil }
+        cardTaken = true
+        return care
     }
 
     /// A crisis care event came and its hold was not taken yet (`takeCareHold`).
@@ -120,11 +243,16 @@ public struct StreamRelay: Sendable {
 
     /// The messages to send to the Watch for this event, in order.
     public mutating func consume(_ event: StreamEvent, now: TimeInterval) -> [TalkReplyChunk] {
+        holdWhenFlagged()
         guard isRunning else { return [] }
         switch event {
         case .transcript(let heard):
             transcript = heard
-            return []
+            cardDue = true
+            // M5: the care hold starts as the words are heard, whatever the card's switch says.
+            guard CrisisBackstop.care(forUserText: heard, cardEnabled: true)?.showsCard == true else { return [] }
+            if !holdTaken { holdDue = true }
+            return flagged(now: now)
         case .status(let status):
             phase = ChatPhase(status)
             return []
@@ -136,15 +264,27 @@ public struct StreamRelay: Sendable {
             return []
         case .care(let care):
             self.care = care
-            if care.notice.showsCard, !holdTaken { holdDue = true }
-            return []
+            cardDue = true
+            guard care.notice.showsCard else { return [] }
+            if !holdTaken { holdDue = true }
+            return flagged(now: now)
         case .text(let delta):
             guard !delta.isEmpty else { return [] }
+            guard careCheck == nil else {
+                heldText += delta
+                gotTextEvents = true
+                return []
+            }
             text += delta
             sentSomething = true
             gotTextEvents = true
             return [chunk(text: delta, audio: nil, now: now)]
         case .sentence(let sentence):
+            guard careCheck == nil else {
+                if !gotTextEvents { heldText += (heldText.isEmpty && text.isEmpty ? "" : " ") + sentence.text }
+                heldSentences.append(sentence)
+                return []
+            }
             phase = .speaking
             avatarState = sentence.avatarState
             var out: [TalkReplyChunk] = []
@@ -154,22 +294,18 @@ public struct StreamRelay: Sendable {
                 text += delta
                 out.append(chunk(text: delta, audio: nil, now: now))
             }
-            if let audio = sentence.audio {
-                audioBytes += audio.count
-                // Round 10: the sentence's first chunk carries its words, for the Watch's count at a Stop.
-                let words = BrainHeard.words(sentence.text)
-                var pieces = AudioChunker.split(audio)
-                let last = pieces.removeLast()
-                if let held { out.append(audioChunk(held, words: heldWords, now: now)) }
-                out += pieces.enumerated().map { audioChunk($1, words: $0 == 0 ? words : nil, now: now) }
-                held = last
-                heldWords = pieces.isEmpty ? words : nil
-            }
+            out += voiced(sentence, now: now)
             if !out.isEmpty { sentSomething = true }
             return out
         case .done(let done):
-            care = done.care
+            care = done.care ?? care  // one that came while she spoke stands (M5)
+            cardDue = true
             if let said = done.transcript, !said.isEmpty { transcript = said }
+            if care?.notice.showsCard == true || screened?.showsCard == true {  // the last thing told: a flag still counts
+                let taken = flagged(now: now)
+                guard isRunning else { return taken }
+            }
+            if let careCheck { return letGo(done, check: careCheck, now: now) }
             var out: [TalkReplyChunk] = []
             if done.interrupted {
                 // He stopped her: the rest of her voice is dropped, the Watch only needs the end of the turn.
@@ -191,7 +327,12 @@ public struct StreamRelay: Sendable {
             sentSomething = true
             return out
         case .error(let failure):
-            care = failure.care
+            care = failure.care ?? care
+            cardDue = true
+            if care?.notice.showsCard == true || screened?.showsCard == true {
+                let taken = flagged(now: now)
+                guard isRunning else { return taken }
+            }
             guard sentSomething else {
                 outcome = .nothingSent(failure)
                 return []
@@ -203,6 +344,10 @@ public struct StreamRelay: Sendable {
     /// The stream ended without `done` or `error` (connection lost, timeout). Nothing sent yet: no messages, and
     /// `outcome` stays `.running` for the caller to answer the old way; otherwise the turn is closed for the Watch.
     public mutating func streamBroke(now: TimeInterval) -> [TalkReplyChunk] {
+        if isRunning, let careCheck, !heldText.isEmpty || !heldSentences.isEmpty {
+            // Message E: she had begun on a care turn and nothing of it was shown: what the check leaves of it ends the turn.
+            return letGo(StreamDone(text: "", error: "stream_broke"), check: careCheck, now: now)
+        }
         guard isRunning, sentSomething else { return [] }
         return breakOff(now: now)
     }
@@ -224,6 +369,24 @@ public struct StreamRelay: Sendable {
         guard let message = sentAudio[index], !resent.contains(index) else { return nil }
         resent.insert(index)
         return message
+    }
+
+    /// A sentence's voice as chunks for the Watch (the last one held back), and the sentence for this iPhone's speaker.
+    private mutating func voiced(_ sentence: StreamSentence, now: TimeInterval) -> [TalkReplyChunk] {
+        speech.append(sentence)
+        var out: [TalkReplyChunk] = []
+        if let audio = sentence.audio {
+            audioBytes += audio.count
+            // Round 10: the sentence's first chunk carries its words, for the Watch's count at a Stop.
+            let words = BrainHeard.words(sentence.text)
+            var pieces = AudioChunker.split(audio)
+            let last = pieces.removeLast()
+            if let held { out.append(audioChunk(held, words: heldWords, now: now)) }
+            out += pieces.enumerated().map { audioChunk($1, words: $0 == 0 ? words : nil, now: now) }
+            held = last
+            heldWords = pieces.isEmpty ? words : nil
+        }
+        return out
     }
 
     private mutating func breakOff(now: TimeInterval) -> [TalkReplyChunk] {

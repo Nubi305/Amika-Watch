@@ -21,9 +21,14 @@ public struct OpenGreetingMoment: Sendable, Equatable {
     public var endedEvent: String?
     /// Their name as she holds it, or nil.
     public var name: String?
+    /// The last care episode ended unanswered and they have not talked since (SpeaksFirstLedger.endedUnanswered): one of
+    /// `OpenGreeting.afterCare`, never her model's, no question.
+    public var afterCare: Bool
 
-    public init(now: Date, lastTalk: Date? = nil, lastGreeting: Date? = nil, endedEvent: String? = nil, name: String? = nil) {
+    public init(now: Date, lastTalk: Date? = nil, lastGreeting: Date? = nil, endedEvent: String? = nil, name: String? = nil,
+                afterCare: Bool = false) {
         (self.now, self.lastTalk, self.lastGreeting, self.endedEvent, self.name) = (now, lastTalk, lastGreeting, endedEvent, name)
+        self.afterCare = afterCare
     }
 }
 
@@ -119,6 +124,7 @@ public enum OpenGreeting {
     /// Every rule-built greeting for the moment, the plainest first (OpenerStore picks one she has not said lately).
     /// Never empty. No guilt, no "you were gone", no question about how they feel.
     public static func fallbacks(_ m: OpenGreetingMoment, calendar: Calendar) -> [String] {
+        if m.afterCare { return afterCare }
         let name = m.name.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
         func named(_ hello: String, _ end: String = "!") -> String { name.map { "\(hello), \($0)\(end)" } ?? "\(hello)\(end)" }
         if let e = m.endedEvent {
@@ -134,6 +140,9 @@ public enum OpenGreeting {
         case .night: return [named("Hey, you're up late"), named("Hi, night owl"), named("Hey"), named("Hi there")]
         }
     }
+
+    /// Her first words after a hard night they never spoke of: plain and warm, nothing about it or the silence.
+    static let afterCare = ["Hi. It's good to see you.", "Hello. I'm glad you're here."]
 
     /// Whether her greeting is also said aloud (it always shows): her voice on, not in quiet hours (read again after
     /// her mind wrote it), and never on a call or with her sound going to the car (review-64; ProactiveGate's rule).
@@ -209,6 +218,7 @@ public enum OpenGreetingWriter {
                              limit: Duration = OpenGreetingWriter.limit) async -> OpenGreetingLine {
         let fallback = OpenGreetingLine(text: openers.pick(OpenGreeting.fallbacks(m, calendar: calendar), now: m.now),
                                         hers: false)
+        if m.afterCare { return fallback }  // never her model's
         let box = UncheckedBox(turn)
         let out = GreetingBox()
         let instruction = OpenGreeting.instruction(m, calendar: calendar, avoid: openers.recent(now: m.now),

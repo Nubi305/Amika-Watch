@@ -448,6 +448,9 @@ final class PhoneHands {
         }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
         // Real tasks round 3: a two-part ask with one errand: her line for the other part, then the errand's answer.
+        // care-after: in the episode a booking her yes made is said by its time alone too (AmikaCore HandsCare)
+        let reply = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
+            ? HandsCare.plain(reply, clock: HandsClock(now: Date(), timeZone: .current)) : reply
         var filed = acted.answered?.reply() ?? reply
         if acted.answered != nil, let before = reply.before {
             filed.text = before + " " + filed.text

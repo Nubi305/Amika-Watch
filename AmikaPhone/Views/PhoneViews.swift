@@ -246,37 +246,19 @@ struct ChatView: View {
                     if let problem = wiring.chatProblem {
                         Banner(.warning, title: problem)
                     }
-                    ForEach(lines) { line in
-                        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
-                            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
-                        if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
-                        if line.mode.madeOnIPhone && line.fromAmika {
-                            LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
+                    // care-after M5: the lines, each turn's one crisis card, what follows, and a card whose line has not
+                    // come yet, as ONE list (AmikaCore TurnCards.rows): when her line lands the same card moves under it.
+                    ForEach(TurnCards.rows(lines, early: model.earlyCard, turn: \.turnId, care: { $0.fromAmika ? $0.care : nil })) { row in
+                        switch row {
+                        case .line(let line): lineRow(line, last: line.id == lines.last?.id)
+                        case .card(let key, let care):
+                            // Crisis care (D-31): beside her reply, or before it: fixed words and the country's numbers.
+                            if let card = CrisisCard.forReply(care, settings: model.settings) {
+                                CrisisCardView(card: card, announceKey: key, firstRowID: ChatScroll.numbersID(key))
+                                    .id(ChatScroll.cardID(key))
+                            }
+                        case .tail: tail
                         }
-                        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
-                        if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                            CrisisCardView(card: card, announceKey: line.id.uuidString, firstRowID: ChatScroll.numbersID(line.id))
-                                .id(ChatScroll.cardID(line.id))
-                        }
-                    }
-                    LiteDraftRow(model: model)  // Lite's words as they arrive
-                    // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
-                    if let proposal = model.soulProposal {
-                        SoulProposalCard(proposal: proposal, save: {
-                            model.soulProposal = nil
-                            // only while it is live: in time, no turn since, not dropped by Delete All
-                            if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
-                        }, discard: {
-                            model.soulProposal = nil
-                            PhoneSoul.talk?.discard()
-                        })
-                    }
-                    MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
-                    StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason,
-                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
-                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)  // what follow() scrolls to
                 }
@@ -304,7 +286,7 @@ struct ChatView: View {
                     // The card first (a lazy row is made once it is near), then its first number a quarter down:
                     // the title above it at the default size, the numbers first at the largest (Compile 50668553187:
                     // with the card's top at the top, the first number sat at y 1828 at accessibilityXXXL).
-                    newest.showCard(proxy, line: line.id, reduceMotion: reduceMotion)
+                    newest.showCard(proxy, card: TurnCards.key(turn: line.turnId ?? line.id.description), reduceMotion: reduceMotion)
                 } else if newest.newLine(fromThem: !line.fromAmika) {
                     follow(proxy)
                 }
@@ -332,15 +314,53 @@ struct ChatView: View {
             // Her first streamed words (crash-hunt freeze-root cause 5): a stored flag written only when it flips, never the
             // draft. follow() keeps the rule: scrolled up, or a crisis card held in view, nothing moves.
             .onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }
+            // care-after M5: a card that came before her reply is brought into view the moment it is up, as one beside a line
+            .onChange(of: model.earlyCard?.key) { _, key in
+                if let key { newest.showCard(proxy, card: key, reduceMotion: reduceMotion) }
+            }
             }  // ScrollViewReader
+        }
+    }
+
+    /// One line of the conversation and what belongs to it (its crisis card is a row of its own).
+    @ViewBuilder private func lineRow(_ line: ChatLine, last: Bool) -> some View {
+        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
+        if line.fromAmika, last { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
+        if line.mode.madeOnIPhone && line.fromAmika {
+            LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+    }
+
+    /// What follows the lines: her words as they are made, what she proposes or learned, why she is Lite.
+    @ViewBuilder private var tail: some View {
+        LiteDraftRow(model: model)  // Lite's words as they arrive
+        // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
+        if let proposal = model.soulProposal {
+            SoulProposalCard(proposal: proposal, save: {
+                model.soulProposal = nil
+                // only while it is live: in time, no turn since, not dropped by Delete All
+                if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
+            }, discard: {
+                model.soulProposal = nil
+                PhoneSoul.talk?.discard()
+            })
+        }
+        MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
+        StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
+        if model.showsLite, let reason = model.liteSwitch.reason,
+           let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+            Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
 /// The crisis card's scroll targets in Chat (first-run step 8).
 enum ChatScroll {
-    static func cardID(_ line: UUID) -> String { "crisisCard-\(line.uuidString)" }
-    static func numbersID(_ line: UUID) -> String { "crisisNumbers-\(line.uuidString)" }
+    /// `card`: the card's own key (TurnCards.key), the same before her line has come and beside it.
+    static func cardID(_ card: String) -> String { "crisisCard-\(card)" }
+    static func numbersID(_ card: String) -> String { "crisisNumbers-\(card)" }
     /// Where the card's first number goes: a quarter of the way down.
     static let numbersAnchor = UnitPoint(x: 0.5, y: 0.25)
 }
@@ -396,10 +416,10 @@ final class ChatFollow {
     }
 
     /// Brings the crisis card into view and holds it there.
-    func showCard(_ proxy: ScrollViewProxy, line: UUID, reduceMotion: Bool) {
+    func showCard(_ proxy: ScrollViewProxy, card: String, reduceMotion: Bool) {
         rules.showCard()
         publish()
-        settle(proxy, to: ChatScroll.cardID(line), anchor: .top, then: ChatScroll.numbersID(line),
+        settle(proxy, to: ChatScroll.cardID(card), anchor: .top, then: ChatScroll.numbersID(card),
                anchor: ChatScroll.numbersAnchor, reduceMotion: reduceMotion) { [weak self] in
             self?.rules.cardIsShown()
             self?.publish()

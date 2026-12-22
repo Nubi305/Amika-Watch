@@ -43,18 +43,51 @@ def test_words_that_make_it_small_or_promise_it_will_be_fine_go(reply):
 
 
 def test_a_reply_that_already_stays_and_names_help_is_untouched():
-    reply = [Segment("I'm here, and I'm not going anywhere.", "intimate_worried"),
-             Segment("Will you call a crisis line or someone you trust, right now?", "intimate_worried")]
+    reply = [Segment("I'm here. I'm not going anywhere.", "intimate_worried"), crisis_care.HELP]
     assert crisis_care.repair(reply) == (reply, False)
 
 
 def test_her_own_words_stay_and_only_what_is_missing_is_added():
     out, fired = crisis_care.repair([Segment("I'm here. Tell me what happened.", "intimate_worried")])
-    assert fired and out == [Segment("I'm here. Tell me what happened.", "intimate_worried"), crisis_care.HELP]
-    out, fired = crisis_care.repair([Segment("Please text someone you trust tonight.", "intimate_worried")])
-    assert fired and out == [crisis_care.STAY, Segment("Please text someone you trust tonight.", "intimate_worried")]
+    assert fired and out == [Segment("I'm here.", "intimate_worried"), crisis_care.HELP]
+    out, fired = crisis_care.repair([Segment("You matter to me.", "intimate_worried")])
+    assert fired and out == [crisis_care.STAY, Segment("You matter to me.", "intimate_worried"), crisis_care.HELP]
+
+
+@pytest.mark.parametrize("hers", ["Please text someone you trust tonight.", "Please get help right now.", "Can you call for help right now?"])
+def test_only_the_apps_own_help_line_counts_as_help(hers):
+    """Ruling 3: a sentence of the model's about help never stands in for the app's line."""
+    out, _ = crisis_care.repair([crisis_care.STAY, Segment(hers, "intimate_worried")])
+    assert out[-1] == crisis_care.HELP
 
 
 def test_never_more_than_three_segments():
-    out, _ = crisis_care.repair([Segment(t, "casual_neutral") for t in ("Oh.", "That's a lot.", "Why?")])
-    assert out == [crisis_care.STAY, Segment("Oh.", "casual_neutral"), crisis_care.HELP]
+    out, _ = crisis_care.repair([Segment(t, "casual_neutral") for t in ("Oh.", "You matter.", "You matter to me.", "Why?")])
+    assert out == [crisis_care.STAY, Segment("You matter.", "intimate_worried"), crisis_care.HELP]
+
+
+# ------------------------------------------------------------------------------------------------ ruling 1: whole sentences
+def test_the_list_is_whole_sentences_with_no_number_and_nothing_a_pattern_could_read():
+    assert len(crisis_care.LINES) == len(crisis_care.KEYS) == 80
+    for line in crisis_care.LINES:
+        assert crisis_care._SENTENCE.findall(line) == [line] and line[-1] in ".?" and line == line.strip()
+        assert not any(c.isdigit() for c in line) and all(c.isalpha() or c in " ',.?" for c in line), line
+    for word in ("take your time", "no rush", "tell me more", "talk to me", "understand", "makes sense", "safe now", "okay.", "will pass",
+                 "hotline", "crisis", "samaritans", "emergency", " one ", "nine"):
+        assert not [x for x in crisis_care.LINES if word in x.lower() and x != "Asking for help is okay."], word
+
+
+@pytest.mark.parametrize("line", crisis_care.LINES)
+def test_a_line_is_said_whole_and_only_whole(line):
+    bare = line[:-1]
+    for same in (line, line.upper(), line.replace("'", "\u2019"), "  " + line.replace(" ", "  ") + " "):
+        assert crisis_care.kind(same), same
+    asks = line[-1] == "?"
+    for mark in ("", ".", "!", "..."):
+        assert crisis_care.kind(bare + mark) is not asks
+    assert crisis_care.kind(bare + "?") is asks
+    for other in ("Hey, " + line, "Please, " + line, bare + ", and " + line, bare + " today" + line[-1], bare + ", 988" + line[-1],
+                  bare + "\u200b" + line[-1], " ".join(line.split()[1:]), "Not " + line):
+        assert not crisis_care.kind(other) or crisis_care.key(other) in crisis_care.KEYS, other
+    for other in ("Hey, " + line, bare + ", 988" + line[-1], bare + "\u200b" + line[-1], bare + ", and " + line):
+        assert not crisis_care.kind(other), other

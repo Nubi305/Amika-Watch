@@ -56,7 +56,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = Self.model
         // Care for her face and body: a reply that came with a care notice, until one without (AliveCareSource).
-        AliveCareSource.reading = { [weak model] in model?.chat.last { $0.fromAmika }?.care != nil }
+        // care-after M5: from the moment the card is up, before her line.
+        AliveCareSource.reading = { [weak model] in model?.earlyCard != nil || model?.chat.last { $0.fromAmika }?.care != nil }
         let desk = MacDeskController(model: model)
         self.desk = desk
 

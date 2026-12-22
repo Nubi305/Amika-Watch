@@ -6,6 +6,35 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
+- On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
+  one of 80 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
+- Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics.
+  The time, the date, the weather, a sum, a reminder and "You have something at 4 pm." are answered by the app itself,
+  with no title, name or place; other questions wait.
+- If they never answer the morning check-in, she is back 24 hours after it, with a plain, gentle hello.
+- Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
+  has come and been answered.
+- The check-in is outside the daily count: with "Speaks first" at 0, on a day whose places are taken or while a Mac
+  answers, it still comes, at its own time, and it uses up no place. It is booked the moment a message is flagged. Only
+  quiet hours move it.
+- With no check-in booked ("Morning greeting" off, or no notifications), she asks how they are the first time they talk
+  from that morning on, once; their answer ends the careful time. Settings says so under "Morning greeting".
+- What they say in the hour before a flagged message and until the next morning stays in the conversation and is never
+  a fact, moment, thread or promise of hers, on the iPhone and the Mac alike.
+- The crisis card no longer waits for her reply (it came 44 seconds after Send on build 51, when she had finished):
+  typed words the phrases flag have it at Send, spoken ones as they are heard, and a flag only the model gives the
+  moment it lands. The same on the iPhone's Chat and Home, the Watch, a wrist errand and the Mac app, by every mind.
+  Her calm face starts then too, and her voice waits for the card. One card, which her line takes over; a Stop, a lost
+  connection or a relaunch keeps it, also one between her line landing and Chat being saved. The card's switch in Settings still decides whether it shows.
+- On the Watch's Talk screen the card that comes before her words has their room at once (the 40 mm had about 21 pt for
+  it), and if the message that brings it does not get through, the iPhone sends it again at once.
+- On a flagged message and every turn of the careful time after it, no words a mind wrote are shown, said, sent to the
+  Watch, saved or handed to the Mac unless all of them are on that closed list; she says her fixed care line instead. The
+  same for her own mind, the Mac's, Lite, Apple's model and a Look. Words already on screen when a flag lands are
+  replaced, and her voice stops. Replies on those turns come whole, not word by word.
+- Not measured: a real evening with a real person, on a device.
+
 ### One look: the built-in drawing is gone (docs/briefs/one-look.md)
 - A build whose widgets and Watch face lack the App Group says so in Settings and in her checkup, with what fixes it;
   their glow no longer tells VoiceOver that nothing was imported.

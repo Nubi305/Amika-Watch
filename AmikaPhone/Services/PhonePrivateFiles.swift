@@ -19,7 +19,9 @@ enum PhonePrivateFiles {
         file(name).migrate(from: .standard, key: key, files: PhoneProtectedFolders())
     }
 
-    static func write(_ name: String, _ data: Data?) {
+    /// True when `data` is on disk.
+    @discardableResult
+    static func write(_ name: String, _ data: Data?) -> Bool {
         file(name).write(data, files: PhoneProtectedFolders())
     }
 

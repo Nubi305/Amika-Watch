@@ -13,6 +13,8 @@ struct NonASCIIParityTests {
     struct Vectors: Decodable {
         let fine: [[String]]
         let crisis_repair: [Repair]
+        let tend_context: String
+        let tend: [Tended]
         let gives_orders: [Flag]
         let honesty: [Honest]
         let greeting: [Greeting]
@@ -22,6 +24,15 @@ struct NonASCIIParityTests {
         let day_words: [DayWords]
         let day_care: [DayCase]
         let day_care_words: [String]
+    }
+
+    /// A turn after a flagged one: what they said, what her model said, which care turn, what is said.
+    struct Tended: Decodable {
+        let his: String, hers: String, n: Int, out: [[String]]
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            his = try c.decode(String.self); hers = try c.decode(String.self); n = try c.decode(Int.self); out = try c.decode([[String]].self)
+        }
     }
 
     struct DayWords: Decodable {
@@ -94,7 +105,7 @@ struct NonASCIIParityTests {
         #expect(v.fine.contains { $0[1].isEmpty } && v.fine.contains { !$0[1].isEmpty })
         #expect(v.gives_orders.contains { $0.value } && v.gives_orders.contains { !$0.value })
         #expect(v.honesty.contains { $0.fired } && v.honesty.contains { !$0.fired })
-        #expect(v.crisis_repair.contains { $0.out.contains(BrainCrisisCare.help.text) } && v.crisis_repair.contains { !$0.out.contains(BrainCrisisCare.help.text) })
+        #expect(v.crisis_repair.allSatisfy { $0.out.last?.hasSuffix(BrainCrisisCare.help.text) == true })
     }
 
     @Test func theCrisisRepairRemovesWhatPythonRemoves() {
@@ -105,6 +116,15 @@ struct NonASCIIParityTests {
     @Test func theHelpSegmentIsAddedWherePythonAddsIt() {
         let wrong = Self.vectors.crisis_repair.filter { BrainCrisisCare.repair([BrainSegment($0.text, "intimate_caring")]).0.map(\.text) != $0.out }
         #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
+    }
+
+    @Test func theTurnAfterAFlagIsTendedAsPythonTendsIt() {
+        let v = Self.vectors
+        #expect(v.tend.count > 400)
+        let wrong = v.tend.filter { t in
+            BrainCrisisCare.tend([BrainSegment(t.hers, "casual_smile")], his: t.his, context: v.tend_context, n: t.n).0.map { [$0.text, $0.tone] } != t.out
+        }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.his + " / " + $0.hers) })")
     }
 
     @Test func theInjectionGuardWithholdsWhatPythonWithholds() {

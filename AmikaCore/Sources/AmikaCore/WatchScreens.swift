@@ -811,6 +811,27 @@ public enum WatchTalkLayout {
     /// Whether Talk shows her streamed words in place of the transcript: from her first words until the next turn
     /// (the stream is reset when listening starts again).
     public static func showsStream(streamText: String) -> Bool { !streamText.isEmpty }
+
+    /// What takes Talk's room above her face.
+    public enum Room: Sendable, Equatable {
+        /// Her streamed words, with the crisis card under them in the same scroll.
+        case words
+        /// The crisis card, before any of her words (they are slow, failed, or never come): it comes first in the scroll.
+        case card
+        /// What she said before.
+        case lines
+    }
+
+    /// care-after (the lead, 2026-12-22): a card that is up never waits for her words, and it is given their room at once.
+    /// In the lines' layout (her 52 pt face, the state line and wider gaps) the 40 mm Watch had about 21 pt left for it.
+    public static func room(streamText: String, cardUp: Bool) -> Room {
+        showsStream(streamText: streamText) ? .words : (cardUp ? .card : .lines)
+    }
+
+    /// The height the card's scroll gets: all but the smallest face, the Talk buttons, `extra` (the Lite badge) and the gaps.
+    public static func cardRoom(visibleHeight: Double, extra: Double = 0) -> Double {
+        max(0, visibleHeight - smallestStreamFace - buttonRowHeight - extra - 2 * AmikaSpacing.xs)
+    }
 }
 
 public enum SwipeDirection: Sendable, Equatable {

@@ -226,7 +226,9 @@ public final class ReplyStopModel: BrainModel, @unchecked Sendable {
     }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
-        if BrainCrisisCare.flagged(messages.last?.content ?? "") { return inner.stream(messages) }
+        // A flagged turn, and every turn of the careful time after it (care-after): what may be said there is a closed
+        // list of whole sentences, said on purpose more than once, so nothing is cut here as a repeat or a leak.
+        if BrainCrisisCare.tends(messages.last?.content ?? "") { return inner.stream(messages) }
         let model = UncheckedBox(self)
         return AsyncThrowingStream { go in
             let task = Task {
