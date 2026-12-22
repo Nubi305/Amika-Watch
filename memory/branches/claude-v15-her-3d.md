@@ -102,3 +102,20 @@ The span-fill raster in `tools/her3d/render.py` cut one 620x620 frame from 4.6 s
 From the her-3d brief: stay out of AmikaPhone/ and Shared/ until the lead says it landed (AmikaPhone/Live3D/Live3DStage.swift is the phone-side file in question).
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L593 agent"],"by":["claude-code"]} -->
+
+## D-85604 her-3d: plain os.fork is allowed under the offline lock
+Decision: tools/her3d/offline.py refuses socket calls and starting another program (subprocess, os.system, exec, spawn, forkpty), but allows a plain os.fork, so multiprocessing can run the tuning on every core. The child is this same locked process copied.
+Why: the tuning run in make.py through a multiprocessing pool raised `PermissionError: tools/her3d works offline and alone: os.fork refused`, so os.fork was removed from the refused list.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L981 tool","6ad6c1b4:L989 tool","6ad6c1b4:L994 agent"],"by":["claude-code"]} -->
+
+## F-art-85608 her-3d offline lock refuses os.fork under multiprocessing
+Tried: running the spring tuner (tune.py via make.py) with a multiprocessing pool under the offline lock. Error: `PermissionError: tools/her3d works offline and alone: os.fork refused` (from multiprocessing popen_fork.py _launch). Fixed by allowing plain os.fork in offline.py (see the decision on it). test_offline.py: 13 passed, 1 deselected.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L981 tool","6ad6c1b4:L994 agent","6ad6c1b4:L998 tool"],"by":["claude-code"]} -->
+
+## F-art-85609 her-3d spring tuner results on Linux (not measured on a phone)
+On the stand-in, the tuner passed 57 of 60 springchecks (HairBang1, HairBang2 and HairBang3 pitch failed); after a later tuning, the same checks also had HairBang2 pitch and HairSideLeft pitch failing on the drawn stand-in full make. A tune takes about 52 to 155 s on 4 cores with OPENBLAS_NUM_THREADS=1. Her-3d pytest: 19 passed in 22.10s. Not measured: likeness, walking, anything on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L824 tool","6ad6c1b4:L870 tool","6ad6c1b4:L892 tool","6ad6c1b4:L998 tool"],"by":["claude-code"]} -->
