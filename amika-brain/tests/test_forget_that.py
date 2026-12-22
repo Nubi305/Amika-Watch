@@ -102,7 +102,7 @@ def test_a_long_message_is_cut_to_one_line(store):
     assert "\n" not in shown and shown.endswith("\u2026\"?") and len(shown) <= M.FORGET_QUOTE + 10
 
 
-@pytest.mark.parametrize("answer", ["Yes.", "Yeah.", "yes please", "Do it.", "Yes, forget it.", "Yeah, do it.", "Yes!!! \U0001f389"])
+@pytest.mark.parametrize("answer", ["Yes.", "Yeah.", "yes please", "Do it.", "Yes, forget it.", "Yeah, do it.", "Yes!!!", "Yes\u2026", "Yes \u2014 do it."])
 def test_a_clear_yes_deletes(store, answer):
     tell(store, PADLOCK, "t1")
     assert ask(store).state == "ask"
@@ -254,6 +254,21 @@ def test_a_hard_message_never_goes_by_voice_even_when_the_episode_is_over(store)
     store.test_clock.now += 5 * 86400
     assert store.care_until(store.test_clock.now) is None
     assert ask(store).state == "later" and holding(store, "garden")
+
+
+@pytest.mark.parametrize("said", ["I don't want to be alive anymore.", "I've been thinking about ending it all.", "I took all my pills an hour ago."])
+def test_what_the_phrase_screen_catches_never_goes_by_voice(store, said):
+    """The Bridge's own words, when no flag has come: it knows more of them than the memory rule."""
+    tell(store, said, "t1")
+    before = everything(store)
+    assert ask(store).state == "later" and yes(store) is None and everything(store) == before
+    assert store.forget_turns(["t1"], "f9").state == "none" and everything(store) == before
+
+
+def test_her_brain_reads_the_same_phrase_screen_as_the_bridge():
+    """amika_brain/backstop.py is a copy of the Bridge's, byte for byte: change that one, then copy it here."""
+    root = Path(__file__).resolve().parents[2]
+    assert (root / "amika-brain/amika_brain/backstop.py").read_bytes() == (root / "amika-watch-bridge/bridge/backstop.py").read_bytes()
 
 
 def test_guard_an_episode_on_by_time_keeps_every_message(store):

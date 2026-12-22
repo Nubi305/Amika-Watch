@@ -46,6 +46,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Sequence
 
+from . import backstop
+
 log = logging.getLogger("amika_brain")
 
 SCHEMA = """
@@ -975,6 +977,8 @@ _FORGET_ALL = _Rule(
 # Their answer to her question, the whole message: only a clear yes deletes ("thanks", "it" and "ok" are none). "Forget it"
 # alone lets the question go, so it keeps the message; after a yes ("Yes, forget it") it is a yes.
 _FORGET_YES = _Rule(r"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?do it(?: (?:please|amika))*")
+# All a yes may hold: a to z, spaces and plain punctuation. Any other sign ("Yes\uff1f", "Yes \u274c") makes it no clear yes.
+_YES_MARKS = _Rule(r"[A-Za-z' \t\r\n\u00a0.,!;:\u2026\u2013\u2014-]*")
 _FORGET_NO = _Rule(r"(?:no|nope|nah)(?: (?:no|thanks|thank you|please|amika|don't|leave it|keep it))*|"
                    r"(?:please )?(?:don't|leave it|keep it|forget it|never ?mind)(?: (?:please|amika))*")
 # What she does not read aloud: health, sex, money, the law, loss, faith, a number or a password, and anything low.
@@ -1079,7 +1083,9 @@ def _forget_answer(text: str) -> Optional[bool]:
     said = _plain(text)
     if "?" in text:
         return None
-    return True if _FORGET_YES.fullmatch(said) else False if _FORGET_NO.fullmatch(said) else None
+    if _FORGET_YES.fullmatch(said):
+        return True if _YES_MARKS.fullmatch(straight(text)) else None
+    return False if _FORGET_NO.fullmatch(said) else None
 
 
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
@@ -2064,9 +2070,10 @@ class MemoryStore:
             return self._forget_asked(self.clock() if at is None else at) is not None and _forget_answer(text) is not None
 
     def _is_hard(self, turn_id: str, text: str) -> bool:
-        """A message her voice never deletes: flagged, around a flagged one, or with words of crisis."""
+        """A message her voice never deletes: flagged, around a flagged one, or with words of crisis: the memory rule's, and
+        the phrase screen's (backstop.py, the Bridge's own), for a flag that is late or missing."""
         assert self.db is not None
-        return bool(_DISTRESS.search(text)) or self.db.execute(
+        return bool(_DISTRESS.search(text)) or backstop.matches(text) or self.db.execute(
             "SELECT 1 FROM flagged_turns WHERE turn_id = ? UNION SELECT 1 FROM care_turns WHERE turn_id = ?", (turn_id, turn_id)).fetchone() is not None
 
     def _meta(self, name: str) -> Optional[str]:

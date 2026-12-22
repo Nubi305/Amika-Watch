@@ -91,10 +91,15 @@ public enum ForgetSpoken {
         privateWords.test(text) || MemoryRules.distress.test(text) || MemoryRules.low.test(text)
     }
 
+    /// memory.py `_YES_MARKS`: all a yes may hold: a to z, spaces and plain punctuation. Any other sign (a full-width
+    /// question mark, a cross, a thumb down) makes it no clear yes.
+    static let yesMarks = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' \t\r\n\u{A0}.,!;:\u{2026}\u{2013}\u{2014}-".unicodeScalars)
+
     /// memory.py `_forget_answer`: a clear yes, a no, or nil (any other message).
     static func answer(_ text: String) -> Bool? {
         let said = plain(text)
         if text.contains("?") { return nil }
-        return yes.fullmatch(said) != nil ? true : no.fullmatch(said) != nil ? false : nil
+        if yes.fullmatch(said) != nil { return MemoryRules.straight(text).unicodeScalars.allSatisfy(yesMarks.contains) ? true : nil }
+        return no.fullmatch(said) != nil ? false : nil
     }
 }

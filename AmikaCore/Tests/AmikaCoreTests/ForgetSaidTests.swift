@@ -71,7 +71,7 @@ struct ForgetSaidTests {
     }
 
     @Test func onlyAClearYesDeletes() throws {
-        for (answer, state) in [("Yes.", ForgetSaid.State.gone), ("Yeah.", .gone), ("yes please", .gone), ("Do it.", .gone), ("Yes, forget it.", .gone), ("Yes!!! \u{1F389}", .gone),
+        for (answer, state) in [("Yes.", ForgetSaid.State.gone), ("Yeah.", .gone), ("yes please", .gone), ("Do it.", .gone), ("Yes, forget it.", .gone), ("Yes!!!", .gone), ("Yes\u{2026}", .gone), ("Yes \u{2014} do it.", .gone),
                                 ("Forget it.", .kept), ("please forget it", .kept), ("Leave it.", .kept),
                                 ("No.", .kept), ("Never mind.", .kept), ("Keep it.", .kept)] {
             let her = try Her()

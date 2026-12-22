@@ -195,8 +195,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   however short. She never deletes on the ask: she asks with their own words on the card (`Forget "I'm pregnant."?`, one
   line), and when the message looks private she says only "Forget the last thing you said? It's on the screen." Only a
   clear yes within 5 minutes deletes ("yes", "yeah", "yes please", "do it", "yes, forget it"). "Forget it" alone lets the
-  question go: "Okay, I'm keeping it." "Thanks", "ok thanks", an ordinary message, or a yes with a number or any other word
-  after it in any script ("Yes, 42.") drops the question. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py `forget_spoken`
+  question go: "Okay, I'm keeping it." "Thanks", "ok thanks", an ordinary message, or a yes with a number, any other word or any
+  sign but plain punctuation in it, in any script ("Yes, 42.", "Yes？", "Yes ❌", an emoji), drops the question. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py `forget_spoken`
   then delete that one message, by its id, with the notes it made; what it replaced comes back (the old home, the old
   job). They read back before she says it is gone; a failed delete is said as "I couldn't forget that just now". A flagged
   message, one with crisis words, or any message in a care episode is never deleted by voice: "Let's leave that one for
@@ -209,8 +209,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Chat, since the Watch shows only her spoken line.
   A correction in the ask ("Forget that, it's 8831.") deletes nothing, so she may hold both numbers until the old one is
   deleted by hand; a message that takes itself back ("My padlock number is 8830. Actually, forget that.") is kept as a note.
-  A crisis message that no flag marked is held back by the memory rule's words and, on the iPhone, the phrase screen's
-  ("Nobody would miss me if I was gone." is in neither); the Mac's memory has only its own words and the Bridge's flag.
+  A crisis message that no flag marked is held back by the memory rule's words and the phrase screen's, in both ports
+  (`amika_brain/backstop.py` is a copy of the Bridge's, held the same by a test). "Nobody would miss me if I was gone."
+  and "I can't see the point of going on." are in neither, so unflagged they are deleted on a yes.
+  Left for a later round (review 67 on 77a33f3c5): after an answer she does not take ("Yes, thank you.", "Sure."), a
+  second "Forget that." asks about that answer, not the message before it. Some clear yeses delete nothing: "Yes, thank
+  you.", "Yes thanks", "Yes, please do.", "Yes, go ahead.", "Yes, delete it.", "Yes I'm sure", "Yes, 100%". "Please forget
+  it" after her question keeps the message ("Okay, I'm keeping it.") where saying nothing about it would be safer.
   When two messages have the very same time, forgetting one leaves closed what closed at that time, past the take-back hour.
   Also: **there is no Undo for a spoken Forget** (only the Memory screen has one, for 10 s). A message that said two
   things goes whole. A reminder the hands booked is taken back by "forget that" on the very next turn (`HandsAfter`);
