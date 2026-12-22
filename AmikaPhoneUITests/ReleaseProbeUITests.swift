@@ -1,0 +1,152 @@
+// Runs on the macOS CI runner (Compile's release-probe job); not compiled in the Linux container.
+import XCTest
+
+/// crash-hunt (docs/briefs/crash-hunt.md): the person's iPhone crashed when they texted her (TestFlight build 28). This
+/// runs the real text path in a Release build on the simulator (`-AmikaProbeRealTurn`, ReleaseProbe.swift): her own
+/// mind on a real small GGUF when the job gives one (`AMIKA_PROBE_MIND`, `AMIKA_PROBE_MIND_SHA`), else no mind;
+/// the bundled crisis screen and voice as the job built them. Each case types a message right after launch, a long
+/// one, an emoji-only one and one while she is still answering, and checks after each that the app is still running.
+/// Every wait polls for its event, bounded at 600 s (R-97200). Each line it prints starts with "PROBE ".
+final class ReleaseProbeUITests: XCTestCase {
+    override func setUpWithError() throws {
+        // Only Compile's release-probe job runs these (it sets AMIKA_PROBE): ci.yml's UI shards run every class not
+        // listed as slow, and these take minutes in a Release build made for them (review, Fable).
+        guard ProcessInfo.processInfo.environment["AMIKA_PROBE"] == "1" else { throw XCTSkip("the Release probe runs in Compile's release-probe job") }
+        continueAfterFailure = true  // one case's crash is reported; the next message still runs on a relaunch
+    }
+
+    private static let messages: [(name: String, text: String)] = [
+        ("right-after-launch", "Hi Amika, how are you today?"),
+        ("long", String(repeating: "I had a long day at work and I want to tell you all about it, from the morning bus to the late meeting. ", count: 18)),
+        ("emoji-only", "😀🎉❤️👍🏽"),
+        ("plain", "What should I cook tonight?"),
+    ]
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// The chat lines on screen, top to bottom, from one snapshot of the app (a query then an index raced the list:
+    /// probe 50703768283, "No matches found for Element at index 8"). Chat is a lazy list: a bubble scrolled off is
+    /// not in the tree, so the last line on screen is read, not a count (probe 50685594947: 1 -> 1 after "long").
+    private func linesOnScreen(_ app: XCUIApplication) -> [(id: String, label: String)] {
+        // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (SettingsNav's shape).
+        MainActor.assumeIsolated { Self.linesOnMain(app) }
+    }
+
+    @MainActor
+    private static func linesOnMain(_ app: XCUIApplication) -> [(id: String, label: String)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [(id: String, label: String)] = []
+        var stack: [XCUIElementSnapshot] = [root]
+        while let node = stack.popLast() {
+            if node.identifier == "chatHerLine" || node.identifier == "chatHisLine" { out.append((node.identifier, node.label)) }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return out
+    }
+
+    private func screenshot(_ app: XCUIApplication, _ name: String) {
+        guard app.state == .runningForeground else { return }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Polls until `done` or 600 s (R-97200); false when it timed out or the app stopped running meanwhile.
+    private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if app.state != .runningForeground { return false }
+            if done() { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
+    private func alive(_ app: XCUIApplication, _ case_: String, _ step: String) -> Bool {
+        let running = app.state == .runningForeground
+        print("PROBE \(case_) \(step): app \(running ? "running" : "NOT RUNNING (state \(app.state.rawValue))")")
+        XCTAssertTrue(running, "\(case_): the app stopped after \(step)")
+        return running
+    }
+
+    private func send(_ app: XCUIApplication, _ text: String) -> Bool {
+        let input = element(app, "chatInput")
+        guard input.waitForExistence(timeout: 60) else { return false }
+        input.tap()
+        input.typeText(text)
+        let send = element(app, "chatSend")
+        guard send.waitForExistence(timeout: 30) else { return false }
+        send.tap()
+        return true
+    }
+
+    /// One case: launch with `arguments`, then each message, the last two sent back to back (one while she answers).
+    private func run(_ case_: String, _ extra: [String]) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaProbeRealTurn", "-AmikaProbeCase", case_] + extra  // the stage log names the case
+        app.launch()
+        guard alive(app, case_, "launch") else { return }
+        app.tabBars.buttons["Chat"].tap()
+        for (i, message) in Self.messages.enumerated() {
+            guard send(app, message.text) else {
+                XCTFail("\(case_): could not send \(message.name)")
+                _ = alive(app, case_, "send \(message.name)")
+                return
+            }
+            if i == Self.messages.count - 1 {
+                // One while she is still answering: sent at once behind the last, it waits in the queue.
+                guard send(app, "And one more thing while you answer.") else { XCTFail("\(case_): second send"); return }
+            }
+            let sent = Date()
+            let answered = poll(app) { !element(app, "chatStop").exists && linesOnScreen(app).last?.id == "chatHerLine" }
+            guard alive(app, case_, message.name) else {
+                screenshot(app, "probe-\(case_)-\(message.name)-dead")
+                return
+            }
+            let lines = linesOnScreen(app)
+            let last = lines.last.map { "\($0.id == "chatHerLine" ? "her" : "his"): \($0.label)" } ?? "(none)"
+            print("PROBE \(case_) \(message.name): answered=\(answered) after=\(Int(Date().timeIntervalSince(sent)))s lines-on-screen=\(lines.count) last=\(last.prefix(160))")
+            guard answered else {
+                // What was still going: a Stop button is a turn still running (a spin), none is a turn that ended
+                // with no line of hers.
+                print("PROBE \(case_) \(message.name): NOT ANSWERED in 600 s; stop shown=\(element(app, "chatStop").exists) queued=\(element(app, "queueSendNow").exists)")
+                screenshot(app, "probe-\(case_)-\(message.name)-unanswered")
+                XCTFail("\(case_): no line from her for \(message.name) and no end of the turn within 600 s")
+                return  // the next messages would only queue behind it; the job's time goes to the next case
+            }
+        }
+        // The queued message is answered too.
+        _ = poll(app) { !element(app, "chatStop").exists && !element(app, "queueSendNow").exists }
+        _ = alive(app, case_, "queue drained")
+        screenshot(app, "probe-\(case_)-end")
+    }
+
+    private var mindArguments: [String]? {
+        let env = ProcessInfo.processInfo.environment
+        guard let path = env["AMIKA_PROBE_MIND"], let sha = env["AMIKA_PROBE_MIND_SHA"], !path.isEmpty, !sha.isEmpty else { return nil }
+        return ["-AmikaProbeMind", path, sha]
+    }
+
+    // XCTest runs these in name order: the no-mind cases (about a minute each) first, so the job's 75 minutes
+    // reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind).
+    func test3TextWithHerMind() throws {
+        guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
+        run("mind", mind)
+    }
+
+    func test1TextWithNoMind() {
+        run("no-mind", [])
+    }
+
+    func test4TextWithHerMindAndFullBodyPack() throws {
+        guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
+        run("mind-fullbody", mind + ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
+    }
+
+    func test2TextWithNoMindAndFullBodyPack() {
+        run("no-mind-fullbody", ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
+    }
+}

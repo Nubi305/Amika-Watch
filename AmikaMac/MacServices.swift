@@ -175,6 +175,7 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
 }
 
 private struct MacNotificationCompletion: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
     init(_ call: @escaping () -> Void) { self.call = call }
 }

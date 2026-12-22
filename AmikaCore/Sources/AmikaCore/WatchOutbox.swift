@@ -3,7 +3,8 @@ import Foundation
 // The Watch's outbox (research idea #3: reminders that land). What the iPhone has for the wrist while the Watch is out
 // of reach waits here instead of being dropped: the newest `maxKept`, each at most `maxAge`, sent in the order they
 // were made when the Watch is back in reach. Only what is still true later waits: her needs-you list (the newest
-// snapshot replaces an older one) and a reminder set on the wrist (one per reminder).
+// snapshot replaces an older one), a reminder set on the wrist (one per reminder), and the answers to the Watch's
+// actions (watch-link step 8: one per answer, until the Watch acks it).
 // A turn's reply parts never wait here: they have their own resend (ReplyLinkMessage).
 
 public struct WatchOutbox: Codable, Sendable, Equatable {
@@ -27,7 +28,17 @@ public struct WatchOutbox: Codable, Sendable, Equatable {
         switch message {
         case .needsYou(.push): "needs-you"
         case .reminderSet(let push): "reminder:" + push.id
-        default: nil
+        default: isAnswer(message) ? LinkWire.linkId(of: message).map { "answer:" + $0 } : nil
+        }
+    }
+
+    /// watch-link step 8 (review-60 SHOULD): the iPhone's answers to the Watch's actions. Each waits here until the
+    /// Watch acks it (its own key: the link id), so a Watch on "Approving..." hears the result even when the first
+    /// send was lost; the Watch drops a repeat by its link id.
+    public static func isAnswer(_ message: WCMessage) -> Bool {
+        switch message {
+        case .actionResult, .replyResult, .threadActionResult, .quickIdeaAck: true
+        default: false
         }
     }
 

@@ -2,7 +2,7 @@
 import XCTest
 
 /// Steal list #3/#27 (docs/V15_DESIGN.md section 2): the approval card is on screen with a pending approval; a tap
-/// does nothing, a 0.8 s hold approves, tap x denies. Seeded data: `-AmikaUITestApprovals` (two approvals, no iPhone).
+/// does nothing, a 0.8 s hold approves, Later leaves it waiting (watch-link step 7, HIG 6), Deny denies. Seeded data: `-AmikaUITestApprovals` (two approvals, no iPhone).
 /// One launch for the whole walk-through. Named to sort after TalkUITests: the first launch on a cold watchOS
 /// simulator timed out on CI.
 final class WatchApprovalUITests: XCTestCase {
@@ -34,8 +34,15 @@ final class WatchApprovalUITests: XCTestCase {
         let second = app.staticTexts["hermes asks: OK to go on?"]
         XCTAssertTrue(second.waitForExistence(timeout: 10), "the next approval did not appear")
         screenshot(app, "approval-next")
-        app.buttons["approvalDeny"].firstMatch.tap()
-        XCTAssertTrue(second.waitForNonExistence(timeout: 10), "x did not deny")
-        screenshot(app, "approval-done")
+        // HIG 6: the answers are named words, and one of them decides nothing.
+        let deny = app.buttons["approvalDeny"].firstMatch
+        XCTAssertEqual(deny.label, "Deny")
+        let later = app.buttons["approvalLater"].firstMatch
+        XCTAssertTrue(later.exists, "no Later on the card")
+        XCTAssertEqual(later.label, "Later")
+        later.tap()
+        XCTAssertTrue(second.waitForNonExistence(timeout: 10), "Later did not put the card away")
+        XCTAssertFalse(app.staticTexts["Denied"].exists, "Later denied it")  // the first card's "Approved" may still show
+        screenshot(app, "approval-later")
     }
 }

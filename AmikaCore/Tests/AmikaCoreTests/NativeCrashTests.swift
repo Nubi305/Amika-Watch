@@ -1,0 +1,195 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// crash-shield, native catcher (NativeCrash, D-27808): KSCrash's reports, made up here in its JSON shape (2.6.1:
+/// crash.error.type, mach.exception_name, signal.name, nsexception.name, termination_reason, threads[].backtrace),
+/// cut to fixed fields and tagged with a pattern. Every time is a made-up number of seconds (R-024).
+@Suite("Native crash")
+struct NativeCrashTests {
+    /// Words that must never reach a report: an exception's reason, a symbol made of them, a thread name.
+    private let secret = "Marisol Quintavalle walks past Elmhurst Okafor clinic 4417"
+
+    private func report(type: String, mach: String? = nil, code: String? = nil, signal: String? = nil,
+                        exception: String? = nil, reason: String? = nil, termination: String? = nil,
+                        frames: [(String, String?)] = []) -> [String: Any] {
+        var error: [String: Any] = ["type": type]
+        if let mach { error["mach"] = ["exception_name": mach, "code_name": code ?? "0"] }
+        if let signal { error["signal"] = ["name": signal, "signal": 5] }
+        if let exception, type == "nsexception" { error["nsexception"] = ["name": exception, "reason": reason ?? ""] }
+        if let exception, type == "cpp_exception" { error["cpp_exception"] = ["name": exception] }
+        if let reason { error["reason"] = reason }
+        if let termination { error["termination_reason"] = termination }
+        let contents: [[String: Any]] = frames.map { image, symbol in
+            var frame: [String: Any] = ["object_name": image, "instruction_addr": 4_295_000_000]
+            if let symbol { frame["symbol_name"] = symbol }
+            return frame
+        }
+        let threads: [[String: Any]] = [
+            ["crashed": false, "name": secret, "backtrace": ["contents": [["object_name": "libsystem_kernel.dylib"]]]],
+            ["crashed": true, "name": secret, "backtrace": ["contents": contents]],
+        ]
+        return ["report": ["id": "made-up"], "crash": ["error": error, "threads": threads],
+                "user": ["note": secret], "system": ["CFBundleName": "Amika"]]
+    }
+
+    private func folder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("native-crash-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func launch(_ dir: URL, now: Double = 1_800_000_000) -> CrashShield {
+        CrashShield(folder: dir, app: "iPhone", version: "1.5", build: "41", device: "iPhone18,2", os: "iOS 27.2.1",
+                    now: now, clock: { 1000 })
+    }
+
+    // MARK: - patterns
+
+    @Test func theIsolationTrapIsToldApartFromOtherSwiftTraps() throws {
+        // F-crash-27800: a MainActor closure run on a background queue traps in dispatch_assert_queue_fail.
+        let trap = try #require(NativeCrash(report: report(type: "mach", mach: "EXC_BREAKPOINT", signal: "SIGTRAP", frames: [
+            ("libdispatch.dylib", "_dispatch_assert_queue_fail"), ("libdispatch.dylib", "dispatch_assert_queue"),
+            ("libswift_Concurrency.dylib", "swift_task_isCurrentExecutorImpl"), ("AmikaPhone", "$s10AmikaPhone4TurnC3runyyF"),
+        ])))
+        #expect(trap.pattern == .isolationTrap)
+        let swift = try #require(NativeCrash(report: report(type: "mach", mach: "EXC_BREAKPOINT", signal: "SIGTRAP", frames: [
+            ("libswiftCore.dylib", "$ss18_fatalErrorMessage"), ("AmikaPhone", "$s10AmikaPhone4TurnC3runyyF"),
+        ])))
+        #expect(swift.pattern == .swiftRuntime)
+        #expect(swift.frames == ["libswiftCore.dylib $ss18_fatalErrorMessage", "AmikaPhone $s10AmikaPhone4TurnC3runyyF"])
+    }
+
+    @Test func eachKindOfCrashGetsItsPattern() throws {
+        let cases: [([String: Any], NativeCrash.Pattern)] = [
+            (report(type: "mach", mach: "EXC_BAD_ACCESS", code: "KERN_INVALID_ADDRESS", signal: "SIGSEGV"), .badAccess),
+            (report(type: "signal", signal: "SIGBUS"), .badAccess),
+            (report(type: "signal", signal: "SIGILL"), .swiftRuntime),
+            (report(type: "mach", mach: "EXC_BAD_INSTRUCTION", signal: "SIGILL"), .swiftRuntime),
+            (report(type: "signal", signal: "SIGABRT"), .abort),
+            (report(type: "cpp_exception", signal: "SIGABRT", exception: "std::runtime_error"), .cppException),
+            (report(type: "nsexception", signal: "SIGABRT", exception: "NSInvalidArgumentException", reason: secret), .objcException),
+            (report(type: "termination", signal: "SIGKILL", termination: "memory_limit"), .memory),
+            (report(type: "termination", signal: "SIGKILL", termination: "memory_pressure"), .memory),
+            (report(type: "termination", signal: "SIGKILL", termination: "thermal"), .thermal),
+            (report(type: "termination", signal: "SIGKILL", termination: "cpu"), .cpu),
+            (report(type: "termination", signal: "SIGKILL", termination: "low_battery"), .lowBattery),
+            (report(type: "signal", signal: "SIGPIPE"), .other),
+        ]
+        for (dict, pattern) in cases {
+            #expect(NativeCrash(report: dict)?.pattern == pattern)
+        }
+    }
+
+    @Test func endingsThatSayNothingAreNotReports() {
+        // An unexplained end is what every suspended app killed in the background looks like: the shield's own ledger
+        // decides whether it matters, not this.
+        for reason in ["unexplained", "clean", "reboot", "os_upgrade", "app_upgrade"] {
+            #expect(NativeCrash(report: report(type: "termination", signal: "SIGKILL", termination: reason)) == nil)
+        }
+        #expect(NativeCrash(report: ["report": ["id": "x"]]) == nil)
+        #expect(NativeCrash(report: [:]) == nil)
+    }
+
+    @Test func noPersonalTextReachesTheReport() throws {
+        // The reason, the thread names and the user section are never read; a symbol spelled from the words loses its
+        // spaces and quotes (real symbols come from dladdr: names of code).
+        let native = try #require(NativeCrash(report: report(
+            type: "nsexception", signal: "SIGABRT", exception: "NSInvalidArgumentException", reason: secret,
+            frames: [("CoreFoundation", "__exceptionPreprocess"), ("AmikaPhone", "said: \"\(secret)\"\n")])))
+        let made = ShieldReport(id: "p-1", app: "iPhone", kind: .crash, version: "1.5", build: "41", device: "iPhone18,2",
+                                os: "iOS 27.2.1", madeAt: 1_800_000_000, native: native)
+        let text = made.text
+        #expect(!text.contains(secret))
+        #expect(!text.contains("\""))
+        #expect(!text.contains("said:\n"))
+        #expect(text.contains("Cause: an error inside a system framework (objc_exception)"))
+        #expect(text.contains("NSInvalidArgumentException"))
+        let encoded = String(data: try JSONEncoder().encode(made), encoding: .utf8) ?? ""
+        #expect(!encoded.contains(secret))
+        // Every free name is identifier characters only, cut short.
+        for name in [native.exception, native.signal] + native.frames.map(Optional.some) {
+            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_$.:<>,-() "))
+            #expect(name.map { $0.unicodeScalars.allSatisfy { $0.isASCII && allowed.contains($0) } } ?? true)
+        }
+    }
+
+    @Test func theStackIsCutToThirtyFrames() throws {
+        let frames = (0..<80).map { ("AmikaPhone", Optional("$s10AmikaPhone1fyyF\($0)")) }
+        let native = try #require(NativeCrash(report: report(type: "signal", signal: "SIGSEGV", frames: frames)))
+        #expect(native.frames.count == NativeCrash.frameLimit)
+        #expect(native.lines.contains("0 AmikaPhone $s10AmikaPhone1fyyF0"))
+    }
+
+    // MARK: - the card's report
+
+    @Test func aCrashReportGivesTheCardItsCause() throws {
+        let dir = folder()
+        RunLedger.seedDiedInFront(folder: dir, build: "41", streak: 0)
+        let shield = launch(dir)
+        let offer = try #require(shield.offer)
+        #expect(offer.native == nil)
+        let native = try #require(NativeCrash(report: report(type: "termination", signal: "SIGKILL", termination: "memory_limit")))
+        let updated = try #require(shield.attachNative([native], now: 1_800_000_001))
+        #expect(updated.id == offer.id)
+        #expect(shield.offer?.native?.pattern == .memory)
+        #expect(shield.offer?.summary.hasSuffix("Cause: a memory problem: the system closed her for using too much.") == true)
+        // Kept on the shelf the same way: Crashes and Hangs shows it after the card is gone.
+        shield.answeredOffer()
+        #expect(shield.shelf.all().first { $0.id == offer.id }?.native?.pattern == .memory)
+        // A real crash outranks a kill worked out at launch.
+        let segv = try #require(NativeCrash(report: report(type: "mach", mach: "EXC_BAD_ACCESS", signal: "SIGSEGV")))
+        #expect(NativeCrash.cause(reports: [native, segv], ending: nil)?.pattern == .badAccess)
+    }
+
+    @Test func theCauseStillReachesTheShelfWhenTheCardWasAnsweredFirst() throws {
+        let dir = folder()
+        RunLedger.seedDiedInFront(folder: dir, build: "41", streak: 0)
+        let shield = launch(dir)
+        let offer = try #require(shield.offer)
+        shield.answeredOffer()  // Not now, before KSCrash's reports were read
+        let native = try #require(NativeCrash(report: report(type: "termination", signal: "SIGKILL", termination: "memory_limit")))
+        let updated = try #require(shield.attachNative([native], now: 1_800_000_001))
+        #expect(updated.id == offer.id)
+        #expect(shield.offer == nil)
+        #expect(shield.shelf.all().first { $0.id == offer.id }?.native?.pattern == .memory)
+    }
+
+    @Test func aRunThatFrozeIsTheWatchdogsKill() throws {
+        let dir = folder()
+        let first = launch(dir)
+        first.ledger.markLaunching()
+        first.cameToFront()
+        first.recordHang(seconds: 9, now: 1_800_000_000)  // the last breadcrumb: the hang, then nothing (0x8badf00d)
+        let next = launch(dir, now: 1_800_000_100)
+        #expect(next.ledger.lastEnding?.froze == true)
+        next.attachNative([], now: 1_800_000_101)
+        #expect(next.offer?.native?.pattern == .watchdog)
+        #expect(next.offer?.summary.contains("she froze") == true)
+    }
+
+    @Test func aCrashOutOfSightGoesOnTheShelfWithoutACard() throws {
+        let dir = folder()
+        let shield = launch(dir)  // no bad ending: the last run was never in front
+        #expect(shield.offer == nil)
+        let crash = try #require(NativeCrash(report: report(type: "mach", mach: "EXC_BAD_ACCESS", signal: "SIGSEGV")))
+        let made = try #require(shield.attachNative([crash], now: 1_800_000_002))
+        #expect(shield.offer == nil)
+        #expect(shield.shelf.all().first?.id == made.id)
+        // A kill out of sight (memory, while suspended) is how iOS ends background apps: not a report.
+        let kill = try #require(NativeCrash(report: report(type: "termination", signal: "SIGKILL", termination: "memory_limit")))
+        #expect(launch(folder()).attachNative([kill], now: 1_800_000_003) == nil)
+    }
+
+    @Test func theCauseCrossesFromTheWatchCleaned() throws {
+        var native = NativeCrash(pattern: .badAccess, source: "mach", mach: "EXC_BAD_ACCESS", frames: ["AmikaWatch f"])
+        native.frames.append("AmikaWatch \(secret)!\n")  // a field changed after its init: the iPhone cleans it again
+        let report = ShieldReport(id: "w-1", app: "Apple Watch", kind: .crash, version: "1.5", build: "41",
+                                  device: "Watch7,3", os: "watchOS 27.2", madeAt: 1_800_000_000, native: native)
+        var wire = report.wire()
+        var tampered = report
+        tampered.native?.frames.append("x\(secret)\u{0}")
+        wire["report"] = try JSONEncoder().encode(tampered)
+        let received = try #require(ShieldReport(wire: wire))
+        #expect(received.native?.pattern == .badAccess)
+        #expect(received.native?.frames.allSatisfy { !$0.contains("\n") && !$0.contains("\u{0}") && !$0.contains("!") } == true)
+    }
+}

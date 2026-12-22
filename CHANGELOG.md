@@ -6,6 +6,60 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
+- The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
+  leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its
+  own (95 MB) from Settings > Lite Amika when the Mac is her brain. Until it is here she replies in text; a stopped
+  or paused voice download says so, with Try again or Resume. The crisis screen, the meaning factors and the VAD stay
+  in the app: the crisis card works the moment the app is installed, with nothing downloaded.
+- check_ipa.py lists each app's largest files and Mach-O binaries, and refuses a downloaded model's file in the
+  .ipa; phone_models.py fetch first removes any file in PhoneModels/voice that is not a bundled one.
+- The iPhone's two Silero VADs are different models for different readers (FluidAudio's 256 ms streaming one, the
+  Watch's 576-sample conversion), so both stay (about 2.4 MB).
+- Not measured here: the new .ipa size (measured on CI by check_ipa.py), the voice download's time on a real iPhone.
+### Her own notes (docs/research/REPO_SWEEP_2026-12.md, idea #8, the notes part)
+- She keeps notes to raise something later, apart from their reminders: when they ask ("ask me tomorrow how the
+  interview went", "can you check in with me about the move tonight?"; "remind me" stays a reminder of theirs). Her
+  answer is fixed words.
+- What she said she would do in her reply ("I'll ask you tomorrow how it went") is memory-time's promise list, the one
+  source and the one list on the memory screen ("What she said she'd do"). Her notes book only a promise to ask, remind or
+  check in that names a time, at that time (never sooner than half a day after), and mark it raised there once it
+  rang; "I'll look into that for you" or "I'll let you know" stays in the conversation (review-53).
+- She raises each once at its time with fixed words ("You asked me to bring this up: ...", "Coming back to what I
+  said: ...") through the one proactive gate, held in quiet hours, a care episode, a snooze and the check-in window
+  after a flagged turn. What the person asked for (their "ask me ..." note, or a promise their own turn asked for
+  with a sentence aimed at her that names a time: "remind me to ... tomorrow", "can you check in with me ... tomorrow";
+  not "don't remind me", an aside like "I have to make sure I ...", "Remind me what we said ...?" or "Ask me anything";
+  her line drops her sentence's time words) is theirs and not counted in the day's 2; a promise only she inferred
+  from her reply is counted (review-53, D-66001). Nothing is taken from a flagged turn; a later flag on the turn
+  drops its note, and no promise is raised after words of crisis.
+- The memory screen lists what they asked for ("She'll bring up") with Forget. At most 20; a note goes 14 days after
+  its time. Delete All removes them. Not measured on a device.
+
+### Habits (docs/research/REPO_SWEEP_2026-12.md, idea #8, the habits part)
+- They name a habit in Chat ("new habit: drink water at 9am", "help me make a habit of walking 20 minutes at 7pm");
+  her answer is fixed words. She checks in at that time every day ("Time for drink water. Tap Done when it's done."),
+  with no model call, through the one proactive gate: asked for, so not counted in the day's 2, and held in quiet hours,
+  a care episode and the check-in window after a flagged turn.
+- One tap Done on the notification (and the Watch's mirror of it), in the Watch's Habits list and on Home. The streak
+  and the week's seven dots show on the Watch and on Home. A missed day is never named: the streak restarts quietly.
+- On Home, the Habits card (absent with none) adds one, changes its time, undoes today's Done or removes it. At most 8.
+  Delete All removes them. Not measured on a device.
+
+### Birthdays and our dates (docs/research/REPO_SWEEP_2026-12.md, idea #9, the dates part)
+- She reads yearly dates from what they say ("my mom's birthday is March 3", "tomorrow is Sam's birthday"), each read
+  against the real time of the message it came from, and keeps the first day they talked as our day. Their contacts'
+  birthdays too, only with "Birthdays from your contacts" on (off by default; iOS asks there).
+- Each is marked once a year in fixed words: someone else's the day before ("Tomorrow is Sam's birthday."), theirs and
+  ours on the day, through the one proactive gate (counted in the day's 2 unprompted lines). A day-before line the gate
+  holds waits no later than the start of the day itself; then the day's own line ("Today is Sam's birthday.") takes its
+  place under the same id (review-53). Nothing in a care episode or the check-in window; a flagged turn tells nothing
+  and drops what it told.
+- Forget leaves no name behind: what rang, what they forgot and the gate's record keep only a hash of the date's key
+  (review-53). With "Birthdays and our dates" off, the contacts switch goes off too and nothing is read from Contacts.
+- The list is on the memory screen ("Dates she remembers") with Forget; Delete All removes it. Settings > Moments has
+  the switch. Not measured on a device.
+
 ### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
 - An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
   Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their

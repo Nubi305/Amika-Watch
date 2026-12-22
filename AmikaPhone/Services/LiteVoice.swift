@@ -1,13 +1,14 @@
 // Lite Amika's own voice on the iPhone (docs/LITE.md, docs/REUSE.md section 1 item 2): Kokoro through FluidAudio on
 // the Neural Engine, instead of the Watch's system voice; Silero VAD on the iPhone mic stops her the moment you speak.
-// Models (phone-ship): bundled in the app (PhoneModels/voice, fetched and SHA-256 checked at build time, then signed
-// with the app), so no Bridge and no download is needed (AmikaCore LiteVoiceSource). A build without them downloads
-// the same pinned files from the manifest's URL (Hugging Face, the one public host allowed for model weights), or from
-// the Bridge when that fails and one is paired; each SHA-256 is checked here before it is written. If anything is
-// missing or fails, or Kokoro crashed the app before (LiteVoiceGuard), the reply goes out without audio and the Watch
-// speaks it with the system voice, as before.
+// Models: the VAD is bundled in the app (PhoneModels/voice, fetched and SHA-256 checked at build time, then signed with
+// the app). Her Kokoro voice is not (ipa-room: it took the .ipa over the 200 MB bar): it downloads from the manifest's
+// pinned URLs (Hugging Face, the one public host allowed for model weights) with her mind (MindDownload), or on its own
+// from Settings when the Mac is her brain, or from the Bridge when that fails and one is paired; each SHA-256 is checked
+// here before it is written (AmikaCore VoiceDownloadPlan, LiteVoiceSource). Until it is here, or if anything fails, or
+// Kokoro crashed the app before (LiteVoiceGuard), the reply goes out as text without audio (AmikaCore ReplyAudio) and the
+// Watch reads it in the system voice, labelled so, as before. The crisis card never waits on it: the screen is bundled.
 // Written on Linux; compiled and judged by the macOS CI. On a device: not measured (latency, memory, crash rate,
-// whether the iPhone mic hears the Watch's speaker as speech).
+// whether the iPhone mic hears the Watch's speaker as speech, the voice download's time).
 import AVFoundation
 import CryptoKit
 import Foundation
@@ -27,9 +28,11 @@ final class LiteVoice {
         static let bargeIn = "amika.lite.bargeIn"
     }
 
-    /// What Settings shows.
-    private(set) var status = "Not downloaded"
-    private(set) var downloading = false
+    /// What Settings shows (VoiceDownloadText; the crash guard's own line when it stopped Kokoro).
+    var status: String { guardState.disabled ? LiteText.voiceStoppedOnce : VoiceDownloadText.status(state) }
+    /// Where her voice's download stands (ipa-room: her Kokoro voice is not in the .ipa).
+    private(set) var state: VoiceDownloadState = .notDownloaded(bytes: 0)
+    var downloading: Bool { if case .downloading = state { return true } else { return false } }
     private(set) var guardState: LiteVoiceGuard
     /// Barge-in on (Settings > Lite Amika). On by default; off if her own voice from the Watch stops her.
     /// "Stop her when I talk". Off unless turned on (review-53's trial: quiet-room false stops rose from 7 to 10 of
@@ -37,7 +40,6 @@ final class LiteVoice {
     var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? false {
         didSet { UserDefaults.standard.set(bargeIn, forKey: Keys.bargeIn) }
     }
-
     /// local path -> SHA-256 of the file written there (checked when written).
     @ObservationIgnored private var verified: [String: String]
     @ObservationIgnored private var kokoro: KokoroVoice?
@@ -45,31 +47,41 @@ final class LiteVoice {
     @ObservationIgnored private var synthesisMs: [Double] = []
     @ObservationIgnored var publishLab: (@MainActor (LabResult) -> Void)?
     @ObservationIgnored private let listener: BargeInListener
+    /// The running download's session, so Pause can stop the file in flight, and whether Pause was asked.
+    @ObservationIgnored private var session: URLSession?
+    @ObservationIgnored private var pauseAsked = false
+    @ObservationIgnored private var running = false
 
-    /// Downloaded voice files (a build without the bundled ones), with their record (LiteVoiceRecord).
+    /// Downloaded voice files (her Kokoro voice, and the VAD in a build without it), with their record (LiteVoiceRecord).
     static let downloadFolder: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("LiteModels", isDirectory: true)
     }()
     var downloadDirectory: URL { Self.downloadFolder }
 
-    /// Every voice and VAD file is in the app (checked once per launch: the bundle does not change).
-    @ObservationIgnored private let bundled: Bool
+    /// Which parts came with the app, checked once per launch (the bundle does not change). Since ipa-room the VAD is
+    /// bundled and her voice is not; a build that still carries a part uses it from the bundle.
+    @ObservationIgnored private let bundledSizes: [String: Int]
+    @ObservationIgnored private let voiceBundled: Bool
+    @ObservationIgnored private let vadBundled: Bool
 
-    private static func voiceIsBundled() -> Bool {
+    private static func isBundled(_ role: String, sizes: [String: Int]) -> Bool {
         guard let manifest = PhoneModels.manifest else { return false }
-        return LiteVoiceSource.choose(manifest: manifest, bundledSizes: PhoneModels.bundledSizes(), verified: [:]) == .bundle
+        return LiteVoiceSource.choose(manifest: manifest, roles: [role], bundledSizes: sizes, verified: [:]) == .bundle
     }
 
-    /// Where FluidAudio looks: the bundled voice, else the downloaded one.
-    var modelsDirectory: URL { bundled ? (PhoneModels.bundledVoice ?? downloadDirectory) : downloadDirectory }
+    /// Where FluidAudio looks for Kokoro, and where the barge-in VAD is: each from the bundle, else downloaded.
+    private var voiceDirectory: URL { voiceBundled ? (PhoneModels.bundledVoice ?? downloadDirectory) : downloadDirectory }
+    private var vadDirectory: URL { vadBundled ? (PhoneModels.bundledVoice ?? downloadDirectory) : downloadDirectory }
 
     /// Her voice came with the app (Settings says "In the app").
-    var isBundled: Bool { bundled }
+    var isBundled: Bool { voiceBundled }
 
     private init() {
         listener = BargeInListener()
-        bundled = Self.voiceIsBundled()
+        bundledSizes = PhoneModels.bundledSizes()
+        voiceBundled = Self.isBundled("voice", sizes: bundledSizes)
+        vadBundled = Self.isBundled("vad", sizes: bundledSizes)
         let record = LiteVoiceRecord.load(
             from: Self.downloadFolder,
             legacyVerified: UserDefaults.standard.dictionary(forKey: Keys.verified) as? [String: String],
@@ -82,20 +94,37 @@ final class LiteVoice {
             .flatMap { try? JSONDecoder().decode(LiteVoiceGuard.self, from: $0) } ?? LiteVoiceGuard()
         guardState.launched()  // a mark left from last time: Kokoro crashed the app; use the system voice
         saveGuard()
+        refreshPlan()
         refreshStatus()
     }
 
-    var voiceReady: Bool { !guardState.disabled && (bundled || hasAll(LiteModelGroup.voice)) }
-    var vadReady: Bool { bundled || hasAll(LiteModelGroup.vad) }
+    /// Her voice's files still to fetch (AmikaCore VoiceDownloadPlan): asked for with her mind, or on their own. Kept,
+    /// not computed: the mind's gate reads it on every redraw. Updated as each file lands and when files go.
+    private(set) var plan = VoiceDownloadPlan(missing: [])
+
+    private func refreshPlan() {
+        guard let manifest = PhoneModels.manifest, !voiceBundled else { plan = VoiceDownloadPlan(missing: []); return }
+        let present = verified.filter { FileManager.default.fileExists(atPath: downloadDirectory.appendingPathComponent($0.key).path) }
+        plan = VoiceDownloadPlan.voice(manifest: manifest, bundledSizes: bundledSizes, verified: present)
+    }
+
+    /// Bytes her voice still needs (0 once it is here).
+    var missingBytes: Int { plan.bytes }
+
+    /// Kokoro speaks only when every voice file is here and checked, and the crash guard has not stopped it
+    /// (AmikaCore ReplyAudio): otherwise the reply goes as text and nothing claims to speak.
+    var voiceReady: Bool {
+        guard PhoneModels.manifest != nil else { return false }
+        return ReplyAudio.decide(voice: plan, guardDisabled: guardState.disabled) == .kokoro
+    }
+    var vadReady: Bool { vadBundled || hasAll(LiteModelGroup.vad) }
 
     @ObservationIgnored private var manifestLocals: [String: Set<String>] = [:]
 
     private func hasAll(_ groups: Set<String>) -> Bool {
         let wanted = groups.flatMap { manifestLocals[$0] ?? [] }
-        return !wanted.isEmpty && wanted.allSatisfy { verified[$0] != nil && FileManager.default.fileExists(atPath: url($0).path) }
+        return !wanted.isEmpty && wanted.allSatisfy { verified[$0] != nil && FileManager.default.fileExists(atPath: downloadDirectory.appendingPathComponent($0).path) }
     }
-
-    private func url(_ local: String) -> URL { modelsDirectory.appendingPathComponent(local) }
 
     // MARK: - download
 
@@ -116,55 +145,122 @@ final class LiteVoice {
         return (LiteModelManifest(files: files, totalBytes: total, readyBytes: total), urls)
     }
 
-    /// Fetches what is missing (her voice and the VAD, ~96 MB the first time) when the app was built without them:
-    /// from the pinned public URL, else from the Bridge when one is paired. Started from Settings (his call).
-    func download(bridge client: BridgeClient?) async {
-        guard !downloading, !bundled else { return }
-        if let (manifest, urls) = Self.pinnedFiles(), await download(manifest, fetch: { file in
-            guard let url = urls[file.local] else { throw LiteVoiceError.badManifest }
-            let (data, response) = try await URLSession(configuration: .ephemeral).data(from: url)
-            // HF's 302 to its CDN is followed; bytes from any other host are refused (and SHA-256 checked below).
-            guard (response as? HTTPURLResponse)?.statusCode == 200,
-                  let final = response.url, PhoneModelManifest.allowsRedirect(to: final) else { throw LiteVoiceError.badManifest }
-            return data
-        }) { return }
-        guard let client else { return }
+    /// The groups this build still has to download: her voice (not in the .ipa since ipa-room), and the VAD only in a
+    /// build without it.
+    private var neededGroups: Set<String> {
+        (voiceBundled ? [] : LiteModelGroup.voice).union(vadBundled ? [] : LiteModelGroup.vad)
+    }
+
+    /// Fetches her voice (about 95 MB): with her mind (MindDownload, over Wi-Fi unless the person allowed cellular), or
+    /// on its own from Settings when the Mac is her brain (under the App Store's 200 MB cellular ask, so any network).
+    /// From the pinned public URL, else from the Bridge when one is paired. `progress`: bytes of her voice done so far.
+    /// True once every file is here and checked. Pause ends it with the files fetched so far kept.
+    @discardableResult
+    func download(bridge client: BridgeClient?, allowCellular: Bool = true,
+                  progress: (@MainActor @Sendable (Int) -> Void)? = nil) async -> Bool {
+        guard !running else { return false }  // one run at a time: `downloading` says one is on its way
+        guard !neededGroups.isEmpty, !voiceReadyIgnoringGuard else { refreshStatus(); return true }
+        running = true
+        pauseAsked = false
+        defer { running = false }
+        return await run(bridge: client, allowCellular: allowCellular, progress: progress)
+    }
+
+    /// Pause: the file in flight is dropped (each is fetched whole and checked); the ones already here are kept.
+    func pause() {
+        guard running else { return }
+        pauseAsked = true
+        session?.invalidateAndCancel()
+    }
+
+    private var voiceReadyIgnoringGuard: Bool { plan.isComplete && (vadBundled || hasAll(LiteModelGroup.vad)) }
+
+    private func run(bridge client: BridgeClient?, allowCellular: Bool, progress: (@MainActor @Sendable (Int) -> Void)?) async -> Bool {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.allowsCellularAccess = allowCellular
+        configuration.allowsExpensiveNetworkAccess = allowCellular
+        configuration.allowsConstrainedNetworkAccess = allowCellular
+        let session = URLSession(configuration: configuration)
+        self.session = session
+        defer {
+            session.finishTasksAndInvalidate()
+            self.session = nil
+        }
+        if let (manifest, urls) = Self.pinnedFiles() {
+            let outcome = await download(manifest, progress: progress, fetch: { file in
+                guard let url = urls[file.local] else { throw LiteVoiceError.badManifest }
+                let (data, response) = try await session.data(from: url)
+                // HF's 302 to its CDN is followed; bytes from any other host are refused (and SHA-256 checked below).
+                guard (response as? HTTPURLResponse)?.statusCode == 200,
+                      let final = response.url, PhoneModelManifest.allowsRedirect(to: final) else { throw LiteVoiceError.network }
+                return data
+            })
+            if pauseAsked || outcome != .network || client == nil { return outcome == nil }
+        }
+        guard let client, !pauseAsked else { return false }
         do {
             let manifest = try await client.modelManifest()
-            _ = await download(manifest, fetch: { try await client.modelFile($0) })
+            return await download(manifest, progress: progress, fetch: { try await client.modelFile($0) }) == nil
         } catch {
-            status = "Download stopped - try again later"
+            state = .failed(.network, done: 0, total: missingBytes)
+            return false
         }
     }
 
-    /// True when every file is there and checked.
-    private func download(_ manifest: LiteModelManifest, fetch: (LiteModelFile) async throws -> Data) async -> Bool {
-        downloading = true
-        defer { downloading = false; refreshStatus() }
-        do {
-            remember(manifest)
-            let plan = LiteModelPlan(manifest: manifest, groups: LiteModelGroup.voice.union(LiteModelGroup.vad), verified: verified)
-            var done = 0
-            for file in plan.missing {
+    /// Nil when every file is there and checked; else why it stopped (the state says so too).
+    private func download(_ manifest: LiteModelManifest, progress: (@MainActor @Sendable (Int) -> Void)?,
+                          fetch: (LiteModelFile) async throws -> Data) async -> VoiceDownloadFailure? {
+        remember(manifest)
+        let plan = LiteModelPlan(manifest: manifest, groups: neededGroups, verified: verified)
+        let total = plan.bytes
+        var done = 0
+        state = .downloading(done: 0, total: total)
+        progress?(0)
+        defer { kokoro = nil }  // new files: load again
+        for file in plan.missing {
+            if pauseAsked {
+                state = .paused(done: done, total: total)
+                return .network
+            }
+            do {
                 guard LiteModelPlan.isSafe(file.local) else { throw LiteVoiceError.badManifest }
-                status = "Downloading \(Int(Double(done) / Double(max(plan.bytes, 1)) * 100))%"
                 let data = try await fetch(file)
                 guard SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == file.sha256 else {
                     throw LiteVoiceError.checksum
                 }
                 let target = downloadDirectory.appendingPathComponent(file.local)
-                try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                do {
+                    try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                } catch {
+                    throw LiteVoiceError.disk
+                }
                 try? ModelSealer().seal(target)  // out of backups, like her mind's file
                 verified[file.local] = file.sha256
                 saveRecord()
+                refreshPlan()
                 done += file.size
+                state = .downloading(done: done, total: total)
+                progress?(done)
+            } catch {
+                if pauseAsked {
+                    state = .paused(done: done, total: total)
+                    return .network
+                }
+                let reason = Self.failure(error)
+                state = .failed(reason, done: done, total: total)
+                return reason
             }
-            kokoro = nil  // new files: load again
-            return true
-        } catch {
-            status = "Download stopped - try again later"
-            return false
+        }
+        refreshStatus()
+        return nil
+    }
+
+    private static func failure(_ error: Error) -> VoiceDownloadFailure {
+        switch error {
+        case LiteVoiceError.checksum: return .checksum
+        case LiteVoiceError.disk: return .disk
+        default: return .network
         }
     }
 
@@ -174,14 +270,16 @@ final class LiteVoice {
     }
 
     private func refreshStatus() {
-        if guardState.disabled {
-            status = LiteText.voiceStoppedOnce
-        } else if bundled {
-            status = "In the app"
-        } else if voiceReady {
-            status = vadReady ? "Ready" : "Voice ready"
-        } else if !downloading {
-            status = "Not downloaded"
+        if voiceBundled {
+            state = .inTheApp
+        } else if plan.isComplete {
+            state = .ready
+        } else if case .failed = state {
+            return  // says why until the next try
+        } else if case .paused = state {
+            return
+        } else {
+            state = .notDownloaded(bytes: missingBytes)
         }
     }
 
@@ -203,8 +301,10 @@ final class LiteVoice {
     func wipe() {
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
         try? FileManager.default.removeItem(at: downloadDirectory)
+        state = .notDownloaded(bytes: 0)  // a stopped download's line goes with its files
         verified = [:]  // its record went with the folder
         manifestLocals = [:]
+        refreshPlan()
         kokoro = nil
         refreshStatus()
     }
@@ -222,14 +322,17 @@ final class LiteVoice {
 
     /// Her lite reply as Watch audio (PCM16 24 kHz mono) plus its lip-sync, or nil: the Watch uses the system voice.
     func speak(_ text: String) async -> (audio: Data, mouth: LipSync)? {
-        guard voiceReady, !text.isEmpty, guardState.begin() else { return nil }
+        // crash-shield: not in Safe Mode, nor after a crash inside her voice on this build (the system voice speaks).
+        guard voiceReady, !text.isEmpty, AppCrashShield.allows(.voice), guardState.begin() else { return nil }
         saveGuard()  // the mark is on disk before Kokoro runs: a crash in it is seen at the next launch
+        AppCrashShield.shared.begin(.voice)  // the shield's marker and breadcrumb, written before Kokoro runs
         defer {
             guardState.end()
             saveGuard()
+            AppCrashShield.shared.end(.voice)
         }
         do {
-            let voice = kokoro ?? KokoroVoice(modelsDirectory: modelsDirectory)
+            let voice = kokoro ?? KokoroVoice(modelsDirectory: voiceDirectory)
             kokoro = voice
             let started = Date()
             let speech = try await voice.speak(text)
@@ -250,7 +353,7 @@ final class LiteVoice {
     /// with its id the moment speech starts.
     func listenForBargeIn(id: String, seconds: TimeInterval, stop: @escaping @MainActor (String) -> Void) {
         guard bargeIn, vadReady, seconds > 0 else { return }
-        let model = url("silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc")
+        let model = vadDirectory.appendingPathComponent("silero-vad-coreml/silero-vad-unified-256ms-v6.2.1.mlmodelc")
         listener.start(id: id, seconds: seconds, model: model, stop: stop)
     }
 
@@ -260,6 +363,12 @@ final class LiteVoice {
 enum LiteVoiceError: Error {
     case badManifest
     case checksum
+    /// The host did not answer 200, or the bytes came from off Hugging Face.
+    case network
+    /// The file could not be written (a full disk).
+    case disk
+    /// No microphone format (0 Hz, as during a route change): no tap is installed on it.
+    case noMicrophone
 }
 
 /// The iPhone mic at 16 kHz, 4096-sample chunks into Silero VAD, gated by AmikaCore BargeInGate (which reply, until
@@ -360,14 +469,16 @@ final class VadMic: @unchecked Sendable {
         let input = engine.inputNode
         try? input.setVoiceProcessingEnabled(true)
         let source = input.outputFormat(forBus: 0)
+        // No microphone format yet (0 Hz, as during a route change): installTap raises on it (crash-audit item 9).
+        guard AudioFrames.usable(rate: source.sampleRate, channels: source.channelCount) else { throw LiteVoiceError.noMicrophone }
         guard let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(SpeechStartDetector.sampleRate),
                                          channels: 1, interleaved: false),
               let converter = AVAudioConverter(from: source, to: target) else { throw LiteVoiceError.badManifest }
         let size = SpeechStartDetector.chunkSize
         input.installTap(onBus: 0, bufferSize: 4096, format: source) { [weak self] buffer, _ in
             guard let self else { return }
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * target.sampleRate / source.sampleRate) + 32
-            guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
+            guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: source.sampleRate, to: target.sampleRate),
+                  let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
             var fed = false
             var error: NSError?
             converter.convert(to: out, error: &error) { _, status in

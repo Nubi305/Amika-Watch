@@ -390,6 +390,8 @@ public final class BridgeClient: Sendable {
     /// Saves an idea. Resending the same id is harmless (200, `duplicate: true`).
     public func postIdea(_ request: IdeaRequest) async throws -> IdeaResponse {
         let response = try await send("POST", "ideas", body: try Self.encode(request))
+        // idea-care: the Bridge's crisis screen held it (422 held_for_care): its own error, so the relay shows the card
+        if IdeaDelivery.isHeldForCare(status: response.status, body: response.body) { throw IdeaHeldForCare() }
         try Self.check(response, allow: [200, 201])
         return try Self.decode(IdeaResponse.self, response.body)
     }

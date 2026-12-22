@@ -8,7 +8,7 @@ import Foundation
 // (phone-mind 9348a6a); the conformance is in BrainStoreConformance.swift. Built as:
 //
 //     extension MindGovernor: BrainMindBackend {}
-//     BrainMindModel(governor, prefixCount: persona.prefixMessages) { messages, prefix in
+//     BrainMindModel(governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
 //         MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
 //                     sampling: .her(seed: ...))
 //     }
@@ -27,31 +27,41 @@ public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unche
     public let backend: Backend
     /// Her fixed prefix (system prompt and example exchanges): the messages Mind keeps the read state of.
     public let prefixCount: Int
-    let makeRequest: ([BrainMessage], Int) -> Backend.Request
+    /// Made in the app's @MainActor code (PhoneHerMind.prepareIfReady) and called by `stream` on her turn's thread:
+    /// @Sendable, so it is never inferred main-actor isolated and checked there (crash-hunt, F-crash-27800: build 28
+    /// trapped here when they texted her).
+    let makeRequest: @Sendable ([BrainMessage], Int) -> Backend.Request
     private let lock = NSLock()
     private var _last: (counts: Backend.Counts, stop: Backend.Stop)?
 
     /// What the last finished reply counted and why it ended (first token, tokens per second: phone-eval's numbers).
     public var last: (counts: Backend.Counts, stop: Backend.Stop)? { lock.lock(); defer { lock.unlock() }; return _last }
 
-    public init(_ backend: Backend, prefixCount: Int, makeRequest: @escaping ([BrainMessage], Int) -> Backend.Request) {
+    public init(_ backend: Backend, prefixCount: Int, makeRequest: @escaping @Sendable ([BrainMessage], Int) -> Backend.Request) {
         (self.backend, self.prefixCount, self.makeRequest) = (backend, prefixCount, makeRequest)
     }
 
     public func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
         let request = makeRequest(messages, min(prefixCount, messages.count))
+        TurnStages.mark("mind-request", "messages=\(messages.count)")
         let ended = Flag()
         return AsyncThrowingStream { go in
             let thread = Thread { [self] in
+                TurnStages.mark("mind-thread")
+                var tokens = 0
                 do {
                     let result = try backend.reply(request) { token in
                         if ended.isSet { return false }
+                        tokens += 1
+                        if tokens == 1 || tokens % 10 == 0 { TurnStages.mark(tokens == 1 ? "first-token" : "token", "n=\(tokens)") }
                         go.yield(token)
                         return !ended.isSet
                     }
                     lock.lock(); _last = result; lock.unlock()
+                    TurnStages.mark("mind-done", "n=\(tokens) stop=\(result.1)")
                     go.finish()
                 } catch {
+                    TurnStages.mark("mind-error", "n=\(tokens) \(type(of: error))")
                     go.finish(throwing: error)
                 }
             }

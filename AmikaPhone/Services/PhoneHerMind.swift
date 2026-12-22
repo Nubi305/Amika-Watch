@@ -71,9 +71,15 @@ struct PhoneProtectedFolders: ProtectedFolders {
 final class HerTurnEnding: @unchecked Sendable {
     private let lock = NSLock()
     private var _kept: BrainKeptTurn?
+    private var _cut = false
     var kept: BrainKeptTurn? {
         get { lock.lock(); defer { lock.unlock() }; return _kept }
         set { lock.lock(); _kept = newValue; lock.unlock() }
+    }
+    /// crash-hunt stall step 2: her mind's bound cut this reply (MindCut.wasCut on her session's events).
+    var cut: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _cut }
+        set { lock.lock(); _cut = newValue; lock.unlock() }
     }
 }
 
@@ -147,6 +153,11 @@ final class PhoneHerMind {
         // 42-1: never while Delete All runs (`wiping`), nor before one the app was killed in has finished: her mind is
         // not made again on the memory being deleted.
         guard turn == nil, !lettingGo, !wiping, !DeleteAll.Unfinished.pending(.standard), let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        // crash-hunt: the app died inside her mind's work on the CPU too, on this build: her mind stays off until the
+        // next build; Lite, the Mac or the fixed line answers, and the crisis card needs no mind (R-022).
+        guard PhoneMind.crashGuard.rung != .off else { return Self.log.error("her mind: off on this build after crashes") }
+        // crash-shield: in Safe Mode her mind is not started (Lite, the Mac or Safe Mode's line answers; crisis works).
+        guard AppCrashShield.allows(.mind) else { return Self.log.notice("her mind: resting in Safe Mode") }
         // her character from SOUL.md (PhoneSoul): the bundled persona until the person changes it
         guard let persona = PhoneSoul.persona() ?? (try? BrainPersona.bundled(.main)) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
@@ -154,7 +165,7 @@ final class PhoneHerMind {
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
         PhonePocket.shared.attachMind(mind.governor)
-        let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { messages, prefix in
+        let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
             MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
                         sampling: .her(seed: UInt32.random(in: 0...UInt32.max)))
         }
@@ -172,14 +183,26 @@ final class PhoneHerMind {
         let inFront = UIApplication.shared.applicationState == .active
         Task { if inFront { await learner.resume() } else { await learner.pause() } }
         // A prompt over her context is asked again with less history (review fable-app item 13), not dropped.
-        let fitting = BrainFittingModel(model, prefixCount: persona.prefixMessages)
+        // crash-hunt stall step 2: a reply with no first token, or no new one, within her bound is cut (MindBound).
+        let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
+        let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
-                                  learnsAtKeep: false) {
+                                  learnsAtKeep: false) { @Sendable in
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
+    }
+
+    /// Her checkup (PhoneCheckup): her model alone, once her file is there and checked; nil otherwise. The checkup
+    /// asks it directly, never her turn, her memory, her learner or her history (docs/briefs/checkup.md item 3).
+    func mindForCheckup() -> PhoneMind? {
+        // Her turn and learner, if this is the first to make them, are made outside the checkup's seal: the Task {}
+        // that resumes her learner would carry it, and her real learn queue would be asked and its facts refused
+        // (review B1; BrainLearner also leaves its queue alone when sealed). Only the checkup's own work is sealed.
+        CheckupSeal.$active.withValue(false) { prepareIfReady() }
+        return mind
     }
 
     /// Her memory, opened once and shared by her turn and the memory screen (MemoryViews.swift): two connections

@@ -133,24 +133,133 @@ public struct PhoneModelFile: Codable, Sendable, Equatable {
 
 // MARK: - her voice: bundled, or downloaded from the pinned host
 
-/// Where Lite Amika's voice files come from. The .ipa carries them (PhoneModels/voice, fetched and SHA-256 checked
-/// at build time by phone_models.py, then code-signed with the app); a build without them (a local Xcode build that
-/// skipped the fetch) downloads the same pinned files from Hugging Face, or from the Bridge when one is paired.
+/// Where each part of Lite Amika's voice comes from, asked one role at a time (ipa-room): the VAD ("vad") is in the
+/// .ipa (PhoneModels/voice, fetched and SHA-256 checked at build time by phone_models.py, then code-signed with the
+/// app); her Kokoro voice ("voice") is not (it took the .ipa over 200 MB) and downloads from the pinned Hugging Face
+/// URLs, with her mind or on its own (VoiceDownloadPlan), or from the Bridge when one is paired. A build that still
+/// carries every file of a role uses them from the bundle.
 public enum LiteVoiceSource: Equatable, Sendable {
-    /// Every voice and VAD file is in the app bundle: no download, no Bridge.
+    /// Every file of the asked roles is in the app bundle, at its pinned size: no download, no Bridge.
     case bundle
-    /// Some are missing: download them (`missing`) into Application Support.
+    /// Some are not: download the ones not yet checked (`missing`) into Application Support.
     case download(missing: [PhoneModelFile])
 
+    /// `roles`: the manifest roles asked for ("voice", "vad"). Files built in CI (the crisis screen) never count.
     /// `bundledSizes`: local path -> size of each file found in the bundle's PhoneModels/voice folder.
     /// `verified`: local path -> SHA-256 recorded when a downloaded file was checked (LiteModelPlan's record).
-    public static func choose(manifest: PhoneModelManifest, bundledSizes: [String: Int],
-                              verified: [String: String]) -> LiteVoiceSource {
-        let wanted = manifest.bundledFiles.filter { file in
-            manifest.models.contains { $0.files.contains(file) && ["voice", "vad"].contains($0.role) }
-        }
+    public static func choose(manifest: PhoneModelManifest, roles: Set<String> = ["voice", "vad"],
+                              bundledSizes: [String: Int], verified: [String: String]) -> LiteVoiceSource {
+        let wanted = manifest.files(roles: roles)
         if !wanted.isEmpty, wanted.allSatisfy({ bundledSizes[$0.local] == $0.size }) { return .bundle }
         return .download(missing: wanted.filter { verified[$0.local] != $0.sha256 })
+    }
+}
+
+extension PhoneModelManifest {
+    /// Every downloadable (not built) file of the ready models with one of these roles, whatever their delivery.
+    public func files(roles: Set<String>) -> [PhoneModelFile] {
+        models.filter { roles.contains($0.role) && $0.isReady }.flatMap(\.files).filter { $0.builtBy == nil }
+    }
+}
+
+/// Her Kokoro voice's download (ipa-room, the lead's ruling): not in the .ipa. It comes with her mind (one download,
+/// one progress line, the sizes of both on screen before it starts), or on its own (about 95 MB) when the Mac is her
+/// brain and her mind is not on this iPhone. Until every file is here and checked she replies in text: nothing claims
+/// to speak. The crisis screen, the meaning factors and the VAD are bundled and never part of this plan, so the
+/// crisis card, its helplines and the check-in never wait on it (R-022).
+public struct VoiceDownloadPlan: Equatable, Sendable {
+    /// Voice files still to fetch: not in the bundle and not yet checked on disk.
+    public var missing: [PhoneModelFile]
+    public var bytes: Int { missing.reduce(0) { $0 + $1.size } }
+    /// Her voice is here: from the bundle (a build that still carries it) or downloaded and checked.
+    public var isComplete: Bool { missing.isEmpty }
+
+    public init(missing: [PhoneModelFile]) { self.missing = missing }
+
+    /// What her voice still needs, from the app's manifest, what the bundle holds and what was checked on disk.
+    public static func voice(manifest: PhoneModelManifest, bundledSizes: [String: Int],
+                             verified: [String: String]) -> VoiceDownloadPlan {
+        switch LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: bundledSizes, verified: verified) {
+        case .bundle: return VoiceDownloadPlan(missing: [])
+        case .download(let missing): return VoiceDownloadPlan(missing: missing)
+        }
+    }
+
+    /// The bytes asked for with her mind: her mind's file and the voice files still missing, together.
+    public func withMind(mindBytes: Int) -> Int { mindBytes + bytes }
+
+    /// One progress line for both: her voice first (small: it is quickly here, and she can speak once her mind lands),
+    /// then her mind. `voiceDone`: bytes of her voice fetched so far (all of `voiceBytes` once it is here);
+    /// `mindDone`: bytes of her mind's file. Never more than the total.
+    public static func done(voiceDone: Int, voiceBytes: Int, mindDone: Int?, mindBytes: Int) -> Int {
+        min(min(max(voiceDone, 0), voiceBytes) + min(max(mindDone ?? 0, 0), mindBytes), voiceBytes + mindBytes)
+    }
+}
+
+/// How a reply on this iPhone goes out: in her Kokoro voice only when it is here and not stopped after a crash;
+/// otherwise as text (the Watch may read it in the device's own voice, labelled "system voice", never hers).
+public enum ReplyAudio: Equatable, Sendable {
+    case kokoro
+    case text
+
+    public static func decide(voice: VoiceDownloadPlan, guardDisabled: Bool) -> ReplyAudio {
+        voice.isComplete && !guardDisabled ? .kokoro : .text
+    }
+}
+
+/// Where her voice's own download stands (Settings > Lite Amika, and the line under her mind's download).
+public enum VoiceDownloadState: Equatable, Sendable {
+    case notDownloaded(bytes: Int)
+    case downloading(done: Int, total: Int)
+    case paused(done: Int, total: Int)
+    case failed(VoiceDownloadFailure, done: Int, total: Int)
+    case ready
+    /// Every file came with the app (a build that still bundles it).
+    case inTheApp
+}
+
+public enum VoiceDownloadFailure: Equatable, Sendable {
+    /// No network, or the connection ended.
+    case network
+    /// A file did not match its pinned SHA-256: nothing of it was kept.
+    case checksum
+    /// A file could not be written (a full disk).
+    case disk
+}
+
+/// Her voice's words on screen. Plain: what it is, its size, what she does until it is here.
+public enum VoiceDownloadText {
+    public static func status(_ state: VoiceDownloadState) -> String {
+        switch state {
+        case .inTheApp: return "In the app"
+        case .ready: return "On this iPhone"
+        case .notDownloaded(let bytes):
+            return "Not on this iPhone (\(MindDownloadText.megabytes(bytes))). She replies in text until it is."
+        case .downloading(let done, let total):
+            return "Downloading her voice: \(percent(done, total))% of \(MindDownloadText.megabytes(total))"
+        case .paused(let done, let total):
+            return "Paused at \(percent(done, total))% of \(MindDownloadText.megabytes(total)). She replies in text until it is here."
+        case .failed(let reason, _, _):
+            return "Her voice's download stopped: \(words(reason)) She replies in text until it is here."
+        }
+    }
+
+    /// Settings > Lite Amika's button when the voice is not here: on its own, for when the Mac is her brain.
+    public static func downloadAlone(bytes: Int) -> String { "Download her voice (\(MindDownloadText.megabytes(bytes)))" }
+
+    /// Under the button: why it is there.
+    public static let aloneNote = "Her voice downloads with her mind. With your Mac as her brain and no mind on this iPhone, download it here on its own."
+
+    public static func words(_ reason: VoiceDownloadFailure) -> String {
+        switch reason {
+        case .network: return "the connection ended. Try again."
+        case .checksum: return "a file did not match its checksum and was not kept. Try again later."
+        case .disk: return "this iPhone is out of space. Free some, then try again."
+        }
+    }
+
+    static func percent(_ done: Int, _ total: Int) -> Int {
+        total > 0 ? min(100, Int((Double(done) / Double(total) * 100).rounded(.down))) : 0
     }
 }
 
@@ -210,9 +319,13 @@ public enum MindDownloadGate: Equatable, Sendable {
     case offline
     case go(allowCellular: Bool)
 
-    public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind) -> MindDownloadGate {
+    /// `voiceBytes`: her voice's files still missing (VoiceDownloadPlan): asked for with her mind, in the same size.
+    public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind,
+                              voiceBytes: Int = 0) -> MindDownloadGate {
         guard let mind, let file = mind.files.first else { return .notChosen }
-        guard let consent, consent.sha256 == file.sha256 else { return .ask(bytes: mind.bytes, licence: mind.licence) }
+        guard let consent, consent.sha256 == file.sha256 else {
+            return .ask(bytes: mind.bytes + max(voiceBytes, 0), licence: mind.licence)
+        }
         switch network {
         case .offline: return .offline
         case .cellular where !consent.allowCellular: return .waitForWiFi
@@ -485,7 +598,11 @@ public actor ModelFetcher {
         let writer = try FileHandle(forWritingTo: part)
         defer { try? reader.close(); try? writer.close() }
         try writer.seekToEnd()
-        while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty { try writer.write(contentsOf: chunk) }
+        while try pooled({ () throws -> Bool in
+            guard let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            try writer.write(contentsOf: chunk)
+            return true
+        }) {}
         return true
     }
 
@@ -493,8 +610,22 @@ public actor ModelFetcher {
         guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? reader.close() }
         var hasher = makeHasher()
-        while let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty { hasher.update(chunk) }
+        while pooled({ () -> Bool in
+            guard let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            hasher.update(chunk)
+            return true
+        }) {}
         return hasher.finish()
+    }
+
+    /// One chunk's work in its own autorelease pool on Apple platforms (crash-audit item 8): FileHandle hands back
+    /// autoreleased buffers, and a loop over a model of gigabytes kept every 1 MiB of them until the fetch returned.
+    private func pooled<T>(_ body: () throws -> T) rethrows -> T {
+        #if canImport(Darwin)
+        try autoreleasepool { try body() }
+        #else
+        try body()
+        #endif
     }
 
     private func size(of url: URL) -> Int? {
@@ -533,15 +664,18 @@ public enum MindDownloadText {
     }
 
     /// Before the download: size and licence, Wi-Fi unless he allows cellular (App Review 4.2.3(ii)).
-    public static func ask(bytes: Int, licence: String) -> String {
-        askParagraphs(bytes: bytes, licence: licence).joined(separator: " ")
+    public static func ask(bytes: Int, licence: String, voiceBytes: Int = 0) -> String {
+        askParagraphs(bytes: bytes, licence: licence, voiceBytes: voiceBytes).joined(separator: " ")
     }
 
     /// The ask, one short text each: as one text it was 602 pt tall at the largest size, taller than the space
     /// between the bars, and Apple's audit called it clipped (probe run 47550242118). Each stays under
     /// `BridgeDiscovery.maxParagraph`.
-    public static func askParagraphs(bytes: Int, licence: String) -> [String] {
-        ["Amika's mind is a \(megabytes(bytes)) download.",
+    /// `bytes`: everything asked for; `voiceBytes`: the part of it that is her voice (ipa-room: it comes with her mind).
+    public static func askParagraphs(bytes: Int, licence: String, voiceBytes: Int = 0) -> [String] {
+        [voiceBytes > 0
+            ? "Amika's mind and voice are a \(megabytes(bytes)) download (her voice \(megabytes(voiceBytes)))."
+            : "Amika's mind is a \(megabytes(bytes)) download.",
          "Its licence: \(licence).",
          "It downloads once, over Wi-Fi unless you allow cellular.",
          "It stays on this iPhone.",

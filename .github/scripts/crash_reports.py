@@ -159,7 +159,7 @@ def reports(folder: Path, app: str, newest: int, since: float = 0) -> list[Path]
     if not folder.is_dir():
         return []
     found = [p for p in folder.iterdir()
-             if p.name.startswith(app) and p.suffix in (".ips", ".crash") and p.stat().st_mtime > since]
+             if p.name.startswith(app + "-") and p.suffix in (".ips", ".crash") and p.stat().st_mtime > since]
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)[:newest]
 
 

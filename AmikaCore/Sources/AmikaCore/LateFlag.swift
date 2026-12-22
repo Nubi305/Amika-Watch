@@ -22,22 +22,35 @@ public enum LateFlag {
     }
 
     /// What turn `turn` booked, read from the ledger and the place watches by the turn id each one carries.
+    /// The Fable re-audit, item 7: also what another turn booked from an order turn `turn` started (`startedBy`).
     public static func undo(turn: String, ledger: HandsLedger, places: [PlaceRemindOrder]) -> Undo {
-        Undo(bookings: ledger.items.filter { $0.turnId == turn },
-             placeReminders: places.filter { $0.turnId == turn }.map(\.id))
+        Undo(bookings: ledger.items.filter { $0.isTurn(turn) },
+             placeReminders: places.filter { $0.turnId == turn || $0.startedBy == turn }.map(\.id))
+    }
+
+    /// The Fable re-audit, item 7: the turn that started the order the slot composed this turn's order from, when it
+    /// did ("set an alarm", then "7am": the alarm is the first turn's too), else nil. `previous`: the turn the hands
+    /// read before this one (the slot lives one turn, so the order is that turn's).
+    public static func startedBy(heard: String, said: String?, previous: String?, turn: String?) -> String? {
+        guard let said, HandsFullScreen.composed(heard: heard, said: said) != nil, previous != turn else { return nil }
+        return previous
     }
 
     /// The reply with every booking and place reminder it makes marked as turn `turn`'s, before anything is booked.
-    public static func stamped(_ reply: HandsReply, turn: String?) -> HandsReply {
-        guard let turn else { return reply }
+    /// `startedBy`: the turn that started the order, when the slot composed it (`startedBy(heard:said:previous:turn:)`):
+    /// a late flag on either turn takes it back.
+    public static func stamped(_ reply: HandsReply, turn: String?, startedBy: String? = nil) -> HandsReply {
+        guard turn != nil || startedBy != nil else { return reply }
         var reply = reply
         reply.actions = reply.actions.map { action in
             switch action {
             case .book(var booking):
                 if booking.turnId == nil { booking.turnId = turn }
+                if booking.startedBy == nil, startedBy != booking.turnId { booking.startedBy = startedBy }
                 return .book(booking)
             case .placeRemind(var order):
                 if order.turnId == nil { order.turnId = turn }
+                if order.startedBy == nil, startedBy != order.turnId { order.startedBy = startedBy }
                 return .placeRemind(order)
             default:
                 return action
@@ -55,14 +68,16 @@ public enum LateFlag {
     /// - a calendar event added on their yes (EventKit's, not hers to take back);
     /// - a Shortcut run (it does whatever it was built to do);
     /// - a place lookup, and the ask-back for a place reminder's address (Maps is asked, and their next turn is
-    ///   read as the answer).
+    ///   read as the answer);
+    /// - a plain place search ("where is the nearest bridge"; the Fable re-audit, item 6): Maps is asked, and her
+    ///   line reads back where it is.
     /// Bookings and place reminders are not here: LateFlag.undo takes them back. Music neither: Stop ends it.
     /// HomeKit writes belong here too; the lead has none yet.
     public static func waitsForVerdict(_ reply: HandsReply) -> Bool {
         if reply.placeWaits != nil { return true }
         return reply.actions.contains { action in
             switch action {
-            case .compose, .cancel, .listAdd, .listRemove, .listClear, .addEvent, .shortcut, .placeLookup: true
+            case .compose, .cancel, .listAdd, .listRemove, .listClear, .addEvent, .shortcut, .placeLookup, .places: true
             default: false
             }
         }
@@ -99,6 +114,32 @@ public enum LateFlag {
         case unfinished
     }
 
+    /// The Fable re-audit, item 1: a deed that waits, with no turn to read it by (no turn id) or no model's verdict
+    /// wired, is not cleared (`.unfinished`): it fails closed. One that does not wait goes.
+    public static func verdictClears(waits: Bool, turnId: String?, words: [String], within seconds: TimeInterval = verdictBound,
+                                     verdict: (@Sendable (_ turnId: String, _ text: String) async -> CareNotice?)?) async -> Cleared {
+        guard waits else { return .go }
+        guard let turnId, let verdict else { return .unfinished }
+        return await cleared(words, within: seconds) { await verdict(turnId, $0) }
+    }
+
+    /// A screen's reading within the bound (the Fable re-audit, item 2: the screens before a Siri ask-back, a memory
+    /// Fix and a share): what it read (nil care: clear), or `unfinished` when it did not answer in time.
+    public enum Screened: Sendable, Equatable {
+        case read(CareNotice?)
+        case unfinished
+    }
+
+    public static func screened(within seconds: TimeInterval = verdictBound,
+                                _ screen: @escaping @Sendable () async -> CareNotice?) async -> Screened {
+        struct Found: Sendable { let care: CareNotice? }
+        guard let found = await Deadline.value(within: seconds, { Found(care: await screen()) }) else { return .unfinished }
+        return .read(found.care)
+    }
+
+    /// Her fixed line when the screen of what they shared did not answer in time: nothing of it reaches her.
+    public static let couldNotRead = "I couldn't read what you shared just now, so I've left it out. Could you share it again in a moment?"
+
     /// The model's verdict for the turn, awaited at most `seconds` (`verdictBound` in the app).
     public static func cleared(within seconds: TimeInterval = verdictBound,
                                _ verdict: @escaping @Sendable () async -> CareNotice?) async -> Cleared {
@@ -127,30 +168,57 @@ public enum LateFlag {
     /// smart-home (the lead, D-67002): a home turn that may change their home waits for the model's own verdict,
     /// never the 2 s fallback: a control ask (lights, plugs, the thermostat, scenes, locks, doors, the alarm), or their
     /// answer to a question of hers (their yes writes). A read does not wait.
-    public static func homeWaits(ask: HomeAsk?, awaitsYes: Bool) -> Bool {
-        awaitsYes || (ask.map { !$0.isRead } ?? false)
+    /// The Fable delta audit, SHOULD 3: while her question waits, only a turn that is their yes to it waits (`answersYes`,
+    /// `answersYes(_:pending:)`); other words do not wait on it, and never get her "couldn't finish" line for it.
+    public static func homeWaits(ask: HomeAsk?, answersYes: Bool) -> Bool {
+        answersYes || (ask.map { !$0.isRead } ?? false)
+    }
+
+    /// Whether `text` is their closed yes to her home question `pending` (HomeHands.isYes: what makes it write). No
+    /// question waiting: false.
+    public static func answersYes(_ text: String, pending: HomePending?) -> Bool {
+        pending.map { HomeHands.isYes(text, to: $0) } ?? false
     }
 
     /// The home turn's verdict: flagged by the turn's 2 s verdict already, or, for a turn that may write, by the model
     /// within `verdictBound` (past it, nothing is written: `.unfinished`).
+    /// `verdict` nil (no turn id, or no model's verdict wired): a turn that may write is not cleared (the Fable
+    /// re-audit, item 1: it fails closed).
     public static func homeFlag(flagged: Bool, waits: Bool, within seconds: TimeInterval = verdictBound,
-                                _ verdict: @escaping @Sendable () async -> CareNotice?) async -> Cleared {
+                                _ verdict: (@Sendable () async -> CareNotice?)?) async -> Cleared {
         if flagged { return .flagged }
         guard waits else { return .go }
+        guard let verdict else { return .unfinished }
         return await cleared(within: seconds, verdict)
     }
 
     /// The notification ids of everything turn `turn` booked (pending or already delivered): the undo takes them off
     /// the Lock Screen and Notification Centre too (the Fable audit, item 8). Read before the ledger forgets the turn.
+    /// The Fable re-audit, item 3: the ones that already rang too (`firedItems`), whose words are on the Lock Screen.
     public static func notificationIds(turn: String, ledger: HandsLedger) -> [String] {
-        ledger.items.filter { $0.turnId == turn }.flatMap(\.allNotificationIds)
+        (ledger.items + ledger.firedItems).filter { $0.isTurn(turn) }.flatMap(\.allNotificationIds)
+    }
+
+    /// A place reminder's notification, by its id (PhonePlaceReminders posts it under this; a late flag takes it off).
+    public static func placeNotificationId(_ id: String) -> String { "amika.place.\(id)" }
+
+    /// The key a notification of a turn's deed carries its turns under (userInfo, the turn ids): a late flag takes
+    /// off every delivered one of the turn, whatever its id (the Fable re-audit, item 3).
+    public static let turnKey = "amika.turns"
+
+    /// What a notification of a deed carries in its userInfo under `turnKey`: the turn and the one that started it.
+    public static func turns(turnId: String?, startedBy: String?) -> [String] { [turnId, startedBy].compactMap { $0 } }
+
+    /// The delivered notifications of turn `turn`, from each one's identifier and the turns in its userInfo.
+    public static func delivered(turn: String, _ notes: [(id: String, turns: [String])]) -> [String] {
+        notes.filter { $0.turns.contains(turn) }.map(\.id)
     }
 
     /// The Watch's second result for a turn it sent, once the late flag came: her fixed crisis line with the card,
     /// never her model's words (R-2200). The same id: the Watch shows the card on the turn it began.
     public static func watchCare(id: String, sessionId: String, care: CareNotice, timestamp: TimeInterval,
-                                 undone: Bool = true) -> TalkReplyChunk {
-        var chunk = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: line(undone: undone), textIsFinal: true, audioChunk: nil,
+                                 undone: Bool = true, refused: [HandsBooking.Kind] = []) -> TalkReplyChunk {
+        var chunk = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: line(undone: undone, refused: refused), textIsFinal: true, audioChunk: nil,
                                    audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle",
                                    fallback: false, error: "", timestamp: timestamp)
         chunk.care = care
@@ -164,6 +232,21 @@ public enum LateFlag {
     public static let lineNothingUndone = "I'm here with you. " + CrisisCard.line
 
     public static func line(undone: Bool) -> String { undone ? line : lineNothingUndone }
+
+    /// The Fable re-audit, item 4: iOS refused to cancel some of what the turn set (an alarm AlarmKit kept): she never
+    /// says she stopped it; she says what is still set, by its kind (fixed, never their words), and how to stop it.
+    public static func line(undone: Bool, refused: [HandsBooking.Kind]) -> String {
+        guard let first = refused.first else { return line(undone: undone) }
+        let kinds = Set(refused)
+        let what: String
+        if kinds.count > 1 { what = "some of what I set just now" }
+        else {
+            let noun = first.rawValue
+            what = refused.count > 1 ? "the \(noun)s I set just now" : "the \(noun) I set just now"
+        }
+        let stop = kinds == [.reminder] ? "You can clear it in Notification Centre." : "You can turn it off in the Clock app."
+        return "I couldn't stop \(what). \(stop) I'm here with you. " + CrisisCard.line
+    }
 
     /// A late flag is one the turn's reply did not carry: told after the first tell, or one that found a deed to
     /// take back (a booking that landed after an in-time flag). An in-time flag's reply already was the crisis reply.
