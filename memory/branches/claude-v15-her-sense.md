@@ -156,3 +156,14 @@ Run cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests 
 Read in code at 6fed3bad0, not run on a device. SpeaksFirstPhone.writeAhead (HeartRelay.swift) runs when the app comes to the front and after each turn, but at most every writeEvery (30 min). The pass at opening sets lastWrite even when no line was written (the next morning is always planned, and has no words when nothing is told). So 'I have an exam tomorrow' said minutes after opening is booked only by a turn or a return to the front 30 min or more later; with neither, she is silent next morning. Not fixed: the lead asked for nothing new in this merge.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-28708 The check-in after a flagged turn is planned at any budget and is not counted toward the daily limit
+Decision: `checkInSlot` (AmikaCore/Sources/AmikaCore/SpeaksFirst.swift:789) no longer reads any count. The check-in is not counted by ProactiveGate.swift:39 or by `hersOn` (SpeaksFirst.swift:188). Turning 'Morning greeting' off still stops it.
+Why: the reviewer's check-in gap at budget 0 was traced on day 1; the check-in was not planned. Pinned by the permanent test ProactiveBudgetRangeTests.swift:19 at budgets 0 and 1 on a full day. Closes F-speaks-first-28701 and F-speaks-first-28702.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1992 agent","d044ffb1:L1997 agent","d044ffb1:L2007 agent"],"by":["claude-code"]} -->
+
+## F-tests-28703 SpeaksFirstOffTests bans some words in app source, comments included
+`SpeaksFirstOffTests.noScreenHasASwitchForThem` (AmikaCore/Tests/AmikaCoreTests/SpeaksFirstOffTests.swift) reads every .swift file under AmikaPhone and AmikaWatch and fails if any contains `speaksFirstFollowUpsToggle`, `She asks how things went`, `eventLines:`, `eventLinesDefault` or `amika.speaksFirst.followUps`. A comment containing `eventLinesDefault` in AmikaPhone/Interaction/HeartRelay.swift made the full gate exit 1 on 5be8dc118. Fix: reword the comment (now 'on by default (her-sense)'); the gate then passed at 6fed3bad0. Do not write these words in app source, even in comments.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1966 agent","d044ffb1:L1967 tool","d044ffb1:L1971 agent","d044ffb1:L1984 agent"],"by":["claude-code"]} -->
