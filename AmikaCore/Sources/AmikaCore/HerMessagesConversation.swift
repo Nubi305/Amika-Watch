@@ -278,7 +278,7 @@ extension HerMessages.State {
                 return "I'm answering \(settings.contacts[i].name) for you\(untilLine(shown))." + off
             }
             settings.contacts.append(HerMessages.Contact(name: name, until: until))
-            return "I'll answer \(name) for you\(untilLine(until)). Add \(name) to your Reply for Me automation in Shortcuts if they aren't in it yet." + off
+            return "I'll answer \(name) for you\(untilLine(until)). Add \(name) to your Reply for Me automation in Shortcuts if they aren't in it yet. In Settings, Reply for Me, confirm that \(name) only texts you one to one, or I'll ask you before each reply." + off
         case .stop(let id, let name):
             if let i = settings.contacts.firstIndex(where: { $0.id == id }) { settings.contacts[i].until = now }
             return "Okay, I've stopped answering \(name). What they wrote and what I sent stay in Settings, Reply for Me, until you forget them."

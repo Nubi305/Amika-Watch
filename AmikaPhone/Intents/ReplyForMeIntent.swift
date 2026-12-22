@@ -29,12 +29,18 @@ struct ReplyForMeIntent: AppIntent {
     @Parameter(title: "Sender")
     var sender: String
 
+    /// How many people the message went to (Count of the message's Recipients), when the automation passes it: two or more
+    /// is a group chat, which she never answers. NOT MEASURED (a real iPhone only): what Shortcuts gives here, and whether
+    /// it counts the person.
+    @Parameter(title: "Number of Recipients")
+    var recipients: Int?
+
     init() {}
 
     init(message: String, sender: String) { (self.message, self.sender) = (message, sender) }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        .result(value: await PhoneHerMessages.shared.reply(to: message, from: sender))
+        .result(value: await PhoneHerMessages.shared.reply(to: message, from: sender, recipients: recipients))
     }
 }

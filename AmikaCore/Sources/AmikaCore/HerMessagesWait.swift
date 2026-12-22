@@ -38,7 +38,8 @@ extension HerMessages {
 extension HerMessages.State {
     /// Her reply starts its wait; nothing of the decision counts until `finish`. nil when the decision sends nothing.
     public mutating func park(_ decision: HerMessages.Decision, sender: String) -> HerMessages.Parked? {
-        guard case .send(let id, let reply) = decision.outcome, let theirs = decision.lines.first else { return nil }
+        guard case .send(let id, let reply) = decision.outcome, let theirs = decision.lines.first,
+              settings.contacts.contains(where: { $0.id == id }) else { return nil }
         let item = HerMessages.Parked(contactId: id, incoming: theirs.text, reply: reply, at: theirs.at, sender: sender)
         parked.append(item)
         return item
@@ -57,6 +58,11 @@ extension HerMessages.State {
         parked.removeAll { $0.id == item.id }
         guard settings.enabled, !settings.paused,
               let contact = settings.contacts.first(where: { $0.id == item.contactId }), contact.answered(at: now) else {
+            apply(decision, sending: false)
+            return .nothing
+        }
+        // the person wrote to them meanwhile: hers would come after theirs, to a text they may have answered
+        if let last = wrote[contact.id], last > item.at {
             apply(decision, sending: false)
             return .nothing
         }
@@ -82,10 +88,90 @@ extension HerMessages.State {
         }
     }
 
+    // MARK: - A held draft goes stale (review-65 round 3)
+
+    /// Something went to them, or was put before the person to send: every draft to an earlier text is too old.
+    public mutating func wrote(to id: String, at now: Date) {
+        guard settings.contacts.contains(where: { $0.id == id }) else { return }
+        wrote[id] = max(wrote[id] ?? now, now)
+        for j in held.indices where held[j].contactId == id && held[j].at <= now { held[j].lapse() }
+    }
+
+    /// A newer text of theirs came: no draft to an earlier one goes any more, approved or not.
+    mutating func newText(from id: String) {
+        takeBack { $0.contactId == id }
+        for j in held.indices where held[j].contactId == id { held[j].lapse() }
+    }
+
+    /// Approved replies the shortcut has not taken wait for the person again, as held texts.
+    mutating func takeBack(_ which: (HerMessages.Outgoing) -> Bool) {
+        let back = outbox.filter { $0.kind == .approved && $0.given == nil && which($0) }
+        outbox.removeAll { item in back.contains { $0.id == item.id } }
+        for item in back { if let text = item.held { keep(text) } }
+    }
+
+    /// The held texts of theirs that a new one from `sender` is read together with, oldest first: her draft is made again
+    /// from the whole wait. Not those the person must look at, nor those another of their addresses or a group wrote.
+    public func waited(contact id: String, sender: String) -> [HerMessages.Held] {
+        let apart: Set<HerMessages.HoldReason> = HerMessages.mustLook.union([.whichPerson, .group, .afterCrisis, .notLooked, .automated])
+        let theirs = (held + outbox.compactMap { $0.kind == .approved && $0.given == nil ? $0.held : nil })
+            .filter { $0.contactId == id && $0.inGroup != true && apart.isDisjoint(with: $0.reasons)
+                && HerMessages.key($0.sender ?? "") == HerMessages.key(sender) }
+            .sorted { $0.at < $1.at }
+        var out: [HerMessages.Held] = [], size = 0
+        for item in theirs.reversed() {
+            size += item.incoming.unicodeScalars.count + 1
+            if size > HerMessages.maxIncoming / 2 { break }
+            out.insert(item, at: 0)
+        }
+        return out
+    }
+
     private mutating func hold(_ item: HerMessages.Parked, _ contact: HerMessages.Contact, _ reason: HerMessages.HoldReason) -> HerMessages.Held {
         let draft = [.afterCrisis, .notLooked].contains(reason) ? nil : item.reply
         let held = HerMessages.held(contact, item.incoming, draft, [reason], item.at, sender: item.sender)
         keep(held)
-        return held
+        return self.held.first { $0.id == held.id } ?? held
+    }
+}
+
+// MARK: - Delete All, and the same text delivered twice (review-65 round 3)
+
+extension HerMessages {
+    /// Her state and the count of Delete Alls. A change begun before one is refused after it: reading and drafting take
+    /// seconds, and what they come to must not be written into the wiped file.
+    public struct Kept: Sendable {
+        public private(set) var state: State
+        public private(set) var wipes = 0
+
+        public init(_ state: State = State()) { self.state = state }
+
+        /// `since`: `wipes` as it was when the work began; nil: the person's own tap, now. False: refused.
+        @discardableResult
+        public mutating func change(since: Int? = nil, _ change: (inout State) -> Void) -> Bool {
+            guard since == nil || since == wipes else { return false }
+            change(&state)
+            return true
+        }
+
+        public mutating func wipe() {
+            state = State()
+            wipes += 1
+        }
+    }
+
+    /// The last texts to arrive, in memory only: the same one from the same sender within `sameDelivery` is one text
+    /// delivered twice. The second neither gets a reply nor stops the first's.
+    public struct Arrivals: Sendable {
+        private var last: [(text: String, sender: String, at: Date)] = []
+        public init() {}
+
+        public mutating func isNew(_ text: String, from sender: String, at now: Date) -> Bool {
+            last.removeAll { abs(now.timeIntervalSince($0.at)) > HerMessages.sameDelivery }
+            let (text, sender) = (text.trimmingCharacters(in: .whitespacesAndNewlines), HerMessages.key(sender))
+            guard !last.contains(where: { $0.text == text && $0.sender == sender }) else { return false }
+            last.append((text, sender, now))
+            return true
+        }
     }
 }

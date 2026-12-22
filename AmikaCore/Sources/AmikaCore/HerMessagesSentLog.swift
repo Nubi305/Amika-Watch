@@ -29,6 +29,9 @@ extension HerMessages {
         public var text: String
         public var at: Date
         public var how: How
+        /// True: the shortcut took it and gave no word back, so whether it went is not known. Nil: Shortcuts said it ran, or
+        /// it is her reply the automation took.
+        public var unconfirmed: Bool?
 
         public init(id: String = UUID().uuidString, contactId: String?, name: String, text: String, at: Date, how: How) {
             self.id = id
@@ -59,7 +62,16 @@ extension HerMessages {
     /// The recap's line: who she texted and how often, never what she said. nil when she sent nothing.
     /// "I texted for you today: Sam Rivera (2) and Alex Chen." / "I sent 9 texts for you this week: to Sam Rivera,
     /// Alex Chen and 2 more."
-    public static func recapLine(_ entries: [SentEntry], kind: RecapKind) -> String? {
+    /// Texts handed over with no word back are said apart: she does not know that they went.
+    public static func recapLine(_ all: [SentEntry], kind: RecapKind) -> String? {
+        let open = all.filter { $0.unconfirmed == true }
+        guard open.isEmpty else {
+            var names: [String] = []
+            for e in open where !names.contains(e.name) { names.append(e.name) }
+            let handed = "I handed \(open.count) \(open.count == 1 ? "text" : "texts") to Messages, not confirmed: for \(listed(names.count > 3 ? names.prefix(3) + ["\(names.count - 3) more"] : names))."
+            return [recapLine(all.filter { $0.unconfirmed != true }, kind: kind), handed].compactMap { $0 }.joined(separator: " ")
+        }
+        let entries = all
         guard !entries.isEmpty else { return nil }
         var order: [String] = []
         var counts: [String: Int] = [:]
@@ -125,11 +137,14 @@ public struct HerSentWristItem: Sendable, Equatable {
     public var name: String
     public var text: String
     public var at: TimeInterval
+    /// Handed to Messages with no word back.
+    public var unconfirmed: Bool
 
     public static let textLimit = 120
     public static let maxItems = 10
 
-    public init(id: String, name: String, text: String, at: TimeInterval) {
+    public init(id: String, name: String, text: String, at: TimeInterval, unconfirmed: Bool = false) {
+        self.unconfirmed = unconfirmed
         self.id = id
         self.name = name
         self.text = text
@@ -140,15 +155,20 @@ public struct HerSentWristItem: Sendable, Equatable {
         let one = entry.text.replacingOccurrences(of: "\n", with: " ")
         self.init(id: entry.id, name: String(entry.name.prefix(40)),
                   text: one.count > Self.textLimit ? String(one.prefix(Self.textLimit - 1)) + "…" : one,
-                  at: entry.at.timeIntervalSince1970)
+                  at: entry.at.timeIntervalSince1970, unconfirmed: entry.unconfirmed == true)
     }
 
-    var fields: [String: Any] { ["id": id, "name": name, "text": text, "at": at] }
+    var fields: [String: Any] {
+        var f: [String: Any] = ["id": id, "name": name, "text": text, "at": at]
+        if unconfirmed { f["unconfirmed"] = true }
+        return f
+    }
 
     init?(_ d: [String: Any]) {
         guard let id = d["id"] as? String, !id.isEmpty, let name = d["name"] as? String,
               let text = d["text"] as? String else { return nil }
-        self.init(id: id, name: name, text: text, at: (d["at"] as? NSNumber)?.doubleValue ?? 0)
+        self.init(id: id, name: name, text: text, at: (d["at"] as? NSNumber)?.doubleValue ?? 0,
+                  unconfirmed: (d["unconfirmed"] as? NSNumber)?.boolValue ?? false)
     }
 }
 

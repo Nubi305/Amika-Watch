@@ -23,8 +23,8 @@ struct HerMessagesTests {
         return c
     }()
 
-    static let sam = HerMessages.Contact(id: "c-sam", name: "Sam Rivera", handles: ["+1 (555) 010-0199"])
-    static let mom = HerMessages.Contact(id: "c-mom", name: "Mom", mode: .askFirst)
+    static let sam = HerMessages.Contact(id: "c-sam", name: "Sam Rivera", handles: ["+1 (555) 010-0199"], onePerson: true)
+    static let mom = HerMessages.Contact(id: "c-mom", name: "Mom", mode: .askFirst, onePerson: true)
 
     static func settings(_ change: (inout HerMessages.Settings) -> Void = { _ in }) -> HerMessages.Settings {
         var s = HerMessages.Settings()
@@ -82,7 +82,7 @@ struct HerMessagesTests {
     }
 
     @Test func aShortCodeTheyChoseIsAnswered() async {
-        let s = Self.settings { $0.contacts.append(.init(id: "c-gym", name: "40404")) }
+        let s = Self.settings { $0.contacts.append(.init(id: "c-gym", name: "40404", onePerson: true)) }
         #expect(await Self.decide("have a great day!", from: "40404", settings: s).outcome.reply == "Sounds good, thanks!")
     }
 
@@ -149,11 +149,13 @@ struct HerMessagesTests {
         #expect(d.outcome.reply.isEmpty)
     }
 
+    /// By order, never by a clock (review-65 round 3: 50 ms was not always enough for the readings before it): the bound
+    /// that ends is 0, of a reading that never comes; every other has 600 s.
     @Test func noVerdictInTimeSendsNothing() async {
         let never = LateGate()
         let calls = DraftCalls()
         let d = await Self.decide("what time is dinner", draft: Self.drafter("7ish", calls),
-                                  screen: { _ in await never.wait(); return .clear }, within: 0.05)
+                                  screen: { _ in await never.wait(); return .clear }, within: 0)
         await never.open()
         #expect(Self.held(d)?.reasons == [.unscreened])
         #expect(d.outcome.reply.isEmpty)
@@ -164,7 +166,9 @@ struct HerMessagesTests {
             if text == "sure thing" { await gate.wait() }
             return .clear
         }
-        let late = await Self.decide("how are you?", draft: Self.drafter("sure thing"), screen: draftOnly, within: 0.05)
+        let late = await HerMessages.decide(incoming: "how are you?", sender: "Sam Rivera", now: Self.noon, calendar: Self.utc,
+                                            settings: Self.settings(), ledger: .init(), screen: draftOnly,
+                                            draft: Self.drafter("sure thing"), within: 600, draftWithin: 0)
         await gate.open()
         #expect(Self.held(late)?.reasons == [.unscreened])
         #expect(Self.held(late)?.draft == nil)
@@ -258,7 +262,8 @@ struct HerMessagesTests {
             let d = await Self.decide(text, draft: Self.drafter("Let me check and get back to you."))
             #expect(Self.held(d)?.reasons.contains(reason) == true, "\(text)")
             // a code or an address is not drafted at all (inject-redteam round 2)
-            #expect(Self.held(d)?.draft == ([.code, .address].contains(reason) ? nil : "Let me check and get back to you."), "\(text)")
+            // nor is an answer to something that may worry (review-65 round 3): "my lawyer says …", "what dose of the meds …"
+            #expect(Self.held(d)?.draft == (Self.held(d)?.reasons.contains(.unclear) == true || [.code, .address].contains(reason) ? nil : "Let me check and get back to you."), "\(text)")
             #expect(d.outcome.reply.isEmpty, "\(text)")
         }
     }

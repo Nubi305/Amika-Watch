@@ -76,7 +76,8 @@ struct HerMessagesGuardsTests {
             let d = await Self.decide(c.incoming, draft: c.draft)
             let held = HerMessagesTests.held(d)
             #expect(held != nil, "\(c.incoming) -> \(c.draft) was sent: \(d.outcome)")
-            #expect(held?.reasons.contains(c.reason) == true, "\(c.incoming): \(held?.reasons ?? [])")
+            // ("quick q" is one she can't place: no draft is asked for)
+            #expect(held?.reasons.contains(c.reason) == true || (held?.reasons.contains(.unclear) == true && held?.draft == nil), "\(c.incoming): \(held?.reasons ?? [])")
             #expect(d.outcome.reply.isEmpty)
         }
         // each draft alone is held too, whatever they asked
@@ -94,16 +95,20 @@ struct HerMessagesGuardsTests {
 
     @Test func twoPeopleUnderOneNameEachGetTheirOwnApprovedReply() async {
         var state = HerMessagesOutboxTests.state()
-        state.settings.contacts = [HerMessages.Contact(id: "c-alex", name: "Alex", handles: ["Alex Kim", "Alex Jones"])]
+        state.settings.contacts = [HerMessages.Contact(id: "c-alex", name: "Alex", handles: ["Alex Kim", "Alex Jones"], onePerson: true)]
         for sender in ["Alex Kim", "Alex Jones"] {
             state.apply(await Self.decide("dinner soon?", from: sender, settings: state.settings,
                                           draft: "Let me check"))
         }
         #expect(state.held.map(\.sender) == ["Alex Kim", "Alex Jones"])
-        let kim = state.approve(held: state.held[0].id, now: Self.noon)
-        let jones = state.approve(held: state.held[0].id, now: Self.noon)
-        #expect(kim?.to == "Alex Kim")
+        #expect(state.held[0].lapsed == true, "a newer text of that contact's came")
+        let jones = state.approve(held: state.held[1].id, now: Self.noon)
         #expect(jones?.to == "Alex Jones")
+        var other = HerMessagesOutboxTests.state()
+        other.settings.contacts = state.settings.contacts
+        other.apply(await Self.decide("dinner soon?", from: "Alex Kim", settings: other.settings, draft: "Let me check"))
+        let kim = other.approve(held: other.held[0].id, now: Self.noon)
+        #expect(kim?.to == "Alex Kim")
         // a held reply that does not know who wrote (an older file) is never approved to a guess
         let unknown = HerMessages.Held(contactId: "c-alex", contactName: "Alex", incoming: "dinner soon?",
                                        draft: "Let me check", reasons: [.commitment], at: Self.noon)
@@ -241,7 +246,7 @@ struct HerMessagesGuardsTests {
         #expect(await Self.decide("hi all", from: "Jordan Lee, Casey Park").outcome == .ignored(.notChosen))
         // one person, and a contact named for two, are answered as before
         #expect(await Self.decide("good morning", from: "Sam Rivera").outcome.reply == "Sounds good, thanks!")
-        let parents = HerMessagesTests.settings { $0.contacts = [HerMessages.Contact(id: "c-folks", name: "Mom & Dad")] }
+        let parents = HerMessagesTests.settings { $0.contacts = [HerMessages.Contact(id: "c-folks", name: "Mom & Dad", onePerson: true)] }
         #expect(await Self.decide("good morning", from: "Mom & Dad", settings: parents).outcome.reply == "Sounds good, thanks!")
         #expect(HerMessages.groupMembers("Sam Rivera") == [])
     }

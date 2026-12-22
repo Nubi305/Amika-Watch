@@ -30,9 +30,13 @@ struct HerMessagesLookTests {
             HerMessages.Held(id: id, contactId: contact.id, contactName: contact.name, incoming: "dinner soon?", draft: "Let me check",
                              reasons: [.commitment], at: T.noon, sender: contact.name)
         }
-        s.held = [hold("h1", T.sam), hold("h2", T.sam), hold("h3", T.sam), hold("m1", T.mom), hold("m2", T.mom)]
+        // (one approved makes the drafts beside it too old: each is held after the one before was approved)
+        s.held = [hold("h1", T.sam), hold("m1", T.mom)]
         let one = s.approve(held: "h1", now: T.noon), handed = s.handNext(now: T.noon)
-        let two = s.approve(held: "h2", now: T.noon), mom = s.approve(held: "m1", now: T.noon)
+        let mom = s.approve(held: "m1", now: T.noon)
+        s.held = [hold("h2", T.sam)]
+        let two = s.approve(held: "h2", now: T.noon)
+        s.held = [hold("h3", T.sam), hold("m2", T.mom)]
         try #require(one != nil && handed != nil && two != nil && mom != nil)
         s.queue(HerMessages.Outgoing(kind: .ordered, contactId: "c-sam", name: "Sam Rivera", to: "Sam Rivera", text: "on my way", due: T.noon, made: T.noon))
         return s
@@ -48,7 +52,7 @@ struct HerMessagesLookTests {
         let d = await Self.receive(text, &s, at: 1, screen: noScreen ? Self.unread : T.screen)
         #expect(T.held(d)?.reasons == [noScreen ? .unscreened : .worried])
         #expect(s.outbox.map(\.text) == ["Let me check", "on my way"] && s.outbox.first?.contactId == "c-mom", "Sam's drafts went; Mom's and the person's own order stay")
-        #expect(s.held.filter { $0.contactId == "c-sam" }.allSatisfy { $0.draft == nil && !HerMessages.offerable($0) })
+        #expect(s.held.filter { $0.contactId == "c-sam" }.allSatisfy { $0.draft == nil && !HerMessages.offerable($0, now: HerMessagesTests.noon) })
         #expect(s.held.contains { $0.id == "m2" && $0.draft != nil })
         let late = s.approve(held: "h3", now: T.noon)
         #expect(late == nil)

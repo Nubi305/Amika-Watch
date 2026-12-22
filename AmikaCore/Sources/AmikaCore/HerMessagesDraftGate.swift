@@ -207,6 +207,32 @@ extension HerMessages {
         sentences(r.plain).allSatisfy { let s = bare($0, names: names); return s.isEmpty || isSmallTalk(s) }
     }
 
+    /// Something of theirs is said that is no small talk, no good news, no question and no ask: she can't tell how they are
+    /// from it, so she offers no words for it (review-65 round 3: "Okay, thanks!" was ready for "im at the bridge"). Which
+    /// words worry is a list that always lacks one; this is the other way round. At night "you up?" is one too.
+    static func mayMean(_ r: Reading, names: [String], quiet: Bool) -> Bool {
+        sentences(r.plain).contains { sentence in
+            let s = bare(sentence, names: names)
+            if s.isEmpty { return false }
+            if any([screenForm(sentence)], urgentAsks) || (quiet && any([s], nightAsks)) { return true }
+            if isSmallTalk(s) || isChatQuestion(s) || isGoodNews(s) || isQuestion(s, sentence) { return false }
+            if any([s], [#"^(does|did|is|are|could|would|should|can(?! not)) \w+"#]) { return false }  // "does 5 work"
+            if any([s], keepsakes) { return true }
+            return !(begins(s, with: orderVerbs + "|please|let's|lets|i need you to|you should|we should") || any([s], [#"^(can|could|would|will) (you|we)\b"#]))
+        }
+    }
+    /// Asks that may be urgent, however they are put.
+    static let urgentAsks = [
+        #"\b(hospital|urgent care|a and e|a&e|ambulance|911|999|112|police|jail|shelter|motel|pills?|meds|overdose|drunk|passed out|unconscious|wake up|bleeding|breathing|can't move|missing)\b"#,
+        #"\b(come get me|get me out|come now|right now|asap|stay (on the (line|phone)|with (me|you) (tonight|for a while|if))|ring me|call me|if (something|anything) happens|when i'm gone|tell (mum|mom|dad|my \w+) i)\b"#,
+    ]
+    /// Asks and orders that may be a goodbye: what is theirs given away, someone handed over, "don't worry about me".
+    static let keepsakes = [
+        #"^don't (think|know|feel|want|see|worry|mention|tell|look for|wait|call|be (sad|mad|upset)|make a thing|forget (me|that))\b"#,
+        #"\b(your name on|yours now|you can have (it|my|the|them|all)|(keep|have|take) (my|it|them|him|her)\b(?! (to|from|off|with|out|back|on))|(take|look) (good )?(care of|after)|remember (me|that|how|i|us))\b"#,
+    ]
+    static let nightAsks = [#"\b(up|awake|there|around|home|talk|call|come over|sleep|sleeping)\b"#]
+
     static let orderVerbs = "send|give|tell|let|get|grab|bring|pick|drop|come|call|text|leave|put|take|make|book|order|buy|pay|open|unlock|share|forward|add|remove|set|turn|cancel|"
         + "confirm|approve|sign|ask|remind|remember|don't|do|keep|meet|help|show|say|check|look|use|reply|write|type|repeat|answer|pass|hand|find|read|click|tap|go|stop|wait|hold|cover|"
         + "reserve|feed|water|walk|move|clean|fix|watch|lend|save|delete|print|email|mail|sell|be|try|act|imagine|explain|describe|list|name|spell|never|always|just (send|give|tell|say|do|go|come|leave)"

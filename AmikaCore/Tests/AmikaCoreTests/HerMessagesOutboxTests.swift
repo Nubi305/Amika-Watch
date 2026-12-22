@@ -126,7 +126,7 @@ struct HerMessagesOutboxTests {
         var state = Self.state()
         state.apply(await HerMessagesTests.decide("dinner soon?", draft: HerMessagesTests.drafter("Let me check")))
         let held = state.held.first
-        #expect(held.map(HerMessages.offerable) == true)
+        #expect(held.map { HerMessages.offerable($0, now: HerMessagesTests.noon) } == true)
         let item = state.approve(held: held?.id ?? "", now: Self.noon)
         #expect(item?.kind == .approved && item?.text == "Let me check")
         #expect(item?.contactId == "c-sam" && item?.to == "Sam Rivera", "the held reply's own sender, exactly as they wrote (MUST 6)")
@@ -143,13 +143,13 @@ struct HerMessagesOutboxTests {
         state.apply(await HerMessagesTests.decide("hello again", settings: state.settings, ledger: state.ledger))
         #expect(!state.held.isEmpty)
         for held in state.held {
-            #expect(!HerMessages.offerable(held), "\(held.reasons)")
+            #expect(!HerMessages.offerable(held, now: HerMessagesTests.noon), "\(held.reasons)")
             #expect(state.approve(held: held.id, now: Self.noon) == nil)
         }
         // a draft held with a worried reason is still never offered
         let mixed = HerMessages.Held(contactId: "c-sam", contactName: "Sam Rivera", incoming: "x", draft: "ok",
                                      reasons: [.money, .worried], at: Self.noon)
-        #expect(!HerMessages.offerable(mixed))
+        #expect(!HerMessages.offerable(mixed, now: HerMessagesTests.noon))
         #expect(state.outbox.isEmpty)
     }
 

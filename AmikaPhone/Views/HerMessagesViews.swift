@@ -11,6 +11,8 @@ import SwiftUI
 struct HerMessagesScreen: View {
     private let messages = PhoneHerMessages.shared
     @State private var newName = ""
+    /// Just added: the person is asked whether they ever write in a group chat.
+    @State private var askedAbout: HerMessages.Contact?
     /// The name field: let go once a person is added, so the keyboard leaves the rest of the screen in reach.
     @FocusState private var nameFocused: Bool
     @State private var editing: HerMessages.Held?
@@ -64,12 +66,24 @@ struct HerMessagesScreen: View {
                     Button("Add") {
                         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !name.isEmpty, settings.contact(for: name) == nil else { return }
-                        messages.update { $0.settings.contacts.append(HerMessages.Contact(name: name)) }
+                        let added = HerMessages.Contact(name: name)
+                        messages.update { $0.settings.contacts.append(added) }
+                        askedAbout = added
                         newName = ""
                         nameFocused = false
                     }
                     .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("herMessages.add")
+                }
+                if let asked = askedAbout.flatMap({ a in settings.contacts.first { $0.id == a.id } }), asked.onePerson != true {
+                    // not a dialog: it may wait, and until it is answered she asks before each reply
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Does \(asked.name) only text you one to one, never in a group chat? Until you say so, she asks you before each reply.")
+                            .font(.footnote)
+                        Button("Yes, Only One to One") { messages.confirmOnePerson(asked.id, true) }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("herMessages.onePerson")
+                    }
                 }
             }
 
@@ -104,6 +118,7 @@ struct HerMessagesScreen: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("To \(entry.name): \(entry.text)")
                             Text(entry.at.formatted(date: .abbreviated, time: .shortened)).font(.footnote)
+                            if entry.unconfirmed == true { Text(HerMessages.notConfirmed).font(.footnote) }
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("herMessages.sent")
@@ -145,7 +160,7 @@ struct HerMessagesScreen: View {
                         .font(.footnote)
                 }
                 Toggle("Sign Her Messages", isOn: binding(\.signature))
-                Text("By herself she answers only greetings, small talk and good news, about \(Int(HerMessages.waitForMore)) seconds after they write, so a second text can still stop her. Questions wait for you with her draft, and while anything from someone waits, she sends them nothing alone. She also asks you about money, codes and passwords, addresses and places, new times or plans, legal or medical questions, anything tense, anyone asking if they're talking to an AI, and anything she isn't sure of. At most \(HerMessages.maxPerHour) replies to one person an hour.")
+                Text("By herself she answers only greetings, small talk and good news, about \(Int(HerMessages.waitForMore)) seconds after they write, so a second text can still stop her. Questions wait for you with her draft, and while anything from someone waits, she sends them nothing alone. What she can't place, or what worries her, comes to you with no draft. She never answers a group chat. She also asks you about money, codes and passwords, addresses and places, new times or plans, legal or medical questions, anything tense, anyone asking if they're talking to an AI, and anything she isn't sure of. At most \(HerMessages.maxPerHour) replies to one person an hour.")
                     .font(.footnote)
             }
         }
@@ -202,13 +217,16 @@ private struct HeldRow: View {
     @Binding var sendLine: String?
     private var messages: PhoneHerMessages { PhoneHerMessages.shared }
     private var asksWho: Bool { held.reasons.contains(.whichPerson) }
+    private var old: Bool { held.tooOld(at: Date()) }
+    /// It may be someone who needs them: a call is offered (not for a group chat, where no one is known as its writer).
+    private var careful: Bool { held.inGroup != true && (held.reasons.contains(.worried) || held.reasons.contains(.unclear)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // someone who may not be them is shown as their phone names them, never as the person's contact
-            Text("\(asksWho ? HerMessages.shown(held.sender ?? "Someone", 60) : held.contactName): \(HerMessages.shown(held.incoming, 2000))")
+            Text("\(asksWho ? HerMessages.shown(held.sender ?? "Someone", 60) : HerMessages.writer(held)): \(HerMessages.shown(held.incoming, 2000))")
                 .font(.body)
-            if let draft = held.draft { Text("Her draft: \(draft)").font(.callout) }
+            if old { Text(HerMessages.tooOldLine).font(.callout) } else if let draft = held.draft { Text("Her draft: \(draft)").font(.callout) }
             Text("Held: " + held.reasons.map(HerMessages.why).joined(separator: ", ")).font(.footnote)
             if asksWho {
                 Button("This Is \(held.contactName)") { messages.confirmSender(held) }
@@ -216,11 +234,15 @@ private struct HeldRow: View {
                     .accessibilityHint("Reply for Me answers this sender as \(held.contactName) from now on")
             }
             HStack {
-                if let draft = held.draft {
+                if careful {
+                    Button("Call") { Task { sendLine = await messages.call(held).line } }
+                        .buttonStyle(.borderless)
+                }
+                if let draft = held.draft, !old {
                     Button("Send") { Task { sendLine = await messages.send(held, text: draft).line } }
                         .buttonStyle(.borderless)
                 }
-                Button(held.draft == nil ? "Answer" : "Edit", action: edit).buttonStyle(.borderless)
+                Button(old ? "Write" : held.draft == nil ? "Answer" : "Edit", action: edit).buttonStyle(.borderless)
                 Spacer()
                 Button("Dismiss") { messages.dismiss(held) }.buttonStyle(.borderless)
             }
@@ -237,7 +259,7 @@ private struct HeldEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("\(held.contactName) wrote") { Text(HerMessages.shown(held.incoming, HerMessages.maxKept)) }
+                Section("\(HerMessages.writer(held)) wrote") { Text(HerMessages.shown(held.incoming, HerMessages.maxKept)) }
                 Section("Your reply") {
                     TextField("Reply", text: $text, axis: .vertical)
                         .accessibilityIdentifier("herMessages.editText")
@@ -255,7 +277,7 @@ private struct HeldEditSheet: View {
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .onAppear { text = held.draft ?? "" }
+            .onAppear { text = held.tooOld(at: Date()) ? "" : held.draft ?? "" }
         }
     }
 }
@@ -283,6 +305,13 @@ struct HerPersonScreen: View {
                         } })) {
                         Text("Send for Me").tag(HerMessages.Mode.autoSend)
                         Text("Ask Me First").tag(HerMessages.Mode.askFirst)
+                    }
+                    Toggle("Only Texts Me One to One", isOn: Binding(get: { contact.onePerson == true },
+                                                                    set: { messages.confirmOnePerson(contact.id, $0) }))
+                        .accessibilityIdentifier("herMessages.onePersonToggle")
+                    if contact.onePerson != true {
+                        Text("She can't tell a group chat from a text to you alone, so she asks you before each reply. Turn this on if \(contact.name) never writes to you in a group chat.")
+                            .font(.footnote)
                     }
                     if contact.flagged || contact.unlooked != nil {
                         Text(HerMessages.waitsForLook(contact))

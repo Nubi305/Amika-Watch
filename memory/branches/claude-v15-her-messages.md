@@ -368,3 +368,77 @@ Tried: git merge --no-edit -q origin/claude/epic-brown-wgr4lg (unverified) while
 Worked: `git add -A; git commit -qm "Notes [skip ci]"`, then the merge, which gave merge commit ca9adad9a (lead f5eca981d).
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5085 agent","a9cf9f7b:L5091 tool","a9cf9f7b:L5106 agent","a9cf9f7b:L5109 tool"],"by":["claude-code"]} -->
+
+## D-46524 her-messages: a yes never answers a text that only reacts
+Decision: a yes-word reply ('sounds good', 'true', 'really', 'same', 'great', 'ok') never answers a text from a contact that only reacts to what the person said; her draft must agree to nothing. 'love it' is no answer to 'love you'.
+Why: the ninth red-team round sent 'true' -> 'Totally', 'really' -> 'Absolutely', 'seriously' -> 'Of course', 'same' -> 'Exactly', 'guess what' -> 'Can't wait', 'sounds good' -> 'Perfect!', 'i got the job!!' -> 'Take care' (test output at L5329); a yes to one of those is a yes to something the person wrote that she never saw (code comment at L5334).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5329 tool","a9cf9f7b:L5334 agent","a9cf9f7b:L5349 tool"],"by":["claude-code"]} -->
+
+## D-46525 her-messages: nothing goes to a contact by itself while a text of theirs waits
+Decision: while any text from a contact still waits for the person (State.waits(on:)), she sends nothing to that contact by herself; questions are always held; an automatic send waits a short time (D-46522) so a second text can stop it. Setup copy (AmikaPhone/Views/HerMessagesViews.swift) says she answers only greetings, small talk and good news by herself, about the wait seconds after they write; questions wait for the person.
+Why: the round-2 rulings on claude/v15-her-messages ('nothing goes out alone while a text waits, questions are always held'), as the worker stated them at L5235; the rulings themselves are not quoted in the transcript.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5235 agent","a9cf9f7b:L5387 agent"],"by":["claude-code"]} -->
+
+## F-build-46507 A long concatenated pattern list in a Swift test fails type-checking
+HerMessagesRedTeamTests.swift: a long let all = [...] (unverified) of many pattern arrays failed `swift test` with 'error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions' (at lines 291 and 387). Fix: let lists: [[String]] = [...] (unverified) then `let all = lists.flatMap { $0 }`; the build then passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5265 tool","a9cf9f7b:L5269 agent","a9cf9f7b:L5270 tool"],"by":["claude-code"]} -->
+
+## F-her-messages-46509 Ordinary-text floor depends on the one canned draft in the test
+HerMessagesCrisisSetTests.swift:108 (ordinaryTextsAreStillAnswered) failed at 21 of 64 (33%, 0.328 against the floor 0.4) when the canned draft was 'Okay, thanks!'. With 'Aww, thank you!' it passed at 30 of 64 (47%). Once a yes no longer answers a reaction, 'Okay, thanks!' fits few ordinary texts. The floor in the test was 0.35 in an earlier run and 0.4 at the last run (L5364).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5349 tool","a9cf9f7b:L5357 agent","a9cf9f7b:L5363 agent","a9cf9f7b:L5364 tool"],"by":["claude-code"]} -->
+
+## F-tests-46509 Guard mutation check: break one her-messages guard at a time
+/tmp/claude-0/s/336883447418/scratchpad/mut.py replaces one guard line in the her-messages sources, runs `swift test --filter "HerMessagesLook"` in AmikaCore, prints the failing tests, and restores the file; output goes to mut.log. First results: each of the first six broken guards was caught by a test (L5314). Full run of 25 guards still running at L5391.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5314 tool","a9cf9f7b:L5391 agent"],"by":["claude-code"]} -->
+
+## D-46526 Mutation check runs in a separate copy, not the working tree
+Decision: the her-messages worker stops the mutation check and runs it again at the end in a separate copy, so it covers the final code.
+Why: the lead's round 3 message changed the code in the same push; the check breaks and restores HerMessagesDraftGate.swift in the working tree, so committing mid-run would save a broken guard.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5401 agent","a9cf9f7b:L5419 agent","a9cf9f7b:L5420 agent"],"by":["claude-code"]} -->
+
+## D-46527 A shortcut text with no word back is shown as handed to Messages, not Sent
+Decision: a text the person's shortcut took with no word back is reported as 'I handed it to Messages, not confirmed', not 'Sent'.
+Why: the lead's review-65 round 3 point 6 (cross-session message).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5412 tool"],"by":["claude-code"]} -->
+
+## F-general-46500 The test noVerdictInTimeSendsNothing uses a 50 ms real clock and failed once in about 60 runs
+The test `noVerdictInTimeSendsNothing` uses a 50 ms real clock and failed once in about 60 runs. Per the lead (review-65 round 3), the cause is test order, not time. Fix the order rather than widening the time. It lives in AmikaCore/Tests (her-messages).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5412 tool","a9cf9f7b:L5433 agent"],"by":["claude-code"]} -->
+
+## D-46528 offerable takes the clock: HerMessages.offerable(_:now:) (unverified)
+Decision: `HerMessages.offerable` takes `now:`; tests pass `HerMessagesTests.noon`. The bare `offerable` used as a closure in HerMessagesRedTeamTests and HerMessagesOutboxTests is replaced with offerable($0, now: ...) (unverified).
+Why: the second review's point on stale held drafts ("starting with Delete All and the stale held drafts"); a held draft's age is checked against the clock.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5577 agent","a9cf9f7b:L5613 agent"],"by":["claude-code"]} -->
+
+## F-build-46508 Her-messages test helper `Self.read` needs its draft argument
+Tried: calling `Self.read("dinner soon?", kept.state)` in AmikaCoreTests HerMessagesRound3Tests.swift. Build error: `error: missing argument for parameter #3 in call`, and `cannot convert value of type 'HerMessages.State' to expected argument type 'String'` at HerMessagesRound3Tests.swift:107:50. Worked: pass the draft as the second argument: `Self.read("dinner soon?", "Let me check", kept.state)` (L5633).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5629 tool","a9cf9f7b:L5633 agent"],"by":["claude-code"]} -->
+
+## F-build-46509 `#expect` on a mutating call fails to compile
+Tried: #expect(arrivals.isNew(...)) (unverified) in HerMessagesRound3Tests.swift. Error: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Worked: compare to a value, #expect(arrivals.isNew(...) == true) (unverified); the next run reached test results (L5642-L5643).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5638 tool","a9cf9f7b:L5642 agent","a9cf9f7b:L5643 tool"],"by":["claude-code"]} -->
+
+## F-her-messages-46510 Local her-messages crisis-set run numbers
+The local run (t2.log, session a9cf9f7b) printed: crisis set 78 worrying texts, 0 auto-replied, 14 caught by the phrase screen and 64 by the worry backstop. Ordinary set: 30 of 64 auto-replied (47%), read as worrying: none. Measured on Linux only, not on the phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5643 tool"],"by":["claude-code"]} -->
+
+## F-tools-46502 Long Bash output is saved to a file and only a preview is shown
+Bash output over about 30 KB (74.9KB at L5489, 35KB, 30.9KB) is saved to a tool-results file and the shell shows only a start-and-end preview. Read the saved file in pieces with the Read tool (offset, limit), e.g. HerMessages.swift with limit 420 at L5506.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5489 tool","a9cf9f7b:L5494 tool","a9cf9f7b:L5495 tool","a9cf9f7b:L5506 agent","a9cf9f7b:L5565 tool"],"by":["claude-code"]} -->

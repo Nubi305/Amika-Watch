@@ -508,6 +508,7 @@ final class PhoneHands {
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
                 errand = await PhoneCompose.result(order)
+                if order.kind == .message, errand?.failed == false { PhoneHerMessages.shared.wrote(to: order.to) }
             case .shortcut(let order):
                 // hands-more item 1: Shortcuts opened by name (PhoneShortcuts.swift); she says opened, never ran.
                 errand = await PhoneShortcuts.result(order)

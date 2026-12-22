@@ -94,6 +94,7 @@ struct HerSentWatchList: View {
                     Text(item.name).font(.footnote.weight(.semibold)).lineLimit(1)
                     Text(item.text).font(.caption).lineLimit(4)
                     Text(Date(timeIntervalSince1970: item.at), style: .relative).font(.caption2).foregroundStyle(.secondary)
+                    if item.unconfirmed { Text(HerMessages.notConfirmed).font(.caption2) }
                 }
                 .accessibilityElement(children: .combine)
             }

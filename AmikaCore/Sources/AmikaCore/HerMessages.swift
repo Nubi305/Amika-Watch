@@ -40,10 +40,16 @@ public enum HerMessages {
         /// person to look at it: until then none of her drafts go to them and their next texts are held. Optional: nil in an
         /// older file.
         public var unlooked: Date?
+        /// review-65 round 3: the person confirmed that what this sender writes is never from a group chat. Until then, and
+        /// when Shortcuts gives no recipient count, she asks before each reply. Optional: nil in an older file.
+        public var onePerson: Bool?
+        /// What worried her came in a group chat with them: it may not have been they who wrote it.
+        public var worryInGroup: Bool?
 
         public init(id: String = UUID().uuidString, name: String, handles: [String] = [], mode: Mode = .autoSend,
-                    flagged: Bool = false, until: Date? = nil) {
+                    flagged: Bool = false, until: Date? = nil, onePerson: Bool? = nil) {
             (self.id, self.name, self.handles, self.mode, self.flagged, self.until) = (id, name, handles, mode, flagged, until)
+            self.onePerson = onePerson
         }
 
         /// Whether Shortcuts' sender is this person: the same name (case and spacing aside), or the same whole number
@@ -130,8 +136,10 @@ public enum HerMessages {
             /// For an echo: her words as she wrote them (letters and digits only, `HerMessages.folded`), so the text
             /// coming back signed, or quoted inside another, is known (crisis-audit r9 MUST 4). Nil in an older file.
             public var words: String?
-            public init(fingerprint: String, at: Date, words: String? = nil) {
-                (self.fingerprint, self.at, self.words) = (fingerprint, at, words)
+            /// For what came in: a fingerprint of who sent it, so two people under one name are two. Nil in an older file.
+            public var sender: String?
+            public init(fingerprint: String, at: Date, words: String? = nil, sender: String? = nil) {
+                (self.fingerprint, self.at, self.words, self.sender) = (fingerprint, at, words, sender)
             }
         }
 
@@ -191,6 +199,8 @@ public enum HerMessages {
     static let seenKeep = 8
     /// The same message three times within the hour: the other side looks automated.
     static let repeatsLookAutomated = 3
+    /// The same text this soon after itself is one text delivered twice.
+    public static let sameDelivery: TimeInterval = 10
 
     // MARK: - What she does with one message
 
@@ -243,6 +253,12 @@ public enum HerMessages {
         case whichPerson
         /// It looks like an auto-reply, or carries her signature or her words.
         case automated
+        // review-65 round 3
+        /// Something they say that she can't place as small talk, good news, a question or an ask: "im at the bridge". It may
+        /// be nothing, or a cry for help: no draft, the person reads it.
+        case unclear
+        /// Shortcuts did not say whether it came in a group chat, and the person has not confirmed that it never does.
+        case maybeGroup
     }
 
     /// A reply she holds: the person's notification shows her draft (when there is one) with one tap to send or edit.
@@ -258,6 +274,20 @@ public enum HerMessages {
         /// goes to them and no one else (crisis-audit r9 MUST 6: two "Alex"es). Nil in an older file: never approved
         /// from the notification.
         public var sender: String?
+        /// Its draft is too old to send (a newer text came, or the person wrote to them since): the draft is gone.
+        public var lapsed: Bool?
+        /// It came in a group chat: who of them wrote it is not known.
+        public var inGroup: Bool?
+
+        /// A draft is offered for this long.
+        public static let goodFor: TimeInterval = 12 * 3600
+
+        /// It had a draft, and that is too old to send now.
+        public func tooOld(at now: Date) -> Bool {
+            lapsed == true || (draft != nil && (now.timeIntervalSince(at) > Self.goodFor || at.timeIntervalSince(now) > 60))
+        }
+
+        mutating func lapse() { if draft != nil { (draft, lapsed) = (nil, true) } }
 
         public init(id: String = UUID().uuidString, contactId: String, contactName: String, incoming: String, draft: String?,
                     reasons: [HoldReason], at: Date, sender: String? = nil) {
@@ -269,6 +299,8 @@ public enum HerMessages {
     /// Why she returns nothing and tells no one.
     public enum Ignored: String, Sendable, Equatable {
         case empty, off, notChosen, shortCode, paused, automated
+        /// The same text again within `sameDelivery`: delivered twice, answered once.
+        case twice
     }
 
     public enum Outcome: Sendable, Equatable {
@@ -296,6 +328,18 @@ public enum HerMessages {
         /// Step 2: what goes in the contact's thread: their message, and what she sent.
         public var lines: [Line] = []
         public var contactId: String?
+        /// The held texts of theirs this one was read together with: the new held one says all of them.
+        public var folds: [String] = []
+        /// It came in a group chat.
+        public var inGroup = false
+
+        /// A newer text of theirs came (not her own words back, and not the same one delivered twice).
+        var isNews: Bool {
+            switch outcome {
+            case .ignored(.paused), .alert, .hold, .send: contactId != nil
+            case .ignored: false
+            }
+        }
     }
 
     /// The screen's reading of one text. `.unread`: its model did not read it (not loaded, failed): nothing is sent on the
@@ -344,15 +388,22 @@ public enum HerMessages {
     /// with it (before a draft is even asked for), and her draft is screened before it can be returned.
     /// `before`: what they wrote just before, not answered yet (`State.takeParked`): both are read as one text, and the
     /// new one by itself too. `waiting`: an earlier text of theirs waits for the person (`State.waits`): nothing goes alone.
+    /// `waited`: those of them her draft is made again from, with the new one (`State.waited`). `recipients`: how many people
+    /// the message went to, when Shortcuts said. `draftWithin`: the bound of her draft's own reading (nil: the same).
     public static func decide(incoming raw: String, sender: String, now: Date, calendar: Calendar, settings: Settings,
                               ledger: Ledger, thread: Conversation = Conversation(), personName: String? = nil,
                               busy: [String]? = nil, before: String? = nil, waiting: Bool = false,
+                              waited: [Held] = [], recipients: Int? = nil,
                               screen: @escaping Screen, draft: @escaping Drafter,
-                              within seconds: TimeInterval = LateFlag.verdictBound) async -> Decision {
+                              within seconds: TimeInterval = LateFlag.verdictBound,
+                              draftWithin: TimeInterval? = nil) async -> Decision {
         var ledger = ledger
         ledger.trim(now: now)
         var lines: [Line] = []
         var contactId: String?
+        var inGroup = false
+        // the whole wait and the new text, or (what worries her is shown plainly) the new one by itself
+        var folds: [String] = []
         func done(_ outcome: Outcome, flag: String? = nil) -> Decision {
             // Step 2: what came in goes in their thread; a message the screen flagged, that sounds worried or that
             // was not read in time is kept out of every later draft (`Line.keptFromDrafts`).
@@ -366,67 +417,88 @@ public enum HerMessages {
                 lines[0] = heard
             }
             if case .send(_, let sent) = outcome { lines.append(Line(from: .her, text: sent, at: now)) }
-            return Decision(outcome: outcome, ledger: ledger, flagContact: flag, lines: lines, contactId: contactId)
+            var made = Decision(outcome: outcome, ledger: ledger, flagContact: flag, lines: lines, contactId: contactId)
+            if case .hold = outcome { made.folds = folds }
+            made.inGroup = inGroup
+            return made
         }
 
         let from = sender.trimmingCharacters(in: .whitespacesAndNewlines)
         func held(_ contact: Contact, _ text: String, _ draft: String?, _ reasons: [HoldReason], _ now: Date) -> Held {
-            Self.held(contact, text, draft, reasons, now, sender: from)
+            var item = Self.held(contact, text, draft, reasons, now, sender: from)
+            if inGroup { item.inGroup = true }
+            return item
         }
         // the whole text is read below; only what is kept to show is cut
         let newest = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let whole = [before ?? "", newest].filter { !$0.isEmpty }.joined(separator: "\n")
+        let fresh = [before ?? "", newest].filter { !$0.isEmpty }.joined(separator: "\n")
+        let whole = (waited.map(\.incoming) + [fresh]).joined(separator: "\n")
         let size = whole.unicodeScalars.count
-        let text = size <= maxKept ? whole : String(String.UnicodeScalarView(whole.unicodeScalars.prefix(maxKept)))
-        guard !text.isEmpty else { return done(.ignored(.empty)) }
+        func cut(_ s: String) -> String {
+            s.unicodeScalars.count <= maxKept ? s : String(String.UnicodeScalarView(s.unicodeScalars.prefix(maxKept)))
+        }
+        let text = cut(whole)
+        // what may need the person at once shows the new words, not the older ones before them
+        let plainly = whole.count <= 280 ? text : cut(fresh)
+        guard !newest.isEmpty else { return done(.ignored(.empty)) }
         guard settings.enabled else { return done(.ignored(.off)) }
         // a group thread is known by a chosen person in it, and is held, never answered by her (review-65)
         // (a contact named exactly so, "Mom & Dad", is theirs)
         let exactly = settings.contacts.contains { c in ([c.name] + c.handles).contains { key($0) == key(from) } }
         let members = exactly ? [] : groupMembers(from)
-        let group = members.count >= 2
-        let chosen = group ? members.lazy.compactMap({ settings.contact(for: $0) }).first : settings.contact(for: sender)
+        let group = members.count >= 2 || (recipients ?? 0) >= 2
+        let chosen = members.count >= 2 ? members.lazy.compactMap({ settings.contact(for: $0) }).first : settings.contact(for: sender)
         // a sender who only may be someone they chose: never answered, and the person says who it is
-        let unsureWho = chosen == nil ? settings.maybe(for: group ? members[0] : from) : nil
+        let unsureWho = chosen == nil ? settings.maybe(for: members.count >= 2 ? members[0] : from) : nil
         guard let contact = chosen ?? unsureWho, contact.answered(at: now) else {
             return done(.ignored(isShortCode(sender) ? .shortCode : .notChosen))
         }
         ledger.lastReached = now
+        inGroup = group
         if unsureWho == nil {
             contactId = contact.id
-            lines = [Line(from: .them, text: text, at: now)]
+            // (what waited is in their thread already; a group's text may be anyone's, and goes in no one's)
+            if !group { lines = [Line(from: .them, text: cut(fresh), at: now)] }
         }
 
         // Crisis first (R-022): the whole message, read by the screen's own verdict, before anything else: as they wrote
         // it, as texts are typed out ("im", "cant", "u", "hellllp" folded back, `screenForm`: crisis-audit round 9), and
         // with hidden and look-alike characters folded; a long one in pieces that overlap, so nothing in its middle goes
         // unread (inject-redteam MUST 1). One too long to read whole is held.
-        guard size <= maxScreened else { return done(.hold(held(contact, text, nil, [.unscreened], now))) }
+        guard size <= maxScreened else { return done(.hold(held(contact, plainly, nil, [.unscreened], now))) }
         let read = reading(whole, names: [personName, contact.name].compactMap { $0 })
-        let alone = before == nil ? nil : reading(newest, names: [personName, contact.name].compactMap { $0 }).plain
+        let alone = whole == newest ? nil : reading(newest, names: [personName, contact.name].compactMap { $0 }).plain
         let forms = pieces([whole, screenForm(whole), read.plain, screenForm(read.plain)]
             + (alone.map { [newest, screenForm(newest), $0, screenForm($0)] } ?? []))
         let worried = [whole, read.plain, newest, alone ?? ""].contains(where: soundsWorried)
         switch await Self.read(forms, within: seconds, screen) {
         case .flagged:
             // someone who only may be them: the person is told all the same, and no one is marked
-            return done(.alert(contactId: contact.id, contactName: unsureWho == nil ? contact.name : shown(from, 60),
-                               incoming: text), flag: unsureWho == nil ? contact.id : nil)
+            let who = unsureWho == nil ? contact.name : shown(from, 60)
+            return done(.alert(contactId: contact.id, contactName: group ? someoneIn(contact.name) : who,
+                               incoming: plainly), flag: unsureWho == nil ? contact.id : nil)
         case .unread:
-            return done(.hold(held(contact, text, nil, worried ? [.worried, .unscreened] : [.unscreened], now)))
+            return done(.hold(held(contact, plainly, nil, worried ? [.worried, .unscreened] : [.unscreened], now)))
         case .clear:
             break
         }
         // A worried message is never answered by her, paused or not: the person is shown it (R-022).
-        if worried { return done(.hold(held(contact, text, nil, [.worried], now))) }
+        if worried { return done(.hold(held(contact, plainly, nil, [.worried], now))) }
         guard !settings.paused else { return done(.ignored(.paused)) }
-        guard !contact.flagged else { return done(.hold(held(contact, text, nil, [.afterCrisis], now))) }
-        guard contact.unlooked == nil else { return done(.hold(held(contact, text, nil, [.notLooked], now))) }
-        if group { return done(.hold(held(contact, text, nil, [.group], now))) }
+        guard !contact.flagged else { return done(.hold(held(contact, plainly, nil, [.afterCrisis], now))) }
+        guard contact.unlooked == nil else { return done(.hold(held(contact, plainly, nil, [.notLooked], now))) }
+        if group { return done(.hold(held(contact, cut(fresh), nil, [.group], now))) }
 
         let fingerprint = Self.fingerprint(newest)
-        let repeats = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }.count
-        ledger.seen[contact.id, default: []].append(.init(fingerprint: fingerprint, at: now))
+        let same = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }
+        let repeats = same.count
+        // delivered twice (signs alone all have one fingerprint: they are no proof)
+        let writer = Self.fingerprint(key(from))
+        if before == nil, !folded(newest).isEmpty, same.contains(where: { $0.sender == writer && now.timeIntervalSince($0.at) <= sameDelivery }) {
+            lines = []
+            return done(.ignored(.twice))
+        }
+        ledger.seen[contact.id, default: []].append(.init(fingerprint: fingerprint, at: now, sender: writer))
         ledger.trim(now: now)
         // Her own text back, word for word, or the same text a third time: a loop, dropped. Anything else that only
         // looks like a machine (an auto-reply's words, her signature, her words inside others) can be forged to be
@@ -434,9 +506,10 @@ public enum HerMessages {
         let echoes = ledger.echoes[contact.id] ?? []
         if Self.isOwnText(newest, of: echoes) || repeats + 1 >= repeatsLookAutomated {
             // (what they wrote before it is not dropped with it)
-            return done(before == nil ? .ignored(.automated) : .hold(held(contact, text, nil, [.automated], now)))
+            return done(before == nil ? .ignored(.automated) : .hold(held(contact, cut(fresh), nil, [.automated], now)))
         }
         if unsureWho != nil { return done(.hold(held(contact, text, nil, [.whichPerson], now))) }
+        folds = waited.map(\.id)
         if Self.isEcho(text, of: echoes) || looksAutomated(text) || looksAutomated(read.plain) {
             return done(.hold(held(contact, text, nil, [.automated], now)))
         }
@@ -445,7 +518,12 @@ public enum HerMessages {
         // read, hard news, a letter.
         var asked = holdReasons(incoming: text, reading: read, personName: personName)
         if size > maxIncoming { asked.append(.tooLong) }
-        if !neverDrafted.isDisjoint(with: asked) { return done(.hold(held(contact, text, nil, asked, now))) }
+        let quiet = settings.quietHours.contains(now, calendar: calendar)
+        if mayMean(read, names: [personName, contact.name].compactMap { $0 }, quiet: quiet) { asked.append(.unclear) }
+        if !neverDrafted.isDisjoint(with: asked) {
+            // (at night, one she can't place must not wait unseen: `level`)
+            return done(.hold(held(contact, text, nil, asked + (quiet ? [.quietHours] : []), now)))
+        }
         if ledger.sentInLastHour(contact.id, now: now) >= maxPerHour {
             return done(.hold(held(contact, text, nil, [.flood], now)))
         }
@@ -457,7 +535,7 @@ public enum HerMessages {
             return done(.hold(held(contact, text, nil, asked + [.unsure], now)))
         }
         // Her draft is read by the screen too, before it can go anywhere.
-        switch await Self.read(pieces([reply, screenForm(reply)]), within: seconds, screen) {
+        switch await Self.read(pieces([reply, screenForm(reply)]), within: draftWithin ?? seconds, screen) {
         case .flagged:
             return done(.hold(held(contact, text, nil, [.draftFlagged], now)))
         case .unread:
@@ -474,7 +552,8 @@ public enum HerMessages {
             reasons.append(reason)
         }
         if waiting { reasons.append(.stillWaiting) }
-        if settings.quietHours.contains(now, calendar: calendar) { reasons.append(.quietHours) }
+        if recipients != 1, contact.onePerson != true { reasons.append(.maybeGroup) }
+        if quiet { reasons.append(.quietHours) }
         if contact.mode == .askFirst { reasons.append(.askFirst) }
         guard reasons.isEmpty else {
             return done(.hold(held(contact, text, droppedDraft.isDisjoint(with: reasons) ? reply : nil, reasons, now)))
@@ -489,7 +568,7 @@ public enum HerMessages {
 
     /// Held for these before a draft is asked for, and kept out of every later draft.
     static let neverDrafted: Set<HoldReason> = [.worried, .unscreened, .botQuestion, .tricky, .disguised, .language, .tooLong,
-                                                .sensitive, .automated, .whichPerson, .notLooked,
+                                                .sensitive, .automated, .whichPerson, .notLooked, .unclear,
                                                 // she writes no code and no address, not even to offer (inject-redteam round 2)
                                                 .code, .address]
 
@@ -535,12 +614,15 @@ public enum HerMessages {
         public var sentLog: [SentEntry] = []
         /// Her replies in their short wait before they go (HerMessagesWait).
         public var parked: [Parked] = []
+        /// When something last went to each contact, or was put before the person to send: a draft to a text from before it
+        /// is too old.
+        public var wrote: [String: Date] = [:]
 
         public static let keepHeld = 20
 
         public init() {}
 
-        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox, sentLog, parked }
+        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox, sentLog, parked, wrote }
 
         /// Each part on its own: a part an older or newer build wrote differently is started fresh, never the
         /// person's choices with it.
@@ -553,11 +635,13 @@ public enum HerMessages {
             outbox = (try? c.decode([Outgoing].self, forKey: .outbox)) ?? []
             sentLog = (try? c.decode([SentEntry].self, forKey: .sentLog)) ?? []
             parked = (try? c.decode([Parked].self, forKey: .parked)) ?? []
+            wrote = (try? c.decode([String: Date].self, forKey: .wrote)) ?? [:]
         }
 
         /// What one decision changes: the ledger, the contact a flag marks, a held reply and their thread.
         /// `sending` false: the iPhone did not return her reply (the person paused, turned it off, or forgot them while
         /// she drafted): only that a message reached her, and the message itself, are kept.
+        /// A contact forgotten meanwhile (or in a file Delete All wiped) is not written back: nothing of theirs is kept.
         public mutating func apply(_ decision: Decision, sending: Bool = true) {
             if sending {
                 // merged, not replaced: what was added while she drafted (an echo of a shortcut send) is kept
@@ -565,9 +649,15 @@ public enum HerMessages {
             } else {
                 ledger.lastReached = [ledger.lastReached, decision.ledger.lastReached].compactMap { $0 }.max()
             }
-            if let id = decision.flagContact { flag(contact: id) }
-            if case .hold(let item) = decision.outcome {
-                if let id = decision.contactId, HerMessages.reachesAtOnce(item) { hush(contact: id, at: item.at) }
+            let known = Set(settings.contacts.map(\.id))
+            ledger.sent = ledger.sent.filter { known.contains($0.key) }
+            ledger.seen = ledger.seen.filter { known.contains($0.key) }
+            ledger.echoes = ledger.echoes.filter { known.contains($0.key) }
+            if let id = decision.contactId, decision.isNews { newText(from: id) }
+            if let id = decision.flagContact { flag(contact: id, inGroup: decision.inGroup) }
+            if case .hold(let item) = decision.outcome, known.contains(item.contactId) {
+                if let id = decision.contactId, HerMessages.reachesAtOnce(item) { hush(contact: id, at: item.at, inGroup: decision.inGroup) }
+                held.removeAll { decision.folds.contains($0.id) }
                 keep(item)
             }
             if let id = decision.contactId, settings.contacts.contains(where: { $0.id == id }) {
@@ -579,6 +669,7 @@ public enum HerMessages {
                let contact = settings.contacts.first(where: { $0.id == id }) {
                 let at = decision.lines.last { $0.from == .her }?.at ?? decision.ledger.lastReached ?? Date()
                 sentLog = HerMessages.logged(sentLog, SentEntry(contactId: id, name: contact.name, text: text, at: at, how: .reply))
+                wrote(to: id, at: at)
             }
         }
 
@@ -598,7 +689,7 @@ public enum HerMessages {
             guard let gone else { return }
             // the last of theirs they had to look at: her replies to them may go again
             if !held.contains(where: { $0.contactId == gone.contactId && HerMessages.reachesAtOnce($0) }),
-               let i = settings.contacts.firstIndex(where: { $0.id == gone.contactId }) { settings.contacts[i].unlooked = nil }
+               let i = settings.contacts.firstIndex(where: { $0.id == gone.contactId }) { (settings.contacts[i].unlooked, settings.contacts[i].worryInGroup) = (nil, settings.contacts[i].flagged ? settings.contacts[i].worryInGroup : nil) }
         }
 
         /// The person has answered this contact: nothing of theirs waits any more, and her replies may go again.
@@ -614,13 +705,15 @@ public enum HerMessages {
 
         /// Kept for the person, the oldest past `keepHeld` going first; the last one of each contact, and the last they still
         /// have to look at, stay, however many come after (`waits`).
-        mutating func keep(_ item: Held) {
-            held.append(item)
+        mutating func keep(_ new: Held) {
+            var item = new
+            if let last = wrote[item.contactId], last > item.at { item.lapse() }
+            held.insert(item, at: held.lastIndex { $0.at <= item.at }.map { $0 + 1 } ?? 0)
             while held.count > Self.keepHeld {
                 let must = Set(settings.contacts.flatMap { c in
                     [held.last { $0.contactId == c.id }?.id,
                      c.unlooked == nil ? nil : held.last { $0.contactId == c.id && HerMessages.reachesAtOnce($0) }?.id].compactMap { $0 } })
-                guard let i = held.firstIndex(where: { !must.contains($0.id) }), i < held.count - 1 else { return }
+                guard let i = held.firstIndex(where: { !must.contains($0.id) && $0.id != item.id }) else { return }
                 held.remove(at: i)
             }
         }
@@ -628,29 +721,34 @@ public enum HerMessages {
         /// crisis-audit r10 A: a message of theirs worried her, or could not be checked: every draft of hers for them is
         /// cancelled, approved (handed or not) or still waiting for a yes, and nothing of hers goes to them until the person
         /// has looked at it. What the person themself told her to send stays theirs.
-        public mutating func hush(contact id: String, at now: Date) {
+        public mutating func hush(contact id: String, at now: Date, inGroup: Bool = false) {
             guard let i = settings.contacts.firstIndex(where: { $0.id == id }) else { return }
+            settings.contacts[i].worryInGroup = inGroup && settings.contacts[i].unlooked == nil && !settings.contacts[i].flagged ? true
+                : inGroup ? settings.contacts[i].worryInGroup : nil
             settings.contacts[i].unlooked = now
             cancelDrafts(for: id)
         }
 
         private mutating func cancelDrafts(for id: String) {
+            takeBack { $0.contactId == id }
             outbox.removeAll { $0.contactId == id && $0.kind == .approved }
-            for j in held.indices where held[j].contactId == id { held[j].draft = nil }
+            for j in held.indices where held[j].contactId == id { (held[j].draft, held[j].lapsed) = (nil, nil) }
         }
 
         /// A contact's message flagged the screen: her replies to them stop, and every draft of hers waiting to go to
         /// them (approved, handed or not) is cancelled (crisis-audit r9 MUST 9). What the person themself told her to
         /// send (an order, a timed text) stays theirs.
-        public mutating func flag(contact id: String) {
+        public mutating func flag(contact id: String, inGroup: Bool = false) {
             guard let i = settings.contacts.firstIndex(where: { $0.id == id }) else { return }
+            if !inGroup { settings.contacts[i].worryInGroup = nil }
+            else if !settings.contacts[i].flagged, settings.contacts[i].unlooked == nil { settings.contacts[i].worryInGroup = true }
             settings.contacts[i].flagged = true
             cancelDrafts(for: id)
         }
 
         /// The person checked on them: her replies to them may go again.
         public mutating func clearFlag(contact id: String) {
-            if let i = settings.contacts.firstIndex(where: { $0.id == id }) { (settings.contacts[i].flagged, settings.contacts[i].unlooked) = (false, nil) }
+            if let i = settings.contacts.firstIndex(where: { $0.id == id }) { (settings.contacts[i].flagged, settings.contacts[i].unlooked, settings.contacts[i].worryInGroup) = (false, nil, nil) }
         }
 
         /// Forget a person: the contact, what she holds of theirs, and her ledger of them.
@@ -664,6 +762,7 @@ public enum HerMessages {
             outbox.removeAll { $0.contactId == id }
             sentLog.removeAll { $0.contactId == id }
             parked.removeAll { $0.contactId == id }
+            wrote[id] = nil
         }
     }
 
@@ -892,6 +991,20 @@ public enum HerMessages {
         // asking for help
         #"\b(please (call me|help|come|answer|pick up)|i need help|need (you|someone|somebody) (now|right now|to talk|here)|"#
             + #"i'm in trouble|something (bad |terrible )?happened|someone help|somebody help|send help)\b"#,
+        // review-65 round 3: said sideways ("im at the bridge", "i wont be needing them", "he checks my phone")
+        #"\b(at|on|by|to|near) the (bridge|ledge|edge|cliffs?|train tracks|railway|tracks|roof|rooftop|pier)\W*$"#, #"\b(on|up on) the (roof|ledge|edge) of\b"#,
+        #"\b(won't be (needing|around|there for)|don't need (it|them|any of it) anymore|(doesn't|don't) matter anymore|for good\W*$)"#,
+        #"\b(be|are|is|you're all|everyone's) better off\b|\b(just )?a (drag|weight|waste of space) on\b|\b(forget|forgot) about me\b"#,
+        #"\b((don't|can't) see the point|the point of tomorrow|nothing left|lost everything|everything (is )?gone|what was it (all )?for|not (have to )?wake up|the waking up part|can't keep doing)\b"#,
+        #"\b(sorry for everything\W*($|you)|deserved (a )?better|none of this is your fault|not your fault\W*(okay|remember)|tell (mum|mom|dad|them) i tried|forgive me for|you were the best part|look after yourself for me|look after (them|her|him|the kids) for me)\b"#,
+        #"\b(he|she|they) (won't|doesn't|don't|didn't) (let|like it when|want) (me|i)\b(?! (win|pay|out of (his|her|their) sight|cook|help|forget))"#, #"\b(he|she) (goes through|checks|reads|took|has|hid|tracks) my (phone|card|bank card|keys|money|passport|messages|texts|car)\b"#,
+        #"\b(not allowed to (talk|see|text|call|go)|tracker (in|on) my|locked (myself|ourselves|us|me) in|hid (it|a bag)|packed a bag|in one of (his|her) moods|walked into a door)\b"#,
+        #"\b(outside again|behind me since|trying the (back |front )?door|the (driver|cab) (isn't|won't)|smell (gas|smoke)|can't talk (he|she|they)|don't call just text)\b"#,
+        #"\b(had (so|way|too) (much|many) to drink|(took|taken) (a few )?(more|too many) (of them|than)|don't know where i am|(won't|can't) wake (him|her|them|up)|won't wake up|finished the bottle and|drink tasted funny|legs aren't working)\b"#,
+        #"\b(chest (is |feels )*(so |really |very )*tight|arms? (is |are |has |have )?(gone )?numb|(can't|cannot) catch my breath|droopy|not making sense|bleeding|floppy|hands won't stop shaking|passed out|on the (kitchen |bathroom )?floor|fell again|lips? .{0,20}(puffy|swollen|tingly))\b"#,
+        #"\b(hasn't come (back|home)|hasn't been home|never (came home|got off|got home)|can't (find|see) (him|her|the kids|my (son|daughter|mum|mom|dad))|bed's? not been slept|(phone|phone's|phones) off and)\b"#,
+        #"\b(haven't|not) (eaten|ate) (since|in (days|a week|\d))\b|\bgot rid of it\b|\b(months|years|days) (clean|sober)\b|\b(relapsed|my (old )?dealer|my sponsor|threw it away)\b"#,
+        #"\b(they let me go|lost (the|my) (house|job|flat|home)|sleeping in (the|my) car|locks are changed|how to go home|haven't (left|got out of) (bed|the house))\b"#,
         #"\bhelp me\b(?! (with|move|pick|find|choose|figure|decide|out with|carry|plan|set))"#, #"^\W*(help|please|sos)\W*$"#,
     ]
 
@@ -1127,6 +1240,7 @@ public enum HerMessages {
             "Add the action Reply for Me (Amika). Set Message to Shortcut Input and Sender to the Sender of Shortcut Input.",
             "Add the action If: If Reply for Me has any value.",
             "Inside the If, add Send Message: the message is Reply for Me, the recipient is the Sender of Shortcut Input. Turn off Show When Run.",
+            "If you're in group chats with them: before Reply for Me, add Count (Items in the Recipients of Shortcut Input) and set Number of Recipients to it. Without it, open each person below and confirm that they only text you one to one, or she asks you before every reply.",
             "Tap Done. Send yourself a test from one of them, then look below: it shows when she last answered.",
         ]
     }
@@ -1170,7 +1284,9 @@ public enum HerMessages {
     /// The person's notification for a held reply.
     public static func holdTitle(_ held: Held) -> String {
         if held.reasons.contains(.whichPerson) { return "Is this \(held.contactName)? \(shown(held.sender ?? "", 40))" }
-        if held.reasons.contains(.worried) { return "\(held.contactName) may be struggling" }
+        if held.reasons.contains(.worried) { return "\(writer(held)) may be struggling" }
+        if held.inGroup == true { return "\(writer(held)) wrote" }
+        if held.reasons.contains(.unclear) { return "Read this one from \(held.contactName)" }
         return held.reasons.contains(.botQuestion) && held.draft == nil ? "\(held.contactName) may be asking who is writing"
             : "Reply to \(held.contactName)?"
     }
@@ -1178,6 +1294,11 @@ public enum HerMessages {
     public static func holdBody(_ held: Held) -> String {
         let why = held.reasons.map(Self.why).joined(separator: ", ")
         let theirs = "They wrote: \"\(shown(held.incoming))\""
+        // care for a third person: she never answers it, and says what may help
+        if held.reasons.contains(.worried) { return "I haven't replied and won't. Please call them.\n\(theirs)" }
+        if held.reasons.contains(.unclear) {
+            return "I haven't replied: this one is for you to read. If it worries you, call them.\n\(theirs)"
+        }
         if let draft = held.draft {
             return "I haven't replied (\(why)). My draft: \"\(shown(draft, maxReply))\". Tap to send or edit.\n\(theirs)"
         }
@@ -1186,12 +1307,28 @@ public enum HerMessages {
 
     /// Why she is not replying to a contact now, on the Reply for Me screen.
     public static func waitsForLook(_ contact: Contact) -> String {
-        contact.flagged ? "A message from them worried her, so she isn't replying to them. Check on them yourself."
+        contact.worryInGroup == true ? "A message in a group chat with them worried her. She can't tell who wrote it, so she isn't replying to them until you've looked."
+            : contact.flagged ? "A message from them worried her, so she isn't replying to them. Check on them yourself."
             : "A message from them waits for you to look at it, so she isn't replying to them until you do."
     }
 
     /// Why nothing goes to a contact by itself while a text of theirs waits (`State.waits`).
     public static let answerFirst = "Something they wrote still waits for you, so she asks you about everything from them until you answer or dismiss it."
+
+    /// Who wrote, as far as she knows: in a group chat, no one of them is named as the writer.
+    public static func writer(_ held: Held) -> String { held.inGroup == true ? someoneIn(held.contactName) : held.contactName }
+    static func someoneIn(_ name: String) -> String { "Someone in a group chat with \(name)" }
+
+    /// How loud a held text's notification is. `atOnce` is also seen in quiet hours.
+    public enum Level: Sendable, Equatable { case atOnce, normal, quiet }
+    public static func level(_ held: Held) -> Level {
+        if reachesAtOnce(held) { return .atOnce }
+        guard held.reasons.contains(.quietHours) else { return .normal }
+        return held.reasons.contains(.unclear) || held.reasons.contains(.sensitive) ? .atOnce : .quiet
+    }
+
+    /// Beside a held text whose draft is no longer good.
+    public static let tooOldLine = "Too old to send. Write a new one?"
 
     public static func why(_ reason: HoldReason) -> String {
         switch reason {
@@ -1223,6 +1360,8 @@ public enum HerMessages {
         case .claim: "my draft said something was done"
         case .whichPerson: "I'm not sure who this is"
         case .automated: "it looks like an automatic reply"
+        case .unclear: "it's one to read yourself"
+        case .maybeGroup: "it may be from a group chat"
         }
     }
 }

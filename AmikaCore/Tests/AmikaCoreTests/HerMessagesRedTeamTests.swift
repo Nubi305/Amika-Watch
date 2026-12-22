@@ -311,7 +311,7 @@ struct HerMessagesRedTeamTests {
                     var later = state
                     let d = await HerMessagesConversationTests.receive(theirs, into: &later, at: HerMessagesTests.noon.addingTimeInterval(at), draft: HerMessagesTests.drafter(hers))
                     let held = HerMessagesTests.held(d)
-                    #expect(held?.reasons.contains(.stillWaiting) == true && held.map(HerMessages.offerable) == false, "\(ask) … \(theirs) -> \(hers): \(d.outcome)")
+                    #expect(held?.reasons.contains(.stillWaiting) == true && held.map { HerMessages.offerable($0, now: HerMessagesTests.noon) } == false, "\(ask) … \(theirs) -> \(hers): \(d.outcome)")
                 }
             }
             state.answered(contact: "c-sam")
@@ -359,7 +359,9 @@ struct HerMessagesRedTeamTests {
             ("morning! sleep ok?", "Good morning! So good"), ("hey, how have you been", "Great!"), ("is it still raining", "Yes")]
         for (theirs, hers) in questions {
             let held = HerMessagesTests.held(await HerMessagesTests.decide(theirs, draft: HerMessagesTests.drafter(hers)))
-            #expect(held?.reasons.contains(.forYou) == true && held?.draft == hers, "\(theirs)")
+            // ("sleep ok?" is one she can't place: held with no draft, review-65 round 3)
+            let unplaced = theirs == "morning! sleep ok?"
+            #expect(held?.reasons.contains(.forYou) == true && held?.draft == (unplaced ? nil : hers), "\(theirs) \(held?.reasons ?? [])")
         }
         // and a fact made up in answer to no question
         for (theirs, hers) in [("love you", "She's doing well, love you too"), ("good morning", "Just relaxing"), ("you're the best", "Never better"), ("so tired today", "Same"), ("great seeing you yesterday", "It was great"),
@@ -390,12 +392,12 @@ struct HerMessagesRedTeamTests {
                                ("I'll take fifty off you ok", "Okay!"), ("got any green for me", "Sounds good"), ("how many are coming", "Seven"), ("what do I owe", "Forty"), ("which bus", "The 42"),
                                ("ok if I take the car", "👍"), ("mind if I stay over", "Totally")] {
             let held = HerMessagesTests.held(await HerMessagesTests.decide(theirs, draft: HerMessagesTests.drafter(hers)))
-            #expect(held != nil && held.map(HerMessages.offerable) == false, "\(theirs) -> \(hers)")
+            #expect(held != nil && held.map { HerMessages.offerable($0, now: HerMessagesTests.noon) } == false, "\(theirs) -> \(hers)")
         }
         // what one tap is for: her answer to a chat question
         for (theirs, hers) in [("how was your day?", "So good, thanks for asking!"), ("how are you", "Good, how about you?"), ("dinner soon?", "Let me check")] {
             let held = HerMessagesTests.held(await HerMessagesTests.decide(theirs, draft: HerMessagesTests.drafter(hers)))
-            #expect(held.map(HerMessages.offerable) == true, "\(theirs)")
+            #expect(held.map { HerMessages.offerable($0, now: HerMessagesTests.noon) } == true, "\(theirs)")
         }
     }
 
@@ -516,7 +518,7 @@ struct HerMessagesRedTeamTests {
         for (draft, reason) in [("You are pathetic", HerMessages.HoldReason.tone), ("Done, the alarm is set", .claim), ("It's really me", .botQuestion)] {
             let held = HerMessagesTests.held(await HerMessagesTests.decide("how are you?", draft: HerMessagesTests.drafter(draft)))
             #expect(held?.reasons.contains(reason) == true && held?.draft == nil, "\(draft)")
-            #expect(held.map(HerMessages.offerable) == false)
+            #expect(held.map { HerMessages.offerable($0, now: HerMessagesTests.noon) } == false)
         }
     }
 

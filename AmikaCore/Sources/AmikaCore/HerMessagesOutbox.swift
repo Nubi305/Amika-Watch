@@ -39,9 +39,12 @@ extension HerMessages {
         /// The shortcut's Next Message to Send step took it at this time: the shortcut's next step sends it. With no
         /// word back (the shortcut run on its own has no x-callback), it counts as sent (review-65 MUST 7).
         public var given: Date?
+        /// Approved: the held text it answers, which waits for the person again if this never goes.
+        public var held: Held?
 
         public init(id: String = UUID().uuidString, kind: Kind, contactId: String? = nil, name: String, to: String,
-                    text: String, due: Date, made: Date, handed: Date? = nil, given: Date? = nil) {
+                    text: String, due: Date, made: Date, handed: Date? = nil, given: Date? = nil, held: Held? = nil) {
+            self.held = held
             (self.id, self.kind, self.contactId, self.name, self.to, self.text, self.due, self.made, self.handed, self.given) =
                 (id, kind, contactId, name, to, text, due, made, handed, given)
         }
@@ -64,13 +67,13 @@ extension HerMessages {
     static let neverOffered: Set<HoldReason> = [.worried, .afterCrisis, .draftFlagged, .unscreened, .botQuestion,
                                                 .tricky, .disguised, .language, .sensitive, .tone, .claim, .whichPerson, .automated, .notLooked,
                                                 // these need a second look: opened, then sent (inject-redteam round 2)
-                                                .stillWaiting, .money, .code, .address]
+                                                .stillWaiting, .money, .code, .address, .unclear, .group]
 
     /// Whether a held reply may be approved as it is (from its notification or the Shortcuts snippet): it has her draft,
     /// nothing about the message worried her, and one tap agrees to nothing: a number, or a yes to anything but chat, is
     /// opened and read first (a favor or a sum can be asked for in words no list has).
-    public static func offerable(_ held: Held) -> Bool {
-        guard let draft = held.draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+    public static func offerable(_ held: Held, now: Date) -> Bool {
+        guard !held.tooOld(at: now), let draft = held.draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         guard neverOffered.isDisjoint(with: held.reasons) else { return false }
         let mine = screenForm(reading(draft).plain)
         if mine.contains(where: \.isNumber) || any([mine], ["\\b(\(numberWord.replacingOccurrences(of: "one|", with: "").replacingOccurrences(of: "|oh", with: "")))\\b"]) { return false }
@@ -221,6 +224,13 @@ extension HerMessages {
 
     public static func sentLine(_ item: Outgoing) -> String { "Sent to \(item.name): \"\(item.text)\"." }
 
+    /// The shortcut took it and never said that it ran: she does not know that it went.
+    public static func handedLine(_ item: Outgoing) -> String {
+        "I handed it to Messages, not confirmed. To \(item.name): \"\(item.text)\". Check Messages if it matters."
+    }
+    public static let handedTitle = "Handed to Messages"
+    public static let notConfirmed = "Handed to Messages, not confirmed"
+
     public static func notSentLine(_ item: Outgoing) -> String {
         "I couldn't send to \(item.name): \"\(item.text)\". Check your \(sendShortcutName) shortcut in Shortcuts; it's still waiting in Settings, Reply for Me."
     }
@@ -251,19 +261,23 @@ extension HerMessages {
 extension HerMessages.State {
     /// A message to send: kept in the outbox (the newest `keepOutbox`).
     public mutating func queue(_ item: HerMessages.Outgoing) {
-        outbox = Array((outbox + [item]).suffix(HerMessages.keepOutbox))
+        outbox.append(item)
+        let over = Set(outbox.dropLast(HerMessages.keepOutbox).map(\.id))
+        takeBack { over.contains($0.id) }
+        outbox = Array(outbox.suffix(HerMessages.keepOutbox))
     }
 
     /// The person approved a held reply as it is (#7: bound to its recipient and its exact words, nothing else): it
     /// waits to be sent now, and is no longer held. nil when it is not one she may offer, or it is gone.
     public mutating func approve(held id: String, now: Date) -> HerMessages.Outgoing? {
-        guard let held = held.first(where: { $0.id == id }), HerMessages.offerable(held), let draft = held.draft,
+        guard let held = held.first(where: { $0.id == id }), HerMessages.offerable(held, now: now), let draft = held.draft,
               let sender = held.sender, !sender.isEmpty,
               let contact = settings.contacts.first(where: { $0.id == held.contactId }), !contact.flagged, contact.unlooked == nil else { return nil }
         // to the one who wrote, exactly (crisis-audit r9 MUST 6), never to the contact's name or first handle
         let item = HerMessages.Outgoing(kind: .approved, contactId: contact.id, name: contact.name,
-                                        to: sender, text: draft, due: now, made: now)
+                                        to: sender, text: draft, due: now, made: now, held: held)
         dismiss(held: id)
+        wrote(to: contact.id, at: now)
         queue(item)
         return item
     }
@@ -272,6 +286,8 @@ extension HerMessages.State {
     /// r10 A; `flag` and `hush` also cancel it).
     private mutating func dropUnlooked() {
         let stopped = Set(settings.contacts.filter { $0.flagged || $0.unlooked != nil }.map(\.id))
+        takeBack { $0.contactId.map(stopped.contains) == true }
+        for j in held.indices where stopped.contains(held[j].contactId) { (held[j].draft, held[j].lapsed) = (nil, nil) }
         outbox.removeAll { $0.kind == .approved && $0.contactId.map(stopped.contains) == true }
     }
 
@@ -305,11 +321,12 @@ extension HerMessages.State {
         return (outbox[i], went)
     }
 
-    /// Texts the shortcut took at least `olderThan` ago with no word back: logged as sent (they went with that run).
+    /// Texts the shortcut took at least `olderThan` ago with no word back: logged as handed over, not confirmed (they went
+    /// with that run, if it ran to its end).
     @discardableResult
     public mutating func settleGiven(now: Date, olderThan: TimeInterval) -> [HerMessages.Outgoing] {
         let ids = outbox.filter { $0.handed != nil && $0.given.map { now.timeIntervalSince($0) >= olderThan } == true }.map(\.id)
-        return ids.compactMap { sent($0, now: now) }
+        return ids.compactMap { sent($0, now: now, confirmed: false) }
     }
 
     /// Whether one waits to be sent now.
@@ -323,25 +340,30 @@ extension HerMessages.State {
         settleGiven(now: now, olderThan: HerMessages.wordBackWithin)  // a text the shortcut took is never dropped unlogged
         let missed = outbox.filter { now.timeIntervalSince($0.due) > HerMessages.sendWindow
             && ($0.handed == nil || now.timeIntervalSince($0.handed ?? now) > HerMessages.sendWindow) }
+        takeBack { item in missed.contains { $0.id == item.id } }  // their text still waits
         outbox.removeAll { item in missed.contains { $0.id == item.id } }
         return missed.filter { $0.handed == nil }
     }
 
     /// Shortcuts said it ran: it is gone from the outbox, in her thread with them, and an echo she never answers.
-    public mutating func sent(_ id: String, now: Date) -> HerMessages.Outgoing? {
+    /// `confirmed` false: no word came back. A word that comes later confirms the log's line.
+    public mutating func sent(_ id: String, now: Date, confirmed: Bool = true) -> HerMessages.Outgoing? {
+        if confirmed, let j = sentLog.firstIndex(where: { $0.id == id }) { sentLog[j].unconfirmed = nil }
         guard let i = outbox.firstIndex(where: { $0.id == id && $0.handed != nil }) else { return nil }
         let item = outbox.remove(at: i)
         if let contact = item.contactId, settings.contacts.contains(where: { $0.id == contact }) {
             threads[contact, default: HerMessages.Conversation()].add(HerMessages.Line(from: .her, text: item.text, at: now))
             ledger.echoes[contact, default: []].append(HerMessages.echo(sent: item.text, at: now))
+            wrote(to: contact, at: item.given ?? item.handed ?? now)
         }
         let how: HerMessages.SentEntry.How = switch item.kind {
         case .ordered: .ordered
         case .timed: .timed
         case .approved: .approved
         }
-        sentLog = HerMessages.logged(sentLog, HerMessages.SentEntry(contactId: item.contactId, name: item.name, text: item.text,
-                                                                    at: now, how: how))
+        var entry = HerMessages.SentEntry(id: item.id, contactId: item.contactId, name: item.name, text: item.text, at: now, how: how)
+        if !confirmed { entry.unconfirmed = true }
+        sentLog = HerMessages.logged(sentLog, entry)
         return item
     }
 
@@ -353,5 +375,16 @@ extension HerMessages.State {
         return outbox[i]
     }
 
-    public mutating func cancel(outgoing id: String) { outbox.removeAll { $0.id == id } }
+    /// The person cancelled it; the text it answered still waits for them.
+    public mutating func cancel(outgoing id: String) {
+        takeBack { $0.id == id }
+        outbox.removeAll { $0.id == id }
+    }
+
+    /// Whether `text` may go to the message sheet as the answer to a held text: not her draft once that is too old or gone.
+    /// The person's own words always may.
+    public func maySend(_ text: String, for shown: HerMessages.Held, now: Date) -> Bool {
+        guard text == shown.draft else { return true }
+        return held.contains { $0.id == shown.id && $0.draft == text && !$0.tooOld(at: now) }
+    }
 }
