@@ -308,6 +308,8 @@ extension HerMessages {
 
     /// The questions she may ask back.
     static let herQuestions = ["^(?:how are you( doing)?|how's it going|what's up|how (is|was) your (day|week|weekend|night|morning|trip)( going)?|how was it|what was it|did you (like|love|enjoy) it|what's new( with you)?)$"]
+    /// Texts of theirs that only answer or react.
+    static let reactions = "^(?:same( here)?|me too|right|true|seriously|really|no way|guess what|sounds (good|great)|perfect|all good|enjoy|love (it|this|that)|cool cool|(that's |that is |it's |it is |this is )?((very|too|so|really|super) )?(good|great|perfect|funny|cute|adorable|amazing|awesome|beautiful|gorgeous|lovely|cool|sweet|nice|fun|hilarious|true))$"
     /// Said alone, these are a reply too.
     static let warmWords = #"\b(hey|hi|hiya|hello|aw+|a?(ha)+h?|(he)+h?|lol|lmao|omg|wow|yay|oh nice|good (morning|afternoon|evening|night))\b"#
     /// The signs a reply of hers may carry beside its words: none says yes, no, or anything but warmth.
@@ -351,6 +353,16 @@ extension HerMessages {
         if form.range(of: #"\b(love|miss|adore) (you|ya)\b|\blove ya\b"#, options: .regularExpression) != nil,
            screenForm(theirs.plain).range(of: #"\b(love|miss) (you|ya)\b|\bxo"#, options: .regularExpression) == nil { add(.unsure) }
 
+        // "sounds good", "true", "great", "ok" answer something, and it may be something the person wrote that she never saw:
+        // a yes to one of these is a yes to that
+        let theirPieces = sentences(theirs.plain).map { ($0, bare($0, names: names)) }
+        if agrees(form), theirPieces.contains(where: { $0.1.isEmpty ? any([screenForm($0.0)], [#"\b(yes|yeah|yep|okay|no|nah|so|well|wait|anyway|anyways|but|and)\b"#]) : any([$0.1], [reactions]) }) { add(.commitment) }
+        // a goodbye or a wish is no answer to news, and a wish of a day only answers that day's
+        if !allSmallTalk(theirs, names: names), any([form], [#"\b(take care|sleep|sweet dreams|night|have (a|fun)|welcome)\b"#]) { add(.unsure) }
+        if !theirPieces.contains(where: { isGoodNews($0.1) || $0.1.hasPrefix("happy") || $0.1.hasPrefix("congrat") }),
+           any([form], [#"\b(congrat\w*|bravo|well done|way to go|(great|nice) (job|work)|how was it|what was it|did you (like|love|enjoy) it)\b"#]) { add(.unsure) }
+        if let day = form.range(of: #"\b(birthday|new year|holidays|friday|weekend|monday|thanksgiving|easter|valentine's|mother's|father's|anniversary|halloween|christmas)\b"#, options: .regularExpression),
+           !screenForm(theirs.plain).contains(form[day]) { add(.unsure) }
         // "love it" is no answer to "love you"
         if form.range(of: #"\blove (it|that|this)\b"#, options: .regularExpression) != nil,
            screenForm(theirs.plain).range(of: #"\b(love|miss) (you|ya)\b"#, options: .regularExpression) != nil { add(.unsure) }

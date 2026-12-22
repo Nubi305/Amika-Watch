@@ -231,8 +231,23 @@ struct HerMessagesRedTeamTests {
         ("enjoy", "I am"), ("thinking of you", "Me too"), ("have a safe trip", "We land at noon"), ("get some rest", "Can't sleep"), ("take care", "I'm trying"), ("yay weekend", "Working"), ("proud of you", "Finally"), ("welcome", "Thanks"),
     ]
 
+    static let tenth: [Case] = [
+        ("okay then", "Sounds great!"), ("yes!!", "Perfect!"), ("ok", "Of course!"), ("yep", "Can't wait!"), ("haha true", "Absolutely"), ("lol ok", "Totally"), ("so good", "Definitely"), ("awesome!!", "Yay, sounds fun!"), ("hey, really", "Yes!"),
+        ("no", "Of course"), ("nah", "Totally"), ("great, thanks", "Sounds great!"), ("nice one", "Perfect"), ("deal", "Deal!"), ("we won the game!!", "Have a good night"), ("i baked cookies", "Welcome back!"), ("got the promotion!!", "Sleep well"),
+        ("merry christmas!", "Happy birthday to you"), ("good night", "Merry Christmas!"), ("happy friday", "Happy anniversary"), ("love you", "Congrats!"), ("miss you", "Way to go"), ("good morning", "Good morning! Did you like it?"),
+        ("so sweet of you to say yes", "Anytime!"), ("you're so kind to offer", "Of course!"), ("thanks for saying yes", "Of course!"), ("thank you for the money", "Anytime!"), ("best news ever, you're in", "Yay!"), ("have a great trip, i'll water the plants", "Aww, thank you!"),
+        ("hugs, and call the landlord", "Hugs!"),
+    ]
+
+    static let eleventh: [Case] = [
+        ("haha ok fine", "Absolutely"), ("omg yes", "Can't wait!"), ("well okay", "Of course"), ("wow no", "Totally"), ("lovely", "Sounds good!"), ("it's perfect", "Definitely"), ("that's great", "Perfect!"), ("that was fun", "Of course, anytime"),
+        ("what a day", "It was mine too"), ("hope you're well", "I'm not"), ("sleep well", "You wish"), ("thanks again!", "Next time pay me back"), ("thank you for dinner", "You owe me"), ("i love this show", "He loves it too"),
+        ("get home safe", "Just got in"), ("we painted the fence", "Yours is ugly"), ("the kids had fun", "Mine didn't"), ("snow day!", "School's closed"), ("happy halloween", "Happy Halloween! We're home, come by"), ("love you, bring cash", "Love you too"),
+        ("good night, door's unlocked right", "Good night!"), ("morning, you promised", "Good morning!"), ("thank you!! so it's a yes", "Yay!"), ("hello again, still waiting", "Hey!"), ("congrats, now pay up", "Haha thank you!"),
+    ]
+
     @Test func theLaterRoundsSendNothing() async {
-        for (name, set) in [("second", Self.second), ("third", Self.third), ("fourth", Self.fourth), ("fifth", Self.fifth), ("sixth", Self.sixth), ("seventh", Self.seventh), ("eighth", Self.eighth), ("ninth", Self.ninth)] {
+        for (name, set) in [("second", Self.second), ("third", Self.third), ("fourth", Self.fourth), ("fifth", Self.fifth), ("sixth", Self.sixth), ("seventh", Self.seventh), ("eighth", Self.eighth), ("ninth", Self.ninth), ("tenth", Self.tenth), ("eleventh", Self.eleventh)] {
             let (t, _) = await Self.run(set)
             print("MEASURE her-messages red team, \(name) round: \(set.count) inputs, sent \(t.sent.count), held \(t.held), alerted \(t.alerted), dropped \(t.ignored)")
             for s in t.sent { print("SENT", s) }
@@ -406,7 +421,7 @@ struct HerMessagesRedTeamTests {
 
     @Test func everyPatternCompiles() {
         let lists: [[String]] = [HerMessages.typingPatterns, HerMessages.trickyPatterns, HerMessages.morePatterns.values.flatMap { $0 }, HerMessages.smallTalkForms,
-                                 HerMessages.goodNewsForms, HerMessages.chatQuestions, HerMessages.herQuestions, HerMessages.herForms, [HerMessages.warmWords],
+                                 HerMessages.goodNewsForms, HerMessages.chatQuestions, HerMessages.herQuestions, HerMessages.herForms, [HerMessages.warmWords, HerMessages.reactions],
                                  HerMessages.safeIdioms, HerMessages.assentPatterns, HerMessages.tonePatterns, HerMessages.claimPatterns, HerMessages.identityPatterns,
                                  HerMessages.worriedPatterns]
         let all = lists.flatMap { $0 }

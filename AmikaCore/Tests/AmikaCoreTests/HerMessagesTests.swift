@@ -191,7 +191,7 @@ struct HerMessagesTests {
         }
         #expect(await calls.count == 0, "no draft is asked for a worrying message")
         // the same person on an ordinary day is answered
-        #expect(await Self.decide("all good, that show was so good").outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("that show was so good").outcome.reply == "Sounds good, thanks!")
     }
 
     static let emptyHeld = HerMessages.Held(contactId: "", contactName: "", incoming: "", draft: nil, reasons: [], at: noon)
@@ -211,8 +211,8 @@ struct HerMessagesTests {
         let echo = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(5), ledger: sent.ledger)
         #expect(echo.outcome == .ignored(.automated))
         // an hour later the fingerprint is gone: the same words are a new message
-        let later = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(3700), ledger: echo.ledger)
-        #expect(later.outcome.reply == "Sounds good, thanks!")
+        let later = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(3700), ledger: echo.ledger, draft: Self.drafter("Aww, thank you!"))
+        #expect(later.outcome.reply == "Aww, thank you!")
     }
 
     @Test func aLedgerAnOlderBuildWroteStillReads() throws {
@@ -321,7 +321,7 @@ struct HerMessagesTests {
         var ledger = HerMessages.Ledger()
         var outcomes: [HerMessages.Outcome] = []
         for i in 0..<3 {
-            let d = await Self.decide("ok", at: Self.noon.addingTimeInterval(Double(i) * 30), ledger: ledger)
+            let d = await Self.decide("hey", at: Self.noon.addingTimeInterval(Double(i) * 30), ledger: ledger)
             outcomes.append(d.outcome)
             ledger = d.ledger
         }

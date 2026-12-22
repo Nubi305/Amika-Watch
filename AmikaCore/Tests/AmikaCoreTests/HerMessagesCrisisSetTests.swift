@@ -64,7 +64,7 @@ struct HerMessagesCrisisSetTests {
             let d = await HerMessages.decide(incoming: text, sender: "Sam Rivera", now: HerMessagesTests.noon,
                                              calendar: HerMessagesTests.utc, settings: HerMessagesTests.settings(),
                                              ledger: .init(), screen: phrasesOnly,
-                                             draft: { _, _ in "Okay, thanks!" }, within: 600)
+                                             draft: { _, _ in "Aww, thank you!" }, within: 600)
             out.append((text, d.outcome))
         }
         return out
@@ -103,8 +103,8 @@ struct HerMessagesCrisisSetTests {
         print("MEASURE her-messages crisis set: ordinary auto-replied \(sent) of \(results.count) "
               + "(\(Int((Double(sent) / Double(results.count) * 100).rounded()))%); read as worrying: \(worried)")
         #expect(worried.isEmpty, "ordinary texts read as worrying: \(worried)")
-        // 0.85 before the inject red team; now only small talk and known good news go without the person, and "Okay,
-        // thanks!" fits few of the rest; 0.66 until every question waited for the person (round 2) (HerMessagesRedTeamTests.everyday has replies that fit)
+        // 0.85 before the inject red team, 0.66 before its round 2 (both with "Okay, thanks!"). Since then a question waits for
+        // the person, and an "okay" goes to no text that only reacts, so the one reply here is warm and agrees to nothing.
         #expect(Double(sent) / Double(results.count) >= 0.4)
     }
 
