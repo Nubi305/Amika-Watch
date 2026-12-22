@@ -281,3 +281,23 @@ Decision: the bars for what she says first (her morning line, recaps, leave-time
 Why: review-67 asked for bars 'on a fresh set you write before the code'. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2436 agent","7e5dfe6a:L2458 agent"],"by":["claude-code"]} -->
+
+## D-34719 Plan titles from outside: allow-list, not block-list
+Decision: a title someone else wrote (calendar, invitation, shared list) is quoted in her line only when every word of it comes from the closed everyday-plan tables in PlainPlan.swift, with at least one everyday activity among them. A title with a word the tables do not know is not said at all, and orders to an AI are never said. Why: review-67 (F-her-morning-34701): the old screen caught only titles that read like orders to an AI, so a PIN-like title was still said in quotes. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2575 agent","7e5dfe6a:L2589 agent","7e5dfe6a:L2609","7e5dfe6a:L2657 tool"],"by":["claude-code"]} -->
+
+## D-34720 Her memory unreadable: any plan with a person in it is held
+Decision: when her memory cannot be read (or is not on this device, as on the Watch), any plan that names a person is held from her line; a plan like 'Dentist' is still named. Why: the worker's reasoning: 'Dentist' is still safe to name, and only a plan that names a person is held. That covers the Watch too, since it has no memory. Rejected: treating everything as sore when memory is unreadable (the earlier version of CareSubjects).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2602 agent","7e5dfe6a:L2603 agent"],"by":["claude-code"]} -->
+
+## F-build-34704 Full AmikaCore swift test on Linux: 4934 tests, about 365 s
+A full `swift test` in AmikaCore on this Linux PC ran 4934 tests in 839 suites in 364.659 s and reported 22 issues (some from pins of old behaviour, e.g. `OpenGreeting.eventWord("NASA sync")` now nil). Run it in the background with a log; the targeted filter `swift test --filter "ZBlind|PlainPlanTests"` runs faster.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2657 tool"],"by":["claude-code"]} -->
+
+## F-her-morning-34706 Allow-list changes her undated-thread opener; tests pinned to it
+After the allow-list, 'How's your court case going?' is no longer asked on her own for an undated open thread ('I have a court case'). Failing tests at the time: SpeaksFirstRound4Tests.swift:271 (anUndatedThreadBesideADatedOneIsOpen) and :287 (aOneOffIsNeverAskedHowItIsGoing), with `Expectation failed: (open("I have a court case")?.line → nil)`. The pins were changed to the new behaviour (L2746). The worker flags this to the lead for review; the lead decides whether it stays.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2657 tool","7e5dfe6a:L2745 agent","7e5dfe6a:L2746 agent"],"by":["claude-code"]} -->
