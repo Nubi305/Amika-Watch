@@ -207,3 +207,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - memory-max steps 1-4 (claude/v15-memory-max cfc9607): MemoryStore/MemoryRules in AmikaCore (told-when lines, corrected moments left out, a move / finished / day taken back closes the old fact), ForgetThatTests; gate exit 0
 - memory-max review-67 (claude/v15-memory-max 5042907): MemoryStore/MemoryRules narrowed (day put right, move of home, finished, detail kept), ForgetThatTests; Compile 50861812500's core-mac got no runner; full gate exit 0
 - 2026-12-22 crash-shield 444286d8b (claude/v15-crash-shield): the freeze probe names what stopped the main thread, in the one-tap report; forced 3 s freeze; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests
+- memory-max week-sim (claude/v15-memory-max cae8ba0cb, lead 5ffe331cd merged): MemoryStore/MemoryRules in AmikaCore (a moved event keeps their new words, changed things retire, of two notes the later answers); full gate exit 0
