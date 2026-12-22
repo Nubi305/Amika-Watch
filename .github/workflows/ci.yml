@@ -134,14 +134,19 @@ jobs:
       # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
       # In two parts on two shards (ci-green): lead run 50629755956 (batch55) ran out of this 15-minute step still
       # printing, and on macOS the whole run took 947 s (build 390 s, 4260 tests 557 s; Compile 50651509568).
-      # batch55's MotionDirector suites simulate minutes of frames: "motion" (38 tests, 169 s on Linux) runs on
-      # "extra", the shard with the fewest UI-test minutes; "others" (4271 tests, 200 s there) on "rest". Each part
-      # builds the package (about 390 s) and runs its half.
+      # batch55's MotionDirector suites simulate minutes of frames: "motion" runs on "extra", the shard with the fewest
+      # UI-test minutes, and "others" on "rest". Each part builds the package (about 390 s) and runs its half. The tests
+      # that hold a pool thread on CPU run only beside each other (Compile 50986832529: swift-testing charged a quick
+      # test 462 s of waiting for one): "motion" is MotionDirector's suites and half of them (49 tests, 187 s on Linux
+      # at 3 threads), "others" the rest in one run (4812 tests, 76 s) and the other half in another (12 tests, 84 s).
       - name: AmikaCore swift test
         if: matrix.shard == 'rest' || matrix.shard == 'extra'
         timeout-minutes: 15
         env:
           SWIFT_TEST_PART: ${{ matrix.shard == 'extra' && 'motion' || 'others' }}
+          # The step ends itself a minute before its 15, red and with its running tests and threads (ci-green: Compile
+          # 50992992223's core-mac was cancelled at its limit with no failed step and no log).
+          SWIFT_TEST_DEADLINE: 840
         run: .github/scripts/swift_test_watch.sh
       # Her live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
       # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the test rig again and must choose

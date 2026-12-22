@@ -93,3 +93,70 @@ def test_a_pass_in_a_later_step_is_not_a_retry():
     found = ci_summary.summarize(log)
     assert "passed on retry" not in found
     assert found["failed test"] == ["AmikaWatchUITests.DesignUITests testEveryWatchScreen (41.736 s)"]
+
+
+# ci-green (the lead, 2026-12-22): a job's state from its steps in the API. Made-up job JSON, shaped as the jobs API.
+def job(conclusion, steps, status="completed", started="2026-12-22T06:43:23Z", completed="2026-12-22T07:20:13Z",
+        name="release-probe"):
+    return {"name": name, "status": status, "conclusion": conclusion, "started_at": started,
+            "completed_at": completed if status == "completed" else None,
+            "steps": [{"name": n, "conclusion": c} for n, c in steps]}
+
+
+FRAME = [("Set up job", "success"), ("Run actions/checkout@v4", "success")]
+END = [("Post Run actions/checkout@v4", "success"), ("Complete job", "success")]
+
+
+def test_a_job_whose_test_steps_were_all_skipped_is_not_run():
+    # Compile 50990558785, job 157419877232: "success", every test step skipped.
+    j = job("success", FRAME + [("Asked?", "success"), ("Toolchain (as ci.yml's apple job)", "skipped"),
+                                ("AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)", "skipped"),
+                                ("Release probe (ReleaseProbeUITests)", "skipped"), ("Release probe screenshots", "skipped")] + END)
+    assert ci_summary.job_state(j) == "not run (not asked for)"
+    assert ci_summary.heading(j, ci_summary.job_state(j)) == "not run (not asked for)"
+    assert ci_summary.stopped(ci_summary.job_state(j))
+
+
+def test_a_job_with_some_test_steps_skipped_says_which_ran():
+    j = job("success", FRAME + [("AmikaCore swift test (watched)", "success"), ("Probe crash reports", "skipped")] + END,
+            name="core-mac")
+    state = ci_summary.job_state(j)
+    assert state == "1 of 2 test steps ran: AmikaCore swift test (watched)"
+    assert ci_summary.heading(j, state) == "completed success" and not ci_summary.stopped(state)
+
+
+def test_a_job_that_really_ran_its_tests_keeps_its_conclusion():
+    j = job("success", FRAME + [("AmikaCore swift test (watched)", "success")] + END, name="core-mac")
+    assert ci_summary.job_state(j) is None
+    assert ci_summary.heading(j, None) == "completed success"
+    failed = job("failure", FRAME + [("AmikaCore swift test (watched)", "failure")] + END, name="core-mac")
+    assert ci_summary.job_state(failed) is None
+
+
+def test_a_running_job_is_still_running():
+    j = job(None, FRAME + [("AmikaCore swift test (watched)", None)], status="in_progress", name="core-mac")
+    assert ci_summary.job_state(j) == "still running"
+
+
+def test_a_cancelled_job_with_no_failed_step_says_how_long_it_ran():
+    # Compile 50992992223: core-mac 06:43:23 to 07:20:13, cancelled, no failed step, no log kept.
+    j = job("cancelled", FRAME + [("AmikaCore swift test (watched)", "cancelled")] + END, name="core-mac")
+    assert ci_summary.job_state(j) == "cancelled after 37 min, no failed step"
+    assert ci_summary.stopped(ci_summary.job_state(j))
+    # a cancelled job that had a failed step is a failure to read, not this line
+    j = job("cancelled", FRAME + [("AmikaCore swift test (watched)", "failure")] + END, name="core-mac")
+    assert ci_summary.job_state(j) is None
+
+
+def test_the_apple_line_names_the_ui_tests_that_ran_and_passed():
+    log = """2026-12-22T07:10:01.1Z Test Case '-[AmikaPhoneUITests.HomeTouchUITests testATapWaves]' started.
+2026-12-22T07:10:31.1Z Test Case '-[AmikaPhoneUITests.HomeTouchUITests testATapWaves]' passed (30.1 seconds).
+2026-12-22T07:11:01.1Z Test Case '-[AmikaPhoneUITests.FloatUITests testItFloats]' failed (20.0 seconds).
+2026-12-22T07:12:01.1Z Test Case '-[AmikaPhoneUITests.FloatUITests testItFloats]' passed (21.0 seconds).
+"""
+    assert ci_summary.ui_tests_passed(log) == ["AmikaPhoneUITests.HomeTouchUITests/testATapWaves",
+                                               "AmikaPhoneUITests.FloatUITests/testItFloats"]
+    assert ci_summary.ui_line(log) == ("UI tests that ran and passed: 2: AmikaPhoneUITests.HomeTouchUITests/testATapWaves, "
+                                       "AmikaPhoneUITests.FloatUITests/testItFloats")
+    # no result line at all (the probe step's own "no probe asked" is not read): nothing was asked
+    assert ci_summary.ui_line("2026-12-22T07:05:09Z no probe asked\n") == "no UI test asked for"

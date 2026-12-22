@@ -144,9 +144,76 @@ def test_amikacore_on_macos_runs_in_two_parts_that_cover_the_suite_within_the_ol
     # One pattern: "motion" filters it and "others" skips it, so the two parts run the whole suite between them.
     pattern = re.search(r"^MOTION='([^']+)'$", script, re.M)
     assert pattern
-    assert 'motion) set -- --filter "$MOTION" "$@"' in script and 'others) set -- --skip "$MOTION" "$@"' in script
-    assert "all) ;;" in script and "exit 2" in script
+    # ci-green (Compile 50986832529): the tests that hold a pool thread on CPU run only beside each other. "motion" is one
+    # run of MOTION and HOLD_A; "others" is one run of everything else, then one of HOLD_B. Between them, the suite once.
+    assert 'motion) RUNS=("--filter|$MOTION|$HOLD_A") ;;' in script
+    assert 'others) RUNS=("--skip|$MOTION|$HOLD_A|$HOLD_B" "--filter|$HOLD_B") ;;' in script
+    assert 'all) RUNS=("") ;;' in script and "exit 2" in script
+    held = {}
+    for name in ("HOLD_A", "HOLD_B"):
+        body = re.search(rf"^{name}='(.*?)'$", script, re.M | re.S).group(1).replace("'\\\n'", "")
+        held[name] = body.split("|")
+    every = held["HOLD_A"] + held["HOLD_B"]
+    assert len(every) == len(set(every)) >= 20
+    sources = {p: p.read_text(encoding="utf-8") for p in (CI.parents[2] / "AmikaCore" / "Tests").rglob("*.swift")}
+    for entry in every:
+        m = re.fullmatch(r"(\w+)\\\.(\w+)/(\w+)\\\(", entry)
+        assert m, entry
+        module, suite, test = m.groups()
+        # the test is still there by that name, in that suite of that module: a renamed one would run with the quick ones
+        assert any(p.parent.name == module and re.search(rf"\b(struct|class|extension) {suite}\b", text)
+                   and re.search(rf"func {test}\(", text) for p, text in sources.items()), entry
     compile_job = yaml.safe_load((CI.parent / "compile.yml").read_text(encoding="utf-8"))["jobs"]["core-mac"]
     assert compile_job["strategy"]["matrix"]["part"] == ["others", "motion"]
     watched = next(step for step in compile_job["steps"] if "swift_test_watch.sh" in (step.get("run") or ""))
     assert watched["env"]["SWIFT_TEST_PART"] == "${{ matrix.part }}" and watched["timeout-minutes"] < compile_job["timeout-minutes"]
+
+
+def test_every_watched_swift_test_step_ends_itself_before_its_own_limit():
+    """ci-green (Compile 50992992223): core-mac ran into its limit and was cancelled with no failed step and no log.
+    Each step that runs swift_test_watch.sh gives it a deadline that leaves a minute of its step's limit for the
+    running tests and the thread sample, and the script ends red with SWIFT-TEST-DEADLINE when the deadline comes,
+    the build included."""
+    steps = []
+    for name in ("ci.yml", "compile.yml"):
+        for job in yaml.safe_load((CI.parent / name).read_text(encoding="utf-8"))["jobs"].values():
+            steps += [(name, s, job) for s in job.get("steps", []) if "swift_test_watch.sh" in (s.get("run") or "")]
+    assert len(steps) >= 2
+    for name, step, job in steps:
+        deadline = int(step["env"]["SWIFT_TEST_DEADLINE"])
+        limit = step["timeout-minutes"] * 60
+        assert limit - 120 <= deadline <= limit - 45, (name, deadline, limit)
+        assert step["timeout-minutes"] < job["timeout-minutes"], name
+    script = (CI.parents[1] / "scripts" / "swift_test_watch.sh").read_text(encoding="utf-8")
+    assert 'DEADLINE="${SWIFT_TEST_DEADLINE:-0}"' in script
+    assert script.count("if past_deadline; then") == 2  # the build's wait and the tests' watch
+    assert "SWIFT-TEST-DEADLINE the build ran past" in script and "SWIFT-TEST-DEADLINE the run reached" in script
+    assert "SWIFT-TEST-RUNNING" in script and "still_running" in script and "SWIFT-TEST-END $2" in script
+
+
+def test_a_silent_run_that_works_is_not_stalled_and_a_silent_hang_is(tmp_path):
+    """ci-green: swift test's output reaches the log in 4096-byte blocks (on Linux a motion-only run's log stood still
+    for 40 s while its tests ran, and under load the motion part went 150 s without a byte, its test thread running).
+    A run whose processes use the CPU is working: it goes on, and its deadline ends it. A run that prints nothing and
+    uses no CPU is stalled. A stand-in `swift` plays both, named so the script's pkill cannot reach a real run."""
+    import os
+    import subprocess
+    fake = tmp_path / "swift"
+    fake.write_text(
+        "#!/usr/bin/env bash\n"
+        '[ "$1" = build ] && { echo "Build complete"; exit 0; }\n'
+        'echo "◇ Test run started."\n'
+        '[ "$FAKE" = hang ] && exec -a fake-watch-hang sleep 600\n'
+        "exec -a fake-watch-busy python3 -c 'while True: pass'\n")
+    fake.chmod(0o755)
+    script = CI.parents[1] / "scripts" / "swift_test_watch.sh"
+    out = {}
+    for mode in ("hang", "busy"):
+        env = dict(os.environ, FAKE=mode, PATH=f"{tmp_path}:{os.environ['PATH']}", SWIFT_TEST_QUIET_SECONDS="10",
+                   SWIFT_TEST_DEADLINE="25", SWIFT_TEST_LOG=str(tmp_path / f"{mode}.log"))
+        run = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=120)
+        out[mode] = (run.returncode, run.stdout)
+    assert out["hang"][0] == 1 and "SWIFT-TEST-STALLED no output and no test CPU" in out["hang"][1], out["hang"]
+    assert "SWIFT-TEST-END stalled" in out["hang"][1]
+    assert out["busy"][0] == 1 and "SWIFT-TEST-STALLED" not in out["busy"][1], out["busy"]
+    assert "SWIFT-TEST-DEADLINE the run reached the step's 25 s" in out["busy"][1] and "SWIFT-TEST-END deadline" in out["busy"][1]

@@ -372,4 +372,7 @@ jobs:
         timeout-minutes: 20
         env:
           SWIFT_TEST_PART: ${{ matrix.part }}
+          # Ends itself a minute before the step's 20, red, with its running tests and threads (Compile 50992992223:
+          # core-mac cancelled after 37 min, no failed step, no log kept).
+          SWIFT_TEST_DEADLINE: 1140
         run: .github/scripts/swift_test_watch.sh

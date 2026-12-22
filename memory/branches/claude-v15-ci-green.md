@@ -350,12 +350,6 @@ Why: the MeaningShares test waited 462 s for a pool thread that CPU-bound tests 
 
 <!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5582 tool","ffbb743a:L5606 agent","ffbb743a:L5651 tool"],"by":["claude-code"]} -->
 
-## D-3519 Watched Swift steps end themselves before their own limit
-Decision: each watched Swift test step ends itself before its own limit. `SWIFT_TEST_DEADLINE` is 1140 in compile.yml's core-mac step (20-minute limit) and a minute under the 15-minute AmikaCore step in ci.yml, counting the build. At the deadline `swift_test_watch.sh` prints `SWIFT-TEST-DEADLINE`, the running tests (`SWIFT-TEST-RUNNING`) and a thread sample (`SWIFT-TEST-SAMPLE`), and exits red with `SWIFT-TEST-END deadline`.
-Why: core-mac in Compile 50992992223 was cancelled after 37 min with no failed step and no log kept; the lead asked for the step to end before the job's limit and print what was running. test_ci_time_limits.py fails when the deadline equals the step limit (1200 against 1200).
-
-<!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5086 tool","ffbb743a:L5355 agent","ffbb743a:L5371 agent","ffbb743a:L5373 tool"],"by":["claude-code"]} -->
-
 ## D-3520 ci_summary.py reports a job by its steps
 Decision: ci_summary.py marks a job by its steps: `not run (not asked for)` when no test or probe step ran; `cancelled after N min, no failed step` for a cancelled job with no failed step; the apple job's UI test names and counts come from its log.
 Why: the lead asked that ci_summary.py show "cancelled after N min, no failed step" for such a job, not a bare failure.
@@ -407,3 +401,23 @@ Matching a process by b"AmikaCorePackageTests.xctest" in cmdline (unverified) ma
 `b1=$(burn)` with `burn() { taskset -c 0-2 python3 -c 'while True: pass' & echo $!; }` never returned, because the burner keeps the substitution's stdout open. Send the burner's output to /dev/null inside the function: ... > /dev/null 2>&1 & echo $! (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["ffbb743a:L5721 tool","ffbb743a:L5726 agent","ffbb743a:L5729 tool"],"by":["claude-code"]} -->
+
+## F-ci-3527 swift-testing charges queue time to a test, and CPU-bound holders fill the 3-thread pool
+swift-testing counts a test's time and its .timeLimit from when it is scheduled, not from when it gets a pool thread. On macos-15 (3 pool threads), synchronous CPU-bound tests (5 s or more, CPU/wall 0.85 or more; 29 measured serially on Linux, 799 s) hold the threads, and quick tests queued behind them are charged minutes: aCasualAskWithNoSubjectIsAKnownGap (one #expect) was charged 455 s. Linux at 3 threads (taskset -c 0-2, LIBDISPATCH_COOPERATIVE_POOL_STRICT=1): the run with holders took 256 s and charged the two victims 170 s and 204 s; without them, 81 s and 67/61 s. Under load (two burners) the lead's one-run layout reproduced "Time limit was exceeded: 60.000 seconds" (failed after 525 s). Fix (ci-green): swift_test_watch.sh runs the holders in their own runs (HOLD_A beside motion, HOLD_B after others). Also: swift test's output reaches the log in 4096-byte blocks, so the stall check counts the run's CPU time as progress. A wall-time bound that only a busy runner breaks (MemoryRekeyReviewTests:143, CrashProofAuditTests longRuns) is listed, not changed.
+Why: Compile 50986832529: aTaskBesideAnEndlessFill hit its 60 s limit after 462 s on core-mac
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-3522 Watched swift test steps end themselves: SWIFT_TEST_DEADLINE 45-120 s before the step limit
+Each step that runs swift_test_watch.sh sets SWIFT_TEST_DEADLINE (build included): ci.yml AmikaCore 840 s, compile.yml core-mac 1140 s (step limit 20 min, job 25). At the deadline the script prints SWIFT-TEST-DEADLINE, the tests still running, a thread sample, and SWIFT-TEST-END deadline, then exits 1. test_ci_time_limits keeps the deadline between limit-120 and limit-45 and the step limit under the job's. The stall check (150 s) fires only with no output and under 1 s of the run's CPU per 5 s; a busy run that never ends meets the deadline. Rejected: raising the step or job limits (R-3501), and a longer stall window.
+Why: Compile 50992992223: core-mac cancelled after 37 min with no failed step and no log
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-3519 Watched Swift steps end themselves before their own limit
+Decision: each watched Swift test step ends itself before its own limit. `SWIFT_TEST_DEADLINE` is 1140 in compile.yml's core-mac step (20-minute limit) and a minute under the 15-minute AmikaCore step in ci.yml, counting the build. At the deadline `swift_test_watch.sh` prints `SWIFT-TEST-DEADLINE`, the running tests (`SWIFT-TEST-RUNNING`) and a thread sample (`SWIFT-TEST-SAMPLE`), and exits red with `SWIFT-TEST-END deadline`.
+Why: core-mac in Compile 50992992223 was cancelled after 37 min with no failed step and no log kept; the lead asked for the step to end before the job's limit and print what was running. test_ci_time_limits.py fails when the deadline equals the step limit (1200 against 1200).
+
+**Retired 2026-12-22:** Duplicate of D-3522, which says the same and adds the CPU-aware stall check.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["ffbb743a:L5086 tool","ffbb743a:L5355 agent","ffbb743a:L5371 agent","ffbb743a:L5373 tool"],"by":["claude-code","agent"]} -->

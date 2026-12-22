@@ -575,13 +575,19 @@ struct MotionSpecTests {
         }
     }
 
-    // Replaying three days of blinks and glances would take far past the limit; a restart takes microseconds.
-    @Test(.timeLimit(.minutes(1))) func aLongGapRestartsTheSchedulesInsteadOfReplayingThem() {
+    // A restart takes microseconds; replaying the gap's blinks and glances takes seconds (ci-green: with the catch-up
+    // off, three days took 0.81 s on Linux, so the one-minute time limit this test had never told them apart, and it
+    // counted the minutes swift-testing kept the test queued behind others, Compile 50986832529). The frame after a
+    // year-long gap is timed on its own, inside the test: under a second, whatever the runner's queue (a replay took 23.5 s).
+    @Test func aLongGapRestartsTheSchedulesInsteadOfReplayingThem() {
         var director = MotionDirector(seed: 9, start: 0)
         _ = director.frame(at: 1, input: MotionInput(state: .idle))
-        let frame = director.frame(at: 86_400 * 3, input: MotionInput(state: .idle))
+        let gap = 86_400.0 * 365
+        var frame = director.frame(at: 2, input: MotionInput(state: .idle))
+        let took = ContinuousClock().measure { frame = director.frame(at: gap, input: MotionInput(state: .idle)) }
+        #expect(took < .seconds(1), "the frame after a year-long gap took \(took): the schedules replayed it")
         #expect(frame.pose.angles.allSatisfy { $0.pitch.isFinite })
-        let next = director.frame(at: 86_400 * 3 + 1, input: MotionInput(state: .idle))
+        let next = director.frame(at: gap + 1, input: MotionInput(state: .idle))
         #expect(next.pose.angles.allSatisfy { abs($0.roll) < 180 })
     }
 

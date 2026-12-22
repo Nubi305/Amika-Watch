@@ -90,6 +90,78 @@ def summarize(log: str, limit: int = 40) -> dict:
     return found
 
 
+# Steps that run tests or a probe, by name; GitHub's own steps (Set up job, Post ..., Complete job) never match.
+TEST_STEP = re.compile(r"test|probe", re.I)
+ASK_STEP = re.compile(r"^Asked\?$")
+
+
+def minutes(job: dict) -> int | None:
+    from datetime import datetime
+    if not job.get("started_at") or not job.get("completed_at"):
+        return None
+    t = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return round((t(job["completed_at"]) - t(job["started_at"])).total_seconds() / 60)
+
+
+def job_state(job: dict) -> str | None:
+    """Pure, from the job's steps in the API (not its log): what the job's conclusion alone hides, or None.
+
+    - a job whose test steps were all skipped: "not run (not asked for)" (Compile 50990558785's release-probe ended
+      "success" with every test step skipped);
+    - some test steps skipped: which ran;
+    - cancelled with no failed step: "cancelled after N min, no failed step" (Compile 50992992223's core-mac ran 37
+      minutes and kept no log);
+    - still running: "still running"."""
+    if job.get("status") != "completed":
+        return "still running"
+    steps = job.get("steps", [])
+    failed = [s for s in steps if s.get("conclusion") == "failure"]
+    if job.get("conclusion") == "cancelled" and not failed:
+        n = minutes(job)
+        return f"cancelled after {n if n is not None else '?'} min, no failed step"
+    tests = [s for s in steps if TEST_STEP.search(s.get("name", "")) and not ASK_STEP.match(s.get("name", ""))]
+    if not tests:
+        return None
+    ran = [s for s in tests if s.get("conclusion") not in ("skipped", None)]
+    if not ran:
+        return "not run (not asked for)"
+    if len(ran) < len(tests):
+        return f"{len(ran)} of {len(tests)} test steps ran: " + "; ".join(s["name"] for s in ran)
+    return None
+
+
+def stopped(state: str | None) -> bool:
+    """Pure: a state that says the job ran no test at all, so it has no failure and no log to read."""
+    return bool(state) and state.startswith(("not run", "cancelled"))
+
+
+def heading(job: dict, state: str | None) -> str:
+    """Pure: the job's heading: its state where that says more than GitHub's conclusion, else the conclusion."""
+    if state and not state[0].isdigit():
+        return state
+    return f"{job.get('status')} {job.get('conclusion')}"
+
+
+def ui_tests_passed(log: str) -> list[str]:
+    """Pure: the UI tests that ran and passed, from xcodebuild's own result lines (each once, in order)."""
+    out: list[str] = []
+    for raw in log.splitlines():
+        m = TEST_RESULT.search(STAMP.sub("", raw))
+        if m and m.group(3) == "passed":
+            name = f"{m.group(1)}/{m.group(2)}"
+            if name not in out:
+                out.append(name)
+    return out
+
+
+def ui_line(log: str) -> str:
+    """Pure: the apple job's line on its UI tests."""
+    passed = ui_tests_passed(log)
+    if not passed:
+        return "no UI test asked for"
+    return f"UI tests that ran and passed: {len(passed)}: " + ", ".join(passed)
+
+
 def gh(path: str, raw: bool = False):
     out = subprocess.run(["gh", "api", path], capture_output=True, text=True)
     if out.returncode != 0:
@@ -103,7 +175,18 @@ def report(run_id: int) -> int:
     jobs = gh(f"repos/{REPO}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
     bad = 0
     for job in jobs:
-        print(f"\n== {job['name']}: {job['status']} {job.get('conclusion')}")
+        state = job_state(job)
+        print(f"\n== {job['name']}: {heading(job, state)}")
+        if state and state[0].isdigit():
+            print(f"   {state}")
+        if job["name"].startswith("apple") and job["status"] == "completed" and not stopped(state):
+            try:
+                job_id = job["id"]
+                print(f"   {ui_line(gh(f'repos/{REPO}/actions/jobs/{job_id}/logs', raw=True))}")
+            except RuntimeError as err:
+                print(f"   UI tests: logs: {err}")
+        if stopped(state):
+            continue
         steps = [s for s in job.get("steps", []) if s.get("conclusion") == "failure"]
         for step in steps:
             print(f"   failed step: {step['name']}")
