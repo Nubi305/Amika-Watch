@@ -99,6 +99,7 @@ final class VoiceMouth {
     func wordsStarted(text: String, rate: Double, owner who: ObjectIdentifier? = nil) {
         if who != owner { position = nil; owner = who }
         feed.startWords(at: Self.now, text: text, rate: rate)
+        AliveVoice.shared.heard(text)
         cueNods()
     }
 
@@ -273,6 +274,8 @@ final class AliveDirectorBox {
     var director = AliveDirector(start: Date().timeIntervalSinceReferenceDate)
     /// Set by the Lab while it measures; every drawn frame is recorded.
     var onFrame: (@MainActor (TimeInterval) -> Void)?
+    /// What it has read of her voice's lines (AliveVoice).
+    private var follower = LineFollower(VoiceLines())
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
@@ -285,10 +288,11 @@ final class AliveDirectorBox {
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `speech`: what the art gives her to speak with (AliveManifest.speechArt); nil: her head and body alone.
     /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else its
     /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, speech art: SpeechArt? = nil, walk: WanderFrame? = nil) -> AliveFrame {
         // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
         // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
         var conditions = conditions
@@ -307,6 +311,10 @@ final class AliveDirectorBox {
             }
         }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
+        let speechArt = art ?? SpeechArt()
+        if director.clipTimings != speechArt.clips { director.clipTimings = speechArt.clips }
+        if director.speechFace != speechArt.face { director.speechFace = speechArt.face }
+        follower.follow(AliveVoice.shared.lines, &director, at: date.timeIntervalSinceReferenceDate)
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
             if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
@@ -333,6 +341,7 @@ final class AliveDirectorBox {
         let speech = shown == .talking ? voice.shape(at: date) : nil
         var frame = director.frame(at: date.timeIntervalSinceReferenceDate, state: shown, speech: speech, conditions: conditions)
         #if DEBUG
+        AliveVoiceProbe.saw(follower, director, at: date.timeIntervalSinceReferenceDate)
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
@@ -516,7 +525,7 @@ struct AliveSpritePlayer: View {
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil || resting)) { context in
             let alive = resting ? AliveDirector.still(state)
                 : (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
-                                        turnLimit: art.manifest.headTurnLimit)
+                                        turnLimit: art.manifest.headTurnLimit, speech: SpeechArt(face: art.manifest.speechFace))
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             AliveLayers(art: art, frame: alive, size: size, square: square)
                 .opacity(luminanceReduced ? 0.7 : 1)

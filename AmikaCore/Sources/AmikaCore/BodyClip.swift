@@ -99,9 +99,11 @@ public struct ClipNow: Sendable, Equatable {
     public var name: BodyClipName
     /// Seconds since it started.
     public var elapsed: TimeInterval
+    /// How much of it is left as it goes away before its end (Stop), 1: it plays on. On top of its own fades.
+    public var left: Double
 
-    public init(name: BodyClipName, elapsed: TimeInterval) {
-        (self.name, self.elapsed) = (name, elapsed)
+    public init(name: BodyClipName, elapsed: TimeInterval, left: Double = 1) {
+        (self.name, self.elapsed, self.left) = (name, elapsed, left)
     }
 }
 

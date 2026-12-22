@@ -119,6 +119,16 @@ public struct SpeechFace: Sendable, Equatable {
     }
 }
 
+/// What a pack gives her to speak with: its talking clips and what its face can show.
+public struct SpeechArt: Sendable, Equatable {
+    public var clips: [BodyClipName: ClipTiming]
+    public var face: SpeechFace
+
+    public init(clips: [BodyClipName: ClipTiming] = [:], face: SpeechFace = SpeechFace()) {
+        (self.clips, self.face) = (clips, face)
+    }
+}
+
 /// One line of hers, measured as soon as its audio is made and before it plays. Making one reads the whole audio
 /// (`VoiceProsody.measure`): do it off the main thread.
 public struct SpokenLine: Sendable, Equatable {
@@ -370,6 +380,9 @@ extension AliveManifest {
         for c in clips ?? [] where !c.ownHead { if let n = BodyClipName(rawValue: c.name) { out[n] = c.timing } }
         return out
     }
+
+    /// Her whole figure's, for a view that plays the pack's clips; a view that does not takes the face alone.
+    public var speechArt: SpeechArt { SpeechArt(clips: clipTimings, face: speechFace) }
 
     /// Whether the pack draws raised brows and wide eyes.
     public var speechFace: SpeechFace {

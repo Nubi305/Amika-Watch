@@ -194,6 +194,7 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
                 VoiceMouth.shared.follow(pcm: audio, player: p)
                 // The 3D look's mouth (Live3DSpeech); if play() fails, the system voice below starts its own line.
                 Live3DSpeech.shared.audioStarted(text: text, seconds: p.duration)
+                AliveVoice.shared.starts(text, pcm: audio, owner: self)
                 if p.play() { return }
                 VoiceMouth.shared.stop(owner: ObjectIdentifier(p))
             }
@@ -208,6 +209,7 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
                 self.numbers.set(number, for: utterance)
                 self.speech.speak(utterance)
                 Live3DSpeech.shared.systemVoiceStarted(text: text, rate: utterance.rate)
+                AliveVoice.shared.starts(text, rate: utterance.rate, owner: self)
             }
         }
     }
@@ -218,6 +220,7 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
         Live3DSpeech.shared.stopped()
         // Only her mouth from this playback (another path may already be speaking): the clip's player, else the voice.
         VoiceMouth.shared.stop(owner: player.map { ObjectIdentifier($0) } ?? ObjectIdentifier(speech))
+        AliveVoice.shared.ended(owner: self)
         player = nil
         numbers.reset()
         done?.resume()
@@ -228,6 +231,7 @@ final class PhoneVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDele
     func stop() {
         guard player != nil || speech.isSpeaking || speech.isPaused || done != nil else { return }  // nothing playing
         let number = generation.current
+        AliveVoice.shared.stopped(owner: self)  // her body too, before finish() calls it an ending
         player?.stop()
         if speech.isSpeaking || speech.isPaused { speech.stopSpeaking(at: .immediate) }
         finish(number)

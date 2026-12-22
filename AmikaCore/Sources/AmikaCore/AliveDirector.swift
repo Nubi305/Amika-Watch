@@ -650,9 +650,25 @@ public struct AliveDirector: Sendable, Equatable {
         speech.move(by: t - start)
     }
 
-    /// Her voice stopped before the line's end (the person cut in, or she was silenced).
+    /// Her voice is over (perhaps before the line's planned end): nothing more of it starts; a clip that plays ends by itself.
+    public mutating func voiceEnded(at t: TimeInterval) {
+        speech.stop(at: t)
+    }
+
+    /// Her voice was stopped (the person cut in, or she was silenced): from this frame on nothing of the line starts,
+    /// what she was doing eases away, and a clip she is in fades out.
     public mutating func hush(at t: TimeInterval) {
         speech.stop(at: t)
+        body.hush(at: t)
+    }
+
+    /// Whether she moves with a line at `t`: her head and lean ease out of it for a moment after its end.
+    public func follows(at t: TimeInterval) -> Bool { speech.plan.map { t < $0.end } ?? false }
+
+    /// How much of her pose at `t` is her line's: its share of her head's turn, shift and dip, and of her lean. 0: none.
+    public func lineMove(at t: TimeInterval) -> Double {
+        let head = speech.plays(at: t) ? speech.head(at: t) : (roll: 0, x: 0, y: 0), lean = speech.leaning(at: t)
+        return abs(head.roll) + abs(head.x) + abs(head.y) + abs(lean.leanIn) + abs(lean.roll)
     }
 
     /// The talking clips still to come in her line: which, when each starts, and the stressed word its stroke falls on.
@@ -834,7 +850,7 @@ public struct AliveDirector: Sendable, Equatable {
         // Her head on her shoulders (grouped art): idle drift, the state's lean, her gaze, her voice.
         let pose = head.pose(at: t, state: state, gazeX: frame.gazeX, gazeY: frame.gazeY,
                              speech: voice.map(\.open) ?? (state == .talking ? frame.mouthOpen : nil),
-                             line: inLine ? speech.head(at: t) : nil)
+                             line: inLine ? speech.head(at: t) : nil, care: conditions.care)
         frame.headRoll = pose.roll
         frame.headX = pose.x
         frame.headY = pose.y
@@ -1026,13 +1042,15 @@ public struct HeadMotion: Sendable, Equatable {
 
     /// The head at `t`. `speech` is her voice's openness now (nil when she is not speaking). `line`: where her line has her
     /// head (DrawnSpeech), exactly on its words; then her voice's loudness, always a little behind it, moves nothing.
+    /// `care`: a flagged turn: her voice moves nothing either, she only drifts.
     public mutating func pose(at t: TimeInterval, state: PetState, gazeX: Double, gazeY: Double,
-                              speech: Double?, line: (roll: Double, x: Double, y: Double)? = nil) -> (roll: Double, x: Double, y: Double) {
+                              speech: Double?, line: (roll: Double, x: Double, y: Double)? = nil, care: Bool = false) -> (roll: Double, x: Double, y: Double) {
         let dt = last.map { t - $0 } ?? -1
         last = t
 
         // Her voice: a slow and a quick envelope; their difference is emphasis (a stressed syllable).
-        let open = speech ?? 0
+        let open = care ? 0 : speech ?? 0
+        if care { (slowVoice, fastVoice, voiced) = (0, 0, 0) }
         if dt > 0, dt < 1 {
             slowVoice += (open - slowVoice) * (1 - exp(-dt / 0.35))
             fastVoice += (open - fastVoice) * (1 - exp(-dt / 0.06))

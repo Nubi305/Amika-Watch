@@ -278,6 +278,7 @@ targets:
       - Shared/AmikaComponents.swift
       # The alive runtime that moves her art (D-27): the same as on the Watch and the iPhone.
       - Shared/AliveAvatar.swift
+      - Shared/AliveVoice.swift  # what her voice tells her body; the Mac's voice does not tell it
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
       # Her video clips' frames (step 7b), drawn through AliveBodyView's clip cache.

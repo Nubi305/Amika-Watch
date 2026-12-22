@@ -414,6 +414,9 @@ public enum MadeUpSpeech {
     public static let uiTestPhoneSentences = 10
     public static let uiTestPhoneLine = line(times: 12)
 
+    /// What each of those sentences says, for her body (VoiceBodyUITests): as many syllables as its clip has.
+    public static let uiTestSentence = "Mama made a banana pie at nine."
+
     static func line(times: Int) -> String {
         Array(repeating: "Mama made a banana pie at nine, and Papa ate a potato at noon.", count: times).joined(separator: " ")
     }

@@ -95,7 +95,8 @@ final class FloatRenderer {
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              clips: still ? nil : art?.manifest.clipLengths)
+                              clips: still ? nil : art?.manifest.clipLengths,
+                              speech: still ? nil : art?.manifest.speechArt)
         if resting { alive = AliveDirector.still(shown) }
         if walk.walking {
             alive.body.weight = walk.weight

@@ -14,7 +14,7 @@ import AmikaCore
 final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     /// One sentence: her voice from the Bridge, or (when her voice failed for it) its text for the system voice.
     private enum Sentence {
-        case voice(Data, words: Int)
+        case voice(Data, words: Int, text: String)
         case words(String)
     }
 
@@ -70,13 +70,15 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func enqueue(text: String) {
         guard !text.isEmpty else { return }
         waiting.append(.words(text))
+        AliveVoice.shared.waits(text, rate: speed.speechRate, owner: self)
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
     }
 
-    /// `words`: the sentence's words, counted as BrainHeard counts them, for what he heard.
-    func enqueue(_ pcm: Data, words: Int) {
-        waiting.append(.voice(pcm, words: words))
+    /// `words`: the sentence's words, counted as BrainHeard counts them, for what he heard. `text`: for her body.
+    func enqueue(_ pcm: Data, words: Int, text: String) {
+        waiting.append(.voice(pcm, words: words, text: text))
+        AliveVoice.shared.waits(text, pcm: pcm, owner: self)
         // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
@@ -85,6 +87,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func pause() {
         guard isSpeaking else { return }
         MouthTrace.note("stream pause")
+        AliveVoice.shared.paused(owner: self)
         paused = true
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
@@ -93,6 +96,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func resume() {
         guard paused else { return }
         paused = false
+        AliveVoice.shared.resumed(owner: self)
         if reading {
             if !speech.continueSpeaking() { sentenceEnded() }
         } else if let player {
@@ -106,6 +110,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         MouthTrace.note("stream stop")
         readTurn += 1
         waiting.removeAll()
+        AliveVoice.shared.stopped(owner: self)
         if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
         player?.stop()
         player = nil
@@ -127,7 +132,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard player == nil, !reading, !paused else { return }
         while !waiting.isEmpty {
             switch waiting.removeFirst() {
-            case .voice(let pcm, let words):
+            case .voice(let pcm, let words, let text):
                 guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
                 next.delegate = self
                 // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
@@ -136,6 +141,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 let played = next.play()
                 MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
                 if played {
+                    AliveVoice.shared.starts(text, pcm: pcm, owner: self)
                     player = next
                     startedWords += words
                     return
@@ -154,6 +160,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     utterance.rate = self.speed.speechRate
                     self.speech.speak(utterance)
                     Live3DSpeech.shared.systemVoiceStarted(text: text, rate: utterance.rate)
+                    AliveVoice.shared.starts(text, rate: utterance.rate, owner: self)
                     if self.paused { self.speech.pauseSpeaking(at: .immediate) }  // paused while it was looked up
                 }
                 return
@@ -173,6 +180,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     private func releaseWaiters() {
         Live3DSpeech.shared.stopped()
+        AliveVoice.shared.ended(owner: self)
         PhoneListening.shared.ownVoice(until: nil, source: .reply)  // nothing left to say (or stopped)
         let waiters = idleWaiters
         idleWaiters = []
@@ -294,9 +302,25 @@ final class StreamingRelay {
                 try? await Task.sleep(for: .seconds(seconds))
                 guard let self else { return }
                 self.voice.begin()
-                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10), words: 10) }
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences { self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10), words: 10, text: "") }
                 AmikaLog.app.notice("MOUTH-PROOF phone streamed reply queued, speaking: \(self.voice.isSpeaking, privacy: .public)")
                 MouthTrace.note("made-up streamed reply queued: \(MadeUpSpeech.uiTestPhoneSentences) sentences")
+            }
+        }
+        // VoiceBodyUITests: the same made-up sentences with their words, so her body follows them; and a Stop this long
+        // after they began (the call the person's Stop makes), with sentences still waiting.
+        if let seconds = delay("-AmikaUITestVoiceLine") {
+            let stopAfter = args.contains("-AmikaUITestVoiceStop") ? delay("-AmikaUITestVoiceStop") : nil
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard let self else { return }
+                self.voice.begin()
+                for _ in 0..<MadeUpSpeech.uiTestPhoneSentences {
+                    self.voice.enqueue(MadeUpSpeech.uiTestClip(syllables: 10), words: 7, text: MadeUpSpeech.uiTestSentence)
+                }
+                guard let stopAfter else { return }
+                try? await Task.sleep(for: .seconds(stopAfter))
+                self.voice.stop()
             }
         }
         if let seconds = delay("-AmikaUITestMouthStreamedWords") {
@@ -408,7 +432,7 @@ final class StreamingRelay {
                 if event.parksAnApproval { Task { @MainActor in await SparksModel.shared.refresh() } }
                 if speakHere, !stopped, case .sentence(let sentence) = event {
                     // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
-                    if let audio = sentence.audio { voice.enqueue(audio, words: BrainHeard.words(sentence.text)) } else { voice.enqueue(text: sentence.text) }
+                    if let audio = sentence.audio { voice.enqueue(audio, words: BrainHeard.words(sentence.text), text: sentence.text) } else { voice.enqueue(text: sentence.text) }
                 }
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }

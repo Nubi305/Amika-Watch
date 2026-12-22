@@ -300,6 +300,8 @@ public struct BodyLife: Sendable, Equatable {
     private var clip: BodyClipName?
     private var clipAt: TimeInterval = -.infinity
     private var clipLength: TimeInterval = 0
+    /// When Stop cut the clip she is in (hush).
+    private var clipCutAt: TimeInterval?
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
     /// She says a line now (DrawnSpeech): only a clip that suits talking may start.
@@ -347,7 +349,7 @@ public struct BodyLife: Sendable, Equatable {
         a.random == b.random && a.nextWeightAt == b.nextWeightAt && a.nextFidgetAt == b.nextFidgetAt
             && a.fidget == b.fidget && a.fidgetAt == b.fidgetAt && a.last == b.last && a.weight == b.weight
             && a.hair == b.hair && a.skirt == b.skirt && a.attention?.at == b.attention?.at
-            && a.clipRandom == b.clipRandom && a.clip == b.clip && a.clipAt == b.clipAt && a.cued?.at == b.cued?.at
+            && a.clipRandom == b.clipRandom && a.clip == b.clip && a.clipAt == b.clipAt && a.clipCutAt == b.clipCutAt && a.cued?.at == b.cued?.at
             && a.clipLengths == b.clipLengths
     }
 
@@ -363,6 +365,7 @@ public struct BodyLife: Sendable, Equatable {
         for k in [\BodyLife.hair, \BodyLife.sleeveL, \BodyLife.sleeveR, \BodyLife.skirt] { self[keyPath: k].snap(0) }
         fidget = nil
         clip = nil
+        clipCutAt = nil
         cued = nil
         thinkingSince = nil
         last = nil
@@ -394,11 +397,20 @@ public struct BodyLife: Sendable, Equatable {
         // A cue's clip came in between: she has her rest after it too, and not the same move again.
         if let l = lastPlayed, l.name == name || start < l.end + DrawnSpeech.rest.lowerBound - 1e-6 { return }
         clip = name
+        clipCutAt = nil
         clipAt = start
         clipLength = length
         nextClipAllowed = max(nextClipAllowed, start + length + DrawnSpeech.rest.lowerBound)
         nextWeightAt = max(nextWeightAt, start + length)
         fidget = nil
+    }
+
+    /// Stop: the clip she is in fades from this frame on (a cut would jump), and a cue that waited is dropped.
+    mutating func hush(at t: TimeInterval) {
+        cued = nil
+        guard clip != .walk, clipNow(at: t) != nil, clipCutAt == nil else { return }
+        clipCutAt = t
+        if let l = lastPlayed { lastPlayed = (l.name, min(l.end, t + Self.hushFade)) }
     }
 
     /// The clip she played last, and when it was over (nil: none yet).
@@ -419,8 +431,12 @@ public struct BodyLife: Sendable, Equatable {
     /// The clip she is playing at `t`, else nil.
     public func clipNow(at t: TimeInterval) -> ClipNow? {
         guard let c = clip, t >= clipAt, t < clipAt + clipLength else { return nil }
-        return ClipNow(name: c, elapsed: t - clipAt)
+        let left = clipCutAt.map { 1 - (t - $0) / Self.hushFade } ?? 1
+        return left > 0 ? ClipNow(name: c, elapsed: t - clipAt, left: min(1, left)) : nil
     }
+
+    /// A clip that Stop cuts short is gone in this long.
+    static let hushFade: TimeInterval = 0.25
 
     /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
     public static let clipEvery: ClosedRange<Double> = 20...40
@@ -528,11 +544,12 @@ public struct BodyLife: Sendable, Equatable {
             thinkingSince = nil
         }
         lastState = state
-        if clipNow(at: t) == nil { clip = nil }
+        if clipNow(at: t) == nil { clip = nil; clipCutAt = nil }
         // Walking: the walk clip loops, whole lengths at a time, and no cue cuts in while she walks.
         if walking, !care, let length = clipLengths[.walk], length > 0 {
             if clip != .walk {
                 clip = .walk
+                clipCutAt = nil
                 clipAt = t
                 fidget = nil
                 current = nil
@@ -566,7 +583,7 @@ public struct BodyLife: Sendable, Equatable {
         }
         if care { clip = nil }
         let playing = clipNow(at: t)
-        if playing != nil, let c = clip { lastPlayed = (c, clipAt + clipLength) }
+        if playing != nil, let c = clip { lastPlayed = (c, min(clipAt + clipLength, (clipCutAt ?? .infinity) + Self.hushFade)) }
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)

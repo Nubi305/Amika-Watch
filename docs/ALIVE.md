@@ -486,6 +486,32 @@ Measured (synthetic audio, Linux container, `swift test`):
 or the Kokoro stand-in; the real `outputLatency` of the Watch speaker or AirPods. The 50 ms target is met on
 synthetic audio only.
 
+## Her body on her words
+
+Her head, brows, blinks, lean and talking clips follow the line she says (AmikaCore `DrawnSpeech`; the brief is
+docs/briefs/voice-motion.md). The iPhone's two players (`PhoneStreamVoice`, `PhoneVoice`) make one call at each point to
+`AliveVoice` (Shared/AliveVoice.swift): a sentence waits, starts, is over, Stop, pause, resume. `LiteVoice` adds Kokoro's own
+timings. Every face reads it once a frame in `AliveDirectorBox.frame`. The rules are AmikaCore's `VoiceLines` and
+`LineFollower`. Measuring a line runs off the main thread and never holds the audio.
+
+- **Stop** (and a sentence stuck past its bound): the next frame tells her nothing more, drops the sentences that waited, and
+  fades a clip she is in over 0.25 s. Her head eases back in about a second. A reply that ends by itself lets its clip end.
+- **A crisis flag**: in the next frame the line, its queue and any clip are gone; only breath, blinks, mouth and the slow idle
+  drift stay, and her voice no longer dips her head. Lines that come later in the episode do not move her.
+- **A pause** (a call, Siri) hushes her; Resume goes on from the same word.
+
+| Where | What happens |
+| --- | --- |
+| Reduce Motion | breath, blinks and mouth; the line moves nothing (tested) |
+| Low Power Mode | her mouth only (tested) |
+| Always On | a still (tested) |
+| Safe Mode | one still picture; no director is asked (source test) |
+| Floating window | as in the app, at 15 frames a second; in care, Low Power or a hot phone 5 a second and no clips |
+| Watch, Mac | nobody tells `AliveVoice` there: she moves with the loudness of her voice as before (source test) |
+
+Not covered: the opening greeting, a line of the floating window's own voice, a finished job's line and the presence clip
+do not tell her body; she moves with their loudness as before. Tests: VoiceLinesTests (Linux), VoiceBodyUITests (simulator, by state).
+
 ## The players
 
 - **One source** (`HerLookSource.now(on:)`, Shared/HerLook.swift): her imported 3D model, else her imported art pack,

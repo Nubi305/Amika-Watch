@@ -326,7 +326,9 @@ extension AliveManifest {
         let joints = BodyJoints.posed(frame)
         let lastHead = rig.parts.lastIndex { $0.bone == "head" }
         let playing = frame.body.clip.flatMap { now in
-            clip(now.name).flatMap { c in c.play(elapsed: now.elapsed).map { (clip: c, shown: $0) } }
+            clip(now.name).flatMap { c in
+                c.play(elapsed: now.elapsed).map { (clip: c, shown: (frame: $0.frame, opacity: $0.opacity * now.left)) }
+            }
         }
         var out: [BodyDraw] = []
         var head: [BodyDraw] = []
