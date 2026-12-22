@@ -452,7 +452,7 @@ enum SpeaksFirstPhone {
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },
-                                              macCounts: macCounts(model: model, now: now),  // her lines about their things: on in AmikaCore (eventLinesDefault)
+                                              macCounts: macCounts(model: model, now: now),  // her lines about their things: on by default (her-sense)
                                               afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
                                               spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
                                               // round 4: each dated thing of theirs within 7 days books its own mornings
