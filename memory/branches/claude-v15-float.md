@@ -11,7 +11,9 @@ This branch's own notes, filed and saved on it by context-librarian: one entry p
 Her window over the iPhone's screen is AVPictureInPictureController with an AVSampleBufferDisplayLayer (AmikaPhone/Float). Frames: FloatRenderer draws AliveDirectorBox + BodySprites (pack rig body and clips) or BodyCanvas (drawn body), framing .full, 300x400 px, via ImageRenderer into CVPixelBuffers. Logic in AmikaCore FloatLife.swift (tested on Linux): 15 fps lively, 5 calm (care, asleep 23-6, Low Power, serious heat), paused on critical heat or memory low (60 s); FloatStroll walks within +-0.18 of the window width and back, stops in care. Switch FloatSwitch.key amika.float.enabled (off by default), Home's offer once (amika.float.offered; hidden in UI tests unless -AmikaUITestFloatOffer), 'come with me' is a closed set of whole sayings after the crisis backstop. Closing the window turns the switch off; the return button and the app coming back do not. Not done: the pack's painted full-body sprite player in the window, a walk clip (none exists), spoken 'come with me', steps 3-4 (bubble/wave/voice/Live Activity).
 Why: docs/briefs/float.md steps 1-2; PiP is the only way iOS lets an app draw over other apps
 
-<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-22:** Replaced by the field-report window: the drawn body is removed (R-92701, E32) and cadence is 60 fps on power and 30 othe
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-22","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-float-92700 iOS draws over other apps only through Picture in Picture
 The brief (docs/briefs/float.md) says no app may draw over the Home Screen or other apps except through Picture in Picture. Her float uses AVPictureInPictureController with an AVSampleBufferDisplayLayer content source (iOS 15+). Not measured on a device: whether iOS starts the window on its own when the app is left.
@@ -140,3 +142,31 @@ Tried: `cat AmikaPhone/Float/FloatRenderer.swift; sed -n 330,620p Shared/AliveAv
 The user, 2026-12-22 (quoted in docs/briefs/one-look.md): "delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork." Her approved art is the only look everywhere. The built-in drawn body (BodyCanvas, the FloatRenderer fallback) is deleted, not used as a fallback. Replaces the drawn-vector-for-now part of R-015.
 
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2630 tool"],"by":["claude-code"]} -->
+
+## D-92708 Float window: fills edge to edge with one status line; no drawn body
+Decision: her window fills the Picture in Picture window edge to edge, in front of the same background and glow as Home. A status line along its bottom says, in turn, what she is doing, a due reminder, alarm or timer, new messages as a count and names (never their text), the next thing in the day, or the first line of her last reply. It is empty in care. Her look comes only from the one-look source: an imported art pack, else a soft light with 'Bring her look in'.
+Rejected: a drawn body as a fallback.
+Why: the field report on build 51 ('she needs to be able to tell you what's going on', quoted in FloatStatus.swift) and the user's complaint about the wrong artwork (R-92701).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2787 agent","383d3e74:L2818 agent","383d3e74:L2904 agent"],"by":["claude-code"]} -->
+
+## D-92709 Float window frame rate: 60 fps on power, 30 otherwise; calm is slower; paused on critical heat or low memory
+Decision: FloatCadence gives 60 fps on power and 30 otherwise; calm slows further; critical heat or low memory pauses it. This replaces the old 15/5 fps.
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2797 agent","383d3e74:L2904 agent"],"by":["claude-code"]} -->
+
+## F-float-92705 Her-morning's Focus filter holds notifications only, not her spoken float lines
+The Focus filter (`HerFocusFilter`, `FocusVoice`) on claude/v15-her-morning filters notifications only. Her spoken float lines are not held by a Focus until the window asks the proactive gate (proposed as `PhoneProactive.focus.allows(.floatUpdate)` in FloatFactsSource.voiceMayPlay and admit) once that branch merges. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2875 agent","383d3e74:L2877 tool","383d3e74:L2889 agent","383d3e74:L2892 agent"],"by":["claude-code"]} -->
+
+## F-float-92706 Float's new-message count and names come only from the Mac's digest
+The float window's new-message count and names come only from the paired Mac's digest, from people the person has written to before. The app has no chosen-people setting.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2733 agent","383d3e74:L2770 agent","383d3e74:L2904 agent"],"by":["claude-code"]} -->
+
+## F-field-92700 Build 51: the floating her was the drawn body, looked like a video and said nothing
+Field report from the person on build 51, relayed by the lead 2026-12-22: the window drew BodyCanvas whenever no art pack was loaded, had a flat purple background with her small in it, and never said what was going on. Round on claude/v15-float (d7c3c51a0): the window never draws BodyCanvas (imported body, then imported pack, else a plain light with 'Bring her look in'), she fills the window on Home's background, 60 fps on power and 30 otherwise, and a line at the bottom always says what she is doing, what is due, new messages (count and name), what is next, or her last reply; care shows none. Tests with made-up text: FloatStatusTests, FloatLifeTests, FloatStep6Tests, FloatFramesUITests. Still open: her 3D look in the window and the one look source shared with Home (one-look, R-27806); iOS always draws the window as an opaque rounded rectangle. Not yet compiled on macOS or seen on a phone when this was saved.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
