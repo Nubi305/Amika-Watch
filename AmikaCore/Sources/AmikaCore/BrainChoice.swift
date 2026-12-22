@@ -724,6 +724,29 @@ public struct PhoneTurnOutbox: Codable, Sendable, Equatable {
         }
     }
 
+    /// Files a turn for the Mac. With none set up nothing waits: no Mac will ever take it (the lead, from
+    /// release-gate's pictures: "Turns waiting for your Mac: 4" with no Mac). Chat and her memory here keep the turn
+    /// either way. `macSetUp`: BridgePairing.isSetUp. Returns whether it was queued.
+    @discardableResult
+    public mutating func file(_ turn: PhoneTurn, macSetUp: Bool, now: Date = Date()) -> Bool {
+        guard macSetUp else { return false }
+        append(turn, now: now)
+        return true
+    }
+
+    /// The outbox as this launch opens it, from its file (`saved`). What older builds queued with no Mac set up is
+    /// cleared, once: `cleared` says to remove the file (this file only: Chat's and her memory's are others). A file
+    /// that can't be read (before the iPhone's first unlock, when the Mac's address can't be read either) clears nothing.
+    public static func opened(_ saved: Data?, macSetUp: Bool, now: Date = Date()) -> (outbox: PhoneTurnOutbox, cleared: Bool) {
+        guard let saved, var box = try? JSONDecoder().decode(PhoneTurnOutbox.self, from: saved) else { return (PhoneTurnOutbox(), false) }
+        guard macSetUp else { return (PhoneTurnOutbox(), true) }
+        box.prune(now: now)
+        return (box, false)
+    }
+
+    /// What Settings says of them: nothing with no Mac paired.
+    public func waitingCount(macPaired: Bool) -> Int? { macPaired ? pending.count : nil }
+
     /// The turns older than `maxAge` go (at load and before an upload); they count as dropped.
     public mutating func prune(now: Date = Date()) {
         let before = pending.count

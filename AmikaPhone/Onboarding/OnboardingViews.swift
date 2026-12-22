@@ -171,8 +171,9 @@ private struct MindStep: View {
                 .accessibilityIdentifier("onboardingNext")
         default:
             // Chosen before (a second run of setup, or files kept through Delete All): where it stands, then on.
-            StepText(OnboardingText.mindChosen).accessibilityIdentifier("onboardingMindAsk")
-            MindProgressLine()
+            StepText(download.ready ? MindDownloadText.ready : OnboardingText.mindChosen)
+                .accessibilityIdentifier("onboardingMindAsk")
+            if !download.ready { MindProgressLine() }  // here: that one line, no second one beside it
             AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.download)) }
                 .accessibilityIdentifier("onboardingNext")
         }
