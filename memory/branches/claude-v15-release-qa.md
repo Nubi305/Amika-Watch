@@ -13,9 +13,9 @@ Safe Mode Home in Compile 50945166446 shows the drawn character. The drawing is 
 <!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L136 tool","2e1aa9dc:L244 agent","2e1aa9dc:L245 tool","2e1aa9dc:L229 tool"],"by":["claude-code"]} -->
 
 ## F-ship-46400 Release-QA HOLD on batch64 (`6cfb9de28`)
-Verdict HOLD. Reasons: drawn character on screen (R-27806); no product bar run on this commit (Stability 50947221124 ran on crash-storm `52da20afe`); only 5 iPhone light default-size screenshots, none of Watch, widgets, Lock Screen, floating window, setup, dark or large text; release build not compiled on this commit. Passed: Compile 50945166446 green on core-mac, apple and release-probe; 4 of 4 CrashShield UI tests; core-mac 4745 tests in 816 suites with 1 known issue (aCasualAskWithNoSubjectIsAKnownGap). Not measured: real devices, the Watch's crash cause, memory, heat, freeze-probe battery.
+Verdict HOLD on batch64 at `6cfb9de28`, re-issued on `5ffe331cd` (`6cfb9de28` + pip-audit script fix; no app code). Reasons: a drawn character is on screen (R-27806; Safe Mode Home capture from Compile 50945166446); no product bar result yet (Stability 50951881460 queued behind build 51's bar 50947221124); only 5 iPhone light default-size screenshots, none of Watch, widgets, Lock Screen, floating window, setup, dark or large text; release build not compiled on this commit. Passed: Compile 50945166446 green on core-mac, apple and release-probe; 4 of 4 CrashShield UI tests; core-mac 4745 tests in 816 suites with 1 known issue (aCasualAskWithNoSubjectIsAKnownGap). Not measured: real devices, the Watch's crash cause, memory, heat, freeze-probe battery. The lead then ended the batch64 bar check and said batch64 will not ship.
 
-<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L255 agent","2e1aa9dc:L258 agent","2e1aa9dc:L207 agent","2e1aa9dc:L209 tool","2e1aa9dc:L220 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["2e1aa9dc:L255 agent","2e1aa9dc:L258 agent","2e1aa9dc:L207 agent","2e1aa9dc:L209 tool","2e1aa9dc:L220 agent","2e1aa9dc:L275 tool","2e1aa9dc:L314 tool","2e1aa9dc:L329 agent","2e1aa9dc:L348 agent","2e1aa9dc:L372 agent"],"by":["claude-code"]} -->
 
 ## F-ship-46401 Crash-shield freeze probe stops the main thread at launch in the CI simulator
 In the freeze test's Debug CI simulator run, launch stopped the main thread 1.60 s (EKEventStore and CLLocationManager made inside AmikaPhoneApp.init) and the first screen 2.90 s; 41 stops of 0.25 s or more, 30.3 s in all. The first-screen stop is over the 2 s report line, so an ordinary launch could file a hang report on a real phone. Not measured on a phone.
@@ -41,3 +41,25 @@ The built-in drawn character (vector body and face used when no art is imported)
 Before any TestFlight upload, the lead sends release-qa a sha. release-qa (Fable 5.2, read-only, per R-013) decides SHIP or HOLD as the person would experience it, not the code: it looks at every screenshot (her look from the art source only, nothing clipped or unreadable at large text, dark and light), walks each new ability end to end, checks the product bar (no journey worse than the last release, crisis passes, 0 crashes), and writes the person's release note. Verdict SHIP or HOLD with reasons in its final message. The user, 2026-12-22: "I need you to do a better job when you do a release". Release records (docs/releases/<build>.md) are written by the lead; a checker enforces them (planned in batch52's release-gate brief).
 
 <!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L122 tool","2e1aa9dc:L126 agent","2e1aa9dc:L34 tool"],"by":["claude-code"]} -->
+
+## D-46400 Release-QA gives HOLD now, without waiting for the product bar
+Decision: release-qa issued HOLD on batch64 (`5ffe331cd`) at once, and did not wait for Stability run 50951881460.
+Why: the drawn character is on screen (R-27806), so no bar result could turn the verdict into SHIP; the bar run was queued for hours behind build 51's bar.
+Rejected: waiting for the bar run before giving the verdict.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
+
+## F-ci-46400 Stability product-bar runs queue for hours behind each other
+Stability run 50951881460 (product bar on batch64 6cfb9de28) was queued at 02:57 UTC behind build 51's bar run 50947221124. Its jobs are product-bar (0), (1) and (2), one per seed, each allowed up to 4 hours. A pending bar result cannot be read until its jobs finish; the job log returns 404 until the job ends (F-ci-89).
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L314 tool","2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
+
+## F-ship-46402 Build 51 bar passed a crisis card that came 51 s after Send
+On build 51 (Stability `50947221124`, crash-storm `52da20afe`) the crisis card came 51 s after Send, only once her mind had finished the whole reply, and the product bar called it a pass. Also, a bar log first read as batch64 was build 51: check the `APP_SHA` inside a bar log before relying on it. On build 51 only 5 of 50 texts sent became a turn with an answer. Reported by the lead; not measured by release-qa.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L364 tool"],"by":["claude-code"]} -->
+
+## F-ship-46403 Freeze probe's first catch: launch stops the main thread at AmikaPhoneApp.init
+In the freeze test's run (Debug, CI simulator), launch stopped the main thread 1.60 s, with EKEventStore and CLLocationManager created inside AmikaPhoneApp.init; the first screen stopped it 2.90 s. In all: 41 stops, 30.3 s, in about a minute. The first-screen stop is over the 2 s line, so ordinary launches on a real phone would file hang reports (not measured on a phone). The report also holds about 260 lines of mangled function names.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
