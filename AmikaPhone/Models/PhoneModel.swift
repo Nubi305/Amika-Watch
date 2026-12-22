@@ -1178,7 +1178,8 @@ extension PhoneModel {
     fileprivate func liteRoute() async -> TurnRoute {
         liteAvailability = lite.availability
         let canRun = liteAvailability.isAvailable
-        let route = liteSwitch.route(now: nowStamp, liteCanRun: canRun)
+        // First-run step 6: never paired, no Mac to ask: the iPhone answers (Lite, or the line saying why it can't).
+        let route = PhoneOnlyTurn.route(liteSwitch, paired: macPaired, now: nowStamp, liteCanRun: canRun)
         guard case .probeHealthFirst(let timeout) = route else { return route }
         let health = try? await client().withTimeout(timeout).health()
         if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
@@ -1223,12 +1224,17 @@ extension PhoneModel {
         return LiteContext(time: talk.time, device: talk.device, quietHours: talk.quietHours,
                            healthContextEnabled: settings.healthContext,  // spec 2.7: no health values unless this is on
                            digestSummary: digest?.summary, digestAge: digest.map { "as of \($0.timestamp)" },
-                           lastLookDescription: lastLook?.text)
+                           lastLookDescription: lastLook?.text,
+                           macPaired: macPaired)  // no Mac: her instructions name none (review-56)
     }
 
     fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil,
                                sampleRate: Int = AudioFormat.uploadSampleRate) async {
-        guard lite.availability.isAvailable else { return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original) }
+        // No Mac paired and Lite off: still heard here (speech, not Apple Intelligence), so the crisis screen reads
+        // the words and liteText says the line with the fix (first-run step 6).
+        guard lite.availability.isAvailable || !macPaired else {
+            return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: nil, original: original)
+        }
         do {
             let heard = try await LiteListener.transcribe(pcm, sampleRate: sampleRate)
             guard !gone(id) else { return await screenStopped(id, heard) }  // 36-1: heard after Delete All: not shown, not answered
@@ -1310,7 +1316,10 @@ extension PhoneModel {
     /// Lite can't answer on this iPhone: the Watch gets exactly what it got before Lite Amika (the Bridge's own
     /// fallback reply, or the error's text), so nothing is worse. One decision about "down": ErrorMatrix's.
     private func liteUnavailable(id: String, sessionId: String, why: LiteReason, userText: String?, original: TalkResponse?) async {
-        let reply = original ?? TalkResponse(text: why.fallbackText, avatarState: "sad", fallback: true, error: "bridge")
+        // No Mac paired: why she can't answer here and where to fix it (first-run step 6), not a Bridge line.
+        let line = PhoneOnlyTurn.unavailableLine(paired: macPaired, lite: lite.availability)
+        let reply = original ?? TalkResponse(text: line ?? why.fallbackText, avatarState: "sad", fallback: true,
+                                             error: line == nil ? "bridge" : "lite_unavailable")
         TurnStages.mark("lite-unavailable")
         relay(await onPhone(reply, id: id, userText: userText, original: original), id: id, sessionId: sessionId)
     }
@@ -2394,7 +2403,9 @@ extension PhoneModel {
         // (herReady): a mind the plan keeps unloaded does not count.
         let paired = BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey)
         let presence = MacPresence.of(paired: paired, lite: liteSwitch, now: nowStamp)
-        var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)
+        // First-run step 6: never paired is away even without her mind, so Lite answers at once (no Mac path first).
+        var macAway = PhoneOnlyTurn.macAway(paired: paired, liteMode: liteSwitch.mode == .lite, herMindReady: herReady,
+                                            presence: presence)
         guard brain.answerer(text: nil, herMindReady: herReady, liteAvailable: liteAvailability.isAvailable,
                              macAway: macAway).choice.brain == .iPhone else { return false }
         brain.started(id, brain: .iPhone)  // his message is whole: on a spoken turn the clock includes hearing it here

@@ -77,7 +77,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Amika > "Amika's art" row (ArtPackRow).
     private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
-        SettingsNav.open(.mind, in: app)
+        SettingsNav.open(.appearance, in: app)  // her look's section, first in Appearance (first-run brief)
         let row = labelled(app, text)
         for _ in 0..<12 where !row.exists { app.swipeUp() }
         let shot = XCTAttachment(screenshot: app.screenshot())

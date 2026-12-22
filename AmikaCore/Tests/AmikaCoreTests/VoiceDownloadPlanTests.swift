@@ -189,7 +189,11 @@ struct VoiceDownloadPlanTests {
         #expect(voice.lowerBound < mind.lowerBound)
         #expect(source.contains("LiteVoice.shared.pause()\n        BackgroundModelTransport.shared.pause()"))
         #expect(source.contains("MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes, ready: ready)"))
-        // A paused voice ends the run (Resume goes on); a failed one says so and her mind goes on.
-        #expect(source.contains("if case .paused = voice.state { running = false; return }"))
+        // A paused voice ends the run (Resume goes on), unless "Download on cellular" paused it to start again on the
+        // cellular session (MindVoicePhase, first-run's freeze); a failed one says so and her mind goes on.
+        let paused = try #require(source.components(separatedBy: "if case .paused = voice.state {").dropFirst().first)
+        let block = String(paused.prefix(600))
+        #expect(block.contains("running = false") && block.contains("return"))
+        #expect(block.contains("MindVoicePhase.afterPause(restartForCellular: restartAfterStop) == .startAgain"))
     }
 }
