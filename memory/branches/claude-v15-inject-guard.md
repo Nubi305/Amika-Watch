@@ -111,3 +111,20 @@ Why: the fence and order lists are lists, and what they miss sits in her prompt 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1017 agent"],"by":["claude-code"]} -->
+
+## D-66207 Inject-guard gate rerun on the merged tree after the lead moved
+Decision: the gate run was stopped, the inject-guard work committed (bdbddb3), the lead merged (e29737e), and the full gate rerun on the merged tree before any push.
+Why: the lead branch moved from 5ffe331 to 7704343 during the gate run (L1221), so a gate on the old base would not cover the merged tree.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1221 agent","bab13026:L1222 agent","bab13026:L1231 tool","bab13026:L1239 agent"],"by":["claude-code"]} -->
+
+## F-build-66201 SharedReply repair closure returns an unlabelled tuple; `.text` does not compile
+AmikaCore/Sources/AmikaCore/SharedReply.swift:54 failed with `value of tuple type '(String, Bool)' has no member 'text'` because `repair?(reply)` returns an unlabelled `(String, Bool)`. Fix: label the fallback as `(text: reply, fired: false)` so both sides use `text:` and `fired:`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1093 agent"],"by":["claude-code"]} -->
+
+## F-tests-66206 Bridge full pytest run here takes about 4 minutes in one process
+The Bridge's full `pytest -q -x --maxfail=20 tests` in this container gave `5782 passed, 2 skipped, 1 xfailed, 1 warning in 244.38s (0:04:04)`. `check_guards.py` (18 guards, no problems) and `lint_crash.py` (crash classes: none outside the allow-list in 504 files) ran beside it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1154 tool"],"by":["claude-code"]} -->

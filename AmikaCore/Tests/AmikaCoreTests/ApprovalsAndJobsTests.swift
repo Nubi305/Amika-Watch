@@ -201,7 +201,7 @@ struct ApprovalsContractTests {
         #expect(response.openamika == "mock")
         #expect(response.approvals.map(\.source) == [.openamikaCall, .openamikaJob])
         let call = response.approvals[0]
-        #expect(call.id == "oc-mock01" && call.title == "Let Amika run gmail send_email?" && call.risk == .high)
+        #expect(call.id == "oc-mock01.f0575fe7b8e8e804" && call.title == "Let Amika run gmail send_email?" && call.risk == .high)
         #expect(call.server == "gmail" && call.job == nil && call.expiresAt == nil)
         #expect(response.approvals[1].job == "j-ok")
     }
@@ -298,12 +298,12 @@ struct ApprovalsClientTests {
                                        HTTPResponse(status: 404, body: try fixture("action_result_unknown.json"))])
         let client = try BridgeClient(baseURL: base, apiKey: "KEY", transport: transport)
         #expect(try await client.approvals().approvals.count == 2)
-        #expect(try await client.decide(approvalId: "oc-mock01", .approve).ok)
-        let gone = try await client.decide(approvalId: "oc-mock01", .deny)
+        #expect(try await client.decide(approvalId: "oc-mock01.f0575fe7b8e8e804", .approve).ok)
+        let gone = try await client.decide(approvalId: "oc-mock01.f0575fe7b8e8e804", .deny)
         #expect(!gone.ok && gone.alreadyHandled)
         #expect(transport.sent.map(\.url.absoluteString) == ["http://192.168.1.10:8000/approvals",
-                                                             "http://192.168.1.10:8000/approvals/oc-mock01",
-                                                             "http://192.168.1.10:8000/approvals/oc-mock01"])
+                                                             "http://192.168.1.10:8000/approvals/oc-mock01.f0575fe7b8e8e804",
+                                                             "http://192.168.1.10:8000/approvals/oc-mock01.f0575fe7b8e8e804"])
         #expect(transport.sent.allSatisfy { $0.headers["X-API-Key"] == "KEY" })
         let body = try jsonObject(try #require(transport.sent[2].body))
         #expect(body["decision"] as? String == "deny")
