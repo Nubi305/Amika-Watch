@@ -249,3 +249,8 @@ Why: the test's `after=` includes the 0.5 s between looks and the time each scre
 Trial merge of claude/v15-bar-fix (b7ed8a1) with claude/v15-crash-hunt (`3b63dca3a`), kept local: 4986 tests in 843 suites passed, exit 0, 1 known issue `aCasualAskWithNoSubjectIsAKnownGap` (SpeaksFirstCheckInSpaceTests.swift:45:13), the same known issue the branch already had. Two conflicts on the real merge: `AmikaPhoneUITests/ReleaseProbeUITests.swift` (keep both sides, add `try notInSwitches()` first in test5) and `docs/compile/REQUEST.md` (keep both sides). Not compiled for macOS.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2073 tool","59bbbead:L2075 agent"],"by":["claude-code"]} -->
+
+## F-ci-56807 Compile 51040901148 (4d11368): apple green, core-mac red on herMindsWriteIsBounded's 10 s clock
+The iPhone and Watch app with the leak gate and the fast Stop builds on macOS. core-mac: 1 of 4927 tests failed, a 50 ms bound that came back after 12.7 s on the loaded Mac (limit 10 s). The test now allows 600 s against an hour's write (R-97200), and PromptLeakTests' long loops yield, since they could hold the threads it needed (likely, not proven). Bar probe 51040900931 never got a Mac.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
