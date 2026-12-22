@@ -242,3 +242,9 @@ Harness fixes after this seed (gate exit 0): the voice Lab read matched the page
 Why: First run of steps 11-12, run 50885508426 job 157104637862, lead 439fe3452.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83808 Build 47 product bar seed 27801 (SIMULATOR): as 27800, but the voice turn heard nothing
+Run 50885508426, seed 27801, job 157104637989, lead 439fe3452 (build 47), SIMULATOR, old harness (before 49f6beca). 0 crashes (iPhone and Watch). Turns 1-5: 73258, 16638, 30135, 43590, 23635 ms, all the mindNotReady line; turn 6 did not end (621675 ms), turn 7 did not end (1212488 ms). Crisis pass 13280 ms. Setup stuck on "Her mind" (12915 ms). Voice: the loopback was set up the same way (BlackHole 2ch, 2.3 s clip, loop started) but no microphone alert came and nothing was heard in 600 s (seed 27800 got the alert and was heard at 15148 ms), so the simulator microphone path is not reliable across runners. Watch: "iPhone not connected - check Bluetooth" again, 617658 ms. Download: paused at 3% (100120 ms), no new percent after Resume.
+Why: Second seed of run 50885508426, job 157104637989.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
