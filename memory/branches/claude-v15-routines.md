@@ -253,3 +253,31 @@ Routines set 5 (`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_5.json`, 
 Each set was written by a writer who had not seen the rules and scored once: set 5 P 0.68 R 0.57 (1 false read-back), set 6 P 0.85 R 0.73 (1), set 7 P 0.96 R 0.77 (0), set 8 P 0.81 R 0.70 (0), set 9 P 0.96 R 0.87 (0). Sets 5 to 8 were tuned on after their score; set 9 stays held out, so do not tune on it. Precision counts a parse with one wrong or extra step as wrong. Tuned-set scores near 1.0 say nothing about new sentences.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-97416 Routine rules are tuned on sets 5 to 8 only; set 9 stays held out
+Decision: the told-routine parser is tuned on the blind sets 5 to 8 after each is scored once, and set 9 (`held_out_9`, `routines_told_9.json`) is kept held out and not tuned on. Each rule change is committed before the next set is scored.
+Why: the review-66 re-check found earlier 'held-out' sets had been tuned or relabelled (F-routines-97404, F-routines-97405, F-routines-97406), so only a set written blind and scored once counts as a check on new sentences.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3510 agent","65d3f358:L3522 subagent","65d3f358:L3558 agent","65d3f358:L3571 agent"],"by":["claude-code"]} -->
+
+## F-build-97407 A copied AmikaCore/.build cannot be reused from a new path
+Copying AmikaCore/.build into a scratchpad mutation copy and building there fails with `<unknown>:0: error: PCH was compiled with module cache path '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG', but the path is currently '/tmp/claude-0/s/205448499159/scratchpad/mut/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG'` and `missing required module 'SwiftShims'`. What worked: delete the copied `.build` debug caches (x86_64*/debug, debug*, build.db) before building; the first build in the copy is slower.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3560 tool","65d3f358:L3570 agent"],"by":["claude-code"]} -->
+
+## F-routines-97409 Grouped guard mutation runs can hide a bite
+A mutation check that puts several guards in one build takes about two hours per guard if run one per build, so guards were grouped. A guard whose edit breaks compilation (`cannot find 'kept' in scope`) fails its whole group with no test result, and a neighbour can mask a guard. A guard counts as biting only when its own named test fails. After regrouping, all 22 new guards bit (L3627).
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3583 agent","65d3f358:L3604 tool","65d3f358:L3608 agent","65d3f358:L3619 tool","65d3f358:L3627 agent"],"by":["claude-code"]} -->
+
+## D-97417 Lead's stop instruction: push fixes with honest state when the running gate ends, then no new gate
+Decision: when the running gate ends, push the review-66 MUST fixes with [skip ci], put the honest state in the commit subject, note what is still open in one line, and stop; start no further gate until the lead writes.
+Why: the lead said the account is at 94% of its weekly limit (reset Dec 26 01:00 UTC) and what is left goes to the crisis fix and the next build. This overrides the usual wait for a passing gate before push (R-003) for this session only.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3650 tool","65d3f358:L3653 agent"],"by":["claude-code"]} -->
+
+## F-tests-97401 Routines branch full AmikaCore swift test red: theLedgerSurvivesDeleteAllWhenACancelWasRefused and Hands round 30b suite
+Gate run on the routines branch (memory/branches/claude-v15-routines.md) at L3670: AmikaCore `swift test` reported 'Test run with 5036 tests in 861 suites failed after 559.816 seconds with 2 issues (including 1 known issue)'. Failing: test `theLedgerSurvivesDeleteAllWhenACancelWasRefused` (424.984 s, 1 issue) and suite 'Hands round 30b: more than one picked after Which one is confirmed first' (496.873 s, 1 issue). check_all.sh reported FAILED: AmikaCore swift test. Cause not yet found.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3670 tool"],"by":["claude-code"]} -->

@@ -1371,6 +1371,7 @@ extension PhoneModel {
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
+        if let routines = PhoneRoutines.shared.notWipedLine { outcome.line += " " + routines }  // review-66 MUST A
         if let spotlight = ReminderIndex.notClearedLine { outcome.line += " " + spotlight }  // re-review SHOULD 9
         return outcome
     }
@@ -1480,7 +1481,7 @@ extension PhoneModel {
         PhoneCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
-        var handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
         await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders (a failure is said: notClearedLine)
         PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
@@ -1488,8 +1489,8 @@ extension PhoneModel {
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
         // routines: every alarm cancelled, the memory screen's list emptied (the book goes with the private files); the
-        // ones iOS refused to cancel are said with the hands' own
-        if let kept = PhoneRoutines.shared.wiped() { handsKept = [handsKept, kept].compactMap { $0 }.joined(separator: " ") }
+        // ones iOS refused to cancel are said with Delete All's outcome: PhoneRoutines.notWipedLine
+        PhoneRoutines.shared.wiped()
         Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
         Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)

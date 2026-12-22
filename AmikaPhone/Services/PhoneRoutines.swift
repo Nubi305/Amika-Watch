@@ -293,8 +293,8 @@ final class PhoneRoutines {
     }
 
     /// Delete All, before the private folder goes: every routine alarm is cancelled (AlarmKit's, and the notifications
-    /// that stand in), then what the screen shows goes too. Her line for those iOS refused to cancel, nil when all went.
-    func wiped() -> String? {
+    /// that stand in), then what the screen shows goes too. Those iOS refused to cancel are said by `notWipedLine`.
+    func wiped() {
         let b = book
         refused = (b.alarmsBooked + b.leaving).filter { !cancel($0) }
         routines = []
@@ -304,8 +304,10 @@ final class PhoneRoutines {
             let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(RoutineNext.prefix) }
             center.removePendingNotificationRequests(withIdentifiers: ids)
         }
-        return refused.isEmpty ? nil : RoutineAlarms.notWipedLine(refused.count)
     }
+
+    /// Delete All's line for the routine alarms iOS refused to cancel in the last `wiped()`; nil when all went.
+    var notWipedLine: String? { refused.isEmpty ? nil : RoutineAlarms.notWipedLine(refused.count) }
 
     /// After the private files go: the ids of the alarms iOS kept (no time, day or routine), so each pass asks again.
     func keepRefused() {
