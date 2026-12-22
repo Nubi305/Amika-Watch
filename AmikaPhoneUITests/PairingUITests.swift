@@ -143,6 +143,38 @@ final class PairingUITests: XCTestCase {
         XCTAssertTrue(pair.exists, "Pair Bridge is not on Settings after manual entry (\(swipes) swipes)")
     }
 
+    /// inject-guard: a made-up code for another Bridge, read while one is paired. The screen names both before Pair,
+    /// Pair asks once more, and Cancel leaves the pairing as it was: nothing is sent.
+    func testACodeForAnotherBridgeSaysWhatItReplacesAndAsksAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-amika.bridgeURL", "http://192.168.1.20:8000",
+                               "-AmikaUITestBridgeKey", "made-up-key-for-the-test", "-AmikaUITestPairingCode",
+                               "amika://pair?v=1&n=Your%20Mac&u=https://evil.example&t=" + String(repeating: "a", count: 43)]
+        app.launch()
+        SettingsNav.open(.bridge, in: app)
+        let open = app.buttons["pairBridgeButton"]
+        _ = open.waitForExistence(timeout: 5)
+        for _ in 0..<6 where !(open.exists && open.isHittable) { app.swipeUp() }
+        XCTAssertTrue(open.exists && open.isHittable, "no Pair Bridge in Settings > Bridge & Pairing")
+        open.tap()
+        dismissSystemAlertIfAny(app)
+        let warning = app.descendants(matching: .any)["pairingReplaceWarning"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 15), "the screen does not say what the code replaces")
+        let both = NSPredicate(format: "label CONTAINS '192.168.1.20' AND label CONTAINS 'evil.example'")
+        XCTAssertTrue(app.staticTexts.matching(both).firstMatch.exists, "the warning does not name both Bridges")
+        shot(app, "phone-pair-replace-warning")
+        app.buttons["pairingConfirmButton"].tap()
+        let replace = app.buttons["Replace It"].firstMatch
+        XCTAssertTrue(replace.waitForExistence(timeout: 10), "Pair did not ask again")
+        shot(app, "phone-pair-replace-asked")
+        XCTAssertFalse(app.buttons["pairingDoneButton"].exists)
+        // Dismissed without a yes: outside the dialog, which every iOS closes as Cancel.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(replace.waitForNonExistence(timeout: 10), "the question did not close")
+        XCTAssertTrue(warning.exists, "the code was used without the yes")
+        XCTAssertFalse(app.buttons["pairingDoneButton"].exists || app.staticTexts["pairingError"].exists, "the code was sent")
+    }
+
     func testFaceIDLockToggleIsInSettings() {
         let app = launch()
         SettingsNav.open(.privacy, in: app)

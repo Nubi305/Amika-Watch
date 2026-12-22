@@ -128,3 +128,8 @@ AmikaCore/Sources/AmikaCore/SharedReply.swift:54 failed with `value of tuple typ
 The Bridge's full `pytest -q -x --maxfail=20 tests` in this container gave `5782 passed, 2 skipped, 1 xfailed, 1 warning in 244.38s (0:04:04)`. `check_guards.py` (18 guards, no problems) and `lint_crash.py` (crash classes: none outside the allow-list in 504 files) ran beside it.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1154 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66203 Lead 7704343 gate: one fixture id failed in ApprovalsAndJobsTests, then passed
+The inject-guard gate on lead 7704343 exited 1 on one fixture id in ApprovalsAndJobsTests. It was fixed; the whole Swift suite then exited 0 and all other steps passed. Next step was a Compile by workflow_dispatch, then report to the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
