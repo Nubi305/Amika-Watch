@@ -145,6 +145,30 @@ def test_an_analytics_import_fails(repo):
     assert any("Track.swift" in p for p in g.no_remote_packages_or_analytics(repo))
 
 
+@pytest.mark.parametrize("first", ["import Foundation", "import os", "@preconcurrency import AVFoundation", "public import AmikaCore"])
+@pytest.mark.parametrize("line", ["import FirebaseAnalytics", "@preconcurrency import Sentry", "private import KSCrashSinks",
+                                  "import class KSCrashInstallations.CrashInstallation"])
+def test_a_forbidden_import_fails_on_any_line(repo, first, line):
+    # The second of two import lines was swallowed by a \s that crossed the newline (review-58).  (plant adds an empty first line.)
+    plant(repo, "AmikaPhone/Track.swift", f"{first}\n{line}\nimport UIKit\n")
+    assert any("Track.swift:3:" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_a_forbidden_import_after_a_semicolon_fails(repo):
+    plant(repo, "AmikaPhone/Track.swift", "import Foundation; import Sentry")
+    assert any("Track.swift:" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
+def test_kscrash_is_pinned_to_the_version_that_was_read(repo):
+    assert g.no_remote_packages_or_analytics(repo) == []
+    pin = "KSCrash.git\n    exactVersion: 2.6.1"
+    for other, said in [("from: 2.6.1", "KSCrash must be pinned"), ("branch: master", "KSCrash must be pinned"),
+                        ("majorVersion: 2.6.1", "KSCrash must be pinned"), ("exactVersion: 2.6.2", "KSCrash must stay at 2.6.1")]:
+        edit(repo, "project.yml", pin, f"KSCrash.git\n    {other}")
+        assert any(said in p for p in g.no_remote_packages_or_analytics(repo)), other
+        edit(repo, "project.yml", f"KSCrash.git\n    {other}", pin)
+
+
 def test_an_analytics_python_package_fails(repo):
     plant(repo, "amika-watch-bridge/requirements.txt", "sentry-sdk==2.0.0")
     assert any("sentry-sdk" in p for p in g.no_remote_packages_or_analytics(repo))
