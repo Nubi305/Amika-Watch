@@ -68,8 +68,10 @@ public struct RouteMirror: Sendable, Equatable {
     }
 
     /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
-    /// hands read for "what's on my calendar" (nil: no access).
-    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
+    /// hands read for "what's on my calendar" (nil: no access). `memory`: what they told her (her-sense), as PhoneHands
+    /// reads it.
+    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil,
+                               memory: HandsMemory? = nil) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
         after.began()
         let t = now.timeIntervalSince1970
@@ -100,7 +102,7 @@ public struct RouteMirror: Sendable, Equatable {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
                     Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, lists: lists, calendar: calendar,
-                                id: "hands-\(Int(t * 1000))", among: among)
+                                id: "hands-\(Int(t * 1000))", among: among, memory: memory)
                 }
                 if let reply = decided {
                     var booked: [HandsBooking] = []

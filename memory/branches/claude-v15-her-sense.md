@@ -60,3 +60,19 @@ After editing amika-brain/amika_brain/deed_care.py run `python amika-brain/tools
 Command: `cd amika-brain && ../amika-watch-bridge/.venv/bin/python -m pytest -q tests/test_deed_care.py tests/test_follow_up.py tests/test_memory*.py` gave `1217 passed in 22.31s` (L600).
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L600 tool"],"by":["claude-code"]} -->
+
+## D-28703 Her own lines about their events are on by default again
+SpeaksFirstPlan.eventLinesDefault = true, pinned by SpeaksFirstOffTests. The one control is the daily number (0 to 12, 4 at first). A thing is named only when its last word is on a closed list (SpeaksFirstThings.swift eventHeads/pairedHeads); clauses, objects, names and things over days are refused, so silence rather than a broken line. No line in a care episode, none up to the first morning slot 8 h or more after a flag (eventLinesWait), none from a key a flagged turn holds, none for a finished, quit or cancelled thing. Rejected: a wider reader of free talk (each blind set before found a new harm class).
+Why: docs/briefs/her-sense.md part 2 (R-27802, R-27803, D-27809) replaces F-rules-01's closing after round 7
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-28704 Hands answer from quoted memory, written by code
+HandsMemory.swift, HandsMemoryCalendar.swift: before a hand says it cannot see the calendar or looks a name up, it quotes what they told her. Written by code, not her model. A person, pet or thing they told her about is never looked up on the web; an explicit 'on Wikipedia' ask keeps back only persons and pets. Low moments, flagged rows and rows that read as orders are never quoted. The Python brain has no hands.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-her-sense-28700 A Forget by topic must also leave the talk's own history
+In Swift 'Forget what I said about X' took the memory rows but the session history still gave her next prompt the sentence; the week-sim did not show it, HerSenseTurnTests did. ForgetSpoken.dropTopics (BrainTurn.swift, after memory.keep) is brain.py _drop_forgotten. And the filter 'CoreTests' matches the whole AmikaCoreTests module in swift test --filter.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

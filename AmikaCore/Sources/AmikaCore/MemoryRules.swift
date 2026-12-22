@@ -1118,7 +1118,7 @@ public enum MemoryRules {
     static let longAgo = PyRegex(#"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b"#, ignoreCase: true)
     private static let endPattern = #"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"#
     static let forget = PyRegex(#"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it))"# + endPattern
-        + #"|forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it))"# + endPattern
+        + #"|forget (?:i said that|what i (?:said|told you)(?! about (?!(?:it|that|this)\b)))|never mind (?:that|about (?:that|it))"# + endPattern
         + #"|don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?"# + endPattern + "|drop it" + endPattern + ")",
         ignoreCase: true)
     static let greeting = PyRegex(#"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*"#, ignoreCase: true)

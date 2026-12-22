@@ -264,8 +264,8 @@ struct SpeaksFirstSpaceRound3Tests {
     }
 
     @Test func theSettingsFooterSaysWhereHerWordsComeFrom() {
-        // round 3: no model text, so the footer never says "from her mind"; since round 7's ruling (F-rules-01) it says
-        // she does not bring up what they told her (SpeaksFirstOffTests)
+        // round 3: no model text, so the footer never says "from her mind"; with her event lines on (her-sense) it says
+        // she may bring up what they told her (SpeaksFirstOffTests)
         #expect(!SpeaksFirstPlan.footer.contains("her mind") && SpeaksFirstPlan.footer.contains("things you told her"))
     }
 

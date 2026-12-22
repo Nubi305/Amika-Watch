@@ -167,7 +167,8 @@ public final class CoreTurn: EvalTurn {
         model.reset()
         // The app's route first (a note of hers is no turn of his: it goes to her mind, as in the app).
         guard !note else { return try herTurn(text: text, context: context, note: true) }
-        let routed = mirror.route(text, now: now, calendar: ContextCalendar.from(context: context, now: now))
+        let routed = mirror.route(text, now: now, calendar: ContextCalendar.from(context: context, now: now),
+                                  memory: HandsMemory.of(memory.store))
         func fixed(_ line: String) -> TurnResult {
             TurnResult(segments: [(text: line, tone: RouteMirror.lineTone)], raw: RouteMirror.raw(line), routed: routed)
         }
@@ -178,7 +179,9 @@ public final class CoreTurn: EvalTurn {
         }
         switch routed.route.path {
         case .her:
-            var got = try herTurn(text: text, context: noted(context), note: false)
+            // A spoken Forget's closed line, worked out before it is filed, as PhoneModel.answerOnIPhone gives it.
+            let forgot = CrisisBackstop.matches(text) ? nil : try memory.store.spokenForgetLine(text, at: storeNow)
+            var got = try herTurn(text: text, context: noted(context), note: false, closed: forgot)
             got.routed = routed
             return got
         case .mac:
@@ -242,8 +245,8 @@ public final class CoreTurn: EvalTurn {
     /// Round 4 (phone-eval's `speaks_first` with kind `plan`): what the app's write-ahead would book at `now`, in one
     /// call: the plan (her next morning, each dated thing's own mornings within 7 days, the evening follow-up) on an
     /// empty ledger with the default settings, then each slot written in order, one ask per thing across them.
-    /// `asked`: keys already asked. `eventLines`: as the app has it unless asked (off since round 7: the plan books
-    /// nothing but a check-in); phone-eval may pass `event_lines: true` to measure the closed path.
+    /// `asked`: keys already asked. `eventLines`: as the app has it unless asked (on again since her-sense); phone-eval may
+    /// pass `event_lines: false` for a plan that books nothing but a check-in.
     public func speaksFirstPlan(now: Date, storeNow: Double, seed: Int, asked: Set<String> = [],
                                 eventLines: Bool = SpeaksFirstPlan.eventLinesDefault) throws -> [String: JSON] {
         clock = Self.clock(now)
@@ -291,17 +294,23 @@ public final class CoreTurn: EvalTurn {
     }
 
     /// Her own mind's turn (BrainSession), as before the route.
-    func herTurn(text: String, context: String, note: Bool) throws -> TurnResult {
+    /// `closed`: a spoken Forget's line, said and kept in place of her reply (BrainOnIPhone's snapshots do the same).
+    func herTurn(text: String, context: String, note: Bool, closed: String? = nil) throws -> TurnResult {
         // the channel is one line at a time: her turn runs to its end on another thread while this one waits
         let box = ResultBox(session: session)
         let done = DispatchSemaphore(value: 0)
+        let turnId = UUID().uuidString
         Task.detached { @Sendable in
-            box.value = await box.session.turn(text, context: context, proactive: note, turnId: UUID().uuidString)
+            box.value = await box.session.turn(text, context: context, proactive: note, turnId: turnId)
             done.signal()
         }
         done.wait()
         guard let got = box.value else { throw MindError("her turn did not finish") }
         let prompt = got.messages.map { Message(role: $0.role, content: $0.content) }
+        if let closed, got.kept != nil {
+            session.said(turnId, instead: closed)
+            return TurnResult(segments: [(text: closed, tone: "casual_smile")], raw: RouteMirror.raw(closed), prompt: prompt, stats: model.stats)
+        }
         let error = got.events.compactMap { if case .error(let e) = $0 { return e } else { return nil } }.first
         let errorText = error.map { e in model.error.map { "\(e): \($0)" } ?? e } ?? ""
         return TurnResult(segments: got.segments.map { (text: $0.text, tone: $0.tone) }, error: errorText,

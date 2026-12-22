@@ -155,6 +155,8 @@ def render() -> str:
     let("againPast", pat(d._AGAIN_PAST))
     let("pastOwn", pat(d._PAST_OWN))
     let("nowWord", pat(d._NOW_WORD))
+    let("happened", pat(d._HAPPENED))  # her-sense: what happened with something of theirs
+    let("happenedSmall", "Set<String>(" + strings(sorted(d._HAPPENED_SMALL)) + ")")
     let("handsBack", pat(d._HANDS_BACK))
     let("parts", pat(d._PARTS))  # (56-1) his message in parts; a part with a question word is the ask
     let("whPart", pat(d._WH_PART))

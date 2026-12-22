@@ -145,6 +145,14 @@ public enum DeedCare {
         return found
     }
 
+    /// deed_care.py `about_theirs`: they ask what happened with something their own words or her recall block name.
+    static func aboutTheirs(_ his: String, theirs: String) -> Bool {
+        guard !theirs.isEmpty, let m = R.happened.search(norm(his).pyStrip()), let thing = m.group(1) else { return false }
+        let words = thing.pyLower.split(separator: " ").map(String.init).filter { !R.happenedSmall.contains($0) }
+        let known = Set(R.token.findall(norm(theirs)).map(\.pyLower))
+        return !words.isEmpty && words.allSatisfy { known.contains($0) || ($0.pyEndsWith("'s") && known.contains(String($0.dropLast(2)))) }
+    }
+
     /// deed_care.py `_known`.
     static func known(_ word: String, _ known: Set<String>) -> Bool {
         let w = word.pyLower
@@ -629,11 +637,15 @@ public final class DeedTurn: @unchecked Sendable {
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
-    public init(his: String, context: String = "", signal: DeedSignal = .nothing, given: String = "", held: Bool = false) {
+    public init(his: String, context: String = "", signal: DeedSignal = .nothing, given: String = "", held: Bool = false,
+                theirs: String = "") {
         (self.his, self.signal, self.context) = (his, signal, context)
         var cls = signal.actedNow ? nil : DeedCare.gate(his)
         var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
         if let topic = live, topic != "camera", R.generalQ.found(DeedCare.norm(his)) { live = nil }  // the world in general
+        // her-sense: their own life (`theirs`: their earlier turns and her recall block): her memory answers, never
+        // "I can't see the news"
+        if live == "news", DeedCare.aboutTheirs(his, theirs: theirs) { live = nil }
         if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
         // (#20) every value of hers in what he gave stands, any other is judged as now (the topic's line)
         self.given = signal.actedNow ? [] : DeedCare.givenValues(given)

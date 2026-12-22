@@ -448,6 +448,8 @@ public enum SpeaksFirstPlan {
     /// At most this many of her own words a day (the morning counts as one). The hourly clock line is not hers.
     /// Ruling D-66001: the gate's one budget, read here; no count of the plan's own (`decide`'s `spent`).
     public static var dailyCap: Int { ProactiveGate.dailyBudget }
+    /// The person's daily budget (D-27809), which the plan keeps to.
+    public static func cap(_ settings: AmikaSettings) -> Int { settings.dailyBudget }
     /// Each line at most this many characters (the judge's bar).
     public static let maxCharacters = 140
     /// Her morning line rings this long after quiet hours end, so it never lands on the hourly's greeting.
@@ -466,15 +468,20 @@ public enum SpeaksFirstPlan {
     /// own out. (Worst case without it: 8 mornings and an evening within the 7 days, under the daily cap.)
     public static let maxPending = 8
     public static let identifierPrefix = "amika-first-"
-    /// Her lines about a thing the person told her (her mornings and the evening follow-up) are OFF, with no switch
-    /// on any screen: the lead's ruling after round 7 (F-rules-01). Reading their events from free talk and speaking
-    /// first about them is closed; she stays silent about their events unless asked. What stays: the plumbing (the
-    /// lock-screen switch, the route, the ledger) and the one fixed check-in after a flagged turn (R-2200, D-443).
-    /// Flipping this needs a new ruling: SpeaksFirstOffTests fails if it changes.
-    public static let eventLinesDefault = false
+    /// Her lines about a thing the person told her (her mornings and the evening follow-up) are ON by default
+    /// (docs/briefs/her-sense.md part 2, after R-27802 and D-27809; F-rules-01 had closed them). They ring inside the
+    /// person's daily number (`proactiveBudget`, 0 to 12) and outside quiet hours; none during a care episode or before
+    /// its check-in's morning (R-27805), none after an ask for space, none about a thing that is over, called off or
+    /// came from a flagged turn. A thing is named only from a closed list (SpeaksFirstThings.swift). The daily number at
+    /// 0 turns them off. Turning this off again needs a new ruling: SpeaksFirstOffTests fails if it changes.
+    public static let eventLinesDefault = true
     /// Settings > Moments, after MomentText.limitFooter.
     public static let footer = "With no Mac, after a hard moment she sends one short check-in from this iPhone the next "
-        + "morning, never in quiet hours, until you talk to her again. She doesn't bring up things you told her on her own."
+        + "morning, never in quiet hours, until you talk to her again. She may bring up things you told her: a word on the "
+        + "morning of a day that matters, and how it went after. Set her lines a day to 0 to stop them."
+    /// Settings > Moments, under the daily number (her-messages step 6, D-27809).
+    public static let budgetFooter = "Her lines a day are the ones she starts on this iPhone: her morning line, follow-ups "
+        + "and asks. Her replies to the people you chose, and the texts you tell her to send, don't count."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -501,7 +508,7 @@ public enum SpeaksFirstPlan {
 
     /// The plan. `macCounts`: a Mac's scheduler holds the proactive count (a Bridge is set up), so the iPhone books
     /// nothing of hers (the Mac path stays as it is; never two counters). `eventLines`: her lines about a thing of theirs
-    /// (mornings, the evening follow-up); off by default (`eventLinesDefault`), so only the check-in is ever booked.
+    /// (mornings, the evening follow-up); on by default (`eventLinesDefault`).
     /// `thread`: her memory's due thread, nil when none is due or the person has been low lately (memory's rule).
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
@@ -551,7 +558,7 @@ public enum SpeaksFirstPlan {
                                            fixed: SpeaksFirstAskBacks.line(ask.thing))
                 asked.append(slot)
                 planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .asked, fireDate: ring, hers: true), now: now)
-                let over = used(planned, ring) - dailyCap
+                let over = used(planned, ring) - cap(settings)
                 if over > 0 {
                     let mine = planned.pending(at: now).filter {
                         ($0.kind == .morning || $0.kind == .followUp) && calendar.isDate($0.fireDate, inSameDayAs: ring)
@@ -567,24 +574,26 @@ public enum SpeaksFirstPlan {
         func itWent(_ planned: SpeaksFirstLedger) -> SpeaksFirstSlot? {
             guard let slot = howItWent, slot.fireDate > now,
                   !planned.bookings.contains(where: { $0.identifier == slot.identifier }),
-                  used(planned, slot.fireDate) < dailyCap else { return nil }
+                  used(planned, slot.fireDate) < cap(settings) else { return nil }
             return slot
         }
-        // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
-        // an earlier build booked about a thing of theirs is taken back.
-        guard eventLines else {
+        // her-sense: through a care episode no line of hers about a thing, though a clear turn has lifted the hold.
+        let episode = ledger.careEpisode(at: now)
+        // With her event lines off, nothing of hers but the check-in above is booked, and a line booked before about a
+        // thing of theirs is taken back.
+        guard eventLines, !episode else {
             let stale = ledger.pending(at: now).filter { $0.kind == .morning || $0.kind == .followUp }.map(\.identifier)
             let ended = Set(stale + yielding)
             var off = planned
             off.bookings.removeAll { ended.contains($0.identifier) }
             let pendingOff = ledger.bookings.filter { $0.fireDate > now && !ended.contains($0.identifier) }.count
             if pendingOff + asked.count < maxPending, let slot = itWent(off) { asked.append(slot) }
-            return SpeaksFirstDecision(cancelPending: false, slots: asked, reason: "event lines off",
+            return SpeaksFirstDecision(cancelPending: false, slots: asked, reason: episode ? "care episode" : "event lines off",
                                        cancel: Array(Set(stale + yielding)).sorted(), dropAsks: dropAsks)
         }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
-        func room(_ date: Date) -> Bool { used(planned, date) < dailyCap }
+        func room(_ date: Date) -> Bool { used(planned, date) < cap(settings) }
         func take(_ slot: SpeaksFirstSlot) {
             slots.append(slot)
             planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
@@ -604,7 +613,8 @@ public enum SpeaksFirstPlan {
                 }
             }
         }
-        for date in mornings.sorted() {
+        let wait = ledger.eventLinesWait(calendar: calendar, settings: settings) ?? .distantPast
+        for date in mornings.sorted() where date > wait {
             let id = identifier(.morning, on: date, calendar: calendar)
             if ledger.bookings.contains(where: { $0.identifier == id }) {
                 reasons.append("morning booked")
@@ -616,7 +626,9 @@ public enum SpeaksFirstPlan {
         }
         if let thread, !ledger.askedThreads.contains(thread.key),
            !ledger.bookings.contains(where: { $0.threadKey == thread.key }) {
-            if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
+            if let date = next(followUpAt, after: now, calendar: calendar), date <= wait {
+                reasons.append("follow-up: after the check-in")
+            } else if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
                 let id = identifier(.followUp, on: date, calendar: calendar)
                 if ledger.bookings.contains(where: { $0.identifier == id }) {
                     reasons.append("follow-up booked for that day")
@@ -652,7 +664,7 @@ public enum SpeaksFirstPlan {
         let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
         guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
               date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap,
-              (used?(date) ?? ledger.hersOn(date, calendar: calendar)) < dailyCap else { return nil }
+              (used?(date) ?? ledger.hersOn(date, calendar: calendar)) < cap(settings) else { return nil }
         return SpeaksFirstSlot(kind: .checkIn, fireDate: date, identifier: identifier(.checkIn, on: date, calendar: calendar), thread: nil)
     }
 
@@ -1019,12 +1031,14 @@ public enum SpeaksFirstWriter {
     /// The things of theirs with a day (facts and threads not settled, one per key), and her memory's due undated thread
     /// on `ringDay` (none when they have been low lately: memory's own rule, read by the peek).
     public static func sources(_ store: MemoryStore, ringDay: String) -> (dated: [SpeaksFirstSource], open: SpeaksFirstSource?) {
-        let threads = (try? store.threads()) ?? []
+        // her-sense: nothing a flagged turn holds is ever raised (R-27805); her memory unread: nothing at all.
+        guard let flagged = try? store.flaggedKeys() else { return ([], nil) }
+        let threads = ((try? store.threads()) ?? []).filter { !flagged.contains($0.key) }
         let settled = Set(threads.filter { $0.state == "settled" }.map(\.key))
         var dated = threads.filter { $0.state != "settled" && !($0.eventOn ?? "").isEmpty }
             .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.saidAt) }
         let keys = Set(dated.map(\.key))
-        dated += ((try? store.facts()) ?? []).filter { !($0.eventOn ?? "").isEmpty && !settled.contains($0.key) && !keys.contains($0.key) }
+        dated += ((try? store.facts()) ?? []).filter { !($0.eventOn ?? "").isEmpty && !settled.contains($0.key) && !keys.contains($0.key) && !flagged.contains($0.key) }
             .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at, learned: $0.kind == "learned") }
         // Round 4: memory's dueThread gives one thread, a dated one first, so an undated thread never came while any
         // dated one was due. Her memory's own rule (MemoryRules.threadDue) is read for the undated ones directly: the

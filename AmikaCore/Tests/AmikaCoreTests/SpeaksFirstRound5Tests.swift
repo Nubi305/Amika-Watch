@@ -183,16 +183,16 @@ struct SpeaksFirstWholeTests {
             ("my 30th birthday party saturday", "30th birthday party"), ("year 11 prom next friday", "year 11 prom"),
         ]
         #expect(rows.count == 60)
-        var named = 0, noThing = 0, silent = 0
+        var named = 0, noThing = 0, silent = 0, unnamed: [String] = []
         for (row, whole) in rows {
-            guard let read = SpeaksFirstOpening.reading(row, dated: true) else { silent += 1; continue }
-            if read.thing.isEmpty { noThing += 1; continue }
+            guard let read = SpeaksFirstOpening.reading(row, dated: true) else { silent += 1; unnamed.append("silent: \(row)"); continue }
+            if read.thing.isEmpty { noThing += 1; unnamed.append("its day: \(row)"); continue }
             #expect(read.thing == whole, "cut: \(row) -> \(read.thing)")
             named += 1
         }
         // Round 6: an ordinal-led thing with a phrase after it is named by its day; a predicate or a thing with no head
-        // word is silent. Still none cut.
-        #expect(noThing == 6 && silent == 5 && named == 49)
+        // word is silent. Still none cut. her-sense: one more is silent instead of named by its day; 49 as before.
+        #expect(noThing == 5 && silent == 6 && named == 49, "\(unnamed)")
     }
 
     /// The lead's look-alike check for two of round 5's widenings, on 40 rows a stranger wrote: a number that is a

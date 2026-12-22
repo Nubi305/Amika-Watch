@@ -8,7 +8,7 @@ import Testing
 @Suite("remind-me: she asks how it went")
 struct HowItWentTests {
     let cal = newYork()
-    let settings = AmikaSettings()
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveBudget = 2; return s }()  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
 
     func reminder(_ id: String, _ text: String, rang: Date) -> HandsBooking {
         HandsBooking(id: id, kind: .reminder, fireAt: rang.timeIntervalSince1970, text: text)
@@ -120,7 +120,7 @@ struct HowItWentTests {
         #expect(off == nil)
         // nothing reaches the plan, so nothing is booked
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, howItWent: off)
+                                       macCounts: false, eventLines: false, howItWent: off)
         #expect(d.slots.isEmpty)
         // turned off with an ask already booked: it goes before it rings
         let ledger = booked("b1", at: at(2027, 2, 3, 18, 10, cal), now: now)
@@ -134,7 +134,7 @@ struct HowItWentTests {
         let now = at(2027, 2, 3, 12, 0, cal)
         let ask = try #require(slot([reminder("b1", "buy milk", rang: at(2027, 2, 3, 10, 0, cal))], now: now))
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, howItWent: ask)
+                                       macCounts: false, eventLines: false, howItWent: ask)
         #expect(d.slots == [ask])
         // two lines of hers already that day: the cap holds, nothing is displaced
         var full = SpeaksFirstLedger()
@@ -142,14 +142,14 @@ struct HowItWentTests {
             full.book(SpeaksFirstBooking(identifier: "amika-first-asked-x\(i)", kind: .asked, fireDate: at(2027, 2, 3, h, 30, cal), hers: true), now: now)
         }
         let capped = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: full, thread: nil,
-                                            macCounts: false, howItWent: ask)
+                                            macCounts: false, eventLines: false, howItWent: ask)
         #expect(!capped.slots.contains(ask))
         #expect(capped.cancel.isEmpty)
         // a care hold: nothing of hers, the ask included
         var held = SpeaksFirstLedger()
         held.turnEnded(.flagged, at: now.addingTimeInterval(-60))
         let care = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: held, thread: nil,
-                                          macCounts: false, howItWent: ask)
+                                          macCounts: false, eventLines: false, howItWent: ask)
         #expect(!care.slots.contains(ask))
         // the Mac counting: its scheduler is the one counter
         #expect(SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,

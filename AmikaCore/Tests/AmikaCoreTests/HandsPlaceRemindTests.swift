@@ -662,7 +662,7 @@ struct PlaceRemindersTests {
         }
         let hands = try source("AmikaPhone/Services/PhoneHands.swift")
         for line in ["places: PhonePlaceReminders.shared.anchors,",
-                     "placeAskFirst: PhoneSoul.policy().gate(\"places.remind\") != .run)",
+                     "placeAskFirst: PhoneSoul.policy().gate(\"places.remind\") != .run,",
                      "if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }",
                      "let flagged = HandsVet.care(bridge: nil, screened: screened) != nil",
                      "let gated = AgentHands.gate(answered, intent: .placeReminder, policy: PhoneSoul.policy())",

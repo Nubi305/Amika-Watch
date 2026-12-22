@@ -954,6 +954,12 @@ public final class MemoryStore: @unchecked Sendable {
         guard !CheckupSeal.active else { throw CheckupSeal.Refused() }  // her checkup keeps nothing (CheckupSeal)
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
+        // her-sense: a Forget that names a thing takes that thing (ForgetTopic.swift); she learns only from the rest.
+        if let named = ForgetSpoken.topics(in: userText) {
+            try atomically { for t in named.topics { try forgetTopic(t, ask: userText, rest: named.rest, at: at, turnId: turnId) } }
+            if depth == 0 { settleForget() }
+            return named.rest.isEmpty ? 0 : try learnFrom(named.rest, at: at, turnId: turnId)
+        }
         return try atomically { try recording(at: at, turnId: turnId, source: "rules") {
             let saidOn = day(at)
             var count = 0
@@ -1003,7 +1009,7 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
-    private func openThread(key: String, text: String, at: Double, day: MemoryDay?) throws {
+    func openThread(key: String, text: String, at: Double, day: MemoryDay?) throws {
         if !(try read("SELECT 1 FROM threads WHERE key = ?", [.text(key)])).isEmpty { return }
         try write("INSERT INTO threads (key, text, said_at, event_on) VALUES (?, ?, ?, ?)",
                   [.text(key), .text(MemoryRules.oneLine(text)), .real(at), day.map { .text($0.iso) } ?? .null])
@@ -1235,7 +1241,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Deletes history rows (`condition` on fact_history), and the take-back record's rows of them.
-    private func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
+    func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
         for row in try read("SELECT id FROM fact_history WHERE \(condition)", params) {
             guard let id = row[0].int else { continue }
             try write("DELETE FROM takeback WHERE tbl = 'fact_history' AND key = ?", [.text(String(id))])
@@ -1336,7 +1342,7 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// The facts that came from a turn the crisis screen flagged (their own turn, or a turn that told them again).
     /// Swift only: brain.py learns nothing from a flagged turn and has no late flag.
-    private func flaggedFactKeys() throws -> Set<String> {
+    func flaggedFactKeys() throws -> Set<String> {
         Set(try read("SELECT key FROM facts WHERE turn_id IN (SELECT turn_id FROM flagged_turns) UNION "
                      + "SELECT key FROM fact_source WHERE turn_id IN (SELECT turn_id FROM flagged_turns)").compactMap { $0[0].text })
     }

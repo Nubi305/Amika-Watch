@@ -45,7 +45,7 @@ from openamika_protocol.brain import Brain, Turn
 from .learn_hold import LearnHold
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
-from .memory import MemoryStore, stated_name
+from .memory import ForgetTopic, MemoryStore, forget_topics, stated_name
 from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
 from .soul import mind_text as soul_mind_text, pet_rest as soul_pet_rest
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
@@ -313,6 +313,10 @@ class AmikaBrain(Brain):
         try:
             self.store.learn_from(words, turn_id=turn.turn_id)  # each fact links to the turn it came from
             self._take_name(stated_name(words))
+            named = forget_topics(words)
+            if named is not None:  # her-sense: what they had her forget leaves this talk too, and the ask teaches nothing
+                self._drop_forgotten(turn, named[0])
+                return
         except Exception as exc:
             log.warning("memory write failed: %s", type(exc).__name__)
             return
@@ -321,6 +325,20 @@ class AmikaBrain(Brain):
                 self._to_learn.append((words, turn.reply))
             with contextlib.suppress(RuntimeError):  # no loop (a shutdown after it stopped): the rules' facts stand
                 self._learn_later()
+
+    def _drop_forgotten(self, ask: Turn, topics: list[ForgetTopic]) -> None:
+        """The turns of this conversation that say what a Forget named, and the ask, leave the history her next replies
+        read and the learn queue; for one plain word only the last of them (memory.ForgetTopic.reaches_all)."""
+        for topic in topics:
+            said = [t for t in self.history if t is not ask and topic.says(t.text)]
+            gone = said if topic.reaches_all else said[-1:]
+            for t in [*gone, ask]:
+                if t in self.history:
+                    self.history.remove(t)
+            words = {t.text for t in gone}
+            kept = [(user, reply) for user, reply in self._to_learn if user not in words]
+            self._to_learn.clear()
+            self._to_learn.extend(kept)
 
     def settle(self, verdict: str, flagged: bool) -> None:
         """The Bridge's final crisis verdict for the turn whose message carried `verdict` (learn_hold.py)."""
@@ -925,11 +943,12 @@ class AmikaBrain(Brain):
             # block's values too, and the live topic waits for her values
             held = (recalled and not unheld) or (wide and recall_care.held(mind_heard, given, full_context))
             his_before = "\n".join([his for his, _hers in history] + ([recall.block()] if held else []))
-            deed = None if taken else deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, held)
+            theirs = "\n".join([his for his, _hers in history] + [recall.block()])  # her-sense: what is theirs is no news
+            deed = None if taken else deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, held, theirs)
             # Round 2i: on a turn honesty, canon or story owns (held until whole), deed care judges her own words after
             # that rule's repair and drops only her claims; the owner's line is never read or cut
             # (deed_care.after_owner). Never on crisis, recall's unheld turn, a note, a Look or with deed care off.
-            mark = deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, held) if deed is None and (asked or story or canon) \
+            mark = deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, held, theirs) if deed is None and (asked or story or canon) \
                 and not (proactive or crisis or unheld or images) and getattr(self.mind, "deed_care", True) else None
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.

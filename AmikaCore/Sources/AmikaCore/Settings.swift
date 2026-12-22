@@ -125,6 +125,12 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<NothingNewDefault> public var nothingNewHour = NothingNewHour.lightTap
     /// Opt-in: Companion Mode starts by itself the first time the Watch app opens after quiet hours.
     @ListeningSetting<VoiceRouteOff> public var companionAutoStart = false
+    /// her-messages step 6 (D-27809): her unprompted lines a local day, the person's choice (ProactiveGate.budgetRange,
+    /// default 4). An iPhone setting: not synced to the Watch nor stored by the Bridge. Old saved settings decode as 4.
+    @ListeningSetting<ProactiveBudgetDefault> public var proactiveBudget = ProactiveGate.dailyBudget
+
+    /// The budget as the gate and the plan use it: inside `ProactiveGate.budgetRange` whatever was stored.
+    public var dailyBudget: Int { ProactiveGate.budget(proactiveBudget) }
 
     public init() {}
 
@@ -240,3 +246,4 @@ public enum NothingNewDefault: ListeningSettingDefault { public static let value
 public enum VoiceRouteOff: ListeningSettingDefault { public static let value = false }
 public enum VoiceRouteOn: ListeningSettingDefault { public static let value = true }
 public enum CompanionDefaultFloor: ListeningSettingDefault { public static let value = CompanionGuard.defaultBatteryFloor }
+public enum ProactiveBudgetDefault: ListeningSettingDefault { public static let value = ProactiveGate.dailyBudget }

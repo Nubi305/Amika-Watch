@@ -7,7 +7,7 @@ import Testing
 @Suite("proactive gate: reserve, then commit or release; one budget")
 struct ProactiveReserveTests {
     let ny = newYork()
-    var gate: ProactiveGate { ProactiveGate(quiet: QuietHours(), calendar: ny) }
+    var gate: ProactiveGate { ProactiveGate(quiet: QuietHours(), calendar: ny, budget: 2) }  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
 
     func item(_ id: String, _ kind: ProactiveKind = .morning, at: Date) -> ProactiveItem {
         ProactiveItem(id: id, kind: kind, topic: id, text: "made-up line \(id)", at: at)
@@ -83,7 +83,8 @@ struct ProactiveReserveTests {
     @Test func theSpeaksFirstPlanCountsFromTheGate() {
         // her morning tomorrow; the gate already has both of tomorrow's places (her ledger has none): nothing is planned
         let now = at(2027, 3, 1, 12, 0, ny)
-        let settings = AmikaSettings()
+        var settings = AmikaSettings()
+        settings.proactiveBudget = 2  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
         let decide = { (spent: Int) in
             SpeaksFirstPlan.decide(now: now, calendar: self.ny, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
                                    macCounts: false, eventLines: true, spent: { _ in spent })

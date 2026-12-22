@@ -20,6 +20,8 @@ public struct CalendarScope: Sendable, Equatable {
 }
 
 public enum HandsCalendarAsk {
+    /// How a scoped read that found nothing begins.
+    static let nothingLead = "Nothing on your calendar"
     /// At most this many events in a scoped read; the rest are counted ("and 2 more").
     public static let limit = 5
     /// A bare 6 or 7 with no am or pm and no part of the day: she asks, as the reminders do (round 39).
@@ -211,7 +213,7 @@ public enum HandsCalendarAsk {
             if busy.isEmpty { return "You're free \(scope.label)." }
             return "You're not free \(scope.label): " + listed(busy, scope: scope, clock: clock, quoted: quoted) + "."
         }
-        if on.isEmpty { return "Nothing on your calendar \(scope.label)." }
+        if on.isEmpty { return "\(nothingLead) \(scope.label)." }
         let head = scope.label.prefix(1).uppercased() + scope.label.dropFirst()
         return "\(head): " + listed(on, scope: scope, clock: clock, quoted: quoted) + "."
     }

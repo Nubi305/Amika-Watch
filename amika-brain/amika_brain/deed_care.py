@@ -2023,6 +2023,23 @@ def asks_back(his: str) -> bool:
                 or (_AGAIN_PAST.search(text) and _PAST_OWN.search(text)))
 
 
+# her-sense: "What happened with the poster?" about something they told her of is theirs, not the news.
+HAPPENED = (r"\bwhat(?:'?s| has| ever)? happened (?:(?:with|to) (?:the |my |our |that |this )?|(?:in|at) (?:the |my |our ))"
+            r"([\w'-]+(?: [\w'-]+){0,3}?)(?: (?:today|yesterday|in the end|again|then|this week|last week))?\W*$")
+_HAPPENED = re.compile(HAPPENED, _I)
+_HAPPENED_SMALL = frozenset("the my our that this and of for with thing things stuff all it him her them you me".split())
+
+
+def about_theirs(his: str, theirs: str) -> bool:
+    """Whether he asks what happened with something his own words or her recall block name (every word of it)."""
+    m = _HAPPENED.search(normalise(his).strip())
+    if m is None or not theirs:
+        return False
+    words = [w for w in m.group(1).lower().split() if w not in _HAPPENED_SMALL]
+    known = {w.lower() for w in _TOKEN.findall(normalise(theirs))}
+    return bool(words) and all(w in known or (w.endswith("'s") and w[:-2] in known) for w in words)
+
+
 _WORDY = re.compile(r"\w")
 _LEAD_SYMBOLS = re.compile(r"^\s*(?:[^\w\s'\"(\[]\s*)+")
 
@@ -2037,13 +2054,16 @@ class DeedTurn:
     line already said she can't."""
 
     def __init__(self, his: str, context: str = "", signal: Signal = NOTHING, given: str = "",
-                 held: bool = False) -> None:
+                 held: bool = False, theirs: str = "") -> None:
+        # `theirs`: his earlier turns and her recall block, whatever recall care made of the ask (her-sense)
         self.his, self.signal = his, signal
         self.cls = None if signal.acted_now else gate(his)
         self.live = None if signal.acted_now else live_2b(his, context)
         self.context = context or ""
         if self.live is not None and self.live != "camera" and _GENERAL_Q.search(normalise(his)):
             self.live = None  # the world in general, not now
+        if self.live == "news" and about_theirs(his, theirs):
+            self.live = None  # their own life: her memory answers, never "I can't see the news"
         if self.cls == "hands" and signal.booked:
             self.cls = None  # the hands hold bookings: what she says of them is judged by what they hold
         self.open = self.live not in (None, "now") or (self.live is None and self.cls is not None)  # D-435

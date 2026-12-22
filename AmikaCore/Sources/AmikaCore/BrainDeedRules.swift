@@ -102,6 +102,8 @@ enum BrainDeedRules {
     static let againPast = PyRe(#"\bagain\b"#, [.i])
     static let pastOwn = PyRe(#"\b(?:did i|was (?:my|it|that)|were (?:my|they|the)|i (?:[\w'-]+ed|paid|got|ran|spent|bought|won|lost|swam|rode|made|set|took))\b"#, [.i])
     static let nowWord = PyRe(#"\b(?:now|right now|currently|at the moment|atm|rn|so far|yet|still|at present|presently|as of now|this minute|live)\b"#, [.i])
+    static let happened = PyRe(#"\bwhat(?:'?s| has| ever)? happened (?:(?:with|to) (?:the |my |our |that |this )?|(?:in|at) (?:the |my |our ))([\w'-]+(?: [\w'-]+){0,3}?)(?: (?:today|yesterday|in the end|again|then|this week|last week))?\W*$"#, [.i])
+    static let happenedSmall = Set<String>([#"all"#, #"and"#, #"for"#, #"her"#, #"him"#, #"it"#, #"me"#, #"my"#, #"of"#, #"our"#, #"stuff"#, #"that"#, #"the"#, #"them"#, #"thing"#, #"things"#, #"this"#, #"with"#, #"you"#])
     static let handsBack = PyRe(#"\byou (?:said|told me|mentioned|had said|'d said|gave me)\b|\b(?:like|as) you said\b"#, [.i])
     static let parts = PyRe(#"[.?!;:]+\s*|,\s*|\s+\b(?:and|then|also|plus|n)\b\s+"#, [.i])
     static let whPart = PyRe(#"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b"#, [.i])

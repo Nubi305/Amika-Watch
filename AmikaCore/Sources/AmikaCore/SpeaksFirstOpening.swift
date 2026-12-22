@@ -148,6 +148,7 @@ public enum SpeaksFirstOpening {
         // Read in the row's first sentence: an aside after it ("Dentist friday. Not looking forward to it") is no
         // more than an aside.
         if SpeaksFirstGate.found(nonEvent, SpeaksFirstGate.sentences(clean).first ?? clean) { return nil }
+        if SpeaksFirstGate.found(spansDays, clean.lowercased()) { return nil }  // her-sense: over days, no one day is its
         let lower = clean.lowercased()
         for name in people where !name.isEmpty {
             if SpeaksFirstGate.found(SpeaksFirstGate.re(#"\b"# + NSRegularExpression.escapedPattern(for: name.lowercased()) + #"\b"#), lower) {
@@ -186,7 +187,10 @@ public enum SpeaksFirstOpening {
         let firstWord = sentences.first?.split(separator: " ").first.map { String($0).trimmingCharacters(in: .punctuationCharacters) } ?? ""
         if dated, let s = sentences.first, !firstWord.isEmpty,
            firstWord.first?.isLowercase == true || !MemoryRules.givenNames.contains(MemoryRules.folded(firstWord.lowercased())) {
-            let lowered = s.prefix(1).lowercased() + s.dropFirst()
+            // her-sense: a capital there may be a name's ("Wimbledon final friday"): only a plain word is written small.
+            if firstWord.first?.isUppercase == true, !plainFirst.contains(firstWord.lowercased()), written[firstWord.lowercased()] == nil,
+               !["my", "a", "an", "the"].contains(firstWord.lowercased()) { return nil }
+            let lowered = written.values.contains(firstWord) ? s : s.prefix(1).lowercased() + s.dropFirst()
             let range = NSRange(lowered.startIndex..., in: lowered)
             if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 2), in: lowered) {
                 // Round 5: "my first shift at the cafe friday": "my" says whose it is.
@@ -266,7 +270,9 @@ public enum SpeaksFirstOpening {
             if words.isEmpty && timeNouns.contains(lower) { next = lower; break }
             if stopAt.contains(lower) && !takesUp && !(words.isEmpty && ordinals.contains(lower)) { next = lower; break }
             if verbs.contains(lower) { return nil }
-            if word.first?.isUppercase == true { return nil }
+            if word.first?.isUppercase == true, written[lower] == nil { return nil }
+            // her-sense: a clause of theirs, or an object after its verb, is no name of a thing.
+            if SpeaksFirstGate.found(contraction, lower) || (innerDeterminers.contains(lower) && !words.isEmpty && words.last != "of") { return nil }
             if word.contains(where: \.isNumber) {
                 guard SpeaksFirstGate.found(number, lower) else { return nil }
             } else {
@@ -300,7 +306,8 @@ public enum SpeaksFirstOpening {
         if headless { return nil }  // round 6 (c): no head word, no event: silent
         let whole = !fillers.contains(last) && !stretch && !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
             && !SpeaksFirstGate.found(number, last) && !determiners.contains(last) && !adjectives.contains(last)
-        let thing = words.joined(separator: " ")
+        let thing = spelled(words)
+        if whole, !names(words) { return nil }  // her-sense: only what happens on a day is ever named
         guard whole, !MemoryRules.topic(thing).isEmpty else { return .partial }
         return .whole(thing)
     }
@@ -434,8 +441,14 @@ public enum SpeaksFirstOpening {
     /// holds a called-off form; and for an ask (`asks`), any later word of theirs with a called-off form at all.
     public static func calledOff(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
                                  calendar: Calendar? = nil, asks: Bool = false) -> Bool {
-        if off(source.text) { return true }
-        let later = later(source, heard: heard, notes: notes)
+        // her-sense: finished, or not theirs to do any more, is as closed as called off; a move to the very day her
+        // memory now has it on closes nothing.
+        func here(_ h: SpeaksFirstHeard) -> Bool { calendar.map { movedHere(h.text, at: h.at, source, $0) } ?? false }
+        if off(source.text) && !here(SpeaksFirstHeard(text: source.text, at: source.at)) { return true }
+        let notes = notes.filter { !here($0) }
+        let told = later(source, heard: heard, notes: notes)
+        if ends(source, later: told) { return true }
+        let later = told.filter { !here($0) }
         if later.contains(where: { off($0.text) && (asks || shares($0.text, source.text)) }) { return true }
         if notes.contains(where: { $0.at >= source.at && $0.key != source.key && SpeaksFirstGate.found(moved, $0.text) && shares($0.text, source.text) }) { return true }
         if let first = later.first, SpeaksFirstGate.found(movedBare, first.text) { return true }
@@ -579,6 +592,12 @@ public enum SpeaksFirstOpening {
             if asks && relation != .open && !ended(source, by: ring, calendar: calendar) { continue }
             if calledOff(source, heard: heard, notes: notes, calendar: calendar, asks: asks)
                 || told(source, heard: heard, notes: notes, calendar: calendar) { continue }
+            // her-sense: moved to a later hour of this day: asked only once that has passed too.
+            if asks, let move = (heard + notes).filter({ $0.at >= source.at && movedHere($0.text, at: $0.at, source, calendar) && shares($0.text, source.text) })
+                .max(by: { $0.at < $1.at }) {
+                let there = SpeaksFirstSource(key: source.key, text: move.text, eventOn: source.eventOn, at: move.at)
+                if !ended(there, by: ring, calendar: calendar) { continue }
+            }
             guard let read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
                   let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned, day: source.eventOn) else { continue }
             return SpeaksFirstPick(source: source, thing: read.thing, relation: relation, line: line, asks: asks, owned: read.owned)
@@ -590,6 +609,8 @@ public enum SpeaksFirstOpening {
     public static func undone(about: String, aboutOn: String?, by words: String, at: Date, calendar: Calendar) -> Bool {
         // Round 5: any called-off form takes a pending line back (for a wish a false read only costs a line).
         if off(words) { return true }
+        // her-sense: finished before its day, or not doing it after all.
+        if SpeaksFirstGate.found(quit, words) || (SpeaksFirstGate.found(over, words) && shares(words, about)) { return true }
         if let on = aboutOn, !on.isEmpty, iso(at.timeIntervalSince1970, calendar) < on { return false }
         return shares(words, about) || SpeaksFirstGate.found(outcome, words)
     }

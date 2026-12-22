@@ -90,6 +90,8 @@ public struct HandsSlot: Sendable, Equatable {
     /// (D-434). A question, or an order for anything else, is not an answer: it goes its own way. nil otherwise.
     public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
         let follow = calendarFollow.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && $0.begun <= 1 ? $0 : nil }
+        // her-sense: "and add cat food" says it is an add, so it reaches the list of the turn before for longer.
+        let lastList = calendarFollow.flatMap { now.timeIntervalSince($0.at) <= Self.listLasts && now >= $0.at && $0.begun <= 1 ? $0.list : nil }
         calendarFollow = nil
         var read = readTurn(said, now: now)
         if read == nil, asked == nil, let follow, follow.weather == nil, let order = Self.calendarFollowUp(said, day: follow.day),
@@ -99,6 +101,9 @@ public struct HandsSlot: Sendable, Equatable {
         if read == nil, asked == nil, let kind = follow?.weather, let order = Self.weatherFollowUp(said, kind: kind),
            Hands.intent(order) == .weather {
             read = (.weather, order, nil)
+        }
+        if read == nil, asked == nil, let lastList, let order = Self.listAddMore(said, list: lastList), Hands.intent(order) == .listAdd {
+            read = (.listAdd, order, nil)
         }
         if read == nil, asked == nil, let name = follow?.list, let order = Self.listFollowUp(said, list: name),
            Hands.intent(order) == .listAdd {
@@ -385,6 +390,23 @@ public struct HandsSlot: Sendable, Equatable {
         return whole
     }
 
+    /// How long after an add "and add cat food" still means the same list, when it is the very next turn (her-sense).
+    static let listLasts: TimeInterval = 30 * 60
+    /// "and add cat food", "add eggs too", "also put soap on it": an add with no list named. Group 1: the things.
+    static let addMore = HandsPattern(#"^(?:(?:and|also|oh|ok|okay|plus|then|please|can you|could you)[,\s]+)*(?:add|put|throw in|stick)\s+(?:some\s+|a\s+|an\s+|the\s+)?([a-z'\- ,]+?)(?:\s+(?:to|on)\s+(?:it|that|there|the list|that list|the same list))?(?:\s+(?:too|also|as well|please))*\s*[.!]*$"#)
+
+    /// Their add with no list named, as an order for the list the turn before added to, or nil: the things only, each
+    /// at most three plain words.
+    static func listAddMore(_ said: String, list: String) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard Hands.intent(flat) == nil, let what = addMore.search(flat)?.group(1)?.trimmingCharacters(in: .whitespaces) else { return nil }
+        let things = what.replacingOccurrences(of: #"\s*,\s*(?:and\s+)?|\s+and\s+"#, with: "|", options: .regularExpression).split(separator: "|").map(String.init)
+        guard !things.isEmpty, things.count <= 6, things.allSatisfy({ thing in
+            listMore.matches(thing) && !notMore.contains(thing) && !thing.split(separator: " ").contains { notMore.contains(String($0)) }
+        }) else { return nil }
+        return "add \(what) to my \(list) list"
+    }
+
     static func listFollowUp(_ said: String, list: String) -> String? {
         let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard Hands.intent(flat) == nil else { return nil }
@@ -408,7 +430,7 @@ public struct HandsSlot: Sendable, Equatable {
     static let untimedNot = HandsPattern(#"\b(?:every|whenever|when|after|before|once|if|until|later|soon|sometime|never|not)\b"#)
     static let onlyTime = HandsPattern(patterns[1])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil && placeAgain.regex != nil
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil && addMore.regex != nil && placeAgain.regex != nil
             && otherOne.regex != nil && pronoun.regex != nil && factQuestion.regex != nil && musicBack.regex != nil && musicNext.regex != nil }
 
     /// What an untimed errand reminder is for ("to water the plants"), or nil.

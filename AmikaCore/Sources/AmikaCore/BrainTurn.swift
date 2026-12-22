@@ -311,11 +311,12 @@ public final class BrainSession {
         // values too, and the live topic waits for her values
         let recallHeld = (recalled && !unheld) || (wide && BrainRecallCare.held(text, said: recallGiven, context: fullContext))
         let hisBefore = (given.map(\.0) + (recallHeld ? [recall.block] : [])).joined(separator: "\n")
-        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld)
+        let theirs = (given.map(\.0) + [recall.block]).joined(separator: "\n")  // her-sense: what is theirs is no news
+        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld, theirs: theirs)
         // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
         // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.
         let mark = deed == nil && (asked || story || canon != nil) && !(proactive || crisis || unheld) && deedCare
-            ? DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld) : nil
+            ? DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld, theirs: theirs) : nil
         var deedCounted = false
         func deedFired() {
             if !deedCounted { fired.deed += 1 }
@@ -476,6 +477,7 @@ public final class BrainSession {
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
             let name = memory.keep(kept, flagged: crisis)  // a flagged turn teaches her nothing (round 10)
+            if kind == "talk" && !crisis { ForgetSpoken.dropTopics(from: &history) }  // her-sense: a Forget that names the thing
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
             result.segments = said

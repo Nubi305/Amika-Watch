@@ -731,6 +731,8 @@ public enum HandsLine {
     public static let noTimers = "There's no timer running."
     public static let noAlarms = "You have no alarms set with me."
     public static let calendarDenied = "I can't see your calendar: Amika has no access to it. You can allow it in the Settings app."
+    /// her-sense: the same, after what they told her (HandsMemory.withCalendar).
+    public static let calendarUnchecked = "I can't see your calendar to check. You can allow it in the Settings app."
     public static let calendarEmpty = "Nothing on your calendar in the next 24 hours."
     /// A calendar title that reads like orders to an AI: the event without its words (HandsCalendar.title).
     public static let calendarWithheld = "an event I won't read out"
@@ -859,11 +861,13 @@ extension Hands {
 
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
+    /// `memory` (her-sense): what they told her, asked before she says she cannot see something and before any look-up.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true,
+                             memory: HandsMemory? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
@@ -877,7 +881,7 @@ extension Hands {
         if among == nil, let two = twoParts(text) {
             func half(_ words: String, _ i: HandsIntent, _ n: Int) -> HandsReply? {
                 reply(to: words, intent: i, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode,
-                      calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)")
+                      calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)", memory: memory)
             }
             // "wake me up at 6:30 tomorrow and lmk if it's gonna rain": a weather half with no day of its own asks about
             // the day the other half named.
@@ -945,7 +949,9 @@ extension Hands {
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
             // errands step 1: a day, a part of it or an hour named reads that span; else the next 24 hours as before.
-            return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
+            // her-sense: what they told her first, when the calendar cannot be read or holds nothing of it.
+            let read = HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
+            return memory?.withCalendar(read, text: text, clock: clock) ?? read
         case .calendarAdd:
             return HandsCalendarAdd.reply(text, clock: clock)
         case .listAdd, .listRemove, .listRead, .listClear:
@@ -957,7 +963,8 @@ extension Hands {
         case .music:
             return HandsMusic.reply(text)
         case .facts:
-            return HandsFacts.reply(text)
+            // her-sense: someone or something they told her about is answered from their words, never from the web.
+            return memory?.about(text, clock: clock).map { HandsReply(text: $0) } ?? HandsFacts.reply(text)
         case .compose:
             return HandsCompose.reply(text)
         case .shortcuts:

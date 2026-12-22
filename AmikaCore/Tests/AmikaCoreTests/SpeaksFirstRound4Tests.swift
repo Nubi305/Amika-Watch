@@ -301,7 +301,7 @@ struct SpeaksFirstRowShapeTests {
             ("A piano recital on saturday", "piano recital"),
             ("got my driving test on friday", "driving test"),          // a verb phrase with "my"
             ("i've got my history exam next monday", "history exam"),
-            ("having my mri scan on thursday", "mri scan"),
+            ("having my mri scan on thursday", "MRI scan"),
             ("my exam on friday", "exam"),                               // first person, no "is"
             ("his job interview on tuesday", "job interview"),           // third person, no "is"
             ("He has a hospital appointment on Monday", "hospital appointment"),

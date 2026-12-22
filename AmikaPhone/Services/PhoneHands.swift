@@ -357,7 +357,11 @@ final class PhoneHands {
                         lists: lists, careEpisode: careEpisode,
                         calendar: calendar, bridge: care, id: id, among: among,
                         places: PhonePlaceReminders.shared.anchors,
-                        placeAskFirst: PhoneSoul.policy().gate("places.remind") != .run)
+                        placeAskFirst: PhoneSoul.policy().gate("places.remind") != .run,
+                        // her-sense: what they told her is asked before she says she cannot see something, and before
+                        // any look-up on the web.
+                        memory: [.calendar, .facts].contains(intent) || Hands.twoParts(said) != nil
+                            ? PhoneHerMind.shared.memory().flatMap(HandsMemory.of) : nil)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {

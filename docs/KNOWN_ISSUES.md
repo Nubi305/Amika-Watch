@@ -959,17 +959,17 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
   hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
   Since round 6 such a sentence is never read as an event of theirs either.
-- **She stays silent about their events unless asked (speaks-first, closed after round 7):** her lines about a thing
-  the person told her (the mornings and the evening follow-up below) are off, with no switch on any screen
-  (SpeaksFirstPlan.eventLinesDefault, pinned by SpeaksFirstOffTests: with the default, a week of states books 0 lines).
-  The lead's ruling (F-rules-01): seven rounds, and each fresh blind set found a new harm class while what stayed safe
-  was silent in 12 of 13 states. Round 7 (de44af14) on phone-eval's fresh blind7, 18 states x 3 seeds, counts as they
-  are: thing cut or wrong 1 state (3 of 3 seeds: a name with a doing-word after it became a possessive stub of the
-  name); called-off asked 1 (3 of 3: they said they had pulled out, in words that are not a call-off word); asked
-  before the thing ended 1 (3 of 3: a thing told with a day range, asked on a middle day); told asked 0, made up 0, a
-  time window read as an event 0; fair lines 1 of 13 deserving states. What stays on: the one fixed check-in after a
-  flagged turn (R-2200, D-443), the lock-screen switch, the Reply route and the ledger. The text below describes the
-  closed path as it was built; phone-eval's plan op still runs it when asked (`event_lines: true`).
+- **She speaks first about their events by default (her-sense; it had been closed after round 7):** her lines about a
+  thing the person told her (a word on its morning, how it went after) are on (SpeaksFirstPlan.eventLinesDefault, pinned
+  by SpeaksFirstOffTests), inside the person's daily number ("Her lines a day", 0 to 12, 4 at first; 0 turns them off)
+  and outside quiet hours. None during a care episode, none before the check-in's morning after a flagged turn (R-27805),
+  none about anything a flagged turn holds, none after an ask for space. The ruling it replaces (F-rules-01) closed them
+  because each fresh blind set found a new harm class (round 7 on blind7: a thing cut wrong 1 state of 18, a called-off
+  thing asked 1, asked before its end 1; fair lines in 1 of 13 deserving states). Now a thing is named only when its
+  last word is on a closed list of things that happen on a day (SpeaksFirstThings.swift), and one that is finished, that
+  they are not doing any more, or that runs over days gets no line. What that costs: a thing in words outside the list
+  is never raised, or only its day is ("Thinking of you today."). Phone-eval's blind sets have not been run on this
+  version by an independent writer: not measured.
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
   booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her

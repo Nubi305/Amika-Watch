@@ -135,7 +135,7 @@ struct SpeaksFirstRound6Tests {
             ("my math test is thursday. wish me luck", "math test"),
             ("got a wedding on saturday", "wedding"),
             ("date night tonight", "date night"),
-            ("have an mri on tuesday", "mri"),
+            ("have an mri on tuesday", "MRI"),
             ("my orthodontist appointment is friday", "orthodontist appointment"),
             ("pottery class tomorrow", "pottery class"),
             ("got jury duty monday. ugh", "jury duty"),

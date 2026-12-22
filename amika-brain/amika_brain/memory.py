@@ -918,7 +918,7 @@ _LOW = _Rule(r"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset
 _LONG_AGO = _Rule(r"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b", re.I)
 _END = r"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"  # "drop it." but not "drop it off"
 _FORGET = _Rule(rf"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it)){_END}|"
-                     rf"forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it)){_END}|"
+                     rf"forget (?:i said that|what i (?:said|told you)(?! about (?!(?:it|that|this)\b)))|never mind (?:that|about (?:that|it)){_END}|"
                      rf"don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?{_END}|drop it{_END})", re.I)
 _GREETING = _Rule(r"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))"
                        r"\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*", re.I)
@@ -931,6 +931,65 @@ _WHEN_WORDS = frozenset(stem(w) for w in _WEEKDAYS + _MONTHS + ("next", "week", 
 def _topic(text: str) -> frozenset[str]:
     """What a thread is about: its words that carry meaning, without the days and the small talk."""
     return stems(text) - _WHEN_WORDS - _SMALL_TALK - _SAID_WORDS
+
+
+@dataclass(frozen=True)
+class ForgetTopic:
+    """What a Forget named: the stems of the thing, and whether they asked for all of it ("everything I said about …").
+    ForgetTopic.swift is the same rule."""
+    want: frozenset[str]
+    all: bool
+
+    def says(self, sentence: str) -> bool:
+        return bool(self.want) and self.want <= stems(sentence)
+
+    @property
+    def reaches_all(self) -> bool:
+        """One plain word ("my mum") reaches only what they said of it last, unless they asked for everything; two or
+        more ("wanting to bake bread") name the thing wherever it was said."""
+        return self.all or len(self.want) >= 2
+
+
+_TOPIC_LEAD = (r"^(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*"
+               r"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)forget ")
+_TOPIC_RULES = (
+    _Rule(_TOPIC_LEAD + r"(?:(everything|anything|all|all of it)|what|the things?|the part)(?: that)? (?:i|i've|i have)(?: just)? "
+          r"(?:said|told you|mentioned|say)(?: to you)? about (.{2,90})$", re.I),
+    _Rule(_TOPIC_LEAD + r"(?:(\b\B)|(?:the part )?(?:where |that )?)(?:i|i've)(?: just)? (?:said|told you|mentioned)(?: that)? "
+          r"(i .{4,90}|my .{4,90}|we .{4,90})$", re.I))
+_TOPIC_WORDS = _Rule(r"[^\w' -]+|_")
+_TOPIC_CLOSER = _Rule(r"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely|now))+$")
+_TOPIC_POINTERS = frozenset({"it", "that", "this", "them", "those", "these", "all that", "all of it", "all this"})
+_TOPIC_FRAMES = stems("want wanting wanted need needing like liking love loving think thinking plan planning hope hoping try "
+                      "trying get getting have having had go going be being thing things stuff")
+
+
+def forget_topic_of(sentence: str) -> Optional[ForgetTopic]:
+    """The thing a whole-sentence Forget names ("Forget what I said about wanting to bake bread."), or None."""
+    folded = " ".join(_TOPIC_WORDS.sub(" ", straight(sentence).lower()).split())
+    folded = _TOPIC_CLOSER.sub("", folded)
+    for rule in _TOPIC_RULES:
+        m = rule.search(folded)
+        if m is None:
+            continue
+        if m.group(2) in _TOPIC_POINTERS:
+            return None
+        named = _topic(m.group(2))
+        return ForgetTopic((named - _TOPIC_FRAMES) or named, m.group(1) is not None)
+    return None
+
+
+def forget_topics(text: str) -> Optional[tuple[list[ForgetTopic], str]]:
+    """The Forgets of a message that name a thing, and the rest of it; None when none does."""
+    found: list[ForgetTopic] = []
+    rest: list[str] = []
+    for sentence in _sentences(text):
+        topic = forget_topic_of(sentence)
+        if topic is None:
+            rest.append(sentence)
+        else:
+            found.append(topic)
+    return (found, " ".join(rest)) if found else None
 
 
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
@@ -1638,6 +1697,12 @@ class MemoryStore:
         said_on = date.fromtimestamp(at)
         count = 0
         keys: set[str] = set()
+        named = forget_topics(user_text)  # her-sense: a Forget that names a thing takes that thing; she learns only from the rest
+        if named is not None:
+            topics, rest_text = named
+            for topic in topics:
+                self.forget_topic(topic, user_text, rest_text, at, turn_id)
+            return self.learn_from(rest_text, at, turn_id) if rest_text else 0
         if _FORGET.search(user_text):
             self.forget_thread(at)
         settled = self._settle_from(user_text, at)
@@ -1760,6 +1825,54 @@ class MemoryStore:
                     self.db.execute("UPDATE threads SET text = ?, event_on = ? WHERE key = ?",
                                     (rest, found[0].isoformat() if found[0] else None, key))
         return True
+
+    def forget_topic(self, topic: ForgetTopic, ask: str, rest: str = "", at: Optional[float] = None,
+                     turn_id: Optional[str] = None) -> int:
+        """"Forget what I said about wanting to bake bread.": every row of theirs that says it goes, with its history,
+        its thread and the talk it was said in, and the ask's own turn; the other sentences of those rows stay. Nothing
+        else is touched when nothing matches. ForgetTopic.swift `forgetTopic` is the same."""
+        at = self.clock() if at is None else at
+
+        def says(text: str) -> bool:
+            return any(topic.says(s) for s in _sentences(text))
+
+        with self.lock:
+            assert self.db is not None
+            rows = [(r[0], r[1], r[2], r[3], r[4]) for r in self.db.execute(
+                "SELECT key, kind, text, at, event_on FROM facts WHERE at <= ? AND kind != 'list' ORDER BY at, id", (at,))
+                if (topic.all or r[1] in ("said", "learned")) and says(r[2])]
+            known = {r[0] for r in rows}
+            opened = {t.key for t in self.threads() if t.state == "open"}
+            rows += [(t.key, "thread", t.text, t.said_at, t.event_on) for t in self.threads()
+                     if t.said_at <= at and t.key not in known and says(t.text)]
+            rows.sort(key=lambda r: r[3])
+            if not topic.reaches_all:
+                rows = rows[-1:]
+            gone_words = {one_line(r[2]) for r in rows}
+            for key, *_ in rows:
+                for table in ("threads", "facts", "fact_history"):
+                    self.db.execute(f"DELETE FROM {table} WHERE key = ?", (key,))  # nosec B608: the three names above
+            if topic.reaches_all and topic.want:
+                for row_id, text in self.db.execute("SELECT id, text FROM fact_history").fetchall():
+                    if says(text):
+                        self.db.execute("DELETE FROM fact_history WHERE id = ?", (row_id,))
+            for row_id, tid, said, hers in self.db.execute("SELECT id, turn_id, user_text, reply_text FROM turns WHERE at <= ?",
+                                                           (at,)).fetchall():
+                asks = said == ask[:4000] or (turn_id is not None and tid == turn_id[:80])
+                if asks and rest:  # the ask came with other words of theirs: those stay their turn
+                    self.db.execute("UPDATE turns SET user_text = ? WHERE id = ?", (rest, row_id))
+                elif asks or (topic.reaches_all and says(said + "\n" + hers)) or any(w in one_line(said) for w in gone_words):
+                    self.db.execute("DELETE FROM turns WHERE id = ?", (row_id,))
+        for key, kind, text, said_at, _event in rows:
+            left = one_line(" ".join(s for s in _sentences(text) if not topic.says(s)))
+            if kind != "said" or not left:
+                continue
+            said_on = date.fromtimestamp(said_at)
+            day, found = event_day(left, said_on), thread_of(left, said_on)
+            self.learn(_key_for(left, "life"), "said", left, at=said_at, event_on=day.isoformat() if day else None)
+            if key in opened and found is not None:
+                self._open_thread(_key_for(left, "life"), left, said_at, found[0])
+        return len(rows)
 
     def _unlearn_change(self, key: str, text: str, since: float, until: float) -> None:
         """A new job or a move ("He works at Halden now (a new job).") the forgotten words made, as if never said: the
