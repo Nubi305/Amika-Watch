@@ -38,3 +38,28 @@ The first Bash command of the review (git merge-base 6a48c7b92 5ffe331cd; git lo
 The user, 2026-12-22, as quoted in the one-look brief: "delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork." No surface draws a character of our own: Home, the floating window, Watch, widgets, Live Activity, notifications and Mac all show what `HerLookSource.now(on:)` picks (her imported 3D model, else her imported art pack, else a soft glow that is no character). Her private art never enters git (D-009); tests use the made-up test pack only.
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L44 tool"],"by":["claude-code"]} -->
+
+## F-look-52202 lint_one_look.py lets most made-up drawn characters through
+Tried: 14 made-up offenders (a drawn character in a scratch checkout of claude/v15-one-look at 6a48c7b92) run through `python3 .github/scripts/lint_one_look.py`. Review-68 reported: 'I added 14 made-up offenders in a scratch checkout; 3 were caught.' Passed without a message: a widget view that takes a timeline entry and draws Circles, SF Symbol faces, emoji text, `Path` via `.init`, a `typealias Path`, CGPath ellipse with CALayer, RealityKit implicit mesh, base64 image in code, and state passed as String or Bool. Still needed: close these gaps in the lint and add a test for each one.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L192 tool","c7113a4b:L206 agent","c7113a4b:L318 agent"],"by":["claude-code"]} -->
+
+## F-look-52203 Each one-look lint rule fails its own test when switched off
+Checked in the scratch checkout by switching each rule off in turn (`mut.py`): the matching test in `.github/scripts/test_lint_one_look.py` failed in all six cases (deleted names, pieces, drawing primitives, test pack outside DEBUG, eyes and mouth, state view, pictures). Removing the lint line from `.github/scripts/check_all.sh` fails `test_check_all_and_ci_run_it` and `test_every_lint_and_check_ci_runs_is_in_check_all`. Not covered by that check: the blink and audit expected-failure tests and the pixel checks in `OneLookSurfacesTests`, which need a Mac.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L258 tool","c7113a4b:L318 agent"],"by":["claude-code"]} -->
+
+## F-look-52204 Safe Mode sets the imported art pack aside, and the one-look test expects the opposite
+`AmikaCore/Sources/AmikaCore/CrashShieldRuns.swift:251` `heldBack` = [.mind, .voice, .look3D, .artPack]. Shared/ArtPackDisplay.swift:285 (unverified) (`guard shield.allows() else { return (nil, nil) }`) then returns nothing, so Home shows the glow. VoiceOver says 'Her look is not imported yet' (Shared/HerLook.swift:201 (unverified)), which is false. The banner at `CrashShieldRuns.swift:259` names her mind, voice and 3D look only. AmikaPhoneUITests/OneLookUITests.swift:54-60 (unverified) expects the pack to show in Safe Mode. Not yet confirmed by a run: Compile 50973147304 on 6a48c7b92.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L221 agent","c7113a4b:L228 tool","c7113a4b:L232 agent","c7113a4b:L236 tool","c7113a4b:L238 agent","c7113a4b:L311 agent","c7113a4b:L315 tool","c7113a4b:L318 agent"],"by":["claude-code"]} -->
+
+## F-look-52205 A replaced art pack can still show old pictures in a live widget or complication
+Every pack version is written to the same folder (AmikaCore/Sources/AmikaCore/ArtPack.swift:189-192 (unverified), `current/<target>`). `AliveImageCache` keys by path and size share only (Shared/ArtPackDisplay.swift:178 (unverified)). The cache is cleared only by the app's library reload (`:276`) or a memory warning (`:242`), and an extension never calls either. `HerLook.swift:68-71` re-reads the manifest for this reason, but the pictures still come from the cache. Check: in OneLookSurfacesTests, install `bust`, draw `AmikaStill(surface: .widget)`, install a pack in another colour without `AliveArtLibrary.shared.reload()`, and draw again. The existing tests always reload, which hides this.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L290 agent","c7113a4b:L295 agent","c7113a4b:L302 agent","c7113a4b:L303 tool","c7113a4b:L318 agent"],"by":["claude-code"]} -->
+
+## F-merge-52200 Trial merge of origin/claude/v15-batch65 into one-look conflicts; AmikaFace.swift needs a delete
+Tried: `git merge --no-commit --no-ff origin/claude/v15-batch65` in the scratch checkout at 6a48c7b92. Conflicts: CHANGELOG.md, Shared/AliveAvatar.swift, Shared/AliveBodyView.swift, docs/compile/REQUEST.md; modify/delete on Shared/AmikaFace.swift (deleted in HEAD by one-look, modified in batch65, which left batch65's copy in the tree). The lint on that tree reported 44 problems. Aborted with `git merge --abort`. Worked: nothing merged; the merge must delete AmikaFace.swift and drop or move what watch-alive added there.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L306 agent","c7113a4b:L308 tool","c7113a4b:L318 agent"],"by":["claude-code"]} -->
