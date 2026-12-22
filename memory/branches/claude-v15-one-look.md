@@ -167,3 +167,21 @@ Run 50973147304 on claude/v15-one-look @ 6a48c7b92: release-probe and core-mac g
 `.github/scripts/lint_one_look.py` matched `CGImageDestinationAddImage` as a picture other than a plain symbol (AmikaShare/ShareViewController.swift:98), and the share extension failed the lint. Fixed by excluding CG-prefixed names from the picture regex and allow-listing AmikaShare; lint then reports 0 problems and `python3 -m pytest -q .github/scripts/test_lint_one_look.py` passes 72 tests.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2412 tool","b5c1150d:L2415 agent","b5c1150d:L2421 tool"],"by":["claude-code"]} -->
+
+## D-49213 Watch Safe Mode loads her still only once the app is in front
+Decision: On the Watch, Safe Mode's still of her art pack is loaded only after the app has been in front in this run (WatchCrashShield.cameToFront, flag inFront). A crash before the front is not counted by the Watch's shield; a still that then crashes the app is set aside, and the next launch shows the glow.
+Why: the Watch's running marker follows the scene, and WKApplication must not be touched from App.init, so a launch that never reaches the front cannot be marked. The agent's test comment wrongly said both apps call markLaunching first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2584 agent","b5c1150d:L2585 agent","b5c1150d:L2586 agent","b5c1150d:L2609 agent","b5c1150d:L2610 tool"],"by":["claude-code"]} -->
+
+## F-tools-49203 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash tool moves commands to the background: a call with no timeout was moved to the background after 120 s, with the notice 'Command did not complete within its 120s timeout and was moved to the background (ID: bs42u1wy7)' and a note to read the output file rather than start a second copy (`swift test` in AmikaCore, L2581). A longer job (the full gate, about 25 min) started with run_in_background returned at once with 'Command running in background with ID: bzu7mrp4h' (L2624). A 600 s maximum is recorded in earlier sessions only for calls that set a longer timeout; not checked in this session. Read the output file with Read, or wait for the notice.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2581 tool","b5c1150d:L2621 agent","b5c1150d:L2624 tool"],"by":["claude-code"]} -->
+
+## F-watch-49200 markLaunching is called only on the phone; the Watch's running marker follows the scene
+markLaunching is called only in AmikaPhone/Services/PhoneCrashShield.swift:44 (phone, unless ActivePrewarm is set). The Watch sets its marker from WatchResilience.sceneChanged, via WatchCrashShield, and does not call WKApplication from App.init. A test comment saying 'both apps' call markLaunching first was wrong and was corrected.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2581 tool","b5c1150d:L2584 agent","b5c1150d:L2591 tool","b5c1150d:L2609 agent"],"by":["claude-code"]} -->
