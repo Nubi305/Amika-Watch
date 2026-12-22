@@ -171,12 +171,14 @@ FACT_UPSERT = (
     "used = CASE WHEN facts.text = excluded.text THEN facts.used ELSE 0 END, "
     "used_at = CASE WHEN facts.text = excluded.text THEN facts.used_at ELSE NULL END, "
     "checked_at = CASE WHEN facts.text = excluded.text THEN facts.checked_at ELSE NULL END")
-MAX_FACT_CHARS = 240# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
+MAX_FACT_CHARS = 240
+
+# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
 # one): every rule reads his words with them straightened, so "I can’t eat gluten" is read as "I can't eat gluten".
 # What she keeps and shows stays as he wrote it: a rule's match gives his own characters back (each mark is one
 # character, so the offsets are the same). Lead, round 15; tests/test_memory_life.py lints that no rule reads around it.
-APOSTROPHES = "’‘´`ʼʹʻ′‛＇"
-_MARKS = str.maketrans({c: "'" for c in APOSTROPHES})
+_MARKS = str.maketrans({c: "'" for c in "’‘´`ʼʹʻ′‛＇"})
+APOSTROPHES = "".join(map(chr, _MARKS))  # the same marks as text, for crisis_care.py and the copies made from it
 
 
 def straight(text: str) -> str:
