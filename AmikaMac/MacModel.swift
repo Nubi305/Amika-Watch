@@ -12,6 +12,8 @@ struct MacChatLine: Identifiable, Equatable {
     var time: Date?
     /// Crisis care (D-31): the Bridge flagged this turn; the window shows the card and the medical note after it.
     var care: CareNotice?
+    /// The turn it answers (care-after M5): its card is the one that was up before it.
+    var turn: String?
 }
 
 @MainActor
@@ -80,6 +82,10 @@ final class MacModel {
     @ObservationIgnored private let recorder = MacRecorder()
     @ObservationIgnored private let player = MacPlayer()
     @ObservationIgnored private var holding = false
+    /// The crisis cards up before her line (care-after M5), the turn being answered, and her words in it so far.
+    private var cards = TurnCards()
+    @ObservationIgnored private var turnNow = UUID().uuidString
+    @ObservationIgnored private var lastLineOfTurn = ""
     /// Her turn being made and played (the stream read in `runTurn`): cancelling it closes the stream.
     @ObservationIgnored private var turnTask: Task<TalkResponse?, Error>?
     /// How much of her voice he heard this turn, for the Stop's played_ms (barge-in).
@@ -344,6 +350,7 @@ final class MacModel {
             return
         }
         phase = .thinking
+        beginTurn()
         // Streamed (intel-waits): her voice starts with her first sentence, and a slow Intel brain keeps the stream open.
         let request = AudioRequest(sessionId: sessionId, pcm: take.pcm, context: context())
         await runTurn { client.audioStream(request) }
@@ -358,16 +365,37 @@ final class MacModel {
         stopListening()
         // Typing over her (talking or still thinking) cuts her off, as the hotkey does.
         if MacTalk.canStop(phase) { cutHer() } else { player.stop() }
+        beginTurn()
         append(text, fromAmika: false)
+        flagged(MacCare.atOnce(text, settings: shared))  // the card first (care-after M5), and also when the turn fails (D-68)
         phase = .thinking
         let request = TalkRequest(sessionId: sessionId, text: text, context: context())
-        if !(await runTurn { client.talkStream(request) }) {
-            // The Bridge never screened these words: the phrase backstop reads them here (D-68).
-            if let care = MacCare.forFailure(typed: text, settings: shared) {
-                append(notice ?? "Amika could not answer. Try again.", fromAmika: true, care: care)
-                if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
-            }
-        }
+        await runTurn { client.talkStream(request) }
+    }
+
+    // MARK: The crisis card, before her line (care-after M5, AmikaCore TurnCards)
+
+    /// The turn's card while no line of hers has it yet: drawn after the lines, the same card the line takes over.
+    var earlyCard: TurnCards.Early? { cards.shown(landed: { _ in false }) }
+
+    /// A new turn of theirs. A card still up from the last one stays, beside a fixed line.
+    private func beginTurn() {
+        landCard()
+        turnNow = UUID().uuidString
+        lastLineOfTurn = ""
+    }
+
+    /// Something flagged this turn: the card is up now, whatever her reply is doing, and never left behind a click.
+    private func flagged(_ care: CareNotice?) {
+        guard let care, cards.raise(turnNow, care, at: Date()) else { return }
+        AliveCareSource.refresh()
+        if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
+    }
+
+    /// The turn ended without a line of hers: `words` (or a fixed line) carries the card. Nothing when none is up.
+    private func landCard(_ words: String? = nil) {
+        guard let care = cards.care(turnNow) else { return }
+        append(words ?? MacCare.cutLine(anyWords: !lastLineOfTurn.isEmpty), fromAmika: true, care: care)
     }
 
     /// Leaves `.listening` without sending: the microphone closes and its samples are dropped. Every way out of
@@ -394,6 +422,7 @@ final class MacModel {
         player.stop()
         mouth = 0
         if phase == .thinking || phase == .talking { phase = .idle }
+        landCard()
         guard let task = turnTask else { return }  // the hour, said aloud, is not a turn of hers
         turnTask = nil
         task.cancel()
@@ -416,12 +445,13 @@ final class MacModel {
             let reply = try await task.value
             guard !task.isCancelled else { return true }
             if turnTask == task { turnTask = nil }
-            if let reply { await say(reply) }
+            if let reply { await say(reply) } else { landCard() }
             return true
         } catch {
             if turnTask == task { turnTask = nil }
             guard !task.isCancelled else { return true }
             fail(error)
+            landCard(notice ?? "Amika could not answer. Try again.")
             return false
         }
     }
@@ -442,8 +472,12 @@ final class MacModel {
             case .heard(let text):
                 heard = text
                 if !text.isEmpty { append(text, fromAmika: false) }
+                flagged(MacCare.atOnce(text, settings: shared))  // as soon as the words are heard, before her voice
+            case .care(let care):
+                flagged(care)
             case .words(let text):
                 lastLine = text
+                lastLineOfTurn = text
             case .play(let pcm):
                 guard phase == .thinking || phase == .talking else { return nil }
                 phase = .talking
@@ -464,7 +498,7 @@ final class MacModel {
     private func say(_ reply: TalkResponse) async {
         notice = nil
         lastLine = reply.text
-        let care = MacCare.forReply(reply)
+        let care = TurnVerdicts.stronger(cards.care(turnNow), MacCare.forReply(reply))  // a card that is up stays up
         if MacCare.needsLine(text: reply.text, care: care, settings: shared) { append(reply.text, fromAmika: true, care: care) }
         // The card is never left behind a click: from the desk window, the full window opens with it showing.
         if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
@@ -490,7 +524,8 @@ final class MacModel {
     }
 
     private func append(_ text: String, fromAmika: Bool, care: CareNotice? = nil) {
-        chat.append(MacChatLine(id: UUID().uuidString, text: text, fromAmika: fromAmika, time: Date(), care: care))
+        chat.append(MacChatLine(id: UUID().uuidString, text: text, fromAmika: fromAmika, time: Date(), care: care, turn: turnNow))
+        if fromAmika { cards.remove(turnNow) }  // her line has the card now
         // Her reply: a gesture when its words call for one (AliveCue.chatLine; BodyCue); care is read again at once.
         if fromAmika {
             AliveCareSource.refresh()
@@ -614,6 +649,7 @@ final class MacModel {
         turnTask = nil
         MacArtSync.shared.deleteAll()
         chat = []
+        cards.wipe()
         digest = nil
         digestETag = nil
         approvals = []

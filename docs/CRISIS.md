@@ -838,6 +838,17 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,
   no words). The take-back record is kept 70 minutes for this (it was 10): on the iPhone in her memory file, on the Mac
   in memory only.
+- *The card comes first* (M5, `TurnCards`). Until build 51 the card was drawn beside her finished line, so it waited for
+  her whole reply (run 50947221124: Send, 44 seconds of reply, then the card). Now a card belongs to the turn and is up
+  the moment anything flags it, whatever her reply is doing: the phrase backstop at Send or as the words are heard,
+  before the model screen, her hands and her first word (`PhoneModel.readNow`); any verdict when it lands (`raise`); the
+  Bridge's own flag by a `care` event in the stream (`Screening.flagged_now`), which her last event still repeats. The
+  care hold starts then. The Watch gets the care alone, before her first text; a wrist errand gets its fixed crisis line
+  at once and nothing after it; the Mac app does the same as the iPhone. Chat draws one list of rows
+  (`TurnCards.rows`), so her line takes the same card over: no second card, no second announcement. A turn that ends
+  with no line of hers puts the card beside a fixed one. While a card is up with no line, the turn's id and time (no
+  words, no category) are kept, so a relaunch shows it again, with the general card. Off in Settings: no card; the hold
+  is the same.
 
 The nearest thing to a blind number is from the second review round. Python rule, lines scored before the rule was
 changed for them:

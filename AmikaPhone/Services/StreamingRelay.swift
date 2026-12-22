@@ -325,10 +325,13 @@ final class StreamingRelay {
     /// Reads one streamed turn to its end. `toWatch` gets every talk_reply message in order; `speakHere` plays her
     /// voice on the iPhone; `divert` sees what speech to text heard and may take the turn away (a spoken Look).
     /// The relay it returns says how the turn ended and whether anything went out.
+    /// care-after M5: `cardUp` gets the turn's crisis card once, as soon as anything in the stream flags it: before that
+    /// event's words are shown, sent to the Watch or spoken. `onHeard`: what speech to text heard, at once.
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
              spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
              crisisCard: Bool = true, screened: CareNotice? = nil, mode: ReplyMode = .full,
              rescreen: (@MainActor () async -> CareNotice?)? = nil,
+             cardUp: (@MainActor (CareNotice) -> Void)? = nil, onHeard: (@MainActor (String) -> Void)? = nil,
              divert: ((String) -> Bool)? = nil, toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
         relay.mode = mode  // a reply made on the iPhone stays marked on every message (docs/PHONE_BRAIN.md)
@@ -358,6 +361,7 @@ final class StreamingRelay {
         draft.reset()
         status.phase = .thinking
         if speakHere { voice.begin() }
+        if let care = relay.takeCard() { cardUp?(care) }  // M5: flagged before her stream began
         var diverted = false
         // The events pass through a second stream that Stop can end: the Bridge's stream may stay open and silent.
         let (feed, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
@@ -386,7 +390,7 @@ final class StreamingRelay {
                     // (it carries what he had heard); if that does not come in time the turn is closed below.
                     if Date() > stopDeadline { break }
                     switch event {
-                    case .done, .error: break
+                    case .done, .error, .care: break  // M5: a flag that comes after a Stop is still a flag
                     default: continue
                     }
                 }
@@ -398,6 +402,8 @@ final class StreamingRelay {
                 // A crisis care event: her care hold now, so her face and body stay calm through the rest of the reply
                 // (it was set only at the stream's end; crisis audit 2026-12-20, hole 13).
                 if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }
+                if let care = relay.takeCard() { cardUp?(care) }  // M5: the card, then whatever this event brought
+                if case .transcript(let heard) = event, !heard.isEmpty { onHeard?(heard) }
                 if case .transcript(let heard) = event, divert?(heard) == true {
                     diverted = true
                     break

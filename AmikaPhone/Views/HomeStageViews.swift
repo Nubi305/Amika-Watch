@@ -305,7 +305,13 @@ private struct HomeWords: View {
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {
             if line.care?.showsMedicalNote == true { MedicalNoteView() }
-            if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card, announceKey: line.id.uuidString) }
+        }
+        // care-after M5: one place for the card: before her line lands (TurnCards) and beside it after, the same view
+        // under the same key.
+        let landed = lines.last.flatMap { last in herChatLine.flatMap { $0.text == last.text ? $0 : nil } }
+        if let card = CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings) {
+            let key = model.earlyCard?.key ?? landed.map { TurnCards.key(turn: $0.turnId ?? $0.id.uuidString) }
+            CrisisCardView(card: card, announceKey: key).id(key)
         }
     }
 

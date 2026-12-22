@@ -215,3 +215,9 @@ Decision: the crisis card is held for the turn from the moment any layer flags t
 Why: on run 50947221124 the person wrote the flagged words, her reply streamed for 48 s, and only then the card came, because it was drawn beside her finished line alone. Lead's ruling after build 51 (docs/briefs/care-after.md).
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2998 agent","3f48a690:L3012 agent","3f48a690:L2895 agent"],"by":["claude-code"]} -->
+
+## D-87815 The crisis card belongs to the turn, not to her reply: up at the first flag (care-after M5)
+AmikaCore TurnCards holds a card per turn from the first flag (phrase backstop at Send or as words are heard, any verdict when it lands, the Bridge's new SSE event 'care'); Chat, Home and the Mac draw it by TurnCards.rows, and her line takes the same key over. The Watch gets a care-only talk_reply first; a wrist errand gets its fixed crisis result at once and no second one. A Stop, broken stream or relaunch lands it beside a fixed line. The Settings switch decides the card, never the care hold. Tests: TurnCardsTests, test_care_card_first.py, CrisisUITests.testTheCardIsUpWhileHerReplyIsStillStreaming.
+Why: On build 51 (run 50947221124) the card came 44 s after Send, when her whole reply had ended.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

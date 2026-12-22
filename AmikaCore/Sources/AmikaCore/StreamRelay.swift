@@ -60,6 +60,21 @@ public struct StreamRelay: Sendable {
     /// card already given is never taken back (TurnVerdicts.stronger).
     public mutating func rescreened(_ later: CareNotice?) {
         screened = TurnVerdicts.stronger(screened, later)
+        cardDue = true
+    }
+
+    /// Something that may flag the turn came since `takeCard` last looked (their words, a verdict, the turn's start).
+    private var cardDue = true
+    private var cardTaken = false
+
+    /// care-after M5: the turn's card, once, as soon as anything flags it: asked before the first event (typed words, a
+    /// verdict that was there), and after each event before any of it is shown, sent or spoken. Never her reply's end.
+    public mutating func takeCard() -> CareNotice? {
+        guard cardDue, !cardTaken else { return nil }
+        cardDue = false
+        guard let care = careNotice, care.showsCard else { return nil }
+        cardTaken = true
+        return care
     }
 
     /// A crisis care event came and its hold was not taken yet (`takeCareHold`).
@@ -124,6 +139,9 @@ public struct StreamRelay: Sendable {
         switch event {
         case .transcript(let heard):
             transcript = heard
+            cardDue = true
+            // M5: the care hold starts as the words are heard, whatever the card's switch says.
+            if !holdTaken, CrisisBackstop.care(forUserText: heard, cardEnabled: true)?.showsCard == true { holdDue = true }
             return []
         case .status(let status):
             phase = ChatPhase(status)
@@ -136,6 +154,7 @@ public struct StreamRelay: Sendable {
             return []
         case .care(let care):
             self.care = care
+            cardDue = true
             if care.notice.showsCard, !holdTaken { holdDue = true }
             return []
         case .text(let delta):
@@ -168,7 +187,8 @@ public struct StreamRelay: Sendable {
             if !out.isEmpty { sentSomething = true }
             return out
         case .done(let done):
-            care = done.care
+            care = done.care ?? care  // one that came while she spoke stands (M5)
+            cardDue = true
             if let said = done.transcript, !said.isEmpty { transcript = said }
             var out: [TalkReplyChunk] = []
             if done.interrupted {
@@ -191,7 +211,8 @@ public struct StreamRelay: Sendable {
             sentSomething = true
             return out
         case .error(let failure):
-            care = failure.care
+            care = failure.care ?? care
+            cardDue = true
             guard sentSomething else {
                 outcome = .nothingSent(failure)
                 return []

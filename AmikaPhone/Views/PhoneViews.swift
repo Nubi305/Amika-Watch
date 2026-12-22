@@ -231,38 +231,18 @@ struct ChatView: View {
                     if let problem = wiring.chatProblem {
                         Banner(.warning, title: problem)
                     }
-                    ForEach(lines) { line in
-                        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
-                            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
-                        if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
-                        if line.mode.madeOnIPhone && line.fromAmika {
-                            LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
+                    // care-after M5: the lines, each turn's one crisis card, what follows, and a card whose line has not
+                    // come yet, as ONE list (AmikaCore TurnCards.rows): when her line lands the same card moves under it.
+                    ForEach(TurnCards.rows(lines, early: model.earlyCard, turn: \.turnId, care: { $0.fromAmika ? $0.care : nil })) { row in
+                        switch row {
+                        case .line(let line): lineRow(line, last: line.id == lines.last?.id)
+                        case .card(let key, let care):
+                            // Crisis care (D-31): beside her reply, or before it: fixed words and the country's numbers.
+                            if let card = CrisisCard.forReply(care, settings: model.settings) {
+                                CrisisCardView(card: card, announceKey: key)
+                            }
+                        case .tail: tail
                         }
-                        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
-                        if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                            CrisisCardView(card: card, announceKey: line.id.uuidString)
-                        }
-                    }
-                    if !model.liteDraft.isEmpty {
-                        HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
-                    }
-                    // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
-                    if let proposal = model.soulProposal {
-                        SoulProposalCard(proposal: proposal, save: {
-                            model.soulProposal = nil
-                            // only while it is live: in time, no turn since, not dropped by Delete All
-                            if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
-                        }, discard: {
-                            model.soulProposal = nil
-                            PhoneSoul.talk?.discard()
-                        })
-                    }
-                    MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
-                    StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason,
-                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
-                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                     Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)  // what follow() scrolls to
                 }
@@ -288,7 +268,43 @@ struct ChatView: View {
             // Each new line (his sent message, her reply) and her first streamed words: scrolled into view.
             .onChange(of: model.chat.last?.id) { follow(proxy) }
             .onChange(of: model.streaming.draft.text.isEmpty) { follow(proxy) }
+            .onChange(of: model.earlyCard?.key) { follow(proxy) }  // a card that came before her reply: on screen now
             }
+        }
+    }
+
+    /// One line of the conversation and what belongs to it (its crisis card is a row of its own).
+    @ViewBuilder private func lineRow(_ line: ChatLine, last: Bool) -> some View {
+        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
+        if line.fromAmika, last { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
+        if line.mode.madeOnIPhone && line.fromAmika {
+            LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
+    }
+
+    /// What follows the lines: her words as they are made, what she proposes or learned, why she is Lite.
+    @ViewBuilder private var tail: some View {
+        if !model.liteDraft.isEmpty {
+            HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
+        }
+        // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
+        if let proposal = model.soulProposal {
+            SoulProposalCard(proposal: proposal, save: {
+                model.soulProposal = nil
+                // only while it is live: in time, no turn since, not dropped by Delete All
+                if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
+            }, discard: {
+                model.soulProposal = nil
+                PhoneSoul.talk?.discard()
+            })
+        }
+        MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
+        StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
+        if model.showsLite, let reason = model.liteSwitch.reason,
+           let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+            Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

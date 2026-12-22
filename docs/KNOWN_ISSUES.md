@@ -175,7 +175,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
   only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
   stays settled. A person who only uses Siri, Shortcuts or wrist errands after the check-in rang stays in the
-  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone or the Watch. Not measured:
+  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone or the Watch. A
+  card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
+  which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget

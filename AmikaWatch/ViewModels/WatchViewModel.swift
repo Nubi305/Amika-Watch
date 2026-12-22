@@ -105,7 +105,8 @@ final class WatchViewModel {
     /// In memory only: never saved, gone at the next turn or relaunch.
     private(set) var lastCare: CareNotice? {
         // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
-        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+        // care-after M5: the card comes before her words and her last chunk may carry the model's fuller care: the same card.
+        didSet { if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString } }
     }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
@@ -1811,8 +1812,9 @@ extension WatchViewModel {
     fileprivate func applyReply(_ step: ReplyReceiver.Step, chunk r: TalkReplyChunk?) {
         defer {
             // Round 34 / 40-1: the crisis card is the reply's, not one chunk's, and it shows as soon as its care has
-            // come and any of her text shows, while she is still answering too (every return below, every step).
-            if !step.otherTurn, let care = receiver.care, !replyText.isEmpty, lastCare != care { lastCare = care }
+            // come, while she is still answering too (every return below, every step). care-after M5: also before any of
+            // her words: the iPhone sends the card alone, first (TurnCards.watchChunk).
+            if !step.otherTurn, let care = receiver.care, lastCare != care { lastCare = care }
             keepOpenTurn()
         }
         guard !step.otherTurn, !step.duplicate else { return }

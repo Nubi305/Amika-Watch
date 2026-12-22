@@ -448,18 +448,22 @@ public struct MacNoticePlanner: Sendable, Equatable {
 
 // MARK: Crisis care on the Mac (D-31, D-68)
 
-/// The Mac talks through whole replies (`POST /talk`, `POST /audio`), not the stream: the Bridge's verdict is the
-/// reply's `care`, and it goes on her chat line, where the window shows `CrisisCard.forReply` and the medical note.
-/// When the turn fails before the Bridge answers, the phrase backstop reads what he typed (never when the card is
-/// switched off). Spoken words that never reached the Bridge were never heard: nothing to read.
+/// The Bridge's verdict is the reply's `care`, and it goes on her chat line, where the window shows
+/// `CrisisCard.forReply` and the medical note. The card never waits for that line (care-after M5, TurnCards): the phrase
+/// backstop reads what they typed at Send and what they said as soon as it is heard (never when the card is switched
+/// off), and the stream's `care` event brings the Bridge's flag while she is still answering. So a turn that fails
+/// before the Bridge answers has its card too.
 public enum MacCare {
     /// What her chat line carries for a reply the Bridge made.
     public static func forReply(_ reply: TalkResponse) -> CareNotice? { reply.care }
 
-    /// What the error line carries when the turn failed: the backstop's verdict on the typed words, or nil.
-    public static func forFailure(typed: String?, settings: AmikaSettings) -> CareNotice? {
-        CrisisBackstop.care(forUserText: typed, bridge: nil, cardEnabled: settings.crisisCard)
+    /// The backstop's verdict on their words, typed or heard: the card is up at once, and stays when the turn fails.
+    public static func atOnce(_ words: String?, settings: AmikaSettings) -> CareNotice? {
+        CrisisBackstop.care(forUserText: words, bridge: nil, cardEnabled: settings.crisisCard)
     }
+
+    /// The fixed line a card lands beside when her turn ended without a line of hers (stopped, talked over, cut).
+    public static func cutLine(anyWords: Bool) -> String { anyWords ? LateFlag.lineNothingUndone : StreamRelay.stoppedLine }
 
     /// The card is never left behind a click: a turn that carries one opens the full window (the desk window shows
     /// only her face and her line). The medical note alone does not.
@@ -873,6 +877,8 @@ public struct MacStreamTurn: Sendable, Equatable {
         case play(Data)
         /// The turn is over: her whole line (and its care notice) for the chat. Its voice already played.
         case finish(TalkResponse)
+        /// The Bridge's screening flagged the words while she is still answering: the card, now (care-after M5).
+        case care(CareNotice)
         case nothing
     }
 
@@ -903,7 +909,9 @@ public struct MacStreamTurn: Sendable, Equatable {
             var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
             reply.care = failure.care?.notice
             return .finish(reply)
-        case .status, .tool, .approval, .care:  // .care: made on the iPhone only
+        case .care(let care):
+            return .care(care.notice)
+        case .status, .tool, .approval:
             return .nothing
         }
     }

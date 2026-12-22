@@ -50,7 +50,7 @@ final class PhoneWiring {
         self.model = model
         let defaults = UserDefaults.standard
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITestResetCaches") {
-            for key in [ChatCache.key, DigestCache.key, CameraLog.key] { defaults.removeObject(forKey: key) }
+            for key in [ChatCache.key, DigestCache.key, CameraLog.key, TurnCards.markerKey] { defaults.removeObject(forKey: key) }
             PhonePrivateFiles.file(PrivateFiles.chat).remove()
         }
         guard persists else { return }
@@ -63,12 +63,24 @@ final class PhoneWiring {
         cameraLog = CameraLog.decode(defaults.data(forKey: CameraLog.key), now: now)
         model.setCameraLog(cameraLines)
         restoring = false
+        // care-after M5: the app went away while a crisis card was up and her reply still coming: the card again.
+        let cardsUp = defaults.data(forKey: TurnCards.markerKey)
+        defaults.removeObject(forKey: TurnCards.markerKey)
+        if let turn = TurnCards.lostTurn(cardsUp, now: now) { model.cardLost(turn) }
     }
 
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
         guard persists, !restoring, Date() >= saveNothingUntil else { return }
         PhonePrivateFiles.write(PrivateFiles.chat, lines.isEmpty ? nil : ChatCache.encode(lines.map(\.cached), now: Date()))
+    }
+
+    /// PhoneModel.cards' didSet: which turns have a card up that no line carries yet (ids and times, never a word).
+    func keepCards(_ cards: TurnCards) {
+        guard let marker = cards.marker, persists, Date() >= saveNothingUntil else {
+            return UserDefaults.standard.removeObject(forKey: TurnCards.markerKey)
+        }
+        UserDefaults.standard.set(marker, forKey: TurnCards.markerKey)
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.

@@ -65,9 +65,12 @@ struct ChatComposer: View {
                 Banner(.warning, title: message, actionTitle: TalkInterruption.resumeTitle) { streaming.resumeAfterInterruption() }
             }
             // Round 42-2: words typed while she was busy and flagged by the phrase backstop: the card now, not when
-            // their turn starts.
-            if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
-                CrisisCardView(card: card)
+            // their turn starts. care-after M5: Chat draws that turn's own card above; here only the one no turn will
+            // carry (the queue was full, the words stayed in the field).
+            if model.earlyCard == nil {
+                if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
+                    CrisisCardView(card: card)
+                }
             }
             // Round 46-1: Send or Talk during Delete All: the fixed line, and the card when his words were flagged.
             // 48-1, 48-3: the line while a wipe runs; a card once flagged stays until a turn is next taken.

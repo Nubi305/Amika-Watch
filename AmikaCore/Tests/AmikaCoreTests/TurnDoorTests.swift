@@ -582,7 +582,7 @@ struct TurnDoorTests {
         let step = try #require(body.range(of: "TurnDoor.waitStep(busy: busy")).lowerBound
         let run = try #require(body.range(of: "await self.phoneTurn(text: text, pcm: pcm, id: id, source: source)")).lowerBound
         #expect(began < wait && wait < check && check < step && step < run)
-        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                reports.dropped(id)\n                return nil"))
+        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                cards.remove(id)\n                reports.dropped(id)\n                return nil"))
         let wipe = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
         let cleared = try #require(wipe.range(of: "doorWaiters.removeAll()")).lowerBound
         #expect(cleared < (wipe.range(of: "await ")?.lowerBound ?? wipe.endIndex), "before any await of the wipe")

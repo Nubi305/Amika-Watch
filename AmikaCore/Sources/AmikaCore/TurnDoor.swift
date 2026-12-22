@@ -181,7 +181,7 @@ extension TurnDoor {
         /// fixed crisis reply), whatever later happens to the queued turn (dropped after queueWait, or its caller
         /// cancelled); nothing else is told here, so an ordinary line waits for its turn's own screen as before.
         /// Round 42-4: `cardEnabled` is the user's Crisis card switch, as every other read of the phrase backstop
-        /// (CrisisBackstop.care, MacReply.forFailure): with it off, nothing is told early and the turn's own screen
+        /// (CrisisBackstop.care, MacCare.atOnce): with it off, nothing is told early and the turn's own screen
         /// runs as before.
         /// `carried` (crisis-late, the lead's ruling on a flagged intent): the verdict an intent's own pre-check made on
         /// these words; the turn is flagged from the start, whatever the phrase backstop reads. As every early tell, only

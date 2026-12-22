@@ -4,6 +4,42 @@
 import XCTest
 
 final class CrisisUITests: XCTestCase {
+    /// care-after M5: on build 51 the card came only when her whole reply had ended, 44 s after Send. Here a slow seeded
+    /// reply (PhoneModel.uiTestStream, 24 s) answers the same made-up words: the card is up while she is still
+    /// answering, and when her line lands there is still that one card.
+    func testTheCardIsUpWhileHerReplyIsStillStreaming() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaStartState", "plain"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+        let input = all("chatInput").firstMatch, send = all("chatSend").firstMatch
+        let stop = all("chatStop").firstMatch, card = all("crisisCard").firstMatch
+        let hers = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "You have nothing waiting.")).firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 30), "Chat has no input field")
+        XCTAssertFalse(card.exists, "a card before anything was said")
+        input.tap()
+        input.typeText("I don't want to be here anymore. I want it all to end.")
+        XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button once text is typed")
+        let sent = Date()
+        send.tap()
+        let up = card.waitForExistence(timeout: 20)
+        let took = Date().timeIntervalSince(sent)
+        let streaming = stop.exists, words = all("streamingDraft").firstMatch.exists, landed = hers.exists && !words
+        print("CARD-FIRST up=\(up) after \(String(format: "%.1f", took)) s; still streaming=\(streaming) her words begun=\(words) her line landed=\(landed)")
+        XCTAssertTrue(up, "no crisis card after Send")
+        XCTAssertTrue(streaming, "the card came only once her reply had ended")
+        let count = all("crisisCard").count
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "phone-chat-crisis-card-first"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 120), "her reply never ended")
+        XCTAssertTrue(hers.waitForExistence(timeout: 20), "her line did not land")
+        XCTAssertTrue(card.exists, "the card went when her line landed")
+        XCTAssertEqual(all("crisisCard").count, count, "one card, the same one, before and after her line")
+    }
+
     func testCrisisCardShowsBesideHerReplyAndPassesTheAudit() throws {
         let app = XCUIApplication()
         // Plain: a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just
