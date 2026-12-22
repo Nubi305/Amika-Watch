@@ -342,3 +342,18 @@ Why: She was stiff: her head could only tilt 1.8 degrees. Tried on her art 2026-
 eyes_half.png (made by a 50% blend) shows as grey lids for a frame or two in every blink, on every pack so far. The lead's private folder now makes the half-open eyes from her own open and closed pictures (open eye drawn at 72% and 45% height over the closed picture's lid, hair kept in front). Goes into pack v10.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27801 Arm moves come from bending her approved drawings; the video model smears her hands
+2026-12-22. Three talking takes from the local image-to-video model (LTX 2B) dissolved or smeared her hands and were rejected; standing and listening takes came out clean. Arm moves are now made by bending the approved gesture drawings: the forearm is its own cut-out over a top filled in from the resting drawing, with elbow, wrist and fingertip points per drawing. Two traps, both found only by looking at the finished file up close: a bend that ends before the fingertips pinches the fingers, so the last point sits at the tip; and matching the skirt's colour across drawings turned a hand held away from the skirt black, so the match applies only where both drawings have skirt around.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27802 Pack v8's talking mouths curve down or fade; smiling mouths by numbers are ready for v10
+2026-12-22. In art pack v8 the 'a' mouth curves down like a frown and e, i and u are faded blends, so she looks unhappy while she talks. Replacement mouths are drawn from four numbers (half width, opening, corner lift, roundness), all with lifted corners. They use the names the app already plays, so the mouths and the clean half-closed eyes can ship in a pack without a new app build; the new talk, listen, laugh and stand clips cannot (see F-art-27800 for the eyes).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-27800 The Mac checks of chat use a small stand-in model, so they prove the turn works, not that her answers are good
+2026-12-22. The Stop check (run 51066359338 on ea0b53730, all three tests passed: her mind's download carried on from the same byte, five turns stopped and answered again) and the crash-storm product bar run the app with Qwen2.5 0.5B in place of her mind. Its answers are often nonsense and say nothing about her real mind (gemma3 4B). Her real mind was last scored by the Character workflow on 2026-12-21 (81cb9db52) and last run in the app's own engine on 2026-12-05 (Mind run 47581414656). So a release candidate also needs a Character run on its exact sha before its answers are called good.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
