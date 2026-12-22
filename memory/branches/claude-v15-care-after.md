@@ -160,3 +160,22 @@ A test in `AmikaCore/Tests/AmikaCoreTests/FableReviewRound2Tests.swift` (`Round2
 Running `tools/parity-fuzz/run.sh` on the base and the tip both fail at the Python side: `TypeError: repair() missing 2 required positional arguments: 'ground' and 'line'` at tools/parity-fuzz/rules/gen_vectors.py (the `recall_care.repair(s)` call). amika-brain/amika_brain/brain.py:1098 calls `recall_care.repair(said, ground, line)`. The tool was broken before the care-after work.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1941 tool","3f48a690:L1944 agent","3f48a690:L1945 agent"],"by":["claude-code"]} -->
+
+## D-87810 Door turns from Siri, Shortcuts and the Watch cannot end the care or answer the check-in
+Decision: `TurnDoor.Source` `.watch` and `.intent` return false from the care-ending guard, so those turns cannot lift the hold, cancel or move the morning check-in, answer it, or end the care episode. Each door turn's source is passed from AmikaPhoneApp.swift:33 through SpeaksFirstPhone.screened into book.turnEnded(..., source:). The share sheet starts no turn. Flags from every door still count as a hard moment.
+Why: the lead's cross-session message from inject-redteam: an Ask or Tell intent turn cancelled the fixed check-in because AmikaPhoneApp.swift:32 passed every door turn without its source; under R-27805, talking that evening no longer cancels it anyway.
+Rejected: counting a Watch Talk as the answer to the check-in once it has rung. Open: the lead or user must rule on it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2091 tool","3f48a690:L2126 agent","3f48a690:L2148 agent","3f48a690:L2158 agent","3f48a690:L2205 agent"],"by":["claude-code"]} -->
+
+## F-parity-87802 Parity fuzz Swift replay must override inCare(), or it reports a false mismatch
+Tried: the parity fuzz's Swift replay (tools/parity-fuzz/swift/ParityTurnsTests.swift) ran without a care-episode override; the run reported `2938 mismatches in 7211 turns`, all in the care episode.
+Worked: the replay now has `var care` and `func inCare() -> Bool { care }`, set from the recorded brain's own memory. Result: 0 of 7211 turns differ (commit 4a0b89b). `recall_care.repair` is still not covered by the fuzz.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2008 tool","3f48a690:L2035 agent","3f48a690:L2077 agent","3f48a690:L2083 agent"],"by":["claude-code"]} -->
+
+## F-tools-87805 A gate run cut off by a container restart must be rerun from the start
+Tried: a background `check_all.sh` gate run was cut off with `Exit code 137` and the message 'killed while Claude Code was shutting down' when the container restarted (uptime read 0 min afterwards). The run and the background fuzz were not finished.
+Worked: the gate was started again from the beginning. Count a gate as passed only from the final `ALL PASSED` line and the `gate exit` line in its log, not from the process list.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2048 tool","3f48a690:L2066 agent","3f48a690:L2083 agent"],"by":["claude-code"]} -->
