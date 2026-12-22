@@ -271,3 +271,25 @@ tests/test_bridge_ops.py::test_every_table_in_the_database_is_exported_or_says_w
 `.venv/bin/python -m pytest -q -p no:cacheprovider tests` in amika-watch-bridge/ took 564.84 s (9:24) on 2026-12-22: 4602 passed, 24 skipped, 2 failed before the outside_mark export fix. F-tests-66206 (about 4 minutes) is older.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2254 tool"],"by":["claude-code"]} -->
+
+## D-66217 Errand-through-Ask gate covered by Linux test; compile.yml left alone
+Decision: the errand through Ask is covered by the Linux test `InjectGuardTests.anErrandThroughAskReachesHerHands`, and the probe's `WaysInUITests` now prints its reason instead of skipping silently. `compile.yml` is not changed to bundle the crisis screen; that is left to the lead.
+Why: compile.yml is another worker's file, and the lead asked for the reason in the probe log, not a Compile for that alone.
+Rejected: adding ci.yml's crisis-screen steps to compile.yml in this session.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2310 agent","bab13026:L2340 agent","bab13026:L2356 agent","bab13026:L2365 agent"],"by":["claude-code"]} -->
+
+## F-build-66203 InjectGuardTests: a closure passed to perform's show: must be synchronous
+Swift test compile error: `cannot pass function of type '(AmikaLink, CareNotice?) async -> ()' to parameter expecting synchronous function type` at InjectGuardTests.swift:175. DoorPerform.perform (unverified)'s `show:` parameter is synchronous, so an `async` closure fails to compile. Fixed with a synchronous closure `{ _, _ in }`; the `opened` count was dropped (it was not asserted). Then `swift test --filter 'InjectGuard|inject'` ran 29 tests in 5 suites, passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2341 tool","bab13026:L2350 agent","bab13026:L2351 tool"],"by":["claude-code"]} -->
+
+## F-ci-66202 Compile probe log drops a UI test's skip reason; the MEASURE line carries it
+`WaysInUITests.testAnErrandThroughAskReachesHerHands` skipped in the Compile probe with no reason in the log: the probe's log filter keeps MEASURE lines, not an XCTSkip's message. The probe's app has no crisis screen (`compile.yml` does not build it), so Ask opened chat before her hands saw the errand. Fix on eaa0460: the test prints MEASURE ways-in errand-through-ask=NOT-MEASURED reason=no-crisis-screen-in-this-build (unverified) or `reached-her-hands`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2306 agent","bab13026:L2310 agent","bab13026:L2314 tool","bab13026:L2340 agent"],"by":["claude-code"]} -->
+
+## F-tests-66210 The errand through Ask runs on Linux, not in the UI probe
+`InjectGuardTests.anErrandThroughAskReachesHerHands` sends the errand through Ask's run and her hands' gate on Linux and passes. Results: 'set a timer for 7 minutes' gives 'I ask before I do that. Ask me in Amika and say yes there.' with no timer set; 'what should I have for lunch' reaches her mind; 'what reminders do I have' is answered as before. It uses a stand-in for the app's own turn code, so the real app path is not measured; it needs the crisis screen bundled (ci.yml's apple job does, a probe does not).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2351 tool","bab13026:L2365 agent"],"by":["claude-code"]} -->
