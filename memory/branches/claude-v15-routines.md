@@ -245,9 +245,9 @@ Routines set 5 (`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_5.json`, 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3243 tool","65d3f358:L3325 tool","65d3f358:L3335 tool"],"by":["claude-code"]} -->
 
 ## F-routines-97407 Routines blind held-out set 6 written, not yet scored
-`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_6.json` (key `held_out_6`): 60 made-up sentences, 30 routines and 30 non-routines, written by an opus subagent told not to read Swift source, fixtures, tests or notes and not to run the parser. Its format check passed (parses, counts, no duplicates, labels present in the sentence). The parser's score on it is not measured. It is to be scored once, with no tuning on it, after the rule edits.
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_6.json` (key `held_out_6`): 60 made-up sentences, 30 routines and 30 non-routines, written by an opus subagent told not to read Swift source, fixtures, tests or notes and not to run the parser. Its format check passed. Scored once after the review-66 rule edits (c3f8b1027): precision 0.85 (recall 0.73). Not tuned on it.
 
-<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3330 agent","65d3f358:L3349 subagent","65d3f358:L3355 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["65d3f358:L3330 agent","65d3f358:L3349 subagent","65d3f358:L3355 agent","65d3f358:L3751 agent"],"by":["claude-code"]} -->
 
 ## F-routines-97408 Told-routine rules: blind scores of sets 5 to 9 (made-up sentences, 30 routines and 30 not in each)
 Each set was written by a writer who had not seen the rules and scored once: set 5 P 0.68 R 0.57 (1 false read-back), set 6 P 0.85 R 0.73 (1), set 7 P 0.96 R 0.77 (0), set 8 P 0.81 R 0.70 (0), set 9 P 0.96 R 0.87 (0). Sets 5 to 8 were tuned on after their score; set 9 stays held out, so do not tune on it. Precision counts a parse with one wrong or extra step as wrong. Tuned-set scores near 1.0 say nothing about new sentences.
@@ -278,6 +278,36 @@ Why: the lead said the account is at 94% of its weekly limit (reset Dec 26 01:00
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3650 tool","65d3f358:L3653 agent"],"by":["claude-code"]} -->
 
 ## F-tests-97401 Routines branch full AmikaCore swift test red: theLedgerSurvivesDeleteAllWhenACancelWasRefused and Hands round 30b suite
-Gate run on the routines branch (memory/branches/claude-v15-routines.md) at L3670: AmikaCore `swift test` reported 'Test run with 5036 tests in 861 suites failed after 559.816 seconds with 2 issues (including 1 known issue)'. Failing: test `theLedgerSurvivesDeleteAllWhenACancelWasRefused` (424.984 s, 1 issue) and suite 'Hands round 30b: more than one picked after Which one is confirmed first' (496.873 s, 1 issue). check_all.sh reported FAILED: AmikaCore swift test. Cause not yet found.
+Gate run on the routines branch (memory/branches/claude-v15-routines.md) at L3670: AmikaCore `swift test` reported 'Test run with 5036 tests in 861 suites failed after 559.816 seconds with 2 issues (including 1 known issue)'. Failing: test `theLedgerSurvivesDeleteAllWhenACancelWasRefused` (424.984 s, 1 issue) and suite 'Hands round 30b: more than one picked after Which one is confirmed first' (496.873 s, 1 issue). check_all.sh reported FAILED: AmikaCore swift test. Later, on e1a201278 the gate showed one failing test: `theLedgerSurvivesDeleteAllWhenACancelWasRefused` reads the source text of `wipeThisPhone`, and the order of the routine-alarm wipe broke what it checks. Fixed in c3f8b1027 (L3740); the full gate was not rerun on that commit.
 
-<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3670 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["65d3f358:L3670 tool","65d3f358:L3731 tool","65d3f358:L3740 agent"],"by":["claude-code"]} -->
+
+## D-97418 Routines fix c3f8b1027 pushed with the failed gate's exit in the subject and no second full gate
+Decision: the fix for the one failing test was pushed as c3f8b1027 with [skip ci], subject saying gate EXIT 1 on e1a201278, fixed here, gate NOT rerun. The check on the fix was a subset of 1,082 tests in 170 suites, all passing.
+Why: the agent wrote 'I'm committing and pushing now, with no new gate' at L3739, under the lead's rule to push fixes with honest state and then run no new gate (D-97417).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3731 tool","65d3f358:L3739 agent","65d3f358:L3740 agent"],"by":["claude-code"]} -->
+
+## D-97419 Batch67 merge conflicts resolved on the lead's rulings
+Decision: on the batch67 merge (795ee53d8), a routine nudge the person said yes to is not counted; her own question about a routine (routineAsk) is counted but waits after an unanswered care episode, like her other questions. Routine lines stay quiet for the whole care episode.
+Why: the lead's batch67 comments in ProactiveGate.swift say a nudge for a routine they said yes to is theirs, and her unprompted question about one is hers and counted.
+Rejected: not stated.
+Why routine lines stay quiet for the whole care episode: the lead's newer rules replaced the earlier few-hour window, so two tests were updated to match them.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["65d3f358:L3785 tool","65d3f358:L3789 agent","65d3f358:L3805 agent","65d3f358:L3916 agent"],"by":["claude-code"]} -->
+
+## F-build-97408 AmikaCore swift build --build-tests took 775 s on this Linux PC after the batch67 merge
+The first build with --build-tests after the merge that changed sources took 775.17 s (Build complete, exit 0), against the about 260 s noted for the test build in F-build-2600. Run it in the background; it can run past a 600 s Bash limit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3806 agent","65d3f358:L3813 tool","65d3f358:L3818 agent"],"by":["claude-code"]} -->
+
+## F-tests-97402 Tests that pin lists of ProactiveKind or route output break when batch67 adds a kind
+CheckInPathTests.swift:146 asserts that the list of uncounted ProactiveKind cases equals a fixed list; adding the routine nudge kind fails it until the list is updated. RouteMirrorTests.swift:362 expected a routine_draft action and got none after the batch67 merge. Both were fixed in the merge 795ee53d8 (the uncounted list now includes the routine nudge; the routine check passes 61 tests in 7 suites after the update).
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3842 agent","65d3f358:L3843 tool","65d3f358:L3853 agent","65d3f358:L3854 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-97400 lint_section_headers.py fails on Section("Name") in AmikaPhone views
+The lead's branch adds `.github/scripts/lint_section_headers.py`. On the batch67 merge it reported 5 problems in AmikaPhone/Views/MemoryRoutinesSection.swift (lines 69, 91, 95, 107, 124): Section("Name") draws the system header grey, and a header closure's text had no palette colour. Fix: Section(amika: …) for titled sections, and .foregroundStyle(.amikaText) on the header text. After the fix the lint reports 0 problems. Reason in the lint's own message: the first Settings header ('Voice', 'Report', 'Gmail') and 'Watch Talk' failed Apple's contrast audit in every CI run from 50428334251 to 50477846239.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3822 tool","65d3f358:L3829 tool","65d3f358:L3837 agent","65d3f358:L3839 tool"],"by":["claude-code"]} -->
