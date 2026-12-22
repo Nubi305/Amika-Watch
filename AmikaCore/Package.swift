@@ -30,5 +30,10 @@ let package = Package(
         .target(name: "AmikaPhoneTurnKit", dependencies: ["AmikaCore"]),
         .executableTarget(name: "amika-phone-turn", dependencies: ["AmikaPhoneTurnKit"], path: "Sources/amika-phone-turn"),
         .testTarget(name: "AmikaPhoneTurnTests", dependencies: ["AmikaPhoneTurnKit"]),
+        // Her bent body's bars and its field as files (docs/briefs/live-bend.md): `swift run -c release amika-bend`.
+        // Not shipped in the apps.
+        .target(name: "AmikaBendKit", dependencies: ["AmikaCore"]),
+        .executableTarget(name: "amika-bend", dependencies: ["AmikaBendKit", "AmikaCore"], path: "Sources/amika-bend"),
+        .testTarget(name: "AmikaBendTests", dependencies: ["AmikaBendKit", "AmikaCore"]),
     ]
 )

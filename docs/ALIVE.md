@@ -244,6 +244,50 @@ at the shoulder and elbow once they turn, so a pack may carry each arm as one im
 - Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
   body and no art).
 
+### Her whole body bends live (docs/briefs/live-bend.md, step 1: the field)
+
+One picture, no new art, no 3D (R-27808). `AmikaCore/Sources/AmikaCore/BodyBend.swift` is one field over her canvas:
+for each point drawn, which point of the finished picture is shown there. Three steps, each a closed form (so a
+shader does it in one pass): her body (hips, sink, lean, breath, shrug, pelvis, shoulders, leaning in), what hangs
+from it (her head's roll and own shift, hair at her sides, her hem), and her face (D-27825's dome, bent last).
+Step 1 is the core only: no app draws with it yet (steps 2 to 4).
+
+- **Her measures** (`BodyBend.Measures`) are read from her manifest (canvas, head top, waist, feet, head pivot, rig
+  joints) and every size is the film's scaled by her own neck-to-feet length (`scale`); `amika-bend measures` prints
+  them and `--measures name=value,...` corrects one.
+- **Her pose** (`BodyBend.Pose`) is 15 numbers with limits (`Pose.limits`): turn 12, nod 9, roll 5 degrees, pelvis
+  and shoulders 3 degrees, the lengths in px at the film's size.
+- **The director's numbers as her pose** (`BodyBend.Driver`): her hips lead and her pelvis tips with them
+  (0.1 degrees a px); her chest follows on a spring, passes its place and settles; her shoulders answer the other
+  way; her head trails her chest; her hair and hem come late from BodyLife's springs. Between moves she is never
+  held: her upper body wanders, and where her other moves would cancel the wander it is carried on until each
+  shoulder and the middle of her face is 1.25 px from where it was 0.15 s before (`keepMoving`). A calm still is the
+  picture itself; a care turn, Reduce Motion and Low Power keep her breath and nothing else.
+- **The shader's arithmetic** is `BodyBend.shaderSource` on `Field.uniforms` (49 floats); step 2's Metal file is
+  held to it.
+
+Bars, on a made-up figure (900 x 1800, no art, D-009), `amika-bend bars --minutes 10 --seeds 3`, 2026-12-22, Linux:
+
+| Bar | Measured |
+|---|---|
+| No fold: determinant > 0.35, every combination of the limits (32768) at 1376 points | least 0.417 |
+| No fold over 10 min of the director, idle and conversation, 3 seeds | least 0.709 |
+| Continuity: at most 2.5 px a frame at 60 fps | most 0.85 px idle, 1.66 px in conversation (at her face) |
+| Feet: under 0.5 px | 0.0000 px |
+| Alive, 30 s idle: shoulders and head each travel at least 1.2 % of her height | 16.2 to 19.2 % (today's app: 8.9 to 11.7 %) |
+| Alive: never within 1 px for over 200 ms | longest 167 ms shoulders, 183 ms head (today's app: 783 to 1217 ms) |
+| Float port against Double | 0.00034 px apart at most |
+
+Not measured: her own picture (the lead bends it with the field files), the Metal shader, frame time on a Mac,
+battery, the pictures on a Mac. BodyBendTests (AmikaBendTests) hold each bar.
+
+The field for a list of poses, as raw float grids (`index.json` says the layout):
+
+```
+cd AmikaCore && swift run -c release amika-bend field --manifest <manifest.json> --out <folder> \
+    [--measures name=value,...] [--poses poses.json | --director idle:30 --fps 30 --seed 7] [--step 4]
+```
+
 ### Previewing a pack as the apps draw it (step 3)
 
 `python art/bodyrig.py render --manifest <pack manifest> --parts <pack folder> --out art/out/body_frames` writes one
