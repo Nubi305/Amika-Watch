@@ -83,6 +83,7 @@ jobs:
       - run: python3 .github/scripts/lint_ui_links.py  # a UI test's link goes through AppLinks: XCUIApplication.open starts a new process
       - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
       - run: python3 .github/scripts/lint_int32_literals.py  # a literal over the real Watch's 32-bit Int: a compile error only its device build meets (F-ci-147)
+      - run: python3 .github/scripts/lint_one_look.py  # every target shows her from the one source, never a drawing of our own (docs/briefs/one-look.md)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |
           cd amika-watch-bridge && bandit -q -r bridge main.py -b bandit-baseline.json
