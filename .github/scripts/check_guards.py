@@ -30,7 +30,16 @@ SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
 ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAudio.git",
                                      "https://github.com/apple/swift-crypto.git",
                                      "https://github.com/tattn/VRMKit.git",
-                                     "https://github.com/tattn/swift-simd-compat"}
+                                     "https://github.com/tattn/swift-simd-compat",
+                                     # KSCrash 2.6.1 (MIT): crash-shield's native catcher, LOCAL-ONLY (D-27808): its
+                                     # Recording product alone (kscrash_local_only below), nothing sent anywhere.
+                                     "https://github.com/kstenerud/KSCrash.git"}
+
+# KSCrash: its Recording product only; its Sinks, Installations and Filters (the senders) never linked (D-27808).
+KSCRASH_ONLY_PRODUCT = "Recording"
+# The modules that product is made of and app code may import: neither can send. The core one has the backtrace call the
+# freeze probe uses (AmikaPhone/Services/PhoneFreezeProbe.swift).
+KSCRASH_MODULES = {"KSCrashRecording", "KSCrashRecordingCore"}
 
 # docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
 # the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's
@@ -293,8 +302,21 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
                 problems.append(f"{where}: remote package {m.group(1)} must be pinned with exact: (spec 17.2)")
         for m in ANALYTICS.finditer(code):
             problems.append(f"{rel(root, pkg)}:{line_of(code, m.start())}: {m.group(0)} (spec 16.12-c)")
+    if project.exists():
+        # D-27808: KSCrash is linked for its Recording product only (no Sinks, Installations or Filters: no sender).
+        for m in re.finditer(r"^\s*- package: KSCrash\n(?:\s+product:\s*(\S+))?", project.read_text(), re.M):
+            if m.group(1) != KSCRASH_ONLY_PRODUCT:
+                problems.append(f"project.yml: KSCrash must be linked as product {KSCRASH_ONLY_PRODUCT} only, not "
+                                f"{m.group(1) or 'the whole package'} (local-only, D-27808)")
     for f in swift_files(root, SWIFT_DIRS):
         code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
+            if m.group(1).startswith("KSCrash") and m.group(1) not in KSCRASH_MODULES:
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)}: only KSCrashRecording(Core) "
+                                "(local-only, D-27808)")
+        if re.search(r"\bsendAllReports\b|\bsendReport\w*\(|reportStore\??\.sink\b|\.sink\s*=", code) and \
+                re.search(r"^\s*import\s+KSCrash", code, re.M):
+            problems.append(f"{rel(root, f)}: KSCrash's report store must never send (no sink, no send call; D-27808)")
         for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
             if ANALYTICS.fullmatch(m.group(1)):
                 problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)} (spec 16.12-c)")
