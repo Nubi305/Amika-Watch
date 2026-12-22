@@ -182,36 +182,44 @@ def sheet(model, move, out):
     mi.use_body(figure.joints)
     clip = played(move)
     keys, stroke = keyed(move, clip)
-    w, top = BODY["size"][0], 58
-    img = Image.new("RGB", (w * len(keys), top + BODY["size"][1] + WAIST["size"][1]), "white")
+    return page(model, figure, clip, keys, stroke, move.name, move.about, out, arms=list(move.arms),
+                clip=move.clip.name + ".glb", clip_frames=[move.first, move.last])
+
+
+def page(model, figure, made, keys, stroke, name, about, out, across=0.0, **more):
+    """One sheet: NAME.png and NAME.json, a column for each of `keys` [(label, frame)] of `made`,
+    the pictures centred `across` metres towards her left."""
+    whole, waist = (dict(v, middle=(across, v["middle"][1])) for v in (BODY, WAIST))
+    w, top = whole["size"][0], 58
+    img = Image.new("RGB", (w * len(keys), top + whole["size"][1] + waist["size"][1]), "white")
     d = ImageDraw.Draw(img)
     big, small = ImageFont.load_default(20), ImageFont.load_default(16)
-    d.text((10, 6), f"{move.name}: {move.about}", fill="black", font=big)
+    d.text((10, 6), f"{name}: {about}", fill="black", font=big)
     listed = []
     for i, (label, k) in enumerate(keys):
-        turns = turns_at(clip, k)
-        posed = figure.pose(turns, clip.hips[k])
+        turns = turns_at(made, k)
+        posed = figure.pose(turns, made.hips[k])
         d.text((w * i + 10, 34), f"{i + 1}. {label}, {k / FPS:.2f} s", fill=(60, 60, 60), font=small)
-        img.paste(figure.draw(turns, clip.hips[k], **BODY), (w * i, top))
-        img.paste(figure.draw(turns, clip.hips[k], **WAIST), (w * i, top + BODY["size"][1]))
+        img.paste(figure.draw(turns, made.hips[k], **whole), (w * i, top))
+        img.paste(figure.draw(turns, made.hips[k], **waist), (w * i, top + whole["size"][1]))
         at = {b: posed[n][0] for b, n in figure.bone.items()}
         listed.append({
             "key": i + 1, "label": label, "seconds": round(k / FPS, 3),
-            "hips_offset_m": [round(float(x), 4) for x in clip.hips[k]],
-            "joints": {b: {"m": [round(float(x), 4) for x in p], "whole": pixel(p, BODY), "waist": pixel(p, WAIST),
+            "hips_offset_m": [round(float(x), 4) for x in made.hips[k]],
+            "joints": {b: {"m": [round(float(x), 4) for x in p], "whole": pixel(p, whole), "waist": pixel(p, waist),
                            **({"pitch_yaw_roll": [round(float(x), 1) for x in to_angles(np.asarray(turns[b]))]} if b in turns else {})}
                        for b, p in at.items()}})
-    img.save(out / f"{move.name}.png", optimize=True)
+    img.save(out / f"{name}.png", optimize=True)
     data = {
-        "move": move.name, "about": move.about, "clip": move.clip.name + ".glb", "clip_frames": [move.first, move.last],
-        "seconds": round(clip.length, 3), "stroke_seconds": round(stroke, 3), "arms": list(move.arms),
+        "move": name, "about": about, **more,
+        "seconds": round(made.length, 3), "stroke_seconds": round(stroke, 3),
         "space": "metres, she faces +z, her left is +x, y up; pixels from the top left of each picture; "
                  "local turns in degrees, applied yaw, pitch, roll, from a T-pose",
-        "pictures": {"whole": {**BODY, "at": [0, top]}, "waist": {**WAIST, "at": [0, top + BODY["size"][1]]},
+        "pictures": {"whole": {**whole, "at": [0, top]}, "waist": {**waist, "at": [0, top + whole["size"][1]]},
                      "column": w},
         "model_sha256": hashlib.sha256(Path(model).read_bytes()).hexdigest(), "keys": listed}
-    (out / f"{move.name}.json").write_text(json.dumps(data, indent=1) + "\n")
-    return f"{move.name}: {clip.length:.2f} s, stroke {stroke:.2f} s, keys " + ", ".join(f"{n} {k / FPS:.2f}" for n, k in keys)
+    (out / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n")
+    return f"{name}: {made.length:.2f} s, stroke {stroke:.2f} s, keys " + ", ".join(f"{n} {k / FPS:.2f}" for n, k in keys)
 
 
 def main(argv):

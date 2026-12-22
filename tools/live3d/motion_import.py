@@ -324,25 +324,36 @@ def stretch(clip, seconds):
 
 def plant(clip, half_stance=0.078, toe_out=9.0, drop=0.002):
     """Both feet flat on the floor and still, the knees soft: the hips keep the clip's travel, the legs are solved."""
-    rot, hips = clip.rot.copy(), clip.hips.copy()
+    hips = clip.hips.copy()
     # The hips ride over the middle of her stance, and low enough that the knees never lock.
     hips -= [np.mean(hips[:, 0]), np.max(hips[:, 1]) + drop, np.mean(hips[:, 2])]
     feet = clip.source["feet"]
     lead = float(np.mean(feet["left"][:, 2] - feet["right"][:, 2]))  # one foot a little ahead, as the clip stands
     lead = float(np.clip(lead, -0.06, 0.06))
-    for side, sign in (("left", 1), ("right", -1)):
-        pos, turn = joints_at(rot, hips)
+    count = len(clip.rot)
+    ankles = {s: np.broadcast_to([x * half_stance, REST[s + "Foot"][1], x * lead / 2], (count, 3))
+              for s, x in (("left", 1), ("right", -1))}
+    toes = {s: np.full(count, x * toe_out) for s, x in (("left", 1), ("right", -1))}
+    return Clip(clip.name, legs(clip.rot, hips, ankles, toes), hips, clip.loops, clip.stroke, clip.source)
+
+
+def legs(rot, hips, ankles, toes):
+    """`rot` with both legs solved from the hips to `ankles` ({side: (frames, 3)}), each foot flat and turned `toes`
+    ({side: degrees, + towards her left})."""
+    rot = rot.copy()
+    pos, turn = joints_at(rot, hips)
+    for side in ("left", "right"):
         up, low, foot = side + "UpperLeg", side + "LowerLeg", side + "Foot"
-        target = np.array([sign * half_stance, REST[foot][1], sign * lead / 2])
         a = np.linalg.norm(REST[low] - REST[up])
         b = np.linalg.norm(REST[foot] - REST[low])
-        reach = target - pos[up]
-        d = np.linalg.norm(reach, axis=-1)
+        line = ankles[side] - pos[up]
+        d = np.linalg.norm(line, axis=-1)
         d = np.minimum(d, (a + b) * 0.9995)
-        aim = reach / np.linalg.norm(reach, axis=-1, keepdims=True)
+        aim = line / np.linalg.norm(line, axis=-1, keepdims=True)
         # The knee bends forward, a little outward, in the plane of the leg and the toes.
-        toes = np.array([np.sin(np.radians(sign * toe_out)), 0, np.cos(np.radians(sign * toe_out))])
-        front = toes - aim * np.sum(aim * toes, -1, keepdims=True)
+        out = np.radians(toes[side])
+        ahead = np.stack([np.sin(out), np.zeros_like(out), np.cos(out)], -1)
+        front = ahead - aim * np.sum(aim * ahead, -1, keepdims=True)
         front /= np.linalg.norm(front, axis=-1, keepdims=True)
         cos_up = np.clip((a * a + d * d - b * b) / (2 * a * d), -1, 1)
         knee = pos[up] + aim * (a * cos_up)[:, None] + front * (a * np.sqrt(1 - cos_up ** 2))[:, None]
@@ -356,11 +367,10 @@ def plant(clip, half_stance=0.078, toe_out=9.0, drop=0.002):
 
         ankle = pos[up] + aim * d[:, None]
         thigh, shin = frame(knee - pos[up], front), frame(ankle - knee, front)
-        flat = np.broadcast_to(q_axis([0, 1, 0], sign * toe_out), thigh.shape)
         rot[:, B[up]] = q_mul(q_inv(turn["hips"]), thigh)
         rot[:, B[low]] = q_mul(q_inv(thigh), shin)
-        rot[:, B[foot]] = q_mul(q_inv(shin), flat)
-    return Clip(clip.name, continuous(q_unit(rot)), hips, clip.loops, clip.stroke, clip.source)
+        rot[:, B[foot]] = q_mul(q_inv(shin), q_axis([0, 1, 0], toes[side]))
+    return continuous(q_unit(rot))
 
 
 def from_matrix(m):
