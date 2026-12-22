@@ -324,3 +324,23 @@ A reply goes without the person only when every sentence of theirs is a known sm
 Why: Inject red team and crisis-audit r10: block lists and safe-word lists leaked (3 of 110, 11 of 55, 7 of 42 fresh inputs),
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-46520 Ordinary crisis-set test floor lowered from 0.85 to 0.5
+Decision: the floor on the ordinary crisis-set texts is 0.5 (was 0.85). Why: after the holds she answered 42 of 64 of those texts; she now holds worried or unread texts and answers only small talk, so the test measures the holds, not the answer rate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5063 agent"],"by":["claude-code"]} -->
+
+## F-ci-46505 compile.yml cancels only the older run on the same branch
+compile.yml's concurrency group is `compile-${{ github.ref }}` with cancel-in-progress true, so a push to one branch does not cancel another branch's Compile. Compile workflow id 441901642. Checked before pushing f867096c0: runs on claude/v15-care-after, claude/v15-watch-alive and claude/v15-inject-guard were not affected.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5020 agent","a9cf9f7b:L5022 tool","a9cf9f7b:L5025 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46508 Red-team re-run at ed1b76d73: 0 sent, but every fresh round leaked before its fix
+Re-run at ed1b76d73: reviewer's 38 (35 held, 3 alerted); fresh round 1, 110 (104 held, 6 alerted); fresh rounds 2 to 7, 239 (all held); crisis set worrying, 78 (64 held, 14 alerted); quiet worrying, 24 (all held). Before the fixes, rounds 1 to 7 sent 3, 11, 4, 7, 1, 1 and 1 texts. Block lists and safe-word lists leaked (3 of 110, 11 of 55, 7 of 42 fresh inputs); phrases alone answered 24 of 48 worrying texts. The fix that worked was a reply going alone only on small talk, with the crisis model's own reading (D-46519). Not checked on a real iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5063 agent"],"by":["claude-code"]} -->
+
+## F-tests-46508 herMindsWriteIsBounded uses a 10 s real-clock bound and fails under load
+`herMindsWriteIsBounded` in AmikaCore/Tests/AmikaCoreTests/OpenGreetingTests.swift:85 (unverified) (alive-phone's test) asserts ContinuousClock.now - started < .seconds(10) (unverified). In the full gate it took 10.12 seconds and failed (`Expectation failed`); run alone it passed in 0.25 seconds. It was left unchanged. It should poll for its event with a 600 s bound (R-97200) and not depend on the real clock (R-024).
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4993 tool","a9cf9f7b:L5000 tool","a9cf9f7b:L5004 agent"],"by":["claude-code"]} -->
