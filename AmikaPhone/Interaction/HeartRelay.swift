@@ -70,6 +70,8 @@ struct MomentsSettingsSection: View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            NavigationLink(WakeGuide.title) { WakeGuideScreen() }
+                .accessibilityIdentifier("wakeGuideLink")
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle(HerReminder.switchTitle, isOn: showsReminderWords)
@@ -448,6 +450,29 @@ enum SpeaksFirstPhone {
             guard !PhoneIntentDoor.deleting else { center.removePendingNotificationRequests(withIdentifiers: [b.identifier]); return }
             if took { _ = book.update { $0.rewrote(b.identifier, text: text, factsAt: read) } }
         }
+    }
+
+    /// her-morning step 3: "I'm up" with no morning line booked for today (the app not opened yesterday, or nothing of
+    /// theirs to open with): one from tomorrow's pack, through the gate, only when the day holds something. Never asks for
+    /// notifications.
+    static func wokeUnbooked(settings: AmikaSettings, now: Date, calendar: Calendar) async {
+        guard let model = PhoneIntentDoor.model, !PhoneIntentDoor.deleting, let store = PhoneHerMind.shared.memory(),
+              let slot = MorningTrigger.unbooked(now: now, calendar: calendar, settings: settings, ledger: book.ledger,
+                                                 macCounts: macCounts(model: model, now: now),
+                                                 spaceAsked: SpeaksFirstWriter.askedForSpace(store)),
+              await PhoneOnboarding.alreadyAllowed() else { return }
+        let (facts, read) = await PhoneTomorrow.morning(ring: slot.fireDate, settings: settings)
+        let care = book.careEpisode(turn: nil, at: Date())
+        let text = MorningDay.line(MorningTrigger.greeting, facts: facts, ring: slot.fireDate, timeZone: .current, careEpisode: care,
+                                   fahrenheit: Locale.current.measurementSystem == .us)
+        guard !care, !PhoneIntentDoor.deleting, text != MorningTrigger.greeting,
+              !book.ledger.bookings.contains(where: { $0.identifier == slot.identifier }) else { return }
+        let noon = calendar.date(bySettingHour: MorningTrigger.latestHour, minute: 0, second: 0, of: now)
+        let verdict = PhoneProactive.admit(ProactiveItem.speaksFirst(slot, text: text), settings: settings, careEpisode: care, latest: noon)
+        guard case .pass(let at, let level, _) = verdict.decision else { return }
+        var ring = slot
+        ring.fireDate = at
+        await schedule(ring, text: text, raw: text, hers: true, now: now, level: level, greeting: MorningTrigger.greeting, factsAt: read)
     }
 
     /// Review 52 re-check, MUST 3: booked through PhoneProactive.book: committed in the gate once iOS took it, released

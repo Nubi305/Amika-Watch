@@ -264,6 +264,15 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return true
     }
 
+    /// her-morning: the line `identifier`, not filed yet, rings at `date` now (they are up): Chat and her history take it
+    /// from then.
+    @discardableResult
+    public mutating func moved(_ identifier: String, to date: Date) -> Bool {
+        guard let i = bookings.firstIndex(where: { $0.identifier == identifier && !$0.filed }) else { return false }
+        bookings[i].fireDate = date
+        return true
+    }
+
     /// Lines that have rung by `now` and are not filed yet, oldest first.
     public func rung(at now: Date) -> [SpeaksFirstBooking] {
         bookings.filter { $0.fireDate <= now && !$0.filed }.sorted { $0.fireDate < $1.fireDate }

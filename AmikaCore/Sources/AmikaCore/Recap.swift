@@ -271,6 +271,28 @@ public enum MorningTrigger {
         let ring = max(at, now).addingTimeInterval(lead)
         return ring < fixed ? ring : nil
     }
+
+    /// Past this hour "I'm up" is no longer a morning.
+    public static let latestHour = 12
+
+    /// Whether an alarm at `date` wakes them (its second button then says "I'm up").
+    public static func wakes(at date: Date, calendar cal: Calendar) -> Bool {
+        (earliestHour..<latestHour).contains(cal.component(.hour, from: date))
+    }
+
+    /// her-morning step 3: they are up at `now` and no morning line is booked for today: the slot for one said now, or
+    /// nil. Nil too when today had one, their mornings are off, in a care hold, when they asked for space, when the Mac
+    /// counts, and outside the morning. The gate still decides (budget, quiet hours, care).
+    public static func unbooked(now: Date, calendar cal: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
+                                macCounts: Bool, spaceAsked: Bool) -> SpeaksFirstSlot? {
+        let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
+        guard settings.momentMorning, wakes(at: now, calendar: cal), !ledger.careHold, !macCounts,
+              ledger.spaceAskedAt == nil, !spaceAsked, !ledger.bookings.contains(where: { $0.identifier == id }) else { return nil }
+        return SpeaksFirstSlot(kind: .morning, fireDate: now.addingTimeInterval(lead), identifier: id, thread: nil)
+    }
+
+    /// Its greeting. Said only with something of the day after it: a bare one is not worth a notification.
+    public static let greeting = "Good morning."
 }
 
 extension ProactiveItem {

@@ -60,3 +60,9 @@ Apple rejects an App Intent description that contains the word 'iphone'. The rep
 `rsync` is not installed in this container: `/bin/bash: line 4: rsync: command not found`. Copy a source tree with tar cf - --exclude=.build --exclude=.git --exclude=.venv --exclude=node_modules <dirs> | tar xf - -C <dir> (unverified), which worked (53M copied).
 
 <!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L430 tool","7e5dfe6a:L439 agent"],"by":["claude-code"]} -->
+
+## F-ci-34700 pip-audit fails on every branch since 2026-12-22: Pillow 13.0.0, CVE-2026-137940, no fixed version yet
+pip-audit (check_all.sh, ci.yml's bridge job) exits 1 on pillow==13.0.0 for CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), first seen in her-morning step 3's gate about 00:47 UTC; step 2's gate on the same requirements passed at 00:43. The crash is in ImageMath's integer divide and modulo; a grep finds no ImageMath in this repo's Python. 13.0.0 is the newest Pillow on PyPI. Nothing was ignored or changed: gates report exit 1 on pip-audit only until the lead decides or Pillow ships a fix.
+Why: No fix released; an ignore entry weakens a check all branches share, so it is the lead's call
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

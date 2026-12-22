@@ -105,8 +105,13 @@ enum PhoneMorningTrigger {
         cal.timeZone = .current
         let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
         let center = UNUserNotificationCenter.current()
-        guard let request = await center.pendingNotificationRequests().first(where: { $0.identifier == id }),
-              let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
+        await SpeaksFirstPhone.refreshMornings(settings: settings, now: now)  // the day as it is now, before it moves
+        guard let request = await center.pendingNotificationRequests().first(where: { $0.identifier == id }) else {
+            // her-morning step 3: none booked for today: one made now, when the day holds something
+            if case .woke = event { await SpeaksFirstPhone.wokeUnbooked(settings: settings, now: now, calendar: cal) }
+            return
+        }
+        guard let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
               let ring = MorningTrigger.moved(fixed: fixed, by: event, now: now, calendar: cal) else { return }
         let item = ProactiveItem(id: id, kind: .morning, topic: "morning", text: request.content.body, at: ring, need: .normal)
         // never later than its fixed time (it only moves earlier); a release puts the fixed one back in the count
@@ -115,6 +120,7 @@ enum PhoneMorningTrigger {
         guard case .pass(let at, _, _) = verdict.decision else { return }  // held: it stays at its fixed time
         let moved = UNTimeIntervalNotificationTrigger(timeInterval: max(1, at.timeIntervalSince(now)), repeats: false)
         guard await PhoneProactive.book(UNNotificationRequest(identifier: id, content: request.content, trigger: moved)) else { return }
+        _ = SpeaksFirstPhone.book.update { $0.moved(id, to: at) }  // opened at once, it is in Chat, not at its old time
         AmikaLog.app.info("morning moved to their waking")
     }
 
