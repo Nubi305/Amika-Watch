@@ -56,7 +56,8 @@ SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
                               "tests/test_follow_up.py", "tests/test_honest_memory.py",
-                              "tests/test_memory_time.py", "tests/test_memory_max.py"]),
+                              "tests/test_memory_time.py", "tests/test_memory_max.py",
+                              "tests/test_nothing_changed.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
                     "testkit/evals/tests/test_memory_long.py", "testkit/evals/tests/test_memory_max.py"]),
 }

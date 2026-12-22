@@ -383,7 +383,7 @@ def test_calling_off_a_plan_closes_that_evening_s_other_plans_with_them_and_is_o
     got = texts(store)
     assert not any("ramen" in t or "dinner with my friend" in t for t in got), got
     assert "The plumber comes on Wednesday." in got
-    assert [f.event_on for f in store.facts() if "cancelled" in f.text] == ["2026-03-04"]
+    assert [f.event_on for f in store.facts() if "cancelled" in f.text] == [None]
     lines = recall(store, "2026-03-04", "Am I doing anything tonight?", "13:45").facts
     assert any("cancelled" in line for line in lines), lines
     assert not [t for t in store.threads() if t.state != "settled" and ("Teodor" in t.text)], store.threads()

@@ -250,6 +250,17 @@ final class PyRegex: @unchecked Sendable {
         return out + ns.substring(from: at)
     }
 
+    /// The parts of `text` between the matches.
+    func split(_ text: String) -> [String] {
+        let ns = text as NSString
+        var out: [String] = [], at = 0
+        for m in finditer(text) {
+            out.append(ns.substring(with: NSRange(location: at, length: m.result.range.location - at)))
+            at = NSMaxRange(m.result.range)
+        }
+        return out + [ns.substring(from: at)]
+    }
+
     static func escape(_ text: String) -> String { NSRegularExpression.escapedPattern(for: text) }
 }
 
@@ -740,7 +751,9 @@ public enum MemoryRules {
     ]
     private static let numbers = ["two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7]
     static let past = PyRegex(#"\b(was|were|went|had|did|yesterday|last|ago)\b"#, ignoreCase: true)
-    static let notDay = PyRegex(#"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$"#, ignoreCase: true)
+    static let notDay = PyRegex(#"\b(?:not|isn'?t|wasn'?t|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$"#, ignoreCase: true)
+    /// "The boiler man can't do Monday, he's coming Wednesday instead.": not that day, when another is named
+    static let cantDay = PyRegex(#"\b(?:can'?t|cannot|couldn'?t|won'?t)\s+(?:(?:do|make|come|be|manage|get|have|fit)\s+)?(?:\w+\s+)?(?:on\s+|this\s+|next\s+)?$"#, ignoreCase: true)
     static let planToday = PyRegex(#"\b(?:i\s?'?ve got|i have got|i have|i(?:\s?'?m| am) having|we'?re having|i(?:\s?'?m| am) going to|we'?re going to|i(?:\s?'?m| am) off to|i(?:\s?'?m| am) seeing|i(?:\s?'?m| am) meeting|we'?re meeting|i(?:\s?'?m| am) flying|i(?:\s?'?m| am) driving to|i(?:\s?'?m| am) running|i(?:\s?'?m| am) doing|i(?:\s?'?m| am) taking|i(?:\s?'?m| am) sitting|my \w+(?: \w+)?(?:'s| is| are)\s+(?:at|on|this|tonight|today|in)\b)"#, ignoreCase: true)
     static let birthdayDay = PyRegex(#"\b(birthday is|born on)\b"#)
     static let calledOff = PyRegex(#"\b(?:out of|can'?t|cannot|won'?t be able|no longer|not going|cancel+ed|called off|postponed|pulled out|dropped out)\b"#, ignoreCase: true)
@@ -756,8 +769,14 @@ public enum MemoryRules {
     public static func eventDate(_ text: String, said: MemoryDay) -> MemoryDay? {
         let lowered = text.pyLower
         if birthdayDay.test(lowered) { return nil }
-        for (kind, pattern) in datePatterns {
-            guard let m = pattern.finditer(text).first(where: { !notDay.test(String(text[..<$0.start])) }) else { continue }
+        func cant(_ m: PyRegex.Match) -> Bool { cantDay.test(String(text[..<m.start])) }
+        var patterns = datePatterns.map { ($0.0, $0.1, false) }
+        if datePatterns.contains(where: { $0.1.finditer(text).contains(where: cant) }) {
+            patterns = datePatterns.map { ($0.0, $0.1, true) } + patterns  // another day than the one they can't, if there is one
+        }
+        for (kind, pattern, can) in patterns {
+            guard let m = pattern.finditer(text).first(where: { !notDay.test(String(text[..<$0.start])) && !(can && cant($0)) })
+            else { continue }
             var day: MemoryDay
             switch kind {
             case .monthDay:
@@ -875,31 +894,27 @@ public enum MemoryRules {
     static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
-    // memory.py `_MOVED_HOUSE`, `_WHERE_THEY_LIVE`, `_DONE`, `_IN_THE_MIDDLE`, `_DONE_WORDS`, `_TAKEN_BACK_DAY` (memory-max step 4)
+    // memory.py `_MOVED_HOUSE`, `_WHERE_THEY_LIVE`, `_DONE_WORDS`, `_TAKEN_BACK_DAY` (memory-max step 4)
     // only a move of home (review-67): "moved" ends there or goes on to a home or a place, and the words name one
     static let movedHouse = PyRegex(#"\b(?:i|we)(?:\s?'?ve|\s+have|'d|\s+had)?\s+(?:just\s+|finally\s+|now\s+)?moved\b(?=\s*(?:[.!,;]|$|house\b|home\b|flats?\b|out\b|in\b(?!\s+(?:with\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b)|to\b|into\b|back\b|away\b|(?:last|this)\s+(?:week|month|weekend)\b))"#, ignoreCase: true)
     static let homeWords = PyRegex(#"\b(?:house|home|flat|cottage|apartment|bungalow|road|street|lane|avenue|row|terrace|crescent|close|drive|grove|gardens|square|place|address|village|estate)\b"#, ignoreCase: true)
     static let homePlace = PyRegex(#"\b(?:[Mm]oved|[Nn]ow)\s+(?:to|into|in)\s+(?!(?:The|A|An|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)\b)[A-Z]"#)
     static let notHome = PyRegex(#"\b(?:care home|nursing home|office|desk|shift|job|team|school|class|department|ward)s?\b"#, ignoreCase: true)
     static let whereTheyLive = PyRegex(#"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b"#, ignoreCase: true)
-    static let done = PyRegex(#"\b(?:finished|done with|completed)\b|(?:\bis|\bare|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|signed off)\b"#, ignoreCase: true)
-    // memory.py `_DONE_SUBJECT`, `_DUE`, `_LIKE_NOW`, `_TURNED`, `_DISLIKED` (week-sim S4)
-    static let doneSubject = PyRegex(#"\b((?:[\w'-]+\s+){0,3}?[\w'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|signed off)\b"#, ignoreCase: true)
+    // memory.py `_DUE`, `_LIKE_NOW`, `_TURNED`, `_DISLIKED` (week-sim S4)
     static let due = PyRegex(#"\b(?:due|deadline|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|the end|end of|next|this))\b"#, ignoreCase: true)
     static let likeNow = PyRegex(#"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w'-]+\s+){0,2}?[\w'-]+)\s+(?:now|these days|after all)\b|\b((?:[\w'-]+\s+){0,2}?[\w'-]+)\s+(?:is|are)\s+(?:actually\s+)?(?:fine|okay|ok|alright|all right|great)\b"#, ignoreCase: true)
     static let turned = PyRegex(#"\b(?:now|actually|after all|any ?more|grown out|turns out|changed my mind|these days)\b"#, ignoreCase: true)
     static let disliked = PyRegex(#"\b(?:hate|hates|can'?t stand|don'?t like|do not like|dislike|loathe|can'?t bear|not a fan of)\b"#, ignoreCase: true)
-    static let inTheMiddle = PyRegex(#"\b(?:halfway|half way|reading|working through|working on|in the middle of|partway|part way)\b"#, ignoreCase: true)
     static let doneWords: Set<String> = Set("finished done completed next up now".split(separator: " ").map { stem(String($0)) })
     // words that never name the thing finished or in progress ("Finished work early today."; review-67)
     static let notAThing: Set<String> = Set("work job shift day today tonight morning afternoon evening week early late finally just all it that this them everything bit lot little at last"
         .split(separator: " ").map { stem(String($0)) })
-    static let doneObject = PyRegex(#"\b(?:finished|done with|completed)\s+((?:\S+\s*){1,4})"#, ignoreCase: true)
-    static let doingObject = PyRegex(#"\b(?:halfway|half way|reading|working through|working on|busy with|in the middle of|partway|part way)\s+(?:through\s+|into\s+)?((?:\S+\s*){1,5})"#, ignoreCase: true)
+    static let doingObject = PyRegex(#"\b(?:halfway|half way|reading|working through|working on|busy with|in the middle of|partway|part way)\s+(?:through\s+|into\s+)?([^.!?]+)"#, ignoreCase: true)
     // what a day put right says besides the days, naming nothing ("Not Saturday, sorry, it's Friday.")
     static let putRightWords: Set<String> = Set("sorry wait actually oops no mean meant bad typo scratch that it's is it was i"
         .split(separator: " ").map { stem(String($0)) })
-    static let takenBackDay = PyRegex(#"\bnot\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
+    static let takenBackDay = PyRegex(#"(?:\bnot|\b(?:is|was)n'?t)\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
     // memory.py `_CHANGE_OBJECT`: what a change names as the thing changed, after its verb (week-sim S2)
     static let changeObject = PyRegex(#"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)((?:[\w'-]+\s+){0,3}?[\w'-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)"#, ignoreCase: true)
     /// memory.py `_NOW_ON`: what takes a new day for good, named before it ("Swimming's Mondays and Fridays from now on.")
@@ -1244,7 +1259,8 @@ public enum MemoryRules {
                 let thing = Py.strip(m.group(1) ?? "").pyLower
                 out.append(("named:\(thing)", "said", "His \(thing) is called \(Py.strip(m.group(2) ?? ""))."))
             }
-            if let m = moved.search(s), case let at = place(m.group(1) ?? ""), !notAHome(at) {
+            let supposed = supposed.test(s)  // "If I moved to Leeds I'd miss the moors." is no home
+            if !supposed, let m = moved.search(s), case let at = place(m.group(1) ?? ""), !notAHome(at) {
                 out.append(("home", "core", "He lives in \(at) (he moved there)."))
             } else if let m = home.search(s), case let at = place(m.group(1) ?? ""), !notAHome(at) {
                 out.append(("home", "core", "He said he lives in or comes from \(at)."))
@@ -1254,7 +1270,7 @@ public enum MemoryRules {
             }
             if let m = work.search(s) {
                 out.append(("work", "core", "About his work, he said: \"I \(Py.dropping(Py.strip(m.group(0) ?? ""), 2))\""))
-            } else if let m = newWork.search(s), case let at = place(m.group(1) ?? ""), !notAPlace.test(at) {
+            } else if !supposed, let m = newWork.search(s), case let at = place(m.group(1) ?? ""), !notAPlace.test(at) {
                 out.append(("work", "core", "He works at \(at) now (a new job)."))
             }
             if let m = remember.search(s) {

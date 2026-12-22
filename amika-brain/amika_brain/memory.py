@@ -185,6 +185,14 @@ class _Rule:
     def finditer(self, text: str) -> list[_Said]:
         return [_Said(m, text) for m in self._p.finditer(straight(text))]
 
+    def split(self, text: str) -> list[str]:
+        """The parts of `text` between the matches."""
+        out, start = [], 0
+        for m in self.finditer(text):
+            out.append(text[start:m.start()])
+            start = m.end()
+        return [*out, text[start:]]
+
     def sub(self, repl: str, text: str) -> str:
         out, at = [], 0
         for m in self._p.finditer(straight(text)):
@@ -379,7 +387,9 @@ _DATE_PATTERNS = [
 ]
 _NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
 _PAST = _Rule(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
-_NOT_DAY = _Rule(r"\b(?:not|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
+_NOT_DAY = _Rule(r"\b(?:not|isn'?t|wasn'?t|instead of|rather than)\s+(?:on\s+|this\s+|next\s+)?$", re.I)
+# "The boiler man can't do Monday, he's coming Wednesday instead.": the day he can't is not its day, when another is named
+_CANT_DAY = _Rule(r"\b(?:can'?t|cannot|couldn'?t|won'?t)\s+(?:(?:do|make|come|be|manage|get|have|fit)\s+)?(?:\w+\s+)?(?:on\s+|this\s+|next\s+)?$", re.I)
 # Said on the day itself, a day is an event only when it is a plan ("I've got my exam today", "my flight is tonight"),
 # not a state or what just happened ("My brain is mush today", "Ruben beat me at chess again tonight": the week run
 # 47288326401 raised both as "how did it go?" threads and crowded out his interview).
@@ -399,9 +409,13 @@ def event_date(text: str, said: date) -> Optional[date]:
     lowered = text.lower()
     if re.search(r"\b(birthday is|born on)\b", lowered):
         return None  # his birthday is a core fact, every year
-    for kind, pattern in _DATE_PATTERNS:
+    patterns = [(k, p, False) for k, p in _DATE_PATTERNS]
+    if any(_CANT_DAY.search(text[:m.start()]) for _k, p in _DATE_PATTERNS for m in p.finditer(text)):
+        patterns = [(k, p, True) for k, p in _DATE_PATTERNS] + patterns  # another day than the one they can't, if there is one
+    for kind, pattern, can in patterns:
         # "It's Friday now, not Thursday": the day it is not is not its day
-        m = next((m for m in pattern.finditer(text) if not _NOT_DAY.search(text[:m.start()])), None)
+        m = next((m for m in pattern.finditer(text) if not _NOT_DAY.search(text[:m.start()])
+                  and not (can and _CANT_DAY.search(text[:m.start()]))), None)
         if not m:
             continue
         try:
@@ -797,11 +811,6 @@ _HOME_PLACE = _Rule(r"\b(?:[Mm]oved|[Nn]ow)\s+(?:to|into|in)\s+(?!(?:The|A|An|Mo
                     r"December)\b)[A-Z]")
 _NOT_HOME = _Rule(r"\b(?:care home|nursing home|office|desk|shift|job|team|school|class|department|ward)s?\b", re.I)
 _WHERE_THEY_LIVE = _Rule(r"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b", re.I)
-_DONE = _Rule(r"\b(?:finished|done with|completed)\b|(?:\bis|\bare|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|"
-              r"signed off)\b", re.I)
-# "The Harbor Festival poster is done.": what is done, before its verb (week-sim S4)
-_DONE_SUBJECT = _Rule(r"\b((?:[\w'-]+\s+){0,3}?[\w'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|"
-                      r"complete|signed off)\b", re.I)
 # Something due by a day ("Odalys wants the poster by Thursday.", "The report is due Friday."): done, it is over too
 _DUE = _Rule(r"\b(?:due|deadline|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|the end|"
              r"end of|next|this))\b", re.I)
@@ -822,19 +831,17 @@ _LIKE_NOW = _Rule(r"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite li
                   r"(?:fine|okay|ok|alright|all right|great)\b", re.I)
 _TURNED = _Rule(r"\b(?:now|actually|after all|any ?more|grown out|turns out|changed my mind|these days)\b", re.I)
 _DISLIKED = _Rule(r"\b(?:hate|hates|can'?t stand|don'?t like|do not like|dislike|loathe|can'?t bear|not a fan of)\b", re.I)
-_IN_THE_MIDDLE = _Rule(r"\b(?:halfway|half way|reading|working through|working on|in the middle of|partway|part way)\b", re.I)
 _DONE_WORDS = frozenset(stem(w) for w in "finished done completed next up now".split())
 # Words that never name the thing finished or in progress ("Finished work early today.", "working through ... at work")
 _NOT_A_THING = frozenset(stem(w) for w in "work job shift day today tonight morning afternoon evening week early late "
                          "finally just all it that this them everything bit lot little at last".split())
-_DONE_OBJECT = _Rule(r"\b(?:finished|done with|completed)\s+((?:\S+\s*){1,4})", re.I)
 _DOING_OBJECT = _Rule(r"\b(?:halfway|half way|reading|working through|working on|busy with|in the middle of|partway|part way)\s+"
-                      r"(?:through\s+|into\s+)?((?:\S+\s*){1,5})", re.I)
+                      r"(?:through\s+|into\s+)?([^.!?]+)", re.I)
 # What a day put right says besides the days: these name nothing ("Not Saturday, sorry, it's Friday.", "No wait, ...")
 _PUT_RIGHT_WORDS = frozenset(stem(w) for w in "sorry wait actually oops no mean meant bad typo scratch that it's is "
                              "it was i".split())
 _DAYS_RX = r"(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?"
-_TAKEN_BACK_DAY = _Rule(r"\bnot\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
+_TAKEN_BACK_DAY = _Rule(r"(?:\bnot|\b(?:is|was)n'?t)\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
 # What a change names as the thing changed, after its verb ("moved the poster review to", "switching the gym to",
 # "quit coffee", "rescheduled the MOT for"): the old fact it closes or moves must name all of it (week-sim S2: "Odalys
 # moved the poster review to tomorrow morning." moved "...wants the Harbor Festival poster by Thursday.").
@@ -865,6 +872,14 @@ _OVER = _Rule(r"\b(?:any ?more|no longer|gave up|given up|giving up|stopped|quit
 _NOW_ON = _Rule(r"^(?:(?:so|and|right|ok(?:ay)?|oh|well)[,.]?\s+)*((?:[\w-]+\s+){0,3}?[\w-]+)(?:\s?'s|\s+is|\s+are)\s+(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b.*\b(?:now|from now on|these days)\b", re.I)
 
 
+# "I used to hate piano lessons." turns a taste round, not the lessons they have
+_USED_TO_FEEL = _Rule(r"\bused\s+to\s+(?:really\s+)?(?:hate|love|like|dread|enjoy|dislike)\b", re.I)
+# Someone who comes another day than the one they can't: an event moved, not called off
+_COMES_ANOTHER_DAY = _Rule(r"\b(?:he|she|it|they)(?:\s?'(?:s|re|ll)|\s+(?:is|are|will))\s+(?:now\s+)?(?:be\s+)?(?:coming|come|on|doing|do)\b", re.I)
+# The parts of a sentence, for the day that still stands beside what they called off
+_PARTS = _Rule(r"[,;:]\s+|\s+-+\s+|\s+(?:but|so|and)\s+", re.I)
+
+
 def _values(text: str) -> set[str]:
     """The days, months and numbers a sentence names: what a correction changes ("Tuesdays" to "Thursday", "the 15th"
     to "the 22nd")."""
@@ -880,6 +895,298 @@ def _statements(text: str) -> str:
 def _sentences(text: str) -> list[str]:
     # a dot between two digits ends none: "Monday at 3.30." is one sentence, and her note says 3.30, not "3. 30" (S1)
     return [s.strip() for s in re.findall(r"(?:[^.!?]|(?<=[0-9])\.(?=[0-9]))+[.!?]*", one_line(text, 1200)) if s.strip()]
+
+
+# ------------------------------------------------------------------------------ what really changed, and whose (review-67 B)
+# A change they only thought of, denied or nearly made changes nothing: "I haven't moved my physio.", "I nearly
+# cancelled the lesson.", "I'd never quit choir.", "They wanted to move my eye test". `_really` blanks it before a
+# change is read. The words between are few and hold no other thing said ("I haven't told you I quit").
+_FEW = (r"(?:\s+(?!(?:and|but|so|because|then|tell|told|said|say|mention(?:ed)?|it'?s|monday|tuesday|wednesday|thursday|friday|"
+        r"saturday|sunday)\b)[\w']+)")
+_ACT_OF_CHANGE = (
+    r"(?:mov(?:ed?|ing)|chang(?:ed?|ing)|switch(?:ed|ing)?|quit(?:ting)?|resign(?:ed|ing)?|stop(?:ped|ping)?|cancel(?:l?ed|l?ing)?|"
+    r"call(?:ed|ing)?(?:\s+it)?\s+off|postpon(?:ed?|ing)|reschedul(?:ed?|ing)|push(?:ed|ing)?|shift(?:ed|ing)?|swap(?:ped|ping)?|"
+    r"sold|sell(?:ing)?|pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|g(?:ave|ive|iving|iven)\s+up)\b")
+_NOT_REALLY = _Rule(
+    r"\b(?:(?:(?:has|have|had|do|does|did|is|are|was|were|ca|wo|could|would|should|must|might)n'?t|not|never|nearly|almost|might|could|would|should|considered|considering|tempted|want(?:s|ed)?|about\s+to|tried|"
+    r"trying|threatened|offered)" + _FEW + r"{0,3}?|(?:wish(?:ed)?|thought|think|thinking|hop(?:e|es|ed|ing)|dream(?:t|ed|ing)?|imagin(?:e|ed|ing)|"
+    r"worried|afraid)" + _FEW + r"{0,6}?)\s+" + _ACT_OF_CHANGE, re.I)
+_THEIR_THING = _Rule(r"\b" + _ACT_OF_CHANGE + r"\s+(?:his|her|their)\b", re.I)
+# Someone else's opinion ("Dad thinks coriander is fine.") turns none of their own dislikes round
+_ANOTHERS_VIEW = _Rule(r"\b(?:thinks|says|said|reckons|finds|believes|likes|loves|enjoys)\b", re.I)
+# Only if something else happens ("If it snows the concert is cancelled.", "It's cancelled if it rains."): not so yet
+_IF = _Rule(r"^(?:(?:so|and|but|well|oh|maybe|even)[,.]?\s+)*(?:if|unless|when|once|until)\b|"
+            r"\b(?:if|unless)\s+(?:i|we|it|they|he|she|the|there)\b", re.I)
+# A home or a job they only suppose ("If I moved to Leeds I'd miss the moors."), or never took
+_SUPPOSED = _Rule(r"\b(?:if|wish|unless|suppose|imagine|dreamt|dreamed|nearly|almost|never)\b", re.I)
+_TOKEN = _Rule(r"[A-Za-z0-9'-]+")
+_ACTS = _Rule(  # what someone does about their own life or their own going: said of someone else, it changes nothing of theirs
+    r"\b(?:pull(?:ed|ing)?\s+out|drop(?:ped|ping)?\s+out|can'?t\s+(?:make\s+it|go|do\s+it|run|race|come|play)|"
+    r"won'?t\s+be\s+(?:going|doing|running|racing|coming|able)|(?:out\s+of|not\s+(?:going|doing|running|racing|coming|playing))|"
+    r"quit(?:ting)?|g(?:ave|iving|iven)\s+up|stopped|stopping|switch(?:ed|ing)|swapp(?:ed|ing)|chang(?:ed|ing)|resigned|sold|"
+    r"no\s+longer|used\s+to|finish(?:ed|ing)|completed)\b", re.I)
+# Another one than theirs: "last year's bake sale", "the rival bake sale", "next door's chimney sweep"
+_OTHER_ONE = _Rule(r"\b(?:last\s+(?:year|month|week|summer|winter|time)'s|next\s+(?:year|door)'s|other|another|rival|else's)\b", re.I)
+_IS_DOING = _Rule(r"^(?:my\s+)?([\w-]+?)(?:'s|\s+(?:is|has|can'?t|goes|comes))\s+\w", re.I)
+_OURS = _Rule(r"\b(?:i|me|my|we|us|our)\b", re.I)
+_CLAUSE_MARK = _Rule(r"[,;:]\s+|\s+-+\s+", re.I)
+_CHANGES_A_DAY = _Rule(r"^(?:switch|swapp|chang)", re.I)
+_KIN = frozenset(_RELATIONS) - {"doctor", "therapist", "coach", "teacher", "landlord", "team lead", "best friend"} | {
+    "parents", "parent", "grandparents", "kids", "kid", "sisters", "brothers", "mate", "in-laws", "baby"}
+_OTHERS = frozenset("he she everyone everybody someone somebody nobody".split())
+_THEIR_OWN = frozenset("i we i've we've i'm we're ive im".split())
+_HELPERS = frozenset("has have had is are was were been being just finally now also already really actually suddenly even both all "
+                     "sadly apparently probably".split())
+# Words that open a sentence with a capital and are nobody ("Work's party", "Swimming's Mondays now")
+_NOBODY = frozenset(w.lower() for w in _NOT_A_NAME) | frozenset(_WEEKDAYS + _MONTHS) | frozenset(
+    "work school uni college church football swimming choir gym yoga dinner lunch breakfast tea today tonight tomorrow yesterday "
+    "what who where when how here there it one next last some any no if once then these those his her he she they we you i".split())
+# After "Mum's", these say she does or is something, not that something is hers ("Ana's moved dinner", "Dad's not in")
+_NOT_HERS = frozenset("a an the not been being is was on at in to for of with from off out my our your his her their going coming "
+                      "having got just finally now also already really and but or so that this i we he she they it".split()) | {
+                          "moved", "cancelled", "canceled", "pushed", "changed", "switched", "swapped", "rescheduled", "postponed",
+                          "shifted", "finished", "done", "quit", "stopped", "pulled", "dropped", "given", "brought", "put", "called"}
+
+
+_HERS = _Rule(r"\b(?:his|her|their)\b", re.I)
+_HAS_HERS = _Rule(r"^\s+\w+\s+(?:his|her|their)\b", re.I)
+
+
+def _really(text: str) -> str:
+    """`text` without the changes in it that did not happen; "" when all of it hangs on an "if"."""
+    text = straight(text)
+    return "" if _IF.search(text) else _NOT_REALLY.sub(" ", text)
+
+
+def _person_word(word: str, first: bool, known: Iterable[str] = ()) -> bool:
+    """Whether a word is someone in their life: kin, someone she knows of, or a capitalised name."""
+    low = word.lower()
+    if low in _KIN or low in known:
+        return True
+    if not word[:1].isupper() or low in _NOBODY or not word[:1].isalpha():
+        return False
+    return not first or _folded(low) in _given_names() or low not in _STOP
+
+
+def _owners(text: str, about: Iterable[str], known: Iterable[str] = ()) -> set[str]:
+    """Whose the thing is that `about` (stems) names in `text`: "mine" ("my physio"), "~" ("his haircut"), or the word
+    for its owner ("Dad's haircut": dad; "Mum's got the dentist": mum; "her parents' evening": her parents). Empty when it
+    does not say ("the dentist")."""
+    about = set(about)
+    found: set[str] = set()
+    for sentence in _sentences(straight(text)):
+        toks = [m.group(0) for m in _TOKEN.finditer(sentence)]
+        low = [t.lower() for t in toks]
+        for i, w in enumerate(low):
+            near = low[i + 1:i + 4]
+            held = False
+            for j, n in enumerate(near):
+                if n.endswith("'s") or n.endswith("s'") or n in _NOT_HERS or n.rstrip("s") in _WEEKDAYS:
+                    held = stem(n[:-2] if n.endswith("'s") else n) in about and j > 0 and n.endswith("'s")
+                    break
+                if stem(n) in about:
+                    held = True
+                    break
+            if near and near[0].endswith("'s") and stem(near[0][:-2]) in about:
+                held = True  # "my physio's been moved"
+            if w in ("my", "our"):
+                if held:
+                    found.add("mine")
+            elif w in ("his", "her", "their", "your"):
+                if held:
+                    found.add("~")
+            elif w.endswith("'s") or w.endswith("s'"):
+                who = toks[i][:-2] if w.endswith("'s") else toks[i][:-1]
+                if not _person_word(who, i == 0, known):
+                    continue
+                if held:
+                    before = low[i - 1] if i else ""
+                    found.add(f"{'~ ' if before in ('his', 'her', 'their', 'your') else ''}{stem(who.lower())}")
+            if (w in ("has", "'s") or w.endswith("'s")) and i + 1 < len(low):  # "Mum has the dentist", "Dad's got his ..."
+                who = toks[i][:-2] if w.endswith("'s") else toks[i - 1] if i else ""
+                rest = low[i + 1:i + 6]
+                if who and (w == "has" or rest[0] in ("got", "having", "at", "seeing")) \
+                        and _person_word(who, (i if w != "has" else i - 1) == 0, known) \
+                        and not {"me", "us", "our", "my"} & set(low) and not set(rest) & {"moved", "cancelled", "pushed", "changed"} \
+                        and any(stem(n) in about for n in rest):
+                    found.add(stem(who.lower()))
+    return found
+
+
+def _someone(text: str, known: Iterable[str] = (), hers: bool = False) -> set[str]:
+    """The people `text` names, by their stems. A capital that only opens a sentence is a name when it is on the list of
+    given names, or does something with a thing of its own ("Imogen moved her visit"; not "Pilates is on Friday").
+    `hers`: only who is named before a "his", "her" or "their" in the same sentence, so whose that is."""
+    found = set()
+    for sentence in _sentences(straight(text)):
+        until = len(sentence)
+        if hers:
+            pronoun = _HERS.search(sentence)
+            until = pronoun.start() if pronoun else 0
+        for i, m in enumerate(_TOKEN.finditer(sentence)):
+            if m.start() >= until:
+                break
+            word = m.group(0)[:-2] if m.group(0).endswith("'s") else m.group(0)
+            low = word.lower()
+            if low in _KIN or low in known or (word[:1].isupper() and low not in _NOBODY and (
+                    i or _folded(low) in _given_names() or _HAS_HERS.search(sentence[m.end():]))):
+                found.add(stem(low))
+    return found
+
+
+def _mentions(text: str, who: str) -> bool:
+    held = stems(text) | {stem(w) for w in re.findall(r"[a-z]+", straight(text).lower())}
+    return who in held or bool(SYNONYMS.get(who, set()) & held)
+
+
+def _another(new: str, old: Fact, known: Iterable[str] = ()) -> bool:
+    """Whether `new` speaks of someone else's thing, and `old` is not that someone's: "Mum's dentist is not Saturday" is
+    not "The dentist is on Saturday.", nor "My haircut" Dad's; or of what someone else did about their own life
+    ("Imogen gave up oat milk.")."""
+    said = straight(old.text)
+    if old.kind in ("learned", "core"):  # her notes call the person "he"
+        said = re.sub(r"\bhe\b", "I", re.sub(r"\bhis\b", "my", said, flags=re.I), flags=re.I)
+    about = stems(new) & stems(said)
+    mine, theirs = _owners(new, about, known), _owners(said, about, known)
+    for who in mine - {"mine"}:
+        if who == "~" and (named := _someone(new, known, hers=True)):  # "Imogen moved her visit": hers is Imogen's
+            if not any(_mentions(said, n) for n in named):
+                return True
+        elif who == "~":
+            if not (theirs - {"mine"}) and not _someone(said, known):
+                return True
+        elif who.startswith("~ "):
+            if who not in theirs:
+                return True
+        elif not _mentions(said, who):
+            return True
+    if "mine" in mine and theirs - {"mine"} and not (mine & theirs):
+        return True
+    if _OTHER_ONE.search(straight(new)) and not _OTHER_ONE.search(said):
+        return True
+    doer = _IS_DOING.search(straight(new)) if _TAKEN_BACK_DAY.search(new) else None  # "Corin is seeing her on Friday, not Thursday."
+    if doer and _person_word(doer.group(1), True, known) and not _OURS.search(straight(new)[doer.end(1):]) \
+            and not _mentions(said, stem(doer.group(1).lower())):
+        return True
+    if _THEIR_THING.search(straight(new)):  # "Nadia cancelled her flight to Oslo."
+        named = _someone(new, known, hers=True)
+        if named and not any(_mentions(said, n) for n in named):
+            return True
+    for sentence in _sentences(straight(new)):
+        for m in [*_ACTS.finditer(sentence), *_MOVED_AWAY.finditer(sentence)]:
+            opening = [t.group(0) for t in _TOKEN.finditer(sentence)][:1]
+            before = [t.group(0) for t in _TOKEN.finditer(_CLAUSE_MARK.split(sentence[:m.start()])[-1])]
+            while before and (before[-1].lower() in _HELPERS or before[-1].lower().endswith("ly")):
+                before.pop()
+            if len(before) > 1 and before[-1].lower() == "to" and before[-2].lower() in ("had", "decided"):
+                before = before[:-2]  # "I've had to pull out", "I decided to quit"; "I'd have to drop out" is no such thing
+                while before and before[-1].lower() in _HELPERS:
+                    before.pop()
+            if before and before[-1].lower() in ("and", "but", "so", "then"):
+                before = opening  # "I hurt my knee and dropped out": whoever the sentence opens with
+                if before and not (before[0].lower() in _OTHERS or _person_word(before[0], True, known)):
+                    continue
+            if not before or before[-1].lower() in _THEIR_OWN:
+                continue
+            who = before[-1][:-2] if before[-1].lower().endswith("'s") else before[-1]
+            if old.event_on and _CHANGES_A_DAY.search(m.group(0)):
+                continue  # who changed the day of an event is only who moved it
+            if who.lower() in _OTHERS:
+                if not _someone(said, known):
+                    return True
+            elif (not _CHANGES_A_DAY.search(m.group(0)) or _person_word(who, len(before) == 1, known)) and not _mentions(said, stem(who.lower())):
+                return True
+    return False
+
+
+# What is finished is said of all of it, by them, at the start of a clause ("I finished Dune", "Finally finished Saltmarsh
+# Letters.", "The poster is done."): anything else before it ("nearly", "haven't", "Ferg", "I thought") is no finish.
+_FINISH_WORD = _Rule(r"\bfinished\b", re.I)
+_LEAD_IN = (r"^(?:(?:so|and|but|then|well|oh|right|anyway|hey|yay|phew|hooray|yes|yeah|ok(?:ay)?|amika|today|yesterday|last\s+night|"
+            r"this\s+(?:morning|afternoon|evening)|guess\s+what|good\s+news)\b[\s,.!:;-]*)*")
+_ADVERBS = r"(?:(?:just|finally|now|already|actually|totally|completely|at\s+last|both|all|officially|properly|fully)\s+)*"
+_DONE_OBJECT = _Rule(_LEAD_IN + r"(?:(?:i|we)(?:\s?'?(?:ve|m|re)|\s+(?:have|am|are))?\s+)?" + _ADVERBS
+                     + r"(?:finished(?:\s+with)?|completed|done\s+with)\s+(\S.*)$", re.I)
+_DONE_SUBJECT = _Rule(_LEAD_IN + r"(?:(?:the|my|our|that)\s+)?((?:[\w-]+\s+){0,5}?[\w-]+)(?:\s?'s|\s+is|\s+are|\s+has\s+been)\s+" + _ADVERBS
+                      + r"(?:done|finished|complete|completed|signed\s+off)(?:\s+(?:at\s+last|finally|now|today|yesterday|already|"
+                      r"last\s+night|this\s+(?:morning|afternoon|evening)|and\s+dusted|and\s+sent))*\s*(?:[.,!;:]|$|and\b)", re.I)
+# ...and not when they say what is left of it, only for today, or long ago
+_NOT_ALL = _Rule(r"\b(?:for\s+(?:today|now|tonight|the\s+(?:day|night|week|weekend|moment|time\s+being)|this\s+week)|apart\s+from|except|"
+                 r"save\s+for|all\s+but|but\s+not|to\s+go\b|still\s+(?:needs?|to|have|has|got)|years?\s+ago|months?\s+ago|"
+                 r"last\s+(?:year|summer|winter|spring|autumn|time)|as\s+a\s+(?:kid|child|teenager)|when\s+i\s+was|first\s+time|once\s+before)", re.I)
+_NO_SUBJECT = frozenset("the a an my our his her their your its i we he she they it you this that these those what who nobody everyone "
+                        "everything nothing something none no not half most part some only hardly neither if when once until unless "
+                        "before after while think reckon say says said hope wish till never nearly almost and but or".split())
+_CLAUSE = _Rule(r"[,;:]\s+|\s+-+\s+|\s+(?:and|but|so|then)\s+(?=(?:i|we)\b)", re.I)
+# Where the name of a thing ends ("Finished the scarf on the train.")
+_THING_ENDS = frozenset("last this yesterday today tonight at finally on in before after and but with for by while so now early over "
+                        "just during around ahead already from about of to through when that which even because then if it i we he "
+                        "she they everyone earlier while next first aloud again slowly".split())
+_ALL_OF_IT = frozenset("reading writing making building knitting sewing doing watching crocheting restoring".split())
+_KIND_OF_THING = frozenset(stem(w) for w in "book novel film series story game show".split())
+_DOING_BY_ANOTHER = _Rule(r"([\w-]+)(?:\s?'s|\s+(?:is|are|was|were|has|have|had|started|keeps|loves|likes)(?:\s+been)?)\s+"
+                          r"(?:(?:just|still|now|about|currently|already|only|busy)\s+)*$", re.I)
+
+
+def _own_doing(fact: Fact, at: int) -> bool:
+    """Whether they are the one in the middle of it ("I'm halfway through ..."; not "Ferg's halfway through ...")."""
+    m = _DOING_BY_ANOTHER.search(re.split(r"[.!?]", straight(fact.text)[:at])[-1])
+    return m is None or m.group(1).lower() in ("i", "we") or (fact.kind != "said" and m.group(1).lower() == "he")
+
+
+def _thing(text: str) -> tuple[list[str], frozenset[str]]:
+    """The stems of what a phrase names, in order, up to where its name ends ("the fog book at last": fog, book), and
+    every stem of the phrase to its first stop."""
+    phrase = re.split(r"[.,!;:?()\"]", straight(text))[0]
+    toks = re.findall(r"[a-z0-9'-]+", phrase.lower())
+    if len(toks) > 1 and toks[0].endswith("ing") and toks[1] in ("the", "my", "our", "a", "an", "that"):
+        if toks[0] not in _ALL_OF_IT:
+            return [], frozenset()  # "finished digging the pond" is a part of it
+        toks = toks[1:]  # "finished reading the fog book"
+    name = []
+    for i, w in enumerate(toks):
+        if i and w in _THING_ENDS and any(t not in ("the", "my", "our", "a", "an", "that") for t in toks[:i]):
+            break
+        name.append(w)
+    none = _DONE_WORDS | _NOT_A_THING | _SMALL_TALK
+    return [s for w in name for part in w.split("-") for s in stems(part) if s not in none], stems(phrase) - none
+
+
+def _finished(text: str) -> list[list[str]]:
+    """What they say they finished, each as its stems in order; none for what is not all done, or someone else's."""
+    text = straight(text)
+    if text.endswith("?") or _IF.search(text) or _NOT_ALL.search(text):
+        return []
+    parts = _CLAUSE.split(text)
+    out = []
+    for i, part in enumerate(parts):
+        if m := _DONE_OBJECT.search(part):
+            own = i == 0 or re.match(r"(?:i|we)\b", part, re.I) or all(_nothing_said(p) for p in parts[:i])
+            thing = _thing(m.group(1))[0] if own else []
+        elif m := _DONE_SUBJECT.search(part):
+            if any(w in _NO_SUBJECT for w in m.group(1).lower().split()):
+                continue
+            thing = _thing(m.group(1))[0]
+        else:
+            continue
+        if thing:
+            out.append(thing)
+    return out
+
+
+def _nothing_said(part: str) -> bool:
+    return not stems(part)
+
+
+def _same_thing(done: list[str], doing: str) -> bool:
+    """Whether what is finished is what was in progress: the same last word, and all of one in the other. A last "book"
+    or "film" may be left out of either ("the Dune book" is Dune)."""
+    now, held = _thing(doing)
+    if not done or not now:
+        return False
+    short = [now, now[:-1]] if len(now) > 1 and now[-1] in _KIND_OF_THING else [now]
+    mine = [done, done[:-1]] if len(done) > 1 and done[-1] in _KIND_OF_THING else [done]
+    return any(a[-1] == b[-1] and (set(a) <= held or set(b) <= set(a)) for a in mine for b in short)
 
 
 def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:
@@ -1021,7 +1328,8 @@ def _facts_read(user_text: str) -> list[tuple[str, str, str]]:
         elif m := _NAMED.search(s):
             thing = m.group(1).strip().lower()
             out.append((f"named:{thing}", "said", f"His {thing} is called {m.group(2).strip()}."))
-        if (m := _MOVED.search(s)) and not _not_a_home(where := _place(m.group(1))):
+        supposed = _SUPPOSED.search(s) is not None  # "If I moved to Leeds I'd miss the moors." is no home
+        if (m := _MOVED.search(s)) and not supposed and not _not_a_home(where := _place(m.group(1))):
             out.append(("home", "core", f"He lives in {where} (he moved there)."))
         elif (m := _HOME.search(s)) and not _not_a_home(where := _place(m.group(1))):
             out.append(("home", "core", f"He said he lives in or comes from {where}."))
@@ -1029,7 +1337,7 @@ def _facts_read(user_text: str) -> list[tuple[str, str, str]]:
             out.append(("birthday", "core", f"His birthday is {m.group(1).strip()}."))
         if m := _WORK.search(s):
             out.append(("work", "core", f"About his work, he said: \"I {m.group(0).strip()[2:]}\""))
-        elif (m := _NEW_WORK.search(s)) and not _NOT_A_PLACE.search(where := _place(m.group(1))):
+        elif (m := _NEW_WORK.search(s)) and not supposed and not _NOT_A_PLACE.search(where := _place(m.group(1))):
             out.append(("work", "core", f"He works at {where} now (a new job)."))
         if m := _REMEMBER.search(s):
             said = m.group(1).strip()
@@ -1804,15 +2112,22 @@ class MemoryStore:
         a move of house, something finished, and a day put right (`_changed_too`). `turn_id`: their turn, which a moved
         event's new words carry; `into`: the key their new words are kept under (what a move or a finish closed is
         its window before)."""
-        if own and self._changed_too(text, before, keep, turn_id, into):
+        text, whole = _really(text), text  # what did not happen changes nothing (review-67 B)
+        if own and text and self._changed_too(text, before, keep, turn_id, into, whole):
             return True
         cancel = bool(_CANCEL.search(text))
+        if cancel and day is not None and _COMES_ANOTHER_DAY.search(text):
+            cancel = False  # "The boiler man can't come Monday, he's coming Wednesday instead." is a move
         if not (_CHANGE.search(text) or cancel):
             return False
         topic = stems(text) - _CHANGE_WORDS - (_CANCEL_WORDS if cancel else frozenset())
         if not topic:
             return False
-        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
+        known = self.people()
+        taste = _USED_TO_FEEL.search(text) is not None
+        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep
+                 and not (topic & stems(f.text) and _another(text, f, known))
+                 and not (taste and not _carries_liking(f.text))]  # someone else's day or doing (review-67 B)
         if cancel:
             today = date.fromtimestamp(before).isoformat()
             coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
@@ -1866,20 +2181,21 @@ class MemoryStore:
         old = best[0]
         if old.event_on and day is not None and day.isoformat() != old.event_on and not cancel \
                 and old.event_on >= date.fromtimestamp(before).isoformat():
-            self._move_event(old, day, before, turn_id, words=text)
+            self._move_event(old, day, before, turn_id, words=whole)
             return True
         # a contradiction closes the old window; what they said is the window before of their new words
         self._close_into(old.key, before, into if own and old.key.startswith("life:") else None)
         return False
 
-    def _changed_too(self, text: str, before: float, keep: set[str], turn_id: Optional[str], into: Optional[str]) -> bool:
+    def _changed_too(self, text: str, before: float, keep: set[str], turn_id: Optional[str], into: Optional[str],
+                     whole: str = "") -> bool:
         """A day put right moves the newest event to come that names the day they took back (True: moved); a move of
         house closes the newest thing they said of where they live; something finished closes the one thing they said
         they were in the middle of that shares a word with it. What closed becomes the window before of their new words
         (`into`), so "where did I live before?" finds it, and forgetting the new words takes it."""
-        m, moved, done = _TAKEN_BACK_DAY.search(text), _MOVED_HOUSE.search(text), _DONE.search(text)
-        liked = _LIKE_NOW.search(text) if _TURNED.search(text) else None
-        if m is None and moved is None and done is None and liked is None:
+        m, moved, done = _TAKEN_BACK_DAY.search(text), _MOVED_HOUSE.search(text), _finished(text)
+        liked = _LIKE_NOW.search(text) if _TURNED.search(text) and not _ANOTHERS_VIEW.search(text) else None
+        if m is None and moved is None and not done and liked is None:
             return False  # most sentences: no fact read (filing reads every sentence of every message)
         # what they said, or her mind drew from it, as a contradiction reads (`_corrects`): not a person, a list or a note
         facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
@@ -1890,15 +2206,16 @@ class MemoryStore:
             today = date.fromtimestamp(before).isoformat()
             coming = [f for f in facts if f.event_on and f.event_on >= today and re.search(rf"\b{taken}s?\b", f.text, re.I)]
             about = {w for w in _topic(rest) - _PUT_RIGHT_WORDS - _CHANGE_WORDS if not any(c.isdigit() for c in w)}
-            if about:  # it names what it speaks of: only an event about that
-                coming = [f for f in coming if about & stems(f.text)]
+            if about:  # it names what it speaks of: only an event about that, and of whoever's it is
+                known = self.people()
+                coming = [f for f in coming if about & stems(f.text) and not _another(text, f, known)]
             elif facts:  # it names nothing: only what they said just before
                 last = max(f.at for f in facts)
                 coming = [f for f in coming if f.at == last]
             if meant is not None and coming:  # the date meant, not its weekday: "Not Saturday, it's Saturday 14 March."
                 old = max(coming, key=lambda f: (f.at, f.key))
                 if old.event_on != meant.isoformat():
-                    self._move_event(old, meant, before, turn_id, words=text)
+                    self._move_event(old, meant, before, turn_id, words=whole or text)
                     return True
             return False
         if moved is not None:
@@ -1915,27 +2232,30 @@ class MemoryStore:
                 if thing and thing <= stems(f.text) and (_DISLIKED.search(f.text) or _LEARNED_DISLIKE.search(f.text)):
                     self._close_into(f.key, before, into)
             return False
-        if done is not None:
-            said = _DONE_OBJECT.search(text) or _DONE_SUBJECT.search(text)
-            thing = (stems(said.group(1)) - _DONE_WORDS - _NOT_A_THING - _SMALL_TALK) if said else frozenset()
+        known = self.people() if done else {}
+        for named in done:
+            thing = frozenset(named)
             doing = []
             for f in facts:
                 of = _DOING_OBJECT.search(f.text)
-                if of and thing & (stems(of.group(1)) - _NOT_A_THING - _SMALL_TALK):
+                if of and _same_thing(named, of.group(1)) and _own_doing(f, of.start()) and not _another(text, f, known):
                     doing.append(f)
-            if len(doing) == 1:
+            # not when another they are in the middle of may be it ("Dune", and "Dune aloud to my nephew")
+            rivals = [f for f in facts if f not in doing and (of := _DOING_OBJECT.search(f.text))
+                      and thing <= _thing(of.group(1))[1] and _own_doing(f, of.start())]
+            if len(doing) == 1 and not rivals:
                 self._close_into(doing[0].key, before, into)
-            due = [f for f in facts if thing and thing <= stems(f.text) and _due_thing(f.text) in thing]
+            due = [f for f in facts if thing <= stems(f.text) and _due_thing(f.text) in thing
+                   and not _owners(f.text, thing, known) - {"mine"} and not _another(text, f, known)]
             if len(due) == 1 and due[0] not in doing:  # what was due: done, it is due no more
                 self._close_into(due[0].key, before, into)
-            if thing:  # and what a friend would have asked about is over: no "how did the dentist go?" after "The
-                # dentist is done." (week-sim S7)
-                # not one still to come, unless it was due by then ("Lunch is done." is not Saturday's lunch)
-                on = date.fromtimestamp(before).isoformat()
-                for t in self.threads():
-                    if t.state != "settled" and thing <= stems(t.text) \
-                            and (not t.event_on or t.event_on <= on or _due_thing(t.text) in thing):
-                        self._settle(t.key, before)
+            # and what a friend would have asked about is over: no "how did the dentist go?" after "The dentist is
+            # done." (week-sim S7); not one still to come ("Lunch is done." is not Saturday's): what was due went above
+            on = date.fromtimestamp(before).isoformat()
+            for th in self.threads():
+                if th.state != "settled" and thing <= stems(th.text) and (not th.event_on or th.event_on <= on) \
+                        and not _owners(th.text, thing, known) - {"mine"}:
+                    self._settle(th.key, before)
         return False
 
     def _close_into(self, key: str, at: float, into: Optional[str]) -> None:
@@ -2026,8 +2346,12 @@ class MemoryStore:
                 if len(rest) < len(sentences):
                     chunk = " ".join(rest)
                     day = event_day(chunk, said_on)
-            if day is None and self._cancelled_on and self._cancelled_on >= said_on.isoformat():
-                day = date.fromisoformat(self._cancelled_on)  # what calls an event off is of its day: "tonight?" finds it
+            if day is not None and any(_CANCEL.search(_really(s)) for s in _sentences(chunk)):
+                # what calls an event off is no event to come (review-67 B: it could open tomorrow's day): only what still
+                # stands beside it gives the note a day. Recall reads the day it was from `_off_days`.
+                day = event_day(" ".join(p for s in _sentences(chunk) for p in _PARTS.split(s) if not _CANCEL.search(_really(p))), said_on)
+                if day is not None and day.isoformat() == self._cancelled_on:
+                    day = None
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
             found = thread_of(chunk, said_on)  # read whole first: words of crisis anywhere in it open none
@@ -2036,7 +2360,7 @@ class MemoryStore:
                 left = " ".join(s for s in _sentences(chunk) if not _CANCEL.search(s) and not _ORDER.search(s))
                 on = event_day(left, said_on)
                 found = (on, "dated") if on and on >= said_on and stems(left) - _WHEN_WORDS - _SMALL_TALK else None
-            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
+            if found is not None and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
 
@@ -2441,7 +2765,9 @@ class MemoryStore:
         # most), or half of what the message's words and their synonyms could match ("How was running club?" after 80 talks of it)
         reach = sum(math.log(1 + total / df[s]) * weight for s, weight in query.items() if s in df)
         threshold = min(math.log(1 + total / max(2.0, total / 8)), 0.5 * reach) if reach else math.log(1 + total / max(2.0, total / 8))
-        due = [f for f in rest if f.event_on and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(f.event_on)).days <= EVENT_DAYS_AFTER]
+        off = self._off_days(rest)  # what they called off is of its day too: "Am I free tonight?" finds it
+        due = [f for f in rest if (on := f.event_on or off.get(f.key))
+               and -EVENT_DAYS_BEFORE <= (today - date.fromisoformat(on)).days <= EVENT_DAYS_AFTER]
         food = asks_about_food(message)
         if food:  # what he can't or won't eat, whatever words he asks with (mem-h5)
             due += [f for f in rest if f not in due and is_diet(f.text)]
@@ -2518,7 +2844,7 @@ class MemoryStore:
         # what they had said before beside its answer (false recall 0.147, 0.086 without; docs/MEMORY_MAX.md)
         for f in core:
             take(f)
-        for f in [*fitting[:1], *sorted(due, key=lambda f: f.event_on or ""), *fitting[1:]]:
+        for f in [*fitting[:1], *sorted(due, key=lambda f: f.event_on or off.get(f.key, "")), *fitting[1:]]:
             if take(f):
                 for name, person in people.items():  # who someone in a picked fact is
                     if person is not f and person not in picked and re.search(rf"\b{re.escape(person.person or '')}\b", f.text):
@@ -2595,6 +2921,22 @@ class MemoryStore:
             return CHECK_LINE.format(line=lines[f.key])
         return ""
 
+    def _off_days(self, facts: list[Fact]) -> dict[str, str]:
+        """The day of what each note calls off: the event its words closed, else the day they name. Never the note's own
+        `event_on`, which everything that looks ahead reads as an event to come."""
+        out: dict[str, str] = {}
+        for f in facts:
+            if f.event_on or not f.key.startswith("life:") or not _CANCEL.search(f.text) or not _CANCEL.search(_really(f.text)):
+                continue
+            with self.lock:
+                assert self.db is not None
+                row = self.db.execute("SELECT text, at FROM fact_history WHERE why = 'retired' AND replaced_at = ? ORDER BY id LIMIT 1",
+                                      (f.at,)).fetchone()
+            day = event_day(row[0], date.fromtimestamp(row[1])) if row else event_day(f.text, date.fromtimestamp(f.at))
+            if day is not None:
+                out[f.key] = day.isoformat()
+        return out
+
     def _outdated(self, message: str, facts: list[Fact]) -> set[str]:
         """The keys left out of one answer: of two notes of theirs that hold the same words of the question, the older,
         when the later one says it changed (`_NEWS`) and gives another day or number, or that it is over (`_OVER`). On a
@@ -2605,16 +2947,28 @@ class MemoryStore:
         named = stems(" ".join(w for w in message.split()[1:] if w[0].isupper()))
         said = [(f, asked & _stems_e(f.text), _values(f.text)) for f in facts if f.key.startswith("life:")]
         out: set[str] = set()
+        known: Optional[dict[str, str]] = None
         for new, held, values in said:
             if not held or not _NEWS.search(new.text):
+                continue
+            # what did not happen is no news (review-67 B), and "finished" only of what they finished
+            news = " ".join(_really(s) for s in _sentences(new.text) if not _FINISH_WORD.search(s))
+            done = [] if _NEWS.search(news) else [thing for s in _sentences(new.text) for thing in _finished(s)]
+            if not _NEWS.search(news) and not done:
                 continue
             for old, theirs, was in said:
                 both = theirs & held
                 if old.at >= new.at or not both or not (theirs <= held or len(_topic(old.text) & _topic(new.text)) >= 2):
                     continue
                 if (old.event_on and new.event_on and old.event_on != new.event_on) or (values and was and values != was) \
-                        or (not broad and not was and not old.event_on and both - named and _OVER.search(new.text)):
-                    out.add(new.key if strict else old.key)
+                        or (not broad and not was and not old.event_on and both - named
+                            and (_OVER.search(news) or done)):
+                    known = self.people() if known is None else known
+                    of = _DOING_OBJECT.search(old.text)
+                    if done and not any(set(thing) <= stems(old.text) and (of is None or _own_doing(old, of.start())) for thing in done):
+                        continue
+                    if not _another(new.text, old, known):
+                        out.add(new.key if strict else old.key)
         return out
 
     def _was(self, message: str, query: dict[str, float], room: int) -> tuple[list[str], set[str]]:
