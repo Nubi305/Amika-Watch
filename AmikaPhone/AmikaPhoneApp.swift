@@ -10,6 +10,7 @@ struct AmikaPhoneApp: App {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
         #endif
+        ReleaseProbe.startStageLog()  // crash-hunt stall step 1: her turn's stages in the probe's log (simulator only)
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         PhoneCrashShield.shared.start()
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
@@ -35,6 +36,7 @@ struct AmikaPhoneApp: App {
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
         PhoneHerMessages.shared.start()  // her-messages step 3: what waits to be sent goes when the app comes in front
+        PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
@@ -74,9 +76,12 @@ struct AmikaPhoneApp: App {
                     #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
+                        // docs/briefs/float.md: in the background her frame loop runs only while she floats.
+                        AmikaFloat.shared.sceneChanged(background: phase == .background)
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
+                        AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her

@@ -65,6 +65,7 @@ struct SettingsGroupScreen: View {
                 DeleteAllSection(model: model)
             case .appearance:
                 AppearanceSettingsSection()
+                FloatSettingsSection()  // docs/briefs/float.md: she floats over the screen
             case .about:
                 AboutSettingsSection()
                 CrashReportsSettingsSection()  // crash-hunt: their crash and hang reports, in every build
@@ -320,6 +321,7 @@ struct AboutSettingsSection: View {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
+            CheckupRow()  // she tests herself on this iPhone and the Watch (CheckupViews.swift)
             // The notices of what the apps ship (THIRD_PARTY_NOTICES.md, bundled): a licence condition (MIT, Apache-2.0).
             NavigationLink(LicensesText.title) { LicensesScreen() }
                 .accessibilityIdentifier("licensesLink")

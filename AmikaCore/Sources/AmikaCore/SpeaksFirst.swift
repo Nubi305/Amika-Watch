@@ -1263,6 +1263,7 @@ public final class SpeaksFirstBook: @unchecked Sendable {
 
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil) {
+        guard !CheckupSeal.active else { return }  // her checkup's lines start no care hold and no check-in (R-2200)
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace) }
         if reading == .flagged {
             for listener in lock.withLock({ flaggedListeners }) { listener() }
@@ -1281,7 +1282,10 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         notifier.removePending(ids)
     }
 
-    public func book(_ booking: SpeaksFirstBooking, now: Date) { update { $0.book(booking, now: now) } }
+    public func book(_ booking: SpeaksFirstBooking, now: Date) {
+        guard !CheckupSeal.active else { return }  // her checkup books no line of hers
+        update { $0.book(booking, now: now) }
+    }
 
     /// The plan's `cancel`: these pending lines go, request and words (a line an earlier build booked about a thing of
     /// theirs, or one of hers yielding its day to an asked follow-up).
