@@ -159,3 +159,24 @@ Decision: `deleteAll` bumps `freezeGeneration` under `freezeLock`; the probe rea
 `AmikaPhoneUITests/CrashShieldUITests.swift` `testAForcedFreezeIsNamedInAReport` freezes the app for 3 s. The reviewer found it can pass with dead observers, because the launch pass's 8 s sample lands in the forced 6-9 s freeze. Also unchecked: whether the app under test is `P_TRACED` under xcodebuild; if it is, the probe is off and the test fails. Not measured until a Compile runs.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent"],"by":["claude-code"]} -->
+
+## D-33610 Freeze probe waits while idle (S6)
+Decision: the PhoneFreezeProbe wakes on the pass-begin observer, not 4 times a second at user-interactive priority for the app's whole life.
+Why: the lead's review S6: "PhoneFreezeProbe wakes 4×/s at user-interactive priority for the app's whole life: wait on the pass-begin observer instead".
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3736 agent","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33608 Freeze probe green on the iPhone simulator (Compile 50933418564)
+Compile 50933418564 on `8aef0c010` (branch tip `95c69ab6e`) was green on core-mac, apple and release-probe. A forced 3 s freeze wrote a FREEZE-REPORT on the simulator, and all four CrashShieldUITests passed. Simulator only: not measured on a real iPhone, and the probe's cost is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3573 tool","f944ee1c:L3582 tool","f944ee1c:L3588 agent"],"by":["claude-code"]} -->
+
+## F-tests-33601 test_check_guards plant adds an empty first line
+The `plant` helper in `.github/scripts/test_check_guards.py` adds an empty first line, so a planted import sits on line 3, not 2. 16 cases failed with `assert False` on any("Track.swift:2:" in p ...) (unverified). Fixed by asserting `Track.swift:3:`; 20 import and pin tests then pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3769 tool","f944ee1c:L3775 agent","f944ee1c:L3776 agent"],"by":["claude-code"]} -->
+
+## F-tests-33602 NativeCrashTests name shapes: numbers after llvm hidden
+`namesOfCodeAreKept` failed on `ggml_metal_graph_compute.llvm.1234567890123456789`: (NativeCrash.identifier(name, limit: 100) → "<hidden>") == (name → ...) (unverified) at NativeCrashTests.swift:152. The regex in `AmikaCore/Sources/AmikaCore/NativeCrash.swift` was changed; the filtered suite then passed 159 tests in 35 suites.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3742 tool","f944ee1c:L3749 agent","f944ee1c:L3750 tool","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
