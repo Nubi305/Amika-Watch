@@ -576,3 +576,15 @@ On run 50947221124 (storm branch at 52da20af), the stage log has no STAGE start 
 Tried: `git merge --no-commit --no-ff 5ffe331cd` with uncommitted notes. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". Worked: commit the memory notes first (`git add memory; git commit`), then merge. The merge then stopped with a conflict in docs/compile/REQUEST.md, both sides adding a line at the end, which was resolved by hand.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7400 tool","b6165ddf:L7405 agent","b6165ddf:L7411 tool"],"by":["claude-code"]} -->
+
+## D-56439 Apple-model reply bound: 60 s to first word, 30 s quiet
+Decision: a reply from Apple's on-device model is cut if no first word comes within 60 s, or it goes quiet for 30 s, the same way her mind's bound works.
+Why: the simulator cannot run Apple's model, so the limits are the agent's own choice and are not measured on a device.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7703 agent","b6165ddf:L7662 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56425 Apple's on-device model reply had no time limit, so a hung reply held the turn
+LiteAmika.swift (`session.streamResponse`) and PhoneBrain.swift's `LanguageModelSession` reply had no time bound, unlike her mind (MindBound.onDevice, 180 s first token, 30 s quiet). A hung reply would leave the turn open: every later Send only queues, and Stop does nothing on the Lite path. Found by reading the code; not seen happening and not tied to the crash probe. A bound and a `letGo` that drops a cancelled session are written in a worktree, not yet compiled or tested.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7638 agent","b6165ddf:L7649 agent","b6165ddf:L7662 agent","b6165ddf:L7703 agent"],"by":["claude-code"]} -->
