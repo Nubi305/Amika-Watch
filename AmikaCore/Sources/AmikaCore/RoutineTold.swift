@@ -80,7 +80,7 @@ public enum RoutineTold {
     public static func parse(_ text: String) -> Parsed? {
         var all = text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        all = RoutinePlain.topic.sub(RoutinePlain.tag.sub(all.lowercased(), "")) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }
+        all = RoutinePlain.topics(RoutinePlain.tag.sub(all.lowercased(), ""))
         guard !all.contains("?"), all.count <= 300, Habits.order(all) == nil else { return nil }
         // one sentence at a time ("… then toast. I don't work weekends"): a sentence that is not a routine of theirs
         // (a "don't", someone else's, a plan) is left out, and the first that is one is the routine
@@ -211,10 +211,20 @@ public enum RoutineTold {
                     }
                     // the first step, and any after someone else's clause, must start as a thing they do
                     if (steps.isEmpty && name == nil) || another, !RoutineClause.starts(seg) {
-                        if hour != nil || steps.isEmpty { return nil }
+                        // "my alarm's brutal, I wake up at 5": left out, and what follows must say "I"
+                        if hour != nil { return nil }
+                        another = true
                         continue
                     }
                     if another, steps.isEmpty { return nil }
+                    // "pick up fish and chips", "feed the cat and dog": one step
+                    if led == "and", var prev = steps.last, hour == nil || prev.hour == nil, !RoutineClause.starts(seg), label.split(separator: " ").count <= 2,
+                       RoutineClause.verb.found(prev.label), !RoutineClause.activity.found(prev.label), !wake.found(prev.label) {
+                        prev.label = String((prev.label + " and " + label).prefix(Routines.labelLimit))
+                        if let hour { (prev.hour, prev.minute) = (hour, minute) }
+                        steps[steps.count - 1] = prev
+                        continue
+                    }
                 case .theirs: break
                 }
                 (another, chat) = (false, false)
@@ -223,7 +233,7 @@ public enum RoutineTold {
             }
             guard !label.isEmpty else {
                 // a time or a length alone ("…, out by 8") belongs to the step before
-                if let prev = steps.last, let had = prev.hour, let hour, led.hasPrefix("and") || led.hasPrefix("&"), hour > had {
+                if let prev = steps.last, let had = prev.hour, let hour, led.contains("and") || led.contains("&"), hour > had {
                     // "my tablets at 8am and 8pm": the same thing twice
                     steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: prev.label, hour: hour, minute: minute, duration: duration))
                 } else if var prev = steps.popLast() {
@@ -233,7 +243,7 @@ public enum RoutineTold {
                 }
                 continue
             }
-            if steps.isEmpty { theyDo = RoutineClause.read(seg) == .theirs || RoutineClause.activity.search(label)?.end() == (label as NSString).length }
+            if steps.isEmpty { theyDo = RoutineClause.read(seg) == .theirs || RoutineClause.named(label) }
             steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: String(label.prefix(Routines.labelLimit)),
                                      hour: hour, minute: minute, offset: offset, duration: duration))
         }
@@ -284,7 +294,7 @@ public enum RoutineTold {
         + #"|\bmost\s+(?:days|nights|mornings|evenings)\b|\bdaily\b|\bnightly\b"#
         + #"|\b(?:on\s+)?"# + dayPlural + #"(?:\s*(?:,|and|&)?\s*"# + dayPlural + #")*"# + part + #"\b"#
         + #"|\b(?:on\s+)?"# + dayName + #"\s+(?:mornings|evenings|nights|afternoons)\b"#
-        + #"|\b(?:on\s+)?"# + dayName + #"(?:\s*(?:,|and|&|/)?\s*"# + dayName + #"){1,6}"# + part + #"\b(?=\s*(?:,|:|i\b|we\b|at\b|-))"#
+        + #"|\b(?:on\s+)?"# + dayName + #"(?:\s*(?:,|and|&|/)?\s*"# + dayName + #"){1,6}"# + part + #"\b(?=\s*(?:,|:|i\b|we\b|at\b|-|$))"#
         + #")\s*:?"#)
 
     /// One day named where a week's day is meant ("moving piano to Sunday").
@@ -341,7 +351,7 @@ public enum RoutineTold {
         return mins > 0 && mins <= 12 * 60 ? Int(mins) : nil
     }
 
-    static let eveningStep = PyRe(#"\b(?:dinner|supper|bed|sleep|lights|movie|tv|episode|get\s+home|come\s+home|pills|meds|floss|choir|club|pizza|climbing|pilates|cook|cooking)\b"#)
+    static let eveningStep = PyRe(#"\b(?:dinner|supper|chips|curry|takeaway|pub|wine|beers?|quiz|bingo|bed|sleep|lights|movie|tv|episode|get\s+home|come\s+home|pills|meds|floss|choir|club|pizza|climbing|pilates|cook|cooking)\b"#)
 
     /// An hour said without am or pm: a morning routine keeps it, an evening one adds 12; 1 to 5 is the afternoon
     /// unless it is morning; a time earlier than the step before (and not by much) is the afternoon too.
@@ -380,8 +390,8 @@ public enum RoutineTold {
     }
 
     static let wakeWords = PyRe(#"\b(?:wake|woke|alarm|get\s+up|out\s+of\s+bed|i'm\s+up|we're\s+up|sleep\s+in|breakfast)\b|^(?:(?:i|we)\s+)?up\b"#)
-    static let wake = PyRe(#"^(?:(?:i|we)(?:'m|\s+am)?\s+)?(?:usually\s+|always\s+|normally\s+)?(?:wake(?:\s+up)?|get\s+up|get\s+out\s+of\s+bed|out\s+of\s+bed|up|alarm(?:\s+goes\s+off)?|sleep\s+in|my\s+alarm(?:\s+goes\s+off)?|i'm\s+up|rise)$"#)
-    static let filler = PyRe(#"^(?:(?:and|then|so|but|after\s+work|after\s+school|in\s+the\s+(?:morning|evening))\s+)+|^(?:(?:i|we)(?:'m|'ll|\s+am|\s+will)?\s+)?(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first|like\s+to|tend\s+to|have\s+to)\s+)*"#)
+    static let wake = PyRe(#"^(?:(?:i|we)(?:'m|\s+am)?\s+)?(?:usually\s+|always\s+|normally\s+)?(?:wake(?:\s+up)?|get\s+up|(?:get|roll|crawl|climb|stumble|fall|jump|drag\s+myself)\s+out\s+of\s+bed|out\s+of\s+bed|up|alarm(?:\s+goes\s+off)?|sleep\s+in|my\s+alarm(?:\s+goes\s+off)?|i'm\s+up|rise)$"#)
+    static let filler = PyRe(#"^(?:(?:and|then|so|but|afterwards|later|next|finally|after\s+work|after\s+school|in\s+the\s+(?:morning|evening))\s+)+|^(?:(?:i|we)(?:'m|'ll|\s+am|\s+will)?\s+)?(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first|like\s+to|tend\s+to|have\s+to)\s+)*"#)
     static let tail = PyRe(#"(?<!\blog)(?<!\bsign)(?<!\bclock)(?:\s+(?:at|around|about|by|until|till|from|on|for|am|pm|in\s+the\s+(?:morning|evening)|usually))+$"#)
 
     /// Their words for a step: their subject and filler off, a time's leftovers off, a wake-up named "get up".

@@ -231,3 +231,20 @@ After merging the lead into claude/v15-routines, `swift test --filter RoutineFre
 Set 4 (`RoutineHeldOut4Tests.swift`) scored precision 0.45 (20/44) and recall 0.67 (20/30) on the rules as they stood (L3036). The agent then edited RoutineTold/RoutineClause to fix those MISS lines, and the same set scored precision 0.97 (29/30) and recall 0.97 (29/30) (L3141). Treat set 4 as tuned-on; the blind fifth set is the honest check.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3036 tool","65d3f358:L3141 tool"],"by":["claude-code"]} -->
+
+## D-97415 Routines: plain-words pass before the rules read a routine sentence (RoutinePlain)
+Decision: AmikaCore/Sources/AmikaCore/RoutinePlain.swift turns clock words ("half past six", "quarter to 8", "7.30", "from 6 to 7") into plain times and strips asides ("while she's in there", "unless it rains", "since I retired") before RoutineTold and RoutineClause read the sentence. Rules only, no model call.
+Why: the first scoring of routines set 5 (`routines_told_5.json`, written blind) gave precision 0.68 (17/25) and recall 0.57 (17/30) (L3243). The agent then added the plain-words pass and tuned on that set.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3243 tool","65d3f358:L3278 agent","65d3f358:L3288 agent","65d3f358:L3297 agent","65d3f358:L3324 agent"],"by":["claude-code"]} -->
+
+## F-routines-97406 Routines set 5 is no longer blind after the rule edits
+Routines set 5 (`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_5.json`, key `held_out_5`, written by a subagent that had not read the rules, D-97414) scored precision 0.68 (17/25), recall 0.57 (17/30) on the first run (L3243). After the RoutinePlain and RoutineTold edits it scores precision 1.0 and recall 1.0 at 30/30 (L3335). Treat set 5 as tuned-on, like set 4 (F-routines-97405).
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3243 tool","65d3f358:L3325 tool","65d3f358:L3335 tool"],"by":["claude-code"]} -->
+
+## F-routines-97407 Routines blind held-out set 6 written, not yet scored
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_6.json` (key `held_out_6`): 60 made-up sentences, 30 routines and 30 non-routines, written by an opus subagent told not to read Swift source, fixtures, tests or notes and not to run the parser. Its format check passed (parses, counts, no duplicates, labels present in the sentence). The parser's score on it is not measured. It is to be scored once, with no tuning on it, after the rule edits.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3330 agent","65d3f358:L3349 subagent","65d3f358:L3355 agent"],"by":["claude-code"]} -->

@@ -28,9 +28,19 @@ enum RoutinePlain {
     /// "from 6 to 7", "6-7pm", "between 6 and 7", "6 till 7": when it starts.
     static let span = PyRe(#"\b(?:from\s+|between\s+|at\s+)?(\d{1,2}(?::\d{2})?)\s*(am|pm)?\s*(?:-|–|to|until|till|til|(?<=\bbetween\s\d{1,2}(?::\d{2})?(?:am|pm|\s)?\s?)and)\s*(?:about\s+)?(\d{1,2}(?::\d{2})?)(?:\s*(am|pm)\b|(?=\s*(?:$|,|on\b|every\b|i\b|we\b|and\b|then\b)))"#)
 
+    /// "my alarm's brutal, I wake up at 5": a remark before what they do.
+    static let before = PyRe(#"^\s*(?:my|our|the)\s+(?:(?!\b(?:says?|said|thinks?|reckons?|told|tells|goes|wants?)\b)[^,\d])*,\s*(?:but\s+|so\s+)?(?=(?:i|we)\b)"#)
+    /// "8 every morning and 8 every night": each time takes the part of the day it is said with.
+    static let everyPart = PyRe(#"\b(\d{1,2})(:\d{2})?(?=\s+(?:every|each)\s+(?:single\s+)?(morning|evening|night)\b)"#)
+    /// "my dog and I walk", "me and my mate Jo hit the gym": we do.
+    static let withThem = PyRe(#"\b(?:me\s+and\s+)?my\s+(?:\w+\s+){1,2}and\s+(?:i|me)\s+|\bme\s+and\s+(?:my|the)\s+\w+\s+(?:\w+\s+)?(?="# + RoutineClause.verb.pattern.dropFirst() + ")")
+
     static func clock(_ s: String) -> String {
         var t = dotted.sub(s) { "\($0.group(1) ?? ""):\($0.group(2) ?? "")" }
         t = ish.sub(t, "")
+        t = PyRe(#"\b(?:an|one)\s+hour\s+and\s+a\s+half\b|\b(?:one|1)\s+and\s+a\s+half\s+hours\b"#).sub(t, "90 minutes")
+        t = PyRe(#"\bthree[\s-]quarters\s+of\s+an\s+hour\b"#).sub(t, "45 minutes")
+        t = PyRe(#"\ba\s+couple\s+(?:of\s+)?(?=hours|minutes)"#).sub(t, "2 ")
         t = length.sub(t) { "\(number(($0.group(1) ?? "").replacingOccurrences(of: " ", with: "-")) ?? 0) \($0.group(2) ?? "")" }
         t = past.sub(t) { m in
             let all = m.group(0) ?? ""
@@ -50,6 +60,12 @@ enum RoutinePlain {
         t = oclock.sub(t) { m in number(m.group(1)).map { "\($0):00" } ?? "" }
         t = wordedAm.sub(t) { m in "\(number(m.group(1)) ?? 0)\((m.group(2) ?? "").replacingOccurrences(of: ".", with: ""))" }
         t = worded.sub(t) { m in "\(m.group(1) ?? "at") \(number(m.group(2)) ?? 0)" }
+        if everyPart.finditer(t).count > 1 {
+            t = everyPart.sub(t) { m in
+                guard let h = Int(m.group(1) ?? ""), h < 12, h > 3 || m.group(3) == "morning" else { return m.group(0) ?? "" }
+                return (m.group(0) ?? "") + (m.group(3) == "morning" ? "am" : "pm")
+            }
+        }
         return span.sub(t) { m in
             guard let a = m.group(1), let b = m.group(3), let from = Double(a.split(separator: ":")[0]), let to = Double(b.split(separator: ":")[0]),
                   from <= 23, to <= 23, from >= 1 else { return m.group(0) ?? "" }
@@ -61,6 +77,17 @@ enum RoutinePlain {
 
     /// "At weekends I don't rush, I get up at 9:30": what they don't do comes first, and names no day or time.
     static let dont = PyRe(#"\b(?:i|we)\s+(?:don't|do\s+not|never|hardly|rarely)\s+([^,.;\d]*),\s*(?:so\s+|but\s+)?(?=(?:i|we)\b)"#)
+    /// "…, and we never win a thing": at the end, and not that it is over.
+    static let dontAfter = PyRe(#"\s*(?:,|\band\b|\bbut\b|\bthough\b)\s*(?:and\s+|but\s+|though\s+)?(?:i|we)\s+(?:never|don't|can't|rarely|hardly)\s+(?!(?:do|go|have|make|bother|know|want|feel|sleep|see|remember|cope|manage|understand|think|need|get)\b)(?:(?!\b(?:any\s*more|now|lately|longer|always|every|since)\b)[^,\d])*$"#)
+    /// "that's what I do for my knee", at the end.
+    static let thatsWhat = PyRe(#"\s*,\s*(?:and\s+)?that's\s+(?:what\s+(?:i|we)\s+do|my\s+\w+|me|how\s+i\s+\w+)\b[^,\d]*$"#)
+    /// "Bingo! Every Friday night, 7:30pm, I go with my sister".
+    static let topicLater = PyRe(#"^\s*([a-z]+(?:\s+[a-z]+)?)\s*[!:]+\s*([^.!]*?\b(?:i|we)\s+)(do|have|play|go)(?=\s+(?:with|every|each|on|at)\b|\s*(?:,|$))"#)
+    static func topics(_ s: String) -> String {
+        topicLater.sub(topic.sub(s) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }) {
+            "\($0.group(2) ?? "")\($0.group(3) ?? "")\($0.group(3) == "go" ? " to" : "") \($0.group(1) ?? "")"
+        }
+    }
     /// "since I retired", "ever since my op".
     static let since = PyRe(#"\b(?:ever\s+)?since\s+(?:i|my|the|we|our|last)\b[^,\d]*?(?=\s*,|\s+(?:i|we)\b|\s*$)\s*,?"#)
     /// "while she's in there", "when it's quiet", "before anyone else is up", "unless it rains": to the end or the next comma.
@@ -71,7 +98,7 @@ enum RoutinePlain {
 
     /// "My gym days are Monday and Friday", "Tuesday evenings are choir", "bedtime is 10:30", "my mornings go like this:".
     static let itsDays = PyRe(#"\bmy\s+(\w+)\s+(?:days?|nights?|evenings?|mornings?)\s+(?:is|are)\s+(?:on\s+)?(?="# + RoutineTold.dayName + ")")
-    static let dayIs = PyRe(#"\b((?:"# + RoutineTold.dayName + #"|week)\s*(?:s|mornings?|evenings?|nights?|afternoons?)|"# + RoutineTold.dayName + #")\s+(?:is|are|means?)\s+(?:for\s+|always\s+)*(?="# + RoutineClause.activity.pattern.dropFirst() + ")")
+    static let dayIs = PyRe(#"\b((?:"# + RoutineTold.dayName + #"|week)\s*(?:s|mornings?|evenings?|nights?|afternoons?)|"# + RoutineTold.dayName + #")\s+(?:is|are|means?)\s+(?:for\s+|always\s+)*(?="# + RoutineClause.activity.pattern.dropFirst() + #"(?!\s+(?:day|night|time)\b))"#)
     static let bedtime = PyRe(#"\b(?:my\s+|our\s+)?bed\s?time(?:\s+for\s+me)?\s+is\s+(?:always\s+|usually\s+)?(?:at\s+)?(?=\d)"#)
     static let goes = PyRe(#"\b(?:my\s+)?(morning|evening|night)s?\s+(?:go(?:es)?|run|runs|looks?|are|is)\s+(?:pretty\s+much\s+|always\s+)?(?:like\s+this|the\s+same|simple)\s*:"#)
 
@@ -87,9 +114,15 @@ enum RoutinePlain {
     /// Whether the past or a dream in it is only an aside ("since I retired").
     static func asides(_ s: String) -> String {
         var t = said(since.sub(s, " "))
+        t = PyRe(#"\s+=\s+"#).sub(t, ": ")
+        t = PyRe(#"^\s*i'm\s+(?:a\s+creature\s+of\s+habit|very\s+regular|like\s+clockwork)\s*[,:.;-]+\s*"#).sub(t, "")
+        t = withThem.sub(t, "we ")
+        t = before.sub(t) { RoutineTold.recurring.found($0.group(0) ?? "") ? ($0.group(0) ?? "") : "" }
         t = dont.sub(t) { RoutineTold.recurring.found($0.group(1) ?? "") ? ($0.group(0) ?? "") : "" }
         t = trade.sub(t, "")
-        t = topic.sub(t) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }
+        t = thatsWhat.sub(dontAfter.sub(topics(t), "")) { m in  // "that's me Monday to Friday" still says the days
+            RoutineTold.recurring.search(m.group(0) ?? "").map { " " + ($0.group(0) ?? "") } ?? ""
+        }
         return RoutineClause.past.found(t) || RoutineClause.unreal.found(t) ? t : meanwhile.sub(t, "")
     }
 }

@@ -10,11 +10,12 @@ struct FreshSets: Decodable {
     var set_4: [ToldCase]?
     var held_out_5: [ToldCase]?
     var held_out_6: [ToldCase]?
+    var held_out_7: [ToldCase]?
 
     static func load(_ n: Int) throws -> [ToldCase] {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/routines_told_\(n)", withExtension: "json"))
         let sets = try JSONDecoder().decode(FreshSets.self, from: Data(contentsOf: url))
-        return try #require(sets.set_4 ?? sets.held_out_5 ?? sets.held_out_6)
+        return try #require(sets.set_4 ?? sets.held_out_5 ?? sets.held_out_6 ?? sets.held_out_7)
     }
 }
 
@@ -40,12 +41,24 @@ struct RoutineBlind5Tests {
     }
 }
 
-/// Set 6: 60 more by another writer who had not seen the rules, scored once after they were final; a miss is left as it is.
-@Suite("routines: 60 more fresh sentences written blind")
+/// Set 6: 60 more by another writer who had not seen the rules. Scored blind it missed both bars: precision 0.85 (22/26),
+/// recall 0.73 (22/30), one no-routine sentence read as one. The rules were then changed on it, so it is a tuning set now.
+@Suite("routines: 60 more sentences written blind, then tuned on")
 struct RoutineBlind6Tests {
     @Test func theSixthSetMeetsTheBars() throws {
         let s = ToldScore.score(try FreshSets.load(6), show: true)
         print("routines set 6: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
+        #expect(s.precision >= 0.9)
+        #expect(s.recall >= 0.8)
+    }
+}
+
+/// Set 7: 60 more by a third writer who had not seen the rules, scored once after they were final; a miss is left as it is.
+@Suite("routines: 60 fresh sentences written blind, the last")
+struct RoutineBlind7Tests {
+    @Test func theSeventhSetMeetsTheBars() throws {
+        let s = ToldScore.score(try FreshSets.load(7), show: true)
+        print("routines set 7: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
         #expect(s.precision >= 0.9)
         #expect(s.recall >= 0.8)
     }

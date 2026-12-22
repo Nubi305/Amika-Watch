@@ -24,6 +24,8 @@ struct RoutinePlainTests {
         ("I volunteer at the library, Tuesdays 10 to 12", "3 volunteer at the library@10:0"),
         ("during the week I'm up at six thirty, coffee, then the train at 7.15", "23456 get up@6:30 | coffee | the train@7:15"),
         ("I take my tablets at 8am and 8pm every day", "1234567 take my tablets@8:0 | take my tablets@20:0"),
+        ("I give my cat her insulin at 8 every morning and 8 every night",
+         "1234567 give my cat her insulin@8:0 | give my cat her insulin@20:0"),
         ("I wake up at 4 on weekdays, start baking at 4:30 and finish at 1", "23456 get up@4:0 | start baking@4:30 | finish@13:0"),
     ]) func clockTimes(_ told: (String, String)) { #expect(Self.read(told.0) == told.1) }
 
@@ -44,12 +46,19 @@ struct RoutinePlainTests {
         ("Fencing! I do it every Monday at 8pm, been going for years", "2 do fencing@20:0"),
         ("I play bridge on Wednesdays at 2 in the afternoon, me and three old friends", "4 play bridge@14:0"),
         ("every weekday I'm up at 6 and I hate it", "23456 get up@6:0"),
+        ("my alarm's brutal, I wake up at 5 on weekdays then swim", "23456 get up@5:0 | swim"),
+        ("Bingo! Every Friday night, 7:30pm, I go with my sister and we never win", "6 bingo with my sister@19:30"),
+        ("6am spin class every Tuesday, kills me but I go", "3 spin class@6:0"),
+        ("I pick up fish and chips at 6 every Friday", "6 pick up fish and chips@18:0"),
     ]) func saidInPassing(_ told: (String, String)) { #expect(Self.read(told.0) == told.1) }
 
     @Test(arguments: [
         "Mondays I swim at 7 and Thursdays I row at 6",  // two in one breath: neither, rather than one with both days
         "I feel sick at 7 every morning", "I sneeze at 9 every morning", "I forget my pills at 9 every night",
         "In the book the old lighthouse keeper climbs the stairs at 8 every night", "Fridays are busy at 5 in the shop",
+        "I wake up with a pounding heart at 3am every night and I don't know why", "I shake at 4 every afternoon",
+        "In the film, the detective drinks whisky at 9 every night and lights a pipe",
+        "yeah sure, I get up at 4am every day and wrestle a bear before breakfast, obviously",
         "I get phone calls from scammers at 9 every morning", "every Monday at 9 I want to quit my job",
         "Mondays are the worst, I never get going before 10", "I hear the train at 5:40 every morning",
     ]) func quiet(_ text: String) { #expect(Self.read(text) == "nothing") }
