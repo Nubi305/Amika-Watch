@@ -68,6 +68,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case fileVoice = "file: her voice"
     case fileCrisis = "file: crisis screen"
     case hangs = "main-thread hangs over 250 ms"
+    case freezeProbeCost = "freeze probe's processor time in a minute"
     case errors = "errors caught"
     case diagnosticsCrashes = "crashes since last checkup"
     case diagnosticsHangs = "hangs over 8 s since last checkup"

@@ -83,6 +83,8 @@ public protocol CheckupProbes: Sendable {
     func startHangWatch() async
     /// Stops it; how many it counted.
     func stopHangWatch() async -> Int?
+    /// The freeze probe's own processor time since `startHangWatch`, ms in each minute; nil when it is off.
+    func freezeProbeCost() async -> Double?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
 }
 
@@ -403,6 +405,12 @@ public final class CheckupRunner: Sendable {
                                          bar: .atMost(Double(CheckupBars.hangsAllowed)), note: hangs == nil ? .hangWatchOff : nil))
         } else {
             results.append(.timedOut(.hangs, unit: .count, bar: .atMost(Double(CheckupBars.hangsAllowed))))
+        }
+        let costBar = CheckupBar.atMost(CheckupBars.freezeProbeMsPerMinute)
+        if case .value(let cost) = await CheckupWait.bounded(limits.quick, { await probes.freezeProbeCost() }) {
+            results.append(CheckupResult(.freezeProbeCost, value: cost, unit: .ms, bar: costBar, note: cost == nil ? .hangWatchOff : nil))
+        } else {
+            results.append(.timedOut(.freezeProbeCost, unit: .ms, bar: costBar))
         }
         results.append(CheckupResult(.errors, value: Double(errors), unit: .count, bar: .atMost(0)))
         progress(CheckupProgress(done: total, total: total, step: "done"))
