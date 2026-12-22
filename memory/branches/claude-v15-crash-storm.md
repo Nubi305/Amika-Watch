@@ -425,3 +425,9 @@ Read in the code, NOT shown by the log: at f5eca981d the card goes up only after
 Why: The before numbers care-after is judged against, and an app fault to check there
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83820 The 29-minute texting run was 5 turns, not 50: build 51's pace was never a baseline; the bar now judges time beside each
+Run 50947221124's log: STORM-TURN 1 to 5, turns 3 and 5 stuck over 600 s, "stopped after 2 turns that did not end". The brief said 50 turns in 29 minutes; that was the step's time misread. No bare speed exists for that Mac, so its fastest whole turn (STORM-STAGES turn 4, 20.3 s, app and all) stands in as REFERENCE_MS in storm_bar.py. llama-bench has never yet given a number on a GitHub Mac (300 s timeout twice, run 51017382830); now 2 threads and 512 tokens before, NOT tried on a Mac.
+Why: The lead's 4-times rule was built on the wrong figure
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
