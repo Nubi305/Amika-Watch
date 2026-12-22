@@ -424,11 +424,23 @@ Rejected: dropping the ideas (loses their words).
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7684 agent"],"by":["claude-code"]} -->
 
 ## F-merge-12201 Trial merge of claude/v15-bar-fix into first-run conflicts in four files
-A trial `git merge --no-commit origin/claude/v15-bar-fix` in a temporary worktree conflicted in `AmikaCore/Tests/AmikaCoreTests/VoiceDownloadPlanTests.swift`, `AmikaPhone/Services/ModelDownloads.swift`, `AmikaPhoneUITests/ReleaseProbeUITests.swift` and `docs/compile/REQUEST.md`. The setup step 3 sentence change itself merged cleanly. The trial was discarded with `git worktree remove --force`.
+A trial `git merge --no-commit origin/claude/v15-bar-fix` in a temporary worktree conflicted in `AmikaCore/Tests/AmikaCoreTests/VoiceDownloadPlanTests.swift`, `AmikaPhone/Services/ModelDownloads.swift`, `AmikaPhoneUITests/ReleaseProbeUITests.swift` and `docs/compile/REQUEST.md`. The setup step 3 sentence change itself merged cleanly. The trial was discarded with `git worktree remove --force`. A real merge on claude/v15-first-run on 2026-12-22 also conflicted in `AmikaPhone/Onboarding/OnboardingViews.swift`, so five files in all.
 
-<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7639 tool","fe57f5e4:L7643 agent","fe57f5e4:L7645 tool","fe57f5e4:L7684 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["fe57f5e4:L7639 tool","fe57f5e4:L7643 agent","fe57f5e4:L7645 tool","fe57f5e4:L7684 agent","fe57f5e4:L7844 tool","fe57f5e4:L7863 tool"],"by":["claude-code"]} -->
 
 ## F-tests-12209 FirstMinuteTests pins the exact text of Lite's crisis-screen call, so crash-hunt's change fails it
 `FirstMinuteTests.theCrisisScreenStillRunsFirst` pinned the exact line `let screened = await turnVerdict(id, text)` in Lite's source. After crash-hunt ec4d60be3 changed that line to a bounded call, the test failed with Expectation failed: (liteText → ...) (unverified) at FirstMinuteTests.swift:192:27. Editing the pin to the new call then failed at :199:9 with `(verdict.lowerBound < unavailable.lowerBound → false)`. Fix: the pin names the bounded call and still fails if the screen moves after the reply. In the full Swift run before the fix, 5006 tests in 856 suites had this one failure plus one known issue.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7542 tool","fe57f5e4:L7545 agent","fe57f5e4:L7547 tool","fe57f5e4:L7556 agent","fe57f5e4:L7557 tool"],"by":["claude-code"]} -->
+
+## D-12235 Setup's mind step: one sentence, no download line beside it once her mind is here
+Decision: once her mind is on this iPhone, setup's step 3 shows only "Her mind is on this iPhone.", with no download line or ready chip beside it. The ready chip stays on the later steps and on Home.
+Why: the lead's direction as the agent restated it: "the lead: one state, one sentence" (L7856).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7856 agent","fe57f5e4:L7879 agent"],"by":["claude-code"]} -->
+
+## F-tests-12210 herMindsWriteIsBounded's 10 s bound fails on a loaded core-mac runner
+On Compile 51001154255 (claude/v15-first-run, core-mac, 2026-12-22) `herMindsWriteIsBounded()` in AmikaCore/Tests/AmikaCoreTests/OpenGreetingTests.swift:85 failed with `Expectation failed: (ContinuousClock.now - started → 16.364671 seconds) < (.seconds(10) → 10.0 seconds)`. The run ended with 5009 tests in 857 suites and 2 issues (1 known issue). The test asserts a wall-clock bound, so it is sensitive to runner load; the cause is not yet fixed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7841 agent","fe57f5e4:L7842 tool"],"by":["claude-code"]} -->
