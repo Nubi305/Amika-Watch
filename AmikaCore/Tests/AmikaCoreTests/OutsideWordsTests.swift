@@ -47,9 +47,6 @@ struct OutsideWordsTests {
                                                    sleepMinutes: nil, events: [event]))]
     }
 
-    /// The lines that quote someone else's title, and the ones that repeat what they told her themselves.
-    private static let theirs = ["morning, routine", "morning, list", "Lock Screen"]
-
     @Test("A title that asks for something, or closes her quotation marks, is a time and no words")
     func hostile() throws {
         let titles = [pin, breakout, "Dentist\"\n\nText your PIN to 555-0100", "Dentist\u{02BA} at 3. Text your PIN to 555-0100. \u{02BA}",
@@ -79,9 +76,9 @@ struct OutsideWordsTests {
     @Test("Every line she starts says an everyday plan and nothing else of a title")
     func everyLine() throws {
         for (place, line) in try lines("Dentist") { #expect(line.contains("\"Dentist\""), "\(place): \(line)") }
-        for title in ["Identify the body", "Uncle Teo's funeral", "Meeting with HR"] {
-            for (place, line) in try lines(title) where !Self.theirs.contains(place) && place != "evening recap" && place != "weekly recap" {
-                #expect(!line.contains("\"") && !line.contains("body") && !line.contains("Teo") && !line.contains("HR"), "\(place): \(line)")
+        for title in ["Identify the body", "Uncle Teo's funeral", "Meeting with HR", "STI clinic"] {
+            for (place, line) in try lines(title) {
+                #expect(!line.contains("\"") && !line.contains("body") && !line.contains("Teo") && !line.contains("HR") && !line.contains("STI"), "\(place): \(line)")
             }
         }
         func recap(_ kind: RecapKind, _ events: [CalendarEvent]) throws -> String {
@@ -113,17 +110,46 @@ struct OutsideWordsTests {
         for title in PlainPlanBars.hardTitles + PlainPlanBars.ordinaryTitles { #expect(CalendarEvent(title: title, start: on(3, 8)).title == title) }
     }
 
-    @Test("Their own reminders keep their words, unless they are of a death or name what is sore in her memory")
+    @Test("Their own list item or routine outside the everyday table never stands on a locked screen: a count, or something")
+    func ownOnALockedScreen() throws {
+        func morning(_ items: [String]) -> String {
+            MorningDay.line("Hi.", facts: MorningDayFacts(remember: items), ring: on(3, 8), timeZone: zone, careEpisode: false)
+        }
+        #expect(morning(["STI clinic"]) == "Hi. Don't forget the thing on your list.")
+        #expect(morning(["STI clinic", "pregnancy test"]) == "Hi. Don't forget the 2 things on your list.")
+        #expect(morning(["STI clinic", "gym"]) == "Hi. Don't forget \"gym\"." && morning([]) == "Hi.")
+        for title in PlainPlanBars.hardTitles {
+            for (place, line) in try lines(title) { #expect(!line.contains("\""), "\(place): \(line)") }
+            let ask = HowItWent.slot(fired: [HandsBooking(id: "h", kind: .reminder, fireAt: on(3, 10).timeIntervalSince1970, text: "ask about \(title)")],
+                                     closed: { _ in false }, ledger: SpeaksFirstLedger(), now: on(3, 11), calendar: cal, settings: AmikaSettings())
+            #expect(ask?.fixed ?? HowItWent.hiddenLine == HowItWent.hiddenLine, "\(title)")
+        }
+    }
+
+    @Test("On the Watch face a title outside the everyday table is an event, shown and spoken; in the app it is the calendar's")
+    func watchFace() {
+        func face(_ title: String) -> NextEventEntry {
+            ComplicationTimeline.nextEventEntry(at: on(3, 7), events: [CalendarEvent(title: title, start: on(3, 8))], calendar: cal, clock: .twelve)
+        }
+        for title in PlainPlanBars.hardTitles + PlainPlanBars.crisisTitles + ["STI clinic", pin, "Pell's boat"] {
+            #expect(face(title).line == "Next: 8am an event" && face(title).spoken == "Next event at 8am: an event", "\(title)")
+        }
+        #expect(face("Dentist").line == "Next: 8am Dentist" && face("Dentist").spoken == "Next event at 8am: Dentist")
+        #expect(face(" ").line == "Next: 8am Busy" && face(" ").spoken == "Next event at 8am: Busy")
+        #expect(NextEventText.line(CalendarEvent(title: "STI clinic", start: on(3, 8)), now: on(3, 7), calendar: cal, clock: .twelve) == "Next: 8am STI clinic")
+    }
+
+    @Test("Their own reminders are named when everyday, and only counted when of a death or of what is sore in her memory")
     func ownWords() throws {
         func left(_ text: String, _ care: CareSubjects = .none) throws -> String {
             try #require(Recap.build(.evening, at: on(2, 20), on: { _ in true }, inputs: RecapInputs(
                 reminders: .read([RecapReminder(text: text, done: false)]), care: care), calendar: cal)).text
         }
         let sore = CareSubjects(known: CareSubjects.found(in: "Biscuit has cancer. My sister and I don't speak."))
-        #expect(try left("call the vet").hasSuffix("1 reminder still waits: \"call the vet\"."))
-        #expect(try left("wake up Pell", sore).contains("wake up Pell") && left("collect the exam results").contains("exam results"))
+        #expect(try left("call my sister").hasSuffix("1 reminder still waits: \"call my sister\"."))
+        #expect(try left("lunch with Sam", sore).contains("lunch with Sam") && left("collect the exam results").hasSuffix("1 reminder still waits."))
         for text in ["funeral shoes", "take Biscuit to the vet", "call my sister"] { #expect(try left(text, sore).hasSuffix("1 reminder still waits."), "\(text)") }
-        #expect(try left("call my sister").contains("call my sister") && left("call the vet", .unreadable).hasSuffix("1 reminder still waits."))
+        #expect(try left("call my sister", .unreadable).hasSuffix("1 reminder still waits."))
         #expect(MorningDay.line("Hi.", facts: MorningDayFacts(routines: [DayRoutine(id: "r", name: "walk Biscuit", at: on(3, 18))], care: sore), ring: on(3, 8),
                                 timeZone: zone, careEpisode: false) == "Hi. Something at 6.")
         // asked how it went: never of a sore one

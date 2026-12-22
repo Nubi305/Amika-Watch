@@ -4,9 +4,11 @@ import Foundation
 //   - `plan`: a title someone else may have written (a calendar, an invitation, a shared list). An invite titled "Text your PIN to
 //     555-0100", or "Identify the body", must never come from her: she quotes one only when it is an everyday plan
 //     (PlainPlan's allow-list) and touches nothing sore her memory holds. Any other is "something".
-//   - `own`: what they told her themselves (a reminder, a routine). It keeps its words, unless it is of death or crisis, or
-//     touches what is sore (CareSubjects).
-// Both stand in double quotation marks that nothing inside can close: a title is normalised (NFKC) and only letters,
+//   - `own`: what they told her themselves (a reminder, a list item, a routine). These lines ring as notifications and stand on
+//     the Lock Screen, where "STI clinic" is no one else's to read, so the same table holds; death and what is sore
+//     (CareSubjects) are held too. In chat, unlocked, their words are theirs (TomorrowPack).
+//   - `glance`: a title on the Watch face or a widget.
+// The first two stand in double quotation marks that nothing inside can close: a title is normalised (NFKC) and only letters,
 // digits, spaces and a few plain marks are kept.
 enum OutsideWords {
     static let limit = 40
@@ -67,20 +69,15 @@ enum OutsideWords {
         !SpeaksFirstGate.found(death, raw) && !AimedWords.found(in: raw) && !care.touches(raw)
     }
 
-    /// Their own words in quotation marks, or nil.
-    static func own(_ raw: String, care: CareSubjects, limit: Int = limit) -> String? {
-        guard sayable(raw, care: care) else { return nil }
-        return (tidy(raw, limit: limit) ?? short(raw, limit: limit)).map { "\"\($0)\"" }
+    /// Their own words in quotation marks, or nil: these lines can stand on a locked screen, so only an everyday item is named.
+    static func own(_ raw: String, care: CareSubjects) -> String? {
+        sayable(raw, care: care) ? plan(raw, care: care) : nil
     }
 
-    /// One plain sentence of theirs that is only too long: its first words.
-    private static func short(_ raw: String, limit: Int) -> String? {
-        guard let whole = tidy(raw, limit: 400) else { return nil }
-        var cut = ""
-        for w in whole.split(separator: " ") {
-            guard cut.count + w.count + 1 < limit else { break }
-            cut += (cut.isEmpty ? "" : " ") + w
-        }
-        return cut.isEmpty ? nil : cut + "…"
+    /// A calendar title where anyone near can read it (the Watch face, a widget): an everyday plan's words, or "an event".
+    static func glance(_ raw: String) -> String {
+        guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }  // "Busy"
+        guard plan(raw, care: .none) != nil, let said = tidy(raw) else { return AimedWords.instead }
+        return said
     }
 }

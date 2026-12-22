@@ -65,9 +65,9 @@ struct MorningDayTests {
 
     @Test func listItemsAndAllDayEvents() {
         let facts = MorningDayFacts(events: [event("Sam's birthday", "2026-12-03T00:00:00-05:00", allDay: true)],
-                                    remember: ["made-up milk", "bread", "eggs"])
+                                    remember: ["made-up milk", "gym", "eggs", "dentist"])
         #expect(MorningDay.extras(after: morning, facts: facts, ring: ring, timeZone: ny, careEpisode: false)
-                == "Today: \"Sam's birthday\". Don't forget \"made-up milk\" and \"bread\".")
+                == "Today: \"Sam's birthday\". Don't forget \"gym\" and \"dentist\".")
     }
 
     @Test func itStaysUnderThirtyWordsWhateverTheDay() {

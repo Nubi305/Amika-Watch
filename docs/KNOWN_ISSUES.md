@@ -145,14 +145,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   leaves open:
   - An ordinary plan with a word the table lacks is only a time ("Pell's boat" is "something at 3"), and one in any language
     but English always is. A name outside the given-names list is such a word.
-  - What they told her themselves keeps its words unless it is of death or names someone her memory holds as dead, gravely
-    ill, estranged or hurt. That is read by patterns: a loss told in words they lack is not known to be one.
+  - Their own list items, routines and reminders follow the same table in the lines that can stand on a locked screen (the
+    morning, the recaps, the Lock Screen visit, "Did you ...?"): "STI clinic" is "the thing on your list", "something at 6"
+    or a count. So is "buy milk", which the table lacks. In chat they keep their words, and a reminder they set rings with
+    its own words unless "keep words off" is on.
+  - Who is sore to them (dead, gravely ill, estranged, hurt) is read from her memory by patterns: a loss told in words they
+    lack is not known to be one, and a plan with that person's name can be said.
   - While her memory can't be read (the iPhone locked since a restart, or the Watch, which has none), a plan with a person
     in it is "something", and no birthday is brought up.
-  - A title written to hurt its reader is "an event" on every path. She never says one, since none fits the table; the day
-    list, the widgets and the Watch face show other titles as the calendar has them, and there it is found by patterns and
-    by speaking to the reader. A cruel title with no "you" in it and in words the patterns lack is still shown there, and a
-    harmless one that says "you" can lose its words.
+  - A title written to hurt its reader is "an event" on every path. She never says one, since none fits the table; the
+    next event on the Watch face and in the Smart Stack shows any title outside the table as "an event", on screen and to
+    VoiceOver. Inside the app the day list shows their calendar as it is, and there it is found by patterns and by speaking
+    to the reader: a cruel title with no "you" in it and in words the patterns lack is still shown there (17 of the last
+    review's 60), and a harmless one that says "you" can lose its words.
   - When iOS reads a notification aloud the quotation marks may not be heard: not measured. A title is never kept in her
     history or her memory (a rung morning is filed as her greeting only).
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the

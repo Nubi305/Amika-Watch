@@ -112,10 +112,11 @@ public enum MorningDay {
         return "\(OutsideWords.own(next.0, care: care) ?? "Something") at \(time(next.1, cal))."
     }
 
-    /// "Don't forget 'milk' and 'bread'."
+    /// "Don't forget 'gym' and 'dentist'.", or a count when no item is an everyday one: "Don't forget the 3 things on your list."
     static func remember(_ items: [String]?, limit: Int, care: CareSubjects) -> String? {
-        let named = (items ?? []).compactMap { OutsideWords.own($0, care: care, limit: 30) }.prefix(limit)
-        guard !named.isEmpty else { return nil }
+        let named = (items ?? []).compactMap { OutsideWords.own($0, care: care) }.prefix(limit)
+        guard let items, !items.isEmpty else { return nil }
+        if named.isEmpty { return items.count == 1 ? "Don't forget the thing on your list." : "Don't forget the \(items.count) things on your list." }
         return "Don't forget " + (named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]) + "."
     }
 

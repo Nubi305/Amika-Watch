@@ -78,7 +78,8 @@ public enum HowItWent {
         for b in fired.sorted(by: { $0.fireAt < $1.fireAt }) where b.kind == .reminder {
             guard b.fireAt <= t, t - b.fireAt < lookBack, !closed(b.id), !asked.contains(key(b.id)),
                   OutsideWords.sayable(b.text, care: care),  // a sore one is never asked about
-                  let line = question(b.text, hideWords: hideWords) else { continue }
+                  // it rings on a locked screen: one that isn't everyday is asked about without its words
+                  let line = question(b.text, hideWords: hideWords || OutsideWords.own(b.text, care: care) == nil) else { continue }
             let rang = Date(timeIntervalSince1970: b.fireAt)
             let base = max(rang.addingTimeInterval(settle), now.addingTimeInterval(60))
             guard let ring = SpeaksFirstPlan.next(SpeaksFirstPlan.followUpAt, after: base, calendar: calendar),

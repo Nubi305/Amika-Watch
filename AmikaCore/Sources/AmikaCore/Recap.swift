@@ -176,7 +176,7 @@ public enum Recap {
     static func reminders(_ r: [RecapReminder], kind: RecapKind, care: CareSubjects) -> String? {
         let done = r.filter(\.done).count
         let left = r.filter { !$0.done }
-        let first = left.lazy.compactMap { OutsideWords.own($0.text, care: care) }.first  // a sore one is only counted
+        let first = left.lazy.compactMap { OutsideWords.own($0.text, care: care) }.first  // one that is sore, or not everyday, is only counted
         let span = kind == .evening ? "today" : "this week"
         switch (done, left.count) {
         case (0, 0): return nil

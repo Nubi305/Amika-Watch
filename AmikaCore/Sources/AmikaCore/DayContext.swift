@@ -206,9 +206,10 @@ extension ComplicationTimeline {
 
     public static func nextEventEntry(at date: Date, events: [CalendarEvent], calendar: Calendar,
                                       clock: HourClock) -> NextEventEntry {
-        guard let event = CalendarContext.next(events, now: date, limit: 1).first else {
+        guard var event = CalendarContext.next(events, now: date, limit: 1).first else {
             return NextEventEntry(date: date, line: nil, spoken: noEvents)
         }
+        event.title = OutsideWords.glance(event.title)  // the Watch face: anyone near can read it, and VoiceOver says it aloud
         return NextEventEntry(date: date, line: NextEventText.line(event, now: date, calendar: calendar, clock: clock),
                               spoken: NextEventText.spoken(event, now: date, calendar: calendar, clock: clock))
     }
