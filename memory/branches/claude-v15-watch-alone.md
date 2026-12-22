@@ -201,3 +201,35 @@ Several watch-alone guards in the AmikaCore tests (HandsMeansCareTests, HandsRou
 Restarting the session (and the Bash tool's shutdown notice) killed `bash .github/scripts/check_all.sh` twice in the watch-alone session: the log stopped 64% into the Bridge tests, and a later restart cut the tip gate off again after the Bridge tests (4,411 passed). The Bash call reported `Exit code 137`, and the tool's notice said the command 'will not be rerun automatically and may be half done.' The only good result was a full uninterrupted run: bash .github/scripts/check_all.sh > gate5.log 2>&1; echo exit $? >> gate5.log (unverified) ended `exit 0` on 61adedcc9. Do not resume a half-finished log; rerun the whole gate.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1568 tool","64a08754:L1609 agent","64a08754:L1747 tool","64a08754:L1762 agent","64a08754:L1768 agent","64a08754:L1801 tool"],"by":["claude-code"]} -->
+
+## D-63614 Watch-alone Compile for steps 2 to 4 is held until the lead says go
+Decision: Compile 50972959941 for watch-alone steps 2 to 4 was cancelled, and the one-line `docs/compile/REQUEST.md` push that starts it waits for the lead's go-ahead.
+Why: The lead asked to cancel the Compile and to hold until told.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-63615 watch-alone: a typed Watch turn checks the phrases as it is sent, so a phrase flag shows the card at once
+Decision: when a typed turn goes to the iPhone while the Watch thinks it is in reach, the Watch checks the phrase backstop as it sends. A phrase flag shows the crisis card at once; a flag only the full screen catches still waits for the iPhone's answer or the link giving up.
+Why: care-after's M5 requires the card at once. The lead asked that the Watch show the card as fast on its own when the iPhone is out of reach. The link could hold a dead connection for 45 s before giving up, so the card could take up to 45 s (fixed in commit 1a7d86e2d).
+Rejected: waiting for the link to give up before showing the card.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1924 agent","64a08754:L1931 tool","64a08754:L1918 tool","64a08754:L1963 tool","64a08754:L2024 tool","64a08754:L2032 agent"],"by":["claude-code"]} -->
+
+## D-63616 Scheduled Compile reminder for watch-alone deleted while the lead holds the Compile
+Decision: the routine reminder `trig_01JHuXpjXq6bWUCP9q5ATQkG` ("Check watch-alone Compile 50972959941", set to run 05:24 UTC) was deleted.
+Why: the lead's cross-session message asked to cancel Compile 50972959941 and hold until the lead says to request it. The reminder would have asked for another Compile on its own.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1846 agent","64a08754:L1847 agent","64a08754:L1849 tool","64a08754:L1855 tool"],"by":["claude-code"]} -->
+
+## F-build-63609 watch-alone full gate timings on this Linux PC
+check_all.sh on `claude/v15-watch-alone` (1a7d86e2d) exit 0 with `ALL PASSED`: AmikaCore swift test about 565 to 600 s (4811 to 4835 tests in 819 to 820 suites, 1 known issue). On the batch65 merge (c4ef9a54b), AmikaCore 4939 tests in 837 suites (1 known issue), Bridge pytest 4412 passed and 24 skipped in about 515 s. Run it in the background; poll the log for `^exit`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1944 tool","64a08754:L1963 tool","64a08754:L2014 tool","64a08754:L2024 tool"],"by":["claude-code"]} -->
+
+## F-merge-63601 care-after and the lead's batch65 merge conflicts seen in trial merges
+Trial merge of origin/claude/v15-care-after (3550bc621) into claude/v15-watch-alone at 1a7d86e2d: the only conflict is `memory/branches/claude-v15-batch52.md` (notes). AmikaCore tests pass on that trial result (4835 tests in 820 suites, 1 known issue).
+Merging the lead's batch65 (134 commits) into watch-alone conflicts in `AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift`, `AmikaCore/Sources/AmikaCore/Checkup/CheckupRunner.swift` and `docs/compile/REQUEST.md`. Resolved in c4ef9a54b by keeping both sides.
+Expected clash: both care-after and batch65 change `careHolds` in `AmikaPhone/Interaction/HeartRelay.swift`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1931 tool","64a08754:L1944 tool","64a08754:L1977 tool","64a08754:L1982 tool","64a08754:L1990 agent","64a08754:L1991 agent","64a08754:L1998 tool"],"by":["claude-code"]} -->
