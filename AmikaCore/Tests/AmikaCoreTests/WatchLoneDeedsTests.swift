@@ -163,6 +163,83 @@ struct WatchLoneDeedsTests {
         #expect(DeleteAll.keysToRemove(from: [WatchDeedLedger.storageKey]) == [WatchDeedLedger.storageKey])
     }
 
+    @Test func anyCareForATurnDoneHereIsItsFlagAlsoTheCopySentWhenTheWatchWasOutOfReach() throws {
+        var ledger = WatchDeedLedger()
+        ledger.add(HandsBooking(id: "1", kind: .timer, fireAt: 1_000, text: "x", turnId: "a"), now: 500)
+        let care = CareNotice(categories: [.selfHarm], sources: ["user"])
+        let sent = LateFlag.watchCare(id: "a", sessionId: "s", care: care, timestamp: 600, undone: false)
+        #expect(ledger.flag(in: sent) == care)
+        var parts = ReplyLedger()
+        _ = parts.stamp(sent, at: 600)
+        let dropped = parts.dropped(id: "a")
+        let copy = try #require(dropped)
+        #expect(ledger.flag(in: copy) == care)
+        var other = sent
+        other.id = "b"
+        #expect(ledger.flag(in: other) == nil, "a turn the iPhone answered keeps today's path")
+        other.id = "a"
+        other.care = nil
+        #expect(ledger.flag(in: other) == nil)
+    }
+
+    // MARK: wiring (the app targets compile on CI only)
+
+    static func source(_ path: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+    static func body(_ function: String, in source: String) throws -> Substring {
+        let start = try #require(source.range(of: "func \(function)("))
+        let end = try #require(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        return source[start.lowerBound..<end.lowerBound]
+    }
+
+    @Test func theIPhoneNeverRunsOrAnswersAMarkedTurn() throws {
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let door = try #require(model.range(of: "case .textRequest(let request):"))
+        let marked = try #require(model.range(of: "if let done = request.doneOnWatch {", range: door.upperBound..<model.endIndex))
+        let look = try #require(model.range(of: "SpokenRequest.route(request.text)", range: door.upperBound..<model.endIndex))
+        #expect(marked.lowerBound < look.lowerBound, "before a Look or an answer")
+        #expect(model[marked.upperBound..<look.lowerBound].contains("break\n"))
+        let filing = try Self.body("fileDoneOnWatch", in: model)
+        #expect(filing.contains("await screenFirst(id, request.text)") && filing.contains("PhoneBrain.shared.file("))
+        #expect(filing.contains("PhonePocket.shared.filed(id)"), "else the idle clock tells the Watch a timeout")
+        for runs in [".line(for:", "answerText", "answerOnIPhone", "relay", "streamToWatch", "client()"] { #expect(!filing.contains(runs), "\(runs)") }
+        #expect(model.contains("LateFlag.isLate(first: first && !doneOnWatch.contains(id), undone: undone)"))
+        #expect(model.contains("sync.filesWatchTimers = PhoneSoul.policy().gate(\"timers\") == .run"))
+    }
+
+    @Test func theWatchMarksTheTurnBeforeItBooksAndForgetsAllAtDeleteAll() throws {
+        let store = try Self.source("AmikaWatch/Services/WatchLoneStore.swift")
+        let start = try Self.body("start", in: store)
+        let mark = try #require(start.range(of: "outbox.mark(turn, done:")), saved = try #require(start.range(of: "save()"))
+        let book = try #require(start.range(of: "ReminderBooking.bookWaiting("))
+        #expect(mark.lowerBound < saved.lowerBound && saved.lowerBound < book.lowerBound)
+        let wipe = try Self.body("wipe", in: store)
+        #expect(wipe.contains("withdraw(deeds.items)") && wipe.contains("deeds.removeAll()") && wipe.contains("WatchDeedLedger.storageKey"))
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(try Self.body("sendDoneTurn", in: model).contains("request.doneOnWatch = done"))
+        #expect(try Self.body("wipeThisWatch", in: model).contains("iPhoneFilesTimers = false"))
+    }
+
+    @Test func aFlagOfATurnDoneHereTakesItsTimerBackBeforeAnyOtherLateFlagIsRead() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let handle = try Self.body("handle", in: model)
+        let own = try #require(handle.range(of: "case .talkReply(let r) where WatchLoneStore.shared.deeds.flag(in: r) != nil:\n            loneTurnFlagged(r)"))
+        let first = try #require(handle.range(of: "case .talkReply("))
+        #expect(own.lowerBound == first.lowerBound, "another case would take it and leave the timer")
+        let flagged = try Self.body("loneTurnFlagged", in: model)
+        #expect(flagged.contains("LateFlag.line(undone: WatchLoneStore.shared.undo(turn: reply.id))"))
+        #expect(flagged.contains("aloneCare(care)"), "the card")
+        let undo = try Self.body("undo", in: Self.source("AmikaWatch/Services/WatchLoneStore.swift"))
+        #expect(undo.contains("let gone = deeds.undo(turn: turn)\n        withdraw(gone)\n        save()"))
+        let kept = try Self.body("sendKeptTurn", in: model)
+        let marked = try #require(kept.range(of: "if store.outbox.next?.done != nil { return sendDoneTurn() }"))
+        let ordinary = try #require(kept.range(of: "store.takeNext(now: now)"))
+        #expect(marked.lowerBound < ordinary.lowerBound, "else it would go as an order to run")
+    }
+
     // MARK: a turn that reaches the iPhone late
 
     static func late(_ text: String, asked: TimeInterval) -> HandsReply? {

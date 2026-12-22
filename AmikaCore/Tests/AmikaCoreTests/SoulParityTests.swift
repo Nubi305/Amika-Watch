@@ -852,7 +852,7 @@ struct SoulParityTests {
     /// text, both Watch Looks), and a stop phrase drops a waiting proposal; the Settings screen holds by epoch.
     @Test func everyTurnIsCountedAndAStopPhraseDropsTheProposal() throws {
         let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 6)  // 5 calls and the func
+        #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 7)  // 6 calls and the func
         // the lead's review 4: the Look from the notification tap and both iPhone Look buttons count too
         let notes = try TalkFlowWakeTests.source("AmikaPhone/Services/Notifications.swift")
         let tap = try SeamLitePathTests.body(of: "answerPendingLook", in: notes)
@@ -861,7 +861,7 @@ struct SoulParityTests {
         let phone = try TalkFlowWakeTests.source("AmikaPhone/Views/PhoneViews.swift")
         #expect(phone.components(separatedBy: "model.soulTurnBegan()").count - 1 == 2)
         #expect(phone.components(separatedBy: "model.lookNow(").count - 1 == 2)
-        for f in ["phoneTurn", "answerAudio", "answerText"] {
+        for f in ["phoneTurn", "answerAudio", "answerText", "fileDoneOnWatch"] {
             #expect(try SeamLitePathTests.body(of: f, in: model).contains("soulTurnBegan()"), "\(f)")
         }
         let quiet = try SeamLitePathTests.body(of: "endTalkQuietly", in: model)

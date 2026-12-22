@@ -126,7 +126,7 @@ struct CrisisLateWatchTests {
 
     @Test func theIPhoneSendsItAndGivesSiriTurnsASurface() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }"))
+        #expect(model.contains("guard !gone(id), LateFlag.isLate(first: first && !doneOnWatch.contains(id), undone: undone) else { return }"))
         #expect(model.contains("chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))"))
         #expect(model.contains("if source == .intent, let card = CrisisCard.forReply(care, settings: settings) {"))
         #expect(model.contains("await AmikaNotifications.shared.postLateCard()"))

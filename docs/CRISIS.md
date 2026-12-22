@@ -601,6 +601,13 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   yet**. Home on the Watch lists the timers it started, with Cancel; the iPhone's list does not have them.
 - **An order that reaches the iPhone late** (over 90 seconds) counts from when they said it, by this iPhone's hands and
   never the Mac's, whose clock is now. One whose time has passed is not set, and she says so.
+- **A timer started here is not run twice** (step 4). Its turn goes to the iPhone under its own id, marked `done_on_watch`
+  with the deed's id and her line. It is marked and saved before the timer is booked, and never once a send of it may have
+  arrived. The iPhone puts both lines in Chat and in her brain, never runs or answers the turn, and reads it with its full
+  pipeline. A flag, at once or late, goes back to the Watch: the timer goes, waiting or rung, and the card shows.
+- **Limits:** if the app ends between the mark and the booking, no timer is set and nothing said it was, but Chat shows
+  the line. What they typed on the iPhone in the last 10 minutes is not known to the Watch: the iPhone's own read takes
+  the timer back if the pair is flagged.
 
 **Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
 measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or

@@ -254,7 +254,10 @@ import Testing
                          "guard waited != nil || read != nil else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
-                         "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
+                         "let now = Date()",  // watch-alone: now, but for an order kept on the Watch (HandsLate), which counts from its own time
+                         "let late = turnId.flatMap { askedAt[$0] }.flatMap { HandsLate.takes(said, askedAt: $0, now: now) ? $0 : nil }",
+                         "let asked = late ?? now",
+                         "Hands.reply(to: said, intent: intent, clock: HandsClock(now: asked, timeZone: .current), ledger: ledger,",
                          "lists: lists, careEpisode: careEpisode,",  // the lead's re-review of MUST 1: lookups held for the care episode
                          "calendar: calendar, bridge: care, id: id, among: among,",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",

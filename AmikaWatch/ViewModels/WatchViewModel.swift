@@ -703,6 +703,8 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where WatchLoneStore.shared.deeds.flag(in: r) != nil:
+            loneTurnFlagged(r)  // watch-alone: before any other late flag, which knows only the turns the iPhone answered
         case .talkReply(let r) where r.lateFlag && IdeaStore.shared.sentRecently(r.id):
             // idea-care: the iPhone's full screen flagged a Quick Idea the phrase screen let through: it was not kept
             // there; its card shows here (Home, the Quick Idea screen), with a haptic, nothing spoken. Not a reply's
@@ -1877,9 +1879,11 @@ extension WatchViewModel {
     /// the app in front, so she never starts to speak unasked, and never into a turn or Voice Chat.
     func sendKeptTurn() {
         let store = WatchLoneStore.shared
-        guard !uiTestMode, connectivity.isReachable, WKApplication.shared().applicationState == .active,
-              WatchLone.maySend(during: talk.state), !talkModes.conversationActive else { return }
+        guard !uiTestMode, connectivity.isReachable else { return }
         if store.dropDoubtful(now: now) { banner = WatchLone.doubtfulLine }
+        if store.outbox.next?.done != nil { return sendDoneTurn() }
+        guard WKApplication.shared().applicationState == .active,
+              WatchLone.maySend(during: talk.state), !talkModes.conversationActive else { return }
         guard let turn = store.takeNext(now: now) else { return }
         beginTypedTurn(turn.id)
         player.reset()
@@ -1893,6 +1897,39 @@ extension WatchViewModel {
                 self?.typedGaveUp(turn.id)
             }
         }
+    }
+
+    /// A turn done here goes marked, at any time: it gets no answer, so it takes no screen. Then the next one.
+    private func sendDoneTurn() {
+        let store = WatchLoneStore.shared
+        guard let turn = store.takeNext(now: now), let done = turn.done else { return }
+        var request = TextRequest(id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at, context: WatchContext())
+        request.doneOnWatch = done
+        connectivity.sendKept(.textRequest(request), onAcked: { [weak self] in
+            store.confirmed(turn.id)
+            self?.sendKeptTurn()
+        }) { error in
+            let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
+            Task { @MainActor in store.gaveUp(turn.id, mayHaveArrived: mayHaveArrived) }
+        }
+    }
+
+    /// The iPhone's full screen flagged a turn this Watch did alone: what it started goes, and the card shows.
+    private func loneTurnFlagged(_ reply: TalkReplyChunk) {
+        guard let care = WatchLoneStore.shared.deeds.flag(in: reply) else { return }
+        let line = LateFlag.line(undone: WatchLoneStore.shared.undo(turn: reply.id))
+        aloneCare(care)
+        replay.clear()
+        lateNotification(line, turnId: reply.id)
+        if let i = transcriptTurns[reply.id], transcript.indices.contains(i) { transcript[i] = line }
+        if talkId == reply.id {
+            replyText = line
+            streaming.reset()
+            streaming.append(line)
+            streaming.finish(fullText: line)
+        }
+        lastAmikaText = line
+        UserDefaults.standard.set(line, forKey: Keys.lastText)
     }
 
     private var uiTestAlone: Bool { uiTestMode && ProcessInfo.processInfo.arguments.contains("-AmikaUITestAlone") }

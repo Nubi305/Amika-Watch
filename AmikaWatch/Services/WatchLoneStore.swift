@@ -139,6 +139,14 @@ final class WatchLoneStore {
         save()
     }
 
+    /// The iPhone's flag for `turn`: its timer goes, waiting or rung. True when one was still to ring.
+    func undo(turn: String) -> Bool {
+        let gone = deeds.undo(turn: turn)
+        withdraw(gone)
+        save()
+        return gone.contains { $0.fireAt > Date().timeIntervalSince1970 }
+    }
+
     private func withdraw(_ bookings: [HandsBooking]) {
         let ids = bookings.map(\.notificationId), center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)

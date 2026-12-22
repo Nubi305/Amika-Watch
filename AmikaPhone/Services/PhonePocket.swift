@@ -142,6 +142,13 @@ final class PhonePocket {
     /// told no reply is coming now (talk_timeout), as for an idle turn, not after PocketWake.idleLimit.
     func dropped(_ id: String) { apply(wake.dropped(turn: id, at: now)) }
 
+    /// watch-alone: a turn the Watch did by itself is screened and filed. No reply comes, so its background task ends here
+    /// (never told to the Watch as a timeout), and it is no Talk to count in the pocket day.
+    func filed(_ id: String) {
+        open[id] = nil
+        apply(wake.finished(turn: id, at: now))
+    }
+
     /// phone-turn: the phone's own crisis screen on this Talk took `ms`, and its verdict came after the 2 s the turn
     /// waits (`late`). Into the pocket day's record of the Talk (Device day: pocket.screen.*).
     func screened(_ id: String, ms: Double?, late: Bool) {

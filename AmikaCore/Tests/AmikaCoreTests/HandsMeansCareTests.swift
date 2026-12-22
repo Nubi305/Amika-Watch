@@ -151,8 +151,8 @@ struct ErrandsMeansCareTests {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let begins = "SpeaksFirstPhone.turnBegins(id)"
         // every turn the door opens is begun for the episode, right after it opens
-        #expect(model.components(separatedBy: "reports.begin(").count - 1 == 3)
-        #expect(model.components(separatedBy: begins).count - 1 == 3)
+        #expect(model.components(separatedBy: "reports.begin(").count - 1 == 4)
+        #expect(model.components(separatedBy: begins).count - 1 == 4)
         // typed (or spoken) on the iPhone (phoneTurn): begun, the screen awaited, then the steps where the hands answer
         try Self.inOrder(["reports.begin(id, source ?? (text != nil ? .typed : .talk))", begins,
                           "if let text, !gone(id) { await screenFirst(id, text).value }",
@@ -170,6 +170,9 @@ struct ErrandsMeansCareTests {
                           "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
                           "let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway"],
                          in: try Self.body(of: "answerOnIPhone", in: model), "spoken")
+        // done on the Watch alone (fileDoneOnWatch): begun, then screened; no hands at all (WatchLoneDeedsTests)
+        try Self.inOrder(["reports.begin(id, .watch)", begins, "await screenFirst(id, request.text).value"],
+                         in: try Self.body(of: "fileDoneOnWatch", in: model), "done on the Watch")
         // the hands read the turn's episode, never the care hold, and a held lookup flags nothing again
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         try Self.inOrder(["let careEpisode = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())",
