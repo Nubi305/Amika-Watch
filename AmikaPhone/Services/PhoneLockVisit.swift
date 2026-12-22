@@ -87,10 +87,10 @@ enum PhoneLockVisit {
 
     /// The waiting visit's words, read again (the nightly pass; each return to the front). Ended in a care episode.
     static func refresh(settings: AmikaSettings, now: Date = Date()) async {
-        guard let waiting = waiting(now) else { return }
+        guard let booked = waiting(now) else { return }
         guard !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now), !PhoneIntentDoor.deleting else { return drop(now: now) }
         let began = epoch
-        let id = waiting.id, start = waiting.attributes.start, before = waiting.content.state.text
+        let id = booked.id, start = booked.attributes.start, before = booked.content.state.text
         let text = await words(at: start, settings: settings)
         guard began == epoch, text != before else { return }
         await live(id)?.update(content(text, start))
