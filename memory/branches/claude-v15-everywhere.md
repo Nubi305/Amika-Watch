@@ -239,3 +239,30 @@ To see that a test catches a dropped source: copy the file to the scratchpad, se
 A test that builds two SurfaceSnapshot.make(...) with mood `.happy` and expects them to show the same failed: "✘ Test aNewTimeStampAloneShowsTheSame() failed after 0.020 seconds with 1 issue." The agent read `.happy` as not kept as a surface mood. It worked after the test varied the event title instead, and the suites then passed: "Test run with 21 tests in 2 suites passed".
 
 <!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3336 agent","79e0347f:L3337 tool","79e0347f:L3342 agent","79e0347f:L3343 agent","79e0347f:L3344 tool"],"by":["claude-code"]} -->
+
+## D-34617 careHere covers every crisis card on the Watch through homeCare
+Decision: WatchViewModel.homeCare (unverified) (`lastCare ?? lateCare ?? IdeaStore.shared.care`) feeds both Home's crisis card and `careHere`; `careHere` is `homeCare != nil || ErrandStore.shared.careNotice != nil`, so the wrist greeting and the dimmed Always-On screen stand aside whenever any crisis card has a verdict.
+Why: review-57 round 5 MUST: a flagged Quick Idea or errand was care for the wrist but did not reach careHere.
+
+<!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3489 agent"],"by":["claude-code"]} -->
+
+## D-34618 SurfaceStore.write skips a snapshot that differs only in its time stamp
+Decision: SurfaceStore.write skips when only the time stamp changed, using `SurfaceSnapshot.showsTheSame(as:)` in AmikaCore, with a test.
+Why: one of the two quick fixes the lead listed for everywhere round 5.
+
+<!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3489 agent"],"by":["claude-code"]} -->
+
+## F-apps-34600 The older Live Activity draws the drawn face directly, bypassing AmikaStill
+`AmikaWidgets/AmikaLiveActivity.swift` lines 13, 33, 47 and 52 call `AmikaFace` directly, so the older Live Activity shows the drawn face even when an art pack is imported. A change inside `AmikaStill` (`Shared/ArtPackDisplay.swift:264`) does not reach it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3523 tool","79e0347f:L3535 agent"],"by":["claude-code"]} -->
+
+## F-apps-34601 Notification face is made once per launch and cached; a look change needs forgetFace()
+`AmikaPhone/Services/PhoneHerMessages.swift` makes the notification picture once per launch and keeps it. Any change to her look must call `PhoneHerMessages.forgetFace()`, or notifications keep the old image until the next launch. The code only checks for an art pack, so it also needs to learn about an imported 3D model.
+
+<!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3523 tool","79e0347f:L3535 agent"],"by":["claude-code"]} -->
+
+## R-34600 built-in drawn artwork is deleted everywhere; her look comes only from an imported 3D model or approved art pac
+The person's rule, relayed by the lead: "the built-in drawn artwork is deleted everywhere — widgets, Lock Screen, StandBy, Dynamic Island, Live Activities, notifications with her face included. Her look comes only from her imported 3D model or her approved art pack, else a neutral non-character placeholder." The worker one-look (claude/v15-one-look) owns the deletion and the single look-source function. Other workers route their surfaces through it once it lands and add no drawing or fallback art of their own.
+
+<!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3509 tool","79e0347f:L3532 agent"],"by":["claude-code"]} -->
