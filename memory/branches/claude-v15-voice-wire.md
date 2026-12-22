@@ -173,3 +173,28 @@ Rejected: refusing the whole pack on an unknown clip name.
 `pack()` in AmikaCore/Tests/AmikaCoreTests/ArtPackImportTests.swift already adds every file a clip names. Adding the same file again as an extra entry makes the import refuse the zip with `unsafeEntry` (test `clipsWithAnUnknownNameAreLeftOutAndThePackIsKept` failed with `Caught error: unsafeEntry`). Fix: leave the extra entries out and let `pack()` add the files.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3257 agent","1063e2fc:L3262 tool","1063e2fc:L3266 agent","1063e2fc:L3267 agent","1063e2fc:L3268 tool"],"by":["claude-code"]} -->
+
+## D-42212 Torso spring 6.5 and skirt gain 1.5 / limit 6 degrees on voice-wire
+Decision: torso spring set to 6.5 instead of 2.2; skirt swing gain 2.6 to 1.5 and limit 10 to 6 degrees; clip start and end no longer straighten her first. Why: at 2.2 her shoulders trailed her hips by 0.6 s, and the bigger shifts pinned the skirt at its stop.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3371 agent"],"by":["claude-code"]} -->
+
+## D-42213 Head turn moves to live-bend; Feeling.swift goes to face-life; voice-wire stays parked until the lead says start
+Decision: the head turn goes to the new worker claude/v15-live-bend (a field over the finished picture, Swift and Metal), and the movement-during-a-clip step is kept in the voice-wire branch as already built. face-life (claude/v15-face-life) owns Feeling.swift. The voice-wire worker stays parked until the lead writes "start". Why: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3340 tool","1063e2fc:L3343 agent"],"by":["claude-code"]} -->
+
+## F-alive-body-42202 voice-wire motion numbers on the Linux rig (not phone)
+claude/v15-voice-wire at de8b33025 on the seven-clip pack, Linux test rig only: longest stretch without a 6-point body move in a plain 16 to 18 s reply 1.7 to 3.4 s (bar 6 s); movement during a clip vs no clip: neck 1.11, shoulders 0.96 and 0.94, waist 0.96, hips 0.82, hem 0.84 (bar 0.8); jump at a clip start or end at most 1.6 units (0.4% of height), feet under 1 unit; shoulders follow hips in about 0.2 s, head follows shoulders in about 0.14 s. Phone, Mac and her own art not measured. Hair inside a clip moves only with head and shoulders.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3371 agent"],"by":["claude-code"]} -->
+
+## F-alive-body-42203 weight-shift planner could loop forever on rounding
+The weight-shift planner could loop forever because of rounding; the line predates the voice-wire change. It hung the tests, but 200,000 random tries at the app's clock size never hit it. Fixed and tested on claude/v15-voice-wire.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3371 agent"],"by":["claude-code"]} -->
+
+## F-ci-42200 scripts pytest fails when a Shared file used by the Mac app is not listed in the AmikaMac target
+The gate step `scripts pytest` (test_mac_app_workflow.py::test_the_mac_target_lists_every_shared_file_its_shared_files_use) fails with `AssertionError: AmikaMac uses Shared types from files project.yml does not list for it: {'AmikaLog': ['Shared/AmikaLog.swift']}` when AmikaMac code uses a Shared file that project.yml does not list for that target. Fix: add `- Shared/AmikaLog.swift` to the AmikaMac target in project.yml (commit 561303bbf); the scripts tests then passed (1121 passed, 1 skipped). Related: F-build-2801.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3297 tool","1063e2fc:L3308 tool","1063e2fc:L3311 agent","1063e2fc:L3329 agent"],"by":["claude-code"]} -->
