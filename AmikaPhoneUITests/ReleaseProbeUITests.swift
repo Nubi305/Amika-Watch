@@ -108,6 +108,8 @@ final class ReleaseProbeUITests: XCTestCase {
             taps += 1
             let tapped = Date()
             while !focused(input), Date().timeIntervalSince(tapped) < 10 { Thread.sleep(forTimeInterval: 1) }
+            // Never hidden by the next tap: a tap on the field that brought no keyboard is what a person would see.
+            if !focused(input) { clock(case_, name, "TAP LOST tap=\(taps) no keyboard focus 10 s after it") }
         } while !focused(input) && Date().timeIntervalSince(started) < 120
         clock(case_, name, "focused taps=\(taps)")
         guard focused(input) else { return false }

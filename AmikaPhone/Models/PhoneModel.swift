@@ -1759,6 +1759,16 @@ extension PhoneModel {
         guard let text = ChatQueue.clean(streaming.input) else { return }
         // 46-1: during Delete All his words stay in the field; the fixed line shows, with the card if they are flagged.
         guard !refusesTurns else { return refuseDuringWipe(id: nil, sessionId: nil, typed: text) }
+        // docs/briefs/float.md: "Amika, come with me" lets her out (a closed set of whole sayings). The crisis
+        // backstop reads the words first (R-022): anything it flags goes the usual way.
+        if FloatAsk.matches(text), ChatQueue.screen(text, cardEnabled: settings.crisisCard) == nil {
+            streaming.input = ""
+            // When the window can't open, she says why in the chat (review-61).
+            AmikaFloat.shared.start { [weak self] words in
+                self?.chat.append(ChatLine(fromAmika: true, text: words, at: Date(), turnId: "float-" + UUID().uuidString))
+            }
+            return
+        }
         if streaming.isBusy || phoneTurnActive {
             // Round 42-2: his words are read by the phrase backstop as they enter Send's queue; a flag shows the card
             // now (ChatStatusBar, over the queue) and is told to the global onScreened as a typed turn's screen.

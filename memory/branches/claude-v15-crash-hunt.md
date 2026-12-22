@@ -543,3 +543,13 @@ core-mac was queued from 03:07:38Z and cancelled at 04:13:55Z with 'The job was 
 Compile 50960220952 (d02719901): test1TextWithNoMind and test2TextWithNoMindAndFullBodyPack were skipped. test3TextWithHerMind failed at ReleaseProbeUITests.swift:102 after 'PROBE mind launch: app running', so the plain mind case had no baseline. The other three cases answered all 12 checked messages. A keyboard retry was added in 3edd4410f (local, gate pending).
 
 <!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7235 agent","b6165ddf:L7243 tool","b6165ddf:L7369 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56422 Product bar 50947221124: turns 3 and 5 'never ended' is the test counting rendered rows, not her
+StormRealPathUITests.turn waits for herLines > before, counting rows of a LazyVStack: rows off screen are not in the count. Turn 5 (while-answering) began with 4 of her lines rendered (mind=4) and ended with 2, so the wait could not end; the stage log has both its turns, 02:52:49 and 02:53:40, with mind-done. Turn 3 (emoji): her newest line changed from 'Context 2026-10-08...' to 'You don't have to be ashamed of me...' while the count stayed 2, status none, stop none, queued 0: strong sign she answered, not proof. The stage summary has nothing between 02:40:38 and 02:51:16, not even turn 2's end, which the test saw on screen by 02:40:56: the log lost lines there, so 'no turn started' does not follow from it. Read in the code: a typed Send either shows his line and starts a turn or puts it in the queue; no path that clears the field and does neither was found, 'come with me' (float) aside. mind.cut() in heard() sets a flag and does not wait. Fix belongs to crash-storm: wait for her newest line to change, by its text or turn id, never a rendered count.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56423 Compile 50960220952 test3: the tap on Chat's field brought no keyboard focus; the app had stalled, then ran freely for a
+Launch 03:55:20. Main stalled 3.1, 1.9, 2.3, 6.1 and 2.4 s up to 03:55:44.6, before any turn and with no engine-in in the log. From 03:55:51 to the failure at 03:56:06 the longest gap was 1.1 s, and the field still had no focus. So the test did not simply give up during the stall: the tap was lost, or focus was dropped. The tap's own time was not logged, so which of the two is not known. No code in Chat drops focus. The next run prints each tap's result and time (TAP LOST).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
