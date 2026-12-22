@@ -213,7 +213,8 @@ struct HerPlaceholder: View {
     }
 }
 
-/// Her still for widgets, Live Activities and complications: no motion.
+/// Her still for widgets, Live Activities and complications: no motion. Without the App Group an extension cannot read
+/// the app's files, and a Live Activity's whole state is 4 KB, too small for a clear picture of her: the glow stays.
 struct AmikaStill: View {
     let state: PetState
     var size: CGFloat = 44
@@ -233,7 +234,7 @@ struct AmikaStill: View {
         .frame(width: size, height: size)
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
-        .accessibilityValue(art == nil ? HerLookText.notImported : "")
+        .accessibilityValue(art == nil ? HerLookText.still(sharesAppGroup: ArtPackFiles.groupRoot != nil) : "")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }

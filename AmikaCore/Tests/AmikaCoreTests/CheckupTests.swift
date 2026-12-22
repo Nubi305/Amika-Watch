@@ -123,11 +123,32 @@ struct CheckupTests {
                             CheckupLook(.widget, look: .placeholder, note: .noAppGroup)]
         let gaps = await run(probes).text
         #expect(gaps.contains("her look, Floating window: Not imported FAIL [not as Home]\n"))
-        #expect(gaps.contains("her look, Widgets: Not imported FAIL [no App Group in this build]\n"))
+        #expect(gaps.contains("her look, Widgets: Soft glow FAIL [no App Group in this build]\n"))
         probes.lookLines = [CheckupLook(.home, look: .placeholder), CheckupLook(.widget, look: .placeholder)]
         let none = await run(probes)
         #expect(none.results.filter { $0.check == .herLook }.allSatisfy { $0.verdict == .notMeasured })
         #expect(none.text.contains("her look, Home: Not imported NOT MEASURED\n"))
+    }
+
+    @Test("The app has the App Group and its extensions don't (TestFlight, extension_app_group off): the checkup says so")
+    func herLookWithoutTheExtensionsGroup() async {
+        #expect(HerLook.extensionsShare(appHasGroup: true, stamp: "YES") && HerLook.extensionsShare(appHasGroup: true, stamp: nil))
+        #expect(!HerLook.extensionsShare(appHasGroup: false, stamp: "YES"))
+        let shared = HerLook.extensionsShare(appHasGroup: true, stamp: "NO")
+        let pack = "1a2b3c4d5e6f"
+        let probes = FakeCheckupProbes()
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: pack), CheckupLook(.watch, look: .artPack, packVersion: pack)]
+            + [HerSurface.widget, .liveActivity, .complication].map {
+                CheckupLook.inExtension($0, look: .artPack, packVersion: pack, shared: shared)
+            }
+        let text = await run(probes).text
+        #expect(text.contains("her look, Home: Art pack 1a2b3c4d PASS\n") && text.contains("her look, Watch: Art pack 1a2b3c4d PASS\n"))
+        for title in ["Widgets", "Live Activity", "Watch complication"] {
+            #expect(text.contains("her look, \(title): Soft glow FAIL [no App Group in this build]\n"), "\(title)")
+        }
+        #expect(CheckupLook.inExtension(.widget, look: .artPack, packVersion: pack, shared: true).look == .artPack)
+        // A still never claims to know what was imported when it can't look.
+        #expect(!HerLookText.still(sharesAppGroup: false).contains("import"))
     }
 
     @Test("A kept report from before the look lines still opens")

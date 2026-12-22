@@ -273,6 +273,14 @@ struct AppearanceSettingsSection: View {
             LabeledContent("Her look", value: HerLookSource.now(on: .home).look
                 .line(packVersion: ArtPackFiles.store?.installed()?.version))
                 .accessibilityIdentifier("herLookStatus")
+            // Home shows her and the widgets can't: say so, and what fixes it.
+            if HerLookSource.now(on: .home).look != .placeholder, !HerLookSharing.extensionsShare {
+                Text(HerLookText.extensionsCannotShow)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(.amikaText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("herLookNoAppGroup")
+            }
             // docs/briefs/alive-body.md: her whole body on Home instead of head and shoulders.
             Toggle(FullBodySwitch.title, isOn: $fullBody)
                 .accessibilityIdentifier("fullBodySwitch")

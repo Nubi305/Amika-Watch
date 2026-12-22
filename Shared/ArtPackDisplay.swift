@@ -34,6 +34,17 @@ extension Image {
     }
 }
 
+#if os(iOS)
+/// Whether the widgets, Live Activity and complication can read her art in this build. The app can have the App Group
+/// while the extensions do not: testflight.yml strips it from them alone and stamps the app's Info.plist.
+enum HerLookSharing {
+    static var extensionsShare: Bool {
+        HerLook.extensionsShare(appHasGroup: ArtPackFiles.groupRoot != nil,
+                                stamp: Bundle.main.object(forInfoDictionaryKey: "AmikaExtensionAppGroup") as? String)
+    }
+}
+#endif
+
 enum ArtPackFiles {
     /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own.
     static var root: URL? { groupRoot ?? appRoot }

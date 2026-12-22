@@ -69,6 +69,13 @@ public enum HerLook: String, Codable, Sendable, Equatable {
         return kept.artPack ? .artPack : .placeholder
     }
 
+    /// Whether the widgets, Live Activity and complication can read what the app keeps. They need the App Group
+    /// themselves: the app having it says nothing about them. `stamp`: the app's Info.plist AmikaExtensionAppGroup,
+    /// "NO" when testflight.yml stripped the group from the extensions of this build.
+    public static func extensionsShare(appHasGroup: Bool, stamp: String?) -> Bool {
+        appHasGroup && stamp?.uppercased() != "NO"
+    }
+
     /// "3D model", "Art pack 1a2b3c4d", "Not imported": Settings and the checkup. A pack's version is a long hash:
     /// its first eight characters tell two packs apart.
     public func line(packVersion: String? = nil) -> String {
@@ -86,6 +93,16 @@ public enum HerLookText {
     public static let import3D = "Import Her 3D Model"
     /// The placeholder's VoiceOver value.
     public static let notImported = "Her look is not imported yet"
+
+    /// The glow's VoiceOver value in a widget, a Live Activity or a complication, only as much as its process knows.
+    /// Without the App Group it cannot see whether anything was imported. With it, no art pack is there to read (her
+    /// 3D model, if that is what Home shows, cannot be drawn there).
+    public static func still(sharesAppGroup: Bool) -> String {
+        sharesAppGroup ? "Her art pack is not imported yet" : "This build can't show her look here"
+    }
+
+    /// Settings, under "Her look", when Home shows her and the extensions can't.
+    public static let extensionsCannotShow = "Widgets, the Lock Screen, the Dynamic Island and the Watch face can't show her in this build. It was made without their App Group, so they can't read her art. To fix it, turn on App Groups for the widgets' and the watch face's identifiers in the Apple developer portal, then install a new build."
 }
 
 extension AliveManifest {

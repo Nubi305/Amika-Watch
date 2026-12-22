@@ -121,6 +121,9 @@ targets:
         # smart-home: YES only in a TestFlight build made with the workflow's `homekit` switch on, which also adds the
         # HomeKit entitlement on the runner (.github/workflows/testflight.yml). NO: she never asks iOS for their home.
         AMIKA_HOMEKIT: "NO"
+        # one-look: NO only in a TestFlight build made with `extension_app_group` off, which strips the App Group from
+        # the extensions (.github/workflows/testflight.yml). The app then says the widgets can't show her, and why.
+        AMIKA_EXTENSION_GROUP: "YES"
       configs:
         Release:
           # The made-up test models are for Debug builds and tests only: a person never sees one (one-look).

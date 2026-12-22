@@ -99,6 +99,13 @@ public struct CheckupLook: Codable, Sendable, Equatable {
         (self.surface, self.look, self.packVersion, self.note) = (surface, look, Self.hash(packVersion), note)
     }
 
+    /// A widget, Live Activity or complication: `look` is what it would show, `shared` whether it can read the art at
+    /// all (HerLook.extensionsShare).
+    public static func inExtension(_ surface: HerSurface, look: HerLook, packVersion: String?, shared: Bool) -> CheckupLook {
+        guard shared else { return CheckupLook(surface, look: .placeholder, note: .noAppGroup) }
+        return CheckupLook(surface, look: look, packVersion: packVersion)
+    }
+
     /// The version's first eight characters when it is a hash, else nothing.
     static func hash(_ s: String?) -> String? {
         guard let s, s.count >= 8, s.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
@@ -154,7 +161,9 @@ public struct CheckupResult: Codable, Sendable, Equatable {
 
     public var line: String {
         if let look {
-            let shown = look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
+            // Without the App Group nothing is known of an import there, only that the glow shows.
+            let shown = note == .noAppGroup ? "Soft glow"
+                : look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
             return "\(check.rawValue), \(look.surface.title): \(shown) \(verdict.rawValue)" + (note.map { " [\($0.rawValue)]" } ?? "")
         }
         var out = check.rawValue

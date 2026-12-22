@@ -1119,7 +1119,11 @@ real iPhone: not measured there.
 - **Focus status is not read:** its capability was not checked for a free account (AmikaWatch/Interaction/DeviceState.swift).
 - **App Group:** whether automatic signing adds it without trouble is not measured. Without it the complication shows
   Amika without counts (docs/PET.md). The widgets, Live Activity and complication also read her art pack from there:
-  without it they show the soft glow though Home shows her. Her checkup names each such surface.
+  without it they show the soft glow though Home shows her. TestFlight builds made with `extension_app_group` off are
+  like that: the iPhone and Watch apps keep the group, the extensions lose it. Such a build says so in Settings under
+  "Her look", and her checkup marks widgets, Live Activity and complication "no App Group in this build" (the build
+  stamps `AmikaExtensionAppGroup` in the app's Info.plist). The cure: tick App Groups on the widgets' and the watch
+  face's identifiers in the developer portal, then make a build with `extension_app_group` on.
 - **Only a 3D model imported:** Home shows the model, but the floating window, widgets, Live Activity, notifications,
   Watch and Mac cannot run it and show the soft glow (notifications: no picture). Import an art pack too and they show
   her. Her checkup marks these surfaces "not as Home".
