@@ -185,14 +185,15 @@ def gb(n: int) -> str:
 
 def setup_bars(root: Path) -> dict[str, int]:
     """The iPhone's own checks before her mind is offered (AmikaCore SetupStatus.swift: MindSpace.margin,
-    MindMemory.needed) and her mind's size (phone_models.json, role mind), so this report says the app's numbers."""
+    MindMemory.needed) and her mind's size (phone_models.json, id mind: the default; mind_new is the opt-in second
+    mind of mind-up's setting, which the person downloads only if they choose it), so this report says the app's numbers."""
     swift = (root / "AmikaCore/Sources/AmikaCore/SetupStatus.swift").read_text()
     margin = re.search(r"static let margin: Int64 = ([\d_]+)", swift)
     memory = re.search(r"enum MindMemory \{.*?static let needed: UInt64 = ([\d_]+)", swift, re.S)
     if not margin:
         raise ValueError("SetupStatus.swift: MindSpace.margin not found")
     models = json.loads((root / "PhoneModels/phone_models.json").read_text())["models"]
-    mind = sum(f["size"] for m in models if m.get("role") == "mind" for f in m["files"])
+    mind = sum(f["size"] for m in models if m.get("id") == "mind" for f in m["files"])
     bars = {"mind": mind, "margin": int(margin.group(1).replace("_", ""))}
     if memory:  # MindMemory (easy-setup 2e684808); a tree without it has no memory check yet
         bars["memory"] = int(memory.group(1).replace("_", ""))

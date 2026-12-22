@@ -176,6 +176,42 @@ struct ArtPackImportTests {
         #expect(store.installed() == nil && !store.hasFiles)
     }
 
+    /// Her full body with a made-up 64-frame walk of her own (art pack v9's shape), padded with made-up stills to
+    /// exactly `count` files in phone-full, manifest included.
+    static func fullTarget(of count: Int) throws -> TestZip {
+        let frames = (1...64).map { "{\"file\": \"walk_\($0).png\", \"hold\": 1}" }.joined(separator: ", ")
+        let necks = Array(repeating: "{\"x\": 320, \"y\": 240, \"angle\": 0}", count: 64).joined(separator: ", ")
+        let walk = """
+        {"name": "walk", "canvas": {"width": 600, "height": 1000}, "fade_in": 2, "fade_out": 2, "own_head": true,
+         "frames": [\(frames)], "neck_track": [\(necks)]}
+        """
+        let clip = try JSONDecoder().decode(AliveManifest.BodyClip.self, from: Data(walk.utf8))
+        let zip = try pack { $0.clips = ($0.clips ?? []) + [clip] }
+        let have = zip.entries.filter { $0.name.hasPrefix("layers/phone-full/") && !$0.name.hasSuffix("/") }.count
+        #expect(have < count && have > 64)
+        return try pack(extra: (0..<(count - have)).map {
+            .init(name: "layers/phone-full/still_\($0).png", data: png("still \($0)"))
+        }) { $0.clips = ($0.clips ?? []) + [clip] }
+    }
+
+    /// Art pack v9's phone-full is 314 files (250 and a 64-frame walk): a target takes 512 since then, 513 is refused,
+    /// and the refusal says a newer Amika may take it. Made-up files only (D-009).
+    @Test func aTargetTakes512FilesAndRefuses513ForANewerAmika() throws {
+        #expect(ArtPackIndex.maxFiles == 512)
+        for count in [314, 512] {
+            let store = store()
+            let kept = try ArtPackImport.run(zip: try Self.fullTarget(of: count).data(), into: store)
+            #expect(kept.targets["phone-full"]?.files.count == count)
+            #expect(store.manifest(target: "phone-full")?.clips?.contains { $0.name == "walk" && $0.frames.count == 64 } == true)
+        }
+        let store = store()
+        let before = try keptBefore(store)
+        let problem = refused(try Self.fullTarget(of: 513).data(), store, before)
+        #expect(problem == .target("phone-full", .tooManyFiles))
+        let sentence = ArtPackImport.sentence(try #require(problem))
+        #expect(sentence.contains("over 512 files") && sentence.contains("newer Amika"))
+    }
+
     @Test func zipSlipLinksAndHiddenFilesAreRefusedBeforeAnythingIsWritten() throws {
         let store = store()
         let before = try keptBefore(store)
