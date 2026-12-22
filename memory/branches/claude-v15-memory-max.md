@@ -357,3 +357,19 @@ Sets written by writers who never saw the rules, scored on the review-67 B branc
 Merging `claude/v15-memory-max` into `claude/v15-forget-fix` conflicts in `amika-brain/amika_brain/memory.py`, `AmikaCore/Sources/AmikaCore/MemoryStore.swift`, `tools/memory_vectors.py`, `memory/branches/claude-v15-batch52.md`, and `AmikaCore/Tests/AmikaCoreTests/CalledOffDayTests.swift` (add/add). The trial was run in a scratch worktree with `git merge-tree --write-tree` and a real merge, which was never pushed.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6440 tool","87e2473a:L6444 agent","87e2473a:L6445 tool"],"by":["claude-code"]} -->
+
+## D-54322 A spoken 'Forget that' waits for the write of the turn before it
+Decision: a 'forget that' sent right after a turn waits for that turn's write before it deletes. It is tested by ForgetSpokenTests/aForgetRightAfterATurnWaitsForThatTurnsWrite on claude/v15-forget-fix at 4d31f9e33 (shown to bite: with the wait removed it fails 4 expectations).
+Why: the lead's instruction to add the test if none existed (review 67 A).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6627 agent","87e2473a:L6654 tool","87e2473a:L6666 agent","87e2473a:L6668 tool"],"by":["claude-code"]} -->
+
+## F-build-54301 Linux swift test misses an error the Apple iPhone build raises for a captured var
+Linux `swift test` passed code that the Apple iPhone build rejects: `AmikaPhone/Models/PhoneModel.swift:2448:73: error: reference to captured var 'mindHeard' in concurrently-executing code` (Compile 51049479667, apple job). Only the Apple build catches this. Fix that worked: take constant copies before the closure, `let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)`, in commit ca3064365. No Apple build had confirmed the fix at the end of the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6528 tool","87e2473a:L6532 tool","87e2473a:L6540 agent","87e2473a:L6541 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54312 memory-max at 6259be38a on a fresh 60-line set: 6 wrong
+Review-67 B at 6259be38a, scored once on a fresh set from a writer that never saw the rules: wrongly changed or hidden 6 of 60 (f5eca981d 14, c1df72603 24); real changes read right 14 of 20 (8 and 15). Held-out sets score 0.547–0.616 correct against the 0.85 bar. The 6 were fixed after this score and the set was not re-scored. Crisis notes and leaks are 0 on all six sets. Still missed: changes told loosely, such as 'just read the last page'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6612 agent"],"by":["claude-code"]} -->
