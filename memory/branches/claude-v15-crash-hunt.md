@@ -459,3 +459,54 @@ Lead's ruling, relayed by cross-session message 2026-12-22: on CI (release-probe
 Why: The lead's ruling E (freeze-root report): the 3-vCPU simulator runner misses 3.5 s with her mind idle, so under 1 s cann
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56430 Crash-hunt cause 1: her pet publish runs off main; a typed turn's still-thinking publishes no pet
+Decision: the pet's publish (widget snapshot and reload) runs on a serial queue off main through AmikaCore LatestWins, where only the newest waiting job runs; a typed turn's 'still thinking' publishes nothing.
+Why: the lead's freeze-root ranking (cause 1): the pet publish ran on the main thread at each turn step, still-thinking included.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6550 agent","b6165ddf:L6585 agent","b6165ddf:L6605 agent","b6165ddf:L6606 agent","b6165ddf:L6607 tool"],"by":["claude-code"]} -->
+
+## D-56431 Crash-hunt cause 4: system voice and audio session run on one serial queue off main
+Decision: AVSpeechSynthesizer calls (speak, stop, pause, continue) and the streamed reply's AVAudioSession set-up run on MouthSpeech.audio, one serial queue; continue reports back on main.
+Why: the lead's freeze-root cause 4: those calls ran on main (D-139 sampled 34 s on the Watch).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6621 agent","b6165ddf:L6636 agent","b6165ddf:L6650 agent","b6165ddf:L6659 agent","b6165ddf:L6682 agent"],"by":["claude-code"]} -->
+
+## D-56432 Crash-hunt cause 5: Chat follows a stored draftIsEmpty flag, not the draft text
+Decision: Chat's scroll-follow observes StreamingRelay.draftIsEmpty, which changes only when emptiness flips, so each token redraws only the draft row.
+Why: the lead's freeze-root cause 5: ChatView.body read streaming.draft, so every text event re-evaluated the whole Chat.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6687 agent","b6165ddf:L6701 agent","b6165ddf:L6707 agent","b6165ddf:L6718 tool","b6165ddf:L6722 agent","b6165ddf:L6723 agent"],"by":["claude-code"]} -->
+
+## D-56433 Crash-hunt cause 7: Chat's file is written off main; every wipe drops the waiting write and waits for it
+Decision: PhoneWiring writes Chat's file through PhonePrivateFiles.chatWriter (LatestWins); wipe() and deleteAll() drop the write waiting and wait for the running one.
+Why: the lead's freeze-root cause 7 (the chat file was encoded and written on main per new line). A queued write landing after Delete All would bring the wiped chat back, so the wipe waits.
+Rejected: writing without a wipe wait (checked at L6736: the queued write could restore a wiped chat).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6736 agent","b6165ddf:L6748 agent","b6165ddf:L6752 tool","b6165ddf:L6768 agent","b6165ddf:L6777 agent","b6165ddf:L6778 agent"],"by":["claude-code"]} -->
+
+## D-56434 Crash-hunt freeze proofs A-D as release-probe switches, run on case mind only
+Decision: the release probe gets switches (no pet published, she never speaks, and similar) and samples the app's main thread on each stall; proofs A-D are timed per switch on the simulator. Switch runs are added to ReleaseProbeUITests with a no-poll run (rarePoll).
+Why: the lead's freeze-root proof request: to name which step holds the main thread, each switch removes one suspect and the run shows whether the gap closes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6861 agent","b6165ddf:L6916 agent","b6165ddf:L6924 agent","b6165ddf:L6931 agent","b6165ddf:L6962 agent"],"by":["claude-code"]} -->
+
+## F-ci-56408 pip-audit fails on Pillow CVE-2026-137940 (no fixed release), on every branch
+`pip-audit` reports 'Found 1 known vulnerability in 1 package': pillow 13.0.0, CVE-2026-137940, no fix version. Known; the lead's fix (reasoned ignore list and guard test, RT-12) is on claude/v15-audit-pillow (36b14ccb2) and lands on the lead after its gate. Report as 'exit 1 on pip-audit (CVE-2026-137940, known)'; do not change the check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6517 tool","b6165ddf:L7006 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56419 Release probe timings and main-thread gaps on the 3-vCPU simulator (run 50923883147)
+Per-case XCUI times: test1TextWithNoMind 155 s, test2TextWithNoMindAndFullBodyPack 116 s, test3TextWithHerMind 302.7 s, test4TextWithHerMindAndFullBodyPack 280 s. Under bar E: no-mind idle max 15.830 s; no-mind-fullbody idle max 3.937 s; mind idle max 10.653 s, running max 26.015 s (FAIL, 8 windows of 3 s or more); mind-fullbody idle max 14.795 s, running max 8.680 s (FAIL). The idle rows show the simulator stalls with her mind idle too.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6800 tool","b6165ddf:L6805 agent","b6165ddf:L6825 tool","b6165ddf:L6833 agent"],"by":["claude-code"]} -->
+
+## F-tests-56404 Test lint refuses DispatchQueue.global() in AmikaCore tests
+A test that puts work on DispatchQueue.global() fails `lint_test_waits` with: 'a test puts its work on a global queue: start it on a thread of its own (OffPool.start) and block only inside OffPool.run, or mark a deliberate use `// wait-lint: queue` with why'. Fixed by `Thread { gate.lock.withLock { gate.open = true } }.start()` in LatestWinsTests.swift; lint then passed (12 tests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6941 tool","b6165ddf:L6948 agent","b6165ddf:L6949 tool"],"by":["claude-code"]} -->
+
+## F-tests-56405 noStemOffTheTurnsTask fails when a new AmikaCore file leaves the turn's task
+`noStemOffTheTurnsTask` in DeleteAllDuringLearnTests.swift:308 fails with 'a new place leaves the turn's task: read it for stems of his words, then list it' when a new file uses Thread, DispatchQueue or Task.detached. The gate (check_all.sh) found it for LatestWins.swift (listed in `found`, not in `known`). Fix: read the file for stems of his words, add it to the `known` dictionary with its reason.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7000 tool","b6165ddf:L7005 agent","b6165ddf:L7006 tool","b6165ddf:L7011 agent","b6165ddf:L7012 tool"],"by":["claude-code"]} -->
