@@ -61,6 +61,8 @@ enum BrainRules {
     static let careGentle: [(String, String)] = [(#"I'm here with you. You matter to me."#, #"intimate_caring"#), (#"I'm right here. You don't have to carry this alone."#, #"intimate_caring"#), (#"I'm not going anywhere. I care about you."#, #"intimate_caring"#)]
     static let careAfterNote = #"He said something very painful a little while ago: no teasing, no jokes, no plans, no new topic; answer gently and say you are here and staying."#
     static let crisisTones = [#"intimate_worried"#, #"intimate_caring"#, #"intimate_very_caring"#, #"intimate_sad"#, #"casual_worried"#, #"casual_caring"#]
+    static let leakSparesStay = PyRe(#"\b(?:i'?m (?:right )?here|i am (?:right )?here|with you|not going anywhere|i'?m staying|i'?ll stay|stay with you)\b"#, [.i])
+    static let leakSparesHelp = PyRe(#"\b(?:crisis (?:line|lifeline|text line)|hotline|helpline|lifeline|988|samaritans|emergency|911|someone (?:you trust|close)|a friend|your (?:family|doctor|therapist)|a doctor|a therapist|(?:call|text|reach out to|talk to) (?:someone|somebody|a person))\b"#, [.i])
     static let plainTime = PyRe(#"\bwhat(?:'s| is) the time\b(?! of)|\bwhat time is it\b|\b(?:do you (?:have|know)|have you got|tell me) the time\W*$"#, [.i])
     static let plainDate = PyRe(#"\bwhat(?:'s| is) (?:the|today's) (?:date|day)\b|\bwhat (?:day|date) is (?:it|today)\b"#, [.i])
     static let plainWeather = PyRe(#"\b(?:what(?:'s| is)|how(?:'s| is)) the (?:weather|forecast|temperature)\b|\bis it (?:raining|snowing|cold|warm|hot) (?:out|outside|today|now)\b|\bis it (?:raining|snowing)\b|\bwill it (?:rain|snow)\b|\bdo i need (?:an umbrella|a coat|a jacket)\b"#, [.i])

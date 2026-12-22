@@ -20,7 +20,7 @@ REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(REPO / "amika-watch-bridge"))
 
-from amika_brain import canon_care, care_plain, context_guard, crisis_care, day_care, emotion, memory, persona, recall_care, story_care  # noqa: E402
+from amika_brain import canon_care, care_plain, context_guard, crisis_care, day_care, emotion, leak_spares, memory, persona, recall_care, story_care  # noqa: E402
 
 SWIFT = REPO / "AmikaCore" / "Sources" / "AmikaCore" / "BrainRules.swift"
 
@@ -182,6 +182,9 @@ def block() -> str:
     let("careGentle", pairs((x.text, x.tone) for x in crisis_care.GENTLE), "[(String, String)]")
     let("careAfterNote", literal(crisis_care.AFTER_NOTE))
     let("crisisTones", strings(crisis_care.TONES))
+    # leak_spares.py: PromptLeak.swift's alone, on turns nothing has flagged
+    let("leakSparesStay", pat(leak_spares.LEAK_SPARES_STAY))
+    let("leakSparesHelp", pat(leak_spares.LEAK_SPARES_HELP))
     # care_plain.py
     for name in ("_TIME", "_DATE", "_WEATHER", "_CALENDAR", "_NAMED", "_SUM", "_HEAVY", "_ASKS", "_POLITE", "_ABOUT_US", "_LINE", "_ISO",
                  "_CLOCK_24", "_SAID", "_QUOTED", "_OUTSIDE", "_WORD"):

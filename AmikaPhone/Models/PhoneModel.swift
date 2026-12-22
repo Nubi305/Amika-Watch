@@ -2535,6 +2535,12 @@ extension PhoneModel {
     private static func uiTestStream() -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
+                // The card without her mind (CrisisUITests): she never says a word, and the turn times out.
+                if ProcessInfo.processInfo.arguments.contains("-AmikaMindNeverAnswers") {
+                    try? await Task.sleep(for: .seconds(45))
+                    continuation.finish(throwing: LiteError.failed)
+                    return
+                }
                 let steps: [(Double, StreamEvent)] = [
                     (0.0, .status(StreamStatus(phase: "thinking"))),
                     (8.0, .status(StreamStatus(phase: "tool", detail: "Checking your messages"))),
