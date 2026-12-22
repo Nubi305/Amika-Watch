@@ -86,6 +86,16 @@ final class CrashShieldUITests: XCTestCase {
         XCTAssertTrue(text.waitForExistence(timeout: 60), "the report is not shown")
         for line in text.label.split(separator: "\n") { print("TEST FREEZE-REPORT " + line) }
         XCTAssertTrue(text.label.contains("freezeOnPurpose"), "the report must name what the main thread was doing")
+        // Main turned in a run loop mode of its own for 3 s before that: it answered all the while, so it is no stop.
+        XCTAssertFalse(text.label.contains("turnOnPurpose"), "a run loop in a mode of its own was read as a stop")
+        // Nor counted without a name: it began 6 s after the launch's own time, the real stop 10 s after.
+        let long = text.label.split(separator: "\n").filter { line in
+            guard line.hasPrefix("Stopped "), !line.contains("the launch itself") else { return false }
+            let words = line.split(separator: " ")
+            guard words.count > 3, let seconds = Double(words[1]), let start = Double(words[3]) else { return false }
+            return seconds >= 2.4 && seconds < 3.6 && start >= 5.5 && start < 9.5
+        }
+        XCTAssertTrue(long.isEmpty, "the loop's 3 s were counted as a stop: \(long)")
         // Its end was seen too, about 3 s after its start: the run loop's observers work (without them, one endless pass).
         let whole = text.label.split(separator: "\n").contains { line in
             guard line.hasPrefix("Stopped "), !line.contains("(") else { return false }
