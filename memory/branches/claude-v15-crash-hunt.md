@@ -266,7 +266,7 @@ Rejected: not stated.
 ## F-ci-56407 Compile dispatch can run on a head that moved after the dispatch
 Compile 50778812266 was expected to test 07770e411 on claude/v15-crash-hunt. The dispatcher reported `DISPATCHED 50778812266 5fb514f0a queued`, so the run is on 5fb514f0a, a librarian notes commit on top of 07770e411. Check the head sha in the dispatch output against the commit to be tested. The notes commit contained no code, so the run still tests the step-1 code.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-56401 Timing tests with real sleeps starve under the full suite
 A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCut`, MindBoundTests.swift:83-86) failed under the full gate: tokens came back [] and the error was MindStalled(kind: noFirstToken, tokens: 0). The cause was CPU starvation on a busy runner, which let the fake engine go more than 1 s without a token. Fix that passed: the tests run on a fake clock that moves in step with the engine (18 tests passed in 2.530 s). Do not use wall-clock gaps in these tests.
@@ -515,3 +515,31 @@ A test that puts work on DispatchQueue.global() fails `lint_test_waits` with: 'a
 Release probe on 8a4e7fb3f code, re-scored by main_gap_bar.py with windows assigned by overlap: before (50923883147, d1ed90c5c) windows >= 3 s while running 11 of 25 (mind) and 13 of 25 (mind-fullbody); after 1 of 28 (no pet), 1 of 32 (no voice), 2 of 48 (test looks every 30 s, pet and voice on). Not a clean before/after: the UI test's look went from every 0.5 s to every 3 s in between. The remaining stalls (3.1, 17.2, 5.5, 8.2 s) come right after the test types a second message while she answers; the main thread is waiting, with little CPU; what it waits for is not known. Case mind (no switch) ended before its first message: the test's tap got no keyboard focus. The first overlap-free bar labelled the 17.2 s stall idle because its line is logged after mind-done.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56435 Main-gap bar: a stall counts against her reply when it falls in a window her mind ran; her learner is no idle reference
+Decision: the release probe's MAIN-GAP-BAR assigns each stall to the windows her mind ran in (overlap), and her learner is not treated as idle.
+Why: the bar pushed in 8a4e7fb3f counted the 17.2 s stall as idle time and passed two of the three cases (the agent's report of the Compile 50960220952 results, L7369). Re-scoring the saved logs with the fixed bar gave FAIL on all three switch cases.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7310 agent","b6165ddf:L7316 tool","b6165ddf:L7369 agent"],"by":["claude-code"]} -->
+
+## D-56436 Crash-hunt pushes go out when the gate fails only at the known pip-audit check
+Decision: push when check_all.sh fails only at pip-audit on CVE-2026-137940, which fails on every branch (F-ci-56408). The commit subject names the gate exit code.
+Why: not stated in the transcript beyond the agent's note that it left the Pillow check alone as the lead asked (L7099). The lead's own words are not in this transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7099 agent","b6165ddf:L7113 tool","b6165ddf:L7120 tool","b6165ddf:L7126 tool"],"by":["claude-code"]} -->
+
+## F-build-56410 Linux swiftc cannot typecheck the CF run-loop calls in the release probe's main-loop helper
+swiftc -typecheck on Linux with only import Foundation fails: cannot find 'CFRunLoopGetMain' in scope; the same for CFRunLoopCopyCurrentMode and CFRunLoopIsWaiting. The helper that reports the main run loop is mainLoop() in AmikaPhone/Services/ReleaseProbe.swift (Mac-only). It was rewritten with explicit CFRunLoop and CFRunLoopMode types in 3edd4410f. swiftc -parse passes on Linux; only the macOS Compile proves it typechecks.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7331 tool","b6165ddf:L7338 agent","b6165ddf:L7344 tool"],"by":["claude-code"]} -->
+
+## F-ci-56409 Compile 50960220952: core-mac was cancelled after no macOS runner was assigned
+core-mac was queued from 03:07:38Z and cancelled at 04:13:55Z with 'The job was not acquired by Runner of type hosted even after multiple attempts' and 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' A Compile can finish with core-mac cancelled and no result for it. Re-dispatch when a runner is free.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7305 tool","b6165ddf:L7309 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56421 Release probe plain mind case: the typed message never reached the keyboard on Compile 50960220952
+Compile 50960220952 (d02719901): test1TextWithNoMind and test2TextWithNoMindAndFullBodyPack were skipped. test3TextWithHerMind failed at ReleaseProbeUITests.swift:102 after 'PROBE mind launch: app running', so the plain mind case had no baseline. The other three cases answered all 12 checked messages. A keyboard retry was added in 3edd4410f (local, gate pending).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L7235 agent","b6165ddf:L7243 tool","b6165ddf:L7369 agent"],"by":["claude-code"]} -->
