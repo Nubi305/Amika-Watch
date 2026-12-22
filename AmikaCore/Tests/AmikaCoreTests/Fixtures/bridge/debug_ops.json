@@ -86,6 +86,7 @@
     "moment_claims": 0,
     "muted_senders": 0,
     "ops_state": 0,
+    "outside_mark": 1,
     "own_voice_lines": 0,
     "persona_summary": 0,
     "presence_clips": 0,

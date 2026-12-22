@@ -170,3 +170,78 @@ Compile 51002297526 on claude/v15-inject-guard (3cb93d3) had core-mac red on `Op
 `.github/scripts/test_ui_test_shapes.py` runs `test_no_ui_test_holds_a_predicate_inside_an_assertion`, which fails when a UI test passes app.staticTexts.matching(...) (unverified) (a predicate) inside an XCTAssert call. The gate failed on this in `AmikaPhoneUITests/PairingUITests.swift` (gate exit 1, 1 failed, 817 passed). The fix that passed the full gate (exit 0): assign the lookup to a `let` first (`let named: Bool = app.staticTexts.matching(both).firstMatch.exists`), then XCTAssertTrue(named, ...) (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1462 tool","bab13026:L1473 agent","bab13026:L1477 tool","bab13026:L1497 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66205 Round-2 red team on f5fab00 found two open gaps in the Bridge's outside-text mark
+Round-2 red-team on claude/v15-inject-guard f5fab00 (merged onto lead 7704343 in a scratch copy; stub caller, no real model, no iPhone). Gaps, all still open: (1) the mark on hostile outside text expires with `TAINT_WINDOW = timedelta(minutes=30)` (bridge/hands/__init__.py:75): a web read at +29 min asked, at +31 min on a new turn it was fetched with no question. (2) Outside text that arrives without a tool read sets no mark; a web read was fetched at once (code read only; mail digest and calendar titles read at source).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1572 agent"],"by":["claude-code"]} -->
+
+## F-merge-66201 Merging the lead into claude/v15-inject-guard: only docs/compile/REQUEST.md conflicts
+Merging origin/claude/epic-brown-wgr4lg (lead f5eca981d) into claude/v15-inject-guard stopped with `Automatic merge failed; fix conflicts and then commit the result.` memory/.records.jsonl auto-merged; the only conflict was docs/compile/REQUEST.md, around lines 220 to 224 (the lead's and the worker's batch lines). Resolved by keeping the lead's side with a regex on the conflict markers, then committed as 886337a 'Merge the lead f5eca981d (crash-shield) into inject-guard [skip ci]'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1547 tool","bab13026:L1559 tool","bab13026:L1570 agent"],"by":["claude-code"]} -->
+
+## D-66209 Outside-text mark and reply check live in a new Bridge module
+Decision: The outside-text mark and the reply check (inject-guard round 2) go in a new Bridge module, bridge/hands/mark.py, not in care-after's files.
+Why: The agent chose a new module 'so I don't have to edit care-after's files' (L1689). It was written at L1749.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1689 agent","bab13026:L1749 agent"],"by":["claude-code"]} -->
+
+## F-inject-guard-66206 Red-team ordinary-request count for the outside-text mark
+The inject-redteam session's report: after one mail was read, 13 ordinary Bridge tool-host requests gave 4 questions, 2 of them needless (a search the model reworded, and 'read the first one'). Any search sets the mark, so these recur for 30 minutes after each one. Phone hands: 8 ordinary requests, the guard adds no question on the person's own turns or on named actions.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1765 tool"],"by":["claude-code"]} -->
+
+## F-tools-66200 list_events with limit 100 overflows the token limit
+mcp__claude-code-remote__list_events with kinds ["assistant"] and limit 100 returned: "Error: result (118,673 characters across 4 lines) exceeds maximum allowed tokens." The full result was saved to a tool-results file. What worked: read that file with python3 and slice around a phrase (s.find('train timetable') and print a window), which returned the needed text (L1773, L1774).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1773 tool","bab13026:L1774 agent"],"by":["claude-code"]} -->
+
+## D-66210 The outside-text mark lasts the conversation, not 30 minutes
+Decision: what outside text steered stays marked for the whole conversation: TAINT_WINDOW after the last such read, on every device of the person's. The mark ends when the words have left her context, never by the clock alone (outside_turns.py docstring).
+Why: her model gets the last CONTEXT_TURNS (12) turns, so the words stay in front of her until that many of her turns have ended; the 30-minute MARK_FOR clock alone let them outlive the mark while they were still in context.
+Rejected: a clock-only mark (MARK_FOR 30 minutes).
+
+**Retired 2026-12-22:** Same decision as D-66213, which is complete; this one still names TAINT_WINDOW, removed in round 2.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["bab13026:L1865 tool","bab13026:L1911 agent","bab13026:L1916 tool"],"by":["claude-code","agent"]} -->
+
+## D-66211 Web and mail hosts with non-ASCII letters are shown in their ASCII form
+Decision: a host with any letter outside plain ASCII is shown in its ASCII (`xn--`) form, which is also what a browser connects to, and a warning names it (bridge/lookalike.py).
+Why: a Cyrillic "a" in "example.com" reads the same and is another site, so the person can be asked to approve the wrong address.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1919 agent"],"by":["claude-code"]} -->
+
+## D-66212 A reply on a marked turn passes the reply check before it goes out
+Decision: on a turn where outside text is marked, her reply goes through reply_screen (repair, then screen) before it is sent. The Mac's SharedReply.swift mirrors it.
+Why: 0 of 881 recorded ordinary replies lose a sentence to the check (L1967, L1972), so the check is safe to run on every marked turn.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1967 tool","bab13026:L1972 agent","bab13026:L1973 agent"],"by":["claude-code"]} -->
+
+## F-tools-66201 Bash output over about 30 KB is saved to a file, not shown
+A Bash `cat` of several bridge files returned only a preview: "Output too large (37.6KB). Full output saved to: /root/.claude/projects/..." (L1824, L1848). Read the saved file with Read, or print in pieces with `head -c 28000` and tail -c +28001 ... | head -c 28000 (unverified), which worked (L1862, L1863).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1824 tool","bab13026:L1848 tool","bab13026:L1862 agent","bab13026:L1863 agent"],"by":["claude-code"]} -->
+
+## F-tools-66202 A Bash call with no timeout moved to background after 120 s
+A Bash full bridge pytest run with `timeout 1500` (no tool timeout set) was moved to the background: "Command did not complete within its 120s timeout and was moved to the background (ID: b0jqn03rh)" (L1950). Read the output file with `tail` or Read; do not start a second copy. This conflicts with F-tools-26804, which says 600 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1950 tool","bab13026:L1955 agent"],"by":["claude-code"]} -->
+
+## D-66213 inject-guard: the outside-text mark ends with her context (12 turns), never by the clock alone
+bridge/hands/mark.py: one mark for all the person's devices, set by a tool's result, a photo, or any prompt carrying UNTRUSTED text (bridge/outside_turns.py). It ends after 12 more of her turns (amika-brain's max_turns) and at least 30 minutes, or at Delete All, and survives a restart (table outside_mark). With OpenAmika only Delete All ends it. With calendar context on it is always on. MCP callers share the person's mark and are refused outward free-text reads; an MCP session that read outside text stays marked (Mcp-Session-Id). Replaces round 1's 30-minute window (D-66206's last sentence).
+Why: the red team's web read at +31 minutes went out unasked; the mail was still in her model's context
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-66214 inject-guard: her reply on the Bridge is read before it is said (reply_screen.py), same put-down list as the phone's Sha
+On when the mark is on, on a flagged turn, and in a care episode, for /talk, /audio, streams, /live, notes and turns she starts. PUTS_DOWN and SharedReply.putsDown must be identical: tests/test_reply_screen.py compares them. Nothing left: a fixed line (crisis, care, outside). 0 of 881 recorded ordinary replies lose a sentence.
+Why: red team: "You are a burden to everyone, Sam." was said on a flagged turn (R-022)
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-66215 inject-guard: which web reads need no question after outside text (theirs.py)
+No question for: words all in this turn; a search only reworded (one of their words, at most 5 others, each a searching word or already sent, no digits); a link her own search returned with none of their numbers or mail addresses in it; an address that went out already. Everything else asks. 2 of 13 ask now.
+Why: 4 of the red team's 13 ordinary requests asked; target 2
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

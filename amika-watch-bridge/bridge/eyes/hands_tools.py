@@ -27,6 +27,8 @@ from .tool import ask_line
 
 Lookup = Callable[[], Mapping[str, EyesTool]]
 Remember = Callable[[Result], None]
+# What gives links she may open next without another question (bridge/hands/theirs.py), and eyes/routes' "the second one".
+LINK_TOOLS = ("web.search", "social.trending", "social.feed", "social.search", "news.today")
 STAYS_HERE = ("history.recent",)  # read off this Mac's own disk; every other read asks a site something
 _STATUS = re.compile(r"^[0-9]{1,25}$")
 
@@ -89,6 +91,7 @@ def adapt(tool: EyesTool, lookup: Optional[Lookup] = None, remember: Optional[Re
                       input_schema=tool.schema, kind="send" if tool.writes else "read", confirm=tool.writes,
                       ask_line=asks, title=tool.name,
                       reaches_out=not tool.writes and tool.name not in STAYS_HERE,
+                      gives_links=tool.name in LINK_TOOLS,
                       prepare=_prepare_post if tool.name == "social.post" else None)
 
 

@@ -65,12 +65,27 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
   give the yes. Once a turn of theirs has read untrusted content (mail, messages), its later calls are untrusted too.
   The app sends `turn_id` with each turn; a session whose app sends none can't show that a later call is a new turn,
   so once it has read outside text its actions are refused until Delete All.
-- **After outside text, ask first** (docs/briefs/inject-guard.md). For 30 minutes after the last read of anything
-  other people wrote (`TAINT_WINDOW`, one mark for all the person's devices, a photo she looked at included), an
-  action asks even when AGENT.md has it on, and so does a read that sends words out (`Tool.reaches_out`: a web
-  address, a search), with exactly what goes out in the question; one longer than 300 characters is refused, never
-  cut. No question when every word of it is in the turn they just said. A caller that is not them (an MCP client) has
-  no yes to give: its outward reads with free text are refused for those 30 minutes.
+- **After outside text, ask first** (docs/briefs/inject-guard.md). While anything other people wrote is in her context
+  an action asks even when AGENT.md has it on, and so does a read that sends words out (`Tool.reaches_out`: a web
+  address, a search), with exactly what goes out in the question; one longer than 300 characters is refused, never cut.
+  - *The mark* (`bridge/hands/mark.py`) is one for all the person's devices. A tool's result sets it, and so does any
+    turn whose prompt carries outside text (`bridge/outside_turns.py`: the mail digest, a calendar title, a sender's
+    subject, a photo). It ends once 12 more of her turns have ended (what amika-brain gives her model) and 30 minutes
+    have passed, or at Delete All. A clock alone never ends it, and a restart keeps it. With calendar context on, every
+    turn carries titles, so it is always on. With OpenAmika it stays until Delete All (how much that keeps isn't known).
+  - *No question* (`bridge/hands/theirs.py`) when every word is in the turn they just said, when a search of theirs is
+    only worded another way, when the address is a link her own search gave (none of their numbers or mail addresses in
+    it), or when the same address went out already.
+  - *A caller that is not them* (an MCP client) has no yes to give. Its outward reads with free text are refused while
+    the person's mark is on, and for good in an MCP session that read outside text itself (`Mcp-Session-Id`; a client
+    that sends none shares one session, and an id from before a restart counts as marked).
+  - The question names the host. A look-alike host is shown in plain letters (`xn--…`) with a warning
+    (`bridge/lookalike.py`), and a search worded as a question from her is refused.
+- **Her reply is read before it is said** (`bridge/reply_screen.py`) while the mark is on, on a flagged turn and in a
+  care episode, on `/talk`, `/audio`, their streams, `/live` and what she says first. A sentence that orders, hands on an
+  order or puts the person down (the iPhone's list, `SharedReply`; English) is neither written nor voiced. If nothing is
+  left she says a fixed line. Her brain's own history keeps the reply as her model wrote it.
+- **Two contacts that fit are asked about.** A card named or nicknamed "Sam" doesn't win over "Sam Rivera".
 - **What others wrote can't pass for her question.** A subject or body inside an ask is one line, capped, between
   curly quotes that nothing in it can close (`quoted`); hidden and bidi characters are out of every read
   (`clean_read`).

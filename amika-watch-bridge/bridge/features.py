@@ -50,6 +50,9 @@ def add_lifespan(app: FastAPI, hook: Callable[[FastAPI], AbstractAsyncContextMan
 # Module paths, imported lazily by bridge.app. Example: "bridge.chat_history".
 FEATURES: list[str] = [
     "bridge.messages",  # M5: digest feed (mock/live Gmail + Outlook), mute / snooze / done, source status
+    # Outside text in a turn marks the conversation for her hands, and her reply is read first (docs/SECURITY.md); before
+    # chat_history, which then keeps what was said, and before the tool host, which takes its mark
+    "bridge.outside_turns",
     "bridge.chat_history",  # GET /chat/history; records every turn (spec 18.2, 25.3)
     "bridge.openamika_link",  # Server-Timing on /talk and /audio; OpenAmika link at startup and shutdown
     # M6/M7 (settings first: the others read ctx.state["health_opt_in"] / ["bridge_settings"])

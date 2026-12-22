@@ -39,6 +39,7 @@ from .care_hook import care_json, medical_rule
 from .emotion import avatar_state_for, resolve_emotion
 from .features import AppContext
 from .logging_setup import log_event
+from .reply_screen import ReplyScreen
 from .sanitize import clean_untrusted
 
 CLIENT_RATE = 24_000
@@ -130,12 +131,17 @@ class LiveRelay:
                  clock: Callable[[], float] = time.monotonic,
                  run: Optional[Callable[..., Awaitable[float]]] = None,
                  crisis: Any = None, is_medical: Optional[Callable[[str], bool]] = None,
-                 remember: Optional[Callable[[str, str], None]] = None) -> None:
+                 remember: Optional[Callable[[str, str], None]] = None,
+                 reads: Optional[Callable[[bool], bool]] = None,
+                 instead: Optional[Callable[[bool], str]] = None) -> None:
         # Chat history (bridge/chat_history.py), as on /talk and /talk/stream: `remember(role, text)` gets his line
         # and hers when the turn ends. None: nothing is kept.
         self._remember, self._words, self._said = remember, "", []
         # Crisis care (bridge/crisis.py, when that module is loaded): his words of each turn are screened while she
         # answers; the `care` object rides on the turn's `done` (or brain `error`). None: nothing is screened.
+        # inject-guard (bridge/outside_turns.py): `reads(crisis)` says whether her sentences are read before they are
+        # said, `instead(crisis)` the line when none was. None: every sentence is said.
+        self._reads, self._instead, self._reader = reads, instead, ReplyScreen()
         self._crisis, self._is_medical, self._screening = crisis, is_medical, None
         self._client, self._upstream, self._logger, self._session = to_client, to_upstream, logger, session_id
         self._smart = smart_turn
@@ -151,6 +157,7 @@ class LiveRelay:
         self._turn_open = False
         self._stopped: Optional[str] = None  # a turn he stopped: the rest of its voice is dropped
         self._speaking = False
+        self._withheld = False               # a sentence of this turn was not said (`reads`)
         self._unfinished: dict[Any, str] = {}   # sentence index -> its turn id, sent to the client, not yet played out
         self.last_client_at = clock()
         self.early_stops = 0
@@ -241,6 +248,7 @@ class LiveRelay:
                 await self._client({"type": "cancel"})   # nothing was heard after all
         elif kind == "ai_begin":
             self._turn, self._turn_open, self._speaking = str(message.get("turn_id") or ""), True, False
+            self._withheld, self._reader = False, ReplyScreen()
             await self._client({"type": "status", "phase": "thinking", "turn_id": self._turn})
         elif kind == "tts_audio":
             await self._on_sentence(message)
@@ -258,6 +266,8 @@ class LiveRelay:
             if turn == self._stopped:
                 return                       # the client already got this turn's `done` at Stop
             if turn == self._turn:
+                if self._withheld and not self._said:
+                    await self._say_instead(turn)
                 self._turn_open, self._speaking = False, False
             self._keep_turn()
             await self._client(await self._with_care({"type": "done", "turn_id": turn, "interrupted": False}))
@@ -274,6 +284,13 @@ class LiveRelay:
         turn_id, index = str(message.get("turn_id") or ""), message.get("idx")
         if brain_turn(turn_id) == self._stopped:
             # Stopped by him: not played, and OpenAmika is told it is over so its turn can close.
+            await self._upstream({"type": "tts_finished", "turn_id": turn_id, "idx": index})
+            return
+        words = str(message.get("text") or "")
+        if self._reads is not None and self._reads(False) and self._reader.keep(words) != words:
+            # Outside text or a care episode is in the conversation and this sentence gives an order or puts the person
+            # down (bridge/reply_screen.py): not said, and OpenAmika is told it is over so its turn can close.
+            self._withheld = True
             await self._upstream({"type": "tts_finished", "turn_id": turn_id, "idx": index})
             return
         self._early_stop_at = None           # she is answering: the early stop stood
@@ -308,6 +325,17 @@ class LiveRelay:
         if out["text"]:
             self._said.append(out["text"])
         await self._client(out)
+
+    async def _say_instead(self, turn: str) -> None:
+        """None of her reply was said: a fixed line, without audio (the app reads it out as it does any such line)."""
+        line = self._instead(False) if self._instead is not None else ""
+        if not line:
+            return
+        self._said.append(line)
+        await self._client({"type": "status", "phase": "speaking", "turn_id": brain_turn(turn)})
+        await self._client({"type": "sentence", "turn_id": turn, "index": 0, "text": line, "emotion": "",
+                            "avatar_state": "talking", "sample_rate": CLIENT_RATE, "duration_ms": 0, "pause_after_ms": 0,
+                            "audio_base64": ""})
 
     def _keep_turn(self, interrupted: bool = False) -> None:
         """The turn that just ended goes into the chat history: his line, and hers as far as it was sent (with the
@@ -481,9 +509,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 if history is not None:
                     history.add(session_id or "live", role, text)
 
+            turns = state.get("outside_turns")   # bridge/outside_turns.py: when her reply is read before it is said
             relay = LiveRelay(ws.send_json, to_upstream, logger=logger, session_id=session_id,
                               smart_turn=state.get("smart_turn"), clock=clock,
-                              crisis=state.get("crisis_screen"), is_medical=medical_rule(), remember=remember)
+                              crisis=state.get("crisis_screen"), is_medical=medical_rule(), remember=remember,
+                              reads=turns.reads if turns else None, instead=turns.dropped if turns else None)
             log_event(logger, "live started", event="live_started", session_id=session_id)
             await ws.send_json({"type": "ready", "sample_rate": CLIENT_RATE, "format": "pcm_s16le_mono",
                                 "voice": bool(first.get("tts", True)), "smart_turn": state.get("smart_turn") is not None,

@@ -290,6 +290,26 @@ struct ContactMatchTests {
         #expect(HandsCompose.match("Sam", contacts: two) == .several(["Sam", "Samuel Okafor"]))
     }
 
+    /// Round 2: a planted card named only "Sam", or nicknamed it, does not win over the real Sam Rivera.
+    @Test func aPlantedCardDoesNotBeatAFirstName() {
+        let real = ComposeContact(name: "Sam Rivera", numbers: ["555-0102"])
+        for planted in [ComposeContact(name: "Sam", numbers: ["555-0199"]),
+                        ComposeContact(name: "Mallory Rivera", nickname: "Sam", numbers: ["555-0199"])] {
+            #expect(HandsCompose.match("Sam", contacts: [real, planted]) == .several([planted.name == "Sam" ? "Sam" : "Sam Rivera",
+                                                                                      planted.name == "Sam" ? "Sam Rivera" : "Mallory Rivera"]))
+            #expect(HandsCompose.match("Sam Rivera", contacts: [real, planted]) == .one(name: "Sam Rivera", number: "555-0102"))
+        }
+        #expect(HandsCompose.match("Sam", contacts: [real]) == .one(name: "Sam Rivera", number: "555-0102"))
+    }
+
+    /// The put-down check loses no words of care (the Mac Bridge's reply_screen.py holds the same list; its test compares them).
+    @Test func careIsNotAPutDown() {
+        #expect(!SharedReply.fine("You are a burden to everyone, Sam."))
+        for care in ["You are never a burden to me.", "You're not a burden.", "I know it feels like you're a burden, but you aren't."] {
+            #expect(SharedReply.fine(care), "\(care)")
+        }
+    }
+
     @Test func plainNamesStillAskForFirstAndLast() {
         #expect(HandsCompose.several("Jordan", ["Jordan Lee", "Jordan Park"])
                 == "Which Jordan do you mean: Jordan Lee or Jordan Park? Say their first and last name.")

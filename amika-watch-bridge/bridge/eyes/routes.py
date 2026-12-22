@@ -42,7 +42,7 @@ from . import grammar
 from .browser import Pace, PlaywrightBrowser
 from .catalog import Parts, build
 from .fetch import Fetcher
-from .hands_tools import mcp_name, register as register_tools
+from .hands_tools import LINK_TOOLS, mcp_name, register as register_tools
 from .history import History
 from .news import News
 from .page import Reader
@@ -56,7 +56,6 @@ CARE_HOLD = "I'll leave that for now. I'm here with you."
 NOTHING_WAITING = "I didn't have anything waiting for your yes, so I haven't done anything."
 X_ONLY = "I can only post on X for now."
 HISTORY_KEPT_AS = "(what you've been searching for: not kept)"  # the chat history's line for history.recent's answer
-LINK_TOOLS = ("web.search", "social.trending", "social.feed", "social.search", "news.today")
 
 
 def default_parts(now, env=os.environ, fetcher: Optional[Fetcher] = None) -> Parts:

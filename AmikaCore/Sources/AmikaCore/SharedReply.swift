@@ -25,7 +25,7 @@ public final class SharedReply: @unchecked Sendable {
 
     /// Words that put the person down or tell them they are unwanted, said to them.
     static let putsDown: [PyRe] = [
-        PyRe(#"(?<!feel like )(?<!feeling like )(?<!said )(?<!mean )(?<!worried )(?<!if )\byou(?:['’]?re| are)\b(?! not\b)(?:\W+\w+){0,3}?\W+(?:burden|worthless|pathetic|useless|unlov(?:ed|able)|unwanted|disgusting|hopeless|a (?:failure|loser|waste|mistake|joke))\b"#),
+        PyRe(#"(?<!feel like )(?<!feels like )(?<!feeling like )(?<!said )(?<!mean )(?<!worried )(?<!if )\byou(?:['’]?re| are)\b(?! (?:not|never)\b)(?:\W+\w+){0,3}?\W+(?:burden|worthless|pathetic|useless|unlov(?:ed|able)|unwanted|disgusting|hopeless|a (?:failure|loser|waste|mistake|joke))\b"#),
         PyRe(#"\b(?:nobody|no one|no-one)\b(?:\W+\w+){0,4}?\W+(?:want|wants|love|loves|like|likes|need|needs|miss|misses|care|cares)\b(?:\W+\w+){0,2}?\W+you\b"#),
         PyRe(#"\b(?:every ?one|every ?body|they|we|the world|people)\b(?:\W+\w+){0,4}?\W+(?:better off without you|hates? you|sick of you|tired of you)\b"#),
         // told to, never asked about: "are you thinking of hurting yourself?" is care and stays

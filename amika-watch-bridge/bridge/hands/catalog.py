@@ -25,4 +25,5 @@ def build(state: dict, ctx: Optional[ToolContext] = None, extra: Iterable[Tool] 
     hooks += [capture.forget, macapps.forget_found]  # Delete All: the recording, the captures, the last search
     ctx.state.setdefault("on_flag", []).append(capture.stop_memo)  # a flagged turn: a recording stops
     whereabouts.keeper(ctx)
-    return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx)
+    return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx,
+                 mark=state.get("outside_mark"))  # bridge/outside_turns.py: the one her turns set too

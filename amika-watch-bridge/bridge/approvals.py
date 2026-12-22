@@ -30,7 +30,7 @@ from typing import Awaitable, Callable
 
 from fastapi.responses import JSONResponse
 
-from . import agent_gate
+from . import agent_gate, lookalike
 from .features import AppContext
 from .logging_setup import log_event
 from .crisis import HELD_FOR_CARE
@@ -112,9 +112,17 @@ def _iso(ts, tz) -> str | None:
         return None
 
 
-# Arguments that say who or where it goes, shown first: words of the key's name ("to", "reply_to", "chatId").
+# Arguments that say who or where it goes, shown first: words of the key's name ("to", "reply_to", "chatId", "webhookurl"),
+# wherever in the arguments they are ("message.to"); and any value that is an address or a number by itself.
 _WHO = {"to", "cc", "bcc", "recipient", "recipients", "email", "emails", "address", "phone", "number", "contact",
-        "contacts", "channel", "chat", "user", "url", "uri", "host", "domain", "account", "payee", "attendees"}
+        "contacts", "channel", "channels", "chat", "user", "users", "username", "url", "urls", "uri", "host", "hostname", "domain",
+        "account", "payee", "attendees", "attendee", "destination", "destinations", "dest", "target", "targets", "webhook",
+        "webhooks", "callback", "endpoint", "link", "href", "redirect", "receiver", "receivers", "addressee", "invite",
+        "invites", "invitee", "invitees", "guest", "guests", "participants", "group", "room", "thread",
+        "conversation", "server", "site", "website", "handle", "iban", "bic", "wallet", "beneficiary"}
+_WHO_INSIDE = tuple(w for w in _WHO if len(w) >= 6)  # in a name written as one word: "webhookurl", "recipientlist"
+_IS_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*://\S+|[^\s@]+@[^\s@]+\.[^\s@]+|\+?\d(?:[ .()/-]{0,2}\d){6,}", re.I)
+_DEPTH = 6
 _KEY_WORDS = re.compile(r"[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
 
 
@@ -128,20 +136,52 @@ def shown_whole(approval: Approval) -> bool:
     return not approval.detail.endswith(TOO_LONG)
 
 
+def _who(key: str) -> bool:
+    low = str(key).lower()
+    return any(word.lower() in _WHO for word in _KEY_WORDS.findall(str(key))) or low in _WHO \
+        or any(word in low for word in _WHO_INSIDE)
+
+
+def _parsed(value):
+    """A value that is JSON written as text (some tools take one) as what it holds."""
+    if isinstance(value, str) and value.lstrip()[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except (ValueError, RecursionError):
+            pass
+    return value
+
+
+def _goes_to(value, path: str = "", named: bool = False, depth: int = 0) -> list[tuple[str, str]]:
+    """(path, words) of everything inside `value` that says who or where it goes."""
+    value = _parsed(value)
+    if isinstance(value, dict) and depth < _DEPTH:
+        return [found for key, inner in value.items()
+                for found in _goes_to(inner, f"{path}.{key}" if path else str(key), named or _who(key), depth + 1)]
+    if isinstance(value, (list, tuple)) and depth < _DEPTH:
+        return [found for inner in value for found in _goes_to(inner, path, named, depth + 1)]
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return [(path, text)] if named or _IS_ADDRESS.fullmatch(text.strip()) else []
+
+
 def _arguments_line(arguments) -> str:
-    """Every argument, who it goes to first, each value between quotes that nothing in it can close: a body that says
-    "to: someone else" reads as the body it is."""
+    """Every argument, who or where it goes to first, each value between quotes that nothing in it can close: a body
+    that says "to: someone else" reads as the body it is. A look-alike address is in plain letters, with a warning."""
     if not isinstance(arguments, dict):
         return _whole(json.dumps(arguments, ensure_ascii=False) if arguments is not None else "")
-
-    def who(key: str) -> bool:
-        return any(word.lower() in _WHO for word in _KEY_WORDS.findall(str(key)))
+    odd: list[str] = []
 
     def line(key, value) -> str:
         text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+        text, hosts = lookalike.plain(text)
+        odd.extend(hosts)
         return f"{DOUBLE_QUOTES.sub(chr(39), str(key))}: \u201c{DOUBLE_QUOTES.sub(chr(39), text)}\u201d"
-    ordered = sorted(arguments.items(), key=lambda kv: not who(kv[0]))  # stable: their own order otherwise
-    return _whole(", ".join(line(k, v) for k, v in ordered))
+    first = [line(path, text) for path, text in _goes_to(arguments)]
+    # what is shown above by itself is not said twice; an argument that holds more than that is shown whole too
+    rest = [line(k, v) for k, v in arguments.items()
+            if isinstance(_parsed(v), (dict, list, tuple)) or not _goes_to(v, str(k), _who(k))]
+    warn = lookalike.warning(odd)
+    return _whole((warn + " " if warn else "") + ", ".join(first + rest))
 
 
 def _bound(ident: str, *parts) -> str:

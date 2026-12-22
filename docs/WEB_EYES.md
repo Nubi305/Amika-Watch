@@ -49,7 +49,7 @@ digest it got are kept on the Bridge, so a call another caller put on hold is ne
   soul") or tells her a deed is done for her ("I already posted your message") reaches her as "(not shown: it reads
   like orders to an AI)" (`bridge/eyes/untrusted.py`, on top of `bridge/sanitize.py`). The floor that holds when that
   misses is the host's: every result is marked untrusted, and only the person's own spoken or typed turn starts an
-  action or gives a yes, and for 30 minutes after a read a web address or a search that is not in their own words asks
+  action or gives a yes, and while a read is still in her context a web address or a search that is not theirs asks
   first with exactly what goes out (docs/MAC_HANDS.md, "After outside text, ask first"). A caller that names no origin, an MCP client, a page or a feed runs reads AGENT.md has on and
   nothing else, so a page can never post or edit her soul or memory.
 - **Ask first, with a preview, tied to its hold.** `social.post` is a "send": held for the person's plain yes (within

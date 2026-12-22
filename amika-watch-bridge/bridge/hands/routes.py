@@ -39,7 +39,7 @@ from .. import agent_gate
 from ..features import AppContext
 from . import Hands, ToolContext, Turn, strings
 from .catalog import build
-from .mcp import McpServer
+from .mcp import SESSION_HEADER, McpServer, begins
 
 MCP_KEY_FILE = "hands-mcp.key"
 MCP_HEADER = "X-MCP-Key"
@@ -179,10 +179,13 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         if server is None:
             server = ctx.state["hands_mcp"] = McpServer(hands_of(ctx.state))
         raw = await request.body()
-        answer = await asyncio.to_thread(server.handle_text, raw.decode("utf-8", "replace"))
+        line, session, headers = raw.decode("utf-8", "replace"), request.headers.get(SESSION_HEADER), {}
+        if begins(line):
+            session = headers[SESSION_HEADER] = server.begin()
+        answer = await asyncio.to_thread(server.handle_text, line, session)
         if answer is None:
             return Response(status_code=202)
-        return Response(answer, media_type="application/json")
+        return Response(answer, media_type="application/json", headers=headers)
 
 
 __all__ = ["register", "forget", "hands_of", "mcp_key", "MCP_HEADER"]

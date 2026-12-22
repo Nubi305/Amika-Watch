@@ -174,7 +174,7 @@ public enum HandsCompose {
         "dad": ["dad", "father", "daddy", "papa"],
     ]
 
-    /// Their contact for the name: exact full name or nickname, then first name; "my mom" finds a "Mom" contact.
+    /// Their contact for the name: the full name, a nickname or a first name; "my mom" finds a "Mom" contact.
     /// inject-guard: a contact named "Mom" and another nicknamed "Mom" both fit, and either may be the one an outsider
     /// got saved, so she asks which (`several`) and picks neither; the same number twice is one person.
     public static func match(_ said: String, contacts: [ComposeContact]) -> Match {
@@ -189,10 +189,13 @@ public enum HandsCompose {
         }
         let aliases = family[want] ?? [want]
         let named = usable.filter { aliases.contains($0.name.lowercased()) }
-        let nicknamed = usable.filter { !aliases.contains($0.name.lowercased()) && aliases.contains($0.nickname.lowercased()) }
-        if let m = pick(named + nicknamed) { return m }
-        if let m = pick(usable.filter { $0.name.lowercased().split(separator: " ").first.map(String.init) == want }) { return m }
-        return .none
+        // One word ("Sam") fits a card named or nicknamed that and every first name: all of them count, or a planted
+        // "Sam" would win over the real "Sam Rivera". A whole name ("Sam Rivera") fits only the first two.
+        let others = usable.filter { !aliases.contains($0.name.lowercased()) }
+        let fits = others.filter {
+            aliases.contains($0.nickname.lowercased()) || $0.name.lowercased().split(separator: " ").first.map(String.init) == want
+        }
+        return pick(named + fits) ?? .none
     }
 
     /// Two cards of one person: every card's numbers are the same ones, by their last ten digits (a country code or

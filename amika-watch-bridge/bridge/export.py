@@ -85,6 +85,7 @@ NOT_EXPORTED: dict[str, str] = {
     "ops_state": "OpenAmika's version and the hashes the version check compares",
     "journal_postcard_jobs": "which postcard drawing is queued in ComfyUI: internal, gone when the drawing is done",
     "known_senders_state": "the random salt of the known_senders hashes and when each Sent folder was last read",
+    "outside_mark": "when other people's words last came into her conversation and how many turns ago: a time and a count, internal",
 }
 
 

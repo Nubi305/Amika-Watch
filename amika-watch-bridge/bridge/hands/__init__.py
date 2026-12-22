@@ -23,13 +23,16 @@ The floors, each held here so no tool can skip them:
   that came from a message, a mail, a web page, an App Intent, listen-ahead, another tool's output, an MCP client or
   an app that named no origin can run a read that AGENT.md has on, and nothing else: no action, no hold, no yes.
   Once a turn of theirs has read untrusted content (a mail, a message), its later calls count as untrusted too.
-- What outside text steered can outlive its turn, so the mark lasts the conversation (TAINT_WINDOW after the last such
-  read, on every device of theirs). In it, an action asks first even when it would not otherwise, and so does a read
-  that sends words out (`Tool.reaches_out`: a web address, a search), with exactly what goes out in the ask, unless
-  every word of it is in the turn they just said (or the Bridge worked it out from that turn: `Turn.given`). A caller
-  that is not them has no yes to give: its reads that carry words out are refused in it. MCP clients and the like
-  share a mark of their own. A session whose app sends no turn id can't show that a later call is a new turn: once it
-  has read outside text its actions are refused until Delete All.
+- What outside text steered can outlive its turn, so the mark lasts as long as the text is in her context (hands/mark.py:
+  the last turns her model is given, on every device of theirs; the clock can only make it longer). In it, an action asks
+  first even when it would not otherwise, and so does a read that sends words out (`Tool.reaches_out`: a web address, a
+  search), with exactly what goes out in the ask, unless it is theirs (hands/theirs.py): every word of it is in the turn
+  they just said, or the Bridge worked it out from that turn (`Turn.given`); or it is a search of theirs the model only
+  worded another way, or a link her own search gave.
+- A caller that is not them has no yes to give: its reads that carry words out are refused while the person's mark is
+  on, and once its own conversation has read outside text (`Turn.session`, one MCP session; hands/mcp.py). A session whose
+  app sends no turn id can't show that a later call is a new turn: once it has read outside text its actions are
+  refused until Delete All.
 - A flagged (crisis) turn, on any device, runs no tool, drops every hold on every session and starts a care episode
   (CARE_FOR, renewed by each flag): no act, send, capture or launch runs or is held until it ends; reads still run.
   Her line on that turn is none of ours (the crisis path and its fixed check-in, R-2200, speak). Every string
@@ -61,6 +64,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 
 from ..agent_gate import ASK_TTL, NO, OFF_REPLY, YES, normalise
 from ..sanitize import DOUBLE_QUOTES
+from .mark import MARK_FOR, Mark
 
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 TRUSTED_ORIGINS = frozenset({"voice", "typed"})
@@ -70,9 +74,7 @@ UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_a
 KINDS = ("read", "act", "send", "capture", "delete", "launch")
 CONFIRMED_KINDS = ("send", "capture", "delete", "launch")
 CARE_FOR = timedelta(minutes=60)
-# How long after outside text was last read an action, or a read that sends words out, asks first: a conversation's
-# length (the brain's own context holds the last turns, so what a mail said can still be in front of her model).
-TAINT_WINDOW = timedelta(minutes=30)
+TAINTED_MAX = 500  # turns that read outside text, the newest kept: each stays untrusted however long ago it was
 ASK_MAX = 300  # the most characters of a web address or a search an ask shows; a longer one is refused, never cut
 # What makes a name or text read differently from what runs, taken out of every argument: all of Unicode's format
 # characters (category Cf: bidi controls, zero-width, tags, soft hyphen, interlinear marks) and the invisible fillers
@@ -86,6 +88,7 @@ NOT_FROM_THEM = "I only do that when you ask me yourself."
 INVALID = "I didn't get what to do there. Could you say it again?"
 FAILED = "That didn't work; nothing was done."
 TOO_LONG_TO_ASK = "That's too long for me to show you before I send it out, so I haven't."
+READS_AS_A_QUESTION = "That search was worded like a question from me to you, so I haven't sent it out. What should I look for?"
 TWO_AT_ONCE = "I had something else waiting for your yes, so I've dropped both. Tell me again the one you want."
 
 
@@ -296,6 +299,7 @@ class Tool:
     permission: Optional[str] = None
     title: Optional[str] = None
     reaches_out: bool = False  # a read that sends its arguments off the Mac (a web address, a search)
+    gives_links: bool = False  # its result's `links` are ones she may open next (a search's results, the news)
     stops: bool = False  # ends something running (a recording): runs whatever the gate, the origin or a flag
     # Another AGENT.md door this call also goes through, by its arguments (messages_with by a name: contacts.read),
     # or None. Its "ask first" holds the call for their yes as the tool's own would, with `also_ask_line` as the ask;
@@ -411,6 +415,9 @@ def schema(properties: Mapping[str, Mapping[str, Any]], required: Sequence[str] 
 
 # ---- the host ----
 
+from .theirs import SentOut, as_shown, ask_after_outside, asks_for_a_yes, free, their_words  # noqa: E402 (uses the above)
+
+
 @dataclass
 class Outcome:
     status: str
@@ -443,7 +450,7 @@ class Hands:
     `screen(text) -> bool` flags crisis words in arguments (default: the crisis phrase backstop)."""
 
     def __init__(self, registry: Registry, gate: Callable[[str], str], ctx: Optional[ToolContext] = None,
-                 ttl: timedelta = ASK_TTL, screen: Optional[Callable[[str], bool]] = None):
+                 ttl: timedelta = ASK_TTL, screen: Optional[Callable[[str], bool]] = None, mark: Optional[Mark] = None):
         self.registry = registry
         self.gate = gate
         self.ctx = ctx or ToolContext()
@@ -455,7 +462,9 @@ class Hands:
         self._care_until: Optional[datetime] = None
         self._tainted: dict[tuple, datetime] = {}  # turns (session, id) that read outside text
         self._tainted_no_id: set[str] = set()  # sessions that did without a turn id: until Delete All
-        self._outside_at: dict[bool, datetime] = {}  # last outside read: True theirs, False any other caller's
+        self.mark = mark if mark is not None else Mark()  # outside text is in the person's conversation with her
+        self._others: dict[str, Optional[datetime]] = {}  # other callers' sessions that read outside text, and when
+        self._out = SentOut()  # what already went out to the web, and the links her searches gave
 
     def _now(self, turn: Turn) -> datetime:
         return turn.at or self.ctx.now()
@@ -512,23 +521,37 @@ class Hands:
         return (turn.session, turn.id) not in self._tainted
 
     def _taint(self, turn: Turn, now: datetime) -> None:
-        self._outside_at[turn.trusted] = now
         if not turn.trusted:
+            self._others[turn.session] = now
+            while len(self._others) > TAINTED_MAX:
+                self._others.pop(next(iter(self._others)))
             return
-        self._tainted = {k: at for k, at in self._tainted.items() if now - at <= TAINT_WINDOW}
+        self.mark.set(now)
         if turn.id:
             self._tainted[(turn.session, turn.id)] = now
+            while len(self._tainted) > TAINTED_MAX:
+                self._tainted.pop(next(iter(self._tainted)))
         else:
             self._tainted_no_id.add(turn.session)
 
     def saw_outside(self, now: Optional[datetime] = None) -> None:
         """Outside text reached the person's conversation by another way than a tool here (a photo she looked at)."""
-        self._outside_at[True] = now or self.ctx.now()
+        self.mark.set(now or self.ctx.now())
 
-    def outside_lately(self, turn: Turn, now: datetime) -> bool:
-        """Outside text was read in this conversation: theirs (every session of theirs is one), or the other callers'."""
-        at = self._outside_at.get(turn.trusted)
-        return at is not None and now - at <= TAINT_WINDOW
+    def saw_outside_in(self, session: str) -> None:
+        """The same for another caller's conversation, when it may have read some before (hands/mcp.py): it marks that
+        session, and no other caller's."""
+        self._others.setdefault(session, None)
+
+    def outside_in_context(self, turn: Turn, now: datetime) -> bool:
+        """Outside text is in this conversation. The person's is one, whatever the device, and its mark counts for every
+        caller (what a mail told them may be what another caller is acting on). Another caller's conversation is its
+        session: marked for good once it read any, and for MARK_FOR after any such caller did (a client that connects
+        again keeps what it read)."""
+        if self.mark.on(now):
+            return True
+        return not turn.trusted and (turn.session in self._others or
+                                     any(at is not None and now - at <= MARK_FOR for at in self._others.values()))
 
     def call(self, name: str, args: Optional[Mapping[str, Any]], turn: Turn, args_flagged: bool = False) -> Outcome:
         """`args_flagged`: the caller's own crisis screening (the Bridge's whole screen) found the arguments flag.
@@ -553,11 +576,15 @@ class Hands:
         trusted = self._trusted(turn)
         if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
-        steered = (not tool.read_only or tool.reaches_out) and self.outside_lately(turn, now) \
-            and not _their_words(tool, args, turn)
+        who = _caller(turn)
+        steered = (not tool.read_only or tool.reaches_out) and self.outside_in_context(turn, now) \
+            and not their_words(tool, args, turn, self._out if tool.read_only else None, who)
         if steered and tool.read_only:
             if not turn.trusted or (not turn.id and not trusted):  # no yes of theirs can follow: nothing goes out
                 return Outcome("refused", NOT_FROM_THEM, name)
+            if any("://" not in text and asks_for_a_yes(text) for text in strings(args)):
+                return Outcome("refused", READS_AS_A_QUESTION, name)
+            args = as_shown(args)  # what the ask shows is what goes out
             if any(len(text) > ASK_MAX for text in strings(args)):
                 return Outcome("refused", TOO_LONG_TO_ASK, name)
         if not tool.read_only and self.in_care(now):
@@ -585,7 +612,7 @@ class Hands:
             # one question for both doors: the other door's ask names what it does and the read it leads to
             asked = tool.also_ask_line(args) if also_asks and not tool.confirm and tool.also_ask_line else tool.asks(args)
             if steered and not tool.confirm:
-                asked = _ask_after_outside(tool, args)
+                asked = ask_after_outside(tool, args)
             return Outcome("held", asked, name, data={"hold": held.id, "digest": held.digest})
         return self._run(tool, args, turn, now)
 
@@ -635,7 +662,9 @@ class Hands:
         self._care_until = None
         self._tainted.clear()
         self._tainted_no_id.clear()
-        self._outside_at.clear()
+        self.mark.clear()
+        self._others.clear()
+        self._out.clear()
         failed: list[str] = []
         for hook in list(self.ctx.state.get("on_forget", [])):
             try:
@@ -646,6 +675,8 @@ class Hands:
 
     def _run(self, tool: Tool, args: dict, turn: Turn, now: datetime, asked: bool = False) -> Outcome:
         self.ctx.turn, self.ctx.asked = turn, asked
+        if tool.reaches_out:
+            self._out.sent(_caller(turn), free(tool, args), turn.text if turn.trusted else "")
         try:
             got = tool.run(args, self.ctx)
         except PermissionMissing as missing:
@@ -660,47 +691,14 @@ class Hands:
         if got.untrusted:
             self._taint(turn, now)
             got = Result(clean_read(got.text), clean_read(got.data), True)
+        if tool.gives_links and isinstance(got.data, dict):
+            self._out.links(_caller(turn), got.data.get("links") or [])
         return Outcome("done", got.text, tool.name, got.data, got.untrusted)
 
 
-_WORD = re.compile(r"\w+")
-
-
-def _free(tool: Tool, args: Mapping[str, Any]) -> list[str]:
-    """The arguments that can carry words of any kind: every string but a choice from the schema's own list."""
-    props = tool.input_schema.get("properties", {})
-    return [s for name, value in args.items() if "enum" not in props.get(name, {}) for s in strings(value)]
-
-
-def _their_words(tool: Tool, args: Mapping[str, Any], turn: Turn) -> bool:
-    """Whether the turn itself carries what this call does: a read with no free words, or one whose every word they
-    said in this turn (or `Turn.given`). An action needs at least one such argument: with none, nothing in the call
-    shows that they asked for it."""
-    free = [s for s in _free(tool, args) if s.strip()]
-    if not free:
-        return tool.read_only
-    said = clean(turn.text).casefold()
-    words = set(_WORD.findall(said))
-    for value in free:
-        if turn.trusted and value in turn.given:
-            continue
-        low = value.strip().casefold()
-        if not turn.trusted or not said:
-            return False
-        if low in said:
-            continue
-        if "://" in low or not (found := _WORD.findall(low)) or not words.issuperset(found):
-            return False
-    return True
-
-
-def _ask_after_outside(tool: Tool, args: Mapping[str, Any]) -> str:
-    """The ask for a call that outside text may have steered: what it is, and every argument in full."""
-    what = (tool.title or tool.name).replace(".", " ").replace("_", " ")
-    shown = ", ".join(quoted(s) for s in strings(args))
-    out = " That goes out to the internet." if tool.reaches_out else ""
-    return (f"I've just read things other people wrote, so I'm checking with you first. {what[:1].upper()}{what[1:]}"
-            f"{': ' + shown if shown else ''}?{out} Say yes and I will.")
+def _caller(turn: Turn) -> str:
+    """Whose searches these are: the person's (one conversation, whatever the device), or that caller's session."""
+    return "" if turn.trusted else "other:" + turn.session
 
 
 def _backstop(text: str) -> bool:
@@ -710,4 +708,4 @@ def _backstop(text: str) -> bool:
 
 __all__ = ["Hands", "Outcome", "PermissionMissing", "Ran", "Registry", "Result", "Runner", "Tool", "ToolContext",
            "ToolError", "Turn", "check_args", "clean", "digest", "no_option", "osascript", "permission_line", "schema",
-           "strings", "CARE_FOR", "TAINT_WINDOW", "clean_read", "quoted", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]
+           "strings", "CARE_FOR", "clean_read", "quoted", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]

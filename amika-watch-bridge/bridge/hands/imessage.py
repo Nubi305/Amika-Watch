@@ -120,6 +120,11 @@ def apple_time(value: Optional[int]) -> Optional[datetime]:
 class Person:
     name: str
     handles: tuple[str, ...]
+    nick: Optional[str] = None  # the card's nickname: they may be asked for by it, and are named by `name`
+
+    @property
+    def called(self) -> list[str]:
+        return [" ".join(n.lower().split()) for n in (self.name, self.nick) if n]
 
 
 def digits(handle: str) -> str:
@@ -160,9 +165,7 @@ def load_people(ctx: ToolContext) -> list[Person]:
         for pk, first, last, nick, org in rows:
             name = " ".join(x for x in (first, last) if x) or nick or org
             if name and handles.get(pk):
-                people.append(Person(name, tuple(handles[pk])))
-                if nick and nick != name:
-                    people.append(Person(nick, tuple(handles[pk])))
+                people.append(Person(name, tuple(handles[pk]), nick if nick != name else None))
     return people
 
 
@@ -199,23 +202,30 @@ def looks_up(args: Mapping) -> Optional[str]:
 
 def find_person(ctx: ToolContext, who: str) -> Person:
     """A named contact, or a phone number or address given as it is. Several people of that name: ToolError asking
-    which (she never guesses who gets a message)."""
+    which (she never guesses who gets a message). A card with that very name wins only when they gave a whole name
+    ("Sam Rivera"): for one word, a card named or nicknamed just "Sam" and "Sam Rivera" both fit, and either may be one
+    an outsider got saved (docs/briefs/inject-guard.md). Cards with the same numbers are one person."""
     who = who.strip()
     if given_as_is(who):
         return Person(who, (who,))
     g = contacts_gate(ctx)
     if g != "run":
         raise ToolError(CONTACTS_ASK if g == "ask" else CONTACTS_OFF)
-    want = who.lower()
+    want = " ".join(who.lower().split())
     people = load_people(ctx)
-    exact = [p for p in people if p.name.lower() == want]
-    found = exact or [p for p in people if want in p.name.lower().split() or p.name.lower().startswith(want)]
-    unique = {p.handles: p for p in found}
+    exact = [p for p in people if want in p.called] if " " in want else []
+    found = exact or [p for p in people if any(want in name.split() for name in p.called)] \
+        or [p for p in people if any(name.startswith(want) for name in p.called)]
+    unique: dict[frozenset, Person] = {}
+    for p in found:
+        same = frozenset(h.strip().lower() if "@" in h else digits(h)[-10:] for h in p.handles)
+        if same not in unique or len(p.name) > len(unique[same].name):
+            unique[same] = p
     if not unique:
         raise ToolError(f"I couldn't find {who} in your contacts.")
     if len(unique) > 1:
         names = sorted({p.name for p in unique.values()})
-        raise ToolError(f"I found more than one {who}: {', '.join(names[:4])}. Which one?")
+        raise ToolError(f"I found more than one {who}: {', '.join(names[:4])}. Which one? Say the full name, or the number.")
     return next(iter(unique.values()))
 
 
