@@ -17,7 +17,7 @@ Rejected: not stated.
 ## F-ci-52200 A git worktree has no bridge venv; symlink it in before check_all.sh
 git worktree add --detach <dir> <sha> (unverified) makes a checkout without `amika-watch-bridge/.venv`. Symlinking the main checkout's venv into the worktree (ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv <wt>/amika-watch-bridge/.venv (unverified)) let the Python parts of the gate run (`venv ok`). `check_all.sh` must run in the background with a long timeout; it takes many minutes.
 
-<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L68 agent","c7113a4b:L69 tool","c7113a4b:L73 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L68 agent","c7113a4b:L69 tool","c7113a4b:L73 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-look-52200 At 6a48c7b92 the lint passes and the app icons are the only bundled pictures
 `python3 .github/scripts/lint_one_look.py` prints `lint_one_look: 0 problem(s)` at 6a48c7b92. `AmikaPhone/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` and the Watch one are byte-identical (`cmp` gave no output). The only other bundled pictures are the two made-up test models `tools/live3d/TestRig.vrm` and `TestHumanoid.vrm`, which project.yml excludes from Release. No SF symbol or emoji in shipping code reads as a face except `hand.raised.fill` (x2) and `heart.fill` (x1).
@@ -73,3 +73,35 @@ Reading a saved tool-output file in one go failed with 'File content (30802 toke
 `git cat-file -t 2ae6fb975 726c051fc f5eca981d 2bd5c74ad f802c1caf` failed with 'fatal: too many arguments'. Run git cat-file once per object.
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L346 tool"],"by":["claude-code"]} -->
+
+## D-52201 review-68 verdict on claude/v15-one-look at 2ae6fb975: NOT YET
+Decision: NOT YET. Nothing merged or pushed. The three earlier MUSTs (extensions without the App Group, Safe Mode still, replaced pack) read as fixed and the Linux full gate passed (exit 0), but the Apple-side fixes never ran because the iPhone test target does not build (M1) and core-mac stalled (M2). Re-check only after one green Compile with OneLookSurfacesTests and both OneLookUITests in the passed list.
+Why: Compile 50998758663 red on apple (AliveBodyUITests.swift:52) and core-mac (SWIFT-TEST-STALLED); Apple-only fixes were only read, not measured.
+Rejected: passing on the basis of the Linux gate alone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L641 tool","c7113a4b:L664 tool","c7113a4b:L687 tool","c7113a4b:L697 agent"],"by":["claude-code"]} -->
+
+## F-ci-52201 Compile 50998758663 on claude/v15-one-look at 2ae6fb975 is red on apple and core-mac
+apple: `AmikaPhoneUITests/AliveBodyUITests.swift:52:17: error: sending value of non-Sendable type '(XCUIAccessibilityAuditIssue) -> Bool' risks causing data races` (the audit closure appends to a local `var failed`); the target does not build, so no iPhone unit or UI test ran. core-mac: `SWIFT-TEST-STALLED no output for 150 s, 317 s into the run`, the sample showing `MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing(seed:)` computing; the same suite passes on Linux. release-probe was green. Read a failed step with `python3 .github/scripts/ci_summary.py --run 50998758663`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L641 tool","c7113a4b:L664 tool","c7113a4b:L646 agent"],"by":["claude-code"]} -->
+
+## F-look-52206 lint_one_look.py guard tests: two guards turned off fail no test; apps are not covered by planted offenders
+Turning off each guard in .github/scripts/lint_one_look.py: 14 of 16 fail a test (file allow-list, picture hash, magic bytes, picture-as-text, extension symbol/emoji/face/Image/shapes/Shared views checks, extension files not found, packages not read). Switching off `types_without_her` or removing the `restingStill` piece fails no test. Planted offenders in the widget and complication extensions are caught (Ellipse, a `ce.smiling` symbol, `figure.stand`, `(=^.^=)`, Circle). Planted offenders in the apps (AmikaPhone/Views and similar) passed the lint.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L546 tool","c7113a4b:L551 agent","c7113a4b:L554 tool","c7113a4b:L568 agent","c7113a4b:L616 tool"],"by":["claude-code"]} -->
+
+## F-merge-52201 Trial merges of one-look's sibling branches into 2ae6fb975 conflict and add lint problems
+f5eca981d (crash shield): conflicts only in docs/compile/REQUEST.md; AmikaCore tests (Checkup, CrashShield, HerLook, FreezeLog, NativeCrash, PetTests, DeleteAll) 216 passed; scripts pytest 909 passed. 2bd5c74ad: conflicts in AmikaCore Checkup files, AmikaPhone/Float/FloatRenderer.swift, docs; lint_one_look reports 9 problems. f802c1caf: conflicts in AmikaPhone/Pet/PhonePet.swift, AmikaWatch/Services/HourlyScheduler.swift, Shared/AliveBodyView.swift; lint reports 13 problems. Both keep AmikaFace.swift deleted on the merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L472 tool","c7113a4b:L479 tool","c7113a4b:L506 agent","c7113a4b:L591 tool","c7113a4b:L609 tool"],"by":["claude-code"]} -->
+
+## F-tests-52200 Full check_all.sh gate on 2ae6fb975 exits 0 (Linux)
+Gate exit 0 on 2ae6fb975: Bridge pytest 4412 passed, 24 skipped; AmikaCore swift test 4865 tests in 832 suites passed with 1 known issue; lint_one_look 0 problems; check_guards 18 guards, no problems; live3d springcheck passed. Linux only; no iPhone or Watch test ran on this commit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L687 tool","c7113a4b:L609 tool"],"by":["claude-code"]} -->
+
+## F-tools-52203 Running scripts pytest with system python fails: httpx missing; use the bridge venv
+In a git worktree, python3 -m pytest .github/scripts (unverified) fails collecting .github/scripts/test_watch_reply.py with `ModuleNotFoundError: No module named 'httpx'`. Fix: symlink the bridge venv in (`ln -sfn /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv`), then `amika-watch-bridge/.venv/bin/python -m pytest -q .github/scripts -p no:cacheprovider` (909 passed, 1 skipped, about 5 min).
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L591 tool","c7113a4b:L599 tool","c7113a4b:L604 agent","c7113a4b:L609 tool"],"by":["claude-code"]} -->
