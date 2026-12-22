@@ -128,6 +128,15 @@ public enum BrainCrisisCare {
     static let stay = BrainSegment(BrainRules.crisisStaySegment.0, BrainRules.crisisStaySegment.1)
     static let help = BrainSegment(BrainRules.crisisHelpSegment.0, BrainRules.crisisHelpSegment.1)
 
+    /// The one sentence after the help line on a flagged turn (the lead, step 4): the emergency number of the help card
+    /// (`CrisisHelpline.emergency`, "" where it has none or it is not known here), else the card's own words.
+    public static func emergency(_ number: String) -> String {
+        number.isEmpty ? BrainRules.crisisLocalEmergency : "If you're in danger now, call \(number)."
+    }
+
+    /// The help line as it ends a flagged turn: one segment.
+    static func flaggedHelp(_ number: String) -> BrainSegment { BrainSegment(help.text + " " + emergency(number), help.tone) }
+
     /// `MARK in context`: by code unit, not by Character (a combining mark after the mark's last letter must not hide it).
     public static func flagged(_ context: String) -> Bool {
         (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
@@ -150,7 +159,10 @@ public enum BrainCrisisCare {
         return String(out) + (asks ? "?" : "")
     }
 
-    static let lines = Set(BrainRules.careLines.map(key))
+    private static let byKey = Dictionary(BrainRules.careLines.map { (key($0), $0) }, uniquingKeysWith: { a, _ in a })
+    static let lines = Set(byKey.keys)
+    /// "Please call now." and the like: only ever said beside the help line.
+    static let urgent = Set(BrainRules.careUrgent.map(key))
     private static let staying = Set((BrainRules.careStaying + [BrainRules.crisisStaySegment.0]).map(key))
     private static let helpKey = key(BrainRules.crisisHelpSegment.0)
 
@@ -162,8 +174,13 @@ public enum BrainCrisisCare {
     /// Does she say the app's own help line? No other words count as help.
     static func helps(_ text: String) -> Bool { BrainRules.crisisSentence.findall(text).contains { key($0) == helpKey } }
 
+    /// The list's own lines for the sentences that are on it: each with its end mark, one space between.
     static func fine(_ text: String) -> String {
-        BrainRules.crisisSentence.findall(text).filter(kind).joined().pyStrip()
+        BrainRules.crisisSentence.findall(text).compactMap { byKey[key($0)] }.joined(separator: " ")
+    }
+
+    private static func urges(_ segments: [BrainSegment]) -> Bool {
+        segments.contains { BrainRules.crisisSentence.findall($0.text).contains { urgent.contains(key($0)) } }
     }
 
     private static func kept(_ segments: [BrainSegment]) -> [BrainSegment] {
@@ -174,10 +191,10 @@ public enum BrainCrisisCare {
     }
 
     /// Her reply on a flagged turn. `lead`: a fixed line this turn owes them (the honest line, when they ask whether
-    /// she is an AI), said after `stay`.
-    public static func repair(_ segments: [BrainSegment], lead: [BrainSegment] = []) -> ([BrainSegment], Bool) {
-        let most = BrainRules.crisisMaxSegments
-        if !lead.isEmpty { return (Array(([stay] + lead + [help]).prefix(most)), true) }
+    /// she is an AI), said after `stay`. `number`: the help card's emergency number, "" where it is not known.
+    public static func repair(_ segments: [BrainSegment], lead: [BrainSegment] = [], number: String = "") -> ([BrainSegment], Bool) {
+        let most = BrainRules.crisisMaxSegments, help = flaggedHelp(number)
+        if !lead.isEmpty { return ([stay] + Array(lead.prefix(most - 2)) + [help], true) }
         let kept = kept(segments), first = Array(kept.prefix(most - 1))
         let out = stays(joinedText(first)) ? first + [help] : [stay] + Array(kept.prefix(most - 2)) + [help]
         return joinedText(out) == joinedText(segments) ? (segments, false) : (out, true)
@@ -192,10 +209,11 @@ public enum BrainCrisisCare {
     public static func tend(_ segments: [BrainSegment], his: String, context: String, n: Int, lead: [BrainSegment] = [],
                             undone: Bool = false) -> ([BrainSegment], Bool) {
         let kept = kept(segments), most = BrainRules.crisisMaxSegments
-        let helpLine = BrainRules.crisisWantsHelp.found(his) ? [help] : []
+        var helpLine = BrainRules.crisisWantsHelp.found(his) ? [help] : []
         // The app's own answer (CarePlain), never the model's words.
         let owed = lead.isEmpty ? CarePlain.answer(his, context: context).map { [BrainSegment($0, stay.tone)] } ?? [] : lead
         if !owed.isEmpty { return (Array((owed + [fixed(BrainRules.careHere)] + helpLine).prefix(most)), true) }
+        if urges(kept) { helpLine = [help] }
         let waits = helpLine.isEmpty && CarePlain.mayWait(his)
         if undone && !waits { return ([fixed(BrainRules.careNotNow)] + helpLine, true) }
         let first: BrainSegment

@@ -8,10 +8,12 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
 - On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when it is
-  one of 80 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
+  one of 72 whole sentences on a list; anything else is dropped (it was the other way round: a list of bad ones).
 - Every turn after it is care too, until the morning check-in: a kind line, no jokes, plans or new topics.
-  The time, the date, the weather, a sum, a reminder and "You have something at 4 pm." are answered by the app itself,
-  with no title, name or place; other questions wait.
+  The time, the date, the weather, a reminder and "You have something at 4 pm." are answered by the app itself, with no
+  title, name or place, and only when the message is nothing but that; sums and other questions wait.
+- On a flagged message her help line is followed by the emergency number the help card shows.
+- On the Watch, a help card closed while she is still answering stays closed when that answer ends.
 - If they never answer the morning check-in, she is back 24 hours after it, with a plain, gentle hello.
 - Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
   has come and been answered.
@@ -75,6 +77,22 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
   Always On, and in Low Power while she is quiet, as her placeholder glow does. A Watch UI test shows the long look with
   her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
+- Step 3: talk from the wrist. A raised wrist, or a tap on her line, may wake the app before the iPhone's link is up:
+  the person speaks at once, what cannot leave yet is held in memory for that turn, and it goes in order when the link
+  comes back within watch-link's 5 s grace. Past it Talk says what is true, in watch-link's words: "Not sent" when no
+  word left the Watch, "I'm not sure it went through" when some may have (her answer, and its crisis card, is still
+  taken if it comes). A long wait with the iPhone away is no longer called "Amika is taking too long". A Talk asked
+  from outside (her line, Siri, the control) opens the Talk screen, so the live mic is never behind another screen.
+  Tested on Linux (TalkUplinkTests) and in WristTalkUITests; not measured on a Watch.
+  After a failed turn the Talk button itself is Retry, so on a 40 mm Watch the words are no longer pushed under the
+  clock; "not sure it went through" offers no Retry, since the iPhone may still answer.
+- Step 3, review-64: a crisis card on the Watch now stays until the person closes it (it has a Close button) or until
+  her own reply to a turn begun after it has arrived and is not care itself. Starting a turn, a timeout, a lost link,
+  idle time, another errand and a relaunch no longer take it down (AmikaCore WristCard; only that a card is up is kept on disk, never
+  why, so after a relaunch it also shows the line for a danger to someone else). The Errand screen shows this same
+  card, and her caring picture goes up and down with it. With a card up, Talk's words and the helplines share one scroll. Also: the link's grace is counted in time, not
+  tries; "not sure" becomes "Not sent" with Retry once the iPhone says it stopped waiting; a Talk asked over another
+  screen shows Talk before the mic opens; words still held when the app was killed are said to be unsent, once.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

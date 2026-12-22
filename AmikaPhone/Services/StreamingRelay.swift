@@ -432,11 +432,11 @@ final class StreamingRelay {
     /// care-after M5: `cardUp` gets the turn's crisis card once, as soon as anything in the stream flags it: before that
     /// event's words are shown, sent to the Watch or spoken. `onHeard`: what speech to text heard, at once.
     /// Message E: `careCheck` on a care turn whose words nothing has checked: held whole, then CareReply. `tendedByHer`:
-    /// her own mind knew of the flag and checked every word itself.
+    /// her own mind knew of the flag and checked every word itself. `emergency`: the help card's number (CareReply.emergency).
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
              spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
              crisisCard: Bool = true, screened: CareNotice? = nil, mode: ReplyMode = .full,
-             careCheck: CareReply.Check? = nil, tendedByHer: Bool = false,
+             careCheck: CareReply.Check? = nil, tendedByHer: Bool = false, emergency: String,
              rescreen: (@MainActor () async -> CareNotice?)? = nil,
              cardUp: (@MainActor (CareNotice) -> Void)? = nil, madeHere: Bool = false,
              onHeard: (@MainActor (String) -> Void)? = nil,
@@ -448,6 +448,7 @@ final class StreamingRelay {
         relay.crisisCard = crisisCard  // never comes (Stop, a broken stream); off in Settings, they are not read
         relay.careCheck = careCheck
         relay.tendedByHer = tendedByHer
+        relay.emergency = emergency
         relay.screened = screened      // the iPhone's own verdict for the turn: its card on every ending
         // A turn that ends with no care from the stream (Stop, barge-in, a broken stream) reads the turn's verdict
         // again first (the lead, fable-review-app round 7): one flagged after the first wait still ends with its card.

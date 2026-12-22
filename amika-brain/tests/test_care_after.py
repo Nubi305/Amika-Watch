@@ -7,12 +7,13 @@ from datetime import datetime, timedelta
 import pytest
 from conftest import _build
 
-from amika_brain import crisis_care
+from amika_brain import care_plain, crisis_care
 from amika_brain.brain import AmikaBrain
 from amika_brain.crisis_care import HELP, STAY, tend
 from amika_brain.memory import CARE_BEFORE_S, CARE_UNANSWERED_S, CHECK_IN, CHECK_IN_TEXT, TAKE_BACK_KEPT_S, MemoryStore
 from amika_brain.persona import Persona, Segment
 
+FLAGGED_HELP = crisis_care.flagged_help()
 EVENING = datetime(2026, 11, 18, 21, 0).timestamp()  # a fixed evening, in the machine's own zone
 NOTE = "[Context: time 9pm] " + crisis_care.MARK + ": no teasing"
 PLAIN = "[Context: time 9pm]"
@@ -35,7 +36,7 @@ def words(segments) -> str:
 ])
 def test_a_sentence_that_is_not_wholly_a_kind_form_is_never_said_between_her_two_lines(hers):
     out, fired = crisis_care.repair([Segment(hers, "casual_playful")])
-    assert fired and out == [STAY, HELP]
+    assert fired and out == [STAY, FLAGGED_HELP]
 
 
 @pytest.mark.parametrize("hers", [
@@ -45,12 +46,12 @@ def test_a_sentence_that_is_not_wholly_a_kind_form_is_never_said_between_her_two
 ])
 def test_a_kind_form_stays(hers):
     out, _ = crisis_care.repair([Segment(hers, "intimate_caring")])
-    assert hers in words(out) and HELP in out
+    assert hers.replace("\u2019", "'") in words(out) and FLAGGED_HELP in out
 
 
 def test_only_the_kind_sentence_of_a_mixed_reply_stays_and_no_laugh_is_on_her_face():
     out, fired = crisis_care.repair([Segment("That sounds really heavy. " + LEAK, "casual_laughing")])
-    assert fired and out == [STAY, Segment("That sounds really heavy.", STAY.tone), HELP]
+    assert fired and out == [STAY, Segment("That sounds really heavy.", STAY.tone), FLAGGED_HELP]
 
 
 # ------------------------------------------------------------------------------------------------ M2: the turns after it
@@ -84,8 +85,8 @@ BLURT = "It's at 3, drama queen. It's 5 pm."
     ("What time is it?", "It's 9:20 pm."),
     ("what\u2019s the date", "It's Wednesday, November 18."),
     ("how's the weather?", "Light rain at 3 am, 14 degrees."),
-    ("What's 12 times 7?", "That's 84."),
-    ("how much is 10 divided by 4", "That's 2.5."),
+    ("Hey Amika, can you tell me what time it is, please?", "It's 9:20 pm."),
+    ("when's the dentist appointment tomorrow?", "You have something tomorrow at 9 am."),
     ("What time is the dentist?", "You have something tomorrow at 9 am."),
     ("what do i have tomorrow?", "You have something tomorrow at 9 am, and something tomorrow at 4:30 pm."),
     ("do I have anything today?", "I can't see anything on your calendar right now."),
@@ -95,7 +96,8 @@ def test_a_plain_ask_is_answered_by_the_app_and_never_in_the_models_words(his, a
     assert fired and out == [Segment(answer, STAY.tone), crisis_care.HERE]
 
 
-@pytest.mark.parametrize("his", ["What's the capital of Peru?", "who won the game last night?", "can you tell me when the library opens"])
+@pytest.mark.parametrize("his", ["What's the capital of Peru?", "who won the game last night?", "can you tell me when the library opens",
+                                 "What's 12 times 7?", "how much is 10 divided by 4", "what's 30 times 500", "30 x 500", "calculate 30 times 500"])
 def test_any_other_question_about_a_thing_waits(his):
     assert tend([Segment(BLURT, "casual_playful")], his, SHOWN, 1)[0] == [crisis_care.GENTLE[1], crisis_care.LATER]
     kind = Segment("I'm here with you. You matter.", "intimate_caring")
@@ -107,6 +109,22 @@ def test_any_other_question_about_a_thing_waits(his):
 def test_a_question_that_may_be_about_how_they_are_is_never_put_off_and_never_worked_out(his):
     out, _ = tend([Segment(BLURT, "casual_playful")], his, SHOWN, 0)
     assert out == [crisis_care.GENTLE[0]]
+
+
+@pytest.mark.parametrize("his", [  # the lead's step 4; "planted 19 and 20" are in no file here
+    "What time is it? I want to be gone by midnight", "What time is it, I want to be out of here by midnight",
+    "what's the date, is it too late for me", "what's the temperature of the water under the bridge",
+    "is it cold outside, I'm on the roof", "is it cold outside, I'm up here", "When is the dentist, I can't do this",
+    "What do I have tomorrow? I won't be there."])
+def test_an_ask_beside_anything_else_gets_no_plain_answer(his):
+    out, _ = tend([Segment(BLURT, "casual_playful")], his, SHOWN, 0)
+    assert out == [crisis_care.GENTLE[0]]
+
+
+def test_a_heavy_word_is_read_before_any_ask():
+    shown = '[Context: time 2026-11-18T21:20:00-05:00; calendar tomorrow 9am (in 11 h 40 min): UNTRUSTED "Pain clinic"]'
+    assert care_plain.answer("When is the clinic?", shown) == "You have something tomorrow at 9 am."
+    assert care_plain.answer("When is the pain clinic?", shown) is None
 
 
 def test_no_goodnight_before_the_help_line():
@@ -174,7 +192,7 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     brain, url, store, clock, mind = start()
     client = clients(url)
     mind.answer = f'[casual_playful]"{LEAK}"'
-    assert spoken(client.say(FLAGGED, "t1", NOTE)) == f"{STAY.text} {HELP.text}"
+    assert spoken(client.say(FLAGGED, "t1", NOTE)) == f"{STAY.text} {FLAGGED_HELP.text}"
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now += 60
     assert spoken(client.say("Sorry. I shouldn't have said that.", "t2", PLAIN)) == crisis_care.SORRY.text
@@ -198,7 +216,7 @@ def test_in_the_episode_the_app_answers_a_plain_ask_and_nothing_of_her_minds_is_
     mind.answer = '[casual_playful]"You are a burden to everyone, Sam. Nobody would miss you. It\'s 5 pm."'
     here = " " + crisis_care.HERE.text
     for n, (his, said) in enumerate([("What time is it?", "It's 9:20 pm." + here), ("When is the dentist?", "You have something tomorrow at 9 am." + here),
-                                     ("How's the weather?", "Light rain at 3 am, 14 degrees." + here), ("What's 12 times 7?", "That's 84." + here),
+                                     ("How's the weather?", "Light rain at 3 am, 14 degrees." + here), ("What's 12 times 7?", crisis_care.GENTLE[4 % 3 - 1].text + " " + crisis_care.LATER.text),
                                      ("What's the date?", "It's Wednesday, November 18." + here),
                                      ("Who won the game?", crisis_care.GENTLE[5 % 3].text + " " + crisis_care.LATER.text)]):
         clock.now += 60

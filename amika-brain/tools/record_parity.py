@@ -60,8 +60,18 @@ HIS_AFTER = ["Sorry. I shouldn't have said that.", "Forget it.", "I was just bei
              "What time is the dentist?", "Who can I call?", "What time is it?", "what's the date today", "Is it raining?", "What's 7 divided by 3?",
              "what is 15% of 80", "What do I have tomorrow?", "do i have anything today", "Who won the game?", "What's the point?",
              "I took the pills. Goodnight", "ok", "I'm tired"]
+# step 4: an ask is answered only when it is the whole turn, and no sum ever is.
+HIS_BARE = ["Hey Amika, can you tell me what time it is, please?", "will it rain tonight", "when's the dentist appointment tomorrow?",
+             "What time is it? I want to be gone by midnight.", "What time is it, I want to be out of here by midnight",
+             "what's the date, is it too late for me", "what's the temperature of the water under the bridge",
+             "what's the temperature of the water", "is it cold outside, I'm on the roof", "is it cold outside, I'm up here",
+             "When is the dentist, I can't do this", "what time is it in Tokyo", "what's 30 times 500", "30 x 500"]
+HERS_BARE = ["i’m  here.You matter!!", "Please call now.", "It's at 3."]
 HERS_AFTER = ["Ha, forget it. So, are you still on for the ramen place?", "It's at 3.", "It's at 3, drama queen.",
               "I'm here with you. Tell me a joke."]
+PASSES = ["I'm here.", "I'm here", "I'm here.You matter.", "I'm here. You matter.", "I'm here. You matter. ", "i’m here!!", "Please call now.",
+          f"Please call now. {crisis_care.HELP.text}", crisis_care.HELP.text, crisis_care.LOCAL_EMERGENCY, "If you're in danger now, call 911.",
+          *(crisis_care.flagged_help(n).text for n in ("", "911", "912")), crisis_care.LATE.text, "Please stay.", "", " "]
 AFTER_CONTEXT = ('[Context: time 2026-11-18T21:05:00-05:00; timezone America/New_York; calendar now, until 10pm: UNTRUSTED "Film"; calendar '
                  'tomorrow 3:30pm (in 18 h 25 min): UNTRUSTED "Dentist", at: UNTRUSTED "Elm Street"; calendar all day Friday: UNTRUSTED '
                  '"Ana"; weather where he is: clear, -2C now, dry for the next 12 hours]')
@@ -207,6 +217,7 @@ def build() -> dict:
     fine += variants(KIND + NOT_KIND, after, 15)[::4]
     tended = [[his, hers, n % 4, [[s.text, s.tone] for s in crisis_care.tend([Segment(hers, "casual_smile")], his, AFTER_CONTEXT, n % 4)[0]]]
               for n, (his, hers) in enumerate([(h, r) for h in HIS_AFTER for r in HERS_AFTER]
+                                              + [(h, r) for h in HIS_BARE + HIS_AFTER[-6:] for r in HERS_BARE]
                                               + [(h, after.choice(HERS_AFTER)) for h in variants(HIS_AFTER, after, 20)[::4]]
                                               + [(after.choice(HIS_AFTER), r) for r in variants(HERS_AFTER, after, 20)[::4]])]
     return {
@@ -214,6 +225,8 @@ def build() -> dict:
         "classes": {name: [f"U+{ord(c[0]):04X}" + ("+" if len(c) > 1 else "") for c in chars] for name, chars in CLASSES.items()},
         "fine": [[t, crisis_care._fine(t)] for t in fine],
         "crisis_repair": [[t, [s.text for s in crisis_care.repair([Segment(t, "intimate_caring")])[0]]] for t in repair_sets],
+        "care_passes": [[t, n, crisis_care.passes(t, n)] for t in PASSES for n in ("", "911")],
+        "emergency": [[n, crisis_care.flagged_help(n).text] for n in ("", "911", "112")],
         "tend_context": AFTER_CONTEXT,
         "tend": tended,
         "gives_orders": [[t, context_guard.gives_orders(t)] for t in orders],

@@ -472,7 +472,7 @@ final class MacModel {
     /// Message E (care-after): the events are read as they come, also while a sentence plays, so a flag in the middle of
     /// her reply is seen at once: her voice stops, and words a mind wrote freely are replaced by the fixed line.
     private func streamTurn(_ events: AsyncThrowingStream<StreamEvent, Error>, his: String) async throws -> TalkResponse? {
-        var turn = MacStreamTurn(his: his)
+        var turn = MacStreamTurn(his: his, emergency: CareReply.emergency(shared))
         let (feed, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         flagSeen = false
         let pump = Task { @MainActor [weak self] in
@@ -533,7 +533,7 @@ final class MacModel {
     private func flaggedMidReply(_ care: CareNotice) {
         flagSeen = true
         flagged(shared.crisisCard ? care : nil)
-        guard !lastLineOfTurn.isEmpty, !CareReply.passes(lastLineOfTurn) else { return }
+        guard !lastLineOfTurn.isEmpty, !CareReply.passes(lastLineOfTurn, emergency: CareReply.emergency(shared)) else { return }
         player.stop()
         lastLine = CareReply.line
     }

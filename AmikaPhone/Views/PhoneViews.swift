@@ -256,6 +256,9 @@ struct ChatView: View {
                             if let card = CrisisCard.forReply(care, settings: model.settings) {
                                 CrisisCardView(card: card, announceKey: key, firstRowID: ChatScroll.numbersID(key))
                                     .id(ChatScroll.cardID(key))
+                                    // The way back is never over the card (ChatWayBack).
+                                    .onGeometryChange(for: ChatWayBack.Band.self) { ChatScroll.band($0) } action: { newest.card(key, at: $0) }
+                                    .onDisappear { newest.card(key, at: nil) }
                             }
                         case .tail: tail
                         }
@@ -271,8 +274,9 @@ struct ChatView: View {
             // Her words are followed here, by the conversation's height (a new wrapped line), not by reading her draft:
             // this body must not run per token (freeze-root).
             .onScrollGeometryChange(for: ChatFollowing.Spot.self) { geometry in
-                ChatFollowing.Spot(visibleBottom: geometry.visibleRect.maxY, contentHeight: geometry.contentSize.height,
-                                   room: geometry.visibleRect.height - geometry.contentInsets.bottom)
+                // Not visibleRect: it reaches under the composer and the keyboard (ChatFollowing.Spot).
+                ChatFollowing.Spot(offset: geometry.contentOffset.y, containerHeight: geometry.containerSize.height,
+                                   coveredBottom: geometry.contentInsets.bottom, contentHeight: geometry.contentSize.height)
             } action: { _, spot in
                 if newest.saw(spot) { follow(proxy) }
             }
@@ -293,14 +297,13 @@ struct ChatView: View {
             }
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
+            // Over the conversation and above the composer, before the bar: it takes no room, so showing it moves nothing.
+            .overlay(alignment: .bottomTrailing) { ChatNewestButton(newest: newest) { follow(proxy) } }
             // v1.5 streaming: status bar, queue, type or Talk. A safe-area bar (iOS 26), not a plain inset: the scroll
             // edge effect then reaches under the composer, so a bubble scrolled behind it is cut off instead of showing
             // through it (the audit failed the last bubble's time there, CI run 47009983251).
             .safeAreaBar(edge: .bottom) {
-                VStack(spacing: 0) {
-                    ChatNewestButton(newest: newest) { follow(proxy) }
-                    ChatComposer(model: model)
-                }
+                ChatComposer(model: model)
             }
             .amikaScreenBackground()
             .navigationTitle("Chat")
@@ -363,15 +366,21 @@ enum ChatScroll {
     static func numbersID(_ card: String) -> String { "crisisNumbers-\(card)" }
     /// Where the card's first number goes: a quarter of the way down.
     static let numbersAnchor = UnitPoint(x: 0.5, y: 0.25)
+    /// Where a view is on screen, for ChatWayBack.
+    nonisolated static func band(_ geometry: GeometryProxy) -> ChatWayBack.Band {
+        let frame = geometry.frame(in: .global)
+        return ChatWayBack.Band(top: frame.minY, bottom: frame.maxY)
+    }
 }
 
-/// Chat's one scroller: AmikaCore's ChatFollowing says whether to follow, this does the scrolling. Only `following` is
+/// Chat's one scroller: AmikaCore's ChatFollowing says whether to follow, this does the scrolling. Only `showsWayBack` is
 /// observed, and only the way back's button reads it, so neither a scroll nor her words run ChatView's body.
 @MainActor
 @Observable
 final class ChatFollow {
-    private(set) var following = true
+    private(set) var showsWayBack = false
     @ObservationIgnored private var rules = ChatFollowing()
+    @ObservationIgnored private var wayBack = ChatWayBack()
     @ObservationIgnored private var scrolling: Task<Void, Never>?
 
     /// Whether a scroll to the newest line is allowed now. Read from the rules, so reading it observes nothing.
@@ -379,7 +388,20 @@ final class ChatFollow {
 
     /// Written only when it changes: a view that reads it then runs once.
     private func publish() {
-        if following != rules.following { following = rules.following }
+        let shows = wayBack.shows(following: rules.following)
+        if showsWayBack != shows { showsWayBack = shows }
+    }
+
+    /// Where the way back is, or would be.
+    func place(_ band: ChatWayBack.Band) {
+        wayBack.place = band
+        publish()
+    }
+
+    /// Where a crisis card is; nil once it left the list.
+    func card(_ key: String, at band: ChatWayBack.Band?) {
+        wayBack.cards[key] = band
+        publish()
     }
 
     func saw(_ spot: ChatFollowing.Spot) -> Bool {
@@ -449,31 +471,38 @@ final class ChatFollow {
     }
 }
 
-/// The way back to the newest line, above the composer while they are scrolled up. A symbol, not words: it takes one
-/// row at every text size and covers no line of the conversation.
+/// The way back to the newest line, over the conversation while they are scrolled up: a symbol, one tap high at every
+/// text size, with nothing behind it, in the margin her lines leave free at the right. Hidden where a crisis card is
+/// (ChatWayBack); its place is measured even then.
 struct ChatNewestButton: View {
     let newest: ChatFollow
     let goBack: () -> Void
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
-        if !newest.following {
-            Button {
-                newest.goToNewest()
-                goBack()
-            } label: {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(palette.colors.text)
-                    .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
-                    .contentShape(Rectangle())
+        ZStack {
+            Color.clear.allowsHitTesting(false).accessibilityHidden(true)
+            if newest.showsWayBack {
+                Button {
+                    newest.goToNewest()
+                    goBack()
+                } label: {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(palette.colors.background, palette.colors.text)
+                        .font(.system(size: 28))
+                        .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Go to the newest message")
+                .accessibilityIdentifier("chatNewest")
             }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-            .accessibilityLabel("Go to the newest message")
-            .accessibilityIdentifier("chatNewest")
         }
+        .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+        .onGeometryChange(for: ChatWayBack.Band.self) { ChatScroll.band($0) } action: { newest.place($0) }
+        .padding(.trailing, AmikaSpacing.s)
+        .padding(.bottom, AmikaSpacing.xs)
     }
 }
 

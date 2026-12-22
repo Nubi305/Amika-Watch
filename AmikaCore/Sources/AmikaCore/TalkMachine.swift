@@ -46,7 +46,13 @@ public enum TalkFailure: Sendable, Equatable {
     case tooSlow
     /// watch-real: the mic watchdog found no buffers or only silence (MicWatchdog). The cause goes to the Lab.
     case micSilent
+    /// watch-alive step 3: the link to the iPhone stayed down in the middle of the turn. `notSent`: none of the
+    /// person's words left the Watch; `unknown`: some may have (watch-link's states and words).
+    case linkLost(ActionOutcome)
     case bridge(String)
+
+    /// Her answer may still come after this was shown, and is then taken.
+    public var answerMayCome: Bool { self == .tooSlow || self == .linkLost(.unknown) }
 
     /// Spec 16.10 / 22.5 wording.
     public var message: String {
@@ -57,6 +63,7 @@ public enum TalkFailure: Sendable, Equatable {
         case .didNotHear: "Couldn't hear you - Try again"
         case .tooSlow: "Amika is taking too long - Try again"
         case .micSilent: "\(MicFault.message) - type instead"
+        case .linkLost(let outcome): WatchLinkText.gaveUp(outcome)
         case .bridge(let text): text
         }
     }
@@ -104,6 +111,10 @@ public enum TalkEvent: Sendable, Equatable {
     case reopened
     /// watch-real: the mic watchdog tripped while listening (no buffer within 1 s, or 1.5 s of zeros).
     case micFault
+    /// watch-alive step 3: words of this turn could not leave the Watch and the link stayed down (TalkUplink).
+    case linkLost(ActionOutcome)
+    /// review-64: the app was closed while words of a turn were still on the Watch; the next launch says so, once.
+    case relaunchedHolding(ActionOutcome)
 }
 
 public struct TalkMachine: Sendable, Equatable {
@@ -115,6 +126,10 @@ public struct TalkMachine: Sendable, Equatable {
     public static let giveUpAfter: TimeInterval = BridgeClient.turnTimeout + 5
 
     public private(set) var state: TalkState = .idle
+    /// watch-alive step 3: the iPhone is not reachable now, so a turn that waited too long is not blamed on her.
+    public var iPhoneAway = false
+    /// Words of this turn never left the Watch (`linkLost`), so the iPhone cannot have the whole of it.
+    private var wordsHeldBack = false
     /// When the voice queued for this turn runs out; nil until a chunk of her voice came (review B2).
     private var audioPlaysUntil: TimeInterval?
     /// After the queued voice ran out, how long Speaking waits for more before it ends (review B2).
@@ -140,12 +155,13 @@ public struct TalkMachine: Sendable, Equatable {
         if case .audioPlaying(let until) = event {
             audioPlaysUntil = max(audioPlaysUntil ?? until, until)
             if case .thinking = state { state = .speaking(text: "", fallback: false) }  // her text follows, or never comes
-            if state == .failed(.tooSlow) { state = .speaking(text: "", fallback: false) }  // her answer came late
+            if case .failed(let why) = state, why.answerMayCome { state = .speaking(text: "", fallback: false) }  // her answer came late
             return false
         }
         switch (state, event) {
         case (_, .tapTalk(let reachable, let micAllowed)):
             audioPlaysUntil = nil
+            wordsHeldBack = false
             if !reachable { state = .failed(.iPhoneNotReachable); return false }
             if !micAllowed { state = .failed(.micDenied); return false }
             state = .listening(startedAt: now)
@@ -158,7 +174,7 @@ public struct TalkMachine: Sendable, Equatable {
             state = .thinking(since: now, slow: false)
             return true
         case (.thinking(let since, _), .tick):
-            if now - since >= Self.giveUpAfter { state = .failed(.tooSlow) }
+            if now - since >= Self.giveUpAfter { state = .failed(iPhoneAway ? .linkLost(.unknown) : .tooSlow) }
             else if now - since >= Self.slowAfter { state = .thinking(since: since, slow: true) }
         case (.thinking(_, let slow), .replyProgress):
             state = .thinking(since: now, slow: slow)
@@ -166,17 +182,28 @@ public struct TalkMachine: Sendable, Equatable {
             state = .thinking(since: now, slow: true)
         case (.thinking(_, let slow), .linkResumed):
             state = .thinking(since: now, slow: slow)
-        case (.failed(.tooSlow), .replyProgress):
+        case (.failed(let why), .replyProgress) where why.answerMayCome:
             // watch-real: her answer was only late (a lowered wrist): the turn goes on.
             state = .thinking(since: now, slow: true)
-        case (.failed(.tooSlow), .reply(let text, let hasAudio, let fallback)):
+        case (.failed(let why), .reply(let text, let hasAudio, let fallback)) where why.answerMayCome:
             state = .speaking(text: text, fallback: fallback || !hasAudio)
             if !hasAudio { audioPlaysUntil = nil }
-        case (.thinking, .wholeTextShown), (.speaking, .wholeTextShown), (.failed(.tooSlow), .wholeTextShown):
+        case (.thinking, .wholeTextShown), (.speaking, .wholeTextShown):
             state = .idle
         case (.thinking, .takenBack(let text, let spoken)), (.speaking, .takenBack(let text, let spoken)):
             state = spoken ? .speaking(text: text, fallback: false) : .idle
             audioPlaysUntil = nil  // her voice's stall clock is over: the system voice ends the line
+        case (.failed(let why), .wholeTextShown) where why.answerMayCome:
+            state = .idle
+        case (.idle, .relaunchedHolding(let outcome)):
+            state = .failed(.linkLost(outcome))
+        case (.listening, .linkLost(let outcome)):
+            wordsHeldBack = true
+            state = .failed(.linkLost(outcome))
+            return true
+        case (.thinking, .linkLost(let outcome)):
+            wordsHeldBack = true
+            state = .failed(.linkLost(outcome))
         case (.thinking, .replyCancelled), (.speaking, .replyCancelled):
             state = .idle
         case (.thinking, .stop):
@@ -190,6 +217,11 @@ public struct TalkMachine: Sendable, Equatable {
         case (.speaking(let shown, _), .reply(let text, _, let fallback)) where shown.isEmpty:
             // Her voice started before her text came (re-review N1): show the text, keep playing.
             state = .speaking(text: text, fallback: fallback)
+        case (.failed(.linkLost(.unknown)), .timeoutFromPhone):
+            // review-64: "not sure" is now known. With words held back, the iPhone waited for the rest and answers
+            // nothing: not sent. With none held back it may have heard them and has no answer coming (PhonePocket sends
+            // the same talk_timeout): that is not "not sent". Both offer Retry.
+            state = .failed(wordsHeldBack ? .linkLost(.notSent) : .tooSlow)
         case (.thinking, .timeoutFromPhone):
             state = .failed(.didNotHear)
         case (.listening, .micFault):
@@ -210,6 +242,7 @@ public struct TalkMachine: Sendable, Equatable {
             audioPlaysUntil = nil  // the last turn's stall clock must not end a replay; the player ends it
             state = .speaking(text: text, fallback: fallback)
         case (.idle, .typedSent), (.replayOffered, .typedSent), (.failed, .typedSent), (.paused, .typedSent):
+            wordsHeldBack = false
             state = .thinking(since: now, slow: false)
         case (.paused, .resumed(let text, let fallback)):
             state = .speaking(text: text, fallback: fallback)

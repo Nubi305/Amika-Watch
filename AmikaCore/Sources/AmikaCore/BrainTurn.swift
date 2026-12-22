@@ -282,11 +282,12 @@ public final class BrainSession {
     /// `inCare`: the app's ledger says a care episode is on (SpeaksFirstBook.careEpisode); her memory is asked as well.
     /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
     /// the morning asks by itself); nil, no ledger: her memory is asked.
+    /// `emergency`: the help card's emergency number, "" where it is not known (BrainCrisisCare.emergency).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
-                     careAsks: Bool? = nil,
+                     careAsks: Bool? = nil, emergency: String = "",
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
@@ -484,7 +485,7 @@ public final class BrainSession {
                 let lead = asked ? BrainHonesty.repair([], question: text).0 : []  // the honest line is owed here too
                 var (out, didFire): ([BrainSegment], Bool)
                 if crisis {
-                    (out, didFire) = BrainCrisisCare.repair(said, lead: lead)
+                    (out, didFire) = BrainCrisisCare.repair(said, lead: lead, number: emergency)
                 } else {
                     let ask = DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: false)
                     (out, didFire) = BrainCrisisCare.tend(said, his: text, context: shown, n: careTurns, lead: lead, undone: ask.open)

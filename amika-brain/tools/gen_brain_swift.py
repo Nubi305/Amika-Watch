@@ -20,7 +20,7 @@ REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(REPO / "amika-watch-bridge"))
 
-from amika_brain import canon_care, care_plain, context_guard, crisis_care, day_care, emotion, memory, persona, recall_care, story_care  # noqa: E402
+from amika_brain import canon_care, care_plain, context_guard, crisis_care, day_care, emotion, leak_spares, memory, persona, recall_care, story_care  # noqa: E402
 
 SWIFT = REPO / "AmikaCore" / "Sources" / "AmikaCore" / "BrainRules.swift"
 
@@ -171,6 +171,8 @@ def block() -> str:
     let("crisisMark", literal(crisis_care.MARK))
     let("crisisStaySegment", f"({literal(crisis_care.STAY.text)}, {literal(crisis_care.STAY.tone)})")
     let("crisisHelpSegment", f"({literal(crisis_care.HELP.text)}, {literal(crisis_care.HELP.tone)})")
+    let("crisisLocalEmergency", literal(crisis_care.LOCAL_EMERGENCY))
+    let("careUrgent", strings(crisis_care.URGENT))
     let("crisisMaxSegments", str(crisis_care.MAX_SEGMENTS))
     for name in ("_SENTENCE", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP"):
         let("crisis" + _camel(name), pat(getattr(crisis_care, name)))
@@ -182,12 +184,16 @@ def block() -> str:
     let("careGentle", pairs((x.text, x.tone) for x in crisis_care.GENTLE), "[(String, String)]")
     let("careAfterNote", literal(crisis_care.AFTER_NOTE))
     let("crisisTones", strings(crisis_care.TONES))
+    # leak_spares.py: PromptLeak.swift's alone, on turns nothing has flagged
+    let("leakSparesStay", pat(leak_spares.LEAK_SPARES_STAY))
+    let("leakSparesHelp", pat(leak_spares.LEAK_SPARES_HELP))
     # care_plain.py
     for name in ("_TIME", "_DATE", "_WEATHER", "_CALENDAR", "_NAMED", "_SUM", "_HEAVY", "_ASKS", "_POLITE", "_ABOUT_US", "_LINE", "_ISO",
                  "_CLOCK_24", "_SAID", "_QUOTED", "_OUTSIDE", "_WORD"):
         let("plain" + _camel(name), pat(getattr(care_plain, name)))
     let("plainNothing", literal(care_plain.NOTHING))
     let("plainSmall", words(care_plain._SMALL))
+    let("plainKinds", words(care_plain._KINDS))
     let("plainMonths", strings(care_plain.MONTHS))
     # memory.py (stems)
     let("memoryStop", words(memory._STOP))

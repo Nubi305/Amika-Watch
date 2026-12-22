@@ -814,17 +814,27 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
 
 **Care after a hard moment (care-after, 2026-12-22; `crisis_care.py`, `BrainCrisisCare`, the same by vectors).**
 - *The flagged turn.* A sentence of the model's is said between those two lines only when the whole of it is one of a
-  closed list, `amika_brain/persona/care_lines.txt`: 80 whole sentences, compared with apostrophes, case, spaces and the
+  closed list, `amika_brain/persona/care_lines.txt`: 72 whole sentences, compared with apostrophes, case, spaces and the
   end mark evened out and nothing else (a "?" only matches a "?"). No pattern decides what is said. Anything else is
   dropped, and help is named only by the app's own line, added unless the reply already holds it. Before, sentences on a list of belittling ones were dropped and "Oh come on, drama queen. You say that every
   Wednesday." was on no list. The cost: a kind sentence in words the list does not hold is dropped too, so she says the
-  two fixed lines alone more often.
+  two fixed lines alone more often. A kept sentence is said as the list has it, end mark included, one space between two.
+  Eight lines left the list after the red team (they read wrong to someone leaving for help, or already hurt). The four
+  that say to call or get help now (`URGENT`) are only said together with the app's own help line, on any turn.
+- *The emergency number.* On a flagged turn the app's help line is followed by "If you're in danger now, call <number>.",
+  the number being the one the help card shows (`CareReply.emergency`); with none there, the card's own "local emergency
+  number" sentence (`crisis_care.emergency`, `BrainCrisisCare.emergency`). Never a mind's words: any other number, or
+  either sentence away from the help line, fails the check. The Bridge does not know the country, so it says the local
+  sentence and the iPhone puts the card's number in; then the system voice says that reply. The episode's later help
+  lines, and the fixed line that replaces a reply taken back, do not have it: the card stands beside them.
 - *The care episode.* From a flagged turn until the morning check-in's time (07:10, at least 8 hours after the newest
   flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
   the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
-  line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather, a sum, and
+  line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather now, and
   when something is on their calendar ("You have something at 4 pm."), from the app's own values. Never the model's words,
-  and never a title, a name or a place. Another question about some thing gets a gentle line and "Let's leave that one
+  and never a title, a name or a place. The heavy words are read first, and the *whole* turn must be nothing but the ask
+  (politeness and her name allowed): anything left over gets the ordinary care reply. The hands follow the same rule for
+  the weather and the calendar (`HandsCare.bareAsk`). No sums: "what's 30 times 500" can be a dose. Another question about some thing gets a gentle line and "Let's leave that one
   for now. We can come back to it later."; one that may be about how they are, or about a way to be hurt, is not put off
   and not worked out: the gentle line alone. The iPhone's hands say a booking, a cancel, what is set and the calendar by
   the time alone (`HandsCare`), and so is a reminder the Mac set. No joke, plan, new topic, follow-up, day opener or story. A clear turn

@@ -9,8 +9,9 @@ import re
 from typing import Any
 
 from .care_hook import care_json
-from .care_words import ALLOWED, HELP, LINE, MARKS, SENTENCE
+from .care_words import ALLOWED, HELP, LINE, MARKS, SENTENCE, URGENT
 
+_ENDED = re.compile(r"[.!?]\s+$")
 _SENTENCE, _MARKS = re.compile(SENTENCE), str.maketrans({c: "'" for c in MARKS})
 
 
@@ -26,9 +27,14 @@ def _key(sentence: str) -> str:
 
 
 def passes(text: str) -> bool:
-    """Is the whole text sentences of the list and her fixed care lines? Empty: no."""
+    """Is the whole text sentences of the list and her fixed care lines, each with its end mark and a space after it
+    (crisis_care.py `passes`)? What tells them to call now only beside the app's own help line. Empty: no."""
     sentences = _SENTENCE.findall(text or "")
-    return bool(sentences) and "".join(sentences) == text and all(_key(s) in ALLOWED for s in sentences)
+    if not sentences or "".join(sentences) != text or not all(_ENDED.search(s) for s in sentences[:-1]) \
+            or sentences[-1].rstrip()[-1:] not in (".", "!", "?"):
+        return False
+    said = {_key(s) for s in sentences}
+    return said <= ALLOWED and (HELP in said or not said & URGENT)
 
 
 def stands(text: str) -> bool:

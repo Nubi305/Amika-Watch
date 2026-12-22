@@ -96,6 +96,12 @@ struct WatchScreensTests {
         #expect(TalkFailure.didNotHear.action == .retry)
         #expect(TalkFailure.tooSlow.action == .retry)
         #expect(TalkFailure.bridge("Bridge offline").action == .retry)
+        #expect(TalkFailure.linkLost(.notSent).action == .retry)
+        #expect(TalkFailure.linkLost(.unknown).action == nil)  // watch-alive: "not sure" asks for no second telling
+        // Retry is the Talk button, so neither her face nor a second button pushes the words under the clock.
+        #expect(!WatchTalkLayout.showsStage(.failed(.linkLost(.notSent))) && !WatchTalkLayout.showsStage(.failed(.linkLost(.unknown))))
+        #expect(!WatchTalkLayout.showsStage(.failed(.tooSlow)))
+        #expect(WatchTalkLayout.showsStage(.failed(.micDenied)) && WatchTalkLayout.showsStage(.idle) && WatchTalkLayout.showsStage(.listening(startedAt: 0)))
         #expect(TalkFailure.watchNotPaired.action == nil)  // spec 22.5: no retry
         #expect(TalkState.failed(.micDenied).failureAction == .typeInstead)
         #expect(TalkState.idle.failureAction == nil)
@@ -430,7 +436,7 @@ struct WatchScreensTests {
         }
         let talk = try #require(try DayContextWipeTests.source("AmikaWatch/Views/WatchViews.swift").components(separatedBy: "struct TalkView").last)
         #expect(TurnCardsTests.inOrder(talk, ["WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)",
-                                              "if room == .words {", "} else if room == .card, let card = model.crisisCard {",
+                                              "if room == .words {", "} else if room == .card, model.talk.state.failureAction == nil, let card = model.crisisCard {",
                                               "CrisisCardView(card: card", "ForEach(Array(model.transcript", ".layoutPriority(1)",
                                               "talkStateLabel"]) == nil)
     }
