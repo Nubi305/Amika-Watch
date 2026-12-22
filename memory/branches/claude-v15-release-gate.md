@@ -32,3 +32,29 @@ The person's new rule, relayed by the lead on 2026-12-22: every release runs the
 Replaces R-015. The built-in drawn character (vector body and face used when no art is imported) is deleted from every surface: Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac. Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character. The person, 2026-12-22: "I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork."
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L78 tool"],"by":["claude-code"]} -->
+
+## D-51201 Release-gate: an upload needs a release record that says SHIP for the exact commit
+Decision: TestFlight upload refuses unless docs/releases/<build>.md names the exact commit with release-QA's SHIP. testflight.yml's upload job needs needs.release-check.outputs.sha. The product bar (crash-storm harness) and a release-screens job run before it.
+Why: the person, 2026-12-22: "I need you to do a better job when you do a release or do an update or make any new ability to actually make sure it's quality work." Build 51 shipped the floating window with the wrong drawing, and builds 47-51 shipped while the product bar failed setup, download and texting.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L250 tool","4a4609a7:L298 agent","4a4609a7:L474 agent"],"by":["claude-code"]} -->
+
+## F-build-51201 Swift in this Linux container is parse-checked only: swiftc -frontend -parse
+Swift app files cannot compile here (Apple frameworks absent). The most checked here is /opt/swift/usr/bin/swiftc -frontend -parse <file> (unverified). A stored XCUIApplication property was avoided because no other test in the repo stores one, so the picture tests use a computed `springboard` property (c2989cb8d). Compile in CI is the real check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L481 agent","4a4609a7:L487 agent"],"by":["claude-code"]} -->
+
+## F-release-51200 Product bar run 50885508426 on build 47 code failed every journey but crisis, on all three seeds
+Bar run 50885508426 (cc91479 harness, lead 439fe345) failed setup, download, texting, voice, watch, background and alive on seed 27800 (also seeds 27801 and 27802); crisis passed. Examples: setup 'stuck on "Her mind"'; texting '7 of 50 turns ran'; download 'no-progress-after-resume'. Alive is not built yet (alive-phone). The release check's bar rule ('no worse than last time') would allow the same failure, so release-QA's verdict is the stop for now.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L426 tool"],"by":["claude-code"]} -->
+
+## F-release-51201 release_check.py check on a checkout without history says HOLD; a bare clone of the lead works
+`python3 .github/scripts/release_check.py check --head origin/claude/epic-brown-wgr4lg` on the worker checkout printed `RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)` (exit 1). A bare clone of the lead (git clone --bare --filter=blob:none (unverified)) with --repo <clone> check (unverified) gave `RELEASE-CHECK HOLD fb84ea9c9: no release record for this commit` (exit 1), as expected. draft --build 51 --sha <sha> --bar-run 50885508426 --bar-log <files> (unverified) works on the real bar logs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L302 tool","4a4609a7:L418 tool","4a4609a7:L426 tool"],"by":["claude-code"]} -->
+
+## F-tests-51201 test_asc_testers.py pinned the old upload condition and failed after the upload job changed
+`.github/scripts/test_asc_testers.py` line 167 asserted `"inputs.mode != 'testers'" in jobs["upload"]["if"]`. After the upload job's condition became `needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' && needs.release-check.outputs.sha != ''`, the full pytest run failed with that AssertionError. Fixed in 1aa355c39 to assert `inputs.mode == 'upload'`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L438","4a4609a7:L443 agent","4a4609a7:L445 tool"],"by":["claude-code"]} -->
