@@ -228,3 +228,21 @@ Merging the lead tip `5ffe331cd` into `claude/v15-memory-max` conflicted in `doc
 `ForgetBarsTests` ("Forget: the freeze bars, 30 cases") failed after the memory change: "The bars: say ≥ 27/30 ... (saysGone → 15) >= 27" and "The confirm names what stays: ... try store.facts().first { $0.text.contains("oboe") } → nil". A fact the test expects to keep was not kept after a 'moved' line. The Swift run passed after the fix: "Test run with 451 tests in 135 suites passed".
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4182 tool","87e2473a:L4199 tool","87e2473a:L4245 agent"],"by":["claude-code"]} -->
+
+## D-54313 Memory code patterns drop the curly apostrophe mark instead of adding a lint allowance
+Decision: the five memory-max patterns that read one curly apostrophe mark have the mark removed in both Python and Swift; no lint exception is added.
+Why: the first full gate exited 1 on lint_apostrophes; the agent called the lint right and its own mistake (L4555). Every eval score and week-sim result stayed unchanged after the fix.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4503 agent","87e2473a:L4527 agent","87e2473a:L4528 agent","87e2473a:L4539 tool","87e2473a:L4555 agent"],"by":["claude-code"]} -->
+
+## D-54314 Memory-max pushed 6aa3ef6 with [skip ci] while a macOS Compile was running
+Decision: the tested memory commit 6aa3ef6 is pushed to claude/v15-memory-max with [skip ci] even though a macOS Compile (50963490338) was in progress, and the rest waits for the full gate.
+Why: the lead's cross-session message said to push 'right away with [skip ci]: those commits exist only in your container and containers get recycled', and to say which gate ran in the subject. R-010 normally blocks pushes during a macOS run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4453 tool","87e2473a:L4457 agent","87e2473a:L4464 tool","87e2473a:L4472 agent","87e2473a:L4473 agent","87e2473a:L4474 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54309 lint_apostrophes fails on any code string that reads one curly apostrophe mark
+`.github/scripts/lint_apostrophes.py` flags a code pattern that reads one apostrophe mark (curly or not) with the message 'a string of code with one apostrophe mark: straighten instead'. The first full gate on memory-max's merge exited 1 on this: `FAILED .github/scripts/test_lint_apostrophes.py::test_the_repository_passes`, with findings at `amika-brain/amika_brain/memory.py` lines 803, 820, 841, 955, 1497 and five lines of `AmikaCore/Sources/AmikaCore/MemoryRules.swift`. Fixed in cae8ba0cb: the curly mark is removed from those patterns in both ports; lint then reports 0 findings in 6 files.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4500 tool","87e2473a:L4503 agent","87e2473a:L4510 tool","87e2473a:L4515 tool","87e2473a:L4525 tool","87e2473a:L4539 tool","87e2473a:L4555 agent"],"by":["claude-code"]} -->
