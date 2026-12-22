@@ -201,6 +201,7 @@ final class PhoneModel {
         configureLab()
         ArtPackSync.shared.client = { [weak self] in try? self?.client() }
         ArtPackSync.shared.lookChanged = { [weak self] in self?.herLookChanged() }
+        ArtPackSync.shared.keptRead = { [weak self] in self?.publishPet() }
         wiring.attach(self)
         injectWatchRepliesForUITest()
         PhonePocket.shared.injectTalkForUITest()  // phone-pocket's simulator test (DEBUG, simulator only)
@@ -2590,16 +2591,24 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
-            // memory-see round 4d: a strict spoken Forget (the whole utterance, ForgetSpoken.isStrict) gets one closed
-            // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
-            // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
-            // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
-            let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
+            // review 67 A: "Forget that." (the whole utterance), or the answer to her "which one?": the delete runs in
+            // the turn's place in her chain, is read back, and only then does she say so, naming the thing in a few
+            // words. A flagged turn keeps her own reply and forgets nothing. `before`: the message shown just before
+            // this one; when her memory does not hold it (the hands, a Look, the Mac) she asks what "that" is.
+            var closing: (@Sendable () -> ForgetSaid?)?
+            if turnVerdict?.showsCard != true {
+                let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)
+                let before = chat.last { !$0.fromAmika && $0.turnId != id }.map { $0.turnId ?? "chat" }
+                closing = {
+                    guard let store else { return ForgetSpoken.isStrict(asked) ? ForgetSaid(state: .failed) : nil }
+                    return store.closeForget(asked, turnId: id, before: before)
+                }
+            }
             // crash-hunt (review-62 SHOULD 5): a reply her bound cut partway ends with the part line, said and sent as hers.
             snapshots = MindCut.endingWithPartLine(
                 herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                  closed: offered.map(ForgetSpoken.line(offered:)),
-                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                                  closing: closing,
+                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut })
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
@@ -2758,9 +2767,10 @@ extension PhoneModel {
             // The hands' line as her history keeps it (HandsHistory: titles quoted), else what was said.
             // Share to Amika (MUST 2): her reply on a turn that carried shared data may hold it; the Mac gets a line
             // without it, so its brain cannot learn the shared content.
+            // A spoken Forget: the Mac gets the ids of what went, and her line with nothing named (review 67 A).
             let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
             brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,
-                                 at: ISO8601.string(Date(), timeZone: .current)))
+                                 at: ISO8601.string(Date(), timeZone: .current), forgot: herEnding.forgot))
         }
         brain.remember(heard, sessionId: sessionId)
         // Not after a Stop: her face has left the turn already (stopAmika).

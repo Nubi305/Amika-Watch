@@ -167,7 +167,12 @@ struct LatestWinsTests {
         #expect(publish.contains("Self.petWriter.submit {"))
         let writes = publish.components(separatedBy: "Self.petWriter.submit {")
         // A reload counted for a publish that a newer one replaces is still owed, and Delete All waits for the writer.
-        #expect(writes[0].contains("Self.petReload.job(owes: petReloadGuard.shouldReload(") && writes[1].contains("if Self.petReload.take(job) {"))
+        // The owed reload is taken first, so a care change never leaves it standing (`||` would skip a second operand);
+        // the care that is drawn is read before the write, in the job that runs (one-look).
+        #expect(writes[0].contains("Self.petReload.job(owes: petReloadGuard.shouldReload(") && writes[1].contains("if Self.petReload.take(job) || careChanged {"))
+        let care = try #require(writes[1].range(of: "let careChanged = PetStore.read()?.snapshot.care != snapshot.care"))
+        let write = try #require(writes[1].range(of: "PetStore.write(snapshot"))
+        #expect(care.upperBound < write.lowerBound)
         let phone = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let wipe = try AppReviewRound13WatchTests.body(of: "wipeThisPhone", in: phone)
         let waits = try #require(wipe.range(of: "Self.petWriter.discardAndWait()"))

@@ -311,3 +311,17 @@ Rejected: not stated.
 Commit 818c3cbab on `claude/v15-one-look` fixes the six apple test faults of Compile 51024203473 and makes a stopped art-pack switch or Delete All finish at the next launch. Full gate exit 0 on Linux (quick 0, swift 0, bridge 0, springcheck 0); it merges into `claude/v15-batch67` without conflicts. Not measured: the app code has only been parsed on Linux, not compiled, and the six fixes have not run on a simulator. Watch picture needs one `art-proof` run (stage `art`).
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3795 agent","b5c1150d:L3797 tool","b5c1150d:L3807 agent"],"by":["claude-code"]} -->
+
+## D-49223 Her look's stamp is kept in memory (KeptPack), not read from pack.json on the main thread
+Decision: the stamp of her kept art pack is held in memory in AmikaCore (KeptPack.swift). Whoever changes the pack sets it in the same step (ArtPackStore's changed: a commit, a finished switch, a delete). The pet publish path reads it and does not read pack.json on the main thread. Widgets and the Live Activity are renewed with each change.
+Why: the lead's instruction: publishing 100 times must read the file 0 times, and a widget or Live Activity must not keep an old stamp after a change. Previously publishPet read pack.json on the main thread.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3872 tool","b5c1150d:L3924 agent","b5c1150d:L3933 agent"],"by":["claude-code"]} -->
+
+## D-49224 importPack returns false after Delete All during an unpack; the kept defer deletes what it unpacked
+Decision: in batch67's ArtPackSync.importPack, a Delete All during the unpack returns false before anything is announced or sent to the Watch. The defer then deletes what was unpacked.
+Why: the lead's merge resolution (one conflict with first-run), which the worker confirmed as right.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3835 agent","b5c1150d:L3846 agent"],"by":["claude-code"]} -->

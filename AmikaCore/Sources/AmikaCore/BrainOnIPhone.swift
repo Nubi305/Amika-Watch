@@ -162,16 +162,13 @@ extension BrainPhoneTurn {
     /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
     /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
     public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
-                          closed: String? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
+                          closing: (@Sendable () -> ForgetSaid?)? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         return AsyncThrowingStream { go in
             let spoken = SpokenSoFar()
-            // memory-see round 4d: `closed` (a spoken Forget's line, ForgetSpoken) is said at once in place of her reply;
-            // her turn still runs (it files the Forget), nothing of her own reply is said, and what is kept is the line.
-            if let closed { go.yield(closed) }
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
@@ -190,15 +187,28 @@ extension BrainPhoneTurn {
                     return
                 }
                 box.value.hisTurnBegins?(box.value.session)  // speaks-first: her rung lines go before their words
+                // review 67 A: `closing` does what a spoken Forget asks (MemoryStore.closeForget), here in its place in the
+                // chain, so the turn before it has been kept. The line is said after the delete was read back, never
+                // before. Her turn still runs: nothing of her own reply is said, and what is kept is the line with
+                // nothing named, so her next prompt does not hold the thing.
+                let closed = closing?()
+                if let closed {
+                    box.value.session.forget(said: closed, name: (box.value.session.memory as? MemoryStoreBrainMemory)?.store.statedNameFact())
+                    spoken.say(closed.line)
+                    go.yield(closed.line)
+                }
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
                     if closed == nil, let grown = spoken.take(event) { go.yield(grown) }
                 }
                 TurnStages.mark("talk-done")
-                if let closed, result.turn.kept != nil {
-                    box.value.session.said(turnId, instead: closed)
-                    result.turn.kept = box.value.session.kept(turnId)
-                    result.turn.segments = [BrainSegment(closed, "casual_smile")]
+                result.forgot = closed
+                if let closed {
+                    if result.turn.kept != nil {
+                        box.value.session.said(turnId, instead: closed.keptLine)
+                        result.turn.kept = box.value.session.kept(turnId)
+                    }
+                    result.turn.segments = [BrainSegment(closed.line, "casual_smile")]  // said, also when her mind gave nothing
                 }
                 // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
                 // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).
@@ -218,7 +228,7 @@ extension BrainPhoneTurn {
                 }
             } }
             go.onTermination = { ending in
-                if case .cancelled = ending { heard.stop(at: closed ?? spoken.sent) }
+                if case .cancelled = ending { heard.stop(at: spoken.sent) }
                 task.cancel()
             }
         }
@@ -245,6 +255,9 @@ final class SpokenSoFar: @unchecked Sendable {
         _sent = text
         return text
     }
+
+    /// A closed line said in place of her reply.
+    func say(_ line: String) { lock.withLock { (text, _sent) = (line, line) } }
 
     /// What was handed on so far.
     var sent: String { lock.withLock { _sent } }

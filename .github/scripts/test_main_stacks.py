@@ -65,3 +65,17 @@ def test_a_file_says_when_it_was_really_taken(tmp_path, capsys):
     assert ms.main([str(f)]) == 0
     assert "MAIN-STACK late-040634 taken=04:06:47.120\n" in capsys.readouterr().out
     assert ms.taken(SAMPLE) == "unknown"
+
+
+def test_a_thread_handing_work_to_main_is_named_however_short():
+    # Compile 50960220952: main asleep, its queue full. The thread that should have woken it is what the next probe needs.
+    pusher = """    1800 Thread_35000   DispatchQueue_9: amika.learn  (serial)
+    + 1795 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0xd]
+    + 5 BrainLearner.told  (in Amika) + 4  [0xe]
+    +   5 _dispatch_main_queue_push  (in libdispatch.dylib) + 80  [0xf]
+    +     5 _dispatch_runloop_queue_poke  (in libdispatch.dylib) + 20  [0x10]
+"""
+    text = "\n".join(ms.main_path(SAMPLE.replace("\nTotal number", pusher + "\nTotal number")))
+    assert "handing to main Thread_35000" in text and "BrainLearner.told" in text and "_dispatch_main_queue_push" in text
+    assert "__psynch_cvwait" not in text  # a sibling branch, not on the way there
+    assert "handing to main" not in "\n".join(ms.main_path(SAMPLE))

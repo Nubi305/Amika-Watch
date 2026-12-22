@@ -113,7 +113,7 @@ extension PhoneModel {
         let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
                                           quietHours: settings.quietHours.contains(now, calendar: .current),
                                           lastOutcome: petOutcome, now: now, care: AliveCareSource.now,
-                                          look: ArtPackFiles.store?.installed()?.version)
+                                          look: ArtPackFiles.kept.version)  // memory: this runs at every publish
         switch action {
         case .start(let content):
             // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is

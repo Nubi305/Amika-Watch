@@ -20,6 +20,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   show it), and her light fades out on its own instead of ending in a pink box around her.
 - Replacing her pack can be stopped at any moment (the app killed) and one whole pack is left: the next
   launch puts it in its place. Delete All during an import, a download or the move is finished at the next launch too.
+- Publishing her state no longer reads her pack's record from disk on the main thread: it is read once at launch, off it,
+  and set with each change of the pack.
 - A kept pack that can't be read says it is damaged and offers the import.
 - In a crisis episode her still on the Lock Screen, in the widgets and on the Watch face is the calm one, never happy.
 - The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,

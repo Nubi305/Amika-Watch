@@ -65,7 +65,9 @@ enum ReleaseProbe {
     /// logs how long it took when that is over 0.25 s, and a beat every 20 s. A main thread starved by her body's
     /// animation shows as lag; a reply waiting on her engine shows as no lag and no tokens.
     private static func mainBeat(_ log: Logger) {
-        let queue = DispatchQueue(label: "amika.probe.beat")
+        // The highest priority, as `mainLate`: at the default one, on a runner whose processors her engine holds, the
+        // probe's own thread could be parked halfway through handing its block to the main queue.
+        let queue = DispatchQueue(label: "amika.probe.beat", qos: .userInteractive)
         let timer = DispatchSource.makeTimerSource(queue: queue)
         let beats = Counter()
         timer.schedule(deadline: .now() + 2, repeating: 2)
@@ -153,6 +155,7 @@ enum ReleaseProbe {
             if let level = stall.crossed(age: age, cpu: beatCPU) {
                 let used = (stat?.cpu ?? beatCPU) - beatCPU
                 log.notice("STAGE main-late age=\(level) cpu=\(String(format: "%.2f", used), privacy: .public) state=\(stateName(stat?.state), privacy: .public) \(mainLoop(), privacy: .public)")
+                if level == askLoopAt { askLoop(log) }
             }
         }
         timer.resume()
@@ -160,6 +163,24 @@ enum ReleaseProbe {
     }
 
     nonisolated(unsafe) private static var lateTimer: DispatchSourceTimer?
+
+    /// Seconds late at which the main run loop is asked directly: past the 3 s bar, so the ask, which wakes the main
+    /// thread, can never turn a window's FAIL into a PASS.
+    private static let askLoopAt = 4
+
+    /// Compile 50960220952: in its stalls main was asleep in its run loop while blocks for the main queue piled up, then
+    /// all ran in one millisecond. This asks the loop itself, past the main queue: `STAGE main-loop-answered s=<s>`
+    /// soon after `main-late age=4` with the beats still missing says main was free and its queue was never handed over
+    /// (nothing of the app's held it); an answer only with the beats says main itself could not run.
+    private static func askLoop(_ log: Logger) {
+        let main: CFRunLoop = CFRunLoopGetMain()
+        let asked = ProcessInfo.processInfo.systemUptime
+        CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { @Sendable in
+            let took = ProcessInfo.processInfo.systemUptime - asked
+            log.notice("STAGE main-loop-answered s=\(String(format: "%.3f", took), privacy: .public)")
+        }
+        CFRunLoopWakeUp(main)
+    }
 
     /// What a waiting main thread waits in: `loop=asleep` is its run loop with nothing it was woken for (a beat that
     /// did not reach it, not code that holds it), `loop=awake` is a wait inside a call made on it (a lock, another

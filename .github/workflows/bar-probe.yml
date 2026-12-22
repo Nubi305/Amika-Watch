@@ -6,7 +6,7 @@
 name: Bar probe
 on:
   push:
-    branches: ["claude/v15-bar-fix"]
+    branches: ["claude/v15-bar-fix", "claude/v15-batch67"]
     paths: ["docs/bar/REQUEST.md"]
 concurrency:
   group: bar-probe-${{ github.ref }}

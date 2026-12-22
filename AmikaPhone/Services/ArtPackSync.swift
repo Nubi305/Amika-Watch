@@ -52,6 +52,8 @@ final class ArtPackSync {
 
     /// Set by PhoneModel: the widgets' state and the Live Activity are written again with the pack kept now.
     var lookChanged: (@MainActor () -> Void)?
+    /// The kept pack's record was read, and it is the one already shown: a Live Activity started before that learns it.
+    var keptRead: (@MainActor () -> Void)?
 
     private static let watchTargetsKey = "amika.artPack.watchTargets"
     private static let watchVersionKey = "amika.artPack.watchVersion"
@@ -106,10 +108,10 @@ final class ArtPackSync {
         if !kept.isEmpty { UserDefaults.standard.set(true, forKey: ArtCard.doneKey) }
     }
 
-    private static func fromFile() -> Bool { ArtPackFiles.store?.installed()?.source == ArtPackImport.source }
+    private static func fromFile() -> Bool { ArtPackFiles.installed?.source == ArtPackImport.source }
 
     private static func kept() -> [String] {
-        (ArtPackFiles.store?.installed()?.targets.keys).map { Array($0).sorted() } ?? []
+        (ArtPackFiles.installed?.targets.keys).map { Array($0).sorted() } ?? []
     }
 
     /// The Bridge answered its health check: fetch the index and download what changed. Safe to call often.
@@ -150,7 +152,7 @@ final class ArtPackSync {
             _ = absence.answered(hasPack: true)
             let plan = ArtPackPlan.targets(in: index, watchTargets: watchTargets)
             let wanted = [plan.phone, plan.watch].compactMap { $0 }
-            let installed = store.installed()
+            let installed = ArtPackFiles.installed
             if ArtPackPlan.needsUpdate(index, wanted: wanted, installed: installed) {
                 for item in ArtPackPlan.downloads(index, wanted: wanted, installed: installed) {
                     let data = try await client.artFile(target: item.target, name: item.file.name)
@@ -190,6 +192,7 @@ final class ArtPackSync {
             syncing = false
             importing = false
             onDisk = store.hasFiles
+            if generation != started { changed() }  // a publish in between may have shown what was unpacked
         }
         let result: Result<ArtPackInstalled, any Error> = await Task.detached(priority: .userInitiated) {
             let scoped = url.startAccessingSecurityScopedResource()
@@ -223,7 +226,7 @@ final class ArtPackSync {
             sendDeleteIfOwed()
             return
         }
-        let installed = ArtPackFiles.store?.installed()
+        let installed = ArtPackFiles.installed
         if !targets.isEmpty, !targets.contains(where: { installed?.targets[$0] != nil }), let bridge = client?() {
             Task { await self.sync(client: bridge) }
         } else {
@@ -236,7 +239,7 @@ final class ArtPackSync {
     func sendWatchIfNeeded() {
         let session = WCSession.default
         guard relay.maySendArt, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let store = ArtPackFiles.store, let installed = store.installed(), watchVersion != installed.version,
+              let store = ArtPackFiles.store, let installed = ArtPackFiles.installed, watchVersion != installed.version,
               let target = watchTargets.first(where: { installed.targets[$0] != nil }),
               let all = installed.targets[target]?.files else { return }
         // Clip videos stay on the iPhone: the Watch plays PNG clips only.
@@ -365,9 +368,16 @@ final class ArtPackSync {
 
     /// At launch: another build, or another pack than the last launch showed (an app update with the pack kept, a pack
     /// replaced as the app was closing): what the widgets and the Live Activity drew is drawn again.
-    func launched() {
-        if HerLookStamp.changedSinceLastLaunch() { showEverywhere() }
+    func launched() async {
+        await learnKept()
         if ArtPackFiles.hasLeftInApp { Task { await moveToGroup() } }
+    }
+
+    /// The kept pack's record, read once off the main thread (ArtPackFiles.kept). It can't be read before the first
+    /// unlock: then asked again when the app comes to the front.
+    func learnKept() async {
+        guard await ArtPackFiles.learnKept() else { return }
+        if HerLookStamp.changedSinceLastLaunch() { showEverywhere() } else { keptRead?() }
     }
 
     /// A build without the App Group kept her pack in the app's own folder: moved once to the group's, where the widgets
