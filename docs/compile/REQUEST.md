@@ -204,3 +204,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-21 her-skills step 2 (part 2): What I did log, Settings > What I did, PhoneHands files every act (49c4fedad)
 - 2026-12-21 her-skills review-65 (claude/v15-her-skills): a flagged turn runs no plan step, not even a read; registry waits tied to LateFlag; UI tests for Settings > Skills and What I did; lead epic-brown-wgr4lg merged; gate exit 0 probe: AmikaPhoneUITests/SkillsSettingsUITests
 - 2026-12-21 her-skills review-65 UI test fix (claude/v15-her-skills): Skills switch flipped in list order, relaunch past the keyboard; gate exit 0 probe: AmikaPhoneUITests/SkillsSettingsUITests
+- 2026-12-22 her-skills review-65 (claude/v15-her-skills 8e71793fc): lead fb84ea9c9 merged; gate exit 1 on pip-audit only (CVE-2026-137940, known) probe: AmikaPhoneUITests/SkillsSettingsUITests
