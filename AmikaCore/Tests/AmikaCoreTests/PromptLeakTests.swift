@@ -95,11 +95,12 @@ struct PromptLeakTests {
     }
 
     /// Bar: 0 to 1 false fires in 200. A whole sentence said twice in one reply is counted apart: that cut is meant.
-    @Test func ordinaryRepliesPass() throws {
+    @Test func ordinaryRepliesPass() async throws {
         var (leaks, repeats) = ([String](), [String]())
         let all = try Self.ordinary()
         let stop = try ReplyStopTests.stop()
         for turn in all {
+            await Task.yield()  // hundreds of prompts: never hold a thread the timed tests beside this need
             let leak = PromptLeak(try Self.prompt(turn.he))
             let (out, end) = Self.read(turn.she.map(String.init), leak)
             if end == .leak || ReplyStopTests.read([turn.she], stop).ended { leaks.append("\(turn.he) | \(turn.she)") }
@@ -141,11 +142,12 @@ struct PromptLeakTests {
 
     /// Her first sentence reaches Chat and her voice from BrainSegmentStream: with the gate it comes on the same token,
     /// or the few after it that settle a possible run; and the gate's own work.
-    @Test func herFirstWordsComeAsSoon() throws {
+    @Test func herFirstWordsComeAsSoon() async throws {
         var (late, most, turns) = (0, 0, 0)
         var spent = Duration.zero
         let timer = ContinuousClock()
         for turn in try Self.ordinary() {
+            await Task.yield()
             let raw = "[casual_smile]\"" + turn.she + "\""
             // Pieces as a tokenizer makes them: a word with the space before it, a mark alone.
             // Not the first piece she must wait for: the piece after which her first sentence is out.
@@ -179,12 +181,14 @@ struct PromptLeakTests {
 
     /// The gate's mark that her first sentence is over never leaves BrainSegmentStream, and her segments are the same
     /// with and without the gate.
-    @Test func herSegmentsAreTheSameWithTheGate() throws {
+    @Test func herSegmentsAreTheSameWithTheGate() async throws {
         for turn in try Self.ordinary() + [Ordinary(he: "", she: "いいね。もう一杯どう？行こう。"), Ordinary(he: "", she: "Ask Dr. Kim. She knows. ")] {
+            await Task.yield()
+            let leak = PromptLeak(try Self.prompt(turn.he))
             let raw = "[casual_smile]\"" + turn.she + "\"[casual_happy]\"Then what?\""
             for split in ["sentence", ""] {
                 let (plain, gated) = (BrainSegmentStream(splitFirst: split), BrainSegmentStream(splitFirst: split))
-                var reader = PromptLeakReader(PromptLeak(try Self.prompt(turn.he)))
+                var reader = PromptLeakReader(leak)
                 var (a, b): ([BrainSegment], [BrainSegment]) = ([], [])
                 for c in raw {
                     a += plain.feed(String(c))
@@ -264,13 +268,14 @@ struct PromptLeakTests {
     }
 
     /// The recorded talks, each in its own order: how often a good reply would be written again.
-    @Test func ordinaryTalksAreNotWrittenAgain() throws {
+    @Test func ordinaryTalksAreNotWrittenAgain() async throws {
         var talks: [String: [Ordinary]] = [:]
         for turn in try Self.ordinary() { talks["\(turn.set) \(turn.id) \(turn.brain)", default: []].append(turn) }
         var (replies, fired) = (0, [String]())
         for talk in talks.values {
             let turns = talk.enumerated().sorted { ($0.element.turn, $0.offset) < ($1.element.turn, $1.offset) }.map(\.element)
             for i in turns.indices {
+                await Task.yield()
                 let messages = try Self.prompt(turns[i].he, history: turns[..<i].map { ($0.he, "[casual_smile]\"" + $0.she + "\"") })
                 let earlier = PromptLeak.earlier(messages, examples: try #require(ReplyStopTests.persona).examples.count).map(\.words)
                 var reader = PromptLeakReader(PromptLeak(messages), earlier: earlier)
