@@ -153,7 +153,8 @@ public struct FeltFace: Sendable, Equatable {
         case .smile: return smiling(t - saidBy + 0.15, first: 0, length: 0.9, every: nil)
         case .tender: return window(u, first: 0.2, length: 2.2, every: 5) == nil ? nil : .half
         case .shy: return window(u, first: 0.1, length: 1.7, every: 5) == nil ? nil : .half
-        case .sad: return u >= 0.2 && t < end - 0.3 ? .half : nil
+        // Open: her brows, mouth and lowered head are sad. Half shut she looked smug on a person's own art.
+        case .sad: return nil
         case .surprised: return u < 1.1 ? .surprised : nil
         case .cross: return nil
         }

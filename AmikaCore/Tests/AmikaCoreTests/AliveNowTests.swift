@@ -223,7 +223,7 @@ struct FeelingTests {
     @Test func eachFeelingChangesHerFaceAndHeadAndEachIsItsOwn() {
         func eyes(_ f: Feeling) -> Set<AliveEyes> { Set((0..<50).compactMap { FeltFace(f, at: 0, for: 2).eyes(at: Double($0) / 10) }) }
         #expect(eyes(.happy).contains(.happyClosed) && eyes(.laughing).contains(.happyClosed) && eyes(.smile).contains(.happyClosed))
-        #expect(eyes(.tender) == [.half] && eyes(.sad) == [.half] && eyes(.surprised) == [.surprised])
+        #expect(eyes(.tender) == [.half] && eyes(.sad).isEmpty && eyes(.surprised) == [.surprised])
         for feeling in Feeling.allCases {
             let (plain, felt) = face(feeling, at: 0.8)
             #expect(felt != plain, "\(feeling)")
@@ -307,7 +307,7 @@ struct NeverFrozenTests {
     @Test func listeningSheIsWithThemNotStartled() {
         var d = AliveDirector(seed: 7, start: 0)
         _ = d.frame(at: 0, state: .idle)
-        #expect(d.frame(at: 1, state: .listening).eyes == .surprised)       // she turns to them
+        #expect(d.frame(at: 1, state: .listening).eyes != .surprised)       // no stare as she turns to them
         let later = (20..<200).map { d.frame(at: 1 + Double($0) / 20, state: .listening) }
         #expect(!later.contains { $0.eyes == .surprised } && later.contains { $0.eyes == .open })
         #expect(later.allSatisfy { $0.mouth == .closed })

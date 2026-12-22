@@ -158,7 +158,7 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
   at most 1.2 degrees), since it has no hips to move.
 - With nothing asked of her she settles now and then (`BodyLife.idleClips`: hair, clasped hands, hands on hips): the
   first 10–18 s after she comes on screen, then every 25–50 s, never the same one twice running.
-- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+- At most one every 9–16 s (20–40 until 2026-12-22); a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
   Thinking cues the chin only once she has thought for 1.5 s, once per think.
 - Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
   (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and

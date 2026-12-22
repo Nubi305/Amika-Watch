@@ -382,7 +382,7 @@ public struct BodyLife: Sendable, Equatable {
     }
 
     /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
-    /// and the last started 20–40 s ago or more. A cue not taken within `cueWait` is dropped.
+    /// and the last started 9–16 s ago or more. A cue not taken within `cueWait` is dropped.
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
         cued = (cue, t)
     }
@@ -405,8 +405,9 @@ public struct BodyLife: Sendable, Equatable {
         return ClipNow(name: c, elapsed: t - clipAt)
     }
 
-    /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
-    public static let clipEvery: ClosedRange<Double> = 20...40
+    /// At most one clip in this many seconds (start to start), and a cue waits this long for one. It was 20–40: after
+    /// a wave she had no hand for the next three things she felt (2026-12-22).
+    public static let clipEvery: ClosedRange<Double> = 9...16
     public static let cueWait: TimeInterval = 3
     /// With nobody asking anything of her she settles as someone waiting does (D-27826: the reason of these moves):
     /// tucks her hair, joins her hands, rests one on her hip. The first soon after she is alone with herself, then
