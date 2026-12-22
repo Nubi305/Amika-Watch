@@ -187,3 +187,18 @@ def test_the_skirt_hides_the_thighs_behind_it():
     row = lambda y: int(h - 0.06 * h - y * h / 1.85)  # noqa: E731
     skirt = img[row(0.80):row(0.56), w // 2 - 12:w // 2 + 12]
     assert (skirt[..., 2] > skirt[..., 0]).all()  # blue cloth, no skin
+
+
+def test_a_clip_under_the_live_layers_keeps_its_feet_where_it_stands():
+    n = 60
+    clip = mi.Clip("c", np.tile([0, 0, 0, 1.0], (n, len(mi.BONES), 1)), np.zeros((n, 3)), loops=False)
+    clip.source["feet"] = {s: np.zeros((n, 3)) for s in ("left", "right")}
+    clip = mi.plant(clip)
+    sway = np.sin(np.arange(n) / 9)
+    delta = np.zeros((n, len(mi.BONES), 3))
+    delta[:, mi.B["hips"], 2] = 4 * sway  # the pelvis rolls and travels 3 cm
+    moved = mj.layered(clip, delta, np.stack([0.03 * sway, 0 * sway, 0.004 * sway], -1), "c")
+    pos, turn = mi.joints_at(moved.rot, moved.hips)
+    for foot in ("leftFoot", "rightFoot", "leftToes", "rightToes"):
+        assert np.ptp(pos[foot], axis=0).max() < 1e-5
+    assert np.ptp(moved.hips[:, 0]) > 0.05

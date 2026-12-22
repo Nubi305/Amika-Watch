@@ -20,11 +20,14 @@ public final class Live3DPoseDriver {
     private var bones: [(MotionBone, Int, MotionQuaternion, MotionQuaternion)] = []
     private var hips: (node: Int, rest: SIMD3<Float>, parent: MotionQuaternion)?
     private var presets: [(MotionExpression, ExpressionKey)] = []
+    /// The model's own legs, for MotionDirector.body; the standard ones when it has none she could stand on.
+    public let body: MotionBody
 
     public init(_ instance: VRMInstance, facing: Double) {
         self.instance = instance
         self.facing = facing
         let pose = instance.pose
+        body = Self.legs(instance, facing: facing) ?? .standard
         for bone in MotionBone.allCases {
             guard let name = HumanoidBone(rawValue: bone.vrmName), let node = instance.node(for: name) else { continue }
             bones.append((bone, node, Self.quat(pose.localTransform(ofNode: node).rotation),
@@ -39,6 +42,30 @@ public final class Live3DPoseDriver {
             guard let preset = ExpressionPreset(rawValue: e.vrmPreset), available.contains(.preset(preset)) else { continue }
             presets.append((e, .preset(preset)))
         }
+    }
+
+    /// The legs of a VRM 1.0 file.
+    public static func body(of glb: Data) async throws -> MotionBody {
+        Live3DPoseDriver(try await SpringTuner.Model(glb).instance, facing: 1).body
+    }
+
+    /// Her leg joints as the model rests, in her axes, metres.
+    static func legs(_ instance: VRMInstance, facing: Double) -> MotionBody? {
+        func place(_ bone: HumanoidBone) -> SIMD3<Double>? {
+            instance.node(for: bone).map {
+                let p = instance.pose.worldPosition(ofNode: $0)
+                return SIMD3(Double(p.x) * facing, Double(p.y), Double(p.z) * facing)
+            }
+        }
+        func step(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> MotionOffset { MotionOffset(x: b.x - a.x, y: b.y - a.y, z: b.z - a.z) }
+        guard let hips = place(.hips) else { return nil }
+        func leg(_ upper: HumanoidBone, _ lower: HumanoidBone, _ foot: HumanoidBone) -> MotionBody.Leg? {
+            guard let u = place(upper), let l = place(lower), let f = place(foot) else { return nil }
+            return MotionBody.Leg(thigh: step(hips, u), knee: step(u, l), ankle: step(l, f))
+        }
+        guard let left = leg(.leftUpperLeg, .leftLowerLeg, .leftFoot),
+              let right = leg(.rightUpperLeg, .rightLowerLeg, .rightFoot) else { return nil }
+        return MotionBody(left: left, right: right)
     }
 
     /// One frame onto the pose; the five mouth weights from `mouth` when given (audio without a line). Returns the
@@ -237,6 +264,7 @@ public enum Live3DClipScript {
         let driver = Live3DPoseDriver(instance, facing: facing)
         var measure = Live3DMotionMeasure(instance, facing: facing)
         var director = MotionDirector(seed: seed, start: 0)
+        director.body = driver.body
         driver.apply(director.frame(at: 0, input: MotionInput(state: .idle)))
         let dt = 1 / fps
         var clock = 0.0

@@ -57,6 +57,8 @@ public struct MotionDirector: Sendable, Equatable {
     private var mouthFrom: [Double]?
     private var mouthSince: TimeInterval = 0
     private let rollNoise: MotionNoise
+    /// Her model's legs, which her feet stand by (MotionLegs): the stage sets it once it has the model.
+    public var body = MotionBody.standard
 
     public init(seed: UInt64, start: TimeInterval) {
         breath = BreathLayer(seed: seed, start: start)
@@ -176,6 +178,10 @@ public struct MotionDirector: Sendable, Equatable {
             pose[.neck] = pose[.neck] + BoneAngles(pitch: 0.4 * deg)
             pose[.head] = pose[.head] + BoneAngles(pitch: 0.6 * deg)
         }
+
+        // Everything that moves her hips is in: her legs now reach from there to where her feet stand. Under Reduce Motion
+        // her hips are at rest, and her legs with them.
+        if !calm { pose = MotionLegs.planted(pose, on: body) }
 
         // Gaze last: the eyes counter-turn against everything else the head did, so the gaze lands where planned.
         let shifts = gaze.update(at: t, phase: calm ? .idle : phase, speechEnd: speech.plan?.end, calm: calm)

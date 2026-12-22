@@ -7,6 +7,8 @@ import AmikaCore
 // which SpringTuner.apply rebuilds from IN.
 // springcheck IN.vrm: prints the checks without tuning.
 // springcheck --dump-motion OUT.json: her motion as the code makes it (MotionDump.swift), for tools/live3d/motion_judge.py.
+// springcheck --dump-motion OUT.json MODEL.vrm: the same, standing on MODEL's legs, for a picture of MODEL.
+// springcheck --time-motion: what one frame of it costs this machine's CPU, microseconds (a release build).
 
 func line(_ c: SpringTuner.Check) -> String {
     let lag = c.lag.map { String(format: "%4.0f ms", $0 * 1000) } ?? "   - ms"
@@ -41,12 +43,17 @@ do {
         }
     } else if args.count == 2, args[0] == "--dump-motion" {
         try MotionDump.write(to: URL(fileURLWithPath: args[1]))
+    } else if args.count == 3, args[0] == "--dump-motion" {
+        let body = try await Live3DPoseDriver.body(of: try Data(contentsOf: URL(fileURLWithPath: args[2])))
+        try MotionDump.write(to: URL(fileURLWithPath: args[1]), body: body)
+    } else if args == ["--time-motion"] {
+        print(MotionDump.timed())
     } else if args.count == 1 {
         let checks = try await SpringTuner.measure(try Data(contentsOf: URL(fileURLWithPath: args[0])))
         checks.forEach { print(line($0)) }
         print("Passing: \(checks.filter(\.passes).count)/\(checks.count)")
     } else {
-        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json | springcheck --dump-motion OUT.json")
+        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json | springcheck --dump-motion OUT.json [MODEL.vrm] | springcheck --time-motion")
         exit(2)
     }
 } catch {

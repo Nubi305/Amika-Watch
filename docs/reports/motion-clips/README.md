@@ -35,6 +35,6 @@ Maxima, depths, off-hinge and repeats are the worst of the three seeds; the rest
 
 ## Bars not met or not measured
 
-- Feet under 1 cm/s: missed by every row, today's motion included. The clips' own feet are planted; the layers move them.
+- Feet under 1 cm/s: missed by every row, today's motion included. The clips' own feet are planted; the layers move them. Fixed since, in the layers: docs/reports/feet.
 - No repeat above 0.95: Think's hands reach 0.99.
 - Not measured: ten simulated minutes, care and Reduce Motion with clips, CPU per frame, the blind side-by-side.

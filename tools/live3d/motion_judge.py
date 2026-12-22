@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_test_humanoid as rig  # noqa: E402
 from motion_import import (B, BONES, FPS, REST, Clip, close_loop, from_angles, joints_at, plant,  # noqa: E402
-                           posture, q_act, q_inv, q_mul, q_slerp, retarget, stretch, tame, to_angles, touch)
+                           posture, q_act, q_inv, q_mul, q_slerp, retarget, stand, stretch, tame, to_angles, touch)
 
 ARM = {"left": 1.0, "right": -1.0}
 
@@ -94,7 +94,7 @@ def layered(clip, delta, hips, name):
     n = len(clip.rot) - 1 if clip.loops else len(clip.rot)
     k = np.arange(len(delta)) % n
     a = to_angles(clip.rot)[k] + delta
-    return Clip(name, from_angles(a[..., 0], a[..., 1], a[..., 2]), clip.hips[k] + hips, loops=False)
+    return Clip(name, *stand(from_angles(a[..., 0], a[..., 1], a[..., 2]), clip.hips[k] + hips, clip), loops=False)
 
 
 def breathing(clip, delta, hips, name, breaths=2):
@@ -127,8 +127,8 @@ def breathing(clip, delta, hips, name, breaths=2):
     k = x.astype(int)
     rot = np.stack([q_slerp(clip.rot[k, j], clip.rot[k + 1, j], x - k) for j in range(len(BONES))], 1)
     a = to_angles(rot) + delta - pose * b[:, None, None]
-    return Clip(name, from_angles(*np.moveaxis(a, -1, 0)), clip.hips[k] + (clip.hips[k + 1] - clip.hips[k]) * (x - k)[:, None]
-                + hips, loops=False)
+    hips = clip.hips[k] + (clip.hips[k + 1] - clip.hips[k]) * (x - k)[:, None] + hips
+    return Clip(name, *stand(from_angles(*np.moveaxis(a, -1, 0)), hips, clip), loops=False)
 
 
 def ease(u):

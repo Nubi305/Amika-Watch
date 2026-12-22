@@ -131,9 +131,11 @@ struct MotionStanceEmotionTests {
     @Test func theHipStancePushesTheHipFurtherThanTheSideStance() {
         let side = WeightShiftLayer.pose(0.8), hip = WeightShiftLayer.pose(0.8, pop: 1)
         #expect(hip.hipsOffset.x > side.hipsOffset.x && hip[.hips].roll > side[.hips].roll)
-        // The free leg (her right, weight on her left) bends more at the knee.
-        #expect(hip[.rightLowerLeg].pitch > side[.rightLowerLeg].pitch)
-        #expect(hip[.leftLowerLeg].pitch == side[.leftLowerLeg].pitch)
+        // Standing on her feet, the free leg (her right, weight on her left) bends more at the knee, the other does not.
+        let sideLegs = MotionLegs.planted(side, on: .standard), hipLegs = MotionLegs.planted(hip, on: .standard)
+        #expect(hipLegs[.rightLowerLeg].pitch > sideLegs[.rightLowerLeg].pitch + 2)
+        #expect(sideLegs[.rightLowerLeg].pitch > sideLegs[.leftLowerLeg].pitch + 2)
+        #expect(abs(hipLegs[.leftLowerLeg].pitch - sideLegs[.leftLowerLeg].pitch) < 2)
     }
 
     /// How long `state`'s emotion takes to reach 90% of its weight from neutral.

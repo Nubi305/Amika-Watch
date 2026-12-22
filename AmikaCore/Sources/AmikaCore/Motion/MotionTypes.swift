@@ -19,11 +19,14 @@ public enum MotionBone: Int, CaseIterable, Sendable {
     case leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot
 
     /// The bone on the other side (itself for the bones down the middle).
-    public var mirror: MotionBone {
-        let name = vrmName
-        if name.hasPrefix("left") { return MotionBone.allCases.first { $0.vrmName == "right" + name.dropFirst(4) }! }
-        if name.hasPrefix("right") { return MotionBone.allCases.first { $0.vrmName == "left" + name.dropFirst(5) }! }
-        return self
+    public var mirror: MotionBone { Self.mirrors[rawValue] }
+
+    /// Worked out once from the names: MotionPose.mirrored() asks for every bone, every frame she stands on her other
+    /// foot, and comparing names there took a hundred times as long as the rest of the frame.
+    private static let mirrors: [MotionBone] = allCases.map { bone in
+        let name = bone.vrmName
+        let twin = name.hasPrefix("left") ? "right" + name.dropFirst(4) : name.hasPrefix("right") ? "left" + name.dropFirst(5) : name
+        return allCases.first { $0.vrmName == twin } ?? bone
     }
 
     /// The VRM humanoid bone name (VRMC_vrm humanBones).

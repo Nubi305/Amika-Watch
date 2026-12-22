@@ -136,3 +136,13 @@ The whole-body picture cut off the waving hand in the 'hand out' keys. `pose_she
 Tried: `swift test` for AmikaCore (gate AmikaCore step) on claude/v15-motion-clips. First run: "✘ Test run with 4742 tests in 815 suites failed after 735.351 seconds with 3 issues (including 1 known issue)." Failures included "a crisis verdict that drops the exchange in flight: nothing traps and nothing of the pair is learned" failed after 652.460 seconds, "aDeedWithNoTurnIdIsNotCleared()" failed after 657.466 seconds, and suite "Crash-proof: the learn queue" failed after 658.262 seconds. The known-issue case was `aCasualAskWithNoSubjectIsAKnownGap()` at SpeaksFirstCheckInSpaceTests.swift:45:13. Rerun on the same tree: "✘ Test run with 4742 tests in 815 suites passed after 565.867 seconds with 1 known issue." The cause is not diagnosed. Failures at about 650 s sit past the 600 s wait bound (R-97200), so a wait may be the cause, but that is unverified.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1111 agent","27b22fcf:L1113 tool"],"by":["claude-code"]} -->
+
+## D-18206 Her feet are planted by MotionLegs, last in MotionDirector.frame; layers never set leg angles
+On `claude/v15-motion-clips` (item 3): `AmikaCore/Sources/AmikaCore/Motion/MotionLegs.swift` solves both legs from the hips to where the feet stand, after every layer that moves the hips. Layers (`SwayLayer`, `WeightShiftLayer`) set hips and spine only; do not add leg counter-rolls back. The solve needs joints: a `body` on `MotionDirector` (default `MotionBody.standard`), read from a model by `Live3DPoseDriver`. The app's stage (`AmikaPhone/Live3D/Live3DStage.swift`) still has to hand the driver's `body` to its director, once the lead opens that folder; until then the test models' feet slide 0.56 cm/s at most.
+
+The hip push in `WeightShiftLayer` is signed (-1 right, 1 left), so it never jumps. `MotionBone.mirror` must stay a table: working it out from names cost about 220 us a frame.
+
+Measured by `springcheck --time-motion`, `springcheck --dump-motion` and `tools/live3d/feet.py`; report in `docs/reports/feet/`.
+Why: Countering the pelvis's roll in the legs kept the soles level but let the feet travel up to 5.7 cm with the hips.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

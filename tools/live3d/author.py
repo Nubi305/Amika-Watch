@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motion_import as mi  # noqa: E402
 from figure import Figure  # noqa: E402
 from pose_sheet import at_rest, page, turns_at  # noqa: E402
-from motion_import import B, BONES, FPS, REST, Clip, from_angles, from_matrix, joints_at, q_act, q_inv, q_mul, q_slerp  # noqa: E402
+from motion_import import B, BONES, FPS, REST, Clip, from_angles, from_matrix, joints_at, q_act, q_inv, q_mul, q_slerp, seated  # noqa: E402
 
 SIGN = {"left": 1.0, "right": -1.0}
 NONE = np.array([0, 0, 0, 1.0])
@@ -109,20 +109,6 @@ def mirrored(rot, hips):
         other = "right" + b[4:] if b.startswith("left") else "left" + b[5:] if b.startswith("right") else b
         out[:, B[b]] = rot[:, B[other]] * np.array([1, -1, -1, 1.0])
     return out, hips * np.array([-1, 1, 1.0])
-
-
-def seated(rot, hips, ankles):
-    """Her hips, let down as far as it takes for both feet to reach the floor with the knees still soft."""
-    pos, _ = joints_at(rot, hips)
-    need = np.full(len(rot), -1.0)
-    for side in SIGN:
-        line = ankles[side] - pos[side + "UpperLeg"]
-        leg = 0.9992 * (np.linalg.norm(REST[side + "LowerLeg"] - REST[side + "UpperLeg"])
-                       + np.linalg.norm(REST[side + "Foot"] - REST[side + "LowerLeg"]))
-        across = line[:, 0] ** 2 + line[:, 2] ** 2
-        need = np.maximum(need, -line[:, 1] - np.sqrt(leg ** 2 - across))
-    # Rounded off over 1 mm, so she sinks into it.
-    return hips - np.stack([np.zeros(len(rot)), 0.001 * np.logaddexp(0, need / 0.001), np.zeros(len(rot))], -1)
 
 
 def swap(d):

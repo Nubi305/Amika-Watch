@@ -120,8 +120,13 @@ public struct MotionWave: Sendable, Equatable {
     }
 }
 
-/// Postural sway: three wandering waves at 0.05-0.5 Hz on the hips and torso (Duarte & Zatsiorsky 1999).
+/// Postural sway: three wandering waves at 0.05-0.5 Hz on the hips and torso (Duarte & Zatsiorsky 1999). She leans
+/// from the ankles: her hips move over feet that stay where they are (MotionLegs), and going forward she tips with them.
 struct SwayLayer: Sendable, Equatable {
+    /// How far forward or back the hips go, metres, and how far she tips for it, degrees, her hips 0.76 m over her ankles.
+    static let forward = 0.004
+    static let tip = forward / 0.76 * 180 / Double.pi
+
     let hips: MotionWave
     let spine: MotionWave
     let chest: MotionWave
@@ -136,15 +141,12 @@ struct SwayLayer: Sendable, Equatable {
     func pose(at t: TimeInterval) -> MotionPose {
         let a = hips.value(t), b = spine.value(t), c = chest.value(t)
         var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: 0.012 * a, z: 0.004 * b)
-        p[.hips] = BoneAngles(yaw: 1.2 * b, roll: 0.8 * a)
+        p.hipsOffset = MotionOffset(x: 0.012 * a, z: Self.forward * b)
+        p[.hips] = BoneAngles(pitch: Self.tip * b, yaw: 1.2 * b, roll: 0.8 * a)
         p[.spine] = BoneAngles(pitch: 0.5 * c, yaw: -0.6 * b, roll: -0.5 * a)
         p[.chest] = BoneAngles(roll: 0.7 * c)
         p[.neck] = BoneAngles(roll: -0.4 * c)
         p[.head] = BoneAngles(pitch: 0.5 * b, roll: 0.6 * c)
-        // The legs keep the feet under her as the pelvis tilts.
-        p[.leftUpperLeg] = BoneAngles(roll: -0.8 * a)
-        p[.rightUpperLeg] = BoneAngles(roll: -0.8 * a)
         return p
     }
 }
@@ -238,7 +240,8 @@ struct WeightShiftLayer: Sendable, Equatable {
         stance(at: t, allowed: allowed).weight
     }
 
-    /// Her weight, and how far her hip is pushed out (0 ... 1, the hip stance).
+    /// Her weight, and how far her hip is pushed out: -1 (to her right) ... 1 (to her left), 0 in the other stances. It
+    /// has its own side, so moving off a pushed-out hip passes the middle instead of jumping across it.
     mutating func stance(at t: TimeInterval, allowed: Bool) -> (weight: Double, pop: Double) {
         if t >= next {
             if allowed {
@@ -257,7 +260,7 @@ struct WeightShiftLayer: Sendable, Equatable {
                     popTo = 0
                 case .hip:
                     to = -side * random.uniform(0.75...1)
-                    popTo = random.uniform(0.6...1)
+                    popTo = -side * random.uniform(0.6...1)
                 }
                 start = next
                 next = start + motionSkewed(&random, Self.interval, power: 1.5)
@@ -278,24 +281,15 @@ struct WeightShiftLayer: Sendable, Equatable {
         return (from + (to - from) * u, popFrom + (popTo - popFrom) * u)
     }
 
+    /// The legs follow from where this puts the hips (MotionLegs): the side she stands on is high and its leg straight,
+    /// the other hip drops and its knee bends, more with the hip out.
     static func pose(_ s: Double, pop: Double = 0) -> MotionPose {
         var p = MotionPose()
-        let side: Double = s >= 0 ? 1 : -1
-        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop * side, y: -0.006 * abs(s))
-        p[.hips] = BoneAngles(roll: 2.6 * s + 2.2 * pop * side)
-        p[.spine] = BoneAngles(roll: -1.4 * s - 1.2 * pop * side)
-        p[.chest] = BoneAngles(roll: -1.0 * s - 0.6 * pop * side)
+        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop, y: -0.006 * abs(s))
+        p[.hips] = BoneAngles(roll: 2.6 * s + 2.2 * pop)
+        p[.spine] = BoneAngles(roll: -1.4 * s - 1.2 * pop)
+        p[.chest] = BoneAngles(roll: -1.0 * s - 0.6 * pop)
         p[.neck] = BoneAngles(roll: -0.3 * s)
-        // The leg she stands on is straight; the other one's knee bends a little, more with her hip out.
-        let leftEasy = max(0, -s) + 0.6 * pop * max(0, -side), rightEasy = max(0, s) + 0.6 * pop * max(0, side)
-        // Both legs counter the pelvis's roll, so the feet stay under her.
-        let legRoll = -2.6 * s - 2.2 * pop * side
-        p[.leftUpperLeg] = BoneAngles(pitch: -3 * leftEasy, roll: legRoll)
-        p[.leftLowerLeg] = BoneAngles(pitch: 7 * leftEasy)
-        p[.leftFoot] = BoneAngles(pitch: -4 * leftEasy)
-        p[.rightUpperLeg] = BoneAngles(pitch: -3 * rightEasy, roll: legRoll)
-        p[.rightLowerLeg] = BoneAngles(pitch: 7 * rightEasy)
-        p[.rightFoot] = BoneAngles(pitch: -4 * rightEasy)
         return p
     }
 }

@@ -15,6 +15,13 @@ enum MotionDump {
 
     static let fps = 30.0
 
+    /// The legs the judge walks down: the made-up humanoid's (make_test_humanoid.py), so what it reads off the feet is
+    /// her motion and not a difference between two bodies.
+    static let body = MotionBody(
+        left: .init(thigh: MotionOffset(x: 0.08, y: -0.04), knee: MotionOffset(y: -0.36), ankle: MotionOffset(y: -0.38)),
+        right: .init(thigh: MotionOffset(x: -0.08, y: -0.04), knee: MotionOffset(y: -0.36), ankle: MotionOffset(y: -0.38)))
+        ?? .standard
+
     static func row(_ p: MotionPose) -> [Double] {
         (p.angles.flatMap { [$0.pitch, $0.yaw, $0.roll] } + [p.hipsOffset.x, p.hipsOffset.y, p.hipsOffset.z])
             .map { ($0 * 100_000).rounded() / 100_000 }
@@ -26,8 +33,10 @@ enum MotionDump {
                      playing: Array(repeating: clip.name, count: frames + 1))
     }
 
-    static func run(_ name: String, state: PetState, seconds: Double, seed: UInt64, plan: SpeechPlan? = nil) -> Track {
+    static func run(_ name: String, state: PetState, seconds: Double, seed: UInt64, plan: SpeechPlan? = nil,
+                    body: MotionBody = body) -> Track {
         var director = MotionDirector(seed: seed, start: 0)
+        director.body = body
         if let plan { director.speak(plan, now: 0) }
         var track = Track(name: name, frames: [], playing: [])
         for i in 0...Int(seconds * fps) {
@@ -53,13 +62,35 @@ enum MotionDump {
         return SpeechPlan(start: 0, end: seconds, stresses: stresses, gestures: gestures)
     }
 
-    static func write(to url: URL) throws {
+    /// Microseconds a frame over ten minutes at 60 a second, for each seed the best of three goes (what else the machine
+    /// is doing only ever adds), and the first and last minute of the first seed's.
+    static func timed() -> String {
+        func go(_ seed: UInt64) -> [Double] {
+            var director = MotionDirector(seed: seed, start: 0), minutes: [Double] = []
+            for minute in 0..<10 {
+                let began = ContinuousClock.now
+                for i in 0..<3600 {
+                    let t = Double(minute * 60) + Double(i) / 60
+                    if director.frame(at: t, input: MotionInput(state: .idle)).pose.hipsOffset.x.isNaN { return [.infinity] }
+                }
+                let took = (ContinuousClock.now - began).components
+                minutes.append((Double(took.seconds) * 1e6 + Double(took.attoseconds) / 1e12) / 3600)
+            }
+            return minutes
+        }
+        func mean(_ x: [Double]) -> Double { x.reduce(0, +) / Double(x.count) }
+        let best = [1, 7, 42, 1234, 98765].map { seed in (0..<3).map { _ in go(seed) }.min { mean($0) < mean($1) } ?? [] }
+        return "us a frame: " + best.map { String(format: "%.2f", mean($0)) }.joined(separator: " ")
+            + String(format: "; first minute %.2f, last %.2f", best[0].first ?? 0, best[0].last ?? 0)
+    }
+
+    static func write(to url: URL, body: MotionBody = body) throws {
         var tracks = (MotionClip.baseIdles + MotionClip.variants
             + [.wave, .shrug, .openPalms, .nod, .handUp, .index, .side]).map(clip)
         for seed: UInt64 in [1, 7, 42] {
-            tracks.append(run("idle/\(seed)", state: .idle, seconds: 60, seed: seed))
-            tracks.append(run("thinking/\(seed)", state: .thinking, seconds: 60, seed: seed))
-            tracks.append(run("talking/\(seed)", state: .talking, seconds: 60, seed: seed, plan: plan(seconds: 60, gestures: [])))
+            tracks.append(run("idle/\(seed)", state: .idle, seconds: 60, seed: seed, body: body))
+            tracks.append(run("thinking/\(seed)", state: .thinking, seconds: 60, seed: seed, body: body))
+            tracks.append(run("talking/\(seed)", state: .talking, seconds: 60, seed: seed, plan: plan(seconds: 60, gestures: []), body: body))
         }
         try JSONEncoder().encode(tracks).write(to: url)
     }

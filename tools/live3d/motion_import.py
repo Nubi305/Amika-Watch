@@ -373,6 +373,33 @@ def legs(rot, hips, ankles, toes):
     return continuous(q_unit(rot))
 
 
+def seated(rot, hips, ankles):
+    """Her hips, let down as far as it takes for both feet to reach the floor with the knees still soft."""
+    pos, _ = joints_at(rot, hips)
+    need = np.full(len(rot), -1.0)
+    for side in ("left", "right"):
+        line = ankles[side] - pos[side + "UpperLeg"]
+        leg = 0.9992 * (np.linalg.norm(REST[side + "LowerLeg"] - REST[side + "UpperLeg"])
+                       + np.linalg.norm(REST[side + "Foot"] - REST[side + "LowerLeg"]))
+        across = line[:, 0] ** 2 + line[:, 2] ** 2
+        need = np.maximum(need, -line[:, 1] - np.sqrt(leg ** 2 - across))
+    # Rounded off over 1 mm, so she sinks into it.
+    return hips - np.stack([np.zeros(len(rot)), 0.001 * np.logaddexp(0, need / 0.001), np.zeros(len(rot))], -1)
+
+
+def stand(rot, hips, feet):
+    """`rot` and the hips, both feet where the first frame of the planted clip `feet` has them (MotionLegs in Swift: the
+    live layers move her hips, and her legs follow from there)."""
+    pos, turn = joints_at(feet.rot[:1], feet.hips[:1])
+    n, ankles, toes = len(rot), {}, {}
+    for side in ("left", "right"):
+        ankles[side] = np.repeat(pos[side + "Foot"], n, 0)
+        ahead = q_act(turn[side + "Foot"], np.array([0, 0, 1.0]))[0]
+        toes[side] = np.full(n, np.degrees(np.arctan2(ahead[0], ahead[2])))
+    hips = seated(rot, hips, ankles)
+    return legs(rot, hips, ankles, toes), hips
+
+
 def from_matrix(m):
     from_diag = np.stack([1 + m[..., 0, 0] - m[..., 1, 1] - m[..., 2, 2], 1 - m[..., 0, 0] + m[..., 1, 1] - m[..., 2, 2],
                           1 - m[..., 0, 0] - m[..., 1, 1] + m[..., 2, 2], 1 + m[..., 0, 0] + m[..., 1, 1] + m[..., 2, 2]], -1)

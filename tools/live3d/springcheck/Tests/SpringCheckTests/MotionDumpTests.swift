@@ -12,6 +12,7 @@ struct MotionDumpTests {
         #expect(a.frames == MotionDump.run("idle/7", state: .idle, seconds: 3, seed: 7).frames)
         #expect(a.frames != MotionDump.run("idle/8", state: .idle, seconds: 3, seed: 8).frames)
         var director = MotionDirector(seed: 7, start: 0)
+        director.body = MotionDump.body
         #expect(a.frames[0] == MotionDump.row(director.frame(at: 0, input: MotionInput(state: .idle, voice: nil)).pose))
     }
 
