@@ -1796,7 +1796,7 @@ extension PhoneModel {
         guard relay.hasSentAnything else { return false }
         lab.talkRelayed(id)
         finishStreamedTurn(relay, spoken: pcm != nil)
-        petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
+        petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: onPhone ? 0 : relay.spokenSeconds)
         return true
     }
 
@@ -2775,6 +2775,7 @@ extension PhoneModel {
         var appleAnswers = false  // Apple's model answers this turn: Lite (the same model) is no next rung after a cut
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: mindHeard)
         var snapshots: AsyncThrowingStream<String, Error>
+        let tones = LineTones()  // how her mind says each part, for her face (Feeling.swift)
         var hers = false  // message E: her own mind writes this reply (its care check runs inside BrainSession.turn)
         // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
         // own mind's paths only (the Mac's brain and Lite do not get it).
@@ -2803,7 +2804,7 @@ extension PhoneModel {
             snapshots = MacAway.withHer(awayLine, MindCut.endingWithPartLine(
                 herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                   extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
-                                  turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                                  turnId: id, tones: tones) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut }))
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
@@ -2832,7 +2833,7 @@ extension PhoneModel {
             snapshots = MindCut.endingWithPartLine(
                 herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                   closing: closing,
-                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut })
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
@@ -2849,7 +2850,7 @@ extension PhoneModel {
         TurnStages.mark("route", "path=\(route.path) mind=\(answerer.mind)")
         if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }  // M1d: her refusal line, then her reply to the rest
         let cardEnabled = settings.crisisCard
-        let (holdWhole, repairing) = (holds, repair)
+        let (holdWhole, repairing, flagged) = (holds, repair, turnVerdict?.showsCard == true)
         let turnVerdicts = verdicts
         let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
@@ -2857,6 +2858,8 @@ extension PhoneModel {
         let producer = Task { @MainActor in
             let ending = await PhoneBrainTurn.run(
                 snapshots: watched, holdWhole: holdWhole, repair: repairing,
+                // A flagged turn is said neutral: her face stays calm.
+                tone: { sentence in flagged ? Feeling.neutralTone : tones.tone(of: sentence) },
                 voice: { sentence in
                     let audio = await Deadline.value(within: 6) { @MainActor in await LiteVoice.shared.speak(sentence)?.audio.base64EncodedString() }
                     await MainActor.run {
@@ -2887,9 +2890,14 @@ extension PhoneModel {
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
         // Crash-hunt (the lead): she never looks frozen. None of her words on screen after StillThinking.after seconds:
         // "still thinking" in Chat and on her face, no cut and no new message; her first words or the turn's end end it.
+        // Her face thinks from the start (faceAfter), not only after 12 s; never on a flagged turn or in care.
         let words = StillThinking.Words()
+        let calm = turnVerdict?.showsCard == true
         let still = Task { @MainActor [weak self] in
-            guard await StillThinking.wait(settled: { words.came }), let self, !Task.isCancelled, !words.came, !self.gone(id) else { return }
+            guard await StillThinking.wait(after: StillThinking.faceAfter, settled: { words.came }), !Task.isCancelled, !words.came else { return }
+            if !calm, !AliveCareSource.now, self?.gone(id) == false { self?.petStillThinking(true, publish: false) }
+            guard await StillThinking.wait(after: StillThinking.after - StillThinking.faceAfter, settled: { words.came }),
+                  let self, !Task.isCancelled, !words.came, !self.gone(id) else { return }
             TurnStages.mark("still-thinking")
             self.streaming.stillThinking(true)
             self.petStillThinking(true, publish: fromWatch)
@@ -3005,7 +3013,8 @@ extension PhoneModel {
         brain.remember(heard, sessionId: sessionId)
         // Not after a Stop: her face has left the turn already (stopAmika).
         if case .interrupted = relay.outcome {} else {
-            petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
+            // Only the Watch may still be saying it: this iPhone's own voice has ended by now.
+            petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: fromWatch && !speaks ? relay.spokenSeconds : 0)
         }
         phoneBrainAfterTurn()
         if fromWatch, !phoneTurnActive, streaming.queue.count > 0 { phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) } }

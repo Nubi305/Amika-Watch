@@ -371,6 +371,45 @@ extension AliveManifest {
         return out
     }
 
+    /// The gesture she is playing over her painted whole body (`groups`: a body in one picture, with no parts to move).
+    public struct PaintedClip: Sendable, Equatable {
+        /// The clip's frame, her live head and face on it, and what lies over her head: bottom first.
+        public var draws: [BodyDraw]
+        /// The clip is fully in: the painted body under it is not drawn (it would show round her moving arms).
+        public var covers: Bool
+    }
+
+    /// What to draw over the painted body while a clip plays, nil when none does. The painted body stays whole
+    /// underneath as the clip fades in and out, as in bodyDrawList; her live head starts where the painted head is
+    /// drawn (`headPlacement`), so nothing jumps where the two meet.
+    public func paintedClip(for frame: AliveFrame) -> PaintedClip? {
+        guard let rig = body, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed),
+              c.frames.indices.contains(shown.frame) else { return nil }
+        let place = headPlacement(frame)
+        let resting = VTransform.rotation(place.roll, about: VPoint(place.about.x, place.about.y))
+            .then(.translation(place.dx, place.dy))
+        let whole = VRect(x: 0, y: 0, width: canvas.width, height: canvas.height)
+        let f = c.frames[shown.frame]
+        var draws = [BodyDraw(file: f.file, rect: whole, transform: .identity, opacity: shown.opacity)]
+        if !c.ownHead {
+            let t = Self.headOnClip(resting, rig: rig, c, shown: shown, canvas: canvas)
+            for part in rig.parts where part.bone == "head" {
+                draws.append(BodyDraw(file: part.file, rect: VRect(x: part.x, y: part.y, width: part.width, height: part.height),
+                                      transform: t, opacity: 1, feather: c.feather ?? BodyClip.defaultFeather))
+            }
+            for drawn in drawnPatches(for: frame) {
+                guard let file = drawn.patch.file else { continue }
+                let p = drawn.patch
+                draws.append(BodyDraw(file: file, rect: VRect(x: p.x, y: p.y, width: p.width, height: p.height),
+                                      transform: t, opacity: drawn.opacity))
+            }
+        }
+        if let front = f.front {
+            draws.append(BodyDraw(file: front, rect: whole, transform: .identity, opacity: shown.opacity))
+        }
+        return PaintedClip(draws: draws, covers: shown.opacity >= 1)
+    }
+
     /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),
     /// its neck moved toward the frame's neck point and turned toward its angle, both by how solid the clip is (an
     /// angle and a point mixed, never the matrix's entries, so she never shrinks part way).

@@ -75,6 +75,14 @@ enum HerLookSource {
     /// Safe Mode shows one still picture of her: nothing moves her, on any surface.
     static var stillOnly: Bool { AliveArtLibrary.shared.art?.resting != nil || AliveArtLibrary.shared.fullBody?.resting != nil }
 
+    /// Whether her look can walk: a rigged body steps and a pack may draw a walk; her whole body in one picture without
+    /// one would slide across the screen standing still, so she stays where she is (2026-12-22).
+    static var walks: Bool {
+        let here = now(on: .home)
+        guard here.look == .artPack, let whole = here.wholeBody else { return true }
+        return whole.manifest.clipLengths[.walk] != nil
+    }
+
     /// What the checkup says beside an app surface's look.
     static func note(for look: HerLook) -> CheckupNote? {
         if stillOnly { return .lookResting }
@@ -191,10 +199,31 @@ struct AliveLayers: View {
     }
 
     private func layers(_ width: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            if let old = frame.outgoing { AliveComposite(art: art, frame: old, size: width) }
-            AliveComposite(art: art, frame: frame, size: width).opacity(frame.incomingOpacity)
+        // Her gesture over her painted whole body (BodyClip.swift): never in a square (her head and shoulders), whose
+        // small faces must not take the clip's frames from her whole figure.
+        let clip = square ? nil : BodySprites.overPainted(art: art, frame: frame)
+        let canvas = art.manifest.canvas
+        let height = width * CGFloat(canvas.height / max(canvas.width, 1))
+        // Her weight on one leg, then the other: the whole figure leans about her feet, a gesture's frames with it.
+        let lean = square ? 0 : art.manifest.figureLean(frame)
+        return ZStack(alignment: .topLeading) {
+            if clip?.covers != true {
+                if let old = frame.outgoing { AliveComposite(art: art, frame: old, size: width) }
+                AliveComposite(art: art, frame: frame, size: width).opacity(frame.incomingOpacity)
+            }
+            if let clip {
+                let old = frame.outgoing.flatMap { BodySprites.overPainted(art: art, frame: $0, ownsClipCache: false) }
+                Canvas { context, size in
+                    let view = VRect(x: 0, y: 0, width: canvas.width, height: canvas.height)
+                    if let old { BodySprites.draw(old.items, view: view, size: size, in: &context) }
+                    context.opacity = frame.incomingOpacity
+                    BodySprites.draw(clip.items, view: view, size: size, in: &context)
+                }
+                .frame(width: width, height: height)
+                .offset(y: CGFloat(frame.bobY) * width / 100)  // as her painted body under it (AliveComposite)
+            }
         }
+        .rotationEffect(.degrees(lean), anchor: UnitPoint(x: art.manifest.anchor.x, y: art.manifest.anchor.y))
     }
 }
 
