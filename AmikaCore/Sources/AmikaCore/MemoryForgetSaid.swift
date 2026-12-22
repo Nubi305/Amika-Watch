@@ -64,9 +64,10 @@ extension MemoryStore {
         do { return try forgetSpoken(text, turnId: turnId, before: before, care: care) } catch { return ForgetSpoken.isStrict(text) ? ForgetSaid(state: .failed) : nil }
     }
 
-    /// memory.py `_is_hard`: a message her voice never deletes: flagged, around a flagged one, or with words of crisis.
+    /// memory.py `_is_hard`: a message her voice never deletes: flagged, around a flagged one, or with words of crisis. Here
+    /// the phrase screen reads it too, for a flag that is late or missing (on the Mac the Bridge's screen does).
     private func isHard(_ turnId: String, _ text: String) throws -> Bool {
-        if MemoryRules.distress.test(text) { return true }
+        if MemoryRules.distress.test(text) || CrisisScreen.phraseFlag(text, previous: nil) { return true }
         return !(try read("SELECT 1 FROM flagged_turns WHERE turn_id = ? UNION SELECT 1 FROM care_turns WHERE turn_id = ?",
                           [.text(turnId), .text(turnId)])).isEmpty
     }
@@ -161,6 +162,8 @@ extension MemoryStore {
         try dropHistory("turn_id = ?", [.text(id)])
         try write("DELETE FROM takeback WHERE f_turn_id = ?", [.text(id)])  // nor does the record of a later write hold it
         for since in times.sorted() {
+            // another message has the very same time: what closed then may be its doing
+            if !(try read("SELECT 1 FROM turns WHERE at = ? AND turn_id != ? LIMIT 1", [.real(since), .text(id)])).isEmpty { continue }
             for row in try read("SELECT key FROM fact_history WHERE replaced_at = ? AND key NOT IN (SELECT key FROM facts) "
                                 + "AND COALESCE(why, 'changed') IN ('changed', 'retired') ORDER BY id", [.real(since)]) {
                 try forgetRestore(row[0].text ?? "", since: since)

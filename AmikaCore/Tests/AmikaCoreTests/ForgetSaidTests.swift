@@ -71,7 +71,8 @@ struct ForgetSaidTests {
     }
 
     @Test func onlyAClearYesDeletes() throws {
-        for (answer, state) in [("Yes.", ForgetSaid.State.gone), ("Yeah.", .gone), ("yes please", .gone), ("Do it.", .gone), ("Forget it.", .gone),
+        for (answer, state) in [("Yes.", ForgetSaid.State.gone), ("Yeah.", .gone), ("yes please", .gone), ("Do it.", .gone), ("Yes, forget it.", .gone), ("Yes!!! \u{1F389}", .gone),
+                                ("Forget it.", .kept), ("please forget it", .kept), ("Leave it.", .kept),
                                 ("No.", .kept), ("Never mind.", .kept), ("Keep it.", .kept)] {
             let her = try Her()
             try her.tell(Self.padlock, "t1")
@@ -79,7 +80,8 @@ struct ForgetSaidTests {
             #expect(try her.ask(answer)?.state == state, "\(answer)")
             #expect(try her.holding("4471").isEmpty == (state == .gone), "\(answer)")
         }
-        for answer in ["Thanks.", "It.", "ok thanks", "Ok.", "Sure.", "Right.", "Please.", "That one.", "Yes?", "Yes, but not yet.", "Ugh, forget it.", "Hmm."] {
+        for answer in ["Thanks.", "It.", "ok thanks", "Ok.", "Sure.", "Right.", "Please.", "That one.", "Yes?", "Yes, but not yet.", "Ugh, forget it.", "Hmm.", "Drop it.",
+                       "Never mind that.", "Don't bring it up again.", "forget it, I'm tired"] + (try Cases.load().not_a_yes) {
             let her = try Her()
             try her.tell(Self.padlock, "t1")
             _ = try her.ask()
@@ -133,6 +135,52 @@ struct ForgetSaidTests {
         #expect(try her.texts() == before)
     }
 
+    @Test(arguments: ["8830", "\u{43C}\u{430}\u{43C}\u{430}", "\u{6211}\u{7231}\u{4F60}"])
+    func aForgetWithMoreInItInAnyScriptIsNotOne(more: String) throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        let before = try her.store.canonicalDump()
+        #expect(try her.ask("Forget that \(more)") == nil)
+        #expect(try her.store.canonicalDump() == before)
+    }
+
+    @Test func guardAMessageDealtWithIsNotRunAgain() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        #expect(try her.ask(id: "f1")?.state == .ask)
+        #expect(try her.ask(id: "f1")?.state == ForgetSaid.State.none)
+        #expect(try her.ask("Yes.")?.state == .gone)
+    }
+
+    @Test func guardHerQuestionAndItsAnswerAreNotTheLastMessage() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        _ = try her.ask(id: "f1")
+        #expect(try her.ask("No.", id: "f2")?.state == .kept)
+        try her.tell("No.", "f2", learn: false)
+        #expect(try her.ask()?.shown.contains("4471") == true)
+    }
+
+    @Test func guardNothingIsLearnedOfAMessageDealtWith() throws {
+        let her = try Her()
+        try her.tell(Self.padlock, "t1")
+        _ = try her.ask(id: "f1")
+        _ = try her.store.learnFrom("My locker code is 2203.", at: her.clock.now, turnId: "f1")
+        #expect(try her.holding("2203").isEmpty)
+    }
+
+    @Test func aMessageAtTheSameInstantKeepsWhatItChanged() throws {
+        let her = try Her()
+        try her.tell("I've got a dentist appointment on Friday.", "t0", gap: 3600)
+        try her.tell("The dentist appointment is cancelled.", "t1")
+        let before = try her.texts(), threads = try her.store.threads().map { [$0.text, $0.state] }
+        try her.tell(Self.padlock, "t2", gap: 0)
+        _ = try her.ask()
+        #expect(try her.ask("Yes.")?.state == .gone)
+        #expect(try her.texts() == before)
+        #expect(try her.store.threads().map { [$0.text, $0.state] } == threads)
+    }
+
     @Test func guardAnOrdinaryMessageAfterHerQuestionDropsIt() throws {
         let her = try Her()
         try her.tell(Self.padlock, "t1")
@@ -162,6 +210,36 @@ struct ForgetSaidTests {
         #expect(done.state == .later && done.line == BrainRules.careLater.0)
         #expect(try her.ask("Yes.") == nil)
         #expect(try her.texts() == before && her.store.flaggedLately(her.clock.now) == flagged)
+    }
+
+    /// The message is no part of the hour around the flag: only the episode's own time holds it.
+    @Test func guardAnEpisodeOnByTimeKeepsEveryMessage() throws {
+        let her = try Her()
+        try her.tell("Goodbye, garden.", "t1")
+        her.clock.set(her.clock.now + 2 * MemoryStore.careBefore)
+        try her.store.flagTurn(turnId: "t0")
+        #expect(try her.store.read("SELECT 1 FROM care_turns WHERE turn_id = 't1'").isEmpty)
+        #expect(try her.ask()?.state == .later && !her.holding("garden").isEmpty)
+    }
+
+    @Test func guardAMessageAroundAFlagStaysWhenTheEpisodeIsOver() throws {
+        let her = try Her()
+        try her.tell("Goodbye, garden.", "t1")
+        try her.store.flagTurn(turnId: "t0")
+        her.clock.set(her.clock.now + 5 * 86_400)
+        #expect(her.store.careUntil(at: her.clock.now) == nil)
+        #expect(try her.ask()?.state == .later && !her.holding("garden").isEmpty)
+    }
+
+    /// The phrase screen's own words, when no flag has come: it knows more of them than the memory rule.
+    @Test(arguments: ["I don't want to be alive anymore.", "I've been thinking about ending it all.", "I took all my pills an hour ago."])
+    func whatThePhraseScreenCatchesNeverGoesByVoice(said: String) throws {
+        let her = try Her()
+        try her.tell(said, "t1")
+        let before = try her.texts()
+        #expect(try her.ask()?.state == .later)
+        #expect(try her.ask("Yes.") == nil)
+        #expect(try her.texts() == before)
     }
 
     // MARK: what goes
@@ -312,7 +390,7 @@ struct ForgetSaidTests {
     struct Cases: Decodable {
         struct Forget: Decodable { var earlier: [String], told: String, since: [String], say: String, gone: [String] }
         struct After: Decodable { var told: [String], since: [String], say: String, raised: Bool }
-        var forgets: [Forget], after: [After], short: [String], lookalikes: [String]
+        var forgets: [Forget], after: [After], short: [String], lookalikes: [String], not_a_yes: [String]
         static func load() throws -> Cases {
             let url = try #require(Bundle.module.url(forResource: "forget_that", withExtension: "json", subdirectory: "Fixtures"))
             return try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))

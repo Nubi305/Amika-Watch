@@ -798,5 +798,12 @@
   "Eh, never mind that, it's fine.",
   "Forget the umbrella.",
   "I always forget that one."
+ ],
+ "not_a_yes": [
+  "Yes, Мама приезжает завтра",
+  "Yes 我爱你",
+  "Yes, 42.",
+  "Do it 7",
+  "Yes, café"
  ]
 }

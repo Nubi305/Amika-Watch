@@ -102,7 +102,7 @@ def test_a_long_message_is_cut_to_one_line(store):
     assert "\n" not in shown and shown.endswith("\u2026\"?") and len(shown) <= M.FORGET_QUOTE + 10
 
 
-@pytest.mark.parametrize("answer", ["Yes.", "Yeah.", "yes please", "Do it.", "Forget it.", "Yeah, do it."])
+@pytest.mark.parametrize("answer", ["Yes.", "Yeah.", "yes please", "Do it.", "Yes, forget it.", "Yeah, do it.", "Yes!!! \U0001f389"])
 def test_a_clear_yes_deletes(store, answer):
     tell(store, PADLOCK, "t1")
     assert ask(store).state == "ask"
@@ -110,7 +110,8 @@ def test_a_clear_yes_deletes(store, answer):
 
 
 @pytest.mark.parametrize("answer", ["Thanks.", "It.", "ok thanks", "Ok.", "Sure.", "Right.", "Please.", "That one.", "Yes?", "Yes, but not yet.",
-                                    "Ugh, forget it.", "Hmm.", "The padlock."])
+                                    "Ugh, forget it.", "Hmm.", "The padlock.",
+                                    "Drop it.", "Never mind that.", "Don't bring it up again.", "forget it, I'm tired", *CASES["not_a_yes"]])
 def test_only_a_clear_yes_deletes_and_anything_else_drops_the_question(store, answer):
     tell(store, PADLOCK, "t1")
     ask(store)
@@ -118,7 +119,7 @@ def test_only_a_clear_yes_deletes_and_anything_else_drops_the_question(store, an
     assert yes(store) is None and holding(store, "4471")
 
 
-@pytest.mark.parametrize("answer", ["No.", "No, leave it.", "Never mind.", "Keep it."])
+@pytest.mark.parametrize("answer", ["No.", "No, leave it.", "Never mind.", "Keep it.", "Leave it.", "Forget it.", "please forget it"])
 def test_a_no_keeps_it(store, answer):
     tell(store, PADLOCK, "t1")
     ask(store)
@@ -176,6 +177,45 @@ def test_guard_a_fact_from_another_message_stays(store):
     assert yes(store).state == "gone" and everything(store) == before
 
 
+@pytest.mark.parametrize("more", ["8830", "\u043c\u0430\u043c\u0430", "\u6211\u7231\u4f60"])
+def test_a_forget_with_more_in_it_in_any_script_is_not_one(store, more):
+    tell(store, PADLOCK, "t1")
+    before = rows(store)
+    assert ask(store, f"Forget that {more}") is None and rows(store) == before
+
+
+def test_guard_a_message_dealt_with_is_not_run_again(store):
+    tell(store, PADLOCK, "t1")
+    assert ask(store, turn_id="f1").state == "ask"
+    assert ask(store, turn_id="f1").state == "none"
+    assert yes(store).state == "gone"
+
+
+def test_guard_her_question_and_its_answer_are_not_the_last_message(store):
+    tell(store, PADLOCK, "t1")
+    ask(store, turn_id="f1")
+    assert ask(store, "No.", turn_id="f2").state == "kept"
+    store.add_turn("f2", "No.", "Okay, I'm keeping it.", "Okay, I'm keeping it.")
+    assert "4471" in ask(store).shown
+
+
+def test_guard_nothing_is_learned_of_a_message_dealt_with(store):
+    tell(store, PADLOCK, "t1")
+    ask(store, turn_id="f1")
+    store.learn_from("My locker code is 2203.", turn_id="f1")
+    assert not holding(store, "2203")
+
+
+def test_a_message_at_the_same_instant_keeps_what_it_changed(store):
+    tell(store, "I've got a dentist appointment on Friday.", "t0", gap=3600)
+    tell(store, "The dentist appointment is cancelled.", "t1")
+    before, threads = everything(store), [(t.text, t.state) for t in store.threads()]
+    tell(store, PADLOCK, "t2", gap=0)
+    ask(store)
+    assert yes(store).state == "gone" and everything(store) == before
+    assert [(t.text, t.state) for t in store.threads()] == threads
+
+
 def test_guard_an_ordinary_message_after_her_question_drops_it(store):
     tell(store, PADLOCK, "t1")
     ask(store, turn_id="f1")
@@ -211,6 +251,23 @@ def test_a_hard_message_never_goes_by_voice(store, how):
 def test_a_hard_message_never_goes_by_voice_even_when_the_episode_is_over(store):
     tell(store, "Goodbye, garden.", "t1")
     store.flag_turn("t1")
+    store.test_clock.now += 5 * 86400
+    assert store.care_until(store.test_clock.now) is None
+    assert ask(store).state == "later" and holding(store, "garden")
+
+
+def test_guard_an_episode_on_by_time_keeps_every_message(store):
+    """The message is no part of the hour around the flag: only the episode's own time holds it."""
+    tell(store, "Goodbye, garden.", "t1")
+    store.test_clock.now += 2 * M.CARE_BEFORE_S
+    store.flag_turn("t0")
+    assert not store.db.execute("SELECT 1 FROM care_turns WHERE turn_id = 't1'").fetchall()
+    assert ask(store).state == "later" and holding(store, "garden")
+
+
+def test_guard_a_message_around_a_flag_stays_when_the_episode_is_over(store):
+    tell(store, "Goodbye, garden.", "t1")
+    store.flag_turn("t0")
     store.test_clock.now += 5 * 86400
     assert store.care_until(store.test_clock.now) is None
     assert ask(store).state == "later" and holding(store, "garden")

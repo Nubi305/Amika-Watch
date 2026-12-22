@@ -972,10 +972,11 @@ _FORGET_ALL = _Rule(
     r"(?:forget (?:that|about that|what i (?:just )?(?:said|told you)|i said that|i (?:just )?said that)"
     r"|don't remember that|scratch that from your memory|delete that from your memory)"
     r"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely))*")
-# Their answer to her question, the whole message: only a clear yes deletes ("thanks", "it" and "ok" are none).
-_FORGET_YES = _Rule(r"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?(?:do it|forget it)(?: (?:please|amika))*")
+# Their answer to her question, the whole message: only a clear yes deletes ("thanks", "it" and "ok" are none). "Forget it"
+# alone lets the question go, so it keeps the message; after a yes ("Yes, forget it") it is a yes.
+_FORGET_YES = _Rule(r"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?do it(?: (?:please|amika))*")
 _FORGET_NO = _Rule(r"(?:no|nope|nah)(?: (?:no|thanks|thank you|please|amika|don't|leave it|keep it))*|"
-                   r"(?:please )?(?:don't|leave it|keep it|never ?mind)(?: (?:please|amika))*")
+                   r"(?:please )?(?:don't|leave it|keep it|forget it|never ?mind)(?: (?:please|amika))*")
 # What she does not read aloud: health, sex, money, the law, loss, faith, a number or a password, and anything low.
 _PRIVATE = _Rule(
     r"\b(?:doctor\w*|gp|hospital\w*|clinic\w*|diagnos\w*|cancer\w*|tumou?r\w*|hiv|aids|sti|std|herpes|pregnan\w*|miscarr\w*|"
@@ -1002,8 +1003,9 @@ def _topic(text: str) -> frozenset[str]:
 
 
 def _plain(text: str) -> str:
-    """Their words for a closed grammar: lower case, one apostrophe, letters only."""
-    return " ".join(re.sub(r"[^a-z' ]+", " ", straight(text).lower()).split())
+    """Their words for a closed grammar: lower case, one apostrophe, no punctuation. A digit, or a letter past a to z,
+    stays as "#", which no grammar here holds: "Yes, 42." is no yes."""
+    return " ".join(re.sub(r"[^a-z'# ]+", " ", re.sub(r"(?![a-z])[^\W_]", "#", straight(text).lower().replace("#", " "))).split())
 
 
 def asks_forget(text: str) -> bool:
@@ -2166,6 +2168,8 @@ class MemoryStore:
         db.execute("DELETE FROM fact_history WHERE turn_id = ?", (tid,))
         db.execute("DELETE FROM taken_facts WHERE old_turn_id = ?", (tid,))  # nor does the record of a later write hold it
         for since in sorted(times):
+            if db.execute("SELECT 1 FROM turns WHERE at = ? AND turn_id != ? LIMIT 1", (since, tid)).fetchone():
+                continue  # another message has the very same time: what closed then may be its doing
             for (key,) in db.execute("SELECT key FROM fact_history WHERE replaced_at = ? AND key NOT IN (SELECT key FROM facts) "
                                      "AND COALESCE(why, 'changed') IN ('changed', 'retired') ORDER BY id", (since,)).fetchall():
                 self._restore(key, since)

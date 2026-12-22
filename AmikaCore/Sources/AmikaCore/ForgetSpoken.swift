@@ -56,16 +56,17 @@ public enum ForgetSpoken {
     // MARK: their words (memory.py's rules, the same patterns)
 
     static let all = PyRegex(#"(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)(?:forget (?:that|about that|what i (?:just )?(?:said|told you)|i said that|i (?:just )?said that)|don't remember that|scratch that from your memory|delete that from your memory)(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely))*"#)
-    static let yes = PyRegex(#"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?(?:do it|forget it)(?: (?:please|amika))*"#)
-    static let no = PyRegex(#"(?:no|nope|nah)(?: (?:no|thanks|thank you|please|amika|don't|leave it|keep it))*|(?:please )?(?:don't|leave it|keep it|never ?mind)(?: (?:please|amika))*"#)
+    static let yes = PyRegex(#"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?do it(?: (?:please|amika))*"#)
+    static let no = PyRegex(#"(?:no|nope|nah)(?: (?:no|thanks|thank you|please|amika|don't|leave it|keep it))*|(?:please )?(?:don't|leave it|keep it|forget it|never ?mind)(?: (?:please|amika))*"#)
     static let privateWords = PyRegex(#"\b(?:doctor\w*|gp|hospital\w*|clinic\w*|diagnos\w*|cancer\w*|tumou?r\w*|hiv|aids|sti|std|herpes|pregnan\w*|miscarr\w*|abort\w*|ivf|fertility|depress\w*|anxi\w*|bipolar|adhd|autis\w*|therap\w*|counsell?\w*|psych\w*|medic\w*|pills?|tablets?|prescri\w*|dos(?:e|es|age)|insulin|surg\w*|operation|ill|illness\w*|sick\w*|disease\w*|disorder\w*|condition|blood|biops\w*|scans?|symptom\w*|infect\w*|rash\w*|lump\w*|pain\w*|hurt\w*|injur\w*|periods?|weight|overweight|sex\w*|gay|lesbian|bisexual|trans\w*|queer|virgin\w*|porn\w*|affair\w*|cheat\w*|divorc\w*|separat\w*|abus\w*|assault\w*|rap(?:e|ed|ist)|violen\w*|hit|drunk|drinking|alcohol\w*|drugs?|cocaine|weed|addict\w*|rehab|gambl\w*|debts?|owe[sd]?|bankrupt\w*|loans?|salar\w*|wages?|sacked|fired|redundan\w*|arrest\w*|police|court|prison|jail|crim\w*|lawyer\w*|solicitor\w*|immigra\w*|asylum|visa|religi\w*|church|mosque|synagogue|temple|funeral\w*|died|dead|death|die|dying|kill\w*|suicid\w*|secret\w*|asham\w*|embarrass\w*|passed away|laid off|bab(?:y|ies)|ex|lie[ds]?|lying|cr(?:y|ied|ying)|mortgage|vot(?:e|ed|ing)|password\w*|passcode\w*|pin|crush|kiss\w*|slept|naked|nudes?|stole|steal\w*|hate[ds]?|\d+\w*)\b"#, ignoreCase: true)
     /// memory.py FORGET_QUOTE: their words in her question, on one line.
     static let quoteLength = 80
 
-    /// memory.py `_plain`: their words for a closed grammar, lower case, one apostrophe, letters only.
+    /// memory.py `_plain`: their words for a closed grammar, lower case, one apostrophe, no punctuation. A digit, or
+    /// a letter past a to z, stays as "#", which no grammar here holds: "Yes, 42." is no yes.
     static func plain(_ text: String) -> String {
         let kept = MemoryRules.straight(text).lowercased().unicodeScalars.map { u -> Character in
-            (u.value >= 97 && u.value <= 122) || u == "'" ? Character(u) : " "
+            (u.value >= 97 && u.value <= 122) || u == "'" ? Character(u) : Py.isWord(u) && u != "_" ? "#" : " "
         }
         return String(kept).split(separator: " ").joined(separator: " ")
     }

@@ -194,8 +194,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **"Forget that." said aloud (review 67 A and its second round).** It always means the person's LAST message before it,
   however short. She never deletes on the ask: she asks with their own words on the card (`Forget "I'm pregnant."?`, one
   line), and when the message looks private she says only "Forget the last thing you said? It's on the screen." Only a
-  clear yes within 5 minutes deletes ("yes", "yeah", "yes please", "do it", "forget it"); "thanks", "ok thanks" or an
-  ordinary message drops the question. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py `forget_spoken`
+  clear yes within 5 minutes deletes ("yes", "yeah", "yes please", "do it", "yes, forget it"). "Forget it" alone lets the
+  question go: "Okay, I'm keeping it." "Thanks", "ok thanks", an ordinary message, or a yes with a number or any other word
+  after it in any script ("Yes, 42.") drops the question. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py `forget_spoken`
   then delete that one message, by its id, with the notes it made; what it replaced comes back (the old home, the old
   job). They read back before she says it is gone; a failed delete is said as "I couldn't forget that just now". A flagged
   message, one with crisis words, or any message in a care episode is never deleted by voice: "Let's leave that one for
@@ -206,6 +207,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Limits: her other replies and Chat lines that mention the thing stay; the list of private words can't catch every
   private line, so one it misses is read aloud in her question; asked from the Watch, "on the screen" is the iPhone's
   Chat, since the Watch shows only her spoken line.
+  A correction in the ask ("Forget that, it's 8831.") deletes nothing, so she may hold both numbers until the old one is
+  deleted by hand; a message that takes itself back ("My padlock number is 8830. Actually, forget that.") is kept as a note.
+  A crisis message that no flag marked is held back by the memory rule's words and, on the iPhone, the phrase screen's
+  ("Nobody would miss me if I was gone." is in neither); the Mac's memory has only its own words and the Bridge's flag.
+  When two messages have the very same time, forgetting one leaves closed what closed at that time, past the take-back hour.
   Also: **there is no Undo for a spoken Forget** (only the Memory screen has one, for 10 s). A message that said two
   things goes whole. A reminder the hands booked is taken back by "forget that" on the very next turn (`HandsAfter`);
   later "forget that" is about their last message, and a reminder goes with a forgotten message only when that same message booked it. An
