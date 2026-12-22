@@ -25,7 +25,7 @@ struct SpeaksFirstFrameTests {
             ("He is starting a pottery class", "pottery class"),
             ("His moving day is on Saturday", "moving day"),
         ]
-        for (text, thing) in cases { #expect(SpeaksFirstOpening.thing(text) == thing, "\(text)") }
+        for (text, thing) in cases { #expect(SpeaksFirstOpening.cutThing(text) == thing, "\(text)") }
     }
 
     @Test func anythingElseOpensNothing() {
@@ -46,12 +46,12 @@ struct SpeaksFirstFrameTests {
             "Mira has an exam tomorrow",                  // someone else
             "I have a meeting with Mira on Monday",       // a name memory holds
         ]
-        for text in none { #expect(SpeaksFirstOpening.thing(text, people: ["Mira"]) == nil, "\(text)") }
+        for text in none { #expect(SpeaksFirstOpening.cutThing(text, people: ["Mira"]) == nil, "\(text)") }
     }
 
     @Test func aContractionOfIsIsNotAPossessive() {
-        #expect(SpeaksFirstOpening.thing("My exam's on Friday") == "exam")  // round 4: "my X's on D" is "my X is on D"
-        #expect(SpeaksFirstOpening.thing("My exam is on Friday") == "exam")
+        #expect(SpeaksFirstOpening.cutThing("My exam's on Friday") == "exam")  // round 4: "my X's on D" is "my X is on D"
+        #expect(SpeaksFirstOpening.cutThing("My exam is on Friday") == "exam")
     }
 }
 
@@ -74,7 +74,7 @@ struct SpeaksFirstFormTests {
     @Test func everyFormTimesEveryEventIsHisThingAndPassesTheGate() {
         var lines: [String] = []
         for event in Self.events {
-            #expect(SpeaksFirstOpening.thing(event.said) == event.thing, "\(event.said)")
+            #expect(SpeaksFirstOpening.cutThing(event.said) == event.thing, "\(event.said)")
             for kind in [SpeaksFirstKind.morning, .followUp] {
                 for relation in SpeaksFirstRelation.allCases {
                     for seed in 0..<2 {

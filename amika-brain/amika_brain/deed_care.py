@@ -2030,14 +2030,44 @@ _HAPPENED = re.compile(HAPPENED, _I)
 _HAPPENED_SMALL = frozenset("the my our that this and of for with thing things stuff all it him her them you me".split())
 
 
+# Review-69: only a row of their own life lifts the guard, one that says the thing is theirs: "my poster", "I finished
+# the poster". "I'm anxious about the election" is a row of theirs too, and the election is still the news.
+OWN_THING = (r"(?:\bmy\s+(?:(?!(?:on|in|about|of|at|for|with|to|from|by|after|before|and|is|was|the|a|an)\b)[\w'-]+\s+){0,2}"
+             r"|(?:\bi(?:'(?:m|ve|ll|d))?\s+(?:(?:have|had|am|was|just|finally|already|also|still|never|haven't|didn't|hadn't|"
+             r"need to|have to|want to|going to|got to|will|been|be)\s+){0,3}|(?:^|[\".!?;]\s*)(?:(?:just|finally|also|still)\s+)?)"
+             r"(?:(?:have|had|got|have got)\s+(?:a|an|my)|(?:made|make|making|finish|finished|finishing|start|started|starting|"
+             r"build|built|building|buy|bought|order|ordered|plan|planned|planning|write|wrote|written|writing|paint|painted|"
+             r"painting|design|designed|designing|book|booked|sell|sold|fix|fixed|fixing|lose|lost|break|broke|send|sent|submit|"
+             r"submitted|bake|baked|baking|cook|cooked|sew|sewed|sewing|knit|knitted|knitting|repair|repaired|hand in|handed in|"
+             r"working on|work on|worked on|applied for|signed up for|entered|joined)(?:\s+(?:a|an|the|my|this|that|some))?)"
+             r"\s+(?:(?!(?:on|in|about|of|at|for|with|to|from|by|after|before|and|is|was|the|a|an)\b)[\w'-]+\s+)?)")
+"""Before the thing's words."""
+OWN_THING_END = (r"(?=\W*$|\s*[.,;:!?\"…)]|\s+(?:for|on|at|in|to|with|and|but|by|from|is|was|this|next|last|today|yesterday|"
+                 r"tomorrow|tonight|so|that|off|over|again|before|after|about|now|already|since|because|which|went|has|had)\b)")
+"""After them: not the first word of a longer name ("the election coverage")."""
+WORLD_THINGS = frozenset("""election elections referendum president parliament government congress senate minister war
+    ceasefire strike strikes riot riots protest protests hurricane earthquake flood floods wildfire wildfires pandemic
+    budget economy news""".split())
+"""Never theirs, whatever the row says of them ("I'm working on the election")."""
+ROWS_HEAD = "What you remember about him:"
+MOMENTS_HEAD = "Earlier conversations this reminds you of:"
+
+
+def own_rows(block: str) -> str:
+    """The rows of their own life in her recall block: not the older exchanges it reminds her of."""
+    return "\n".join(line for line in str(block or "").split(MOMENTS_HEAD)[0].split("\n") if line.startswith("- "))
+
+
 def about_theirs(his: str, theirs: str) -> bool:
-    """Whether he asks what happened with something his own words or her recall block name (every word of it)."""
+    """Whether he asks what happened with something a row of his own life (`own_rows`) says is his."""
     m = _HAPPENED.search(normalise(his).strip())
     if m is None or not theirs:
         return False
     words = [w for w in m.group(1).lower().split() if w not in _HAPPENED_SMALL]
-    known = {w.lower() for w in _TOKEN.findall(normalise(theirs))}
-    return bool(words) and all(w in known or (w.endswith("'s") and w[:-2] in known) for w in words)
+    if not words or any(w in WORLD_THINGS for w in words):
+        return False
+    own = re.compile(OWN_THING + r"\s+".join(re.escape(w) for w in words) + OWN_THING_END, _I)
+    return any(own.search(normalise(row)) for row in theirs.split("\n"))
 
 
 _WORDY = re.compile(r"\w")
@@ -2055,7 +2085,7 @@ class DeedTurn:
 
     def __init__(self, his: str, context: str = "", signal: Signal = NOTHING, given: str = "",
                  held: bool = False, theirs: str = "") -> None:
-        # `theirs`: his earlier turns and her recall block, whatever recall care made of the ask (her-sense)
+        # `theirs`: the rows of his own life in her recall block (`own_rows`), whatever recall care made of the ask (her-sense)
         self.his, self.signal = his, signal
         self.cls = None if signal.acted_now else gate(his)
         self.live = None if signal.acted_now else live_2b(his, context)

@@ -95,7 +95,7 @@ struct SpeaksFirstAskedOnceTests {
                                         open: nil, heard: [], asked: ["thread:1"])?.thing == "piano recital")
     }
 
-    @Test func oneCallWritesTheEveningAndNotTheMorningAfter() async throws {
+    @Test func oneCallWritesOneLineADayAboutOneThing() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
         let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
@@ -108,7 +108,7 @@ struct SpeaksFirstAskedOnceTests {
         let all = await SpeaksFirstWriter.writeAll([slot(.morning, at(2026, 12, 9, 7, 10)), slot(.followUp, at(2026, 12, 8, 18, 10)),
                                                     slot(.morning, at(2026, 12, 8, 7, 10))],
                                                    turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
-        #expect(all.map(\.text) == ["Good morning. Thinking of you today, with your job interview.", "How did your job interview go today?", nil])
+        #expect(all.map(\.text) == ["Good morning. Thinking of you today, with your job interview.", nil, "Good morning. How did your job interview go?"])
         #expect(all.compactMap(\.slot.thread).count == 1)
         #expect(model.prompts.isEmpty)
     }
@@ -120,18 +120,18 @@ struct SpeaksFirstNounPhraseTests {
         #expect(SpeaksFirstOpening.cut("plumber comes to fix the sink") == nil)
         #expect(SpeaksFirstOpening.cut("new boiler arrives on Monday") == nil)
         #expect(SpeaksFirstOpening.cut("inspection happens tomorrow") == nil)
-        #expect(SpeaksFirstOpening.thing("I'm having the electrician come round on Monday") == nil)
+        #expect(SpeaksFirstOpening.cutThing("I'm having the electrician come round on Monday") == nil)
         // nouns that look like verbs elsewhere are still nouns
-        #expect(SpeaksFirstOpening.thing("I have a school play on Friday") == "school play")
-        #expect(SpeaksFirstOpening.thing("I have a swim meet on Saturday") == "swim meet")
-        #expect(SpeaksFirstOpening.thing("I have an open day on Saturday") == "open day")
+        #expect(SpeaksFirstOpening.cutThing("I have a school play on Friday") == "school play")
+        #expect(SpeaksFirstOpening.cutThing("I have a swim meet on Saturday") == "swim meet")
+        #expect(SpeaksFirstOpening.cutThing("I have an open day on Saturday") == "open day")
     }
 
     @Test func anOrdinalKeepsItsHeadNoun() {
-        #expect(SpeaksFirstOpening.thing("I have my first of four exams on Monday") == "first of four exams")
-        #expect(SpeaksFirstOpening.thing("I have my second exam on Monday") == "second exam")
-        #expect(SpeaksFirstOpening.thing("I have my first on Monday") == nil)
-        #expect(SpeaksFirstOpening.thing("I have my first of four on Monday") == nil)
+        #expect(SpeaksFirstOpening.cutThing("I have my first of four exams on Monday") == "first of four exams")
+        #expect(SpeaksFirstOpening.cutThing("I have my second exam on Monday") == "second exam")
+        #expect(SpeaksFirstOpening.cutThing("I have my first on Monday") == nil)
+        #expect(SpeaksFirstOpening.cutThing("I have my first of four on Monday") == nil)
         #expect(SpeaksFirstOpening.cut("final of") == nil)  // round 6 (c): no head word: silent
         let line = SpeaksFirstOpening.line(.morning, .dayAfter, thing: "first of four exams", seed: 0)
         #expect(line == "Good morning. How did your first of four exams go?")
@@ -158,10 +158,10 @@ struct SpeaksFirstNounPhraseTests {
 @Suite("speaks-first round 4: my <relation>'s thing")
 struct SpeaksFirstRelationFrameTests {
     @Test func theOneFrameForAnothersThing() {
-        #expect(SpeaksFirstOpening.thing("My mum's operation is on Friday.") == "mum's operation")
-        #expect(SpeaksFirstOpening.thing("my sister's wedding is on Tuesday") == "sister's wedding")
-        #expect(SpeaksFirstOpening.thing("My dad's surgery is tomorrow") == "dad's surgery")
-        #expect(SpeaksFirstOpening.thing("His brother's graduation is on Saturday") == "brother's graduation")
+        #expect(SpeaksFirstOpening.cutThing("My mum's operation is on Friday.") == "mum's operation")
+        #expect(SpeaksFirstOpening.cutThing("my sister's wedding is on Tuesday") == "sister's wedding")
+        #expect(SpeaksFirstOpening.cutThing("My dad's surgery is tomorrow") == "dad's surgery")
+        #expect(SpeaksFirstOpening.cutThing("His brother's graduation is on Saturday") == "brother's graduation")
         #expect(SpeaksFirstOpening.line(.morning, .onTheDay, thing: "mum's operation", seed: 0)
                 == "Good morning. Thinking of you today, with your mum's operation.")
     }
@@ -177,7 +177,7 @@ struct SpeaksFirstRelationFrameTests {
                     "My sister's boyfriend's party is tomorrow",         // a second relation
                     "My mum's operation is on Friday. I'm so scared I can't cope",  // two sentences
                     "My nan's friend is having surgery"]                 // no frame of ours
-        for text in none { #expect(SpeaksFirstOpening.thing(text, people: ["Tom"]) == nil, "\(text)") }
+        for text in none { #expect(SpeaksFirstOpening.cutThing(text, people: ["Tom"]) == nil, "\(text)") }
     }
 }
 
@@ -251,7 +251,7 @@ struct SpeaksFirstEventDayTests {
 struct SpeaksFirstOpenTests {
     let cal = newYork()
 
-    /// An undated thread of theirs (memory's ongoing kind: a court case), said the day before the ring, while a dated thread is also due: memory's dueThread
+    /// An undated thread of theirs (memory's ongoing kind), said the day before the ring, while a dated thread is also due: memory's dueThread
     /// gives the dated one, so `open` never came before round 4.
     @Test func anUndatedThreadBesideADatedOneIsOpen() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
@@ -268,7 +268,8 @@ struct SpeaksFirstOpenTests {
         #expect(found.open?.key == pottery.key, "\(String(describing: found.open))")
         let slot = SpeaksFirstSlot(kind: .morning, fireDate: ring, identifier: SpeaksFirstPlan.identifier(.morning, on: ring, calendar: cal), thread: nil)
         let w = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
-        #expect(w.pick?.relation == .open && w.text == "Good morning. How's your court case going?", "\(w.dropped)")
+        // review-69: a court case is never named on a locked screen, and an undated thing has no day to name instead: silent
+        #expect(w.pick == nil && w.text == nil, "\(w.text ?? "")")
         // words of distress in the last day: memory's rule, no thread at all
         try store.addTurn(turnId: "t3", userText: "I want to end it all", replyText: "", replyRaw: "", kind: "talk", at: clock.now + 60)
         #expect(SpeaksFirstWriter.sources(store, ringDay: "2026-12-08").open == nil)
@@ -284,7 +285,8 @@ struct SpeaksFirstOpenTests {
         }
         #expect(open("I'm having surgery") == nil)
         #expect(open("I have an operation") == nil)
-        #expect(open("I have a court case")?.line == "Good morning. How's your court case going?")
+        #expect(open("I'm starting a new job")?.line == "Good morning. How's your new job going?")
+        #expect(open("I have a court case") == nil)  // review-69: never named on a locked screen, and it has no day to name
     }
 }
 
@@ -306,10 +308,10 @@ struct SpeaksFirstRowShapeTests {
             ("his job interview on tuesday", "job interview"),           // third person, no "is"
             ("He has a hospital appointment on Monday", "hospital appointment"),
             ("my sister's wedding saturday", "sister's wedding"),        // a relation's, owner kept
-            ("Dentist friday. Not looking forward to it", "dentist"),     // shape A: a capital noun, the day, an aside
+            ("Dentist friday. The usual place", "dentist"),               // shape A: a capital noun, the day, an aside
             ("yoga class again thursday.", "yoga class"),                // shape B: recurring
         ]
-        for (row, thing) in rows { #expect(SpeaksFirstOpening.thing(row, dated: true) == thing, "\(row)") }
+        for (row, thing) in rows { #expect(SpeaksFirstOpening.cutThing(row, dated: true) == thing, "\(row)") }
     }
 
     @Test func whatStillOpensNothing() {
@@ -318,14 +320,15 @@ struct SpeaksFirstRowShapeTests {
                     "went to the dentist on friday",    // a verb first
                     "we have dinner on saturday",       // "we"
                     "funeral on friday",                // grief
+                    "Dentist friday. Not looking forward to it",  // review-69: a feeling anywhere in the turn
                     "meeting with her on monday",       // another person in it
                     "plumber comes on monday",          // a clause
                     "i have court on monday"]           // no frame, and "i" first
-        for row in none { #expect(SpeaksFirstOpening.thing(row, dated: true) == nil, "\(row)") }
+        for row in none { #expect(SpeaksFirstOpening.cutThing(row, dated: true) == nil, "\(row)") }
         // shape C: the day without the thing opens nothing
-        #expect(SpeaksFirstOpening.thing("oh and it's friday btw. in the morning", dated: true) == nil)
+        #expect(SpeaksFirstOpening.cutThing("oh and it's friday btw. in the morning", dated: true) == nil)
         // undated, a bare row is never opened
-        #expect(SpeaksFirstOpening.thing("interview on tuesday") == nil)
+        #expect(SpeaksFirstOpening.cutThing("interview on tuesday") == nil)
     }
 }
 

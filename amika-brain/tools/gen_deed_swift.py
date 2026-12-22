@@ -157,6 +157,10 @@ def render() -> str:
     let("nowWord", pat(d._NOW_WORD))
     let("happened", pat(d._HAPPENED))  # her-sense: what happened with something of theirs
     let("happenedSmall", "Set<String>(" + strings(sorted(d._HAPPENED_SMALL)) + ")")
+    let("ownThing", literal(d.OWN_THING))  # review-69: the thing's own words go between these two
+    let("ownThingEnd", literal(d.OWN_THING_END))
+    let("worldThings", "Set<String>(" + strings(sorted(d.WORLD_THINGS)) + ")")
+    let("momentsHead", literal(d.MOMENTS_HEAD))
     let("handsBack", pat(d._HANDS_BACK))
     let("parts", pat(d._PARTS))  # (56-1) his message in parts; a part with a question word is the ask
     let("whPart", pat(d._WH_PART))

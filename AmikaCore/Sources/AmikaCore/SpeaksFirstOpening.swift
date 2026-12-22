@@ -118,7 +118,11 @@ public enum SpeaksFirstOpening {
     }
 
     /// Round 6 (b): not an event of theirs, closed. A quiet window or a "no" in front, her channel, a feeling.
-    static let nonEvent = SpeaksFirstGate.re(#"(?:^|[.!?]\s*)(?:no|not|never|nothing|don'?t|do not|dont|stop|quiet|usually|always|every)\b|\b(?:pings?|notifications?|messages?|texts?|alerts?|buzz(?:es|ing)?|reminders?|quiet hours?|quiet time|do not disturb|dnd|another day|dread(?:ing|ed|s)?|nervous|excited|scared|terrified|anxious|stressed|stressing|worried|worrying|looking forward|not looking forward|thinking about|feel(?:ing|s)?|felt|tbh|lol|ugh|kinda|honestly|busy|free|maybe|might|idk)\b"#)
+    static let nonEvent = SpeaksFirstGate.re(#"(?:^|[.!?]\s*)(?:no|not|never|nothing|don'?t|do not|dont|stop|quiet|usually|always|every)\b|\b(?:pings?|notifications?|messages?|texts?|alerts?|buzz(?:es|ing)?|reminders?|quiet hours?|quiet time|do not disturb|dnd|another day|thinking about|tbh|lol|ugh|kinda|honestly|busy|free|maybe|might|idk)\b"#)
+
+    /// How they feel about it, anywhere in the turn (review-69): "Scan on wednesday. Really scared about it" is a hard
+    /// thing, and no cheerful fixed line of hers opens it.
+    static let feeling = SpeaksFirstGate.re(#"\b(?:dread(?:ing|ed|s)?|nervous|nerves|excited|scared|scary|afraid|frightened|petrified|terrified|terrifying|anxious|anxiety|panic(?:king|ked)?|freak(?:ing|ed) out|stress(?:ed|ing|ful)?|worr(?:y|ied|ies|ying)|upset|crying|cried|sad|looking forward|feel(?:ing|s)?|felt)\b"#)
 
     /// Another person in it, or "we": not their own thing alone (v1 opens with none of these).
     static let others = SpeaksFirstGate.re(#"\b(?:we|we're|we've|we'll|our|us|she|she's|her|hers|they|they're|their|them)\b"#)
@@ -137,16 +141,22 @@ public enum SpeaksFirstOpening {
     }
 
     /// The thing, and whether its owner was clear (round 4: a bare row names none). Round 5: thing "" when only a part
-    /// of it could be cut: she then names its day, not it.
+    /// of it could be cut: she then names its day, not it. Review-69: her line stands on a locked screen, so the same
+    /// goes for any thing that is not on the short everyday list (`everyday`).
     public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
+        cutOut(text, people: people, dated: dated).map { ($0.thing.isEmpty || everyday($0.thing) ? $0.thing : "", $0.owned) }
+    }
+
+    /// The thing as it was cut from their words, everyday or not: never said as it is.
+    static func cutOut(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
         // Round 7 (the lead, 2): a state held for a span ("<a setting> on <a state> until <a time>") is no event: its
         // clause goes, and the rest of the row (a real event beside it) is read as before.
         guard let clean = withoutWindows(text.replacingOccurrences(of: "’", with: "'")) else { return nil }
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
         // Round 6 (the lead, b): a sentence with no dated event of theirs is never a thing: a quiet window they state
-        // ("no pings before nine"), a "no"/"not"/"never" thing, her own channel (pings, messages), a feeling about it.
-        // Read in the row's first sentence: an aside after it ("Dentist friday. Not looking forward to it") is no
-        // more than an aside.
+        // ("no pings before nine"), a "no"/"not"/"never" thing, her own channel (pings, messages). Read in the row's
+        // first sentence. A feeling about it is read in all of it (review-69).
+        if SpeaksFirstGate.found(feeling, clean) { return nil }
         if SpeaksFirstGate.found(nonEvent, SpeaksFirstGate.sentences(clean).first ?? clean) { return nil }
         if SpeaksFirstGate.found(spansDays, clean.lowercased()) { return nil }  // her-sense: over days, no one day is its
         let lower = clean.lowercased()
@@ -544,6 +554,14 @@ public enum SpeaksFirstOpening {
 
     // MARK: the pick
 
+    /// The mark a morning line about a thing on its own day leaves among the asked keys: it is no ask (the morning after
+    /// may still ask how it went), only that day's one line about it.
+    static func thoughtOfMark(_ text: String, on: String) -> String { "morning|\(on)|\(text)" }
+    static func thoughtOf(_ mark: String, on: String) -> String? {
+        let head = "morning|\(on)|"
+        return mark.hasPrefix(head) ? String(mark.dropFirst(head.count)) : nil
+    }
+
     /// The one opener for a line of `kind` ringing at `ring`, or nil (then no line of hers). `dated`: facts and threads
     /// of theirs with a day; `open`: her memory's due undated thread; `asked`: things already asked (once each, ever).
     public static func pick(kind: SpeaksFirstKind, ring: Date, calendar: Calendar, dated: [SpeaksFirstSource],
@@ -585,6 +603,11 @@ public enum SpeaksFirstOpening {
         }
         for (relation, source) in candidates {
             if source.learned || disputed(source) { continue }
+            // Review-69: her memory may hold one sentence of the turn; what they felt was in the next one.
+            if heard.contains(where: { SpeaksFirstGate.found(feeling, $0.text.replacingOccurrences(of: "’", with: "'")) && $0.text.contains(source.text) }) { continue }
+            // One line about one thing a day: the morning of its day thought of them with it, so this evening asks nothing.
+            if kind == .followUp && relation == .onTheDay, let on = source.eventOn,
+               asked.contains(where: { thoughtOf($0, on: on).map { shares($0, source.text) } ?? false }) { continue }
             let asks = !(kind == .morning && relation == .onTheDay)
             if asks && (asked.contains(source.key) || askedThings.contains(where: { same($0, source) })) { continue }
             if kind == .followUp && relation == .onTheDay && !doneBy(source.text, slotHour: slotHour) { continue }

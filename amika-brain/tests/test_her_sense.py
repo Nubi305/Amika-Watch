@@ -3,7 +3,7 @@ Swift is the same), and "what happened with <a thing of theirs>" is no news ques
 
 import pytest
 
-from amika_brain.deed_care import about_theirs
+from amika_brain.deed_care import DeedTurn, about_theirs, own_rows
 from amika_brain.memory import MemoryStore, forget_topic_of, forget_topics
 
 NOON = 1_804_075_200.0
@@ -55,8 +55,33 @@ def test_talk_that_is_no_forget_is_left_alone(text):
     assert forget_topic_of(text) is None and forget_topics(text) is None
 
 
-def test_what_happened_with_theirs_is_theirs():
-    said = "I finished the poster for the fair."
-    assert about_theirs("What happened with the poster?", said)
-    assert not about_theirs("What happened with the election?", said)
+OWN = {"poster": ["I finished the poster for the fair.", "My poster is for the fair.", "I've been working on a poster.", "I made a new poster, it's huge."],
+       "flat viewing": ["I booked a flat viewing for Friday."], "exhaust": ["I finally fixed the exhaust!"]}
+WORLD = {"election": ["I'm anxious about the election.", "I voted in the election.", "I'm working on the election.", "My view on the election is boring.",
+                      "I finished the election coverage."],
+         "strike": ["The train strike made me late."], "president": ["I saw the president on tv."],
+         "bridge": ["I saw they finished the bridge.", "The council finished the bridge.", "I walked over the bridge."]}
+
+
+def asked(store, row, thing):
+    """What deed care makes of the ask, with her recall block as a turn has it."""
+    store.learn_from(row, at=NOON - 3600)
+    his = f"What happened with the {thing}?"
+    return DeedTurn(his, theirs=own_rows(store.recall(his).block())).live
+
+
+@pytest.mark.parametrize("thing,row", [(t, r) for t, rows in OWN.items() for r in rows])
+def test_what_happened_with_theirs_is_no_news(store, thing, row):
+    assert asked(store, row, thing) is None
+
+
+@pytest.mark.parametrize("thing,row", [(t, r) for t, rows in WORLD.items() for r in rows])
+def test_a_world_event_they_mentioned_is_still_news(store, thing, row):
+    assert asked(store, row, thing) == "news"
+
+
+def test_an_older_exchange_is_no_row_of_theirs():
+    block = 'What you remember about him:\n- He said: "I like tea."\nEarlier conversations this reminds you of:\n- He: I finished the poster.'
+    assert own_rows(block) == '- He said: "I like tea."'
+    assert not about_theirs("What happened with the poster?", own_rows(block))
     assert not about_theirs("What happened with the poster?", "")

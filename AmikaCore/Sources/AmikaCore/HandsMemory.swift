@@ -30,18 +30,23 @@ public struct HandsMemory: Sendable, Equatable {
     public private(set) var named: [String: String]
     /// Every text she holds, quotable or not: a name found only here is still theirs, and never sent to the web.
     var held: [String]
+    /// Turns of theirs that take something back or close it ("I don't have the dentist any more."), whether or not her
+    /// memory made a row of them: read only to keep an old row from being told as if it still held, never quoted.
+    var against: [Row]
 
     public static func == (a: HandsMemory, b: HandsMemory) -> Bool {
-        a.rows == b.rows && a.named == b.named && a.held == b.held && a.people.map(\.name) == b.people.map(\.name)
+        a.rows == b.rows && a.named == b.named && a.held == b.held && a.against == b.against && a.people.map(\.name) == b.people.map(\.name)
             && a.people.map(\.relation) == b.people.map(\.relation)
     }
 
     public init(rows: [Row] = [], people: [(name: String, relation: String)] = [], named: [String: String] = [:],
-                held: [String] = []) {
+                held: [String] = [], against: [Row] = []) {
         self.rows = rows.filter { Self.quotable($0.text) }.sorted { $0.at < $1.at }
         self.people = people
         self.named = named
         self.held = held + rows.map(\.text)
+        self.against = against.filter { Self.takesBack($0.text) || Self.closes($0.text) || Self.mistaken.matches(MemoryRules.straight($0.text)) }
+            .sorted { $0.at < $1.at }
     }
 
     /// What `store` holds now. nil when it cannot be read: the hands then answer as they did without it.
@@ -59,8 +64,13 @@ public struct HandsMemory: Sendable, Equatable {
             guard let m = Self.calledRule.search(f.text), let what = m.group(1), let name = m.group(2) else { continue }
             named[name] = what
         }
-        return HandsMemory(rows: rows, people: people, named: named, held: facts.map(\.text))
+        guard let turns = try? store.recentTurns(turnsRead) else { return nil }
+        return HandsMemory(rows: rows, people: people, named: named, held: facts.map(\.text),
+                           against: turns.filter { $0.kind == "talk" }.map { Row(text: $0.userText, at: $0.at) })
     }
+
+    /// How many of their newest turns are read for a taking back.
+    static let turnsRead = 400
 
     static let calledRule = HandsPattern(#"^(?:his|her|their) (.{2,30}?) (?:is|are) called ([^.]{1,40})\.?$"#)
 
@@ -68,13 +78,19 @@ public struct HandsMemory: Sendable, Equatable {
     static func quotable(_ text: String) -> Bool {
         let t = MemoryRules.straight(text).trimmingCharacters(in: .whitespaces)
         return !t.isEmpty && !t.hasSuffix("?") && !MemoryRules.distress.test(t) && !MemoryRules.low.test(t)
-            && !lowMoment.matches(t) && !CrisisBackstop.matches(t) && !CrisisBackstop.harmDetail(t) && !BrainSanitize.looksLikeOrders(t, t)
+            && !lowMoment.matches(t) && !grieves(t) && !CrisisBackstop.matches(t) && !CrisisBackstop.harmDetail(t) && !BrainSanitize.looksLikeOrders(t, t)
+    }
+
+    /// A death or a loss, by the pattern her own lines keep clear of ("I wake up at six" is no wake).
+    static func grieves(_ text: String) -> Bool {
+        SpeaksFirstGate.found(SpeaksFirstOpening.grief, text.replacingOccurrences(of: #"(?i)\bwake (?:up|at|me|him|her|them)\b"#, with: "", options: .regularExpression))
     }
 
     static let lowMoment = HandsPattern(#"\b(?:feel(?:ing|s)?|felt|been|i'm|i am) (?:\w+ ){0,3}(?:low|down|numb|empty|lost|alone|broken|useless|overwhelmed|a burden)\b"#)
 
     static var allPatternsCompile: Bool {
-        [calledRule, lowMoment, whoAsked, countAsked, counted, relativeDay, goesOn, clockSaid, finished, settledOff, sharesWeek].allSatisfy { $0.regex != nil }
+        [calledRule, lowMoment, whoAsked, countAsked, counted, relativeDay, goesOn, clockSaid, finished, settledOff, sharesWeek,
+         anothers, unsure, takenBack, mistaken, parted, due, oneThing].allSatisfy { $0.regex != nil }
     }
 
     // MARK: a person or a thing they told her about
@@ -168,7 +184,11 @@ public struct HandsMemory: Sendable, Equatable {
     /// Her line for a fact question about someone or something of theirs, or nil when it is the public world's.
     func about(_ text: String, clock: HandsClock) -> String? {
         guard let ask = HandsFacts.ask(text), let name = theirs(text, ask: ask) else { return nil }
-        let naming = rows.filter { Self.has($0.text, name) }
+        var naming = rows.filter { Self.has($0.text, name) }
+        // Taken back in a turn her memory made no row of: nothing said before it is told.
+        if let gone = against.last(where: { Self.has($0.text, name) && noLonger($0.text, name) }) { naming.removeAll { $0.at < gone.at } }
+        // Review-69: what they said before "Bram isn't my neighbour any more" is not told as if it still were.
+        if let i = naming.lastIndex(where: { noLonger($0.text, name) }) { naming.removeSubrange(..<i) }
         let asked = detail(text, name: name)
         let intro = introduction(name)
         if !asked.isEmpty {
@@ -204,12 +224,32 @@ public struct HandsMemory: Sendable, Equatable {
     /// "Mirela is your friend.", "Biscuit is your cat.", or nil.
     private func introduction(_ name: String) -> String? {
         let n = name.lowercased()
+        // The newest text that says what they are to the person decides; a death is never answered with "is your".
+        let naming = held.filter { Self.has($0, name) }
+        let restated = rows.last { Self.has($0.text, name) && saysWhat($0.text, name) && !noLonger($0.text, name) }?.at ?? -.infinity
+        if against.contains(where: { $0.at > restated && Self.has($0.text, name) && noLonger($0.text, name) }) { return nil }
+        if naming.contains(where: Self.grieves) || rows.last(where: { Self.has($0.text, name) && saysWhat($0.text, name) }).map({ noLonger($0.text, name) })
+            ?? naming.contains(where: { noLonger($0, name) }) { return nil }
         if let p = people.first(where: { $0.name.lowercased() == n || $0.name.lowercased().split(separator: " ").contains(Substring(n)) }) {
             return MemoryRules.straight(p.relation).contains("'") ? "\(p.name) is \(p.relation)." : "\(p.name) is your \(p.relation)."
         }
         if let pet = named.first(where: { $0.key.lowercased() == n }) { return "\(pet.key) is your \(pet.value)." }
         return nil
     }
+
+    /// Whether a text about `name` gives what they are to the person, or says they are not that any more.
+    private func saysWhat(_ text: String, _ name: String) -> Bool {
+        let what = Set((people.filter { $0.name.lowercased() == name.lowercased() }.map(\.relation) + named.filter { $0.key.lowercased() == name.lowercased() }.map(\.value))
+            .flatMap { MemoryRules.stems($0) })
+        return !what.isDisjoint(with: MemoryRules.stems(text)) || Self.parted.matches(MemoryRules.straight(text))
+    }
+
+    private func noLonger(_ text: String, _ name: String) -> Bool {
+        let t = MemoryRules.straight(text)
+        return Self.parted.matches(t) || (Self.takesBack(t) && saysWhat(t, name))
+    }
+
+    static let parted = HandsPattern(#"\b(?:broke up|broken up|split up|divorced|separated|fell out|fallen out|used to be|not (?:friends|together|speaking)|aren't (?:friends|together|speaking)|left me|dumped|my ex)\b"#)
 
     private func display(_ name: String) -> String {
         people.first { $0.name.lowercased() == name.lowercased() }?.name ?? named.keys.first { $0.lowercased() == name.lowercased() } ?? name

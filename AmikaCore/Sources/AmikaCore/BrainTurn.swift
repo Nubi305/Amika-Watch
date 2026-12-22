@@ -367,7 +367,7 @@ public final class BrainSession {
         // values too, and the live topic waits for her values
         let recallHeld = (recalled && !unheld) || (wide && BrainRecallCare.held(text, said: recallGiven, context: fullContext))
         let hisBefore = (given.map(\.0) + (recallHeld ? [recall.block] : [])).joined(separator: "\n")
-        let theirs = (given.map(\.0) + [recall.block]).joined(separator: "\n")  // her-sense: what is theirs is no news
+        let theirs = DeedCare.ownRows(recall.block)  // her-sense: a thing of their own life is no news
         let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld, theirs: theirs)
         // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
         // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.

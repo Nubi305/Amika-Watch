@@ -5,9 +5,17 @@ import Testing
 // docs/briefs/her-sense.md part 2: her own lines on by default, every line a real sentence, nothing cancelled or
 // finished reopened, nothing around a care episode. Every clock is a fixed made-up instant; every sentence is made up.
 
+extension SpeaksFirstOpening {
+    /// The thing as the code cuts it from their words, before what a locked screen may show (`everyday`).
+    static func cutThing(_ text: String, people: [String] = [], dated: Bool = false) -> String? {
+        cutOut(text, people: people, dated: dated).flatMap { $0.thing.isEmpty ? nil : $0.thing }
+    }
+}
+
 @Suite("her-sense: a line names a thing or nothing")
 struct SpeaksFirstThingsTests {
-    func thing(_ text: String) -> String? { SpeaksFirstOpening.thing(text, dated: true) }
+    // the cut itself; what of it a locked screen may show is SpeaksFirstLockedScreenTests
+    func thing(_ text: String) -> String? { SpeaksFirstOpening.cutThing(text, dated: true) }
 
     @Test func whatHappensOnADayIsNamedAsItIsWritten() {
         for (text, want) in [("I have a dentist appointment on friday", "dentist appointment"), ("i've got an mri on tuesday", "MRI"),
@@ -143,5 +151,84 @@ struct SpeaksFirstCareWindowTests {
         try store.markFlagged(turnId: "t1")
         #expect(try !store.flaggedKeys().isEmpty)
         #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal).isEmpty)
+    }
+}
+
+@Suite("her-sense, review-69: what a line of hers may show on a locked screen")
+struct SpeaksFirstLockedScreenTests {
+    let cal = newYork()
+    let said = at(2026, 12, 5, 20, 0).timeIntervalSince1970  // a Saturday; the thing is on Wednesday 2026-12-09
+    let slots: [(SpeaksFirstKind, Date)] = [(.morning, at(2026, 12, 9, 7, 10)), (.followUp, at(2026, 12, 9, 18, 10)), (.morning, at(2026, 12, 10, 7, 10))]
+
+    func lines(_ text: String, heard: [SpeaksFirstHeard] = [], asked: Set<String> = []) -> [String?] {
+        let s = SpeaksFirstSource(key: "k", text: text, eventOn: "2026-12-09", at: said)
+        return slots.map { SpeaksFirstOpening.pick(kind: $0.0, ring: $0.1, calendar: cal, dated: [s], open: nil, heard: heard, asked: asked)?.line }
+    }
+
+    @Test func healthLawMoneyAndSecretsAreNeverNamed() {
+        let things = ["an abortion appointment", "a biopsy", "a surgery", "a chemo session", "a therapy session", "an oncology appointment",
+                      "a psychiatrist appointment", "a fertility appointment", "a methadone appointment", "a pregnancy scan", "an std test",
+                      "a blood test", "a rehab session", "a custody hearing", "a parole hearing", "a bankruptcy hearing", "a divorce hearing",
+                      "an eviction hearing", "a court case", "a debt review", "a loan review", "a tax audit", "a redundancy meeting",
+                      "a disciplinary meeting", "a secret date", "an mri", "a doctor appointment", "a group session", "a grading appeal hearing"]
+        let plain: Set<String> = ["Good morning. Thinking of you today.", "Morning. Thinking of you today.", "How did today go?", "How was today?",
+                                  "Good morning. How did Wednesday go?", "Good morning. How was Wednesday?"]
+        for thing in things {
+            for text in ["I have \(thing) on Wednesday", "I've got \(thing) on wednesday at 10am"] {
+                let got = lines(text)
+                #expect(got.allSatisfy { $0.map(plain.contains) ?? true }, "\(text) -> \(got)")
+            }
+        }
+        #expect(lines("I have an abortion appointment on Wednesday")[0] != nil)  // she still thinks of them
+        #expect(lines("My mum's operation is on Wednesday").allSatisfy { !($0 ?? "").contains("operation") })
+    }
+
+    @Test func everydayThingsKeepTheirNames() {
+        for (thing, want) in [("a dentist appointment", "dentist appointment"), ("a job interview", "job interview"), ("a spanish exam", "Spanish exam"),
+                              ("a piano recital", "piano recital"), ("a driving test", "driving test"), ("a school trip", "school trip"),
+                              ("a football match", "football match"), ("a birthday party", "birthday party"), ("a haircut", "haircut")] {
+            #expect(lines("I have \(thing) on Wednesday").allSatisfy { ($0 ?? "").contains(want) }, "\(thing): \(lines("I have \(thing) on Wednesday"))")
+        }
+        #expect(lines("My sister's wedding is on Wednesday")[0]?.contains("sister's wedding") == true)
+        #expect(lines("My therapist's party is on Wednesday")[0]?.contains("therapist") != true)
+    }
+
+    @Test func aFeelingAnywhereInTheTurnKeepsHerQuiet() {
+        for text in ["Exam on wednesday. Really scared about it", "I have an exam on Wednesday. I'm dreading it.", "I have an exam on Wednesday, so anxious"] {
+            #expect(lines(text) == [nil, nil, nil], "\(text)")
+        }
+        // her memory held one sentence of the turn
+        let turn = [SpeaksFirstHeard(text: "I have an exam on Wednesday. Honestly I'm terrified.", at: said)]
+        #expect(lines("I have an exam on Wednesday.", heard: turn) == [nil, nil, nil])
+        #expect(lines("I have an exam on Wednesday.")[0] != nil)
+    }
+
+    /// The morning thought of them with it: that evening asks nothing about it, the next morning may.
+    @Test func oneLineAboutOneThingADay() {
+        let text = "I have a dentist appointment on Wednesday at 10am"
+        #expect(lines(text).allSatisfy { $0 != nil })
+        var ledger = SpeaksFirstLedger()
+        ledger.book(SpeaksFirstBooking(identifier: "m", kind: .morning, fireDate: slots[0].1, hers: true, about: text, aboutOn: "2026-12-09"),
+                    now: at(2026, 12, 8, 12, 0))
+        let got = lines(text, asked: ledger.askedKeys)
+        #expect(got[1] == nil && got[2]?.contains("dentist appointment") == true, "\(got)")
+        // another thing that day is still asked about
+        let other = SpeaksFirstSource(key: "o", text: "I have a job interview on Wednesday", eventOn: "2026-12-09", at: said)
+        #expect(SpeaksFirstOpening.pick(kind: .followUp, ring: slots[1].1, calendar: cal, dated: [other], open: nil, heard: [], asked: ledger.askedKeys) != nil)
+    }
+
+    /// Moved to a later hour of the same day: not asked about before that hour has passed too.
+    @Test func movedToLaterThatDayIsNotAskedTooSoon() {
+        let text = "I have a job interview on Wednesday at 10am"
+        let later = { (hour: String) in [SpeaksFirstHeard(text: "The interview got moved to Wednesday at \(hour)", at: self.said + 3600)] }
+        #expect(lines(text, heard: later("11am"))[1] != nil)
+        #expect(lines(text, heard: later("6pm"))[1] == nil)
+    }
+
+    /// Giving up something else, in words that name it, ends nothing of this.
+    @Test func quittingAnotherThingEndsNothing() {
+        let text = "I have a job interview on Wednesday"
+        #expect(lines(text, heard: [SpeaksFirstHeard(text: "I dropped out.", at: said + 60)])[0] == nil)
+        #expect(lines(text, heard: [SpeaksFirstHeard(text: "I quit the pottery course by the river, too many evenings", at: said + 60)])[0] != nil)
     }
 }

@@ -382,15 +382,21 @@ final class PhoneHands {
             let ledger = ledger, calendar = calendar, places = PhonePlaceReminders.shared.anchors
             let placeAskFirst = PhoneSoul.policy().gate("places.remind") != .run
             // her-sense: what they told her is asked before she says she cannot see something, and before the web.
-            let memory = !careEpisode && ([.calendar, .facts].contains(intent) || Hands.twoParts(said) != nil)
-                ? PhoneHerMind.shared.memory().flatMap(HandsMemory.of) : nil
+            // Only the store is taken here; her facts, people and flagged keys are read in `make`, off the main thread.
+            let store = !careEpisode && ([.calendar, .facts].contains(intent) || Hands.twoParts(said) != nil)
+                ? PhoneHerMind.shared.memory() : nil
             let make: @Sendable () -> HandsReply? = {
-                Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                let memory = store.flatMap(HandsMemory.of)
+                return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                             lists: lists, careEpisode: careEpisode,
                             calendar: calendar, bridge: care, id: id, among: among,
                             places: places, placeAskFirst: placeAskFirst, memory: memory)
             }
-            guard intent == .calendar else { return make() }
+            guard intent == .calendar else {
+                guard store != nil else { return make() }
+                // too slow: no look-up of what may be theirs; her mind answers
+                return await OffMain.read(within: AwaitBound.personalRead, make) ?? nil
+            }
             // their calendar is read inside: off the main thread, and bounded
             if ProcessInfo.processInfo.arguments.contains("-AmikaUITestSlowHands") {  // StreamingUITests: time to press Stop
                 try? await Task.sleep(for: .seconds(20))

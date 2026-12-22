@@ -1089,6 +1089,14 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   they are not doing any more, or that runs over days gets no line. What that costs: a thing in words outside the list
   is never raised, or only its day is ("Thinking of you today."). Phone-eval's blind sets have not been run on this
   version by an independent writer: not measured.
+- **What her own lines show on the Lock Screen (review-69):** her lines about their things ring as notifications, and "Keep
+  her words off the locked screen" is off until they turn it on, so anyone near a locked iPhone can read them. By
+  default a line names a thing only when every word of it is on a short everyday list (`SpeaksFirstOpening.everyday`:
+  dentist, interview, exam, trip, match, birthday and the like). Anything else gets "Thinking of you today." on its
+  morning and "How did today go?" after, which still says something is on; an undated thing outside the list gets
+  nothing. A feeling about it anywhere in the turn: no line. One line about one thing a day: a morning that thought of
+  it leaves the evening quiet, and the next morning may ask. Still shown in their own words: a follow-up they asked for
+  ("You asked me to check in: ...", SpeaksFirstAskBacks.line) and a reminder they set. On a locked device: not measured.
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
   booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her

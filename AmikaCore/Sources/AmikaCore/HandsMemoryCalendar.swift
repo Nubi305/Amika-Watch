@@ -34,21 +34,58 @@ extension HandsMemory {
 
     // MARK: one thing
 
+    /// Review-69: she gives the day in her own words ("You told me Friday at 10am.") only from a row that plainly says
+    /// theirs is on it. Any other row is quoted whole or not used: another person's, one with a "no", a wish or a hedge,
+    /// and one that a later row about the same thing takes back.
     private func thingAnswer(_ subject: Set<String>, clock: HandsClock) -> String? {
-        let about = rows.filter { subject.isSubset(of: MemoryRules.stems($0.text)) }
-        guard let newest = about.last else { return nil }
-        // Their newest words close it ("The dentist is done."): those are the answer, never the day it had.
-        if let closed = about.last(where: { Self.closes($0.text) }) {
-            if !about.contains(where: { $0.at > closed.at && Self.day($0) != nil }) { return quote(closed, clock: clock) }
+        let about = rows.enumerated().filter { subject.isSubset(of: MemoryRules.stems($0.element.text)) }
+        guard let newest = about.last?.element else { return nil }
+        guard let (at, dated) = about.last(where: { Self.day($0.element) != nil && plain($0.element.text) }), let day = Self.day(dated) else {
+            return quote((about.last { !ofAnother($0.element.text) }?.element) ?? newest, clock: clock)
         }
-        guard let dated = about.last(where: { Self.day($0) != nil }), let day = Self.day(dated) else { return quote(newest, clock: clock) }
+        let topic = MemoryRules.topic(dated.text).subtracting(Self.genericThings)
+        // Their newest word against it: over, off, taken back, or another day they are not sure of. That is the answer.
+        let against = rows.indices.last { i in
+            guard i > at else { return false }
+            let text = rows[i].text
+            if i == at + 1, Self.mistaken.matches(MemoryRules.straight(text)) { return true }  // "I got that wrong.", with no word of it
+            guard !ofAnother(text) || Self.settledOff.matches(MemoryRules.straight(text)), !topic.isDisjoint(with: MemoryRules.topic(text)) else { return false }
+            return Self.closes(text) || Self.takesBack(text) || (Self.day(rows[i]) != nil && !plain(text) && about.contains { $0.offset == i })
+        }
+        if let against { return quote(rows[against], clock: clock) }
+        // The same in a turn her memory made no row of: the day is not told, and there is nothing to quote.
+        if self.against.contains(where: { $0.at > dated.at && !topic.isDisjoint(with: MemoryRules.topic($0.text)) && (!ofAnother($0.text) || Self.settledOff.matches(MemoryRules.straight($0.text))) }) { return nil }
         // The hour from the newest row that gives one, no older than their last move of it.
-        let since = about.last { SpeaksFirstGate.found(SpeaksFirstOpening.moved, $0.text) }?.at ?? -.infinity
-        let hour = about.last { $0.at >= since && Self.day($0) == day && Self.hour($0.text) != nil }.flatMap { Self.hour($0.text) }
+        let since = about.last { SpeaksFirstGate.found(SpeaksFirstOpening.moved, $0.element.text) }?.element.at ?? -.infinity
+        let hour = about.last { $0.element.at >= since && Self.day($0.element) == day && plain($0.element.text) && Self.hour($0.element.text) != nil }
+            .flatMap { Self.hour($0.element.text) }
         // "by Thursday" is a day it is due, not a day it is on: her line keeps their words.
         guard !Self.due.matches(dated.text), let said = Self.dayPhrase(day, clock: clock) else { return quote(dated, clock: clock) }
         return "You told me " + (said.past ? "it was " : "") + said.words + (hour.map { " " + $0 } ?? "") + "."
     }
+
+    /// Their own thing, stated: no other person in it, no "no", no wish, no hedge, not over.
+    private func plain(_ text: String) -> Bool {
+        let t = MemoryRules.straight(text)
+        return !ofAnother(t) && !Self.closes(t) && !Self.takesBack(t) && !Self.unsure.matches(t)
+    }
+
+    /// Another person is in it: a relation, a name she holds, "<x>'s", "she", "we", "Imke has".
+    private func ofAnother(_ text: String) -> Bool {
+        let t = MemoryRules.straight(text)
+        return SpeaksFirstGate.found(SpeaksFirstOpening.others, t) || SpeaksFirstGate.found(SpeaksFirstOpening.possessive, t) || Self.anothers.matches(t)
+            || SpeaksFirstGate.found(SpeaksFirstOpening.relations, t.replacingOccurrences(of: SpeaksFirstOpening.compounds.pattern, with: "", options: [.regularExpression, .caseInsensitive]))
+            || people.contains { Self.has(t, $0.name) }
+    }
+
+    static let anothers = HandsPattern(#"\b(?:he|he's|his|him|someone|somebody|everyone)\b|(?-i:\b(?!My\b|It\b|That\b|This\b|The\b)[A-Z][a-z]+) (?:has|had|is having|is going|goes|got) "#)
+    /// A wish, a hedge, a plan not made yet, an old habit: the day in it is not a day it is on.
+    static let unsure = HandsPattern(#"\b(?:wish|if|hop(?:e|ing)|want(?:ed)?|would|i'd|need to|needs to|have to (?:book|get|make|call)|trying|tried|to (?:book|schedule|arrange|make|get|cancel|move)|should|supposed to|used to|might|may (?:be|have|get)|maybe|perhaps|possibly|probably|think|thought|guess|not sure|unsure|not certain|could|tentative(?:ly)?|unless|either|whether|dreamt|dreamed|imagine|instead of|almost|nearly|never|nothing|not)\b|n't\b"#)
+    /// They say it is not so, or no longer.
+    static let takenBack = HandsPattern(#"\b(?:isn't|is not|aren't|are not|wasn't|was not|no longer|any ?more|don't have|do not have|haven't got|have not got|didn't have|never (?:had|was)|there's no|there is no|there was no|there isn't|without|not (?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|ha(?:s|ve) no|got (?:it|that|the \w+|the day) wrong|mixed (?:it|that|them) up|mistaken|my mistake|wrong day|made (?:it|that) up)\b"#)
+    static let mistaken = HandsPattern(#"\b(?:got (?:it|that) wrong|my mistake|mixed (?:it|that|them) up|i was wrong|i made (?:it|that) up|scratch that)\b|^(?:(?:actually|no|wait|sorry|oh|turns out)[, ]+)*(?:it|that)(?:'s not| isn't| wasn't| is not| was not)\b"#)
+
+    static func takesBack(_ text: String) -> Bool { takenBack.matches(MemoryRules.straight(text)) }
 
     static let due = HandsPattern(#"\b(?:by|until|till|before|after|since)\s+(?:the\s+)?(?:end|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|next|this|noon|\d)"#)
 
@@ -93,7 +130,9 @@ extension HandsMemory {
             let later = rows[(i + 1)...]
             // Called off since, by the thing or by the person it was with; or finished since; or said again later (the
             // newest words on it stand, whatever day they give).
-            if later.contains(where: { Self.settledOff.matches(MemoryRules.straight($0.text)) && !topic($0.text).isDisjoint(with: topic(row.text)) }) { continue }
+            if later.contains(where: { (Self.settledOff.matches(MemoryRules.straight($0.text)) || Self.takesBack($0.text)) && !topic($0.text).isDisjoint(with: topic(row.text)) }) { continue }
+            if against.contains(where: { $0.at > row.at && !thing($0.text).isDisjoint(with: thing(row.text)) }) { continue }
+            if let next = later.first, Self.mistaken.matches(MemoryRules.straight(next.text)) { continue }
             if later.contains(where: { Self.finished.matches(MemoryRules.straight($0.text)) && !thing($0.text).isDisjoint(with: thing(row.text)) }) { continue }
             if later.contains(where: { Self.day($0) != nil && !thing($0.text).isDisjoint(with: thing(row.text)) }) { continue }
             kept.append(row)

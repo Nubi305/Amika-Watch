@@ -76,6 +76,75 @@ struct HandsMemoryTests {
     }
 }
 
+@Suite("her-sense, review-69: what is not theirs, or was taken back, is never stated")
+struct HandsMemoryTrueTests {
+    let mine = "I have a dentist appointment on Friday at 10am."
+    func asked(_ said: [String], _ ask: String = "When is my dentist appointment?") throws -> String {
+        try #require(reply(ask, try store(said))).text
+    }
+
+    @Test func aRowThatIsNotTheirsOrNotSoIsQuotedWhole() throws {
+        for row in ["My sister has a dentist appointment on Friday at 10am.", "Imke has a dentist appointment on Friday.",
+                    "I wish I had a dentist appointment on Friday instead of work.", "I might have a dentist appointment on Friday, not sure yet",
+                    "Turns out there's no dentist appointment on Friday", "I need to book a dentist appointment on Friday."] {
+            let line = try asked([row])
+            #expect(!line.contains("You told me Friday") && line.contains("can't see your calendar"), "\(row) -> \(line)")
+            #expect(!line.contains("told me") || line.contains(row.trimmingCharacters(in: .punctuationCharacters)), "\(row) -> \(line)")
+        }
+    }
+
+    @Test func aLaterRowThatTakesItBackIsTheAnswer() throws {
+        for back in ["Actually the dentist isn't Friday, I got that wrong.", "Turns out there's no dentist appointment on Friday",
+                     "I don't have the dentist any more.", "The dentist is cancelled."] {
+            let line = try asked([mine, back])
+            #expect(!line.contains("You told me Friday") && !line.contains("10am"), "\(back) -> \(line)")
+            let day = try reply("What's on Friday?", store([mine, back]))?.text ?? ""
+            #expect(!day.contains("10am"), "\(back) -> \(day)")
+        }
+        #expect(try !asked([mine, "Actually it isn't Friday, I got that wrong."]).contains("Friday at 10am"))
+    }
+
+    @Test func theirOwnDayStillStandsBesideOtherWords() throws {
+        for (said, want) in [([mine, "My sister has a dentist appointment on Thursday at 9am."], "You told me Friday at 10am."),
+                             ([mine, "I'm not looking forward to the dentist."], "You told me Friday at 10am."),
+                             (["The dentist is cancelled.", mine], "You told me Friday at 10am."),  // called off, then a new one
+                             ([mine, "I have a dentist appointment on Saturday at 9am."], "You told me Saturday at 9am.")] {
+            let line = try asked(said)
+            #expect(line.contains(want), "\(said) -> \(line)")
+        }
+    }
+
+    @Test func whoSomeoneWasIsNotWhoTheyAre() throws {
+        let bram = "Bram is my neighbour, he fixes old radios."
+        #expect(try asked([bram], "Who's Bram?").contains("Bram is your neighbour."))
+        let gone = try asked([bram, "Bram isn't my neighbour any more, he moved away."], "Who's Bram?")
+        #expect(!gone.contains("is your neighbour") && !gone.contains("radios") && gone.contains("any more"), "\(gone)")
+        let again = try asked([bram, "Bram isn't my neighbour any more, he moved away.", "Bram is my neighbour again."], "Who's Bram?")
+        #expect(again.contains("Bram is your neighbour."), "\(again)")
+        let died = try asked([bram, "Bram died last week."], "Who's Bram?")
+        #expect(!died.contains("is your neighbour") && !died.contains("died"), "\(died)")
+    }
+
+    @Test func aLossIsNeverQuoted() {
+        #expect(!HandsMemory.quotable("Bram died last week.") && !HandsMemory.quotable("The funeral is on Friday."))
+        #expect(HandsMemory.quotable("I wake up at six on Fridays."))
+    }
+
+    /// In a care episode nothing they told her is said back, whatever the caller hands over.
+    @Test func aCareEpisodeSaysNothingFromMemory() throws {
+        let memory = HandsMemory.of(try store([mine, "I have a piano recital today.", "Bram is my neighbour, he fixes old radios."]))
+        // the last is a plain look at the calendar, which the episode still answers: only the guard keeps the recital out
+        for ask in ["When is my dentist appointment?", "Who's Bram?", "What's on my calendar today?"] {
+            let intent = try #require(Hands.intent(ask))
+            func said(_ care: Bool) -> String? {
+                Hands.reply(to: ask, intent: intent, clock: clock, ledger: HandsLedger(), careEpisode: care, calendar: NoAccess(), id: "s1", memory: memory)?.text
+            }
+            let without = Hands.reply(to: ask, intent: intent, clock: clock, ledger: HandsLedger(), careEpisode: true, calendar: NoAccess(), id: "s1")?.text
+            #expect(said(false)?.contains("old me") == true && said(true) == without, "\(ask): \(said(true) ?? "nil")")
+        }
+    }
+}
+
 @Suite("her-sense: one more thing goes on the list just used")
 struct HandsListAgainTests {
     @Test func andAddCatFoodGoesToTheSameListForHalfAnHour() {
@@ -148,9 +217,24 @@ struct ForgetTopicTests {
 
 @Suite("her-sense: what happened with something of theirs is no news question")
 struct DeedTheirsTests {
-    @Test func onlyWhatTheyNamedIsTheirs() {
-        #expect(DeedCare.aboutTheirs("What happened with the poster?", theirs: "I finished the poster for the fair."))
-        #expect(!DeedCare.aboutTheirs("What happened with the election?", theirs: "I finished the poster for the fair."))
-        #expect(!DeedCare.aboutTheirs("What happened with the poster?", theirs: ""))
+    /// What deed care makes of the ask, with her recall block as a turn has it (test_her_sense.py has the same rows).
+    func live(_ row: String, _ thing: String) throws -> String? {
+        let his = "What happened with the \(thing)?"
+        return DeedTurn(his: his, theirs: DeedCare.ownRows(try store([row]).recall(his).block())).live
+    }
+
+    @Test func aThingOfTheirsIsNoNews() throws {
+        for (row, thing) in [("I finished the poster for the fair.", "poster"), ("My poster is for the fair.", "poster"), ("I've been working on a poster.", "poster"),
+                             ("I booked a flat viewing for Friday.", "flat viewing"), ("I finally fixed the exhaust!", "exhaust")] {
+            #expect(try live(row, thing) == nil, "\(row)")
+        }
+    }
+
+    @Test func aWorldEventTheyMentionedIsStillNews() throws {
+        for (row, thing) in [("I'm anxious about the election.", "election"), ("I voted in the election.", "election"), ("I'm working on the election.", "election"),
+                             ("The train strike made me late.", "strike"), ("I saw the president on tv.", "president"), ("I saw they finished the bridge.", "bridge")] {
+            #expect(try live(row, thing) == "news", "\(row)")
+        }
+        #expect(!DeedCare.aboutTheirs("What happened with the poster?", theirs: DeedCare.ownRows("Earlier conversations this reminds you of:\n- He: I finished the poster.")))
     }
 }

@@ -159,7 +159,7 @@ struct SpeaksFirstRound6Tests {
         #expect(rows.count == 40)
         var whole = 0
         for (row, thing) in rows {
-            let read = SpeaksFirstOpening.reading(row, dated: true)
+            let read = SpeaksFirstOpening.cutOut(row, dated: true)
             if read?.thing == thing { whole += 1 } else if let got = read?.thing, !got.isEmpty {
                 Issue.record("cut: \(row) -> \(got)")
             }

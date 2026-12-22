@@ -340,8 +340,14 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return going
     }
 
-    /// The things asked about or booked to be asked (once each, ever: round 3).
-    public var askedKeys: Set<String> { Set(askedThreads).union(bookings.compactMap(\.threadKey)) }
+    /// The things asked about or booked to be asked (once each, ever: round 3), and the mark of each morning line about a
+    /// thing on its own day (review-69: that evening asks nothing about it).
+    public var askedKeys: Set<String> {
+        Set(askedThreads).union(bookings.compactMap(\.threadKey)).union(bookings.compactMap { b in
+            guard b.kind == .morning, b.threadKey == nil, let about = b.about, let on = b.aboutOn, !on.isEmpty else { return nil }
+            return SpeaksFirstOpening.thoughtOfMark(about, on: on)
+        })
+    }
 
     /// The pending lines `ids` go; a check-in among them may be booked again. Returns those that were pending.
     @discardableResult
@@ -739,8 +745,8 @@ public enum SpeaksFirstPlan {
                 }
             }
         }
-        let wait = ledger.eventLinesWait(calendar: calendar, settings: settings) ?? .distantPast
-        for date in mornings.sorted() where date > wait {
+        // After a flagged turn nothing rings before or with the check-in: the care episode above lasts until it has rung.
+        for date in mornings.sorted() {
             let id = identifier(.morning, on: date, calendar: calendar)
             if ledger.bookings.contains(where: { $0.identifier == id }) {
                 reasons.append("morning booked")
@@ -753,9 +759,7 @@ public enum SpeaksFirstPlan {
         }
         if !gentle, let thread, !ledger.askedThreads.contains(thread.key),
            !ledger.bookings.contains(where: { $0.threadKey == thread.key }) {
-            if let date = next(followUpAt, after: now, calendar: calendar), date <= wait {
-                reasons.append("follow-up: after the check-in")
-            } else if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
+            if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
                 let id = identifier(.followUp, on: date, calendar: calendar)
                 if ledger.bookings.contains(where: { $0.identifier == id }) {
                     reasons.append("follow-up booked for that day")
@@ -1313,6 +1317,9 @@ extension SpeaksFirstWriter {
             out.append(got)
             if got.yielded { break }
             if got.text != nil, let key = got.slot.thread?.key { asked.insert(key) }
+            if got.text != nil, slot.kind == .morning, let pick = got.pick, pick.relation == .onTheDay {
+                asked.insert(SpeaksFirstOpening.thoughtOfMark(pick.source.text, on: pick.source.eventOn ?? ""))
+            }
         }
         return out
     }

@@ -1042,7 +1042,7 @@ class AmikaBrain(Brain):
             # block's values too, and the live topic waits for her values
             held = (recalled and not unheld) or (wide and recall_care.held(mind_heard, given, full_context))
             his_before = "\n".join([his for his, _hers in history] + ([recall.block()] if held else []))
-            theirs = "\n".join([his for his, _hers in history] + [recall.block()])  # her-sense: what is theirs is no news
+            theirs = deed_care.own_rows(recall.block())  # her-sense: a thing of their own life is no news
             deed = None if taken else deed_care.DeedTurn(mind_heard, deed_context, signal, his_before, held, theirs)
             # Round 2i: on a turn honesty, canon or story owns (held until whole), deed care judges her own words after
             # that rule's repair and drops only her claims; the owner's line is never read or cut

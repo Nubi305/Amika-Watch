@@ -105,7 +105,7 @@ struct SpeaksFirstWholeTests {
         #expect(pick(.followUp, at(2026, 12, 5, 18, 10))?.line == "How did today go?")
         #expect(pick(.morning, at(2026, 12, 6, 7, 10))?.line == "Good morning. How did Saturday go?")
         #expect(pick(.followUp, at(2026, 12, 6, 18, 10))?.line == "How did Saturday go?")
-        #expect(SpeaksFirstOpening.thing("dress rehearsal proper saturday", dated: true) == nil)
+        #expect(SpeaksFirstOpening.cutThing("dress rehearsal proper saturday", dated: true) == nil)
         #expect(SpeaksFirstOpening.line(.followUp, .open, thing: "", seed: 0) == nil)
     }
 
@@ -185,7 +185,7 @@ struct SpeaksFirstWholeTests {
         #expect(rows.count == 60)
         var named = 0, noThing = 0, silent = 0, unnamed: [String] = []
         for (row, whole) in rows {
-            guard let read = SpeaksFirstOpening.reading(row, dated: true) else { silent += 1; unnamed.append("silent: \(row)"); continue }
+            guard let read = SpeaksFirstOpening.cutOut(row, dated: true) else { silent += 1; unnamed.append("silent: \(row)"); continue }
             if read.thing.isEmpty { noThing += 1; unnamed.append("its day: \(row)"); continue }
             #expect(read.thing == whole, "cut: \(row) -> \(read.thing)")
             named += 1
@@ -243,7 +243,7 @@ struct SpeaksFirstWholeTests {
         ]
         #expect(rows.count == 40)
         for row in rows {
-            let named = SpeaksFirstOpening.thing(row, dated: true)
+            let named = SpeaksFirstOpening.cutThing(row, dated: true)
             #expect(named == nil, "named: \(row) -> \(named ?? "")")
         }
     }

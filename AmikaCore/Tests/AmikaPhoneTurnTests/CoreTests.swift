@@ -153,17 +153,17 @@ import Testing
                                 "seed": 0, "event_lines": false])
         #expect(off["lines"]?.array?.isEmpty == true && off["reason"] == "event lines off", "\(off.line())")
         // round 4: kind "plan" books in one call the day's morning (a wish), its
-        // evening (an ask) and the morning after, which asks nothing more (one ask per thing, both slots)
+        // evening and the morning after (review-69: the day's one line about it was the morning's, so the next morning asks)
         let plan = await ask(c, ["id": 12, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
                                  "seed": 0])
         let lines = plan["lines"]?.array ?? []
         try #require(lines.count == 3, "\(plan.line())")
         #expect(lines.map { $0["kind"]?.string ?? "" } == ["morning", "follow_up", "morning"], "\(plan.line())")
         #expect(lines.map { $0["booked"]?.string ?? "" } == ["Good morning. Thinking of you today, with your job interview.",
-                                                              "How did your job interview go today?", ""], "\(plan.line())")
+                                                              "", "Good morning. How did your job interview go?"], "\(plan.line())")
         #expect(lines.last?["fire_at"]?.string?.hasPrefix("2026-12-09") == true)
         // what was asked before (its key): nothing asks again
-        let key = lines[1]["pick"]?["key"]?.string ?? ""
+        let key = lines[2]["pick"]?["key"]?.string ?? ""
         let again = await ask(c, ["id": 13, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10", "asked": [.string(key)]])
         #expect(again["booked_by"] == "none" && again["reason"] == "no thread", "\(again.line())")
         #expect(mind.seen.isEmpty)

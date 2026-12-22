@@ -95,7 +95,7 @@ struct SpeaksFirstWindowTests {
         ]
         let said = at(2026, 12, 6, 20, 0).timeIntervalSince1970
         for (text, thing) in cases {
-            #expect(SpeaksFirstOpening.thing(text, dated: true) == thing, "\(text)")
+            #expect(SpeaksFirstOpening.cutThing(text, dated: true) == thing, "\(text)")
             let row = SpeaksFirstSource(key: "k", text: text, eventOn: "2026-12-07", at: said)
             let p = SpeaksFirstOpening.pick(kind: .morning, ring: at(2026, 12, 8, 7, 10), calendar: cal, dated: [row], open: nil,
                                             heard: [], asked: [])
@@ -108,7 +108,7 @@ struct SpeaksFirstWindowTests {
         // The window rule leaves an event's own span alone (whether the rest names it is the earlier rounds' read).
         #expect(SpeaksFirstOpening.withoutWindows("my shift is from 2 until 10 on monday") == "my shift is from 2 until 10 on monday")
         #expect(SpeaksFirstOpening.withoutWindows("work from 9 till 5 on friday") == "work from 9 till 5 on friday")
-        #expect(SpeaksFirstOpening.thing("got my shift on friday until 10pm", dated: true) == "shift")
-        #expect(SpeaksFirstOpening.thing("I have a job interview on Monday") == "job interview")
+        #expect(SpeaksFirstOpening.cutThing("got my shift on friday until 10pm", dated: true) == "shift")
+        #expect(SpeaksFirstOpening.cutThing("I have a job interview on Monday") == "job interview")
     }
 }

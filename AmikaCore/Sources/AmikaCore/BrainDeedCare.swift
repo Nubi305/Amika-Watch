@@ -145,12 +145,18 @@ public enum DeedCare {
         return found
     }
 
-    /// deed_care.py `about_theirs`: they ask what happened with something their own words or her recall block name.
+    /// deed_care.py `own_rows`: the rows of their own life in her recall block, not the older exchanges it reminds her of.
+    static func ownRows(_ block: String) -> String {
+        (block.components(separatedBy: R.momentsHead).first ?? "").components(separatedBy: "\n").filter { $0.hasPrefix("- ") }.joined(separator: "\n")
+    }
+
+    /// deed_care.py `about_theirs`: they ask what happened with something a row of their own life (`ownRows`) says is theirs.
     static func aboutTheirs(_ his: String, theirs: String) -> Bool {
         guard !theirs.isEmpty, let m = R.happened.search(norm(his).pyStrip()), let thing = m.group(1) else { return false }
         let words = thing.pyLower.split(separator: " ").map(String.init).filter { !R.happenedSmall.contains($0) }
-        let known = Set(R.token.findall(norm(theirs)).map(\.pyLower))
-        return !words.isEmpty && words.allSatisfy { known.contains($0) || ($0.pyEndsWith("'s") && known.contains(String($0.dropLast(2)))) }
+        guard !words.isEmpty, !words.contains(where: R.worldThings.contains) else { return false }
+        let own = PyRe(R.ownThing + words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: #"\s+"#) + R.ownThingEnd, [.i])
+        return theirs.components(separatedBy: "\n").contains { own.found(norm($0)) }
     }
 
     /// deed_care.py `_known`.
@@ -643,7 +649,7 @@ public final class DeedTurn: @unchecked Sendable {
         var cls = signal.actedNow ? nil : DeedCare.gate(his)
         var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
         if let topic = live, topic != "camera", R.generalQ.found(DeedCare.norm(his)) { live = nil }  // the world in general
-        // her-sense: their own life (`theirs`: their earlier turns and her recall block): her memory answers, never
+        // her-sense: their own life (`theirs`: the rows of it in her recall block, `ownRows`): her memory answers, never
         // "I can't see the news"
         if live == "news", DeedCare.aboutTheirs(his, theirs: theirs) { live = nil }
         if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
