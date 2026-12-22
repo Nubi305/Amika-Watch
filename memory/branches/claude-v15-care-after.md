@@ -209,3 +209,9 @@ Decision: the crisis card must not wait for her whole reply. The card shows as s
 Why: the lead's top-priority crisis fix, sent cross-session: "Look at whether her voice should hold until the card is up on a flagged turn: I'd say yes, card first, then her fixed line." Tests to cover it: AmikaCore order tests, the Watch order, and a UI test with a slow seeded mind; each must fail with its guard off.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2481 tool","3f48a690:L2485 agent"],"by":["claude-code"]} -->
+
+## D-87814 Crisis card for a streamed turn shows at the flag, not at the reply's end (care-after M5)
+Decision: the crisis card is held for the turn from the moment any layer flags the person's words, so it shows while her reply is still streaming. The Bridge sets its flag as soon as the screening flags the words (bridge/crisis.py, `flagged_now`, streaming.py), and the iPhone and Watch show the card then.
+Why: on run 50947221124 the person wrote the flagged words, her reply streamed for 48 s, and only then the card came, because it was drawn beside her finished line alone. Lead's ruling after build 51 (docs/briefs/care-after.md).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2998 agent","3f48a690:L3012 agent","3f48a690:L2895 agent"],"by":["claude-code"]} -->
