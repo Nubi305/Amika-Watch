@@ -10,6 +10,7 @@
 # tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
+# AmikaWatchUITests names in the same line run on a Watch simulator, in a step of their own (watch-alive).
 name: Compile
 on:
   push:
@@ -31,7 +32,7 @@ defaults:
 jobs:
   apple:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       # The job's start, so the crash reports step reads this run's reports only.
@@ -62,6 +63,7 @@ jobs:
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/phone.log \
             | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: AmikaWatch with its tests (build-for-testing, watchOS Simulator)
+        id: watch
         if: success() || failure()
         run: |
           set -o pipefail
@@ -107,13 +109,46 @@ jobs:
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
             | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP" | awk 'NR<=1500 { print; fflush() }'
+      # The Watch app's UI tests the line names (watch-alive: WristTapUITests was compiled by every run and never run).
+      # The Watch ci.yml's main run picks; booted first (a cold watchOS simulator times out the first launch), stopped
+      # with SIGINT as the iPhone's step.
+      - name: Probe on the Watch (the AmikaWatchUITests the request's last line names, if any)
+        id: probewatch
+        if: (success() || failure()) && steps.watch.outcome == 'success'
+        timeout-minutes: 35
+        run: |
+          set -o pipefail
+          ONLY=$(python3 .github/scripts/compile_probe.py --watch docs/compile/REQUEST.md)
+          if [ -z "$ONLY" ]; then echo "no Watch probe asked"; exit 0; fi
+          WATCH=$(python3 .github/scripts/pick_simulator.py watchOS '40mm|41mm|42mm|Watch')
+          echo "probe on $WATCH:" $ONLY
+          xcrun simctl boot "$WATCH" 2>/dev/null || true
+          xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
+          ( sleep 1860 && echo "probe: stopping xcodebuild at 31 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-watch-stop.log 2>&1 &
+          STOP=$!
+          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-watch-stop.log 2>/dev/null || true' EXIT
+          xcodebuild test-without-building -scheme AmikaWatch -destination "id=$WATCH" -derivedDataPath build/dd \
+            -resultBundlePath build/probe-watch.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe-watch.log \
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|ALIVE|WATCH-" | awk 'NR<=1500 { print; fflush() }'
       # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
       # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
       # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named
       # test has no "Test Case ... started" line in the log (a crash or a stop before it, too).
       - name: Probe (every named test started)
-        if: always() && steps.probe.outcome != 'skipped'
-        run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
+        if: always() && (steps.probe.outcome != 'skipped' || steps.probewatch.outcome != 'skipped')
+        run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log build/probe-watch.log
+      - name: Probe screenshots (Watch)
+        if: always() && steps.probewatch.outcome != 'skipped'
+        run: |
+          [ -d build/probe-watch.xcresult ] || { echo "no Watch probe result bundle"; exit 0; }
+          xcrun xcresulttool export attachments --path build/probe-watch.xcresult --output-path build/screens-probe-watch || true
+          python3 .github/scripts/name_screens.py build/screens-probe-watch || true
+          for f in $(find build/screens-probe-watch -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null | sort | head -30); do
+            sips -s format jpeg -s formatOptions 80 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
       # The app's crash reports from this run, if the probe left any (ways-in round 54: three tests ended on a fresh
       # Home, as if the app had been started again, with no crash in xcodebuild's log): exception, reason, the crashed
       # thread's frames. With none (CRASH-NONE), an end without a report (watchdog, jetsam) shows in the simulator's

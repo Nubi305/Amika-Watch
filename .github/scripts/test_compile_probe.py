@@ -1,4 +1,4 @@
-"""compile_probe.py: which iPhone UI tests a compile request's last line asks compile.yml to run."""
+"""compile_probe.py: which UI tests a compile request's last line asks compile.yml to run."""
 from __future__ import annotations
 
 import subprocess
@@ -26,14 +26,14 @@ def test_only_the_last_line_counts():
 @pytest.mark.parametrize("bad", [
     "AmikaPhoneUITests/PairingUITests; rm -rf ~",
     "AmikaPhoneUITests/PairingUITests/testX$(curl example.com)",
-    "AmikaWatchUITests/DesignUITests",  # the Watch app is not built for a simulator id here
+    "AmikaWatchTests/DesignUITests",  # no such target
     "-skip-testing:AmikaPhoneUITests/PairingUITests",
     "AmikaPhoneUITests/PairingUITests/notATest",
     "AmikaPhoneUITests/*",
     "AmikaPhoneUITests/PairingUITests/testA/extra",
     "AmikaPhoneUITests/../AmikaPhoneTests/X",
 ])
-def test_anything_but_an_iphone_ui_test_name_is_refused(bad):
+def test_anything_but_a_test_name_is_refused(bad):
     with pytest.raises(Refused):
         probe_names(f"- lead dddd4444: try probe: {PAIR} {bad}\n")
 
@@ -125,3 +125,36 @@ def test_the_unit_tests_hosted_in_the_app_can_be_probed_too():
     # a unit test's start is told apart from a UI test's of the same class name
     log = "Test Case '-[AmikaPhoneTests.GivenNamesShipTests testTheNamesListIsReadFromInsideTheApp]' started.\n"
     assert never_started([NAMES, "AmikaPhoneUITests/GivenNamesShipTests"], log) == ["AmikaPhoneUITests/GivenNamesShipTests"]
+
+
+WRIST = "AmikaWatchUITests/WristTapUITests"
+
+
+def test_the_watch_apps_ui_tests_run_apart_from_the_iphones(tmp_path):
+    assert unknown([WRIST, WRIST + "/testHerLineWithHerFace"], SOURCE) == []
+    assert unknown(["AmikaWatchUITests/PairingUITests"], SOURCE) == [
+        "AmikaWatchUITests/PairingUITests: no XCTestCase class PairingUITests in AmikaWatchUITests"]
+    request = tmp_path / "REQUEST.md"
+    request.write_text(f"- lead 5555ffff: probe: {PAIR} {WRIST}\n", encoding="utf-8")
+
+    def printed(*flags: str) -> list[str]:
+        out = subprocess.run([sys.executable, str(SCRIPT), *flags, str(request)], capture_output=True, text=True)
+        assert out.returncode == 0
+        return out.stdout.split()
+
+    assert printed() == [f"-only-testing:{PAIR}"]  # the iPhone's step never gets a Watch name
+    assert printed("--watch") == [f"-only-testing:{WRIST}"]
+    request.write_text(f"- lead 5555ffff: probe: {WRIST}\n", encoding="utf-8")
+    assert printed() == [] and printed("--watch") == [f"-only-testing:{WRIST}"]
+
+
+def test_started_reads_both_simulators_logs(tmp_path):
+    request, phone, watch = tmp_path / "REQUEST.md", tmp_path / "probe.log", tmp_path / "probe-watch.log"
+    request.write_text(f"- lead 6666aaaa: probe: {PAIR} {WRIST}\n", encoding="utf-8")
+    phone.write_text("Test Case '-[AmikaPhoneUITests.PairingUITests testSettingsPairBridgeOpensTheScanner]' started.\n",
+                     encoding="utf-8")
+    args = [sys.executable, str(SCRIPT), "--started", str(request), str(phone), str(watch)]
+    missing = subprocess.run(args, capture_output=True, text=True)  # the Watch's step left no log
+    assert missing.returncode == 1 and missing.stdout.strip() == f"probe: named but never started: {WRIST}"
+    watch.write_text("Test Case '-[AmikaWatchUITests.WristTapUITests testHerLineWithHerFace]' started.\n", encoding="utf-8")
+    assert subprocess.run(args, capture_output=True, text=True).returncode == 0

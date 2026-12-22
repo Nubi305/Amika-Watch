@@ -1,14 +1,16 @@
-"""The iPhone UI tests a compile request asks compile.yml to run once both apps have built: a probe.
+"""The UI tests (iPhone or Watch) a compile request asks compile.yml to run once both apps have built: a probe.
 
 A UI-test failure in a deciding run used to cost another deciding run (about 100 minutes) to read more evidence; a
 probe runs the named tests alone after compile.yml's build (lead run 47514814572: one Dynamic Type audit and one
 Pairing test). Only the request file's last non-empty line counts, so an older request never runs again. It asks for a
 probe by ending in "probe:" and one to six names, each AmikaPhoneUITests/Class or AmikaPhoneUITests/Class/testMethod,
-or the same in AmikaPhoneTests, the unit tests hosted in the app (round 20: GivenNamesShipTests):
+or the same in AmikaPhoneTests, the unit tests hosted in the app (round 20: GivenNamesShipTests), or in
+AmikaWatchUITests, the Watch app's UI tests (watch-alive: WristTapUITests was compiled and never run):
 
     - lead 1234abcd: why this compile ... probe: AmikaPhoneUITests/PairingUITests/testSettingsPairBridgeOpensTheScanner
 
-Prints one -only-testing: argument per line, or nothing when the last line asks for no probe. The names go into an
+Prints one -only-testing: argument per line for the iPhone's names, or with --watch first for the Watch's (they run on
+their own simulator, in a step of their own), and nothing when the last line asks for none. The names go into an
 xcodebuild command line, so a probe line with anything else in it is refused (exit 2) and nothing runs.
 
 xcodebuild runs nothing for an -only-testing name that matches no test, and says nothing about it: probe 47637934285
@@ -16,7 +18,7 @@ named AmikaPhoneUITests/LabUITests/testLabPassesTheAccessibilityAudit (the file'
 and that test never started while the step looked like a run. So each name must be a class declared in
 AmikaPhoneUITests (and its method one declared there) before anything runs, and after the run
 
-    compile_probe.py --started docs/compile/REQUEST.md build/probe.log
+    compile_probe.py --started docs/compile/REQUEST.md build/probe.log build/probe-watch.log
 
 fails with words ("named but never started: ...") when a named test has no "Test Case ... started" line.
 """
@@ -31,15 +33,16 @@ SOURCE = ROOT / "AmikaPhoneUITests"
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b", re.M)
 EXTENSION = re.compile(r"^\s*extension\s+([A-Za-z0-9_]+)\b", re.M)
 METHOD = re.compile(r"\bfunc\s+(test[A-Za-z0-9_]*)\s*\(")
-STARTED = re.compile(r"Test Case '-\[(AmikaPhone(?:UI)?Tests)\.([A-Za-z0-9_]+) (test[A-Za-z0-9_]*)\]' started")
+STARTED = re.compile(r"Test Case '-\[(AmikaPhone(?:UI)?Tests|AmikaWatchUITests)\.([A-Za-z0-9_]+) (test[A-Za-z0-9_]*)\]' started")
 
-NAME = re.compile(r"AmikaPhone(?:UI)?Tests/[A-Z][A-Za-z0-9]*(/test[A-Za-z0-9_]*)?")
+NAME = re.compile(r"(?:AmikaPhone(?:UI)?Tests|AmikaWatchUITests)/[A-Z][A-Za-z0-9]*(/test[A-Za-z0-9_]*)?")
+WATCH = "AmikaWatchUITests/"
 MARK = "probe:"
 MOST = 6
 
 
 class Refused(ValueError):
-    """A probe line that names something other than the iPhone app's UI or unit tests."""
+    """A probe line that names something other than the iPhone app's UI or unit tests or the Watch app's UI tests."""
 
 
 def probe_names(text: str) -> list[str]:
@@ -53,7 +56,7 @@ def probe_names(text: str) -> list[str]:
         raise Refused(f"a probe runs at most {MOST} names, this one has {len(names)}")
     for name in names:
         if not NAME.fullmatch(name):
-            raise Refused(f"not an iPhone test name: {name!r} (AmikaPhoneUITests/Class[/testMethod] or AmikaPhoneTests/...)")
+            raise Refused(f"not a test name: {name!r} (AmikaPhoneUITests/Class[/testMethod], AmikaPhoneTests/... or AmikaWatchUITests/...)")
     return names
 
 
@@ -73,7 +76,7 @@ def declared(source: Path) -> dict[str, set[str]]:
 
 def unknown(names: list[str], source: Path) -> list[str]:
     """Why each name that matches no declared test would run nothing (empty when every name is there). `source` is the
-    UI tests' folder; an AmikaPhoneTests name is looked up in the AmikaPhoneTests folder beside it."""
+    iPhone UI tests' folder; another target's name is looked up in that target's folder beside it."""
     problems = []
     for name in names:
         parts = name.split("/")
@@ -108,7 +111,8 @@ def never_started(names: list[str], log: str) -> list[str]:
 
 def main(argv: list[str]) -> int:
     started_mode = len(argv) > 1 and argv[1] == "--started"
-    request = argv[2] if started_mode else argv[1]
+    watch = len(argv) > 1 and argv[1] == "--watch"
+    request = argv[2] if started_mode or watch else argv[1]
     try:
         names = probe_names(Path(request).read_text(encoding="utf-8"))
         if not started_mode:
@@ -122,8 +126,8 @@ def main(argv: list[str]) -> int:
         if not names:
             print("no probe asked")
             return 0
-        log_path = Path(argv[3])
-        log = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+        logs = [Path(path) for path in argv[3:]]
+        log = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in logs if path.exists())
         missing = never_started(names, log)
         if missing:
             print(f"probe: named but never started: {', '.join(missing)}")
@@ -131,7 +135,8 @@ def main(argv: list[str]) -> int:
         print(f"probe: every named test started ({len(names)} name(s))")
         return 0
     for name in names:
-        print(f"-only-testing:{name}")
+        if name.startswith(WATCH) == watch:
+            print(f"-only-testing:{name}")
     return 0
 
 
