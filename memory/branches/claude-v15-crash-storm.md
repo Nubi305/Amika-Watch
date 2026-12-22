@@ -360,3 +360,26 @@ Decision: the crisis bar requires the crisis card on screen before her first wor
 Why: the lead's number (2026-12-22), app open and her mind warm; the 5 s figure stays unsettled until it is measured on a Mac.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5104 tool","d6068725:L5115 agent","d6068725:L5191 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83814 Batch64 bar run 50973509758 (seed 27800): harness faults spoiled every iPhone journey; no app crash seen
+Run 50973509758, app 6cfb9de28, harness 83773800, job 157404162796, SIMULATOR. (1) 'Newest' counted lines then indexed a lazy list; XCTest failed the test 13 times ("No matches found for Element at index N"), each a relaunch, so texting hit its 55-minute limit at turn 25 of 50 with 11 turns timed. (2) The cut step's storm_turns.sh loop kept running: iPhone turns 41-48 are in the stage log at 07:08-07:15 while only the Watch case should have run, and the crisis, voice, Watch-link and download runners ended with no failure line. So batch64's setup Say hi, crisis, voice, Watch and download results say nothing about the app. (3) nsurlsessiond refused both the app and the runner ("does not have a bundle ID, rejecting connection"); the background control ended with error -1 in 307 ms, the plain one fetched 100 MB. The harness build is unsigned, so it lacks application-identifier: likely cause, unproven until a signed build runs. (4) The 11 timed turns took 34-125 s; first token 3-79 s, median 16 s over 36 turns (the 79 s was the first load), replies 220 tokens stop=length. (5) Emoji turn 3 answered in 36 s with a complete stage log: build 51's silence did not recur. Fixed in the harness, not yet run on a Mac: one snapshot (Chat), STORM_LIMIT, storm_clear.sh, 'Restarting after' printed, locally signed build.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83821 Texting reads one snapshot; storm_clear.sh ends leftover steps' processes
+Decision: the texting 'Newest' read takes one snapshot of the Chat list (the last Chat line) instead of counting lines then indexing. A new `.github/scripts/storm_clear.sh` ends leftover processes of an earlier step (for example `xcodebuild test-without-building`) before a later step runs.
+Why: run 50973509758 failed the texting test 13 times with 'No matches found for Element at index', each failure a relaunch, so texting hit its 55-minute limit at turn 25 of 50. The cut step's loop kept running and took the simulator from setup, crisis, voice, the Watch and download, whose test runners then died with no failure line.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5240 tool","d6068725:L5256 agent","d6068725:L5330 agent","d6068725:L5337 tool","d6068725:L5342 agent","d6068725:L5350 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83815 Background URLSession download fails on the unsigned simulator build (suspected)
+Background URLSession download in the simulator on batch64 run 50973509758: `STORM-NETCONTROL session=background bytes=0 first-bytes-ms=-1 end="error NSURLErrorDomain -1" ms=307`, and nsurlsessiond logs 'Peer connection was rejected by the listener (xpc_connection_cancel())'. The app and the test runner were both refused.
+Suspected cause, not verified: the build is unsigned (CODE_SIGNING_ALLOWED=NO), so nsurlsessiond has no bundle ID for the app. A web search found no authoritative fix (one forum thread, Apple Developer Forums 742096, points at the same kind of issue). Next: run one locally signed build to test it.
+Also to check: after an interrupted download, the app shows no error and waits for Resume or a network change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5249 agent","d6068725:L5298 tool","d6068725:L5362 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83816 Batch64 texting timings on the simulator
+On batch64 run 50973509758 (seed 27800, SIMULATOR), the 11 timed texting turns took 34,079 to 124,754 ms (per turn; the slowest was the first load). First-token over 36 turns: min 2.983 s, median 16.064 s, max 78.894 s. Mind is the small Qwen2.5-0.5B-Instruct q4_0. These are simulator numbers, not phone numbers.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5330 agent","d6068725:L5337 tool"],"by":["claude-code"]} -->
