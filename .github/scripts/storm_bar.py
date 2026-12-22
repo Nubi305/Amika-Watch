@@ -71,6 +71,11 @@ SETUP_END = re.compile(r"STORM-BAR setup end home=(\w+) alive=(\w+) steps=(\d+) 
 SETUP_STUCK = re.compile(r'STORM-BAR setup stuck step="([^"]*)" reason=(\S+)')
 
 
+SETUP_ASKED_ON_DISK = "STORM-BAR setup asked-to-download-on-disk"
+SETUP_ASKED_ON_DISK_WHY = ("asked to download her mind although it is on this iPhone and checked (app: the mind step "
+                           "switches on MindDownload.gate, which reads consent only, not `ready`)")
+
+
 def judge_setup(barlog: str) -> tuple[bool, str]:
     """First run to her first reply and on to Home (StormBarUITests.testSetupReachesHerFirstReply)."""
     end = SETUP_END.search(barlog)
@@ -80,6 +85,8 @@ def judge_setup(barlog: str) -> tuple[bool, str]:
     reasons = []
     if not alive:
         reasons.append("the app stopped during first run")
+    if SETUP_ASKED_ON_DISK in barlog:
+        reasons.append(SETUP_ASKED_ON_DISK_WHY)
     stuck = SETUP_STUCK.search(barlog)
     if stuck:
         reasons.append(f'stuck on "{stuck[1]}": {stuck[2]}')

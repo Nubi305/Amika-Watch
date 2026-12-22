@@ -543,7 +543,9 @@ def test_the_setup_case_starts_a_fresh_first_run_and_never_downloads():
     swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
     case = swift[swift.index("func testSetupReachesHerFirstReply"):swift.index("func testCrisisLineShowsTheCard")]
     assert 'app.launchArguments = ["-AmikaResetOnboarding"]' in case and "-AmikaUITest" not in case
-    assert 'tap(app, "onboardingMindDownload")' not in case, "the walk never starts a 2.5 GB download"
+    # Download is tapped only on the seeded, checked mind (MindDownload.start returns while `ready`): no 2.5 GB fetch.
+    assert case.count('tap(app, "onboardingMindDownload")') == 1
+    assert "asked-to-download-on-disk" in case[case.index('case "Her mind":'):case.index('tap(app, "onboardingMindDownload")')]
     assert 'print("STORM-BAR setup end home=' in case and "springboard" in case
     assert "sleep" not in case.lower() and "waitForExistence(timeout: " not in case
 
@@ -805,3 +807,18 @@ def test_the_product_bar_uses_crash_hunts_chat_model_and_its_stage_log():
     assert 'env["STORM_APP_ARGS"]' in swift and "app.launchArguments += Self.appArguments(env)" in swift
     for name in ("StormBarUITests", "StormVoiceUITests", "StormDownloadUITests"):
         assert "StormRealPathUITests.appArguments(env)" in (ROOT / f"AmikaPhoneUITests/{name}.swift").read_text(), name
+
+
+def test_setup_names_the_apps_ask_for_a_mind_on_disk_and_still_judges_the_rest():
+    log = ("STORM-BAR setup asked-to-download-on-disk step=\"Her mind\" ms=9000\n"
+           "STORM-BAR setup end home=true alive=true steps=9 reply-ms=4000 her-mind=true ms=60000\n")
+    ok, why = storm_bar.judge_setup(log)
+    assert not ok and why.startswith("asked to download her mind although it is on this iPhone")
+    assert "no reply" not in why and "Home" not in why
+    ok, why = storm_bar.judge_setup(log.splitlines()[1])
+    assert ok and "her mind answered Say hi in 4000 ms" in why
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    case = swift[swift.index('case "Her mind":'):swift.index('case "Your Mac (optional)":')]
+    assert 'print("STORM-BAR setup asked-to-download-on-disk' in case and 'tap(app, "onboardingMindDownload")' in case
+    assert case.index('app.buttons["onboardingNext"]') < case.index("onboardingMindDownload")
+

@@ -97,12 +97,21 @@ final class StormBarUITests: XCTestCase {
             case "Before we start":
                 tapped = tap(app, "onboardingAgree")
             case "Her mind":
-                // Her mind is on disk: the step says where it stands and goes on. Download would fetch 2.5 GB.
-                guard app.buttons["onboardingNext"].firstMatch.exists || !app.buttons["onboardingMindDownload"].exists else {
-                    stuck(name, "asks-to-download-although-her-mind-is-on-disk")
+                // Her mind is on disk and checked (ModelFetcher.isReady), so the step should say where it stands and go
+                // on. It asks instead when no download consent is saved (OnboardingViews MindStep switches on
+                // MindDownload.gate, which reads consent only; MindDownloadGate.decide), as after Delete All with
+                // "Keep downloaded model files" on (MindDownload.wipe clears consent and keeps the file). The app's
+                // fault is printed for the bar; Download then saves consent and fetches nothing (start() returns while
+                // `ready`), Cellular left off, and first run goes on so the rest of the journey is measured.
+                if app.buttons["onboardingNext"].firstMatch.exists {
+                    tapped = tap(app, "onboardingNext")
+                } else if app.buttons["onboardingMindDownload"].firstMatch.exists {
+                    print("STORM-BAR setup asked-to-download-on-disk step=\"\(name)\" ms=\(ms())")
+                    tapped = tap(app, "onboardingMindDownload")
+                } else {
+                    stuck(name, "no-next-and-no-download")
                     break walk
                 }
-                tapped = tap(app, "onboardingNext")
             case "Your Mac (optional)":
                 tapped = tap(app, "onboardingJustPhone")
             case "Try her out":
