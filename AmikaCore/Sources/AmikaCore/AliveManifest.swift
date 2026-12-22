@@ -403,6 +403,12 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         return min(Self.leanLimit, max(-Self.leanLimit, lean))
     }
 
+    /// The point she leans about (unit coordinates): her feet on the ground, wherever the pack put its breathing pivot.
+    public var leanAnchor: Point {
+        guard let fullBody else { return anchor }
+        return Point(x: anchor.x, y: fullBody.feetY / max(canvas.height, 1))
+    }
+
     public static let leanPerSway = 0.3
     public static let leanPerHip = 0.16
     public static let leanLimit = 1.2

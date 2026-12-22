@@ -79,7 +79,7 @@ enum HerLookSource {
     /// one would slide across the screen standing still, so she stays where she is (2026-12-22).
     static var walks: Bool {
         let here = now(on: .home)
-        guard here.look == .artPack, let whole = here.wholeBody else { return true }
+        guard here.look == .artPack, FullBodySwitch.isOn, let whole = here.wholeBody else { return true }
         return whole.manifest.clipLengths[.walk] != nil
     }
 
@@ -123,17 +123,18 @@ enum HerLookSource {
     }
 
     /// Her whole figure in one frame, for a surface that draws its own frames. `ownsClipCache`: BodySprites.resolve.
-    static func figure(on surface: HerSurface, frame: AliveFrame, framing: BodyFraming) -> HerFigure {
+    static func figure(on surface: HerSurface, frame: AliveFrame, framing: BodyFraming, ownsClipCache: Bool = true) -> HerFigure {
         let here = Self.now(on: surface)
         if let still = here.square, still.resting != nil { return .picture(still, AliveDirector.still(frame.state)) }
         if let whole = here.wholeBody { return .picture(whole, frame) }
         guard let art = here.bust else { return .glow(frame) }
-        return figure(art, frame: frame, framing: framing)
+        return figure(art, frame: frame, framing: framing, ownsClipCache: ownsClipCache)
     }
 
     /// `art`'s rigged body in this frame; its bust when it has no body, or when a part's picture is missing.
-    static func figure(_ art: AliveArtSet, frame: AliveFrame, framing: BodyFraming) -> HerFigure {
-        guard let view = art.manifest.body?.canvasRect(framing), let items = BodySprites.resolve(art: art, frame: frame) else {
+    static func figure(_ art: AliveArtSet, frame: AliveFrame, framing: BodyFraming, ownsClipCache: Bool = true) -> HerFigure {
+        guard let view = art.manifest.body?.canvasRect(framing),
+              let items = BodySprites.resolve(art: art, frame: frame, ownsClipCache: ownsClipCache) else {
             return .picture(art, frame)
         }
         let old = frame.outgoing.flatMap { BodySprites.resolve(art: art, frame: $0, ownsClipCache: false) }
@@ -150,6 +151,9 @@ struct HerFigureView: View {
     var mirrored = false
     /// When this frame's work began (BodyFrameProbe.start), 0 when nobody measures.
     var started: UInt64 = 0
+    /// False for a player beside the one on screen (the float window's, drawn inline on Home): it plays no clips and
+    /// must not empty the one clip cache under the player that does.
+    var ownsClipCache = true
 
     var body: some View {
         switch figure {
@@ -168,7 +172,7 @@ struct HerFigureView: View {
         case .picture(let art, let frame):
             let canvas = art.manifest.canvas
             let k = min(box.width / CGFloat(max(canvas.width, 1)), box.height / CGFloat(max(canvas.height, 1)))
-            AliveLayers(art: art, frame: frame, size: CGFloat(canvas.width) * k)
+            AliveLayers(art: art, frame: frame, size: CGFloat(canvas.width) * k, ownsClipCache: ownsClipCache)
                 .opacity(dimmed ? 0.7 : 1)
                 .frame(width: box.width, height: box.height, alignment: .bottom)
         case .glow(let frame):
@@ -185,6 +189,7 @@ struct AliveLayers: View {
     let frame: AliveFrame
     let size: CGFloat
     var square = false
+    var ownsClipCache = true
 
     var body: some View {
         if square, let crop = art.manifest.headSquare {
@@ -201,7 +206,7 @@ struct AliveLayers: View {
     private func layers(_ width: CGFloat) -> some View {
         // Her gesture over her painted whole body (BodyClip.swift): never in a square (her head and shoulders), whose
         // small faces must not take the clip's frames from her whole figure.
-        let clip = square ? nil : BodySprites.overPainted(art: art, frame: frame)
+        let clip = square ? nil : BodySprites.overPainted(art: art, frame: frame, ownsClipCache: ownsClipCache)
         let canvas = art.manifest.canvas
         let height = width * CGFloat(canvas.height / max(canvas.width, 1))
         // Her weight on one leg, then the other: the whole figure leans about her feet, a gesture's frames with it.
@@ -223,7 +228,7 @@ struct AliveLayers: View {
                 .offset(y: CGFloat(frame.bobY) * width / 100)  // as her painted body under it (AliveComposite)
             }
         }
-        .rotationEffect(.degrees(lean), anchor: UnitPoint(x: art.manifest.anchor.x, y: art.manifest.anchor.y))
+        .rotationEffect(.degrees(lean), anchor: UnitPoint(x: art.manifest.leanAnchor.x, y: art.manifest.leanAnchor.y))
     }
 }
 

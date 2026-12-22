@@ -111,6 +111,19 @@ struct StillThinkingWiringTests {
         #expect(her.contains("self.streaming.stillThinking(true)\n            self.petStillThinking(true, publish: fromWatch)"))
     }
 
+    /// Home publishes at every change of her state, so "in the app only" must hold inside the publish itself; and no
+    /// happy bounce while care lasts, whatever a clear turn's mood was (the review of 2026-12-22).
+    @Test func aFaceInTheAppOnlyIsNotPublishedAndCareIsNeverHappy() throws {
+        let pet = try source("AmikaPhone/Pet/PhonePet.swift")
+        #expect(pet.contains("petFaceOnly = on && !publish"))
+        #expect(pet.contains("petFaceOnly && petPhone.phase == .thinking ? .none : petPhone.phase"))
+        #expect(pet.contains("PetSnapshot(state: petLook(petTalkPublished),"))
+        #expect(pet.contains("PetActivityPlan.next(active: petActivityContent, talk: petTalkPublished,"))
+        #expect(pet.contains("return AliveCareSource.now ? state.inCare : state"))
+        let model = try source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("(holds, repair, turnVerdict?.showsCard == true || AliveCareSource.now)"))
+    }
+
     @Test func chatClearsItAtHerFirstWords() throws {
         let relay = try source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(relay.contains("if !draft.text.isEmpty { status.stillThinking = false }"))

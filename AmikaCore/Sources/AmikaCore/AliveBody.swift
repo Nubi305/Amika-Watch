@@ -551,6 +551,8 @@ public struct BodyLife: Sendable, Equatable {
         }
         // Nothing asked of her: she settles (idleClips).
         if quiet, !walking {
+            // Long unseen: the first moments back are the greeting's, not a settling gesture left over from before.
+            if let at = nextIdleClipAt, t - at > BlinkSchedule.catchUp { nextIdleClipAt = nil }
             if nextIdleClipAt == nil { nextIdleClipAt = t + idleRandom.uniform(Self.idleClipFirst) / energy }
             if let at = nextIdleClipAt, t >= at, clip == nil {
                 let pool = Self.idleClips.filter {

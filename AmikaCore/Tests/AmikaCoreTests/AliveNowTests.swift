@@ -92,7 +92,7 @@ struct PaintedClipTests {
         }
         #expect(calls >= 3)
         let layers = try String(contentsOf: root.appendingPathComponent("Shared/HerLook.swift"), encoding: .utf8)
-        #expect(layers.contains("BodySprites.overPainted(art: art, frame: frame)") && layers.contains("figureLean(frame)"))
+        #expect(layers.contains("BodySprites.overPainted(art: art, frame: frame, ownsClipCache: ownsClipCache)") && layers.contains("figureLean(frame)"))
     }
 }
 
@@ -114,6 +114,13 @@ struct FigureLeanTests {
             let step = zip(all, all.dropFirst()).map { abs($1 - $0) }.max() ?? 0
             #expect(step < 0.05, "seed \(seed): a jump of \(step) degrees in a frame")
         }
+    }
+
+    /// She leans about her feet on the ground, wherever the pack put the point she breathes about.
+    @Test func herFeetStayWhereTheyStand() throws {
+        let m = try PaintedBodyPack.manifest()
+        let feet = try #require(m.fullBody).feetY
+        #expect(abs(m.leanAnchor.y * m.canvas.height - feet) < 0.001 && m.leanAnchor.x == m.anchor.x)
     }
 
     @Test func inCareAndAsAStillSheDoesNotLean() throws {
@@ -156,6 +163,22 @@ struct IdleGestureTests {
         #expect(starts(.idle, minutes: 4, seed: 2, conditions: AliveConditions(reduceMotion: true)).isEmpty)
         #expect(starts(.idle, minutes: 4, seed: 2, conditions: AliveConditions(lowPower: true)).isEmpty)
         #expect(starts(.idle, minutes: 4, seed: 2, clips: [.wave: 4]).isEmpty)   // a pack without them
+    }
+
+    /// Back after a minute away the first thing is her wave: a settling gesture left over from before took its place.
+    @Test func backAfterAWhileHerWaveIsNotTakenByASettlingGesture() {
+        for seed: UInt64 in 1...20 {
+            var d = AliveDirector(seed: seed, start: 0)
+            d.clipLengths = PaintedBodyPack.clips
+            for i in 0..<100 { _ = d.frame(at: Double(i) / 20, state: .idle, conditions: AliveConditions(hour: 14)) }
+            let back = 5.0 + 60
+            var first: BodyClipName?
+            for i in 0..<100 where first == nil {
+                if i == 20 { d.cue(.greeting, at: back + 1) }
+                first = d.frame(at: back + Double(i) / 20, state: .idle, conditions: AliveConditions(hour: 14)).body.clip?.name
+            }
+            #expect(first == .wave, "seed \(seed): \(String(describing: first))")
+        }
     }
 
     @Test func aGreetingIsStillAnsweredRightAfterOne() {
@@ -278,7 +301,8 @@ struct FeelingTests {
         let sentences = events.get().compactMap { if case .sentence(let s) = $0 { s } else { nil } }
         #expect(sentences.map(\.emotion) == ["casual_very_happy", "intimate_caring", "intimate_caring"])
         #expect(sentences.allSatisfy { $0.avatarState == "happy" })
-        #expect(events.get().contains { if case .done(let d) = $0 { d.avatarState == "happy" && d.emotion == "intimate_caring" } else { false } })
+        // Tender as she ends is no ten seconds of a happy bounce.
+        #expect(events.get().contains { if case .done(let d) = $0 { d.avatarState == "talking" && d.emotion == "intimate_caring" } else { false } })
         // A flagged turn is said plainly.
         await run(care: StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"])) { _ in Feeling.neutralTone }
         #expect(events.get().allSatisfy {
@@ -288,6 +312,42 @@ struct FeelingTests {
             default: true
             }
         })
+    }
+}
+
+@Suite("How a reply feels as it goes, and how it ends")
+struct ReplyFeelingTests {
+    private func reply(_ lines: [(String, String)]) -> (tones: [String], ending: String) {
+        var feeling = ReplyFeeling()
+        let tones = lines.map { feeling.takes($0.0, tone: $0.1) }
+        return (tones, feeling.ending)
+    }
+
+    @Test func afterSheIsSorryNothingInThatReplySmiles() {
+        let sad = reply([("Oh no, I'm sorry to hear that.", "casual_caring"), ("Want to tell me about it?", "casual_smile"),
+                         ("We'll get you through the next one!", "casual_very_happy")])
+        #expect(sad.tones == ["casual_sad", "", ""] && sad.ending == "sad")
+        // Being tender is still allowed, and it is no bounce either.
+        let tender = reply([("I'm so sorry.", "casual_sad"), ("I'm right here with you.", "intimate_caring")])
+        #expect(tender.tones == ["casual_sad", "intimate_caring"] && tender.ending == "talking")
+    }
+
+    /// Her mind guesses a smile for any "?" and "!" it left untagged: not over bad news; a tease keeps its laugh.
+    @Test func aGuessedSmileIsNotPutOnBadNews() {
+        let bad = reply([("Oh no! What happened?", "casual_smile"), ("Are you okay?", "casual_smile")])
+        #expect(bad.tones == ["casual_sad", ""] && bad.ending == "sad")
+        let tease = reply([("Oh no, you caught me!", "casual_playful")])
+        #expect(tease.tones == ["casual_playful"] && tease.ending == "happy")
+    }
+
+    @Test func goodNewsEndsHappyAndPlainWordsEndPlain() {
+        #expect(reply([("You did it!", "casual_very_happy"), ("It is on the table.", "casual_neutral")]).ending == "happy")
+        #expect(reply([("It is on the table.", "casual_neutral")]) == ([""], "talking"))
+    }
+
+    /// A flagged turn, and any while care lasts, has no tag at all: she stays calm even at "I'm sorry".
+    @Test func inCareNothingShows() {
+        #expect(reply([("I'm so sorry you're carrying this.", Feeling.neutralTone), ("I'm here!", Feeling.neutralTone)]) == (["", ""], "talking"))
     }
 }
 

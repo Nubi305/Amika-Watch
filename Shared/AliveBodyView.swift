@@ -13,6 +13,7 @@ enum FullBodySwitch {
     static let key = "amika.fullBody.enabled"
     static let defaultOn = false
     static let title = "Show her full body"
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? defaultOn }
     /// Set once the switch has been turned on for an installed full-body pack.
     static let autoOnKey = "amika.fullBody.autoOnForArt"
 

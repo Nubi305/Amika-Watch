@@ -8,17 +8,37 @@ import UIKit
 
 extension PhoneModel {
     var petState: PetState {
+        petLook(petTalk)
+    }
+
+    /// Her state with this turn phase. No happy bounce while care lasts, whatever the last reply's mood was: a clear
+    /// turn inside a care episode may end "happy" too (the review of 2026-12-22).
+    private func petLook(_ talk: PetTalkPhase) -> PetState {
         if let forced = PetDebug.forcedState { return forced }
         _ = petClock
         let now = Date()
-        return PetState.derive(talk: petTalk, jobs: petJobs, approvals: petApprovals,
-                               quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now)
+        let state = PetState.derive(talk: talk, jobs: petJobs, approvals: petApprovals,
+                                    quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now)
+        return AliveCareSource.now ? state.inCare : state
     }
 
-    /// Her turn's phase; while the iPhone's own Talk records, she listens (it was the Watch's audio only, so she stood
-    /// idle while they spoke to her).
+    /// Her turn's phase. The iPhone's own Talk too: she listens while it records (it was the Watch's audio only, so she
+    /// stood idle while they spoke to her), and thinks from their last word (it is read and screened first) until her
+    /// own first one. In care she only stays calm.
     var petTalk: PetTalkPhase {
-        petPhone.phase == .none && wiring.talk.state == .listening ? .listening : petPhone.phase
+        guard petPhone.phase == .none else { return petPhone.phase }
+        switch wiring.talk.state {
+        case .listening: return .listening
+        case .thinking:
+            let answered = petPhone.token != petTalkToken || !streaming.draftIsEmpty || VoiceMouth.shared.on
+            return answered || AliveCareSource.now ? .none : .thinking
+        default: return .none
+        }
+    }
+
+    /// The phase the widgets and the Live Activity show: never the looks that are her face in the app only.
+    private var petTalkPublished: PetTalkPhase {
+        petFaceOnly && petPhone.phase == .thinking ? .none : petPhone.phase
     }
 
     /// Watch audio arrived (a new turn, or a barge-in while she speaks).
@@ -34,12 +54,14 @@ extension PhoneModel {
     /// a turn from the Watch publishes it, as its other steps do.
     func petStillThinking(_ on: Bool, publish: Bool) {
         if on { petPhone.stillThinking() } else { petPhone.stillThinkingEnded() }
+        petFaceOnly = on && !publish  // Home publishes at every change of her state, so not publishing here is not enough
         guard publish else { return }
         publishPet()
     }
 
     func petWaitingOnBridge() {
         petPhone.waitingOnBridge()
+        petFaceOnly = false
         publishPet()
     }
 
@@ -56,15 +78,22 @@ extension PhoneModel {
     /// the turn ends now. Held as talking for as long as she had spoken, she mouthed the whole reply again in silence.
     func petReplied(mood: AvatarState, speakingFor seconds: TimeInterval) {
         let token = petPhone.replied(mood: mood)
-        if seconds > 0 { publishPet() }
+        guard seconds > 0 else { return petReplyEnded(token) }
+        publishPet()
         Task { [weak self] in
-            if seconds > 0 { try? await Task.sleep(for: .seconds(max(1.5, seconds))) }
-            guard let self else { return }
-            let end = self.petPhone.finish(token: token, at: Date())
-            guard end.ended else { return }
-            self.petOutcome = end.outcome
-            self.publishPet()
+            try? await Task.sleep(for: .seconds(max(1.5, seconds)))
+            self?.petReplyEnded(token)
+        }
+    }
+
+    private func petReplyEnded(_ token: Int) {
+        let end = petPhone.finish(token: token, at: Date())
+        guard end.ended else { return }
+        petOutcome = end.outcome
+        publishPet()
+        Task { [weak self] in
             try? await Task.sleep(for: .seconds(PetState.outcomeWindow))
+            guard let self else { return }
             self.petClock = Date()
             self.publishPet()
         }
@@ -79,7 +108,7 @@ extension PhoneModel {
         defer { TurnStages.markSlow("pet-publish", from: started) }
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
-        let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
+        let snapshot = PetSnapshot(state: petLook(petTalkPublished), digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
                                    approvals: petApprovals, updatedAt: now, care: AliveCareSource.now)
         let quietHours = settings.quietHours
         // The guard counts the reload now; a newer publish may replace this job, so the reload is owed to whichever runs.
@@ -116,7 +145,7 @@ extension PhoneModel {
 
     private func updateLiveActivity(now: Date) {
         guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
+        let action = PetActivityPlan.next(active: petActivityContent, talk: petTalkPublished, jobs: petJobs, approvals: petApprovals,
                                           quietHours: settings.quietHours.contains(now, calendar: .current),
                                           lastOutcome: petOutcome, now: now, care: AliveCareSource.now,
                                           look: ArtPackFiles.kept.version)  // memory: this runs at every publish

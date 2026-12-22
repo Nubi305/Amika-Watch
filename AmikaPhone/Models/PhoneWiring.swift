@@ -391,6 +391,7 @@ final class PhoneWiring {
     private func talkRecorded(_ data: Data?) async {
         guard talk.state == .listening else { return }  // cancelled: the audio is dropped
         talkCapture?.stop()
+        model?.petTalkToken = model?.petPhone.token
         talk.recorded(heard: data != nil)
         guard var pcm = data, let model else { return }
         let reply = await model.answerWakeOnPhone(pcm: pcm)
