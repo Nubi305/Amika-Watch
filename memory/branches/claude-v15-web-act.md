@@ -69,3 +69,9 @@ Tried: adding web.open, web.look, web.step and web.submit to agent_policy.py, Ag
 amika-watch-bridge/tools/web_act_model_run.py run with the planner scripted per task and `m.ollama` stubbed prints the table 'web-act: gemma3:4b planning the 20 made-up tasks (fake browser, AGENT.md's defaults)'. Its result, 8 of 20 done and checked (bar 14) with 0 marks left with cards refused (bar 0), is a dry run of the defaults and the fake browser only. The real planner run on gemma3:4b is not done.
 
 <!-- librarian {"since":"2026-12-22","evidence":["aad61882:L599 agent","aad61882:L604 tool"],"by":["claude-code"]} -->
+
+## D-76705 web-act AGENT.md ids: every id that acts asks first (lead, 2026-12-22)
+web.open, web.step, web.submit default to ask first; web.look is on. In amika-brain agent_policy.py, AmikaCore AgentPolicy.swift, bridge/agent_gate.py and the shared fixture (tools/soul_fixtures.py). Replaces the worker's earlier proposal of web.step on. Sites turned on: lines of WEB_SITES.txt beside AGENT.md, none by default. The app-side approval card rides the existing approvals inbox: docs/briefs/web-act-card.md names the files and functions. Model run: Character workflow set web-act (tools/web_act_model_run.py).
+Why: The lead's answer to the worker's question: AmikaCore is the worker's to change with tests; 'no app code' means AmikaPho
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

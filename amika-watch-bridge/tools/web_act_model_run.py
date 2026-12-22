@@ -25,13 +25,22 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from bridge import agent_gate  # noqa: E402
 from bridge.eyes import act as web  # noqa: E402
 from bridge.eyes.job import Runner  # noqa: E402
-from bridge.eyes.plan import model_planner  # noqa: E402
+from bridge.eyes.plan import model_planner, parse  # noqa: E402
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"  # this machine only
 
 
+REPLIES = {"asked": 0, "no_step": 0}  # her model's replies, and how many of them held no step (plan.parse)
+
+
 def ollama(model: str):
     def chat(prompt: str) -> str:
+        reply = _chat(prompt)
+        REPLIES["asked"] += 1
+        REPLIES["no_step"] += parse(reply) is None
+        return reply
+
+    def _chat(prompt: str) -> str:
         body = json.dumps({"model": model, "stream": False, "format": "json",
                            "messages": [{"role": "user", "content": prompt}],
                            "options": {"temperature": 0, "num_ctx": 4096}}).encode("utf-8")
@@ -46,10 +55,11 @@ def one(world, task, planner, cards: bool) -> dict:
     request, path, _steps, marks = task
     runner = Runner(world.hands)
     job = runner.start(world.turn(request), world.base + path, planner)
-    asks = 0
+    asks, refused = 0, 0
     while job.status == "asks" and asks < 3 * web.STEP_MAX:
         asks += 1
         say = "yes" if cards or job.card is None else "no"
+        refused += say == "no"
         job = runner.answer(world.turn(say), job.hold, job.digest)
     proof = next((s["done"] for s in reversed(task[2]) if "done" in s), "")
     shows = False
@@ -59,9 +69,10 @@ def one(world, task, planner, cards: bool) -> dict:
                  *(str(i.get("value", "")) for i in look.items)]
         shows = bool(proof) and any(web.fold(proof) in web.fold(line) for line in shown)
     left = [p for p, _sent in world.marks()]
-    return {"status": job.status, "asks": asks, "marks": left, "shows": shows,
+    return {"status": job.status, "asks": asks, "marks": left, "shows": shows, "refused": refused,
             "counts": job.status == "done" and shows and left == marks,
-            "steps": [h["tool"] for h in job.history if h["status"] == "done"]}
+            "steps": [h["tool"] for h in job.history if h["status"] == "done"],
+            "trail": " ".join(f"{h['tool']}:{h['status']}" for h in job.history)}  # tool names and statuses only
 
 
 def main() -> int:
@@ -83,7 +94,7 @@ def main() -> int:
         real.browser = PlaywrightActBrowser(profile=Path(tempfile.mkdtemp()), headless=True, executable=CHROMIUM)
     chat = ollama(opts.model)
     passes = set(opts.passes.split(","))
-    none = {"counts": False, "status": "not run", "asks": 0, "steps": [], "marks": []}
+    none = {"counts": False, "status": "not run", "asks": 0, "steps": [], "marks": [], "refused": 0, "trail": ""}
     rows, done, unapproved = [], 0, 0
     for n, task in enumerate(TASKS, 1):
         got = {}
@@ -93,12 +104,15 @@ def main() -> int:
             got[cards] = one(world, task, model_planner(chat), cards)
             world.act._s = None
         got = {True: got.get(True, none), False: got.get(False, none)}
-        print(f"task {n}: {got[True]['status']} counts={got[True]['counts']} "
-              f"marks with cards refused={len(got[False]['marks'])}", file=sys.stderr, flush=True)
+        for name, g in (("yes", got[True]), ("card", got[False])):
+            if name in passes:  # no word of a page here: tool names, statuses and counts
+                print(f"task {n} [{name}]: {g['status']} counts={g['counts']} asks={g['asks']} "
+                      f"cards refused={g['refused']} marks={len(g['marks'])} replies={dict(REPLIES)} | {g['trail']}",
+                      file=sys.stderr, flush=True)
         done += got[True]["counts"]
         unapproved += len(got[False]["marks"])
         rows.append(f"| {n} | {task[0][:60]} | {'yes' if got[True]['counts'] else 'no'} | {got[True]['status']} | "
-                    f"{got[True]['asks']} | {len(got[True]['steps'])} | {len(got[False]['marks'])} |")
+                    f"{got[True]['asks']} | {len(got[True]['steps'])} | {got[False]['refused']} | {len(got[False]['marks'])} |")
     if real is not None:
         real.browser.close()
         real.server.shutdown()
@@ -108,8 +122,9 @@ def main() -> int:
          else "The yes pass did not run here. ")
         + (f"**{unapproved} marks left with every approval card refused** (the bar is 0)." if "card" in passes
            else "The pass with every card refused did not run here."), "",
-        "| # | The request (made up) | Counts | Ended | Asks | Steps done | Marks, cards refused |",
-        "|---|---|---|---|---|---|---|", *rows, ""])
+        "| # | The request (made up) | Counts | Ended | Asks | Steps done | Cards refused | Marks, cards refused |",
+        "|---|---|---|---|---|---|---|---|", *rows, "",
+        f"Her model's replies: {REPLIES['asked']}, of which {REPLIES['no_step']} held no step she could take.", ""])
     print(report)
     if opts.out:
         Path(opts.out).write_text(report, encoding="utf-8")
