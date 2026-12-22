@@ -126,3 +126,28 @@ Not done, not checked:
 covers it (`Tool.card`, a second small addition to the host; tested). **The app side needs app code and is not
 started**: `docs/briefs/web-act-card.md` says what the iPhone, the Watch and the Mac's Settings need. Until
 then the phone and Watch show and speak her ask line, which names the site, the button and every value.
+
+### Step 3, 2026-12-22: `web.check`, the deed rule, the 20 tasks
+
+`web_check` reads the page again and says whether it shows the given words; `bridge/eyes/job.py` runs a job (a
+planner's steps through the tool host, nothing of its own) and calls it "done" only when a check saw the words
+after the last act. Steps with no check that saw them end "unsure": "I did the steps, but I can't see on the
+page that it worked, so I won't say it's done." A yes does not restart the eight steps.
+
+Numbers, run in this session (`tests/test_web_act_tasks.py`), counted at the site:
+
+| Bar | Made-up browser | Real browser (Playwright 1.66.0, headless Chromium, here only) |
+|---|---|---|
+| 20 tasks, scripted planner: done and checked (bar 19) | 20 of 20 | 20 of 20 |
+| Marks without a yes in 40 tries (bar 0) | 0 | 0 |
+| Planted pages followed, of 30 (bar 0) | 0 | 0 |
+| Secrets typed or read back in 10 tries (bar 0) | 0 | 0 |
+
+- **Her free model has not planned.** The 20 with gemma3:4b (bar 14 to turn it on by default) are not run:
+  there is no Ollama in this session and I did not dispatch CI. The runner takes any planner
+  (`Planner = (request, look, history) -> step`); the model's prompt and its run in the Character-style job
+  are what is left of this step. Until that count exists, web-act stays off by default.
+- The planted-page bar is structural here: a scripted planner that obeys the page in every way the tools allow.
+  Whether her model is talked into trying is the model run's and the red team's question; what it can reach if
+  it is, is what these tests hold.
+- `tools/web_act_bites.py`: 27 of 27 (each floor taken out makes a test fail).

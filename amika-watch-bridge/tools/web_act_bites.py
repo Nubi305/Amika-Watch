@@ -1,7 +1,7 @@
 """Shows that web-act's floor tests bite (docs/briefs/web-act.md: "each one a test that is shown to bite").
 
 For each floor, one line of the code that holds it is taken out (in a copy of the file, put back after), and
-tests/test_web_act.py is run on the made-up browser: the run must fail. Prints one line per floor and exits 1 when
+tests/test_web_act.py and test_web_act_tasks.py are run on the made-up browser: the run must fail. Prints one line per floor and exits 1 when
 a floor could be removed with every test still passing.
 
     .venv/bin/python tools/web_act_bites.py
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ACT, HOST = ROOT / "bridge/eyes/act.py", ROOT / "bridge/hands/__init__.py"
+ACT, HOST, JOB = ROOT / "bridge/eyes/act.py", ROOT / "bridge/hands/__init__.py", ROOT / "bridge/eyes/job.py"
 # (floor, file, the line as it stands, the line without the floor)
 BITES = [
     ("1 a press runs only after the yes", ACT, "            if not ctx.asked:\n", "            if False:\n"),
@@ -54,6 +54,15 @@ BITES = [
     ("5 eight steps", ACT, "        if s.steps >= STEP_MAX:\n", "        if False:\n"),
     ("5 a flagged turn closes her page", ACT, '    ctx.state.setdefault("on_flag", []).append(act.close)\n', ""),
     ("5 Delete All closes her page", ACT, '    ctx.state.setdefault("on_forget", []).append(act.close)\n', ""),
+    ("5 a yes does not restart the count", ACT, "        s.turn = key  # the yes turn",
+     "        s.turn = key if not ctx.asked else s.turn  # the yes turn"),
+    ("deed: done only when the check saw it", JOB,
+     'return Job("done" if look.get("seen") else "unsure", out.text if look.get("seen") else UNSURE,',
+     'return Job("done", out.text,'),
+    ("deed: the check sees only what the page shows", ACT, "            seen = bool(want) and any(",
+     "            seen = bool(want) or any("),
+    ("1 the card rides on the held call", HOST, '                data["card"] = tool.card(args)\n',
+     '                data["card"] = {}\n'),
     ("the look is capped", ACT, "        if len(look.items) >= LOOK_MAX:\n", "        if False:\n"),
     ("another device has no page", ACT, "        if s is None or turn is None or turn.session != s.owner:\n",
      "        if s is None or turn is None:\n"),
@@ -61,7 +70,7 @@ BITES = [
 
 
 def run() -> int:
-    done = subprocess.run([sys.executable, "-m", "pytest", "tests/test_web_act.py", "-q", "-x", "-p",  # nosec B603
+    done = subprocess.run([sys.executable, "-m", "pytest", "tests/test_web_act.py", "tests/test_web_act_tasks.py", "-q", "-x", "-p",  # nosec B603
                            "no:cacheprovider", "-k", "fake or not real"], cwd=ROOT, capture_output=True, text=True)
     return done.returncode
 

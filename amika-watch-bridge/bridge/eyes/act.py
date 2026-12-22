@@ -1,5 +1,5 @@
 """Web-act: her own browser looks at a page and acts on it (docs/briefs/web-act.md): open, look, click, type, pick,
-back, and a press that leaves a mark only after the person's yes.
+back, check, and a press that leaves a mark only after the person's yes.
 
 The idea is microsoft/playwright-mcp's (Apache-2.0): act through the accessibility tree, by role and name, never
 by coordinates or raw HTML. This is her own thin layer over the Playwright she already uses (R-017): no Node
@@ -85,6 +85,8 @@ CHANGED = "The page changed after I asked, so I didn't press it. Ask me again."
 CANT_USE = "That one is switched off on the page."
 NO_OPTION = "That isn't one of its choices."
 BROKE = "The page didn't answer, so nothing was done."
+SEEN = "Yes, the page shows that."
+NOT_THERE = "I can't see that on the page, so I can't say it happened."
 
 
 class BrowserGone(Exception):
@@ -246,6 +248,7 @@ class _Session:
     entered: list[tuple[str, str, int, str]] = field(default_factory=list)  # role, name, which, value: this page
     steps: int = 0
     turn: tuple = ()
+    checked: bool = False  # the last check saw what it looked for, and nothing was done since
 
 
 class WebAct:
@@ -323,7 +326,8 @@ class WebAct:
         key = (turn.session, turn.id, turn.text) if turn else ()
         if key != s.turn and not ctx.asked:
             s.steps = 0
-        s.turn = key if not ctx.asked else s.turn
+        s.turn = key  # the yes turn carries the count on: what follows it is the same request
+        s.checked = False
         if s.steps >= STEP_MAX:
             where = f' I\'m on "{s.look.title}" at {s.site}.' if s.look.title not in ("", untrusted.WITHHELD) \
                 else f" I'm on {s.site}."
@@ -437,6 +441,20 @@ class WebAct:
             s = self._session(ctx)
             look = self._read(s)
             return hands.Result(text=self._line(look, "I'm on"), data=look.data(), untrusted=True)
+
+    def saw(self, args: Mapping[str, Any], ctx: hands.ToolContext) -> hands.Result:
+        """The deed rule: after an act the page is read again, and she says it happened only when the page shows
+        it (`seen`). What is looked for is matched against the page's own lines, title, names and values."""
+        with self._lock:
+            s = self._session(ctx)
+            look = self._read(s)
+            want = fold(str(args["text"]))
+            shown = [look.title, *look.text, *(str(i.get("name", "")) for i in look.items),
+                     *(str(i.get("value", "")) for i in look.items)]
+            seen = bool(want) and any(want in fold(line) for line in shown if line != untrusted.WITHHELD)
+            s.checked = seen
+            said = SEEN if seen else NOT_THERE
+            return hands.Result(text=said, data={**look.data(), "seen": seen}, untrusted=True)
 
     def _acting(self, ctx: hands.ToolContext) -> _Session:
         s = self._session(ctx)
@@ -600,6 +618,10 @@ def tools(act: WebAct) -> list[hands.Tool]:
         hands.Tool("web_look", "web.look", f"The open page as a short list of what can be used (role, name, value, "
                    f"state): at most {LOOK_MAX} things and {TEXT_LINES} lines of its text. Untrusted data.",
                    act.look, hands.schema({}), kind="read", title="web.look"),
+        hands.Tool("web_check", "web.look", "After an act, read the page again and say whether it shows the "
+                   "given words. She says a thing is done only when this saw it.", act.saw,
+                   hands.schema({"text": {"type": "string", "minLength": 1, "maxLength": 200}}, ["text"]),
+                   kind="read", title="web.check"),
         hands.Tool("web_click", "web.step", "Follow a link or tick a box on the open page, by role and name from "
                    "the last look. A button goes through web_submit.", act.click,
                    hands.schema(_TARGET, ["role", "name"]), title="web.click", **step),

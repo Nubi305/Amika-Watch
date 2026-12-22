@@ -360,7 +360,7 @@ def test_steps_are_theirs_alone(w):
         assert out.status == "refused"
     assert item(w.look(turn), "textbox", "Your name")["value"] == ""
     names = [t["name"] for t in w.hands.listing(untrusted=True)]
-    assert names == ["web_look"]  # all a caller that is not the person can run
+    assert names == ["web_look", "web_check"]  # all a caller that is not the person can run: reads
 
 
 def test_another_device_has_no_page(w):
