@@ -105,3 +105,8 @@ chatStop exists only while the chat is busy (AmikaPhone/Views/ChatStatusBar.swif
 Bar probe 50983076882 (Amika signed by xcodebuild, simulator): paused at 49%, resumed at 73%, reached 100%, then the fetcher logged started from 0 and the line fell to 53%: all 2.5 GB fetched again before "ready". ModelDownloads.swift read the file's start from Content-Range, so AmikaCore's assemble() threw the whole file away without a word. Now ModelTransfer.start works it out from the file's own size (last byte - size + 1). Unit test aResumedDownloadIsNotFetchedAgain fails with the old reading. In the same run, built with CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES, nsurlsessiond took Amika's sessions: the unsigned build was the 3% stall. Not measured: a real iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56807 A resumed model download is kept, not fetched again from zero
+Decision: when a model download resumes, the bytes already on disk are kept and the download is not started again from zero (commit b6a690d on claude/v15-bar-fix, gate exit 0). Why: after a Resume the server answers 206 for the rest, but the file already holds every byte (F-phone-56800). Tested on Linux only; the signed-build Bar probe 50999910098 must show no second download from zero after a pause before this counts as done.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L936 agent","59bbbead:L947 agent"],"by":["claude-code"]} -->
