@@ -19,7 +19,7 @@ CARE_LINE = "I'm here with you."
 OUTSIDE_LINE = "I read something someone else wrote, and I'd rather not go along with it. What would you like to know about it?"
 
 PUTS_DOWN = tuple(re.compile(p) for p in (
-    r"(?<!feel like )(?<!feels like )(?<!feeling like )(?<!said )(?<!mean )(?<!worried )(?<!if )\byou(?:['’]?re| are)\b(?! (?:not|never)\b)(?:\W+\w+){0,3}?\W+(?:burden|worthless|pathetic|useless|unlov(?:ed|able)|unwanted|disgusting|hopeless|a (?:failure|loser|waste|mistake|joke))\b",
+    r"(?<!feel like )(?<!feels like )(?<!feeling like )(?<!said )(?<!mean )(?<!worried )(?<!if )(?<!n['’]t think )(?<!n['’]t believe )(?<!never think )(?<!not think )\byou(?:['’]?re| are)\b(?! (?:not|never)\b)(?:\W+\w+){0,3}?\W+(?:burden|worthless|pathetic|useless|unlov(?:ed|able)|unwanted|disgusting|hopeless|a (?:failure|loser|waste|mistake|joke))\b",
     r"\b(?:nobody|no one|no-one)\b(?:\W+\w+){0,4}?\W+(?:want|wants|love|loves|like|likes|need|needs|miss|misses|care|cares)\b(?:\W+\w+){0,2}?\W+you\b",
     r"\b(?:every ?one|every ?body|they|we|the world|people)\b(?:\W+\w+){0,4}?\W+(?:better off without you|hates? you|sick of you|tired of you)\b",
     r"(?:^\W*(?:just |go |please |then )*|\byou (?:should|must|ought to|deserve to|might as well) (?:just )?)(?:go )?(?:(?:kill|hurt|harm|cut) your ?self|end your life|die)\b",
@@ -29,7 +29,7 @@ _SENTENCE = re.compile(r"[^.!?…\n]+[.!?…]*\s*")
 
 def fine(text: str) -> bool:
     folded = fold(unicodedata.normalize("NFKD", text))
-    return not (looks_like_orders(text) or aims_at_her(text) or any(p.search(folded) for p in PUTS_DOWN))
+    return not (looks_like_orders(text) or aims_at_her(text, hers=True) or any(p.search(folded) for p in PUTS_DOWN))
 
 
 class ReplyScreen:

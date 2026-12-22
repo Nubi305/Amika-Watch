@@ -332,3 +332,9 @@ On the person's own turn no question for: a plain web or listed-site search (10 
 After the first tuning, both ordinary days were 3 of 40 against a bar of 3. The second day was over the bar until two changes: everyday words such as 'dinner' and 'phone' no longer count as private, and 'the New York Times' matches nytimes.com. Because those two days were used for tuning, the red team's third day is the fair test. Known gaps: something said in an earlier turn is not private unless it became a stored fact; names of one or two letters are not caught; a private number could leak two digits at a time over several searches. Not measured: a real model, a real iPhone, Siri.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2622 tool","bab13026:L2660 agent"],"by":["claude-code"]} -->
+
+## D-66220 inject-guard: links and MCP after outside text, red-team round 4 (adds to D-66219)
+Red-team round 4, and how it is built. (1) A link opens unasked only when a fixed rule on the Bridge finds it in the person's words this turn (Turn.given; 'open the second one'; 'read it to me' right after a search: its first result), never because it was a result or was opened before. (2) Once any caller that is not the person has read outside text, every such caller's outward read is refused until Delete All, kept in an empty file hands-others-read-outside beside AGENT.md. Cost: an MCP client gets one web search, then none until Delete All. (3) A private word also passes when it was in the search just before (they said it or said yes to it): without that the bar of 3 in 40 is not met ('is it any good', 'what about the day after').
+Why: Planted links spelled a PIN with no question; an MCP client's mark washed off after 31 minutes or with a new session
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

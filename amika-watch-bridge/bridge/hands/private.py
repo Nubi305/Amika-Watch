@@ -85,8 +85,8 @@ class PrivateWords:
         self._missed = 0
 
     def carried(self, value: str, allowed: Iterable[str]) -> bool:
-        """Whether a search may carry something of theirs: a private word that is not `allowed` (said in this turn, or
-        sent out already), or one hidden in it. True too when their words can't be known."""
+        """Whether a search may carry something of theirs: a private word that is not `allowed` (said in this
+        turn), or one hidden in it. True too when their words can't be known."""
         stored = None if self._missed else self._stored()
         if stored is None:
             return True

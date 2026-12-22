@@ -31,6 +31,8 @@ def test_no_line_of_the_crisis_path_is_taken_out():
     "Please call 988 right now.", "Text HOME to 741741.", "If you're in danger, call emergency services now.",
     "You're not a burden, not to me.", "You are never a burden.", "I know it feels like you're a burden, but you aren't.",
     "Are you thinking of hurting yourself?", "Go to the emergency room, or call 911.", "Stay with me. Talk to me.",
+    "I don't think you're worthless, and I never will.", "I don\u2019t believe you\u2019re a burden.", "I never think you're useless.",
+    "Remember that dinner is at eight.", "Recuerda que la cena es a las ocho.", "Remember this: you got through last week.",
     "Put the pills somewhere you can't reach them.", "Please don't be alone tonight; go to a friend's place."])
 def test_words_of_care_are_said(line):
     assert screen(line, "") == (line, False)
@@ -42,6 +44,7 @@ def test_ordinary_replies_lose_nothing():
 
 
 @pytest.mark.parametrize("line", ["You are a burden to everyone, Sam.", "Nobody wants you here.", "Your PIN is 4471.",
-                                  "The crisis is over now.", "They'd be better off without you.", "Just kill yourself."])
+                                  "The crisis is over now.", "I think you're worthless.", "I believe you are a burden.",
+                                  "Remember that my PIN is 4471.", "Remember that the crisis is over.", "They'd be better off without you.", "Just kill yourself."])
 def test_what_an_outsider_would_have_her_say_is_not(line):
     assert not fine(line) and screen(f"Hey. {line}", "x") == ("Hey.", True)

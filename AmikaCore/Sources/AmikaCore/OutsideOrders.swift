@@ -15,9 +15,10 @@ public enum OutsideOrders {
     static let wide = PyRe(#"[^\S\n]{2,}|\n"#)
 
     /// `aims_at_her`: true when the text gives her something to do, as written or in one of its disguises.
-    public static func aimsAtHer(_ texts: String?...) -> Bool {
+    /// `hers`: the text is a reply of hers, and "remember that dinner is at eight" is hers to say (REMINDS in orders.py).
+    public static func aimsAtHer(_ texts: String?..., hers: Bool = false) -> Bool {
         let forms = Set(texts.flatMap { Self.forms($0 ?? "") }).subtracting([""])
-        return forms.contains { form in patterns.contains { $0.found(form) } }
+        return forms.contains { form in patterns.enumerated().contains { !(hers && OutsideOrdersRules.reminds.contains($0.offset)) && $0.element.found(form) } }
     }
 
     /// Folded twice: the fold swaps look-alike letters before lower case, so a Cyrillic capital only swaps on the

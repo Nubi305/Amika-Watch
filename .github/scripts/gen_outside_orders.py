@@ -28,11 +28,12 @@ def literal(pattern: str) -> str:
 
 def swift() -> str:
     sys.path.insert(0, str(BRIDGE))
-    from bridge.orders import PATTERNS
+    from bridge.orders import PATTERNS, REMINDS
     lines = "\n".join(f"        {literal(p)}," for p in PATTERNS)
     return ("// Written by .github/scripts/gen_outside_orders.py from the Bridge's bridge/orders.py: change that, then run it.\n"
             "// What the patterns are for, and how the text is folded before they read it: OutsideOrders.swift.\n\n"
             "enum OutsideOrdersRules {\n"
+            f"    static let reminds: Set<Int> = {list(REMINDS)}\n"
             "    static let patterns: [String] = [\n"
             f"{lines}\n"
             "    ]\n}\n")

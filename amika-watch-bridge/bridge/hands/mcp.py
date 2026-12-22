@@ -6,9 +6,9 @@ own turn (origin "mcp"): it runs reads AGENT.md has on and nothing else, and too
 way to give a yes over MCP: a client's model could answer it itself. A yes comes only from the person, through the
 iPhone or Watch app. Every string argument is still crisis-screened (Hands.screen).
 
-What a client read stays in its model's context, so a client's conversation that read outside text (a mail, a page) sends
-no words out to the web after that, however long ago it was (bridge/hands: "after outside text"). One conversation is
-one MCP session: `initialize` starts one (over HTTP its id goes back in the `Mcp-Session-Id` header, and a client sends
+What a client read stays in its model's context, and it can connect again as if it were new. So once any client has read
+outside text (a mail, a page, a search's results), no client's call sends words out to the web until Delete All: not in
+another session, not with no session id, not after a restart (mark.OthersMark). One conversation is one MCP session: `initialize` starts one (over HTTP its id goes back in the `Mcp-Session-Id` header, and a client sends
 it with each call, as MCP says; over stdio it is the process's own until the next `initialize`). Calls with no id share
 one session. An id this server didn't give, or gave before it last started, counts as one that read outside text.
 """

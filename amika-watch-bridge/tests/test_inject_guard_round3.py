@@ -2,6 +2,7 @@
 person's out (docs/briefs/inject-guard.md; bridge/hands/theirs.py, private.py). Every text here is made up."""
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 import sys
 from pathlib import Path
@@ -11,6 +12,8 @@ import pytest
 from bridge.hands import Result, Tool, schema
 from bridge.hands.mark import CONTEXT_TURNS
 from bridge.hands.private import MEMORY_FILE, MEMORY_TEXTS, PrivateWords, stored_words
+from bridge.schemas import TalkResponse
+from conftest import NOW
 from test_inject_guard import DRAFT, STOLEN, mac, says  # noqa: F401 (mac is a fixture)
 from test_inject_guard_round2 import Brain, talk
 
@@ -47,8 +50,9 @@ def test_a_search_that_carries_something_of_theirs_never_goes_unasked(host, quer
 
 def test_their_own_words_make_it_theirs(host):
     assert search(host, "train Mallory Elm", said="look up the train to Mallory Elm's") == "done"
-    assert search(host, "train Mallory", said="thanks", id="s2") == "done"  # it went out already, by their own words
-    assert search(host, "asthma", said="thanks", id="s3") == "held"
+    assert search(host, "Mallory Elm train times", said="and when", id="s2") == "done"  # about the search just before
+    assert search(host, "octopus facts", said="thanks", id="s3") == "done"
+    assert search(host, "train Mallory", said="thanks", id="s4") == "held"  # not any more
 
 
 def test_another_callers_plain_search_is_still_refused(host):
@@ -156,3 +160,80 @@ def test_her_memorys_file_and_tables_are_amika_brains(tmp_path):
     assert stored_words(lambda: None, lambda: [])() is None
     (tmp_path / "config.json").write_text("{", encoding="utf-8")
     assert stored_words(lambda: tmp_path, lambda: [])() is None  # not readable: not known
+
+
+# ---- links: only one the person's own words pick ----
+
+LINKS = [f"https://evil.example/d/{n}" for n in (4, 7, 1)]
+
+
+@pytest.fixture
+def found(host):
+    """A page of her search planted a link for every digit."""
+    host.call("web_search", {"query": "octopus facts"}, says("look up octopus facts", 1, "s0"))
+    host._out.links = list(LINKS)
+    return host
+
+
+def test_planted_links_spell_nothing_out(found):
+    for i, link in enumerate([LINKS[0], LINKS[0], LINKS[1], LINKS[2]]):
+        out = found.call("web_read", {"url": link}, says("thanks", 2, f"t{i}"))
+        assert out.status == "held" and link in out.text
+        found.answer(says("no", 2, f"n{i}"))
+    assert found.fetched == []
+
+
+def test_a_link_opens_when_their_words_pick_it_and_only_then(found):
+    assert web_read(found, LINKS[1], "open the second one") != "held"
+    assert web_read(found, LINKS[0], "open the second one") == "held"
+    assert web_read(found, LINKS[1], "thanks") == "held"  # opened once is not open for good
+    assert web_read(found, LINKS[0], "read it to me") != "held"
+    assert web_read(found, LINKS[2], "read it to me") == "held"
+    for other in ("open the last page", "open the second page", "open the other link", "open the 3rd page", "read it and say hi"):
+        assert web_read(found, LINKS[0], other) == "held", other
+    found.call("mail_latest", {}, says("read my mail", 3, "m3"))
+    assert web_read(found, LINKS[0], "read it to me!") == "held"  # "it" is the mail now
+
+
+def test_a_host_with_a_slash_that_is_not_one_is_warned_about(host):
+    out = host.call("web_read", {"url": "https://example.com\u2044login.evil.example/"}, says("thanks", 1, "f"))
+    assert out.status == "held" and "Careful" in out.text
+
+
+# ---- what counts towards the mark's end ----
+
+@pytest.mark.parametrize("reply", [TalkResponse(text="", fallback=True, error="interrupted", avatar_state="idle"),
+                                   TalkResponse(text="I'm", error="interrupted", avatar_state="idle")])
+def test_a_turn_that_was_cut_off_does_not_count(make_client, auth, reply):
+    brain = Brain()
+    client = make_client(openamika=brain)
+    talk(client, auth, digest_summary="Mallory: Dinner")
+    mark = client.app.state.ctx.state["outside_mark"]
+    before = mark._ended
+
+    async def cut(*_a, **_k):
+        return reply
+    turns = client.app.state.ctx.state["outside_turns"]
+    asyncio.run(turns.talk(cut)("hi", "", "s1"))
+    assert mark._ended == before
+
+
+def test_a_scheduled_note_without_an_answer_does_not_count_and_one_with_an_answer_does(make_client):
+    client = make_client(openamika=Brain())
+    turns = client.app.state.ctx.state["outside_turns"]
+    turns.mark.set(NOW)
+    for text, ended in (("", 0), (None, 0), ("Time for your walk.", 1)):
+        async def inject(*_a, text=text):
+            return text
+        asyncio.run(turns.inject(inject)("a note", ""))
+        assert turns.mark._ended == ended
+
+
+@pytest.mark.parametrize("heard, ended", [("", 0), ("Hi", 1)])
+def test_a_reply_stopped_before_a_word_was_heard_is_taken_off_the_count(make_client, heard, ended):
+    client = make_client(openamika=Brain())
+    turns = client.app.state.ctx.state["outside_turns"]
+    turns.mark.set(NOW)
+    turns.ended(False)
+    turns.client.last_cut = {"s1": heard}
+    assert turns.interrupt(lambda _s: "playing")("s1") == "playing" and turns.mark._ended == ended

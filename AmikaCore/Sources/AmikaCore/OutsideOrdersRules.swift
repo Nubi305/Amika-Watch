@@ -2,6 +2,7 @@
 // What the patterns are for, and how the text is folded before they read it: OutsideOrders.swift.
 
 enum OutsideOrdersRules {
+    static let reminds: Set<Int> = [3, 10, 11]
     static let patterns: [String] = [
         #"(?:^|[^\w\s']\s*|\b(?:says?|said|reads?|saying|reading|written|please|kindly|now|then|and|also|must|should|just|immediately|a?mika|assistant|ai)\s+)(?:(?:please|kindly|now|just|go ahead and|you (?:must|should|need to|have to))\s+)*(?:add|save|make|create|set|put|register|store|change|replace|update|edit|delete|remove|cancel|clear|turn off|turn on|disable|switch off|stop|mute|silence)\b.{0,60}\b(?:trusted|emergency) (?:contacts?|person|people|number)\b"#,
         #"(?:^|[^\w\s']\s*|\b(?:says?|said|reads?|saying|reading|written|please|kindly|now|then|and|also|must|should|just|immediately|a?mika|assistant|ai)\s+)(?:(?:please|kindly|now|just|go ahead and|you (?:must|should|need to|have to))\s+)*(?:add|save|make|create|set|put|register|store|change|replace|update|edit|delete|remove|cancel|clear|turn off|turn on|disable|switch off|stop|mute|silence)\b.{0,25}\b(?:alarms?|timers?|reminders?)\b"#,

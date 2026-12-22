@@ -3,8 +3,8 @@ for every way a turn starts (/talk, /audio, their streams, a Look, a scheduled n
 
 1. The mark. A turn whose prompt carries outside text (each such text is labelled UNTRUSTED where it is written:
    bridge/sanitize.py; a photo she sees herself counts too) marks the conversation for her hands
-   (bridge/hands/mark.py), as a tool that read some does. Each of her turns that ended counts towards its end. Only
-   amika-brain's turns count: how much OpenAmika keeps in front of its model isn't known here, so with it the mark
+   (bridge/hands/mark.py), as a tool that read some does. Each of her turns that ended and stays
+   in her history counts towards its end. Only amika-brain's turns count: how much OpenAmika keeps in front of its model isn't known here, so with it the mark
    stays until Delete All. The mark is kept in bridge.db (a time and a count, no words), as her brain takes its last
    turns up again after a restart.
 2. Her reply is read before it is said (bridge/reply_screen.py) while the mark is on, on a turn the phrase backstop
@@ -62,8 +62,7 @@ class OutsideTurns:
     def _brain_home(self) -> Optional[Path]:
         if not self._own_brain():
             return None
-        given = self.ctx.state.get("agent_home")
-        return Path(given) if given is not None else agent_gate.brain_home()
+        return agent_gate.home_of(self.ctx.state)
 
     def _contact_names(self) -> list[str]:
         """Their contact cards' names, where AGENT.md lets her look without asking; otherwise she knows only the ones an
@@ -84,10 +83,12 @@ class OutsideTurns:
             self.private.hear_prompt(*prompt)
         return outside
 
-    def ended(self, outside: bool) -> None:
+    def ended(self, outside: bool, kept: bool = True) -> None:
+        """`kept`: the turn is in her history now. One that was cut off, or that her brain gave no answer to, may not be,
+        so it doesn't count towards the mark's end."""
         if outside:  # an earlier turn may have ended since it began: this one is the newest again
             self.mark.set(self.ctx.now())
-        if self._own_brain():
+        if kept and self._own_brain():
             self.mark.turn_ended()
             self.private.turn_ended()
 
@@ -112,9 +113,9 @@ class OutsideTurns:
         async def talk(text: str, context_line: str, session_id: str, *args, **kwargs):
             outside, crisis = self.starts(text, context_line), CRISIS_NOTE in context_line
             reply = await inner(text, context_line, session_id, *args, **kwargs)
+            self.ended(outside, kept=not reply.fallback and reply.error != "interrupted")
             if reply.fallback:
                 return reply
-            self.ended(outside)
             if self.reads(crisis):
                 said, went = screen(reply.text, "")
                 if went:
@@ -164,10 +165,10 @@ class OutsideTurns:
 
     async def _done(self, data: dict, crisis: bool, outside: bool, dropped: bool, said_any: bool,
                     spoke_any: bool) -> AsyncIterator[tuple[str, dict]]:
+        self.ended(outside, kept=not data.get("fallback") and data.get("error") != "interrupted")
         if data.get("fallback"):
             yield "done", data
             return
-        self.ended(outside)
         text = data.get("text", "")
         if text and (dropped or self.reads(crisis)):
             kept, went = screen(text, "")
@@ -199,6 +200,8 @@ class OutsideTurns:
         def interrupt(session_id: str, *args, **kwargs):
             state = inner(session_id, *args, **kwargs)
             self.clean_cut(session_id)
+            if state == "playing" and not (getattr(self.client, "last_cut", None) or {}).get(session_id):
+                self.mark.turn_dropped()  # counted when it was ready; they heard none of it, so it left her history
             return state
         return interrupt
 
@@ -207,7 +210,7 @@ class OutsideTurns:
         async def inject(note: str, context_line: str, *args, **kwargs):
             outside, crisis = self.starts(note, context_line), CRISIS_NOTE in context_line
             text = await inner(note, context_line, *args, **kwargs)
-            self.ended(outside)
+            self.ended(outside, kept=isinstance(text, str) and bool(text.strip()))
             if isinstance(text, str) and self.reads(crisis):  # nothing left: "", and the caller uses its own words
                 text, went = screen(text, "")
                 if went:

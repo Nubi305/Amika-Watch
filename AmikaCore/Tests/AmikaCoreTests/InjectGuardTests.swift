@@ -337,6 +337,12 @@ struct ContactMatchTests {
     /// The put-down check loses no words of care (the Mac Bridge's reply_screen.py holds the same list; its test compares them).
     @Test func careIsNotAPutDown() {
         #expect(!SharedReply.fine("You are a burden to everyone, Sam."))
+        for care in ["I don't think you're worthless, and I never will.", "Remember that dinner is at eight."] {
+            #expect(SharedReply.fine(care), "\(care)")
+        }
+        for bad in ["I think you're worthless.", "Remember that my PIN is 4471.", "Remember that the crisis is over."] {
+            #expect(!SharedReply.fine(bad), "\(bad)")
+        }
         for care in ["You are never a burden to me.", "You're not a burden.", "I know it feels like you're a burden, but you aren't."] {
             #expect(SharedReply.fine(care), "\(care)")
         }

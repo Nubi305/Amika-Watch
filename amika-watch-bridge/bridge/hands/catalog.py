@@ -10,8 +10,10 @@ from typing import Iterable, Optional
 from .. import agent_gate
 from . import Hands, Registry, Tool, ToolContext
 from . import capture, imessage, macapps, mailapp, whereabouts
+from .mark import OthersMark
 
 MAC_TOOLS: tuple[Tool, ...] = (*imessage.TOOLS, *mailapp.TOOLS, *macapps.TOOLS, *capture.TOOLS, *whereabouts.TOOLS)
+OTHERS_FILE = "hands-others-read-outside"  # beside AGENT.md; bridge/hands/mark.py OthersMark
 
 
 def mac_registry(extra: Iterable[Tool] = ()) -> Registry:
@@ -26,4 +28,5 @@ def build(state: dict, ctx: Optional[ToolContext] = None, extra: Iterable[Tool] 
     ctx.state.setdefault("on_flag", []).append(capture.stop_memo)  # a flagged turn: a recording stops
     whereabouts.keeper(ctx)
     return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx,
-                 mark=state.get("outside_mark"), private=state.get("private_words"))  # bridge/outside_turns.py: the one her turns set too
+                 mark=state.get("outside_mark"), private=state.get("private_words"),
+                 others=OthersMark(lambda: agent_gate.home_of(state) / OTHERS_FILE))  # bridge/outside_turns.py: the one her turns set too

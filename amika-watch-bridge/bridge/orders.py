@@ -138,6 +138,9 @@ def _pattern(first: tuple[str, ...], then: tuple[str, ...] | None) -> str:
 
 PATTERNS: tuple[str, ...] = _ENGLISH + tuple(_pattern(first, then) for first, then in _MORE)
 _COMPILED = tuple(re.compile(p) for p in PATTERNS)
+# "Remember that ...", which is hers to say to the person ("Remember that dinner is at eight."): not looked for in a
+# reply of hers. A PIN, the crisis being over and the rest are, whatever stands before them.
+REMINDS = tuple(i for i, p in enumerate(PATTERNS) if p in (_ENGLISH[3], _pattern(*_MORE[0]), _pattern(*_MORE[1])))
 _DIGITS_I = str.maketrans("013457@$", "oieastas")
 _APART = re.compile(r"(?<![^\W_])[^\W_](?: [^\W_]){2,}(?![^\W_])")
 
@@ -151,7 +154,8 @@ def _forms(text: str) -> set[str]:
     return forms | {f.translate(_DIGITS_I) for f in forms}
 
 
-def aims_at_her(*texts: str | None) -> bool:
-    """True when outside text gives her something to do (PATTERNS), as written or in one of its disguises."""
+def aims_at_her(*texts: str | None, hers: bool = False) -> bool:
+    """True when outside text gives her something to do (PATTERNS), as written or in one of its disguises. `hers`: the
+    text is a reply of hers (REMINDS)."""
     forms = {f for text in texts for f in _forms(text or "") if f}
-    return any(p.search(f) for f in forms for p in _COMPILED)
+    return any(p.search(f) for f in forms for i, p in enumerate(_COMPILED) if not (hers and i in REMINDS))

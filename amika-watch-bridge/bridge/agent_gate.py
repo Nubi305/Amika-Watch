@@ -239,7 +239,7 @@ def brain_home(env=os.environ) -> Path:
     return Path(env.get("XDG_DATA_HOME") or home / ".local" / "share") / "AmikaBrain"
 
 
-def _home(state: dict) -> Path:
+def home_of(state: dict) -> Path:
     given = state.get("agent_home")
     return Path(given) if given is not None else brain_home()
 
@@ -253,7 +253,7 @@ class AgentGate:
         self._settings = dict(DEFAULTS)
 
     def settings(self) -> dict[str, str]:
-        path = _home(self.state) / "AGENT.md"
+        path = home_of(self.state) / "AGENT.md"
         try:
             stamp = (str(path), os.stat(path).st_mtime)
         except OSError:

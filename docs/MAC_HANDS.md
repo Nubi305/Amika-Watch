@@ -74,12 +74,14 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
     have passed, or at Delete All. A clock alone never ends it, and a restart keeps it. With calendar context on, every
     turn carries titles, so it is always on. With OpenAmika it stays until Delete All (how much that keeps isn't known).
   - *No question* (`bridge/hands/theirs.py`) when every word is in the turn they just said, when a search of theirs is
-    only worded another way, when the address is a link her own search gave (none of their numbers or mail addresses in
-    it), or when the same address went out already. On the person's own turn also:
+    only worded another way or is the same search again, or when the Bridge itself finds the address in their words, with
+    no model in between ("open the second one"; "read it to me" right after a search: its first result), with none of
+    their numbers or mail addresses in it. An address opened before asks again. On the person's own turn also:
     - *a plain search*, on the web or on a site of `social_search`'s own list: 10 plain words at most, no address, no
       street address, at most 2 digits they didn't say (one year aside), and no word from their private context unless
-      they said it in this turn (`bridge/hands/private.py`: mail, messages, calendar titles, her memory's facts, their
-      name and city, contact cards). When that context can't be known the search asks: no memory file, OpenAmika, and
+      they said it in this turn or it was in the search just before, which they said or said yes to
+      (`bridge/hands/private.py`: mail, messages, calendar titles, her memory's facts, their name and city, contact
+      cards). When that context can't be known the search asks: no memory file, OpenAmika, and
       the 12 turns after a restart with the mark on.
     - *the front page of a site they named*: https, nothing after the name or before it, plain letters.
     - *opening a file on this Mac* that a search found (`files_open`).
@@ -88,8 +90,9 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
     counted private: what the person said in earlier turns, a photo's content, names of one or two letters.
   - She says what she looked up ("I looked up …") in the result of every search.
   - *A caller that is not them* (an MCP client) has no yes to give. Its outward reads with free text are refused while
-    the person's mark is on, and for good in an MCP session that read outside text itself (`Mcp-Session-Id`; a client
-    that sends none shares one session, and an id from before a restart counts as marked).
+    the person's mark is on. Once any such client has read outside text (a search's results count), they are refused for every
+    client until Delete All: in a new session, with no session id, after a restart (an empty file beside AGENT.md,
+    `hands-others-read-outside`). So an MCP client gets one web search, and then no more until Delete All.
   - The question names the host. A look-alike host is shown in plain letters (`xn--…`) with a warning
     (`bridge/lookalike.py`), and a search worded as a question from her is refused.
 - **Her reply is read before it is said** (`bridge/reply_screen.py`) while the mark is on, on a flagged turn and in a
