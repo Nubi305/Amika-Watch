@@ -73,3 +73,24 @@ The 'app files parse' step compares app files against origin/claude/epic-brown-w
 Running check_all's AmikaCore swift test inside a 30-minute part was cut off with `[killed]`. Rerunning that step alone as a background run with timeout 5400000 finished: 4742 tests in 815 suites passed with 1 known issue (about 464 s per long suite).
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L546 agent","27b22fcf:L547 agent","27b22fcf:L561 tool"],"by":["claude-code"]} -->
+
+## D-18203 Pose pictures use her-3d's made-up stand-in, not the block doll
+Decision: Use her-3d's stand-in (branch `claude/v15-her-3d`, folder `tools/her3d`, made-up adult proportions, long skirt and hair) for the pose pictures from now on.
+Why: the block doll hides hands, hips and skirt.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L627 tool"],"by":["claude-code"]} -->
+
+## F-art-18205 tools/her3d builds a rigged VRM offline from the standin folder
+python3 tools/her3d/make.py --design standin --out <file.vrm> (unverified) writes a rigged VRM 1.0 with no Blender and no network. It needed `fast-simplification` installed (pip into ~/venv/m). The stand-in output had 30,248 triangles, 212 nodes and 44 meshes.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L642 tool","27b22fcf:L652 agent","27b22fcf:L657 tool"],"by":["claude-code"]} -->
+
+## F-art-18206 Motion retarget KeyError on finger parent joint names
+`tools/live3d/motion_import.py` retarget raised `KeyError: 'thumb_1_l'` on the Idle clip, because the finger's parent joint was built with the number in the wrong place. Fix: name the parent by its number (thumb_{n-1} (unverified)) and rerun; Talk, Think and Laugh then retargeted.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L679 tool","27b22fcf:L682 agent","27b22fcf:L683 agent","27b22fcf:L687 tool"],"by":["claude-code"]} -->
+
+## F-art-18207 Pose-sheet joint-pixel test needs a wide enough view
+`tools/live3d/test_pose_sheet.py::test_the_figure_is_drawn_where_its_joints_are` failed with `assert np.float64(nan) > 0.4`: the raised hand's pixel was outside the 200-px-wide view, so the ink slice was empty. Fix: view size (400, 380) and `assert x > 200`. The rerun result is not yet shown.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L728 tool","27b22fcf:L736 agent"],"by":["claude-code"]} -->
