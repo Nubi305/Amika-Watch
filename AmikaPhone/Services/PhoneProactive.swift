@@ -55,6 +55,7 @@ enum PhoneProactive {
     /// its own id). True when booked.
     static func book(_ request: UNNotificationRequest) async -> Bool {
         let wait = HandsWait()
+        let request = forFocus(request)
         let id = request.identifier
         nonisolated(unsafe) let handed = request  // built here, only handed to iOS by the task below
         let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> Bool? in
@@ -66,6 +67,24 @@ enum PhoneProactive {
         if answer == nil { wait.giveUp() }
         if answer == true { commit(id) } else { release(id) }
         return answer == true
+    }
+
+    /// her-morning step 5: marked with its kind, so a Focus they set for her holds it back when it rings (FocusVoice).
+    private static func forFocus(_ request: UNNotificationRequest) -> UNNotificationRequest {
+        guard let kind = ledger.entries.first(where: { $0.id == request.identifier })?.kind,
+              let content = request.content.mutableCopy() as? UNMutableNotificationContent else { return request }
+        content.filterCriteria = FocusVoice.criteria(kind)
+        return UNNotificationRequest(identifier: request.identifier, content: content, trigger: request.trigger)
+    }
+
+    /// The level of the Focus that is on now (HerFocusFilter); everything when none is, or none has a filter. A level that
+    /// holds her visit to the Lock Screen takes a waiting one back: iOS's filter is for notifications only.
+    static var focus: FocusVoice {
+        get { UserDefaults.standard.string(forKey: FocusVoice.key).flatMap(FocusVoice.init) ?? .all }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: FocusVoice.key)
+            if !newValue.allows(.visit) { PhoneLockVisit.drop() }
+        }
     }
 
     /// iOS took it: it counts for good.

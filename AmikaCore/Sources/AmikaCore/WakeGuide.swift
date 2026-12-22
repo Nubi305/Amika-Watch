@@ -22,6 +22,8 @@ public enum WakeGuide {
         "To be sure of it, add one more automation: Charger, Is Connected, Run Immediately, then Amika's Tidy Her Memory.",
         "Her checkup in Settings, About shows when she last did it.",
     ]
+    public static let focus = "To have her say less in a Focus, open iOS Settings, Focus, pick one, and add Amika's filter. "
+        + "Alarms and reminders you set always come through."
     public static let footer = "Names in Shortcuts may differ a little on your iPhone. Your quiet hours still count: "
         + "if you're up inside them, she waits until they end. She says nothing when the day is empty."
 }

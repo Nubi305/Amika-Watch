@@ -125,6 +125,7 @@ struct MomentsSettingsSection: View {
                 Text(MomentText.limitFooter).foregroundStyle(.amikaText)
                 Text(SpeaksFirstPlan.footer).foregroundStyle(.amikaText)  // speaks-first
                 if lockVisit { Text(LockVisit.footer).foregroundStyle(.amikaText) }
+                Text(WakeGuide.focus).foregroundStyle(.amikaText)  // her-morning step 5
             }
         }
         .task {  // remind-me: the switch's default is iOS's Show Previews

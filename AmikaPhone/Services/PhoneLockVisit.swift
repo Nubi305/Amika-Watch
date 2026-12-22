@@ -58,7 +58,7 @@ enum PhoneLockVisit {
             end(activity.id)  // they opened Amika: it is read
         }
         if !on { drop(now: now) }
-        guard on, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
+        guard on, PhoneProactive.focus.allows(.visit), !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
               ActivityAuthorizationInfo().areActivitiesEnabled,
               let at = LockVisit.next(minutes: minutes, after: now, calendar: calendar) else { return }
         let id = LockVisit.identifier(at, calendar: calendar)
@@ -69,7 +69,7 @@ enum PhoneLockVisit {
         let began = epoch
         let text = await words(at: at, settings: settings)
         guard began == epoch, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()),
-              UIApplication.shared.applicationState == .active else { return }
+              PhoneProactive.focus.allows(.visit), UIApplication.shared.applicationState == .active else { return }
         let verdict = PhoneProactive.admit(LockVisit.item(at: at, text: text, calendar: calendar), settings: settings,
                                            careEpisode: false, latest: LockVisit.latest(at, calendar: calendar))
         guard case .pass(let start, _, _) = verdict.decision else { return }

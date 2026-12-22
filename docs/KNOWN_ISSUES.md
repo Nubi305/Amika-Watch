@@ -121,6 +121,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. The nightly pass
   re-writes it from tomorrow's pack (her-morning, 2026-12-21) on the nights iOS runs it: not measured on a device; her
   checkup says when it last ran.
+- **Her morning with no app open: what only a phone can show** (her-morning, 2026-12-21). Not measured on a device: iOS
+  running the nightly pass (her checkup says when it last did), the "Tidy Her Memory" and "I'm Up" automations, "I'm up"
+  on a ringing alarm, iOS starting her visit to the Lock Screen (her checkup says when it last did), and a Focus holding
+  her lines back.
+  - The next visit to the Lock Screen is planned only when Amika is opened (Apple asks for the app in front), so a day
+    without opening her has none. It counts as one of the day's lines.
+  - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
+  - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
+  - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
