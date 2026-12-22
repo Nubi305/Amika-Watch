@@ -66,3 +66,33 @@ On build 51 (Stability `50947221124`, crash-storm `52da20afe`) the crisis card c
 In the freeze test's run (Debug, CI simulator), launch stopped the main thread 1.60 s, with EKEventStore and CLLocationManager created inside AmikaPhoneApp.init; the first screen stopped it 2.90 s. In all: 41 stops, 30.3 s, in about a minute. The first-screen stop is over the 2 s line, so ordinary launches on a real phone would file hang reports (not measured on a phone). The report also holds about 260 lines of mangled function names.
 
 <!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
+
+## D-46401 Release QA: HOLD for batch67 ee14ffa35
+Decision: HOLD for ee14ffa35 as the person would experience it.
+Why: first run stalls on the Her look step and never reaches Home, which build 51's bar did not show; the Compile screens are still queued, so no screen of this build was seen.
+Why: the Her look stall is worse than build 51 and not shown to be the Mac, so it cannot be set aside as a test-machine artifact.
+Why: the crisis card is proven on the typed path only, so the crisis journey is not shown to work by voice or on a screen of this build.
+Why: the comparison with build 51 rests on confirmed commits, since run 50947221124 built `fb84ea9c9` and run 51137359054 built `ee14ffa35`, so the stall is attributed to this build's commit.
+Unsure (self-check): The note says the stall is attributed to this build's commit, but the transcript only shows that the two bar runs built different commits; the closing message and the C1 note both say whether the app or the harness causes the stall is not shown. The transcript: "App or harness: not shown." (L444, L422).
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["2e1aa9dc:L439 agent","2e1aa9dc:L444 agent","2e1aa9dc:L422 tool"],"by":["claude-code"]} -->
+
+## F-ship-46404 Batch67 ee14ffa35 bar: first run stalls on the Her look step
+Bar run 51137359054 (verdict job 158077017581) on ee14ffa35 logged: STORM-BAR setup stuck step="Her look" reason=no-button-in-reach alive=true ms=631644, then STORM-BAR setup end home=false, and the test failed with no reply to Say hi. Build 51 (run 50947221124, app fb84ea9c9) did not stall here. Simulator only, seed 27800. Whether the app or the harness causes it is not shown.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L410 tool","2e1aa9dc:L416 tool","2e1aa9dc:L422 tool","2e1aa9dc:L444 agent"],"by":["claude-code"]} -->
+
+## F-ship-46405 Batch67 bar results against build 51 (simulator, seed 27800)
+Typed crisis: card 713 and 864 ms after Send, first word of the fixed care reply 14.5 to 17 s after Send, labelled made-by=stand-in. Texting: 31 turns over 30 s; slowest 89366 ms against 42777 ms allowed. Voice: no first sound measured (Lab: 78.4 s to her first word, no voice). Watch: stuck reason=talk-screen-did-not-open, never listened. Background: 2 turns over 30 s. Stop-and-new: all ended, 6 over 30 s, slowest 58 s. Crashes 0. Alive not counted (alive-phone not built).
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L410 tool","2e1aa9dc:L422 tool","2e1aa9dc:L432 agent","2e1aa9dc:L433 tool","2e1aa9dc:L444 agent"],"by":["claude-code"]} -->
+
+## F-ship-46406 Bar replies come from a stand-in mind, not her real one
+The bar's own note says: her replies here come from a small stand-in mind (Qwen2.5-0.5B, 0.4 GB), not her real one: read them for whether she answered, never for what she says. Use the bar only to see whether she answered and how fast, not for wording.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L410 tool"],"by":["claude-code"]} -->
+
+## F-tools-46402 context-librarian re-dirties memory/.records.jsonl after each command
+After the notes commit, git status --short again shows ' M memory/.records.jsonl' because context-librarian appends to that file after every command. The new line rides in the next commit; the tree cannot stay clean.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L453 agent","2e1aa9dc:L454 tool","2e1aa9dc:L458 agent"],"by":["claude-code"]} -->
