@@ -197,7 +197,7 @@ jobs:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
-    timeout-minutes: 185
+    timeout-minutes: 240
     # crash-hunt's stage log (ReleaseProbe.startStageLog, simulator only): without -AmikaUITest her turns take the
     # same real path; each turn's stages go to the unified log, which "Her turns' stages" prints (storm_stages.py).
     env:
@@ -269,7 +269,7 @@ jobs:
             2>&1 | tee -a build/voice.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
-        timeout-minutes: 25
+        timeout-minutes: 45
         continue-on-error: true
         run: |
           set -o pipefail
@@ -286,14 +286,37 @@ jobs:
           echo "WATCH_BUNDLE=$WATCH_BUNDLE" >> "$GITHUB_ENV"
           xcrun simctl boot "$WATCH" 2>/dev/null || true
           xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
-          xcrun simctl install "$WATCH" "$WAPP"
+          # The iPhone app carries the Watch app (project.yml: AmikaPhone embeds AmikaWatch). Installed again now that
+          # the pair exists, it should bring its Watch app to the paired Watch as its companion, as Xcode does; the
+          # Watch app installed on its own (as runs 50885508426 did, the iPhone app having come before the pair) may not
+          # count as the iPhone app's (WCSession.isWatchAppInstalled). Its data (the seeded mind) is kept.
+          PHONE_APP=build/dd/Build/Products/Release-iphonesimulator/Amika.app
+          xcrun simctl install "$SIM" "$PHONE_APP"
+          companion=no
+          for _ in $(seq 1 120); do
+            if xcrun simctl listapps "$WATCH" 2>/dev/null | grep -q "\"$WATCH_BUNDLE\""; then companion=yes; break; fi
+            sleep 5
+          done
+          if [ "$companion" = yes ]; then
+            echo "STORM-PAIR companion install: the Watch app came with the iPhone app" | tee -a build/watch.log
+          else
+            echo "STORM-PAIR companion install: the Watch app did not come with the iPhone app within 600 s; installed on its own" | tee -a build/watch.log
+            xcrun simctl install "$WATCH" "$WAPP"
+          fi
           xcrun simctl privacy "$WATCH" grant microphone "$WATCH_BUNDLE" || echo "STORM-VOICE Watch microphone not granted by simctl"
           xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$WATCH_XCTESTRUN" -destination "id=$WATCH" \
             -resultBundlePath build/watch.xcresult -only-testing:AmikaWatchUITests/StormWatchBarUITests \
-            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }' || true
+          # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
+          # with the Watch app open again.
+          xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log
+          XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+            -resultBundlePath build/watchlink.xcresult -only-testing:AmikaPhoneUITests/StormWatchLinkUITests \
+            2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=100 { print; fflush() }'
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
       # small seeded one, which is removed first so the card asks as on a fresh install.
       - name: Download, pause, resume (StormDownloadUITests)
@@ -333,7 +356,7 @@ jobs:
         if: always()
         run: |
           [ -n "${SIM:-}" ] || exit 0
-          xcrun simctl spawn "$SIM" log show --last 185m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 240m --style compact \
             --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/stages.log 2>/dev/null || true
           python3 .github/scripts/storm_stages.py build/stages.log | head -400
       - name: Crash reports (symbolicated)

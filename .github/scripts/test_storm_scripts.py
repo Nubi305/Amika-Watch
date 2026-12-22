@@ -840,3 +840,24 @@ def test_the_download_waits_for_her_minds_own_bytes_and_prints_the_host_and_the_
                                        "cellular-default-off=true alive=true ms=600000")
     assert not ok and "stopped: no-mind-bytes-within-600-s" in why and "never paused" in why
 
+
+def test_the_watch_step_installs_the_companion_after_the_pair_and_reads_the_iphones_link():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    step = job[job.index("name: Watch to iPhone and back"):job.index("name: Download, pause, resume")]
+    assert step.index("storm_pair.py") < step.index('simctl install "$SIM" "$PHONE_APP"') < step.index("STORM-PAIR companion install")
+    assert 'simctl listapps "$WATCH"' in step and "seq 1 120" in step and "sleep 5" in step  # bounded at 600 s
+    assert step.index("StormWatchBarUITests") < step.index('simctl launch "$WATCH" "$WATCH_BUNDLE"') \
+        < step.index("-only-testing:AmikaPhoneUITests/StormWatchLinkUITests")
+    swift = (ROOT / "AmikaPhoneUITests/StormWatchLinkUITests.swift").read_text()
+    for title in ("WatchConnectivity", "Watch paired", "Watch app installed", "Watch reachable"):
+        assert f'"{title}"' in swift
+    assert "-AmikaUITest" not in swift and "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
+    log = ("STORM-PAIR companion install: the Watch app came with the iPhone app\n"
+           "STORM-BAR watch stuck reason=never-listened states=[]\n"
+           'STORM-BAR watch end listened=false spoke=false speaking-ms=-1 back-to-idle=false made-on-iphone=false '
+           'her-mind=false last="iPhone not connected - check Bluetooth" alive=true ms=600000\n'
+           'STORM-WATCHLINK iphone wcsession="Activated" paired="Yes" app-installed="No" reachable="No" problem="x" answered=true\n')
+    ok, why = storm_bar.judge_watch(log)
+    assert not ok and "companion install: the Watch app came with the iPhone app" in why
+    assert "the iPhone saw WatchConnectivity Activated, paired Yes, Watch app installed No, reachable No" in why

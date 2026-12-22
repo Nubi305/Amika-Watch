@@ -188,6 +188,10 @@ WATCH_END = re.compile(r'STORM-BAR watch end listened=(\w+) spoke=(\w+) speaking
 WATCH_STUCK = re.compile(r"STORM-BAR watch stuck reason=(\S+)")
 
 
+WATCH_LINK = re.compile(r'STORM-WATCHLINK iphone wcsession="([^"]*)" paired="([^"]*)" app-installed="([^"]*)" '
+                        r'reachable="([^"]*)"')
+
+
 def judge_watch(log: str, crashes: int = 0) -> tuple[bool, str]:
     """A spoken turn on the paired Watch, answered by the iPhone, spoken back (StormWatchBarUITests)."""
     missing = re.search(r"STORM-NOT-MEASURED watch: (.+)", log)
@@ -218,8 +222,18 @@ def judge_watch(log: str, crashes: int = 0) -> tuple[bool, str]:
         reasons.append("the Watch shows no sign the iPhone made the reply")
     elif not her_mind:
         reasons.append("the iPhone answered as Lite, not her mind")
+    # The evidence for why, when the link was down: how the Watch app came to be installed, and WCSession as the
+    # iPhone saw it just after (StormWatchLinkUITests).
+    seen = []
+    companion = re.search(r"STORM-PAIR companion install: (.+)", log)
+    if companion:
+        seen.append(f"companion install: {companion[1].strip()}")
+    link = WATCH_LINK.search(log)
+    if link:
+        seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "
+                    f"reachable {link[4]}")
     if reasons:
-        return False, "; ".join(reasons)
+        return False, "; ".join(reasons + seen)
     return True, f"her mind on the iPhone answered; her voice on the Watch {speaking_ms} ms after Thinking"
 
 
