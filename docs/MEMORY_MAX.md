@@ -207,6 +207,9 @@ Taking S3's ranking out, one change at a time on the same code (correct / false)
 Crisis notes and leaks are 0 on every set. "Don't know" right is as the lead's, but for heldout3 (0.933 against 0.967,
 one question). dev 0.938 / 0.000 and dev2 0.918 / 0.017 as before; small talk noted 15/29 and 14/29 (17 and 19 before).
 
+The first full gate failed on lint_apostrophes: five patterns of this round read only one curly mark. They read text
+with every mark straightened now, in both languages; every score above is unchanged.
+
 Older faults seen, on the lead too, not fixed: "Forget that." after a remark without a day deletes the last thread and
 keeps the remark (forgotten left 2/8 on heldout3 and heldout4, 4/8 on heldout5, the lead 4/8 there); news in one word of
 meaning ("She said yes!") is not noted.

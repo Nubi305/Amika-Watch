@@ -199,3 +199,32 @@ The lead's false lines on heldout4 were printed (L3976, L3991) and the next rule
 A full `../amika-watch-bridge/.venv/bin/python -m pytest -q` in amika-brain/ ran in 305 s (0:05:05) with 5902 passed, 2 skipped and 1 xfailed (L3933). F-tools-1906 says about 170 s; the run was in the background with other runs going.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3933 tool"],"by":["claude-code"]} -->
+
+## D-54311 memory-max S3: only the best-matching note goes first, ahead of the week's events
+Decision: when answering a question, only the single best fitting note is placed first, ahead of the week's events (`strong = fitting[:1]` in memory.py). The earlier rule, which put every note scoring at least 0.75 of the top ahead of the events, is dropped.
+Why: putting all well-matching notes first caused most of the extra false recall on heldout5 (mine 0.147 vs lead 0.086). The agent had decided beforehand to remove it if that set failed. Cost: three Python week-sim answers are lost, including "When do I go to the gym?", which the lead also misses.
+Rejected: keeping the 0.75-of-top group ahead of the events; it kept the gym answer on Python but raised false recall.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4314 tool","87e2473a:L4329 agent","87e2473a:L4331 tool","87e2473a:L4408 tool","87e2473a:L4441 agent"],"by":["claude-code"]} -->
+
+## D-54312 A move to a place or out of a house does not count as a day put right
+Decision: a 'moved away', 'moved out' or 'moved to <place>' sentence (`movedAway` in Swift; the matching check in memory.py) no longer moves or closes another event's day in the same thread.
+Why: the rule read "Ottoline moved to Lindenfold on the 5th" as a rescheduled event and moved the date of "My cousin Ottoline is learning the oboe at Pellow Quay" to the 9th. `test_someone_moving_away_closes_nothing_said_of_them` failed 2 of 2 on that. The lead's version kept both. Tests added; they pass now.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4199 tool","87e2473a:L4215 agent","87e2473a:L4225 tool","87e2473a:L4226 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54308 Week-sim and held-out results for the memory-max branch against the lead fb84ea9
+Week-sim (`docs/briefs/week-sim/harness`, run.py and score.py): lead fb84ea9 Python 27/45 facts given, stale kept out 16/17; Swift 21/31 and 11/11. Branch `claude/v15-memory-max` (83b6e4f) Python 31/45 and 17/17; Swift 25/31 and 11/11. The same in plain, bad and notes modes.
+Held-out sets (correct recall / false recall; bars 0.85 and 0.05): lead heldout3 0.442/0.095, heldout4 0.500/0.112, heldout5 0.547/0.086. Branch final: 0.535/0.069, 0.616/0.060, 0.570/0.086. The branch's first scores of heldout3, heldout4 and heldout5 had false recall above the lead's (0.121, 0.207, 0.147), and the code was changed after each set was opened, so those sets are no longer blind. Neither brain meets 0.85 or 0.05 on the held-out sets. heldout5 was committed alone at 93a563d before its score.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4163 agent","87e2473a:L4324 tool","87e2473a:L4331 tool","87e2473a:L4408 tool","87e2473a:L4441 agent"],"by":["claude-code"]} -->
+
+## F-merge-54300 docs/compile/REQUEST.md conflicts when both sides append request lines
+Merging the lead tip `5ffe331cd` into `claude/v15-memory-max` conflicted in `docs/compile/REQUEST.md`, because both sides added lines at the end. What worked: delete the `<<<<<<<`, `=======` and `>>>>>>>` marker lines with sed and keep both sides. The memory.py record file merged cleanly.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4415 tool","87e2473a:L4420 agent"],"by":["claude-code"]} -->
+
+## F-tests-54304 ForgetBarsTests fail after a memory change that moved a fact
+`ForgetBarsTests` ("Forget: the freeze bars, 30 cases") failed after the memory change: "The bars: say ≥ 27/30 ... (saysGone → 15) >= 27" and "The confirm names what stays: ... try store.facts().first { $0.text.contains("oboe") } → nil". A fact the test expects to keep was not kept after a 'moved' line. The Swift run passed after the fix: "Test run with 451 tests in 135 suites passed".
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L4182 tool","87e2473a:L4199 tool","87e2473a:L4245 agent"],"by":["claude-code"]} -->

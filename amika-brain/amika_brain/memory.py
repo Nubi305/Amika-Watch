@@ -800,7 +800,7 @@ _WHERE_THEY_LIVE = _Rule(r"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b
 _DONE = _Rule(r"\b(?:finished|done with|completed)\b|(?:\bis|\bare|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|"
               r"signed off)\b", re.I)
 # "The Harbor Festival poster is done.": what is done, before its verb (week-sim S4)
-_DONE_SUBJECT = _Rule(r"\b((?:[\w’'-]+\s+){0,3}?[\w’'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|"
+_DONE_SUBJECT = _Rule(r"\b((?:[\w'-]+\s+){0,3}?[\w'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|"
                       r"complete|signed off)\b", re.I)
 # Something due by a day ("Odalys wants the poster by Thursday.", "The report is due Friday."): done, it is over too
 _DUE = _Rule(r"\b(?:due|deadline|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|the end|"
@@ -817,8 +817,8 @@ def _due_thing(text: str) -> str:
 
 
 # A dislike turned round ("Actually, cilantro is fine.", "I like olives now."): what they disliked is closed (week-sim S4)
-_LIKE_NOW = _Rule(r"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w’'-]+\s+){0,2}?[\w’'-]+)"
-                  r"\s+(?:now|these days|after all)\b|\b((?:[\w’'-]+\s+){0,2}?[\w’'-]+)\s+(?:is|are)\s+(?:actually\s+)?"
+_LIKE_NOW = _Rule(r"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w'-]+\s+){0,2}?[\w'-]+)"
+                  r"\s+(?:now|these days|after all)\b|\b((?:[\w'-]+\s+){0,2}?[\w'-]+)\s+(?:is|are)\s+(?:actually\s+)?"
                   r"(?:fine|okay|ok|alright|all right|great)\b", re.I)
 _TURNED = _Rule(r"\b(?:now|actually|after all|any ?more|grown out|turns out|changed my mind|these days)\b", re.I)
 _DISLIKED = _Rule(r"\b(?:hate|hates|can'?t stand|don'?t like|do not like|dislike|loathe|can'?t bear|not a fan of)\b", re.I)
@@ -841,7 +841,7 @@ _TAKEN_BACK_DAY = _Rule(r"\bnot\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
 _CHANGE_OBJECT = _Rule(r"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|"
                        r"shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+"
                        r"(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)"
-                       r"((?:[\w'’-]+\s+){0,3}?[\w'’-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)", re.I)
+                       r"((?:[\w'-]+\s+){0,3}?[\w'-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)", re.I)
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed changing switch switched switching quit resigned longer anymore instead "
                           "actually used sold broke split cancelled canceled postponed now pushed rescheduled brought "
                           "forward shifted swapped bumped stopped shunted slid slipped rearranged".split())
@@ -945,6 +945,9 @@ def _recall_stems(text: str) -> frozenset[str]:
 _RESCHEDULED = frozenset("moved pushed rescheduled shifted swapped bumped".split())
 
 
+_SHORT_WORDS = _Rule(r"[A-Za-z0-9'-]+")
+
+
 def _passing(chunk: str) -> bool:
     """A passing moment, no note (week-sim S12: "Up early. Gym time.", "Coffee number one. I need it.", "And add cat
     food.", "Watching the rugby."): every sentence is one of `_MOMENT`'s shapes, or a short request to her (`_ORDER`,
@@ -952,7 +955,7 @@ def _passing(chunk: str) -> bool:
     for sentence in _sentences(chunk):
         if _MOMENT.search(sentence):
             continue
-        found = re.findall(r"[A-Za-z0-9'’-]+", sentence)
+        found = [m.group(0) for m in _SHORT_WORDS.finditer(sentence)]
         if not _ORDER.search(sentence) or len(found) > 5 or any(c.isdigit() for c in sentence):
             return False
         if any(w[0].isupper() for w in found[1:]) or event_date(sentence, date(2026, 1, 5)):
@@ -1491,10 +1494,13 @@ _DAY_PART_LEAD = frozenset("this next last every each on".split())
 _NO_DAY_LEAD = frozenset("on at by this next from until till for in coming before after the of around about".split())
 
 
+_WHEN_PARTS = _Rule(r"[A-Za-z0-9][A-Za-z0-9':.-]*[A-Za-z0-9]|[A-Za-z0-9]|[^\sA-Za-z0-9]")
+
+
 def _without_when(text: str) -> str:
     """Their words without the days, dates and times in them ("I've got a job interview at Marlowe Labs on Wednesday.
     Junior engineer." is "I've got a job interview at Marlowe Labs. Junior engineer."): what an event was, not when."""
-    parts = re.findall(r"[A-Za-z0-9][A-Za-z0-9'’:.-]*[A-Za-z0-9]|[A-Za-z0-9]|[^\sA-Za-z0-9]", text)
+    parts = [m.group(0) for m in _WHEN_PARTS.finditer(text)]
     gone = [bool(re.search(r"\d", w)) or w.lower() in ("am", "pm") or stem(w) in _WHEN_WORDS for w in parts]
     for i, w in enumerate(parts):  # a part of the day goes with its day ("Friday morning"), not out of a name ("open evening")
         if stem(w) in _DAY_PARTS and not (i and gone[i - 1]) and not (i + 1 < len(parts) and gone[i + 1]):

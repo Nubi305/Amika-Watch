@@ -582,3 +582,11 @@ def test_an_event_said_again_with_another_day_and_no_number_is_the_later_one(sto
     tell(store, MON, "Sorry, the chimney sweep comes the day after tomorrow.", "20:00")
     got = recall(store, MON, "When does the chimney sweep come?").facts
     assert any("day after" in line for line in got) and not any("comes tomorrow" in line for line in got), got
+
+
+@pytest.mark.parametrize("mark", ["'", "\u2019", "\u02bc", "\u2018"])
+def test_an_event_moved_is_read_the_same_with_every_apostrophe_mark(store, mark):
+    tell(store, MON, f"I{mark}ve got Ana{mark}s recital at the chapel on Thursday.")
+    tell(store, "2026-03-03", f"Ana{mark}s recital{mark}s moved to Saturday.")
+    assert [(f.text, f.event_on) for f in store.facts() if "recital" in f.text] == [
+        (f"Ana{mark}s recital{mark}s moved to Saturday. (earlier: I{mark}ve got Ana{mark}s recital at the chapel.)", "2026-03-07")]

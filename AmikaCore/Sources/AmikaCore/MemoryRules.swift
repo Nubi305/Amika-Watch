@@ -884,9 +884,9 @@ public enum MemoryRules {
     static let whereTheyLive = PyRegex(#"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b"#, ignoreCase: true)
     static let done = PyRegex(#"\b(?:finished|done with|completed)\b|(?:\bis|\bare|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|signed off)\b"#, ignoreCase: true)
     // memory.py `_DONE_SUBJECT`, `_DUE`, `_LIKE_NOW`, `_TURNED`, `_DISLIKED` (week-sim S4)
-    static let doneSubject = PyRegex(#"\b((?:[\w’'-]+\s+){0,3}?[\w’'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|signed off)\b"#, ignoreCase: true)
+    static let doneSubject = PyRegex(#"\b((?:[\w'-]+\s+){0,3}?[\w'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|signed off)\b"#, ignoreCase: true)
     static let due = PyRegex(#"\b(?:due|deadline|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|the end|end of|next|this))\b"#, ignoreCase: true)
-    static let likeNow = PyRegex(#"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w’'-]+\s+){0,2}?[\w’'-]+)\s+(?:now|these days|after all)\b|\b((?:[\w’'-]+\s+){0,2}?[\w’'-]+)\s+(?:is|are)\s+(?:actually\s+)?(?:fine|okay|ok|alright|all right|great)\b"#, ignoreCase: true)
+    static let likeNow = PyRegex(#"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w'-]+\s+){0,2}?[\w'-]+)\s+(?:now|these days|after all)\b|\b((?:[\w'-]+\s+){0,2}?[\w'-]+)\s+(?:is|are)\s+(?:actually\s+)?(?:fine|okay|ok|alright|all right|great)\b"#, ignoreCase: true)
     static let turned = PyRegex(#"\b(?:now|actually|after all|any ?more|grown out|turns out|changed my mind|these days)\b"#, ignoreCase: true)
     static let disliked = PyRegex(#"\b(?:hate|hates|can'?t stand|don'?t like|do not like|dislike|loathe|can'?t bear|not a fan of)\b"#, ignoreCase: true)
     static let inTheMiddle = PyRegex(#"\b(?:halfway|half way|reading|working through|working on|in the middle of|partway|part way)\b"#, ignoreCase: true)
@@ -901,7 +901,7 @@ public enum MemoryRules {
         .split(separator: " ").map { stem(String($0)) })
     static let takenBackDay = PyRegex(#"\bnot\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
     // memory.py `_CHANGE_OBJECT`: what a change names as the thing changed, after its verb (week-sim S2)
-    static let changeObject = PyRegex(#"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)((?:[\w'’-]+\s+){0,3}?[\w'’-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)"#, ignoreCase: true)
+    static let changeObject = PyRegex(#"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)((?:[\w'-]+\s+){0,3}?[\w'-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)"#, ignoreCase: true)
     /// memory.py `_NOW_ON`: what takes a new day for good, named before it ("Swimming's Mondays and Fridays from now on.")
     static let nowOn = PyRegex(#"^(?:(?:so|and|right|ok(?:ay)?|oh|well)[,.]?\s+)*((?:[\w-]+\s+){0,3}?[\w-]+)(?:\s?'s|\s+is|\s+are)\s+(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b.*\b(?:now|from now on|these days)\b"#, ignoreCase: true)
     /// memory.py `_MOVED_AWAY`: someone who moved to a place or out of one changes no date of theirs
@@ -1012,7 +1012,7 @@ public enum MemoryRules {
     }
 
     static let ordinal = PyRegex(#"^[0-9]+(?:st|nd|rd|th)$"#, straighten: false)
-    static let shortWords = PyRegex(#"[A-Za-z0-9'’-]+"#, straighten: false)
+    static let shortWords = PyRegex(#"[A-Za-z0-9'-]+"#)
 
     /// memory.py `_ORDER`: a request to her, not news of their life ("Remind me tomorrow at 9am to send Odalys the
     /// proofs."): no thread (week-sim S7).
@@ -1063,7 +1063,7 @@ public enum MemoryRules {
     static let dayParts = Set(["morning", "afternoon", "evening", "week", "weekend"].map { stem($0) })
     static let dayPartLead: Set<String> = ["this", "next", "last", "every", "each", "on"]
     static let noDayLead: Set<String> = Set("on at by this next from until till for in coming before after the of around about".split(separator: " ").map(String.init))
-    static let whenParts = PyRegex(#"[A-Za-z0-9][A-Za-z0-9'’:.-]*[A-Za-z0-9]|[A-Za-z0-9]|[^\sA-Za-z0-9]"#, straighten: false)
+    static let whenParts = PyRegex(#"[A-Za-z0-9][A-Za-z0-9':.-]*[A-Za-z0-9]|[A-Za-z0-9]|[^\sA-Za-z0-9]"#)
     static let onePunct = PyRegex(#"[^\sA-Za-z0-9]"#, straighten: false)
     static let whenTidy = PyRegex(#"([,;:])(?=[.!?])|^[,;:.\s]+"#, straighten: false)
 
