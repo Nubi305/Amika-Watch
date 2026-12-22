@@ -23,9 +23,11 @@ from pathlib import Path
 
 LINE = re.compile(r"^\S+ (\d\d:\d\d:\d\d)\S*\s.*?STAGE (\S+) t=(\S+)(?: (.*))?$")
 GAP = re.compile(r"STAGE main-gap max=([\d.]+)")
+STAMP = re.compile(r"^\S+ (\d\d):(\d\d):(\d\d)\S*\s.*?STAGE ")
 MIND_ENDS = ("mind-done", "mind-error", "mind-cut", "engine-load-cut", "engine-stopped-in-load")
 TIMES = ("first-token", "shown", "turn-done")  # when she had a word, when it was on screen, when the turn ended
 HOLE_S = 60  # the heartbeat writes every 5 s: a longer silence is a lost log, a stopped app or a frozen one
+STEPS = ("streamed", "producer-done", "settled", "turn-steps-done")  # PhoneModel, in this order, before turn-done
 HEARTBEAT = ("main-gap", "main-beat", "launch")
 
 
@@ -33,6 +35,10 @@ def turns(text: str) -> list[dict]:
     """The turns in the log, each with its begin time, marks in order and the longest main-thread gap."""
     out: list[dict] = []
     for raw in text.splitlines():
+        clock = STAMP.match(raw)
+        # Any STAGE line, the heartbeat's too: the app was still writing then. Not the next turn's or launch's first.
+        if clock and out and not re.search(r"STAGE (turn t=0\.000|launch)\b", raw):
+            out[-1]["wrote"] = int(clock[1]) * 3600 + int(clock[2]) * 60 + int(clock[3])
         g = GAP.search(raw)  # the heartbeat's window: no t= (ReleaseProbe.mainGap)
         if g:
             if out:
@@ -43,13 +49,15 @@ def turns(text: str) -> list[dict]:
             continue
         at, stage, t, detail = m[1], m[2], m[3], m[4] or ""
         if stage == "turn" and t == "0.000":
-            out.append({"at": at, "marks": [], "gap": 0.0})
+            out.append({"at": at, "marks": [], "gap": 0.0, "wrote": 0, "ended": 0})
             continue
         if not out:
             continue
         if stage in HEARTBEAT:
             continue
         out[-1]["marks"].append((stage, t, detail))
+        if stage in MIND_ENDS:
+            out[-1]["ended"] = out[-1]["wrote"]
     return out
 
 
@@ -67,6 +75,23 @@ def summary(turn: dict, n: int) -> str:
             + (f' end-detail="{detail[:80]}"' if detail else "")
             + (f' engine="{engine[:40]}"' if engine else "")
             + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
+
+
+def unended(turn: dict, n: int) -> str | None:
+    """A turn whose mind finished and that never ended (no turn-done): every mark after her mind's end with its time, so
+    the last step it reached is named (run 51017382830: the 400-character list above stopped just before it). A log
+    cut off right after her mind's end reads the same: `log-goes-on-s` says how long the app kept writing after it."""
+    names = [s for s, _, _ in turn["marks"]]
+    if "turn-done" in names or not any(s in names for s in MIND_ENDS):
+        return None
+    end = max(i for i, s in enumerate(names) if s in MIND_ENDS)
+    after = turn["marks"][end + 1:]
+    told = [f"{s}@{t}" + (f"({d[:60]})" if d else "") for s, t, d in after]
+    if len(told) > 16:
+        told = told[:12] + [f"...{len(told) - 15} more..."] + told[-3:]
+    return (f'STORM-STAGES unended turn={n} at={turn["at"]} mind-end={turn["marks"][end][1]} '
+            f'steps="{",".join(s for s in names[end + 1:] if s in STEPS) or "none"}" '
+            f'log-goes-on-s={(turn["wrote"] - turn["ended"]) % 86400} after="{", ".join(told) or "nothing"}"')
 
 
 def holes(text: str) -> list[tuple[str, str, int, bool]]:
@@ -95,6 +120,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for n, turn in enumerate(found, 1):
         print(summary(turn, n))
+        if stuck := unended(turn, n):
+            print(stuck)
     for start, end, seconds, launch in holes(text):
         print(f"STORM-STAGES hole from={start} to={end} s={seconds} ended-by-launch={str(launch).lower()}")
     print(f"STORM-STAGES turns={len(found)}")

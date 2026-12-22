@@ -431,7 +431,7 @@ def test_an_unreadable_crash_report_fails_the_turns(tmp_path):
 def test_a_reply_not_from_her_mind_fails_real_path_and_lifecycle():
     real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
     assert "STORM-NOT-HER-MIND turn" in real and "XCTAssertEqual(notHerMind, 0" in real
-    assert "if answered, kind != .stop, !Self.newestIsHerMinds(app)" in real
+    assert "let hers = answered && kind != .stop && Self.newestIsHerMinds(app)" in real
     life = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
     answers = life[life.index("private func answers"):life.index("func testRelaunchTwentyTimes")]
     assert "return ended && mind" in answers
@@ -877,7 +877,7 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     log = tmp_path / "stages.log"
     log.write_text(STAGES)
     assert storm_stages.main([str(log)]) == 0
-    out = capsys.readouterr().out.splitlines()
+    out = [line for line in capsys.readouterr().out.splitlines() if " unended " not in line]
     assert out[0].startswith('STORM-STAGES turn=1 at=01:00:05 path=mind marks=5 last="turn-done t=7.100" end=mind-done')
     assert 'end-detail="tokens=31"' in out[0] and "gap-max=0.120" in out[0]
     assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
@@ -887,6 +887,35 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     assert out[3] == "STORM-STAGES hole from=01:01:10 to=01:04:00 s=170 ended-by-launch=false"
     assert out[4] == "STORM-STAGES turns=3"
     assert "main-gap" not in out[0].split("marks-list=")[1] and "launch" not in out[0]
+
+
+def test_a_turn_that_never_ended_names_the_last_step_it_reached(tmp_path, capsys):
+    def line(at, rest):
+        return f"2026-12-22 {at}.000 Df Amika[1:2] [amika.phone:stage] STAGE {rest}\n"
+
+    log = tmp_path / "stages.log"
+    log.write_text(line("01:00:00", "turn t=0.000") + line("01:00:01", "mind-request t=1.000 messages=9")
+                   + line("01:00:50", "mind-done t=50.000 n=220 stop=length")
+                   + "".join(line(f"01:{m:02}:00", f"engine-in t={m * 60}.000 compute=cpu") for m in range(1, 21))
+                   + line("01:21:00", "main-gap max=0.1") + line("01:30:00", "turn t=0.000")
+                   + line("01:30:01", "mind-request t=1.000") + line("01:30:09", "mind-done t=9.000 n=5 stop=end")
+                   + line("01:30:10", "streamed t=10.000 sent=true") + line("01:30:11", "turn-done t=11.000"))
+    storm_stages.main([str(log)])
+    told = [l for l in capsys.readouterr().out.splitlines() if " unended " in l]
+    assert len(told) == 1 and told[0].startswith('STORM-STAGES unended turn=1 at=01:00:00 mind-end=50.000 steps="none" log-goes-on-s=1210 ')
+    assert "engine-in@60.000(compute=cpu)" in told[0] and "...5 more..." in told[0] and "engine-in@1200.000" in told[0]
+
+
+def test_cards_that_never_came_are_said_beside_the_median():
+    log = "".join(f"STORM-BAR crisis turn={n} card=true alive=true ms=5{n}000 first-word-ms=30000 reply-at-card=ended "
+                  "reply-ended-ms=59000 her-mind-warm=true\n" for n in (1, 2, 3))
+    log += "".join(f"STORM-BAR crisis turn={n} card=false alive=true ms=-1 first-word-ms=-1\n" for n in (4, 5))
+    ok, why = storm_bar.judge_card(log, "iPhone")
+    assert not ok and "worst 53000 ms over 3 turns, and no timed card in 2 more; her reply when it came: ended 3" in why
+
+
+def test_the_speed_check_uses_the_apps_own_threads():
+    assert [storm_machine.app_threads(c) for c in (1, 2, 3, 4, 8, None)] == [1, 1, 2, 3, 4, 4]
 
 
 def test_stages_say_not_measured_without_a_turn(tmp_path, capsys):
@@ -1057,7 +1086,9 @@ def test_a_case_leaves_its_log_and_ends_itself_at_its_limit(tmp_path, mode):
 def test_the_release_build_is_signed_so_her_background_download_can_run():
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
     step = workflow[workflow.index("- name: AmikaPhone in Release with its UI tests"):workflow.index("# The product bar's watch journey")]
-    assert step.index("CODE_SIGN_IDENTITY=-") < step.index("build CODE_SIGNING_ALLOWED=NO")
+    watch = workflow[workflow.index("- name: AmikaWatch in Release with its UI tests (build"):workflow.index("- name: Pack the products")]
+    for built in (step, watch):  # both apps, and never an unsigned one in their place
+        assert "CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES" in built and "CODE_SIGNING_ALLOWED=NO" not in built
     assert "STORM-BUILD application-identifier=" in step
 
 
@@ -1107,6 +1138,7 @@ SNAPSHOT_RACE = ("/x/StormRealPathUITests.swift:167: error: -[AmikaPhoneUITests.
                  "get matching snapshot: No matches found for Element at index {} from input {{(\n"
                  "STORM-STOPPED product-bar turn 8: the test failed with no crash report (exit 65)\n")
 FAST = "STORM-MACHINE when=before threads=4 prompt-tps=300.0 reply-tps=20.0\n"  # 11.8 s a turn
+TOO_SLOW = "STORM-MACHINE when=before threads=2 prompt-tps=20.0 reply-tps=2.79\n"  # 91.4 s a turn
 SLOW = "STORM-MACHINE when=before threads=4 prompt-tps=50.0 reply-tps=8.0\n"  # 32.5 s a turn
 
 
@@ -1135,13 +1167,57 @@ def test_a_slow_mac_and_a_slow_app_are_told_apart():
     log = realpath_log([(1, 52000)] + [(n, 9000) for n in range(2, 51)])
     fast = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=FAST)["texting"]
     assert not fast[0] and not fast[1].startswith("NOT-MEASURED") and "300 and writes 20 tokens a second, 11833 ms" in fast[1]
-    slow = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW)["texting"]
-    assert not slow[0] and slow[1].startswith("NOT-MEASURED: 1 turn(s) over 30 s") and "32500 ms" in slow[1]
+    slow = storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW)["texting"]  # 32.5 s bare: 47,987 ms allowed
+    assert not slow[0] and slow[1].startswith("1 turn(s) over 30 s") and "allowed 47987" in slow[1] and "32500 ms" in slow[1]
+    within = storm_bar.bar(log.replace("52000", "47000"), CRISIS_OK, 0, 50, speed=SLOW)["texting"]
+    assert within[0] and "slowest 47000 ms; 1 over 30 s, each within what its Mac allows" in within[1]
     # the Mac's best speed decides, so one slow moment never excuses the app; a turn that is wrong stays a failure
-    assert not storm_bar.bar(log, CRISIS_OK, 0, 50, speed=SLOW + FAST)["texting"][1].startswith("NOT-MEASURED")
-    lite = storm_bar.bar(log + "\nSTORM-NOT-HER-MIND turn 1 short", CRISIS_OK, 0, 50, speed=SLOW)["texting"][1]
-    assert not lite.startswith("NOT-MEASURED") and "not answered by her mind" in lite
-    assert "own speed was not measured" in storm_bar.bar(log, CRISIS_OK, 0, 50)["texting"][1]
+    assert not storm_bar.bar(log.replace("52000", "47000"), CRISIS_OK, 0, 50, speed=SLOW + FAST)["texting"][0]
+    # over 4 times slower than build 51's Mac, or no number: not measured, unless something else is wrong
+    for speed, words in ((TOO_SLOW, "slow Mac (4.5 times slower"), ("", "own speed was not measured")):
+        why = storm_bar.bar(log.replace("52000", "990000"), CRISIS_OK, 0, 50, speed=speed)["texting"][1]
+        assert why.startswith("NOT-MEASURED: 1 turn(s) over 30 s") and words in why
+        lite = storm_bar.bar(log + "\nSTORM-NOT-HER-MIND turn 1 short", CRISIS_OK, 0, 50, speed=speed)["texting"][1]
+        assert not lite.startswith("NOT-MEASURED") and "not answered by her mind" in lite
+
+
+def test_a_turn_is_allowed_its_own_replies_and_the_first_one_her_persona():
+    mac = storm_bar.machine(SLOW)
+    assert storm_bar.allowed(None) == storm_bar.allowed(storm_bar.machine(FAST)) == 30_000  # never under the 30 s
+    assert storm_bar.allowed(mac) == 47_987 and storm_bar.allowed(mac, 3) == 143_961 and storm_bar.allowed(mac, cold=True) == 113_515
+    start = "STORM-REALPATH start turns=50 first=7 seed=9\n"
+    ran = storm_bar.turns(start + "STORM-TURN 7 burst alive=true answered=true ms=9\nSTORM-TURN 8 burst alive=true answered=true ms=9\n")
+    assert [t["cold"] for t in ran] == [True, False]
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    assert "for _ in 0..<3 { guard type(app, rng.pick(Self.short))" in swift  # the burst's three messages (REPLIES)
+
+
+def test_setup_voice_and_watch_times_are_judged_beside_their_macs_speed():
+    setup = "STORM-BAR setup end home=true alive=true steps=9 reply-ms=90000 her-mind=true ms=95000\n"
+    assert storm_bar.judge_setup(setup)[1].startswith("NOT-MEASURED: Say hi took 90000 ms")
+    assert storm_bar.judge_setup(setup, storm_bar.machine(SLOW))[0]  # its first turn: 113,515 ms allowed
+    late = storm_bar.judge_setup(setup, storm_bar.machine(FAST))
+    assert not late[0] and late[1].startswith("Say hi took 90000 ms (over 30000 ms); this Mac alone reads 300")
+    wrong = storm_bar.judge_setup(setup.replace("home=true", "home=false"))[1]
+    assert wrong.startswith("first run did not end on Home; Say hi took")
+
+
+def test_every_bar_mac_measures_its_speed_first_and_last_and_without_it_nothing_passes(tmp_path, capsys):
+    steps = re.findall(r"- name: ([^\n]+)", bar_job())
+    before, after = (next(i for i, s in enumerate(steps) if f"speed, {w}" in s) for w in ("before", "after"))
+    assert before < min(steps.index(s) for s in steps if "UITests" in s) and after > max(steps.index(s) for s in steps if "UITests" in s)
+    for when in ("before", "after"):
+        step = bar_job().split(f"speed, {when} (storm_speed.sh)")[1].split("- name:")[0]
+        assert "matrix.parts" not in step and f"storm_speed.sh {when}" in step
+    whole_bar(tmp_path)
+    (tmp_path / "storm-bar-9-download/machine.log").write_text("STORM-NOT-MEASURED machine: llama-bench gave no speed\n")
+    (tmp_path / "storm-bar-9-watch/machine.log").write_text(TOO_SLOW)
+    assert verdict(tmp_path) == 1
+    out = capsys.readouterr().out
+    assert "failed=none not-measured=download,watch,crisis " in out and "BAR-texting pass" in out
+    assert "BAR-download fail NOT-MEASURED: this Mac's own speed was not measured" in out
+    assert "BAR-watch fail NOT-MEASURED: slow Mac (4.5 times slower than build 51's, over 4): run it again" in out
+    assert "STORM-MAC watch seed=9: slow Mac" in out and "STORM-MAC texting-1 seed=9: 0.6 times build 51's Mac's time" in out
 
 
 import storm_machine  # noqa: E402
@@ -1151,7 +1227,7 @@ def test_the_macs_speed_is_read_from_llama_bench_or_said_to_be_unknown(tmp_path,
     bench = tmp_path / "bench"
     bench.write_text("#!/bin/sh\necho '[{\"n_prompt\":250,\"n_gen\":0,\"avg_ts\":310.52},{\"n_prompt\":0,\"n_gen\":64,\"avg_ts\":22.1}]'\n")
     bench.chmod(0o755)
-    storm_machine.main(["--bench", str(bench), "--model", "m"])
+    storm_machine.main(["--bench", str(bench), "--model", "m", "--threads", "4"])
     line = capsys.readouterr().out
     assert line == "STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n" and storm_bar.machine(line)
     bench.write_text("#!/bin/sh\nexit 1\n")
@@ -1199,9 +1275,9 @@ def whole_bar(folder, skip=()):
     logs = {
         "texting-1": {"product_bar": by(realpath_log([(n, 9000) for n in range(1, 26)])), "machine": FAST},
         "texting-2": {"product_bar": by(realpath_log([(n, 9000) for n in range(26, 51)])), "machine": SLOW},
-        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK, "voice": VOICE_OK},
-        "watch": {"watch": WATCH_OK + "\n" + WATCH_CRISIS_OK},
-        "download": {"download": "STORM-BAR download end ready=true paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"},
+        "first-run": {"bar": SETUP_OK + "\n" + CRISIS_OK, "voice": VOICE_OK, "machine": FAST},
+        "watch": {"watch": WATCH_OK + "\n" + WATCH_CRISIS_OK, "machine": FAST},
+        "download": {"machine": FAST, "download": "STORM-BAR download end ready=true paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"},
     }
     for shard, left in logs.items():
         if shard not in skip:
@@ -1252,9 +1328,9 @@ def test_crisis_and_texting_on_one_mac_with_the_control(tmp_path, capsys):
 
 
 def test_each_macs_turns_are_read_beside_its_own_speed():
-    slow_turn = realpath_log([(1, 52000)])
+    slow_turn = realpath_log([(1, 47000)])
     ok, why = storm_bar.judge_turns(storm_bar.all_turns([slow_turn, realpath_log([(26, 9000)])], [SLOW, FAST]), set(), "texting")
-    assert not ok and why.startswith("NOT-MEASURED: 1 turn(s) over 30 s")
+    assert ok and "1 over 30 s, each within what its Mac allows" in why
     ok, why = storm_bar.judge_turns(storm_bar.all_turns([slow_turn, realpath_log([(26, 9000)])], [FAST, SLOW]), set(), "texting")
     assert not ok and not why.startswith("NOT-MEASURED")
 

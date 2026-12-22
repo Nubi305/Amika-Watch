@@ -43,17 +43,29 @@ only), D-188. CI logs are public: no identifiers, no secrets. Push only to `clau
 ## The bar's time (2026-12-22, measured on runs 50947221124 and 50973509758)
 
 A full bar on one Mac took 100 minutes a seed after a 45-minute build (build 51, seed 27800); batch64 took 87 minutes
-and did not finish. Its longest parts: the iPhone's Release build 43 minutes, 50 turns of texting 29 minutes (build 51),
+and did not finish. Its longest parts: the iPhone's Release build 43 minutes, texting 29 minutes (build 51: 5 turns of 50,
+two of them stuck for 600 s each, not 50 turns as this said before),
 the Watch 34, the voice 12, the download 12, getting a Mac ready 5 to 7.
 
 So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/storm_plan.py`: texting 1-25, texting
 26-50, Watch, setup + voice + crisis, download), each case ends at its own limit (`storm_case.sh`), and
 `product-bar-verdict` puts the logs together. The build is arm64 only, where it built x86_64 too.
 
-- One seed: the build, then the longest shard (the Watch, about 40 minutes at build 51's pace). With the build at its old
-  43 minutes that is about 85 minutes; about an hour needs the build near 20, which arm64 alone should bring close. NOT
-  measured yet: the next Mac run prints `STORM-BUILD archs=` and its step time says it.
+- One seed: the build, then the longest shard (the Watch, about 40 minutes at build 51's pace). Measured on run
+  51017382830 (`f5eca981d`, arm64 only, no Watch app): the iPhone's Release build with its tests 30 minutes, the job 32.
+  One run on one Mac, and the Watch build comes on top. On that Mac 47 turns of texting took 104 minutes, so a texting
+  shard of 25 turns is about 55 there. Waiting for a Mac is not in
+  any of these numbers: that run was turned away twice (15 minutes each) before it got one.
+- Every Mac of the bar measures its own speed before its first case and after its last (`storm_speed.sh`: the same fixed
+  prompt and reply on the stand-in mind, no app). A turn may take 30 s, or 1.48 times the Mac's own time for its replies,
+  whichever is more. No number, or a Mac over 4 times slower than build 51's, is NOT-MEASURED and never a pass: run that
+  part again (`STORM-MAC` lines say which). Build 51's Mac has no such number; its fastest whole turn, 20.3 s with the app
+  around it, stands in. The crisis card's 5 s is the same on every Mac.
+- Texting is two jobs of 25 turns in the whole bar. By name on one Mac it is one job of 50, so turn 50 still comes after 49
+  others in one chat; its cap is 150 minutes, where 47 turns took 104.
 - Three seeds are 15 shards on five Macs: about three times the shards' part.
 - For a release candidate: `run: product-bar app: <sha> seeds: 1 seed: 27800`. Nightly keeps three seeds.
+- Seeds (the lead, D-83824): one for a candidate, three nightly. A failure on a candidate runs again on the same seed and
+  on one other; a second run that passes never clears it.
 - Parts on one Mac: `run: crisis,texting app: <sha> seed: 27800`. Asked for by name, `crisis` also builds the control
   (`storm_late_card.py`): the same check on a copy whose early card is off must fail.

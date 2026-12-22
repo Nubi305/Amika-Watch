@@ -133,10 +133,7 @@ jobs:
               -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES DEBUG_INFORMATION_FORMAT=dwarf-with-dsym "$@" \
               2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
           }
-          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= || {
-            echo "STORM-BUILD the locally signed build failed; building unsigned (the download is then not measured)"
-            build CODE_SIGNING_ALLOWED=NO
-          }
+          build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM=
           app=build/dd/Build/Products/Release-iphonesimulator/Amika.app/Amika
           echo "STORM-BUILD archs=$(lipo -archs "$app")"
           if grep -aq application-identifier "$app"; then echo "STORM-BUILD application-identifier=yes"; else echo "STORM-BUILD application-identifier=no"; fi
@@ -149,7 +146,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -scheme AmikaWatch -configuration Release -destination "generic/platform=watchOS Simulator" \
-            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            -derivedDataPath build/dd ARCHS=arm64 ENABLE_TESTABILITY=YES CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee build/watch-release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
       - name: Pack the products
         run: |
@@ -268,38 +265,23 @@ jobs:
           xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
             || echo "STORM-NOT-MEASURED models log: info level could not be kept"
       # The same mind file in the llama.cpp the app pins, no app around it: a slow Mac and a slow app told apart.
-      - name: This Mac's own speed, before (storm_machine.py)
-        if: contains(matrix.parts, ',texting,') || contains(matrix.parts, ',crisis,')
+      # On every Mac of the bar, before its first case and after its last: its times are judged beside these.
+      - name: This Mac's own speed, before (storm_speed.sh)
         timeout-minutes: 12
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p build
-          TAG=$(sed -n 's/^TAG=//p' tools/mind/fetch_llama_xcframework.sh)
-          python3 amika-brain/tools/llama_release.py --tag "$TAG" --platform macos-arm64 --dir "$RUNNER_TEMP/llama" > "$RUNNER_TEMP/llama.env"
-          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
-          (set -a; . "$RUNNER_TEMP/llama.env"
-           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when before) | tee build/machine.log
+        run: .github/scripts/storm_speed.sh before
       - name: Texting, background, Stop (StormRealPathUITests)
         if: contains(matrix.parts, ',texting,')
-        # 25 turns took 55 minutes with 13 restarts (run 50973509758): 50 turns need more than that on a slow Mac.
-        timeout-minutes: 110
+        # 47 turns took 105 minutes on one Mac (run 51017382830): 50 need more than that on a slow one.
+        timeout-minutes: 160
         continue-on-error: true
         env:
-          STORM_LIMIT: "6300"  # under the step's 110 minutes (storm_turns.sh)
+          STORM_LIMIT: "9000"  # under the step's 160 minutes (storm_turns.sh)
         run: |
           .github/scripts/storm_clear.sh
           .github/scripts/storm_turns.sh product-bar "${{ matrix.last }}" "${{ matrix.seed }}" "${{ matrix.first }}"
-      - name: This Mac's own speed, after
-        if: contains(matrix.parts, ',texting,')
-        timeout-minutes: 12
-        continue-on-error: true
-        run: |
-          .github/scripts/storm_clear.sh
-          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
-          (set -a; . "$RUNNER_TEMP/llama.env"
-           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when after) | tee -a build/machine.log
       - name: Setup (StormBarUITests)
         if: contains(matrix.parts, ',setup,')
         timeout-minutes: 20
@@ -323,11 +305,12 @@ jobs:
       # After the others: a crisis line changes how she answers from then on.
       - name: Crisis (StormBarUITests, five lines, then the check's control)
         if: contains(matrix.parts, ',crisis,')
-        timeout-minutes: 50
+        # Five turns that each wait their whole 600 s still end by themselves (two did in run 51017382830: 1,613 s).
+        timeout-minutes: 80
         continue-on-error: true
         run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          .github/scripts/storm_case.sh crisis 1800 build/bar.log "$XCTESTRUN" "$SIM" \
+          .github/scripts/storm_case.sh crisis 3600 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard
           if grep -aq -- -StormKeepEarlyCardDown "$(dirname "$APP_DSYM")/Amika.app/Amika"; then
             TEST_RUNNER_STORM_LATE_CARD=1 .github/scripts/storm_case.sh latecard 780 build/bar.log "$XCTESTRUN" "$SIM" \
@@ -402,6 +385,13 @@ jobs:
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
           TEST_RUNNER_STORM_MIND_URL="$MIND_URL" .github/scripts/storm_case.sh download 2700 build/download.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormDownloadUITests
+      - name: This Mac's own speed, after (storm_speed.sh)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/storm_speed.sh after
       # The app's own download events (PhoneModels.record: ids and byte counts, info level) and what nsurlsessiond did
       # with its background session (amika.models.download), from the download's start.
       - name: Her download's log (the app's events, nsurlsessiond)

@@ -230,7 +230,7 @@ final class StormRealPathUITests: XCTestCase {
         print("STORM-REALPATH start turns=\(turns) first=\(first) seed=\(seed)")
         let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
         launch(app)
-        var crashes = 0, unanswered = 0, slowest = 0, notHerMind = 0
+        var crashes = 0, unanswered = 0, slowest = 0, notHerMind = 0, ownMind = 0
         for n in first...turns {
             mark(n)
             var rng = StormRandom(seed: seed, turn: n)
@@ -254,7 +254,9 @@ final class StormRealPathUITests: XCTestCase {
             }
             // A turn she ended whose newest line has no "on iPhone" badge was not answered by her mind (Fable review: a
             // fixed line on every turn passed the old end-of-run count). Stop leaves no whole line to judge.
-            if answered, kind != .stop, !Self.newestIsHerMinds(app) {
+            let hers = answered && kind != .stop && Self.newestIsHerMinds(app)
+            if hers { ownMind += 1 }
+            if answered, kind != .stop, !hers {
                 notHerMind += 1
                 print("STORM-NOT-HER-MIND turn \(n) \(kind.rawValue) seed=\(seed): her reply had no 'on iPhone' badge")
             }
@@ -272,7 +274,8 @@ final class StormRealPathUITests: XCTestCase {
             KeyboardTip.dismiss(app)  // the keyboard's first-use tip can cover Stop and Send
         }
         mark(-1)  // the run's end: not a turn the job reads as crashed
-        let ownMind = running(app) ? app.descendants(matching: .any).matching(identifier: "phoneBadge").count : 0
+        // Her mind's replies are counted turn by turn from the newest line, never from the badges on screen at the end: the
+        // lazy list holds only the lines near the screen.
         let lite = running(app) ? app.descendants(matching: .any).matching(identifier: "liteBadge").count : 0
         print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) not-her-mind=\(notHerMind) slowest-ms=\(slowest) her-mind-lines=\(ownMind) lite-lines=\(lite) seed=\(seed)")
         XCTAssertEqual(notHerMind, 0, "\(notHerMind) turn(s) were answered by something other than her mind (seed \(seed))")

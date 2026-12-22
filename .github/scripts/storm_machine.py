@@ -2,21 +2,28 @@
 """crash-storm: this Mac's own speed on the small mind, with no app around it, printed beside the bar's turn times so a
 slow Mac and a slow app can be told apart (the lead, 2026-12-22).
 
-    storm_machine.py --bench LLAMA_BENCH --model FILE --threads 4 --when before
+    storm_machine.py --bench LLAMA_BENCH --model FILE --when before
 
-llama-bench of the llama.cpp release the app pins, CPU only and with the app's own thread count (MindGovernor's 4),
-after a prompt of her persona's size. Prints one line:
-    STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1
+llama-bench of the llama.cpp release the app pins, CPU only and with the app's own thread count (MindPolicy.threads:
+4, but one core left free, so 2 on GitHub's 3-core Mac; 4 there gave no speed in 300 s, run 51017382830), with 512 tokens before it: about 1,300 tokens in
+all, under a minute at the slowest reading speed seen (with 2,219 before it, it did not end in 300 s). Prints one line:
+    STORM-MACHINE when=before threads=2 prompt-tps=310.5 reply-tps=22.1
 or STORM-NOT-MEASURED machine: why (exit 0: the bar then says the Mac's speed is not known).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 
-DEPTH, PROMPT, REPLY = 2219, 250, 64  # tokens: her persona prefix, a new message with its context, a reply
+DEPTH, PROMPT, REPLY = 512, 250, 64  # tokens already read, a new message with its context, a reply: the same every time
+
+
+def app_threads(cores: int | None) -> int:
+    """MindPolicy.threads on a cool phone: 4, with one core left to the screen."""
+    return max(1, min((cores or 5) - 1, 4))
 
 
 def speeds(text: str) -> tuple[float, float]:
@@ -33,13 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bench", required=True)
     ap.add_argument("--model", required=True)
-    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--threads", type=int, default=app_threads(os.cpu_count()))
     ap.add_argument("--when", default="before")
     a = ap.parse_args(argv)
     try:
         done = subprocess.run([a.bench, "-m", a.model, "-t", str(a.threads), "-ngl", "0", "-dev", "none", "-p", str(PROMPT),
-                               "-n", str(REPLY), "-d", str(DEPTH), "-r", "2", "-o", "json"],
-                              capture_output=True, text=True, timeout=300, check=True)
+                               "-n", str(REPLY), "-d", str(DEPTH), "-r", "1", "-o", "json"],
+                              capture_output=True, text=True, timeout=600, check=True)
         prompt, reply = speeds(done.stdout)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, StopIteration) as error:
         print(f"STORM-NOT-MEASURED machine: llama-bench gave no speed ({type(error).__name__})")
