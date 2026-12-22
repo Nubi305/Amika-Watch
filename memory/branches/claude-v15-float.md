@@ -201,3 +201,18 @@ The made-up clock in FloatStep6Tests used the process uptime, which ran backward
 Lead's request 2026-12-22 (field report, build 51): she tells them something useful while she floats. Added to the line: a battery at 20% or less, habits whose time today has come, plan-changing weather, 'nothing more on your calendar today', and an event within 10 minutes. Aloud, unasked: only new messages and an event about to start with no leave time known, both kind .floatUpdate through the proactive gate. Rejected: asking Open-Meteo while floating, because PRIVACY.md says the location is read only when they ask or with a Mac and Weather on; the window reuses the forecast the morning line read (PhoneMorningDay.read).
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-92707 one-look Compile 50960243483: apple job fails on two UI tests at 55d6720
+Compile 50960243483 on claude/v15-one-look at 55d6720: status completed failure. The apple job's Probe step failed (exit 65) after 13 passed tests and BUILD SUCCEEDED. Failed tests: `AmikaPhoneUITests.AliveBlinkUITests testSheBlinksAndOnlyHerEyesMove` (36.391 s) and `AmikaPhoneUITests.AliveBodyUITests testAccessibilityAuditWithHerFullBody` (36.261 s). core-mac and release-probe passed. Not yet diagnosed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3217 tool","383d3e74:L3225 agent"],"by":["claude-code"]} -->
+
+## F-tools-92703 Cancel a running Compile with gh api POST to the cancel endpoint
+Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/50971579928/cancel` on a queued Compile. It worked: the run then read status `completed`, conclusion `cancelled`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3237 agent","383d3e74:L3245 tool"],"by":["claude-code"]} -->
+
+## F-tools-92704 A container restart stops a background full gate; it must start again from the beginning
+A container restart stopped the background `check_all.sh` full gate partway through its Python tests, so that run gave no result. The rerun from the beginning took about 40 minutes and ended with GATE EXIT 0 (the 19-test window suite passed in 129 s).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3177 tool","383d3e74:L3186 agent","383d3e74:L3191 agent","383d3e74:L3208 tool"],"by":["claude-code"]} -->
