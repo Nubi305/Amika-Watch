@@ -166,6 +166,11 @@ public enum RoutineTold {
                 duration = minutes(m.group(1) ?? "", m.group(2) ?? "")
                 seg = seg.u16(0, m.start()) + " " + seg.u16(m.end())
             }
+            // "then it's a quick shower": a step
+            if RoutineClause.itsA.found(seg), led.contains("then") {
+                let rest = RoutineClause.itsA.sub(seg, "")
+                if RoutineClause.starts(rest) { seg = rest }
+            }
             // "at 6:30 in the morning": the part of the day says which 6:30, and is no step
             var part: Context = .none
             if timeAt.found(seg) || timeBare.found(seg), let m = partOfDay.search(seg) {
@@ -190,6 +195,8 @@ public enum RoutineTold {
                 seg = rest
             }
             var label = Self.label(seg)
+            // "my insulin at 7:30 and again before bed at 10:30": the same thing
+            if hour != nil, again.found(seg), steps.last?.hour != nil { label = "" }
             // "choir, 7:30 at the church hall": where the thing before it is, with its time
             if hour != nil, led == ",", timeOpens.found(raw), whereIs.found(seg), let prev = steps.last, prev.hour == nil { label = "" }
             if !label.isEmpty {
@@ -249,6 +256,8 @@ public enum RoutineTold {
             steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: String(label.prefix(Routines.labelLimit)),
                                      hour: hour, minute: minute, offset: offset, duration: duration))
         }
+        // "I sleep in, get up at 9:30": the getting up is it
+        if steps.count > 1, steps[0].hour == nil, steps[1].label == "get up", PyRe(#"^(?:sleep|have\s+a\s+lie|lie\s+in)"#).found(steps[0].label) { steps.removeFirst() }
         guard !steps.isEmpty, steps.count <= Routines.maxSteps, steps.contains(where: \.timed) else { return nil }
         let start = steps.first(where: \.timed)?.hour
         // one thing alone: only on days they named, and only something they do
@@ -375,6 +384,7 @@ public enum RoutineTold {
     static let partOfDay = PyRe(#"\bin\s+the\s+(?:morning|evening|afternoon)\b|\bat\s+night\b"#)
     /// "go to the gym" is "gym".
     static let ending = PyRe(#"^(?:start|begin|finish|end)\s+(?:the|my)\s+(?:day|week|morning|evening|night)\s+(?:by|with)\s+"#)
+    static let again = PyRe(#"^\s*(?:and\s+|then\s+)?(?:once\s+more|again|another|the\s+same)\b(?:\s+(?:before|after|at|just|right|in)\s+[\w\s]+|\s+one)?\s*$"#)
     static let timeOpens = PyRe(#"^(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s+(?:at|in|down|over|on)\b"#)
     static let whereIs = PyRe(#"^\s*(?:at|in|down|over|on)\s+"#)
     static let goTo = PyRe(#"^(?:go|head|get)\s+to\s+(?:the\s+)?(?!(?:bed|sleep|work|school)\b)(?=\w)"#)

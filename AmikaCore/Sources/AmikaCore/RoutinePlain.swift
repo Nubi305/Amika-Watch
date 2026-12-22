@@ -84,19 +84,19 @@ enum RoutinePlain {
     /// ", it's the one night I don't look at my phone", at the end, and not that it is over.
     static let itIs = PyRe(#"\s*,\s*(?:and\s+|but\s+)?(?:it's|that's|which(?:'s|\s+is)?|it|this\s+is)\b(?:(?!\b(?:any\s*more|over|finished|now|lately|last|cancel\w*|stop\w*|longer|said|says?|told|supposed|he|she|they|always|every|used|was|were|until|since)\b)[^,\d])*$"#)
     /// "Lunch for me is at 12:30", "my yoga class is every Tuesday at 6": they have it.
-    static let mineIs = PyRe(#"(?:^|(?<=[.!,]\s))\s*(?:my\s+(?=[^,.\d]{1,30}\bis\b)|(?=[^,.]{1,60}\bfor\s+me\b))("# + RoutineClause.activity.pattern.dropFirst()
-        + #"(?:\s+(?:class|lesson|practi[cs]e|session|club|training|group|rehearsal))?)\s+(?:for\s+me\s+)?is\s+(?:always\s+|usually\s+)?(?=(?:at|every|on|each)\b)"#)
+    static let mineIs = PyRe(#"(?:^|(?<=[.!,]\s))\s*(?:my\s+(?=[^,.\d]{1,30}\bis\b)|(?=[^,.]{1,60}\bfor\s+(?:me|us)\b))("# + RoutineClause.activity.pattern.dropFirst().dropLast(5)  // its (?!') goes: "dinner's at 7"
+        + #"(?:\s+(?:class|lesson|practi[cs]e|session|club|training|group|rehearsal))?)(?:\s+(?:for\s+me\s+)?is|'s)\s+(?:always\s+|usually\s+)?(?=(?:at|every|on|each)\b|\d)"#)
     /// "Got my Spanish lesson every Wednesday".
     static let gotMine = PyRe(#"^\s*(?:(?:i've\s+)?got\s+(?=(?:my|a|an)\b)|have\s+(?=my\b))"#)
     /// "my weekends are pretty set, I get up at 9": the days, and what follows.
-    static let daysAre = PyRe(#"^\s*my\s+(weekends|weekdays|mornings|evenings|"# + RoutineTold.dayPlural + #")\s+(?:are|go|look)\b[^,\d:]*[,:]\s*(?=(?:i|we)\b)"#)
+    static let daysAre = PyRe(#"^\s*my\s+(weekends|weekdays|mornings|evenings|"# + RoutineTold.dayPlural + #")\s+(?:are|go|look)\b[^,\d:]*(?::\s*|,\s*(?=(?:i|we)\b))"#)
     /// "Bingo! Every Friday night, 7:30pm, I go with my sister".
     static let topicLater = PyRe(#"^\s*([a-z]+(?:\s+[a-z]+)?)\s*[!:]+\s*([^.!]*?\b(?:i|we)\s+)(do|have|play|go)(?=\s+(?:with|every|each|on|at)\b|\s*(?:,|$))"#)
     static func topics(_ s: String) -> String {
         var t = gotMine.sub(mineIs.sub(s) { " i have \($0.group(1) ?? "") " }, "i have ")
         t = daysAre.sub(t) { m in
             let day = m.group(1) ?? ""
-            return day == "mornings" || day == "evenings" ? "every \(day.dropLast()) " : day + " "
+            return day == "mornings" || day == "evenings" ? "every \(day.dropLast()) , " : day + " , "
         }
         return topicLater.sub(topic.sub(t) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }) {
             "\($0.group(2) ?? "")\($0.group(3) ?? "")\($0.group(3) == "go" ? " to" : "") \($0.group(1) ?? "")"

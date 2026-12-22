@@ -53,6 +53,10 @@ struct RoutinePlainTests {
         ("I go to pottery on Tuesdays at 7pm, it's the one night I don't look at my phone", "3 pottery@19:0"),
         ("my weekends are pretty set, I get up at 9 then walk the dog", "17 get up@9:0 | walk the dog"),
         ("I'm on the early bus at 5:50 every weekday, grim but quiet", "23456 on the early bus@5:50"),
+        ("Dinner's at 7 for me every night and I wash up straight after", "1234567 have dinner@19:0 | wash up straight after"),
+        ("I clean the flat at 10am on Saturdays, windows open", "7 clean the flat@10:0"),
+        ("I do my insulin at 7:30am and again before bed at 10:30pm, every day", "1234567 do my insulin@7:30 | do my insulin@22:30"),
+        ("weekends I sleep in a bit, get up at 9:30, and have a long bath", "17 get up@9:30 | have a long bath"),
         ("I pick up fish and chips at 6 every Friday", "6 pick up fish and chips@18:0"),
     ]) func saidInPassing(_ told: (String, String)) { #expect(Self.read(told.0) == told.1) }
 

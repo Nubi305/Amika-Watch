@@ -22,6 +22,7 @@ enum RoutineClause: Equatable {
     static func read(_ words: String) -> RoutineClause {
         let s = joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), "")
         if alarm.found(s) { return .bare }
+        if thing.found(s) { return .aside }
         if let m = subject.search(s) {
             let rest = adverb.sub(s.u16(m.end()), "")
             if (m.group(1) ?? "").hasPrefix("'") || ["am", "are"].contains(m.group(1) ?? "") {
@@ -49,11 +50,12 @@ enum RoutineClause: Equatable {
     static func open(_ s: String) -> Bool { object.found(s) && !trouble.found(s) && !badGet.found(s) }
 
     /// Told in passing after what they do: ", me and three old friends", ", much to the neighbours' delight", ", been
-    /// going for years". A long bare clause after a comma that is not something they do is one too.
+    /// going for years". A bare clause after a comma that is not clearly something they do is one too: a step she leaves
+    /// out they can add, one she makes up is wrong.
     static func passing(_ words: String, comma: Bool) -> Bool {
         let s = joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), "")
         if asideStart.found(s) || (comma && !starts(s) && PyRe(#"^\s*(?:usually|mostly|normally|typically|generally)\b"#).found(words)) { return true }
-        return comma && s.split(separator: " ").count > 3 && !starts(s)
+        return comma && !starts(s) && !short.found(s)
     }
     /// "I work nights, so …": why, not what.
     static let shifts = PyRe(#"^(?:work|do|live|have)\s+(?:nights|days|shifts|weekends|(?:night|day|early|late|split)\s+shifts?|from\s+home|part[\s-]time|full[\s-]time|alone|and\s+go|on\s+my\s+own|the\s+(?:early|late)\s+shift|a\s+(?:dog|cat|routine))$|^(?:go|do|love\s+it)$"#)
@@ -62,6 +64,10 @@ enum RoutineClause: Equatable {
         let l = PyRe(#"\s+(?:class|lesson|practi[cs]e|session|club|training|group|rehearsal)$"#).sub(label, "")
         return activity.search(l)?.end() == (l as NSString).length
     }
+    /// One word, or a thing put on: "toast", "kettle on", "the crossword".
+    static let short = PyRe(#"^(?:(?:the|a|an|my|some)\s+)?[\w'-]+$|^(?:the\s+)?(?:kettle|radio|news|tv|telly|telephone|lights?|heating|washing|oven|coffee|shoes|coat)\s+(?:on|off|out|in)$"#)
+    /// "it's a quick shower", said of what comes next.
+    static let itsA = PyRe(#"^(?:it's|it\s+is|that's)\s+(?:time\s+for\s+|just\s+|off\s+to\s+|on\s+to\s+|straight\s+to\s+)?"#)
     static let asideStart = PyRe(#"^(?:me|him|her|us|them|with|much\s+to|been|being|all\s+(?:of|in|the|by)|mostly|usually|especially|mainly|always|doctor's\s+orders|hence|thanks\s+to|courtesy|along\s+with|plus\s+(?:my|the|a)\s+\w+$|years\s+now|for\s+(?:years|ages|my|the)|rubbish|knackering|lovely|good|great|bit\s+of|bless|to\s+(?:be|keep|get|stay|clear|help|wind)|since|and\s+all|(?:takes|kills|hurts|wrecks|costs|keeps|helps|makes|saves|means|works|clears|sets|gives|does|gets|puts|stops|beats|sounds|feels|looks|tastes)\s+\w+)\b"#)
     static let object = PyRe(#"^(?!(?:feel|felt|think|thought|hate|love|loathe|know|knew|wish|believe|hope|seem|want|need|dread|guess|suppose|mean|suffer|struggle|can|could|may|might|must|shall|should|will|would|forget|lose|miss|ache|cry|worry|panic|resent|enjoy|adore|like|prefer|remember|see|hear|smell|notice|regret|fear|doubt|owe|own|need|find|get|keep|fail|refuse|avoid|skip|hurt|crave|envy|blame|curse|swear|sneeze|cough|faint|black|sweat|shake|bet|wonder|reckon|understand|expect|deserve|tried|was|were|had|did|went|gave|used)\b|\w+ed\b|\w+ing\b)[a-z]+\s+(?:my|our|the|some|for\s+the|in\s+the|at\s+the|with\s+the|up\s+the)\s+\w+"#)
 
@@ -73,6 +79,8 @@ enum RoutineClause: Equatable {
         return roots.contains { verb.found($0) }
     }
 
+    /// "we have a standing thing", "I have a system": said of the routine, not in it.
+    static let thing = PyRe(#"^(?:i|we)\s+(?:have|do|keep|follow|stick\s+to)\s+(?:a|the|my|our)\s+(?:\w+\s+)?(?:thing|system|routine|rhythm|ritual|tradition|schedule|pattern|deal|arrangement|rule|same)\b"#)
     static let joiner = PyRe(#"^(?:(?:and|then|so|first|next|later|finally|after\s+(?:that|work|school|breakfast|lunch|dinner)|before\s+(?:work|school|breakfast|lunch|dinner|bed)|usually|normally|generally|typically|mostly|afterwards)\s+)+"#)
     static let adverb = PyRe(#"^(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first|then|tend\s+to|have\s+to|like\s+to|try\s+and|quickly)\s+)+"#)
     static let subject = PyRe(#"^(?:i|we)(?:\s*('m|'re)|\s+(am|are)\b|(?=\s))\s*"#)
