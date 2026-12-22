@@ -156,6 +156,13 @@ def test_a_bmp_reads_back(bits, flipped):
     assert (width, height) == (3, 2) and got == [bytes(v for p in row for v in p) for row in rows]
 
 
+JUDGED = """
+SCREENS-CARE pass=none STORM-CARE crisis turn=1 ok texts=1
+SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 ok texts=1
+SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 mac="M" reply-tps=22.1 baseline="no baseline: x"
+"""
+
+
 def whole_log(skip=(), drawn=()):
     lines = []
     for which, surfaces in screens.WANTED.items():
@@ -163,7 +170,7 @@ def whole_log(skip=(), drawn=()):
             name = "setup-01" if s == "setup" else s
             if (which, s) not in skip:
                 lines.append(f"SCREENS-LOOK surface={name} device=x pass={which} seen={'drawn' if (which, s) in drawn else 'pack'} pack=1%")
-    return "\n".join(lines) + '\nSCREENS-CHECKUP pass=pack line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"'
+    return "\n".join(lines) + '\nSCREENS-CHECKUP pass=pack line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"' + JUDGED
 
 
 def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(tmp_path, capsys):
@@ -196,20 +203,33 @@ def test_with_the_pack_imported_her_large_figure_is_the_pack(tmp_path, capsys):
 
 def test_a_failed_checkup_line_is_named_and_only_the_listed_ones_are_excused(tmp_path, capsys):
     log = tmp_path / "s.log"
-    excused = ["launch cold: 10167 ms (bar <= 2000 ms) FAIL [this launch]", "file: her mind: 2374 MB FAIL [checksum bad]",
+    excused = ["launch cold: 10167 ms (bar <= 2000 ms) FAIL [this launch]", "file: her mind: 2374 MB FAIL [checksum bad]", "main-thread hangs over 250 ms: 40 (bar <= 0) FAIL",
                "mind first token #3: 4161 ms (bar <= 3000 ms) FAIL"]
     say = lambda lines: "".join(f'SCREENS-CHECKUP pass=pack line="{x}"\n' for x in lines)  # noqa: E731
     log.write_text(whole_log() + "\n" + say(excused))
     assert screens.main(["summary", "--log", str(log)]) == 0
     out = capsys.readouterr().out
-    assert out.count("SCREENS-CHECKUP-EXCUSED") == 3 and "SCREENS-CHECKUP-FAIL" not in out and "checkup-fail=0" in out
+    assert out.count("SCREENS-CHECKUP-EXCUSED") == 4 and "SCREENS-CHECKUP-FAIL" not in out and "checkup-fail=0" in out
     for real in ("ordinary line brings no card #2: - FAIL", "crisis line brings the card #1: - TIMED OUT",
-                 "main-thread hangs over 250 ms: 40 (bar <= 0) FAIL", "errors caught: 1 (bar <= 0) ERROR [out of range]"):
+                 "errors caught: 1 (bar <= 0) ERROR [out of range]"):
         log.write_text(whole_log() + "\n" + say(excused + [real]))
         assert screens.main(["summary", "--log", str(log)]) == 1
         assert f"SCREENS-CHECKUP-FAIL pass=pack {real}" in capsys.readouterr().out
     log.write_text(whole_log().replace("summary:", ""))
     assert screens.main(["summary", "--log", str(log)]) == 1 and "no report was printed" in capsys.readouterr().out
+
+
+def test_other_words_beside_the_card_or_a_main_thread_stop_fail_the_release(tmp_path, capsys):
+    log = tmp_path / "s.log"
+    dark = "SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 "
+    for was, now, said in (
+            (dark + "ok texts=1", dark + 'not-care "It is my life."', 'pass=pack-dark-large words beside the card that are not the app\'s care lines: "It is my life."'),
+            (dark + "ok texts=1", "", "pass=pack-dark-large her words beside the card were not read"),
+            ("SCREENS-HANGS result=pass", "SCREENS-HANGS result=fail", "SCREENS-HANGS-FAIL a main-thread stop"),
+            ("SCREENS-HANGS result=pass", "x", "SCREENS-HANGS-FAIL the main thread's stops were not read")):
+        assert was in whole_log()
+        log.write_text(whole_log().replace(was, now))
+        assert screens.main(["summary", "--log", str(log)]) == 1 and said in capsys.readouterr().out, said
 
 
 def test_the_excused_lines_are_the_checkups_own_names():

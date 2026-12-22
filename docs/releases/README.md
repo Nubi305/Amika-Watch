@@ -7,10 +7,12 @@ One file per TestFlight build, `docs/releases/<build>.md`, written by the lead (
 
 1. Pick the commit to ship. Run the full gate and one Compile on it.
 2. Actions > Stability, with `jobs` = `product-bar,release-screens` and `app_ref` = that commit.
-3. Save the three product-bar job logs, then:
+   A build another Stability run made of the same code in the last three days is used, not made again.
+3. Save the logs of the `product-bar verdict` jobs (one a seed) and of `release-screens`, then:
 
        python3 .github/scripts/release_check.py draft --build 53 --sha <commit> --gate-exit 0 --compile-run <id> \
-         --bar-run <id> --screens-run <id> --bar-log seed0.log seed1.log seed2.log > docs/releases/53.md
+         --bar-run <id> --screens-run <id> --bar-log seed0.log seed1.log seed2.log \
+         --screens-log screens.log > docs/releases/53.md
 
    A journey passes only when every seed passed. The draft refuses logs of another commit.
 4. Release-QA (`docs/briefs/release-qa.md`, a reviewer who did not build it) looks at the screens and the bar. Set
@@ -26,7 +28,9 @@ The file's number is used for order: it must be higher than the last release's.
 ## Fields
 
 The `- name: value` lines above the first `##` heading: `build`, `sha` (all 40 characters), `gate exit`, `Compile run`,
-`bar run`, `crashes`, `screens run`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`.
+`bar run`, `crashes`, `screens run`, `longest hang` (`812 ms on Apple M1 (Virtual), 3 cores`: the next release's screens
+run fails when its longest main-thread stop is over twice this on the same kind of Mac; without it that run says
+"no baseline"), `verdict`. The bar is the table, one row per journey, `pass` or `fail`.
 
 `verdict` is one of:
 

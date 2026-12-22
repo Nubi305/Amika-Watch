@@ -5,15 +5,19 @@
 - workflow_dispatch: the inputs `jobs` (comma list or "all"), `app_ref` (empty: the run's own commit), `seed`.
 - push of docs/stability/REQUEST.md: its last line that starts with "run:", e.g.
       run: real-path app: 0123abcd seed: 27800
-  `app:` and `seed:` are optional.
+  `app:` and `seed:` are optional; `seeds: 1` runs the product bar on that one seed (default three).
+- `product-bar` is split over BAR_SHARDS, one Mac each. Parts of it can be asked for by name (PARTS), e.g.
+      run: crisis,texting app: 0123abcd seed: 27800
+  and run together on ONE Mac, one seed; "all" and `product-bar` already hold them.
 
 The harness (the Storm tests and scripts) always comes from the run's own commit; `app_ref` names the app code it is
 laid over, so the same harness runs on the lead before a fix and on the fix's commit after it.
 
-Writes `jobs`, `app_ref` and `seed` to $GITHUB_OUTPUT (stdout when unset) and prints one STORM-PLAN line.
+Writes `jobs`, `app_ref`, `seed`, `shards` (the bar's Macs) and `seeds` (its seeds), the last two as JSON, to $GITHUB_OUTPUT (stdout when unset) and prints one STORM-PLAN line.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -22,6 +26,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 JOBS = ("sanitizers", "core-sanitizers", "real-path", "product-bar", "release-screens", "monkey", "watch-monkey", "lifecycle",
         "soak")
+# Only the Release build, iPhone and Watch, with its UI tests: whether new Swift compiles, and products a later run of the
+# same code can use (storm_products.py). Never part of "all", which builds anyway.
+BUILD_ONLY = "release-build"
+# The bar's cases, in the order one Mac runs them: a crisis line changes how she answers after it, so it comes late.
+PARTS = ("texting", "setup", "voice", "crisis", "watch", "download")
+TURNS = 50
+# The whole bar over five Macs at once. Longest first: a runner that comes free late takes a short one. Texting is two
+# halves (a turn replays from its seed and number alone, StormRandom); 50 turns in one app session are the soak's.
+BAR_SHARDS = (
+    {"shard": "texting-1", "parts": ",texting,", "first": 1, "last": 25},
+    {"shard": "texting-2", "parts": ",texting,", "first": 26, "last": TURNS},
+    {"shard": "watch", "parts": ",watch,"},
+    {"shard": "first-run", "parts": ",setup,voice,crisis,"},
+    {"shard": "download", "parts": ",download,"},
+)
 REF = re.compile(r"^[A-Za-z0-9._/-]{1,200}$")
 
 
@@ -29,18 +48,32 @@ def parse_jobs(text: str) -> list[str]:
     words = [w.strip() for w in text.replace(" ", ",").split(",") if w.strip()]
     if not words or "all" in words:
         return list(JOBS)
-    unknown = [w for w in words if w not in JOBS]
+    unknown = [w for w in words if w not in JOBS + PARTS + (BUILD_ONLY,)]
     if unknown:
-        raise ValueError(f"unknown job(s): {', '.join(unknown)} (known: {', '.join(JOBS)})")
-    return [j for j in JOBS if j in words]
+        raise ValueError(f"unknown job(s): {', '.join(unknown)} (known: {', '.join(JOBS + PARTS + (BUILD_ONLY,))})")
+    parts = [] if "product-bar" in words else [j for j in PARTS if j in words]
+    return [j for j in JOBS if j in words] + parts + ([BUILD_ONLY] if BUILD_ONLY in words else [])
+
+
+def bar_shards(jobs: list[str], seeds: list[int]) -> list[dict]:
+    """One entry per Mac of the bar: its name, the cases it runs, its turns and its seed. Empty: no bar asked."""
+    parts = [p for p in PARTS if p in jobs]
+    if "product-bar" in jobs:
+        shards = list(BAR_SHARDS)
+    elif parts:
+        shards = [{"shard": "-".join(parts), "parts": "," + ",".join(parts) + ",", "first": 1, "last": TURNS}]
+    else:
+        return []
+    return [{"first": 0, "last": 0, **s, "seed": seed} for seed in seeds for s in shards]
 
 
 def from_request(text: str) -> dict[str, str]:
     lines = [line.strip() for line in text.splitlines() if line.strip().startswith("run:")]
     if not lines:
         raise ValueError("no line starting with 'run:' in the request")
-    fields = dict(re.findall(r"(run|app|seed):\s*(\S+)", lines[-1]))
-    return {"jobs": fields.get("run", ""), "app_ref": fields.get("app", ""), "seed": fields.get("seed", "")}
+    fields = dict(re.findall(r"(run|app|seeds|seed):\s*(\S+)", lines[-1]))
+    return {"jobs": fields.get("run", ""), "app_ref": fields.get("app", ""), "seed": fields.get("seed", ""),
+            "seeds": fields.get("seeds", "")}
 
 
 def plan(event: str, env: dict[str, str], request: str = "") -> dict[str, str]:
@@ -59,7 +92,13 @@ def plan(event: str, env: dict[str, str], request: str = "") -> dict[str, str]:
     if not seed.isdigit():
         raise ValueError("seed must be a whole number")
     jobs = parse_jobs(asked["jobs"])
-    return {"jobs": "," + ",".join(jobs) + ",", "app_ref": app_ref, "seed": seed}
+    seeds = asked.get("seeds") or ("3" if "product-bar" in jobs else "1")
+    if seeds not in ("1", "2", "3"):
+        raise ValueError("seeds must be 1, 2 or 3")
+    bar_seeds = [int(seed) + n for n in range(int(seeds))]
+    shards = bar_shards(jobs, bar_seeds)
+    return {"jobs": "," + ",".join(jobs) + ",", "app_ref": app_ref, "seed": seed, "shards": json.dumps(shards),
+            "seeds": json.dumps(bar_seeds if shards else [])}
 
 
 def main() -> int:

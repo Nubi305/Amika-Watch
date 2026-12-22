@@ -221,9 +221,11 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         do {
-            // 206: the bytes from the asked offset; 200: the whole file (a resume from resume data, or a server
-            // that ignored the range).
-            let startsAt = status == 206 ? Self.rangeStart(downloadTask.response) ?? entry?.startsAt ?? 0 : 0
+            // A resumed transfer's last answer is a 206 for the rest, but its file holds every byte (ModelTransfer.start).
+            let size = (try? FileManager.default.attributesOfItem(atPath: location.path)[.size] as? NSNumber)?.intValue
+            let startsAt = ModelTransfer.start(
+                status: status, contentRange: (downloadTask.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
+                fileBytes: size, asked: entry?.startsAt ?? 0)
             // Where the bytes came from after HF's 302 to its CDN: AmikaCore refuses any host but hf.co and
             // huggingface.co (PhoneModelManifest.allowsRedirect). A background session follows redirects itself.
             let final = downloadTask.response?.url ?? downloadTask.currentRequest?.url
@@ -243,7 +245,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
-        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled)))
+        finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled,
+                                     code: nsError.domain == NSURLErrorDomain ? nsError.code : 0)))
     }
 
     /// iOS asks this only outside background sessions (it follows their redirects itself); where it asks, a redirect
@@ -275,13 +278,6 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             return
         }
         entry.continuation.resume(with: result.mapError { $0 as Error })
-    }
-
-    /// "Content-Range: bytes 1000-2499/2500" -> 1000.
-    static func rangeStart(_ response: URLResponse?) -> Int? {
-        guard let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Range"),
-              let range = header.split(separator: " ").last?.split(separator: "-").first else { return nil }
-        return Int(range)
     }
 }
 
@@ -385,7 +381,7 @@ final class MindDownload {
     }
 
     #if DEBUG
-    /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
+    /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept|refused: a made-up 2.5 GB mind and no network at all, so
     /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
     /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
@@ -405,7 +401,7 @@ final class MindDownload {
                                sha256: String(repeating: "0", count: 64), size: 2_500_000_000)])
     /// Her mind and the part of her voice still to come: what the one progress line counts to.
     var total: Int { (mind?.bytes ?? 0) + (mind == nil ? 0 : voiceBytes) }
-    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes) }
+    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes, ready: ready) }
     /// The file to load, once it is there and checked.
     var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
 
@@ -427,6 +423,7 @@ final class MindDownload {
                 consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
                 ready = true
             }
+            if seed == "kept" { ready = true }  // her files kept through Delete All: here, and no consent on record
             #endif
             return
         }
@@ -451,6 +448,7 @@ final class MindDownload {
         guard Self.seed == nil else {
             #if DEBUG
             if Self.seed == "fakehost" { fakeHostDownload() }  // easy-setup's UI test (FakeModelHost)
+            if Self.seed == "refused" { refusedDownload() }
             #endif
             return
         }
@@ -495,11 +493,15 @@ final class MindDownload {
             AppCrashShield.shared.end(.download)
             running = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
-            switch outcome {
-            case .ready: ready = true; done = nil; voicePart = 0
-            case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
-            case .failed(let reason): failure = reason; done = nil
-            }
+            ended(outcome)
+        }
+    }
+
+    private func ended(_ outcome: ModelFetchOutcome) {
+        switch outcome {
+        case .ready: ready = true; done = nil; voicePart = 0
+        case .interrupted: break  // resumes when the network allows (networkChanged) or they tap Resume
+        case .failed(let reason): failure = reason; done = nil
         }
     }
 
@@ -535,6 +537,29 @@ final class MindDownload {
     }
 
     #if DEBUG
+    /// -AmikaSeedMindDownload refused (MindDownloadUITests): the real fetcher over a transport that ends as iOS ended
+    /// the background session on the simulator (bar-fix, run 50947146163): NSURLErrorDomain -1, no bytes.
+    private struct RefusingTransport: ModelTransport {
+        func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
+            throw ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: NSURLErrorUnknown)
+        }
+    }
+
+    private func refusedDownload() {
+        guard !running, let mind, let file = mind.files.first else { return }
+        running = true
+        done = total / 33
+        let folder = PhoneModels.directory.appendingPathComponent("refused-test", isDirectory: true)
+        let fetcher = ModelFetcher(model: mind.id, file: file,
+                                   manifest: PhoneModelManifest(allowedHosts: ["huggingface.co"], models: [mind]),
+                                   directory: folder, transport: RefusingTransport(), sealer: ModelSealer())
+        Task {
+            let outcome = await fetcher.run()
+            running = false
+            ended(outcome)
+        }
+    }
+
     /// -AmikaSeedMindDownload fakehost (easy-setup's UI test): the made-up mind "downloads" from FakeModelHost in
     /// about three seconds, nothing on the network. The host's log shows each request it was sent.
     private func fakeHostDownload() {

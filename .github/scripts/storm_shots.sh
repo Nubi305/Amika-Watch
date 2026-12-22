@@ -37,11 +37,15 @@ tests() {
   run=$(ls "$PRODUCTS/$scheme"*.xctestrun 2>/dev/null | head -1)
   [ -n "$run" ] || { echo "SCREENS-$name no $scheme tests in the products" | say; return; }
   local only=(); for t in "$@"; do only+=("-only-testing:$t"); done
+  local began; began=$(wc -l < "$LOG" 2>/dev/null || echo 0)
   # Ten minutes for one test at the most: a hung one is stopped, its pictures and the other tests are kept.
   TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_SCREENS="$PASS" xcodebuild test-without-building -xctestrun "$run" \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     -destination "id=$device" -resultBundlePath "build/$name-$PASS.xcresult" "${only[@]}" 2>&1 \
-    | grep --line-buffered -E "SCREENS-|STORM-BAR|error:|Test Case|exceeded execution time|\*\* TEST" | awk 'NR<=400 { print; fflush() }' | say
+    | grep --line-buffered -E "SCREENS-|STORM-BAR|STORM-BESIDE|error:|Test Case|exceeded execution time|\*\* TEST" | awk 'NR<=400 { print; fflush() }' | say
+  # What stood beside the crisis card in this pass, against the app's own care lines.
+  tail -n "+$((began + 1))" "$LOG" > build/pass.log
+  python3 .github/scripts/storm_care_lines.py judge --log build/pass.log | sed "s/^/SCREENS-CARE pass=$PASS /" | say
 }
 
 # print DEVICE NAME: the pictures of one result bundle.
@@ -61,9 +65,20 @@ seed() {
   python3 .github/scripts/storm_seed_pack.py --device "$DEVICES/$1/data" --prefix "$2" $PACK | say
 }
 
-took() { echo "SCREENS-TOOK pass=$PASS device=$DEVICE seconds=$SECONDS" | say; }
+# The app's freeze log is overwritten at each launch: read all through the iPhone's passes (storm_hangs.py).
+hangs() {
+  pkill -f "storm_hangs.py watch" 2>/dev/null || true  # one that a pass cut at its limit left
+  python3 .github/scripts/storm_hangs.py watch --data "$DEVICES/$SIM/data" --seen build/hangs.json &
+  HANGS=$!
+}
+
+took() {
+  [ -z "${HANGS:-}" ] || kill "$HANGS" 2>/dev/null
+  echo "SCREENS-TOOK pass=$PASS device=$DEVICE seconds=$SECONDS" | say
+}
 trap took EXIT
 
+[ "$DEVICE" != iphone ] || hangs
 if [ "$PASS" = pack-dark-large ]; then
   seed "$SIM" "$BUNDLE"
   xcrun simctl ui "$SIM" appearance dark

@@ -4,7 +4,9 @@ says, per surface, which look of hers is on it.
 
     storm_screens.py print --folder DIR --device iphone|watch --pass none|pack|pack-dark-large
     storm_screens.py summary --log LOG       (every pass's output, joined) exit 1 on a drawn character, a surface not
-                                             captured, or a checkup line that failed and is not in CHECKUP_EXCUSED
+                                             captured, a checkup line that failed and is not in CHECKUP_EXCUSED,
+                                             words beside the crisis card that are not the app's care lines
+                                             (storm_care_lines.py), or a main-thread stop (storm_hangs.py)
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
 their names). For each: one line
@@ -29,6 +31,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import storm_care_lines  # noqa: E402
 
 RGB = tuple[int, int, int]
 HAIR: RGB = (0xF7, 0xA8, 0xC4)
@@ -63,6 +69,8 @@ CHECKUP_EXCUSED = {
     "mind answered in": "the stand-in on the Mac's processor, not her mind on an iPhone",
     "mind first token": "the stand-in on the Mac's processor, not her mind on an iPhone",
     "mind tokens per second": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "main-thread hangs over 250 ms": "a busy shared Mac makes them; SCREENS-HANGS judges the longest one here, and the "
+                                     "person's own phone decides this line",
 }
 
 
@@ -167,6 +175,17 @@ def print_folder(folder: Path, device: str, which: str) -> int:
     return 0
 
 
+CARE = re.compile(r"SCREENS-CARE pass=(\S+) (STORM-CARE .*)")
+HANGS = re.compile(r"SCREENS-HANGS result=(pass|fail)")
+
+
+def care(log: str) -> list[str]:
+    """Each pass that shows the crisis card: whatever stood beside it that is not one of the app's own care lines."""
+    said = CARE.findall(log)
+    return [f"SCREENS-CARE-FAIL pass={which} {why}" for which, surfaces in WANTED.items() if "crisis-card" in surfaces
+            for why in storm_care_lines.faults("\n".join(line for w, line in said if w == which), "crisis", "1")]
+
+
 LOOK = re.compile(r"SCREENS-LOOK surface=(\S+) device=\S+ pass=(\S+) seen=(\w+)")
 MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) reason=(\S+)")
 
@@ -210,9 +229,14 @@ def summary(log: str) -> tuple[list[str], bool]:
         lines.append("SCREENS-NOTE pack/float-layer: the pack is not read on it; look at the picture")
     checked, failed = checkup(log)
     lines += checked
-    ok = not missing and not drawn and not no_pack and not failed
+    beside = care(log)
+    lines += beside
+    hangs = HANGS.findall(log)
+    if hangs != ["pass"]:
+        lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
+    ok = not missing and not drawn and not no_pack and not failed and not beside and hangs == ["pass"]
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 

@@ -375,16 +375,21 @@ public enum MindDownloadGate: Equatable, Sendable {
     case go(allowCellular: Bool)
 
     /// `voiceBytes`: her voice's files still missing (VoiceDownloadPlan): asked for with her mind, in the same size.
+    /// `ready`: her file is on this iPhone and checked (ModelFetcher.isReady). Then there is nothing to ask for, consent
+    /// or not: files kept through Delete All lose their consent (MindDownload.wipe), and first run asked for a 2.6 GB
+    /// download of a mind already here (bar-fix; every product bar run stopped there). Cellular stays off without a yes.
     public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind,
-                              voiceBytes: Int = 0) -> MindDownloadGate {
+                              voiceBytes: Int = 0, ready: Bool = false) -> MindDownloadGate {
         guard let mind, let file = mind.files.first else { return .notChosen }
-        guard let consent, consent.sha256 == file.sha256 else {
+        let agreed = consent?.sha256 == file.sha256 ? consent : nil
+        guard agreed != nil || ready else {
             return .ask(bytes: mind.bytes + max(voiceBytes, 0), licence: mind.licence)
         }
+        let cellular = agreed?.allowCellular ?? false
         switch network {
         case .offline: return .offline
-        case .cellular where !consent.allowCellular: return .waitForWiFi
-        default: return .go(allowCellular: consent.allowCellular)
+        case .cellular where !cellular: return .waitForWiFi
+        default: return .go(allowCellular: cellular)
         }
     }
 }
@@ -413,6 +418,19 @@ public struct ModelTransfer: Sendable {
         self.startsAt = startsAt
         self.finalURL = finalURL
     }
+
+    /// Where a finished file's bytes start. 200: at 0. 206: the answer's last byte tells, with the file's own size.
+    /// "Content-Range: bytes 1000-2499/2500" is what the last request brought; after a resume from resume data the
+    /// file also holds the bytes that came before the cut (2,500 here, so it starts at 0). Read as starting at 1000,
+    /// a whole file was thrown away and all 2.5 GB fetched again after every Resume (bar-fix, run 50983076882).
+    /// `asked`: the offset asked for, when the answer has no such header.
+    public static func start(status: Int, contentRange: String?, fileBytes: Int?, asked: Int) -> Int {
+        guard status == 206 else { return 0 }
+        guard let range = contentRange?.split(separator: " ").last?.split(separator: "/").first?.split(separator: "-"),
+              range.count == 2, let from = Int(range[0]), let to = Int(range[1]), from >= 0, to >= from else { return asked }
+        guard let fileBytes, fileBytes > 0, to - fileBytes + 1 >= 0 else { return from }
+        return to - fileBytes + 1
+    }
 }
 
 public enum ModelTransportError: Error, Equatable, Sendable {
@@ -420,16 +438,26 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     case interrupted(resumeData: Data?)
     /// The server would not resume (the file changed, the resume data is stale): start again.
     case resumeRejected
+    /// iOS would not run the transfer at all: its background transfer service was not there for this app.
+    case refused
     case http(Int)
     case network
 
     /// How a transfer that ended in error is read. iOS has no error code of its own for a refused resume (neither
     /// NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists, F-build-72): a transfer started
     /// from resume data that fails without handing back new resume data, and wasn't cancelled, was refused, so the
-    /// fetcher starts over (once). Anything else was cut short, with whatever resume data came back.
-    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool) -> ModelTransportError {
-        resumed && resumeData == nil && !cancelled ? .resumeRejected : .interrupted(resumeData: resumeData)
+    /// fetcher starts over (once). One iOS never ran (`refusals`) says so: read as cut short, the card said
+    /// "Downloading her mind: 3%" for good and Resume did the same again (bar-fix, probe run 50947146163).
+    /// Anything else was cut short, with whatever resume data came back.
+    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool, code: Int) -> ModelTransportError {
+        guard resumeData == nil, !cancelled else { return .interrupted(resumeData: resumeData) }
+        if resumed { return .resumeRejected }
+        return refusals.contains(code) ? .refused : .interrupted(resumeData: nil)
     }
+
+    /// NSURLErrorDomain: unknown (-1, what a background session without its service gives), and the background
+    /// session's own: no shared container (-995), in use by another process (-996), disconnected (-997).
+    static let refusals: Set<Int> = [-1, -995, -996, -997]
 }
 
 /// The URLSession side (the app's background session) or a fake server (tests).
@@ -469,6 +497,8 @@ public enum ModelFetchEvent: Equatable, Sendable {
 
 public enum ModelFetchFailure: String, Codable, Sendable {
     case checksum, network, notAllowed, disk
+    /// iOS did not run the transfer (ModelTransportError.refused): not a lost connection.
+    case refused
 }
 
 public enum ModelFetchOutcome: Equatable, Sendable {
@@ -579,6 +609,9 @@ public actor ModelFetcher {
                 if rejectedResume { return fail(.network) }
                 rejectedResume = true
                 continue
+            } catch ModelTransportError.refused {
+                save(record)
+                return fail(.refused)
             } catch {
                 save(record)
                 return fail(.network)

@@ -38,6 +38,7 @@ final class StormVoiceUITests: XCTestCase {
         app.launch()
         let any = app.descendants(matching: .any)
         let stop = any.matching(identifier: "chatStop").firstMatch
+        var started = Date()
         var heardMs = -1
         var replyMs = -1
         var heard = ""
@@ -48,7 +49,7 @@ final class StormVoiceUITests: XCTestCase {
             let alert = springboard.alerts.firstMatch
             guard alert.exists else { return false }
             let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-            if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
             print("STORM-BAR voice alert answered")
             return false
         }
@@ -67,28 +68,39 @@ final class StormVoiceUITests: XCTestCase {
         Tabs.open("Chat", in: app)
         let talk = any.matching(identifier: "chatTalk").firstMatch
         guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("no-talk-button") }
-        let hisBefore = any.matching(identifier: "chatHisLine").count
-        let before = StormRealPathUITests.mindCounts(app)
-        let started = Date()
+        // The newest line, not a count: Chat's list is lazy (StormChat).
+        func hisNewest() -> String { StormChat.now(app).his }
+        let hisBefore = hisNewest()
+        let answer = StormRealPathUITests.Answer(app)
+        // What Talk says while it waits (Listening, thinking, an error), each time it changes, so a turn that never
+        // heard him shows whether the microphone ever opened.
+        let status = any.matching(identifier: "chatStatus").firstMatch
+        var lastStatus = "-"
+        func noteStatus() {
+            let now = status.exists ? StormRealPathUITests.short(status.label, 60) : "none"
+            guard now != lastStatus else { return }
+            lastStatus = now
+            print("STORM-BAR voice status=\"\(now)\" stop=\(stop.exists) ms=\(Int(Date().timeIntervalSince(started) * 1000))")
+        }
+        started = Date()
         talk.tap()
         print("STORM-BAR voice talk tapped; the loop says \"\(Self.clipWords)\"")
 
         // His words heard: a new line of his (the transcript), or her reply already.
         guard poll(app, until: {
-            answerAlert() || any.matching(identifier: "chatHisLine").count > hisBefore
-                || StormRealPathUITests.mindCounts(app).her > before.her
+            noteStatus()
+            return answerAlert() || hisNewest() != hisBefore || answer.came(app)
         }) else { return end("nothing-heard-within-600-s") }
         heardMs = Int(Date().timeIntervalSince(started) * 1000)
-        let his = any.matching(identifier: "chatHisLine")
-        heard = his.count > hisBefore ? his.element(boundBy: his.count - 1).label : ""
+        heard = hisNewest() != hisBefore ? hisNewest() : ""
         print("STORM-BAR voice heard ms=\(heardMs) words=\"\(StormRealPathUITests.short(heard, 80))\"")
 
         // Her reply, whole: a new line of hers and no Stop.
-        guard poll(app, until: { StormRealPathUITests.mindCounts(app).her > before.her && !stop.exists }) else {
+        guard poll(app, until: { noteStatus(); return answer.came(app) && !stop.exists }) else {
             return end("no-reply-within-600-s")
         }
         replyMs = Int(Date().timeIntervalSince(started) * 1000)
-        herMind = StormRealPathUITests.mindCounts(app).mind > before.mind
+        herMind = StormRealPathUITests.newestIsHerMinds(app)
         print("STORM-BAR voice reply ms=\(replyMs) \(StormRealPathUITests.newestLine(app))")
 
         // Her first sound as the app measured it: the newest Lab turn row (newest first), "8.1 s to her first word,

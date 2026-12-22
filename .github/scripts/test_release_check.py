@@ -194,8 +194,12 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
             bar_log(tmp, 2, repo.sha, ("alive", "voice"), monkeypatch=monkeypatch)]
     args = ["--repo", str(repo.path), "draft", "--build", "52", "--sha", repo.sha, "--gate-exit", "0", "--compile-run",
             "50900000001", "--bar-run", "50900000002", "--screens-run", "50900000003", "--bar-log", *logs]
+    screens = tmp / "screens.log"
+    screens.write_text('Z SCREENS-HANGS result=pass over-250ms=40 longest-ms=812 launch-ms=1 launches=9 mac="M1, 3 cores" reply-tps=22 baseline="x"\n')
+    args += ["--screens-log", str(screens)]
     assert release_check.main(args) == 0
     text = capsys.readouterr().out
+    assert "\n- longest hang: 812 ms on M1, 3 cores\n" in text
     assert "| voice | fail | pass | 1/2 seeds passed; seed 2: took 5 ms |" in text
     assert "| texting | pass | pass | 2/2 seeds; took 5 ms |" in text
     repo.commit("docs/releases/52.md", text)
@@ -262,7 +266,7 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
     tmp = tmp_path_factory.mktemp("run")
     scripts = repo.path / ".github/scripts"
     scripts.mkdir(parents=True)
-    for name in ("release_check.py", "storm_bar.py"):
+    for name in ("release_check.py", "storm_bar.py", "storm_care_lines.py"):
         (scripts / name).write_text((ROOT / ".github/scripts" / name).read_text())
     env = {"PATH": __import__("os").environ["PATH"], "GITHUB_OUTPUT": str(tmp / "out"), "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
     result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=repo.path, env=env, capture_output=True, text=True)

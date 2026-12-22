@@ -38,6 +38,41 @@ final class StormDownloadUITests: XCTestCase {
         return Int(line[line.index(line.startIndex, offsetBy: "Downloading her mind: ".count)..<end])
     }
 
+    /// The control for the app's stall: the test runner, an app on the same simulator, fetches the first 100 MB of the
+    /// same file (STORM_MIND_URL) through a plain session and then a background one made as the app makes its own
+    /// (BackgroundModelTransport.makeSession, Wi-Fi only). If the background one moves no bytes here either, the
+    /// simulator does not carry it; if it does, the app's download is at fault. Named to run before the app's case.
+    func testABackgroundSessionControl() {
+        guard let url = env["STORM_MIND_URL"].flatMap({ URL(string: $0) }) else {
+            return print("STORM-NOT-MEASURED download control: no STORM_MIND_URL")
+        }
+        let background = URLSessionConfiguration.background(withIdentifier: "amika.storm.control")
+        background.isDiscretionary = false
+        background.sessionSendsLaunchEvents = true
+        background.allowsCellularAccess = false
+        background.allowsExpensiveNetworkAccess = false
+        background.allowsConstrainedNetworkAccess = false
+        background.urlCache = nil
+        for (name, configuration) in [("plain", URLSessionConfiguration.ephemeral), ("background", background)] {
+            let watcher = ControlDownload()
+            let session = URLSession(configuration: configuration, delegate: watcher, delegateQueue: nil)
+            var request = URLRequest(url: url)
+            request.setValue("bytes=0-104857599", forHTTPHeaderField: "Range")
+            let started = Date()
+            let task = session.downloadTask(with: request)
+            task.resume()
+            var firstBytes = -1
+            while watcher.now.end == nil, Date().timeIntervalSince(started) < 600 {
+                if firstBytes < 0, watcher.now.bytes > 0 { firstBytes = Int(Date().timeIntervalSince(started) * 1000) }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+            }
+            let now = watcher.now
+            print("STORM-NETCONTROL session=\(name) bytes=\(now.bytes) first-bytes-ms=\(firstBytes) "
+                  + "end=\"\(now.end ?? "none within 600 s")\" ms=\(Int(Date().timeIntervalSince(started) * 1000))")
+            session.invalidateAndCancel()
+        }
+    }
+
     func testHerMindDownloadsPausesAndResumes() {
         let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
         app.launchArguments += StormRealPathUITests.appArguments(env)
@@ -125,5 +160,29 @@ final class StormDownloadUITests: XCTestCase {
         ready = line() == MindDownloadText.ready
         end(ready ? nil : "failed-after-resume")
         XCTAssertTrue(ready, "her mind did not finish downloading")
+    }
+}
+
+/// The control's bytes and end, written on the session's queue and read by the test: status or error code, never a path.
+private final class ControlDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var bytes: Int64 = 0
+    private var end: String?
+
+    var now: (bytes: Int64, end: String?) { lock.withLock { (bytes, end) } }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        lock.withLock { bytes = totalBytesWritten }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        lock.withLock { end = "http \(status)" }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error = error as NSError? else { return }
+        lock.withLock { end = "error \(error.domain) \(error.code)" }
     }
 }

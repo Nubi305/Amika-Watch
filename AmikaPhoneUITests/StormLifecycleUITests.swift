@@ -22,10 +22,6 @@ final class StormLifecycleUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func herLines(_ app: XCUIApplication) -> Int {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
-    }
-
     @discardableResult
     private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
         let started = Date()
@@ -56,14 +52,14 @@ final class StormLifecycleUITests: XCTestCase {
         return true
     }
 
-    /// Her mind answers a turn: a new line from her, nothing still streaming, and one more "on iPhone" line. A fixed
+    /// Her mind answers a turn: the newest line is a new one from her, nothing still streaming, with the "on iPhone" badge. A fixed
     /// line ("I can't answer just now") is a line from her but not her mind's (Fable review: run 50746107326 passed
     /// three kills on fixed lines while real-path printed mind=0).
     private func answers(_ app: XCUIApplication, _ text: String) -> Bool {
-        let before = StormRealPathUITests.mindCounts(app)
+        let answer = StormRealPathUITests.Answer(app)
         guard send(app, text) else { return false }
-        let ended = poll(app) { self.herLines(app) > before.her && !self.element(app, "chatStop").exists }
-        let mind = StormRealPathUITests.mindCounts(app).mind > before.mind
+        let ended = poll(app) { answer.came(app) && !self.element(app, "chatStop").exists }
+        let mind = StormRealPathUITests.newestIsHerMinds(app)
         if ended && !mind { print("STORM-NOT-HER-MIND lifecycle: her reply had no 'on iPhone' badge") }
         return ended && mind
     }
@@ -86,11 +82,12 @@ final class StormLifecycleUITests: XCTestCase {
         let app = XCUIApplication()
         var failures = 0
         for n in 1...5 {
-            let before = launchToChat(app) ? herLines(app) : -1
-            guard before >= 0, send(app, "Tell me about your day, slowly.") else { failures += 1; continue }
+            let inChat = launchToChat(app)
+            let answer = StormRealPathUITests.Answer(app)
+            guard inChat, send(app, "Tell me about your day, slowly.") else { failures += 1; continue }
             // Her reply under way (Stop) or already there: a fixed line comes at once with no Stop (run 50746107326
             // waited 600 s for a Stop that never came, twice).
-            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            _ = poll(app) { self.element(app, "chatStop").exists || answer.came(app) }
             // Mid-reply only when Stop was up at the kill; a whole line already there is said, not called mid-reply.
             let stopSeen = element(app, "chatStop").exists
             print("STORM-LIFE kill-at \(n) stop-seen=\(stopSeen)")

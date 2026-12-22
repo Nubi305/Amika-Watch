@@ -3,7 +3,7 @@
 
     release_check.py check [--head REF]     what testflight.yml's upload waits on. Exit 0 and `sha=<commit>` in
                                             $GITHUB_OUTPUT when the record allows it; exit 1 and every reason when not.
-    release_check.py draft --build N --sha SHA --bar-log FILE... --bar-run ID ...    prints a record made from the
+    release_check.py draft --build N --sha SHA --bar-log FILE... --bar-run ID --screens-log FILE ...    prints a record made from the
                                             bar's logs, verdict PENDING, for the lead to finish.
 
 A record is docs/releases/<build>.md (docs/releases/README.md has the format). It names the commit it is about, so it
@@ -181,6 +181,7 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
 
 NEW_LINE = re.compile(r'\bBAR journey=(\S+) result=(pass|fail) seed=(\S+) numbers=\S+ why="([^"]*)"')
 OLD_LINE = re.compile(r"\bBAR-([a-z-]+) (pass|fail) (.*) \(seed (\S+); SIMULATOR\)")
+HANGS = re.compile(r'SCREENS-HANGS result=\S+ over-250ms=\d+ longest-ms=(\d+) .*mac="([^"]*)"')
 APP = re.compile(r"\bSTORM-APP ([0-9a-f]{40}) harness")
 VERDICT = re.compile(r"\bBAR verdict (?:pass|fail) seed=(\S+) crashes=(\d+)")
 WATCH_CRASHES = re.compile(r"\bBAR-SUMMARY .*\bwatch-crashes=(\d+)")
@@ -216,6 +217,12 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     return results, sum(seeds.values()), sorted(seeds)
 
 
+def longest_hang(log: str | None) -> str:
+    """The record's `longest hang`, which the next release's screens run is compared with (storm_hangs.py)."""
+    found = HANGS.findall(Path(log).read_text(encoding="utf-8", errors="replace")) if log else []
+    return f"{found[-1][0]} ms on {found[-1][1]}" if found else "not measured"
+
+
 def draft(a: argparse.Namespace, records: list[Record]) -> str:
     results, crashes, seeds = read_bar([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.bar_log], a.sha)
     last = previous(Record(a.build, {}, {}), records)
@@ -231,6 +238,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - seeds: {', '.join(seeds)}
 - crashes: {crashes}
 - screens run: {a.screens_run}
+- longest hang: {longest_hang(a.screens_log)}
 - verdict: PENDING
 - reviewer: 
 
@@ -262,6 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--build", type=int, required=True)
     d.add_argument("--sha", required=True)
     d.add_argument("--bar-log", nargs="+", required=True)
+    d.add_argument("--screens-log")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
         d.add_argument(name, default="")
     a = ap.parse_args(argv)

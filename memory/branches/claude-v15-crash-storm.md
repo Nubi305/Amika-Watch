@@ -296,3 +296,118 @@ The lead relayed the person's rule R-27807: no build ships until it is checked a
 Why: Lead's message 2026-12-22 01:53 UTC relaying the person's new rule.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-83809 Stability runs on one branch one at a time; a request pushed during a run queues as pending
+A product-bar request pushed to claude/v15-crash-storm while build 51's Stability run 50947221124 was in progress showed as `pending` (run 50951881460 on 46e1a90d) and waited for that run to finish. The workflow always schedules a third seed, which has to be cancelled by hand when only seeds 27800 and 27801 are wanted. The push did not cancel the running Stability run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4604 tool","d6068725:L4616 tool","d6068725:L4620 agent"],"by":["claude-code"]} -->
+
+## D-83816 Batch64 product bar runs on 6cfb9de28, not on 5ffe331cd
+Decision: the queued batch64 run (`50951881460`) stays on `6cfb9de28`. Why: that diff from 5ffe331cd changes only check_all.sh, pip_audit.sh, ci.yml and one Bridge test, and no app code, so the app built is the same.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4685 agent","d6068725:L4688 agent"],"by":["claude-code"]} -->
+
+## D-83817 Storm harness: read the newest line; fresh install before the download; control fetch of the same file
+Decision: texting and voice read the newest line instead of counting her lines; the Watch step taps Retry as a person would; the download test starts from a fresh install and fetches the first 100 MB of the same mind file outside the app. Why: the chat list is lazy so the count stayed at 2 (the line count was wrong, not the app); the setup step had already given consent, so the download started before the test opened the card; the control separates a simulator limit from an app bug.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4787 agent","d6068725:L4796 tool","d6068725:L4876 agent","d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## D-83818 Cancel build 51's remaining seeds; they are not a fair baseline
+Decision: cancel run `50947221124`'s remaining seeds (27801, 27802). Why: they still run the faulty harness, so SHIP or HOLD cannot use them. Batch64 then runs on the fixed harness.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83810 Storm texting and Stop read her lines by count; the chat list is lazy, so the count stays low
+In the product bar's texting and Stop journeys, the test counted her lines on screen and waited for the count to rise. The chat is a LazyVStack (AmikaPhone/Views/PhoneViews.swift:223), so XCTest sees only the lines near the screen: the count stayed at 2 however many replies came in. On build 51 seed 27800, the app's stage log showed turns 5 and 8 finished while the test waited 600 s. Fixed by reading the newest line instead of a count (StormRealPathUITests, StormLifecycleUITests, StormVoiceUITests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4787 agent","d6068725:L4788 agent","d6068725:L4769 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83811 Build 51 seed 27800 (run 50947221124, app fb84ea9c9): crisis passes, setup and download fail in the harness, no crashes
+Crisis: card after 51019 ms, 0 crashes on iPhone and Watch. Setup: reached Home; asked to download a mind already on disk; the first reply took 41468 ms (limit 30 s). Texting: 5 of 50 turns ran, all over 30 s. Stop and new message: turn 5 never ended in the harness. Voice: nothing heard in 600 s. Watch: `iPhone not connected - check Bluetooth` 3 s after its only tap; the iPhone later saw the Watch paired, installed and reachable. Download: card already at `Downloading her mind: 0% of 2.5 GB` when opened (setup had given consent); 0% after 645 s. Step timings: texting 29.5 min, setup 4 min, voice 11.5 min, Watch 45+ min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4755 tool","d6068725:L4768 tool","d6068725:L4769 tool","d6068725:L4812 agent","d6068725:L4916 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83812 Runner can fetch her mind's host at full speed; the simulator's download still stalls at 0%
+The test runner fetched the first 100 MB of the mind file from the mind host: HTTP 206, 104857600 bytes in 1.68 s (`STORM-NET`). The app's download on the simulator still showed 0% for 645 s on build 51. So the host is reachable from the runner; whether the stall is the simulator or the app is not yet decided (control fetch added to StormDownloadUITests).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4769 tool","d6068725:L4876 agent"],"by":["claude-code"]} -->
+
+## F-tools-83803 A background watcher is lost when the container restarts; the GitHub runs keep going
+After the container restarted, the background `while` watcher on the product-bar job was gone, but the runs kept going on GitHub. Restart the watcher with the job id and read the job status after a restart; do not assume the run stopped.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4722 agent","d6068725:L4729 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83813 Build 51 bar, seed 27800: two harness faults (lazy list count, saved consent), one app bug, four undecided
+Build 51 (fb84ea9c9), run 50947221124, seed 27800, SIMULATOR: 0 crashes; crisis pass (card 51019 ms); the rest fail. HARNESS: Chat is a LazyVStack (PhoneViews.swift:223), so a count of her lines stood at 2 while the stage log had turn 5's two replies done and turn 3's newest line had changed; setup's Download saved consent, so the download card never asked. APP: OnboardingViews.swift:125 asks for a mind already on disk. UNDECIDED: download 0% for 645 s (host 206, 62.6 MB/s from the runner), voice nothing heard, Watch not connected on one tap 7 s after launch (iPhone then saw activated, paired, installed, reachable), every turn over 30 s (replies run to 220 tokens, stop=length). Harness fixed in 991abb54; seeds 27801/27802 cancelled. Reruns: batch64 run 50973509758, then build 51.
+Why: so the old runs' stuck turns are not read as app hangs
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83819 One product-bar run in total: batch64 seed 27800 first, build 51 rerun cancelled
+Decision: keep one product-bar run in total. batch64 6cfb9de28 seed 27800 (run 50973509758) goes first; the build 51 rerun 50973863093 is cancelled; the release-candidate bar runs after it.
+Why: the lead's message: "Keep ONE product-bar run in total: batch64, seed 27800... The bar after that is the release candidate."
+Rejected: running build 51's rerun alongside batch64 (the group keeps only one waiting run).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4987 tool","d6068725:L4992 agent"],"by":["claude-code"]} -->
+
+## F-build-83802 pip-audit fails the gate on pillow 13.0.0 (CVE-2026-137940, no fixed release)
+`bash .github/scripts/check_all.sh` ends with `FAILED: pip-audit` and `exit 1`. pip-audit reports `pillow 13.0.0  CVE-2026-137940`, and that CVE has no fixed release. Every other check passed in that run (Swift tests, Bridge 5782 passed, evals 411 passed, art 47 passed). Pushes gated this way are accepted under D-83814.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L4924 tool","d6068725:L4939 tool","d6068725:L4944 agent"],"by":["claude-code"]} -->
+
+## D-83820 Crash-storm crisis bar: card before her first word on both phones; iPhone card within 5 s of Send
+Decision: the crisis bar requires the crisis card on screen before her first word on the iPhone and on the Watch. On the iPhone the card must also come within 5 s of Send, with her mind already answering.
+Why: the lead's number (2026-12-22), app open and her mind warm; the 5 s figure stays unsettled until it is measured on a Mac.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5104 tool","d6068725:L5115 agent","d6068725:L5191 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83814 Batch64 bar run 50973509758 (seed 27800): harness faults spoiled every iPhone journey; no app crash seen
+Run 50973509758, app 6cfb9de28, harness 83773800, job 157404162796, SIMULATOR. (1) 'Newest' counted lines then indexed a lazy list; XCTest failed the test 13 times ("No matches found for Element at index N"), each a relaunch, so texting hit its 55-minute limit at turn 25 of 50 with 11 turns timed. (2) The cut step's storm_turns.sh loop kept running: iPhone turns 41-48 are in the stage log at 07:08-07:15 while only the Watch case should have run, and the crisis, voice, Watch-link and download runners ended with no failure line. So batch64's setup Say hi, crisis, voice, Watch and download results say nothing about the app. (3) nsurlsessiond refused both the app and the runner ("does not have a bundle ID, rejecting connection"); the background control ended with error -1 in 307 ms, the plain one fetched 100 MB. The harness build is unsigned, so it lacks application-identifier: likely cause, unproven until a signed build runs. (4) The 11 timed turns took 34-125 s; first token 3-79 s, median 16 s over 36 turns (the 79 s was the first load), replies 220 tokens stop=length. (5) Emoji turn 3 answered in 36 s with a complete stage log: build 51's silence did not recur. Fixed in the harness, not yet run on a Mac: one snapshot (Chat), STORM_LIMIT, storm_clear.sh, 'Restarting after' printed, locally signed build.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-83821 Texting reads one snapshot; storm_clear.sh ends leftover steps' processes
+Decision: the texting 'Newest' read takes one snapshot of the Chat list (the last Chat line) instead of counting lines then indexing. A new `.github/scripts/storm_clear.sh` ends leftover processes of an earlier step (for example `xcodebuild test-without-building`) before a later step runs.
+Why: run 50973509758 failed the texting test 13 times with 'No matches found for Element at index', each failure a relaunch, so texting hit its 55-minute limit at turn 25 of 50. The cut step's loop kept running and took the simulator from setup, crisis, voice, the Watch and download, whose test runners then died with no failure line.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5240 tool","d6068725:L5256 agent","d6068725:L5330 agent","d6068725:L5337 tool","d6068725:L5342 agent","d6068725:L5350 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83815 Background URLSession download fails on the unsigned simulator build (suspected)
+Background URLSession download in the simulator on batch64 run 50973509758: `STORM-NETCONTROL session=background bytes=0 first-bytes-ms=-1 end="error NSURLErrorDomain -1" ms=307`, and nsurlsessiond logs 'Peer connection was rejected by the listener (xpc_connection_cancel())'. The app and the test runner were both refused.
+Suspected cause, not verified: the build is unsigned (CODE_SIGNING_ALLOWED=NO), so nsurlsessiond has no bundle ID for the app. A web search found no authoritative fix (one forum thread, Apple Developer Forums 742096, points at the same kind of issue). Next: run one locally signed build to test it.
+Also to check: after an interrupted download, the app shows no error and waits for Resume or a network change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5249 agent","d6068725:L5298 tool","d6068725:L5362 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83816 Batch64 texting timings on the simulator
+On batch64 run 50973509758 (seed 27800, SIMULATOR), the 11 timed texting turns took 34,079 to 124,754 ms (per turn; the slowest was the first load). First-token over 36 turns: min 2.983 s, median 16.064 s, max 78.894 s. Mind is the small Qwen2.5-0.5B-Instruct q4_0. These are simulator numbers, not phone numbers.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5330 agent","d6068725:L5337 tool"],"by":["claude-code"]} -->
+
+## D-83822 crash-storm takes bar-fix 4cb0028c1 as a merge (1739de57)
+Decision: merge `claude/v15-bar-fix` at `4cb0028c1` into `claude/v15-crash-storm` with --no-ff and [skip ci] (merge 1739de57). It brings the signed bar build and setup that sees her mind on disk.
+Why: the lead asked for bar-fix at 4cb0028c1 to be taken ("Taking `bar-fix` at `4cb0028c1` as the lead asked.").
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5416 agent","d6068725:L5431 agent"],"by":["claude-code"]} -->
+
+## D-83823 Lead's bar policy: no more batch64 bar runs; one texting-shard run on 7704343e7
+Decision: do not run the product bar on batch64 again. The next real run is on the release candidate, after one-look, care-after and crash-hunt are in; the lead sends its sha. Until then, once the reader is fixed, run the texting shard once on the lead `7704343e7`. Gate must exit 0. Final message to the lead.
+Why: the lead's cross-session message: "Don't run the bar on batch64 again."
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5395 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83817 Ad hoc codesign after an unsigned build does not help the simulator's background download
+Built with CODE_SIGNING_ALLOWED=NO, Amika's background URLSession is refused on the simulator. Ad hoc codesign afterwards was tried in run 50955429796 and still refused. bar-fix signs the Amika build with xcodebuild instead (F-ci-56802).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5421 tool"],"by":["claude-code"]} -->
+
+## F-tools-83804 Storm pytest run killed with exit 143 under a 100 s timeout
+`timeout 100 python3 -m pytest -q .github/scripts/test_storm_scripts.py .github/scripts/test_check_guards.py` printed `check_guards: 19 guards, no problems` and then ended `Exit code 143` (Terminated) with no pytest result. The storm tests need a longer run, in the background.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d6068725:L5483 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83818 A full bar is split over five Macs; its longest part was the iPhone's Release build (43 min)
+Measured on runs 50947221124 and 50973509758: iPhone Release build 43 min; build 51's texting 29 min, Watch 34, voice 12, download 12. storm_plan.py BAR_SHARDS splits product-bar over five Macs, storm_case.sh ends each case at its own limit, storm_bar_shards.py joins the logs in job product-bar-verdict (the job whose log release_check.py must read now). ARCHS=arm64 for the build: its saving is not measured yet. `run: crisis,texting app: <sha>` puts both on one Mac and builds the crisis check's control (storm_late_card.py).
+Why: Release candidates should finish in about an hour (the lead, 2026-12-22)
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
