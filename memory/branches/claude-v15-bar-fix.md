@@ -275,6 +275,32 @@ Tried: `git merge --no-commit origin/claude/v15-batch67` with an uncommitted cha
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2214 agent","59bbbead:L2220 tool","59bbbead:L2234 agent","59bbbead:L2236 tool"],"by":["claude-code"]} -->
 
 ## F-bar-fix-56800 Leak gate: only a turn marker or a copied last reply ends her reply; help lines pass after a leak
-PromptLeakReader leaves out a sentence said twice and reads on; after a leak or a prompt line only sentences matching BrainRules.crisisHelp/crisisStays pass (review-63). Text after a turn marker is still dropped, help line included. A remembered line is a leak only by its own first words (he/his/"X is his", "He said:"): the old five-word windows cut 19 of 60 good replies using facts, now 0. Cost: a leaking first try now runs to the model's own end before the second try starts. Setup 113 ms at 20,000 words (debug, Linux).
+PromptLeakReader leaves out a sentence said twice and reads on; after a leak or a prompt line only sentences matching BrainRules.crisisHelp/crisisStays pass (review-63). Text after a turn marker is still dropped, help line included. A remembered line is a leak only by its own first words (he/his/"X is his", "He said:"): the old five-word windows cut 19 of 60 good replies using facts, now 0. Cost: a leaking first try now runs to the model's own end before the second try starts; not measured on a device. Setup 113 ms at 20,000 words (debug, Linux). Known gap: her last reply copied after a short new opening ("Hey. It was a bit hard today.") still passes.
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["59bbbead:L2384 agent"],"by":["agent","claude-code"]} -->
+
+## D-56819 Care episode turns off the same-as-last-reply rule
+Decision: during a care episode the rule that cuts a reply equal to her last reply is off. PhoneHerMind.swift now passes `SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())` where it used `SpeaksFirstPhone.careEpisode()`.
+Why: review-63 item 5, as the worker's brief listed it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2334 agent","59bbbead:L2381 agent"],"by":["claude-code"]} -->
+
+## F-bar-fix-56801 PromptLeakReader.End has no `repeated` case
+PromptLeakTests.swift failed to compile with "type 'PromptLeakReader.End?' has no member 'repeated'" at lines 212 and 214. The repeated-sentence case is not an End value; the test was rewritten to match the reader.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2318 tool"],"by":["claude-code"]} -->
+
+## F-build-56802 Linux can only parse the iPhone app's Swift, not compile it
+`/opt/swift/usr/bin/swiftc -parse AmikaPhone/Services/PhoneHerMind.swift` exits 0 on this Linux box. That checks syntax only: it does not type-check or compile the app, so an Apple compile is still needed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2363 agent","59bbbead:L2381 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-56800 Known gap: a casual 'need some space' with no subject is not read as an ask
+The wider AmikaCore run (813 tests in 209 suites) passes with one known issue: `aCasualAskWithNoSubjectIsAKnownGap` in SpeaksFirstCheckInSpaceTests.swift:45. `SpeaksFirstSpace.asks("need some space")` does not read it as an ask for space. Recorded as a known issue, not a failure.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2368 agent"],"by":["claude-code"]} -->
+
+## F-testing-56801 The `Locked` helper in the test suite has no `withLock`
+`Locked<Value>` in AmikaCore/Tests/AmikaCoreTests/BrainOnIPhoneTests.swift has only get, set and update. Calling `withLock` on it fails with "value of type 'Locked<[String]>' has no member 'withLock'" (and 'Locked<Int>'). Fix used: ReplyStopTests.swift defines its own lock class around NSLock with an `add` method.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2339 tool","59bbbead:L2347 agent","59bbbead:L2348 tool"],"by":["claude-code"]} -->
