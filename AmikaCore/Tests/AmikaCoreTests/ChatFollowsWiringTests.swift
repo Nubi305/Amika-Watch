@@ -35,6 +35,20 @@ struct ChatFollowsWiringTests {
         #expect(views.contains(".accessibilityLabel(\"Go to the newest message\")"))
     }
 
+    /// The way back floats: outside the bottom bar (inside it, it made the bar 44 pt taller over a crisis card's row),
+    /// no strip behind it, and told where each card is. What covers the bottom is taken off what is seen.
+    @Test func theWayBackTakesNoRoomAndKnowsTheCards() throws {
+        let views = try source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(views.contains(".overlay(alignment: .bottomTrailing) { ChatNewestButton(newest: newest) { follow(proxy) } }"))
+        #expect(views.contains(".safeAreaBar(edge: .bottom) {\n                ChatComposer(model: model)\n            }"))
+        let from = try #require(views.range(of: "struct ChatNewestButton: View {"))
+        let to = try #require(views.range(of: "struct LiteDraftRow: View {"))
+        #expect(!views[from.lowerBound..<to.lowerBound].contains(".background("))
+        #expect(views.contains("action: { newest.card(line.id, at: $0) }"))
+        #expect(views.contains("coveredBottom: geometry.contentInsets.bottom"))
+        #expect(!views.contains("geometry.visibleRect"))
+    }
+
     /// freeze-root: ChatView's body must not run per token, so it reads neither draft nor whether it follows; the rows
     /// that show her words are views of their own.
     @Test func chatsBodyReadsNoToken() throws {
@@ -44,7 +58,7 @@ struct ChatFollowsWiringTests {
         let chat = String(views[from.lowerBound..<to.lowerBound])
         // the stored flag (draftIsEmpty) flips twice a reply; the draft itself changes at each word
         let noFlag = chat.replacingOccurrences(of: "streaming.draftIsEmpty", with: "")
-        #expect(!chat.contains("liteDraft") && !noFlag.contains("streaming.draft") && !chat.contains("newest.following"))
+        #expect(!chat.contains("liteDraft") && !noFlag.contains("streaming.draft") && !chat.contains("newest.showsWayBack"))
         #expect(chat.contains("LiteDraftRow(model: model)") && chat.contains("StreamingDraftRow(model: model)"))
     }
 

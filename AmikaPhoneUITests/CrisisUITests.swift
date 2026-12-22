@@ -33,6 +33,48 @@ final class CrisisUITests: XCTestCase {
         measureTheirLine(app)
     }
 
+    /// Compile 51057614925: the way back sat in the bottom bar and made it a row taller, over "Text HOME to 741741".
+    /// With the card up, no row's number or name is under the bar or the way back: where Chat opens, and with the
+    /// card's end brought up. What the composer itself covers before that is below the fold, not judged.
+    func testNoCrisisRowIsUnderTheBarOrTheWayBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaStartState", "plain"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 600), "the crisis card")
+        AuditRules.settle(app)
+        XCTAssertGreaterThan(checkRows(app, "opened"), 0, "no row of the card on screen")
+        for _ in 0..<12 where card.frame.maxY > band(app).bottom {
+            drag(app, by: -min(200, card.frame.maxY - band(app).bottom + 12))
+            AuditRules.waitStill(app)
+            _ = checkRows(app, "moved")
+        }
+        XCTAssertLessThanOrEqual(card.frame.maxY, band(app).bottom + 1, "the card's end comes clear of the composer")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).count
+        XCTAssertEqual(checkRows(app, "whole"), rows, "every row clear of the bars")
+    }
+
+    /// Each row wholly between the top bars and the composer: it can be tapped (nothing lies over it) and the way back,
+    /// when it shows, is not on it. Returns how many were judged.
+    private func checkRows(_ app: XCUIApplication, _ stage: String) -> Int {
+        let clear = band(app)
+        let back = app.buttons["chatNewest"].firstMatch
+        let button = back.exists ? Reach.frame(of: back) : nil
+        var judged = 0
+        for row in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).allElementsBoundByIndex {
+            guard let frame = Reach.frame(of: row) else { continue }
+            if let button {
+                XCTAssertFalse(frame.intersects(button), "[\(stage)] the way back is over '\(row.label)'")
+            }
+            guard frame.minY >= clear.top, frame.maxY <= clear.bottom else { continue }
+            judged += 1
+            XCTAssertTrue(row.isHittable, "[\(stage)] '\(row.label)' is covered at y \(Int(frame.minY))...\(Int(frame.maxY))")
+        }
+        print("AUDIT-CRISIS-ROWS [\(stage)] judged=\(judged) band=\(Int(clear.top))...\(Int(clear.bottom)) wayBack=\(button.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none")")
+        return judged
+    }
+
     /// The lead's question after Compile 49059212581: the person's own line and its time stamp were named "Contrast
     /// failed" only while they sat under the top bar (y 125 and 147, band from 158). Here each is brought wholly into
     /// the band and measured with ContrastMeter. Scheme: the system's (light on the CI simulator); default size.
