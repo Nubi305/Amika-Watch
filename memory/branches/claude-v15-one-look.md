@@ -256,3 +256,15 @@ Compile 51017316105 on claude/v15-one-look at 32e5f488a: apple failed at build-f
 Compile 51024203473 on claude/v15-one-look at 212996204 (2026-12-22): release-probe, core-mac and apple all ended `completed cancelled` with no log lines. The apple job's annotation read `The job was not acquired by Runner of type hosted even after multiple attempts`, with `Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.` The run's conclusion was `failure`. No test ran. `gh api -X POST repos/nubi305/amika-watch/actions/runs/51024203473/rerun-failed-jobs` returned `{}` (rc 0) and the three jobs were re-queued as attempt 2. Same symptom as F-ci-2703.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3342 tool","b5c1150d:L3346 agent","b5c1150d:L3348 tool","b5c1150d:L3355 agent","b5c1150d:L3362 tool"],"by":["claude-code"]} -->
+
+## D-49218 A stopped art-pack switch or Delete All is finished at the next launch
+Decision: when her pack is switched or deleted and the app is killed part way, the next launch finishes the work through `ArtPackFiles.finishStopped()`, called at launch in AmikaPhone/AmikaPhoneApp.swift and AmikaMac/MacModel.swift. ArtPackFiles.deleteAll(stillWriting:) (unverified) is used where a write or move may still be running, so a Delete All during an import, download or move is finished at the next launch. The Watch keeps a `moving` flag for the same purpose.
+Why: the lead's cross-session message: 'ArtPackStore.commit removes `current` before moving `next` in, so a kill between the two leaves no pack on any import: swap by rename, or have the next launch finish it.' The worker chose the next-launch finish.
+Rejected: swap by rename (the lead offered it as the other option; not stated why not taken).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3374 tool","b5c1150d:L3413 agent","b5c1150d:L3418 tool","b5c1150d:L3428 agent"],"by":["claude-code"]} -->
+
+## F-tests-49202 Art-pack move guards: each guard gets a test that fails without it
+The lead asked that each of the three new checks in the art-pack move (the re-check of the group pack before the old one is deleted, the leftovers cleanup, and the delete-during-write guard) have its own test. After the change, 56 tests in 8 suites passed (`swift test --filter "ArtPack"`). The worker then began removing each guard in turn to confirm that a test fails without it (run ba0tpw1pe, not yet read). App-side code was only checked with `swiftc -frontend -parse`; a Mac build is needed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3418 tool","b5c1150d:L3424 agent","b5c1150d:L3425 agent","b5c1150d:L3426 tool"],"by":["claude-code"]} -->
