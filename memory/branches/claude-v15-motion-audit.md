@@ -22,9 +22,9 @@ Not verified: the original zips were not downloaded, so their hashes and a frame
 <!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L98 agent","d862f37a:L100 tool","d862f37a:L113 tool","d862f37a:L124 agent","d862f37a:L125 agent","d862f37a:L130 tool","d862f37a:L174 agent"],"by":["claude-code"]} -->
 
 ## F-tools-80700 Network refusals in the motion-audit session
-unity.com, support.unity.com and animation.inc fail with getaddrinfo ENOTFOUND. quaternius.itch.io returns connect_rejected HTTP 403 from the agent proxy. Because of this, the Unity Asset Store terms, the ANI-2 terms and the Quaternius/KayKit zips could not be read or downloaded. Do not work around these hosts; ask the user to allow them.
+unity.com, support.unity.com and animation.inc fail with getaddrinfo ENOTFOUND. quaternius.itch.io returns connect_rejected HTTP 403 from the agent proxy. mocap.cs.cmu.edu:443 also returns connect_rejected HTTP 403 (curl to https://mocap.cs.cmu.edu/faqs.php gave 000, then the proxy message in the motion-audit session). Because of this, the Unity Asset Store terms, the ANI-2 terms, the Quaternius/KayKit zips and the CMU mocap terms could not be read or downloaded. Do not work around these hosts; ask the user to allow them.
 
-<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L140 tool","d862f37a:L167 subagent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["d862f37a:L140 tool","d862f37a:L167 subagent","d862f37a:L509 agent","d862f37a:L532 agent"],"by":["claude-code"]} -->
 
 ## D-80702 Motion-audit tools: ideas only, nothing from them ships; LAM-A2E only as ONNX
 Decision: None of the four 3D-making tools (OpenANImates, OpenVibeModel, blender-skills, mcp-for-blender, vroid-studio-mcp) ships in the app; they are ideas or desk tools only. LAM-A2E may ship only as the ONNX conversion, with its undisclosed training data recorded.
@@ -54,6 +54,19 @@ Licence check of motion and avatar repos (session d862f37a, 2026-12-22): each re
 <!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L396 tool","d862f37a:L400 tool","d862f37a:L408 tool","d862f37a:L413 tool","d862f37a:L421 tool","d862f37a:L425 tool","d862f37a:L434 tool","d862f37a:L346 agent","d862f37a:L354 tool","d862f37a:L355 tool"],"by":["claude-code"]} -->
 
 ## F-tools-80703 Hugging Face dataset API lookup failed; licence files from git clones worked instead
-Tried: curl of https://huggingface.co/api/datasets/H-Liu1997/BEAT2 (unverified) piped into `python3 -I -c` with `json.load(sys.stdin)` (for licence tags of BEAT2, BEAT, facebook/seamless-interaction). It raised a Traceback at json.load, so the reply did not parse as JSON and no dataset licence tags were read. Worked instead: shallow clones with GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 (unverified) and reading each repo's LICENSE file (or `--no-checkout` plus git show (unverified) for dataset repos).
+Tried: curl of https://huggingface.co/api/datasets/H-Liu1997/BEAT2 (unverified) piped into `python3 -I -c` with `json.load(sys.stdin)` (for licence tags of BEAT2, BEAT, facebook/seamless-interaction). It raised a Traceback at json.load, so the reply did not parse as JSON and no dataset licence tags were read. Worked instead: shallow clones with GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 (unverified) and reading each repo's LICENSE file (or `--no-checkout` plus git show (unverified) for dataset repos). Later in the same audit, curl of the raw README at https://huggingface.co/<repo>/raw/main/README.md worked: datasets/H-Liu1997/BEAT2 and datasets/H-Liu1997/BEAT returned 200 with `license: apache-2.0`; nvidia/Audio2Face-3D-v3.0 returned 200 with `license: other` and `license_name: nvidia-open-model-license`; datasets/nvidia/Audio2Face-3D-Dataset-v1.0.0-claire returned 401.
 
-<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L360 agent","d862f37a:L365 tool","d862f37a:L371 agent","d862f37a:L343 agent","d862f37a:L433 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["d862f37a:L360 agent","d862f37a:L365 tool","d862f37a:L371 agent","d862f37a:L343 agent","d862f37a:L433 agent","d862f37a:L473 tool","d862f37a:L510 tool"],"by":["claude-code"]} -->
+
+## D-80703 Motion audit: OpenSakura clips only as gestures over the live base
+Decision: the 26 CC0 clips from OpenSakura (`web/assets/clips/`) are used only as gestures layered over her live base, never as the base. They need retargeting to her skeleton first, and care episodes do not play Wave, Yay, Dance or the nod clips.
+Why: 17 of the 26 are one 2.5 s idle with a hand-keyed overlay, so played alone they would be the fixed loop that MOTION_SPEC forbids.
+Rejected: playing the clips as her base motion.
+Status: recommended by the motion audit (session d862f37a); the lead has not ruled on it yet. Clip licence (CC0) is as quoted in the repo's LICENSE.txt, unverified upstream.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L532 agent"],"by":["claude-code"]} -->
+
+## F-apps-80700 Apple 3D body pose API: 17 joints, no hand or finger joints
+Apple's `VNDetectHumanBodyPose3DRequest` (iOS 17.0+) returns a VNHumanBodyPose3DObservation (unverified). Its joint-name type lists 17 joints: topHead, centerHead, centerShoulder, left and right Shoulder, Elbow, Wrist, Hip, Knee, Ankle, root, spine (plus init(rawValue:)). No finger or hand joints. Read from developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation/jointname.json (200). Search results only, not checked: forum reports of the sample failing on iOS 17 / Xcode 15 and on Vision Pro; the '91 joints' ARKit claim was not found in any result.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L510 tool","d862f37a:L516 tool"],"by":["claude-code"]} -->
