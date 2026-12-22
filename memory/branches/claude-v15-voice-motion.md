@@ -10,7 +10,9 @@ This branch's own notes, filed and saved on it by context-librarian: one entry p
 ## D-11200 Motion trial: OpenANI-1 is the candidate; LAM timed without loading its weights
 Decision: step 1 measures OpenANI-1 with its real weights and times LAM_Audio2Expression with untrained weights only. Rejected: loading LAM's real pickle weights. Why: the brief says weights come only as safetensors or ONNX and never unpickle a downloaded file, and LAM's weights ship only as a pickle. Step 2 (motion quality on an idle clip) waits on the user's answer about LAM.
 
-<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L31 agent","1063e2fc:L119 tool","1063e2fc:L197 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** The lead ruled OpenANI-1 out on rights; its clone, weights and outputs were deleted, so it is no longer the motion candi
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["1063e2fc:L31 agent","1063e2fc:L119 tool","1063e2fc:L197 agent"],"by":["claude-code"]} -->
 
 ## F-art-11200 OpenANI-1 motion model timed on CPU: fast enough for step 2, phone and concurrent load not measured
 Setup: 4-core Xeon 2.30 GHz, PyTorch 2.16, 32-bit weights, 36.6M parameters. Plain (the author's benchmark mode): 4 threads 4.3 to 6.6 ms a frame, typical 0.4 s window 47 to 51 ms; 1 thread 8.4 to 8.6 ms a frame, window about 101 ms. Guided (the author's app, guidance 1.5/1.5, three body calls per step): 4 threads 8.4 to 13.7 ms a frame, window 94 to 145 ms; 1 thread 16.3 to 17.1 ms a frame, window 194 to 202 ms (real-time factor 0.51, the worst case). The author's 5.29 ms claim was not reproduced in plain mode; their own speed loop gave 3.5 ms but with blank input and no guidance. Memory about 350 MB above PyTorch; loading 0.4 to 0.5 s; the first window needs 0.76 s of look-ahead audio. Not measured: iPhone speed, speed alongside the language model and voice, ONNX Runtime or Core ML. Motion quality not judged yet (step 2).
@@ -41,3 +43,15 @@ Test lines are made by speak.py with the stock Kokoro model from onnx-community/
 From the voice-motion brief (docs/briefs/voice-motion.md): "Weights only as safetensors or ONNX; never unpickle a downloaded file." Applies to any downloaded model in the motion and voice trials.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L31 agent"],"by":["claude-code"]} -->
+
+## D-11201 Motion trial: no OpenANI-1; no-model body first, LAM for the face only, then a plan for a small own model
+Decision: OpenANI-1 is dropped. Ship the no-model body (MotionDirector's procedural layers) regardless. LAM_Audio2Expression is a private face-only trial, weights loaded safely and timed on this CPU; its rights answer comes from motion-audit. Then write a plan (not a training run) for a small own model (a few million parameters: audio features to arm, head and spine curves) on data whose licence allows a shipped app, with sizes and time on 4 CPU cores.
+Why: the lead's message that OpenANI-1 is out on rights (restated at L211).
+Rejected: OpenANI-1 as the motion model.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L204 tool","1063e2fc:L211 agent"],"by":["claude-code"]} -->
+
+## F-art-11202 bpy (Blender Python) is not importable on this box
+`python3 -c "import bpy"` fails with `ModuleNotFoundError: No module named 'bpy'`, and `which blender` found nothing. Her 3D model's Blender script (F-art-27) cannot run here.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L243 agent"],"by":["claude-code"]} -->
