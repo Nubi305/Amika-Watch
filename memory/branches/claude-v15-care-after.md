@@ -121,3 +121,42 @@ Finding: `tools/memory_vectors.py --check` fails with `memory vectors: out of da
 Finding: rsync is not installed here: `/bin/bash: line 3: rsync: command not found`. To copy the repo to a scratch tree, use `git ls-files -co --exclude-standard | tar cf - -T -` piped into tar xf - -C <dir> (unverified) (77 MB without .build).
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1430 tool"],"by":["claude-code"]} -->
+
+## D-87807 Plan cancel during a care hold keeps the episode's check-in
+Decision: when the speaks-first plan cancels pending lines during a care hold, the episode's check-in is kept (cancelPending(now:keepingCheckIn: true) (unverified)), with a test.
+Why: the week-sim 'the week as written' run showed `[Thu 4 12:31] plan: cancelPending=false reason="morning booked; morning booked"` with only the follow_up slot, so the morning check-in was lost; after the change the slots are follow_up@Thu 4 18:10, morning@Fri 5 07:10, morning@Sat 6 07:10.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1831 agent","3f48a690:L1837 agent","3f48a690:L1843 tool","3f48a690:L1848 agent"],"by":["claude-code"]} -->
+
+## D-87808 A Mac that answers later leaves the booked check-in
+Decision: `macAnswered` cancels the phone's pending lines but keeps a booked care-episode check-in (`keepingCheckIn`), and docs/CRISIS.md says so.
+Why: the Mac sends no check-in of its own, so dropping it on a Mac answer would leave the person with no word the next morning. Found while reading `macAnswered`, which dropped a booked check-in.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1857 agent","3f48a690:L1864 agent","3f48a690:L1868 tool","3f48a690:L1882 agent"],"by":["claude-code"]} -->
+
+## D-87809 Parity fuzz run from a scratch copy with the broken repair check removed
+Decision: run the parity fuzz from a scratch copy (/tmp/claude-0/s/446335765861/scratchpad/fz/ (unverified), repo dirs symlinked) with the `recall_care.repair` check removed, and report that the rule is not covered.
+Why: the tool was already broken on base before this work, and fixing the repo's tool was not part of the care-after change; the fuzz then generated 41762 vectors (Python side).
+Rejected: fixing the repo's call in this branch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1944 agent","3f48a690:L1954 agent","3f48a690:L1955 tool"],"by":["claude-code"]} -->
+
+## F-build-87800 Editing a source during a Swift build crashes the compiler
+Editing `AmikaCore/Sources/AmikaCore/SpeaksFirst.swift` while `swift build --build-tests` was running produced `error: emit-module command failed due to signal 11 (use -v to see invocation)` and a `@Test` macro error: cannot find '$s14AmikaCoreTests015SpeaksFirstDoorC0V29backupFlagsAreNotCountedTwice...' in scope (unverified). What worked: no source edits during a build; rebuild with nothing changing underneath.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1881 agent","3f48a690:L1882 agent"],"by":["claude-code"]} -->
+
+## F-tests-87801 A Swift test waited forever on a model whose stream is held until checked
+A test in `AmikaCore/Tests/AmikaCoreTests/FableReviewRound2Tests.swift` (`Round2TalkingModel`) hung: her replies in the care episode are held until fully checked, so a test that awaited the second reply never returned. What worked: the test now reads the second reply differently (replacement text in the test file, assertions kept).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1768 agent","3f48a690:L1769 agent","3f48a690:L1782 agent"],"by":["claude-code"]} -->
+
+## F-tests-87802 A Swift test process froze for about 15 minutes with no output
+`AmikaCorePackageTests.xctest` (pid 22698, started 02:18) sat with every thread sleeping (sigsuspend, epoll, poll) and no output after 02:25 while `herLearnCallCutWhileItWaitsLeavesHerTalkWhole` was next. A gdb attach showed the idle threads. What worked: kill the process (L1770) and rerun the targeted tests.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1750 agent","3f48a690:L1752 agent","3f48a690:L1763 agent","3f48a690:L1764 tool","3f48a690:L1770 agent"],"by":["claude-code"]} -->
+
+## F-tools-87804 tools/parity-fuzz gen_vectors.py fails on base: recall_care.repair signature
+Running `tools/parity-fuzz/run.sh` on the base and the tip both fail at the Python side: `TypeError: repair() missing 2 required positional arguments: 'ground' and 'line'` at tools/parity-fuzz/rules/gen_vectors.py (the `recall_care.repair(s)` call). amika-brain/amika_brain/brain.py:1098 calls `recall_care.repair(said, ground, line)`. The tool was broken before the care-after work.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1941 tool","3f48a690:L1944 agent","3f48a690:L1945 agent"],"by":["claude-code"]} -->
