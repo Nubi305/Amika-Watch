@@ -228,3 +228,14 @@ watch-mind (Fable, 2026-12-21, docs/research/WATCH_MIND.md on claude/v15-watch-m
 Build 51 = lead fb84ea9c9 (float ad04ebeff on top of build 49's f9c35491e): upload run 50918450145, testers run 50930523902, Apple's ready-to-test email 23:50 UTC 2026-12-21. Floating over other apps (Picture in Picture, starts from a tap; an old 'come with me' expires after 4 s). Device facts (window opens on leaving, battery) not measured; float step 8 (0d9c6a277, not yet on the lead) adds checkup lines for them.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-27804 Main-thread freeze: cause unproven; ranked suspects and the CI bar ruling
+freeze-root 2026-12-21: the 3-vCPU runner alone breaks 1 s (mind idle: 12 of 117 windows >= 1 s, longest 3.5 s); the longest stalls (29.2/16.3/14.2 s) began before her first words were handled while the model kept streaming; four start 0.3-1.5 s after the still-thinking mark; fault log shows main waiting on a Default-QoS thread via NSCondition near AVAudioBuffer errors. Suspects in order: (1) still-thinking publishes the pet on main (widget reload + Live Activity start, PhonePet publishPet / Activity.request); (2) CPU starvation; (3) the probe's app.snapshot() every 0.5 s; (4) audio session and synthesizer on main (StreamingRelay, MouthSpeech); (5) ChatView.body re-evaluated per token; (6) long-message screen step; (7) chat cache written on main. Not the governor or engine lock. Ruling sent to crash-hunt: CI bar becomes no window >= 3 s while mind=running and no worse than mind=idle; the < 1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield freeze probe, zero stalls > 2 s during a streamed reply). Proof plan: sample on the stall, thread_info starved-vs-blocked, ms marks, one switch per run (NoPet/NoVoice/NoPoll).
+Why: freeze-root (Fable) read the release-probe stage logs: no run has produced a main-thread stack sample yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-stability-27800 Product bar on build 47 (simulator): crisis passes, everything else fails; 0 crashes
+crash-storm seeds 27800/27801 (run 50885508426, build 47, lead 439fe3452): setup stuck on 'Her mind' asking to download though the file is on disk; download paused at 3% and no progress after Resume; texting and voice replies all the 'I couldn't answer that just now' line, turns 6-7 never ended; Watch 'iPhone not connected' for 600 s in paired simulators; crisis card 11.3-13.3 s (pass); 0 crashes on iPhone and Watch. Build 47 predates crash-hunt's stall fixes (build 49). crash-storm asked to rerun on build 51 and split each failure into app bug vs harness with evidence.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
