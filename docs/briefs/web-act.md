@@ -118,3 +118,11 @@ Not done, not checked:
   cross-site frame's or a worker's; a GET link that changes something and is not named like a deed is followed;
   a site that needs WebSockets or a service worker will not work; the browser resolves names itself (no pinned
   address as `fetch.py` has).
+
+### Step 2, 2026-12-22: the approval card's contract
+
+`docs/WEB_ACT_CARD.md` is the contract. The Bridge sends the card now: a held `web_submit` carries
+`data.card` (site, page, button, every value, seconds), built from the held arguments, so the hold's digest
+covers it (`Tool.card`, a second small addition to the host; tested). **The app side needs app code and is not
+started**: `docs/briefs/web-act-card.md` says what the iPhone, the Watch and the Mac's Settings need. Until
+then the phone and Watch show and speak her ask line, which names the site, the button and every value.

@@ -269,6 +269,9 @@ class Tool:
     # own floors bound what page text can make it do; a caller that is not the person is refused as for any act, and
     # a yes is never one of these (`answer` asks for a turn that read nothing).
     after_untrusted: bool = False
+    # What an approval card shows for a held call, as plain fields for the apps (docs/WEB_ACT_CARD.md): built from
+    # the held arguments, so the hold's digest covers every one of them. It rides on the held outcome as `card`.
+    card: Optional[Callable[[Mapping[str, Any]], dict]] = None
 
     def __post_init__(self):
         if not NAME.match(self.name):
@@ -531,7 +534,10 @@ class Hands:
             self._held[turn.session] = held
             # one question for both doors: the other door's ask names what it does and the read it leads to
             asked = tool.also_ask_line(args) if also_asks and not tool.confirm and tool.also_ask_line else tool.asks(args)
-            return Outcome("held", asked, name, data={"hold": held.id, "digest": held.digest})
+            data = {"hold": held.id, "digest": held.digest}
+            if tool.card is not None:
+                data["card"] = tool.card(args)
+            return Outcome("held", asked, name, data=data)
         return self._run(tool, args, turn, now)
 
     def holding(self, session: str) -> Optional[str]:

@@ -551,6 +551,13 @@ class WebAct:
         return (f'On {args.get("site", "that site")}, I\'d press "{args.get("name", "")}"{with_}. '
                 "Shall I? Say yes and I will.")
 
+    def card_submit(self, args: Mapping[str, Any]) -> dict:
+        """The approval card's fields (docs/WEB_ACT_CARD.md): plain text only, every one under the hold's digest."""
+        return {"kind": "web.submit", "site": str(args.get("site", "")), "page": str(args.get("page", "")),
+                "button": str(args.get("name", "")),
+                "values": [{"label": str(label), "value": str(value)} for label, value in args.get("values") or []],
+                "seconds": int(hands.ASK_TTL.total_seconds())}
+
     def submit(self, args: Mapping[str, Any], ctx: hands.ToolContext) -> hands.Result:
         with self._lock:
             if not ctx.asked:
@@ -608,7 +615,8 @@ def tools(act: WebAct) -> list[hands.Tool]:
         hands.Tool("web_submit", "web.submit", "Press a button that leaves a mark (submit, send, buy, book, delete, "
                    "save, log in or out). Always asks first, showing the site, the button and every value entered.",
                    act.submit, hands.schema(_TARGET, ["role", "name"]), kind="send", confirm=True,
-                   after_untrusted=True, prepare=act.prepare_submit, ask_line=act.ask_submit, title="web.submit"),
+                   after_untrusted=True, prepare=act.prepare_submit, ask_line=act.ask_submit, card=act.card_submit,
+                   title="web.submit"),
     ]
 
 

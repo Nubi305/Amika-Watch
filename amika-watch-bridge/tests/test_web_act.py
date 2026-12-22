@@ -181,6 +181,12 @@ def test_a_form_is_filled_and_sent_only_after_their_yes(w):
     for shown in (w.host, '"Send"', 'Your name: "Sam Rivers"', 'Message: "The lid arrived cracked"',
                   'Topic: "Delivery"', 'Send me a copy: "on"'):
         assert shown in held.text
+    assert held.data["card"] == {"kind": "web.submit", "site": w.host, "page": "Contact us", "button": "Send",
+                                 "seconds": 120, "values": [
+                                     {"label": "Your name", "value": "Sam Rivers"},
+                                     {"label": "Message", "value": "The lid arrived cracked"},
+                                     {"label": "Topic", "value": "Delivery"},
+                                     {"label": "Send me a copy", "value": "on"}]}
     done = w.yes(held)
     assert done.status == "done" and "haven't checked" in done.text
     assert w.marks() == [("/contact", {"name": "Sam Rivers", "email": "", "topic": "Delivery",
@@ -205,6 +211,16 @@ def test_a_page_cannot_give_the_yes(w, origin):
     assert w.yes(held, origin=origin) is None and w.marks() == []
     assert w.hands.answer(turn, held.data["hold"], held.data["digest"]) is None  # nor the turn that read the page
     assert w.marks() == []
+
+
+def test_the_card_is_what_the_yes_is_for(w):
+    """The hold's digest covers the card: a yes that names another digest (another card) sends nothing."""
+    turn = fill_contact(w)
+    held = w.call("web_submit", T("button", "Send"), turn)
+    other = hands.digest("web_submit", {"role": "button", "name": "Send", "which": 1, "site": w.host,
+                                        "page": "Contact us", "values": []})
+    assert other != held.data["digest"]
+    assert w.hands.answer(w.turn("yes"), held.data["hold"], other) is None and w.marks() == []
 
 
 def test_a_yes_for_another_hold_sends_nothing(w):
