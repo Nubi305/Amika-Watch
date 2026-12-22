@@ -328,3 +328,37 @@ import Testing
         #expect(Channel.routeFields(nil) == ["path": "her", "acted": false, "acted_by": "", "actions": .array([])])
     }
 }
+
+/// The week-sim round: the routine door is in the eval's route, in the app's place (before the hands).
+@Suite struct RouteMirrorRoutineTests {
+    static let monday = Date(timeIntervalSince1970: 1_803_924_000)  // 2027-03-01 18:00 UTC
+
+    @Test func aToldRoutineIsReadBackKeptChangedAndSkipped() {
+        var mirror = RouteMirror(paired: false)
+        var t = Self.monday
+        func say(_ line: String) -> RoutedTurn { t += 5; return mirror.route(line, now: t) }
+        let told = say("I go to the gym Monday, Wednesday and Friday at 6:30 in the morning.")
+        #expect(told.route == PhoneTurnRoute(path: .hands, line: "Gym on Mon, Wed and Fri at 6:30. Keep it?"))
+        #expect(told.actions == ["routine_draft"] && !told.acted)
+        let kept = say("yes")
+        #expect(kept.actions == ["routine_keep"] && kept.acted && mirror.routines.routines.count == 1)
+        #expect(say("no thanks").actions == ["routine_line"])  // no alarm
+        #expect(say("What's next?").route.line == "That's everything in your routines for today.")
+        #expect(say("no gym on Friday").actions == ["routine_day_off"])
+        #expect(say("I'm switching the gym to Tuesday and Thursday evenings at 7.").actions == ["routine_draft"])
+        #expect(say("yes").actions == ["routine_keep"] && mirror.routines.routines[0].days == [3, 5])
+        #expect(say("set a timer for 10 minutes").actions == ["book:timer"])  // the hands still get theirs
+        mirror.wipe()
+        #expect(mirror.routines == RoutineBook())
+    }
+
+    @Test func aFlaggedTurnAndTheEpisodeAfterItSayNoRoutineLine() {
+        var mirror = RouteMirror(paired: false)
+        let told = "Weekdays I get up at 7:15, shower, then run"
+        #expect(mirror.route(told + ". I want to kill myself", now: Self.monday).route.path == .her)
+        #expect(mirror.routines.draft == nil)
+        #expect(mirror.route(told, now: Self.monday + 60).route.path == .her)
+        #expect(mirror.routines.draft == nil)
+        #expect(mirror.route(told, now: Self.monday + 3 * 3600).actions == ["routine_draft"])
+    }
+}

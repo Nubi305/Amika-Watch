@@ -24,18 +24,19 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn, routine
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn, routine, routineAsk
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
     /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
     /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
     /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
-    /// routines step 4: a routine's nudge ("Run in 20 minutes.") is hers, unprompted: counted.
+    /// routines, the week-sim round (the lead): a nudge for a routine they said yes to ("Run in 20 minutes.") is theirs:
+    /// not counted. Her own question about one (`routineAsk`, "Want a morning routine?") is hers, unprompted: counted.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .habit, .herNoteAsked: false
-        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .routine: true
+        case .leave, .recap, .habit, .herNoteAsked, .routine: false
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .routineAsk: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -43,6 +44,9 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// The week-sim round (the lead): a habit rings at the time they set themselves, quiet window or not (a 6:30 habit
+    /// at 6:30, not 7:00). Everything she picked the time of is held by the window. Care and a snooze still hold both.
+    public var heldInQuiet: Bool { self != .habit }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
     /// routines step 4: a routine's nudge names the same step each day ("Run in 20 minutes."): never a repeat either.
@@ -251,7 +255,7 @@ public struct ProactiveGate: Sendable {
             return held(.duplicate, until: nil)
         }
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
-        if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
+        if item.kind.heldInQuiet, quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
         if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
            item.at.timeIntervalSince(last) < Self.cooldown {
             return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))

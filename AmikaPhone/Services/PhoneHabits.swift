@@ -2,8 +2,8 @@
 //
 // Round 3, habits (research idea #8; AmikaCore Habits and HabitsBook, tested there). They name one in Chat ("new habit:
 // drink water at 9am": PhoneHands reads it first, her line is fixed) or on Home. She checks in at its time every day in
-// fixed words, no model call, through the one proactive gate (kind .habit: asked for, not counted in the day's 2; held
-// in quiet hours, a care episode and the check-in window, R-2200). Done in one tap: on the notification (and the
+// fixed words, no model call, through the one proactive gate (kind .habit: asked for, not counted in the day's 2, and
+// at the time they set even in quiet hours; held in a care episode and the check-in window, R-2200). Done in one tap: on the notification (and the
 // Watch's mirror of it), in the Watch's list, or on Home. Streaks and the week show on the Watch and Home; a missed day
 // is never named. A care episode withdraws the check-ins booked (the next pass after it books them again); a flag on
 // the turn that named one drops it (D-67001: PhoneHands.undo, crisis-late's late-flag entry, calls dropTurn). Delete All

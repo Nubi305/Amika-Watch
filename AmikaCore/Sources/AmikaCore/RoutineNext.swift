@@ -2,8 +2,9 @@ import Foundation
 
 // routines step 4 (docs/briefs/routines.md): what's next. She knows where they are in today's routine from the clock
 // (signals later): "what's next?" gets the next step in fixed words, and one nudge per routine and day comes before the
-// step that needs it ("Run in 20 minutes."), through the one proactive gate as kind .routine: counted in the day's
-// budget, held by quiet hours, a care episode and the check-in window after a flagged turn, never said twice. On the
+// step that needs it ("Run in 20 minutes."), through the one proactive gate as kind .routine: theirs, so not
+// counted in the day's budget; held by quiet hours, a care episode and the check-in window after a flagged turn, never
+// moved to a later time, never said twice. On the
 // Watch it comes as the iPhone notification's mirror (a tap on the wrist when the Watch is worn and the iPhone locked;
 // not measured). No model call; made-up routines in the tests, never the real date or hour (R-024).
 
@@ -31,8 +32,9 @@ public enum RoutineNext {
     /// The steps of today's active routines, in time order, each with its routine.
     static func today(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> [(routine: Routine, step: RoutineStep, at: Date)] {
         let day = cal.startOfDay(for: now)
+        let key = Habits.dayKey(day, calendar: cal)
         return book.routines.filter(\.active).flatMap { r in
-            r.schedule(on: day, calendar: cal).map { (r, $0.step, $0.at) }
+            r.schedule(on: day, calendar: cal).filter { !book.isOff(r, $0.step, day: key) }.map { (r, $0.step, $0.at) }
         }.sorted { $0.at < $1.at }
     }
 
@@ -47,35 +49,49 @@ public enum RoutineNext {
         let when = mins <= 60 ? "at \(at), in \(mins) minute\(mins == 1 ? "" : "s")" : "at \(at)"
         // the step they are on: the last one begun in the same routine
         if let now = steps.last(where: { $0.at <= now && $0.routine.id == next.routine.id }) {
-            return "You're on \(now.step.label). Next: \(next.step.label) \(when)."
+            return "You're on \(now.routine.spoken(now.step)). Next: \(next.step.spoken) \(when)."
         }
-        return "Next in your \(next.routine.name.lowercased()): \(next.step.label) \(when)."
+        if next.routine.single { return "Next: \(next.routine.spoken) \(when)." }
+        return "Next in \(next.routine.spoken): \(next.step.spoken) \(when)."
+    }
+
+    static let asksWhen = PyRe(#"^\s*(?:when|what\s+(?:time|days?))(?:'s|\s+(?:do|is|are))\s+(?:(?:i|we)\s+)?(.{2,40}?)\s*[?.!]*\s*$"#, [.i])
+
+    /// "When do I go to the gym?" for one thing she keeps: "Gym on Tue and Thu at 7pm." Anything else is her mind's. A
+    /// turn the routine door answers is not in her memory, so her mind could not say.
+    public static func when(_ text: String, book: RoutineBook) -> String? {
+        guard let what = asksWhen.search(RoutineChange.plain(text))?.group(1), let (r, _) = RoutineChange.find(what, in: book),
+              r.single else { return nil }
+        return RoutineTold.oneText(r) + "."
     }
 
     // MARK: - The nudge
 
     /// "Run in 20 minutes."
-    public static func line(_ step: RoutineStep) -> String {
-        (step.label.prefix(1).uppercased() + step.label.dropFirst()) + " in \(lead) minutes."
+    public static func line(_ step: RoutineStep, of r: Routine) -> String {
+        let what = r.spoken(step)
+        return (what.prefix(1).uppercased() + what.dropFirst()) + " in \(lead) minutes."
     }
 
     /// One nudge per active routine and day, today and tomorrow, after `now`: before the first step after the start
     /// that begins at least `lead` minutes after it (so it never comes before the routine's alarm). None for a routine
-    /// with no such step.
+    /// with no such step. One thing alone ("gym at 7") gets it before the thing itself, unless its alarm rings then.
     public static func nudges(_ book: RoutineBook, now: Date, calendar cal: Calendar) -> [RoutineNudge] {
         var out: [RoutineNudge] = []
         let today = cal.startOfDay(for: now)
         for r in book.routines where r.active {
             for ahead in 0..<RoutineAlarms.daysAhead {
                 guard let day = cal.date(byAdding: .day, value: ahead, to: today) else { continue }
-                let plan = r.schedule(on: day, calendar: cal)
-                guard let start = plan.first?.at,
-                      let target = plan.dropFirst().first(where: { $0.at.timeIntervalSince(start) > TimeInterval(lead * 60) }) else { continue }
+                let key = Habits.dayKey(day, calendar: cal)
+                let whole = r.schedule(on: day, calendar: cal)
+                let plan = whole.filter { !book.isOff(r, $0.step, day: key) }
+                guard let start = whole.first?.at,
+                      let target = r.single ? (r.alarm == nil ? plan.first : nil)
+                          : plan.first(where: { $0.at.timeIntervalSince(start) > TimeInterval(lead * 60) }) else { continue }
                 let at = target.at.addingTimeInterval(-TimeInterval(lead * 60))
                 guard at > now else { continue }
-                let key = Habits.dayKey(day, calendar: cal)
                 out.append(RoutineNudge(identifier: "\(prefix)\(r.id)-\(key)", routineId: r.id, day: key, fireAt: at,
-                                        text: line(target.step)))
+                                        text: line(target.step, of: r)))
             }
         }
         return out
@@ -89,7 +105,7 @@ extension RoutineBook {
         nudgesBooked = nudgesBooked.filter { $0.value > now }
         let planned = RoutineNext.nudges(self, now: now, calendar: cal)
         let want = Dictionary(planned.map { ($0.identifier, $0.fireAt) }, uniquingKeysWith: { a, _ in a })
-        let stale = nudgesBooked.filter { want[$0.key] == nil }.map(\.key).sorted()
+        let stale = nudgesBooked.filter { want[$0.key] != $0.value }.map(\.key).sorted()
         for id in stale { nudgesBooked[id] = nil }
         return (planned.filter { nudgesBooked[$0.identifier] == nil }, stale)
     }
@@ -106,7 +122,7 @@ extension RoutineBook {
 }
 
 extension ProactiveItem {
-    /// A routine's nudge for the gate: hers, unprompted (counted in the day's budget), held in care and the quiet
+    /// A routine's nudge for the gate: for a routine they said yes to (not counted), held in care and the quiet
     /// window; one per routine and day (its own topic).
     public static func routine(_ nudge: RoutineNudge) -> ProactiveItem {
         ProactiveItem(id: nudge.identifier, kind: .routine, topic: "routine-" + nudge.routineId + "-" + nudge.day,

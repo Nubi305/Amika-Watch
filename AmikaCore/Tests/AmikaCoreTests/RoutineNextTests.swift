@@ -76,15 +76,15 @@ struct RoutineNextTests {
         #expect(RoutineNext.nudges(book(short), now: RoutineFixture.date(0, 6), calendar: cal).isEmpty)
     }
 
-    @Test func theNudgeIsCountedAndHeldInCare() {
-        #expect(ProactiveKind.routine.counted)
+    @Test func theNudgeIsTheirsAndHeldInCare() {
+        #expect(!ProactiveKind.routine.counted && ProactiveKind.routineAsk.counted && ProactiveKind.routineAsk.heldInCare)
         #expect(ProactiveKind.routine.heldInCare)
         let n = RoutineNext.nudges(book(RoutineFixture.morning()), now: RoutineFixture.date(0, 6), calendar: cal)[0]
         let item = ProactiveItem.routine(n)
         #expect(item.kind == .routine && item.topic == "routine-r-morning-2027-03-01" && item.text == n.text)
     }
 
-    @Test func theGateHoldsItInCareAndOverTheBudget() {
+    @Test func theGateHoldsItInCareAndNeverForTheBudget() {
         let gate = ProactiveGate(quiet: QuietHours(), calendar: cal)
         let n = RoutineNext.nudges(book(RoutineFixture.morning()), now: RoutineFixture.date(0, 6), calendar: cal)[0]
         let now = RoutineFixture.date(0, 7, 40)
@@ -94,7 +94,7 @@ struct RoutineNextTests {
         if case .skip(.careEpisode) = inCare.decision {} else if case .wait(_, .careEpisode) = inCare.decision {} else {
             Issue.record("not held in care: \(inCare)")
         }
-        // the day's 2 spent on her other lines: the routine's nudge waits or is skipped for the budget
+        // the day's 2 spent on her other lines: a routine they said yes to still nudges, her own question about one waits
         var spent = ProactiveLedger()
         for i in 0..<ProactiveGate.dailyBudget {
             let other = ProactiveItem(id: "m\(i)", kind: .followUp, topic: "made-up-\(i)", text: "Made-up line \(i).",
@@ -103,7 +103,9 @@ struct RoutineNextTests {
             spent.commit(other.id)
         }
         let over = gate.check(.routine(n), ledger: spent, now: now, careEpisode: false)
-        #expect(over.reason == .budget)
+        #expect(over.passes)
+        let ask = ProactiveItem(id: "ask", kind: .routineAsk, topic: "routine-suggest", text: "Made-up question.", at: now)
+        #expect(gate.check(ask, ledger: spent, now: now, careEpisode: false).reason == .budget)
     }
 
     @Test func theBookPlansEachNudgeOnceAndWithdrawsWhatIsNoLongerPlanned() {

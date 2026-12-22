@@ -10,6 +10,8 @@ import Foundation
 // the crisis verdict is the phrase backstop (the app's CrisisScreenModel does not run here).
 // Kept the same as the app: the slot's turn begins at each entry, the mail turn carries to the next, a bare order's
 // question waits one turn, and the slot after "Which one should I cancel?" holds only what she listed (askedWhich).
+// Routines (the week-sim round): RoutineDoor reads the turn before the hands, as PhoneHands.line has it, on an in-memory
+// book; a flagged turn and the care episode after it say and keep nothing. No alarm or nudge is booked here.
 
 /// One turn's route, and what it did.
 public struct RoutedTurn: Sendable, Equatable {
@@ -53,6 +55,11 @@ public struct RouteMirror: Sendable, Equatable {
     /// errands step 2: their lists, as the iPhone's memory store would hold them.
     public private(set) var lists = HandsListSnapshot()
 
+    /// Their routines, as the iPhone's private file would hold them.
+    public private(set) var routines = RoutineBook()
+    /// The care episode after a flagged turn (SpeaksFirstPhone.book on the iPhone).
+    private var episode = SpeaksFirstLedger()
+
     /// Her AGENT.md, as PhoneBrain passes PhoneSoul.policy() to MacNeed.of: the defaults unless a case sets it.
     public var policy = AgentPolicy()
 
@@ -92,6 +99,16 @@ public struct RouteMirror: Sendable, Equatable {
         // PhoneHands.line: what waits from the last act (a confirm, an undo), then the slot, then whether the hands are
         // the iPhone's this turn, then their reply.
         let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
+        let held = episode.careEpisode(at: now)
+        episode.turnEnded(careShown ? .flagged : .clear, at: now)
+        if let (line, did) = routineTurn(text, flagged: careShown, held: held, now: now) {
+            slot.forget()
+            after.forget()
+            let route = PhoneTurnRoute.of(answerer, handsLine: line, macAway: macAway, paired: paired, careShown: careShown,
+                                          herMindReady: true, herTurnReady: true)
+            return RoutedTurn(route: route, acted: did.contains { $0 != "routine_line" && $0 != "routine_draft" }, actions: did,
+                              need: need, details: did.map { _ in [:] })
+        }
         let waited = after.reply(to: text, clock: clock)
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: now) : nil
@@ -215,12 +232,34 @@ public struct RouteMirror: Sendable, Equatable {
         return RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, handsText: read?.text, details: details)
     }
 
+    /// RoutineDoor on this turn, as PhoneRoutines.line: her line and what changed in the book.
+    private mutating func routineTurn(_ text: String, flagged: Bool, held: Bool, now: Date) -> (String, [String])? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let id = "routine-\(Int(now.timeIntervalSince1970 * 1000))"
+        let before = routines
+        guard let line = RoutineDoor.turn(text, flagged: flagged, held: held, book: &routines, id: id, now: now, turnId: id,
+                                          calendar: calendar) else { return nil }
+        var did: [String] = []
+        if let draft = routines.draft, draft != before.draft { did.append("routine_draft") }
+        func bare(_ book: RoutineBook) -> [[RoutineStep]] { book.routines.map(\.steps) }
+        func alarms(_ book: RoutineBook) -> [RoutineAlarm] { book.routines.compactMap(\.alarm) }
+        if bare(routines) != bare(before) || routines.routines.map(\.days) != before.routines.map(\.days) { did.append("routine_keep") }
+        if alarms(routines).count > alarms(before).count { did.append("routine_alarm") }
+        if alarms(routines).count < alarms(before).count { did.append("routine_alarm_off") }
+        if routines.off != before.off || alarms(routines).flatMap(\.skips) != alarms(before).flatMap(\.skips),
+           alarms(routines).count >= alarms(before).count { did.append("routine_day_off") }
+        return (line, did.isEmpty ? ["routine_line"] : did)
+    }
+
     /// Delete All: what she booked, the hands' slot and the mail turn go.
     public mutating func wipe() {
         slot = HandsSlot()
         after = HandsAfter()
         ledger = HandsLedger()
         lists = HandsListSnapshot()
+        routines = RoutineBook()
+        episode = SpeaksFirstLedger()
         mailTurns.wipe()
     }
 

@@ -13,8 +13,8 @@
 // row ("Alarm not set") until one books. "Stop the 7:15 alarms" and "I'm off tomorrow" wait for the turn's full verdict
 // first (PhoneHands, LateFlag's rule for a cancel).
 // What's next: "what's next?" is answered from the clock (RoutineNext), and one nudge per routine and day ("Run in 20
-// minutes.") goes through the one proactive gate as kind .routine (counted; held by quiet hours, a care episode and the
-// check-in window); a care episode withdraws the nudges booked. On the Watch it is the iPhone notification's mirror.
+// minutes.") goes through the one proactive gate as kind .routine (theirs, so not counted; held by quiet hours, a
+// care episode and the check-in window, and never moved to a later time); a care episode withdraws the nudges booked. On the Watch it is the iPhone notification's mirror.
 // The book is one file in her private folder (PrivateFiles.routines): Delete All cancels its alarms and removes the
 // folder whole; "Keep her memory" carries it inside the sealed file (exportFiles, restore). Not measured on a device.
 import Foundation
@@ -195,9 +195,9 @@ final class PhoneRoutines {
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)
         for nudge in plan.book {
             guard !PhoneIntentDoor.deleting else { return }
-            // late is useless: never past the step it is about
+            // at its time or not at all: never moved past it, nor to the next day
             let verdict = PhoneProactive.admit(.routine(nudge), settings: settings, careEpisode: care,
-                                               latest: nudge.fireAt.addingTimeInterval(TimeInterval(RoutineNext.lead * 60)), now: now)
+                                               latest: nudge.fireAt, now: now)
             guard case .pass(let at, let level, _) = verdict.decision else { continue }  // held: the next pass asks again
             var line = ReminderNotification(identifier: nudge.identifier, fireDate: at, title: "Amika",
                                             body: LockScreenWords.body(nudge.text, keepOff: keepOff))
@@ -214,14 +214,14 @@ final class PhoneRoutines {
     }
 
     /// Step 5: once, when most weekdays' first words came in the same morning hour and they keep no morning routine,
-    /// she asks through the gate (kind .routine, counted). Their answer in Chat keeps it or not (RoutineDoor).
+    /// she asks through the gate (kind .routineAsk, counted). Their answer in Chat keeps it or not (RoutineDoor).
     private func suggest(settings: AmikaSettings, now: Date) async {
         guard book.maySuggestWake, let store = PhoneMemoryAccess.store(),
               let turns = try? store.recentTurns(400),
               let s = RoutineSuggest.wake(turnTimes: turns.map { Date(timeIntervalSince1970: $0.at) }, now: now, calendar: calendar)
         else { return }
         let id = RoutineNext.prefix + "suggest"
-        let item = ProactiveItem(id: id, kind: .routine, topic: "routine-suggest", text: RoutineSuggest.line(s),
+        let item = ProactiveItem(id: id, kind: .routineAsk, topic: "routine-suggest", text: RoutineSuggest.line(s),
                                  at: now.addingTimeInterval(60))
         let verdict = PhoneProactive.admit(item, settings: settings, careEpisode: false, now: now)
         guard case .pass(let at, let level, _) = verdict.decision else { return }  // held: the next pass asks again

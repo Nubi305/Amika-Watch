@@ -76,8 +76,11 @@ public enum RoutineAlarms {
 
     /// "Want me to set a 7:15 alarm on weekdays?"
     public static func offerLine(_ r: Routine, hour: Int, minute: Int) -> String {
-        "Want me to set a \(RoutineTold.clock(hour, minute)) alarm \(on(r.days))?"
+        "Want me to set \(a(hour)) \(RoutineTold.clock(hour, minute)) alarm \(on(r.days))?"
     }
+
+    /// "a 7:15", "an 8am", "an 11pm".
+    static func a(_ hour: Int) -> String { hour % 12 == 8 || hour % 12 == 11 ? "an" : "a" }
 
     static func on(_ days: [Int]) -> String {
         let text = Routines.daysText(days)
@@ -86,13 +89,13 @@ public enum RoutineAlarms {
 
     public static func setLine(_ r: Routine, _ a: RoutineAlarm) -> String {
         let t = RoutineTold.clock(a.hour, a.minute)
-        return "Okay. A \(t) alarm \(on(r.days)). Say \"stop the \(t) alarms\" to end them."
+        return "Okay. \(Self.a(a.hour).capitalized) \(t) alarm \(on(r.days)). Say \"stop the \(t) alarms\" to end them."
     }
 
     /// review-66 MUST 2: the phone took no more alarms, so a time-sensitive notification stands in; said as it is.
     public static func notificationLine(_ r: Routine, _ a: RoutineAlarm) -> String {
         let t = RoutineTold.clock(a.hour, a.minute)
-        return "This phone has no room for more alarms, so I set a \(t) notification \(on(r.days)) instead. "
+        return "This phone has no room for more alarms, so I set \(Self.a(a.hour)) \(t) notification \(on(r.days)) instead. "
             + "It won't ring through silent mode. Say \"stop the \(t) alarms\" to end them."
     }
 
@@ -142,7 +145,7 @@ public enum RoutineAlarms {
             return named.map(\.id)
         }
         if let word = m.group(4)?.lowercased(), word != "routine" {
-            return armed.filter { $0.name.lowercased().hasPrefix(word) }.map(\.id)
+            return armed.filter { $0.name.lowercased().split(separator: " ").contains(Substring(word)) }.map(\.id)
         }
         // "stop my routine alarms": all of them; a bare "stop my alarms" is her hands' (every alarm), not this door's
         return m.group(4)?.lowercased() == "routine" ? armed.map(\.id) : []
@@ -234,6 +237,7 @@ extension RoutineBook {
     public mutating func planAlarms(now: Date, calendar cal: Calendar) -> (book: [RoutineAlarmSpec], withdraw: [RoutineAlarmBooked]) {
         let today = cal.startOfDay(for: now)
         let todayKey = Habits.dayKey(today, calendar: cal)
+        off.removeAll { $0.day < todayKey }
         var wanted: [RoutineAlarmSpec] = []
         for i in routines.indices {
             guard var a = routines[i].alarm else { continue }
@@ -249,7 +253,7 @@ extension RoutineBook {
                     return day
                 }).first else { continue }
                 var spec = RoutineAlarmSpec(routineId: routines[i].id, weekday: weekday, hour: a.hour, minute: a.minute)
-                if a.skips.contains(Habits.dayKey(next, calendar: cal)),
+                if a.skips.contains(Habits.dayKey(next, calendar: cal)) || wholeOff(routines[i], day: Habits.dayKey(next, calendar: cal)),
                    let week = cal.date(byAdding: .day, value: 7, to: next) {
                     spec.once = Habits.dayKey(week, calendar: cal)
                 }

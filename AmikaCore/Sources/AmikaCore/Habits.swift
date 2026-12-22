@@ -5,8 +5,8 @@ import Foundation
 // and she checks in at that time every day in fixed words with no model call. One tap Done, on the notification, the
 // Watch or Home. A streak and the week's progress show on the Watch and on Home. A missed day is never scolded: the
 // streak restarts quietly, and no line ever names a missed day. Each check-in passes the one proactive gate as kind
-// .habit: asked for (they named it), so not counted in the day's 2, and held by quiet hours, care and the check-in
-// window after a flagged turn (R-2200) like every line she says first.
+// .habit: asked for (they named it), so not counted in the day's 2, and at the time they set even inside quiet hours;
+// held by care, a snooze and the check-in window after a flagged turn (R-2200) like every line she says first.
 
 public struct Habit: Sendable, Equatable, Codable, Identifiable {
     public var id: String
@@ -265,8 +265,8 @@ public struct HabitsBook: Sendable, Equatable, Codable {
 }
 
 extension ProactiveItem {
-    /// A habit's check-in for the gate: asked for (not counted), held in care and the quiet window (it waits for the
-    /// window's end, never past its own day).
+    /// A habit's check-in for the gate: asked for (not counted), at the time they set (quiet hours do not move
+    /// it), held in care.
     public static func habit(_ nudge: HabitNudge) -> ProactiveItem {
         ProactiveItem(id: nudge.identifier, kind: .habit, topic: "habit-" + nudge.habitId + "-" + nudge.day,
                       text: nudge.text, at: nudge.fireAt, need: .normal)

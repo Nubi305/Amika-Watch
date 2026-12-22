@@ -24,7 +24,7 @@ public enum RoutineAdapt {
     public static let times = 3
     public static let window = 14
 
-    static let skipToday = PyRe(#"^\s*(?:(?:ok(?:ay)?|so)[\s,]+)?(?:i'm\s+|i\s+am\s+|i'll\s+)?(skip(?:ping)?|not\s+doing|no)\s+(?:the\s+|my\s+)?(.{2,40}?)\s+today\s*[.!]*\s*$"#, [.i])
+    static let skipToday = PyRe(#"^\s*(?:(?:ok(?:ay)?|so)[\s,]+)?(?:i'm\s+|i\s+am\s+|i'll\s+)?(skip(?:ping)?|not\s+doing|no)\s+(?:the\s+|my\s+)?(.{2,40}?)\s+(?:today|tonight)\s*[.!]*\s*$"#, [.i])
 
     /// "skip the run today": the step of an active routine running today whose label matches, or nil.
     public static func skipped(_ text: String, book: RoutineBook, now: Date, calendar cal: Calendar) -> (Routine, RoutineStep)? {
@@ -33,6 +33,10 @@ public enum RoutineAdapt {
         let exact = (m.group(1) ?? "").lowercased() == "no"
         let words = Set(said.split(separator: " ").map(String.init))
         for r in book.routines where r.active && r.runs(on: now, calendar: cal) {
+            if r.single, let s = r.steps.first {  // one thing: its own words, not one word they share
+                if RoutineChange.named(said) == RoutineChange.named(s.label) { return (r, s) }
+                continue
+            }
             for s in r.steps {
                 let label = s.label.lowercased()
                 if label == said || (!exact && label.split(separator: " ").contains(where: { words.contains(String($0)) && $0.count > 2 })) {
@@ -43,18 +47,19 @@ public enum RoutineAdapt {
         return nil
     }
 
-    public static func skippedLine(_ s: RoutineStep) -> String { "Okay, no \(s.label) today." }
+    public static func skippedLine(_ r: Routine, _ s: RoutineStep) -> String { r.without(s, "today") }
 
     public static func askLine(_ r: Routine, _ s: RoutineStep) -> String {
         // never a count of what they missed, and nothing about how they are (the memory sweep's do-not list: no guilt)
-        "\(s.label.prefix(1).uppercased() + s.label.dropFirst()) hasn't fit lately. Want me to take it out of your \(r.name.lowercased())?"
+        "\(r.spoken(s).prefix(1).uppercased() + r.spoken(s).dropFirst()) hasn't fit lately. "
+            + (r.single ? "Want me to let it go?" : "Want me to take it out of \(r.spoken)?")
     }
 
     public static func takenOutLine(_ r: Routine, _ s: RoutineStep) -> String {
-        "Okay. I took \(s.label) out of your \(r.name.lowercased())."
+        r.single ? "Okay. I let \(r.spoken) go." : "Okay. I took \(s.spoken) out of \(r.spoken)."
     }
 
-    public static func keptLine(_ s: RoutineStep) -> String { "Okay, \(s.label) stays." }
+    public static func keptLine(_ r: Routine, _ s: RoutineStep) -> String { "Okay, \(r.spoken(s)) stays." }
 }
 
 extension RoutineBook {
@@ -81,9 +86,13 @@ extension RoutineBook {
         skips.removeAll { $0.routineId == ask.routineId && $0.stepId == ask.stepId }
         guard let i = routines.firstIndex(where: { $0.id == ask.routineId }),
               let s = routines[i].steps.first(where: { $0.id == ask.stepId }) else { return nil }
-        guard yes else { return RoutineAdapt.keptLine(s) }
+        guard yes else { return RoutineAdapt.keptLine(routines[i], s) }
+        if routines[i].single {  // one thing: yes lets the whole of it go
+            let r = routines.remove(at: i)
+            return RoutineAdapt.takenOutLine(r, s)
+        }
         // a routine is kept with one step at least: the last step is never taken out this way
-        guard routines[i].steps.count > 1 else { return RoutineAdapt.keptLine(s) }
+        guard routines[i].steps.count > 1 else { return RoutineAdapt.keptLine(routines[i], s) }
         routines[i].steps.removeAll { $0.id == ask.stepId }
         touched(ask.routineId, turn: turnId)  // a late flag on this yes drops the routine (review-66 MUST 1)
         return RoutineAdapt.takenOutLine(routines[i], s)

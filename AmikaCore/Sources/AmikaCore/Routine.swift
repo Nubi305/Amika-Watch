@@ -33,6 +33,9 @@ public struct RoutineStep: Sendable, Equatable, Codable, Identifiable {
     }
 
     public var timed: Bool { hour != nil }
+
+    /// Their words as she says them back: "call my mum" is "call your mum".
+    public var spoken: String { Routines.yours(label) }
 }
 
 public enum RoutineSource: String, Sendable, Equatable, Codable {
@@ -70,6 +73,19 @@ public struct Routine: Sendable, Equatable, Codable, Identifiable {
         (self.id, self.name, self.source, self.confirmed, self.paused) = (id, name, source, confirmed, paused)
         self.days = Routines.cleanDays(days)
         (self.steps, self.createdAt, self.turnId) = (steps, createdAt, turnId)
+    }
+
+    /// The week-sim round: one thing with its days and time ("gym on Mon, Wed and Fri at 6:30"), not a list of steps.
+    public var single: Bool { steps.count == 1 && !name.lowercased().hasSuffix("routine") }
+    /// How she names it in a line: "your morning routine", or "gym" for one thing.
+    public var spoken: String { single ? Routines.yours(name).lowercased() : "your " + name.lowercased() }
+
+    /// How she names a step of it: one thing goes by its name ("vitamins", not "take your vitamins").
+    func spoken(_ s: RoutineStep) -> String { single ? spoken : s.spoken }
+    /// "Okay, no gym today.", and "Okay, I'll skip "call your mum" on Sunday." for one that starts with a verb.
+    func without(_ s: RoutineStep, _ day: String) -> String {
+        let what = spoken(s)
+        return what.contains(" ") && RoutineTold.doing.found("i " + what) ? "Okay, I'll skip \"\(what)\" \(day)." : "Okay, no \(what) \(day)."
     }
 
     /// Whether it runs on the local day of `date`.
@@ -118,6 +134,9 @@ public enum Routines {
     public static let weekend = [1, 7]
     public static let everyDay = [1, 2, 3, 4, 5, 6, 7]
 
+    /// "my" and "our" said back to them.
+    static func yours(_ words: String) -> String { PyRe(#"\b(?:my|our)\b"#, [.i]).sub(words, "your") }
+
     static func cleanDays(_ days: [Int]) -> [Int] {
         let kept = Array(Set(days.filter { (1...7).contains($0) })).sorted()
         return kept.isEmpty ? everyDay : kept
@@ -160,6 +179,14 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     public internal(set) var nudgesBooked: [String: Date] = [:]
     /// Steps they skipped (step 6), within RoutineAdapt.window days.
     public internal(set) var skips: [RoutineSkip] = []
+    /// The week-sim round: a step off on one day ("Tuesday's gym is off this week"): no what's-next, nudge or alarm for it
+    /// that day.
+    public internal(set) var off: [RoutineOff] {
+        get { offDays ?? [] }
+        set { offDays = newValue.isEmpty ? nil : newValue }
+    }
+    /// Optional, so a book written before it still reads.
+    private var offDays: [RoutineOff]?
     /// Her question after a third skip, waiting one turn on their answer.
     public internal(set) var adaptAsk: RoutineAdaptAsk?
     /// Step 5: she asked once whether to keep the morning routine she saw; never again.
@@ -193,7 +220,7 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         r.confirmed = true
         if let turnId { r.turnId = turnId }
         r.turns = Self.adding(turnId, to: r.turns)  // the told turn stays in it (review-66 MUST 1)
-        if let i = routines.firstIndex(where: { $0.name.lowercased() == r.name.lowercased() }) {
+        if let i = replacing(r) {
             r.id = routines[i].id
             routines[i] = r
             return .kept(r)
@@ -201,6 +228,11 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         guard routines.count < Routines.maxRoutines else { return .full }
         routines.append(r)
         return .kept(r)
+    }
+
+    /// The kept routine a draft takes the place of: the one it changes, else the one of the same name.
+    func replacing(_ draft: Routine) -> Int? {
+        routines.firstIndex { $0.id == draft.id } ?? routines.firstIndex { $0.name.lowercased() == draft.name.lowercased() }
     }
 
     /// Their no, or a turn that is not an answer: the draft goes, nothing is kept.
@@ -237,6 +269,7 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     public mutating func dropTurn(_ turnId: String) -> [String] {
         func from(_ r: Routine) -> Bool { r.turnId == turnId || (r.turns ?? []).contains(turnId) }
         if let d = draft, from(d) { draft = nil }
+        off.removeAll { $0.turnId == turnId }  // a day off said on that turn: the step and its alarm are back
         let gone = routines.filter(from).map(\.id)
         routines.removeAll(where: from)
         if let offer = alarmOffer, gone.contains(offer) { alarmOffer = nil }
