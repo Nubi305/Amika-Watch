@@ -111,7 +111,9 @@ A Compile run (50967053284 on bd90621d6) stayed `queued` because its `release-pr
 ## F-speaks-first-28700 The fixed check-in after a flagged turn is not planned at budget 0 or on a full day
 On the her-sense merge, SpeaksFirstPlan.checkInSlot returns nil when the day's count reaches dailyCap, so the check-in after a flagged turn is not planned at budget 0 or on a full day. Probe results: `PROBE budget 0: [] care hold` and `PROBE day full: [] care hold`, against `PROBE budget 4: [AmikaCore.SpeaksFirstKind.checkIn] care hold; the check-in`. The docs say the check-in sits outside the budget and still comes (R-2200, docs/ALIVE.md). The code belongs to care-after; not fixed here.
 
-<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1432 tool","d044ffb1:L1440 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** care-after's checkInSlot reads no count, cap or cooldown; merged into her-sense f1cf2c182; replaced by F-speaks-first-28702
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["d044ffb1:L1432 tool","d044ffb1:L1440 agent"],"by":["claude-code","agent"]} -->
 
 ## F-speaks-first-28701 The check-in after a flagged turn is not planned at budget 0 or on a full day
 SpeaksFirstPlan.checkInSlot returns nil when used(date) is not below dailyCap(settings), so with Speaks first at 0, or that morning's places taken, no check-in is planned after a flag (probed 2026-12-22 on her-sense 5bdbdeb32: budget 4 gives checkIn; budget 0 gives none; 4 of 4 spent gives none). Same condition on the lead 7704343e7 and care-after 5eec535cc. It contradicts ProactiveBudget.line(0), docs/ALIVE.md and R-27805. Not changed here: care-after owns these lines. Fix: drop the count condition, test budget 0 and a full day.
@@ -134,3 +136,8 @@ Rejected: not stated.
 Merging the lead's `7704343e7` into `claude/v15-her-sense` gave no conflict, but two results were wrong: `Settings.swift` declared `proactiveBudget` twice, and `HeartRelay.swift` had two steppers with the same ID. The fix kept the lead's side. Check for duplicate declarations and IDs after any merge, not only for conflict markers.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1529 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-28702 The check-in after a flagged turn comes at budget 0 and on a full day
+Since the batch67 merge SpeaksFirstPlan.checkInSlot (SpeaksFirst.swift:789) has no count condition; decide returns it before any budget; ProactiveKind.checkIn.counted is false (ProactiveGate.swift:39); SpeaksFirstLedger.hersOn leaves it out (SpeaksFirst.swift:188). Test: ProactiveBudgetRangeTests.theCheckInComesAtZeroAndOnAFullDay.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
