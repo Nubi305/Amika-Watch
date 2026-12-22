@@ -35,3 +35,34 @@ Checked in Bar probe run 50947146163 (macos-15, build 47's Release products): ns
 nsurlsessiond drops the app's connection (NSCocoaErrorDomain 4097) and every background download ends at once with NSURLErrorDomain -1 and 0 bytes: the product bar's 3% stall (her voice, an ephemeral session, is the 3%). Bar probe 50947146163: build 47 as built, refused; a probe app built with CODE_SIGNING_ALLOWED=NO, refused; the same probe built with CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES fetched 2,489 MB in about 60 s. Bar probe 50955429796: build 47 re-signed with `codesign --force --deep --sign -` (no entitlements), still refused. Likely but not proven: the service needs the entitlements xcodebuild adds when it signs (application-identifier). Not measured: Amika itself built signed; a real iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56801 A download iOS refuses ends with its own reason and a Try again button
+Decision: when iOS never runs her mind's background transfer (zero bytes, NSURLErrorDomain -1), the card says the download stopped and offers Try again. It no longer counts as a pause that Resume repeats.
+Why: run 50947146163 showed 'Downloading… 3%' stuck forever, because `ModelTransportError.ended` treated the refusal as a pause and Resume repeated it.
+Rejected: keeping it as a pause.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L436 agent","59bbbead:L449 agent","59bbbead:L505 agent","59bbbead:L595 tool"],"by":["claude-code"]} -->
+
+## D-56802 A mind already on this iPhone is not asked for again on first run
+Decision: `MindDownloadGate.decide` takes `ready` as well as consent, so the first run skips the download ask when her file is here and checked.
+Why: the setup 'Her mind' step asked for the 2.6 GB download again because the gate looked only at consent (L408 finding).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L408 agent","59bbbead:L496 agent"],"by":["claude-code"]} -->
+
+## D-56803 Bar probe builds the app signed by xcodebuild, not with CODE_SIGNING_ALLOWED=NO (proposed, not yet confirmed)
+Decision: the bar probe builds this branch's Amika signed by xcodebuild instead of `CODE_SIGNING_ALLOWED=NO`, then runs her download with pause and Resume.
+Why: the unsigned build was refused by nsurlsessiond with `Process with pid 7594 does not have a bundle ID, rejecting connection`, and the unsigned probe app failed the same way. Ad hoc signing after the build did not fix it (run 50955429796).
+Rejected: ad hoc codesign after an unsigned build (run 50955429796 still refused).
+Status: Bar probe 50963490380 queued; result not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L549 agent","59bbbead:L617 tool","59bbbead:L635 agent"],"by":["claude-code"]} -->
+
+## F-build-56800 pip-audit fails the gate on Pillow CVE-2026-137940; the lead ignores it
+`pip-audit` reports `pillow 13.0.0 CVE-2026-137940` and exits the gate with `FAILED: pip-audit` (`GATE EXIT 1`). The lead's batch64 fixes it: CVE-2026-137940 is ignored in `amika-watch-bridge/pip-audit-ignore.txt` (Pillow ImageMath, unreachable), with a guard test that reads the same list (36b14cc, 8d784bf).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L429 tool","59bbbead:L490 tool","59bbbead:L558 tool"],"by":["claude-code"]} -->
+
+## F-tests-56801 Source guard test forbids `temporaryDirectory` in ModelDownloads.swift
+`AmikaCore` test `theAppKeepsTheFileOnDiskInsideTheCallbackNotInTmpOrMemory` (LandedTransferTests.swift:134) fails if the app source contains `temporaryDirectory`. The new refused-download test seed used `FileManager.default.temporaryDirectory`, which failed the Swift suite on the full gate. Fix: use `PhoneModels.directory.appendingPathComponent("refused-test", isDirectory: true)`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L653 agent","59bbbead:L661 agent"],"by":["claude-code"]} -->
