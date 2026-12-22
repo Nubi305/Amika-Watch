@@ -81,8 +81,7 @@ struct FableRound15KeepTests {
     }
 
     /// 15-3, "Forget that": the forgotten thread's words are in no file of her folder once nothing else holds them.
-    /// Their turn's own words stay in her turns (Forget that forgets the thread, not the conversation), so the thread is
-    /// said in one turn and its words only in the thread and fact rows.
+    /// The turn is gone already here, so its words are only in the thread and fact rows.
     @Test func forgottenWordsAreNotLeftOnDisk() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("fable15-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }
@@ -90,9 +89,9 @@ struct FableRound15KeepTests {
         try MemoryExportTests.say(store, "t1", "My made-up sister Quillon moves to Brask on Friday.", "Big week.")
         let held = try store.threads()
         #expect(held.contains { $0.text.contains("Quillon") })
-        do {  // their turn's words changed by a second connection, so the name is only in the thread and fact rows
+        do {  // their turn deleted by a second connection (older than the turns she keeps), so the name is only in the thread and fact rows
             let other = try MemoryDB(path: store.path.path)
-            try other.script("PRAGMA secure_delete = ON; UPDATE turns SET user_text = 'said', reply_text = 'ok', reply_raw = 'ok';")
+            try other.script("PRAGMA secure_delete = ON; DELETE FROM turns;")
             other.close()
         }
         let forgot = try store.forgetThread()

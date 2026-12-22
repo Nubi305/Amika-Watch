@@ -10,6 +10,9 @@ struct CrisisCardView: View {
     /// The reply this card stands beside, for VoiceOver's one announcement of a new card (CrisisAnnouncer). nil: the
     /// card is never announced (a card the person opened themself, a queued or busy notice).
     var announceKey: String? = nil
+    /// Chat's scroll target for the card's first number (first-run step 8: a flagged turn brings the numbers into
+    /// view first, also at the largest text size, where the title and its lines alone fill the screen). nil: none.
+    var firstRowID: String? = nil
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -37,13 +40,17 @@ struct CrisisCardView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
+            let rows = amikaOnWatch ? card.compactRows : card.rows
+            ForEach(rows) { row in
                 // The Watch has no browser: a web row is shown as words to read, not a button that does nothing.
-                if amikaOnWatch, row.opensWebPage {
-                    CrisisRowText(row: row)
-                } else {
-                    CrisisRowButton(row: row)
+                Group {
+                    if amikaOnWatch, row.opensWebPage {
+                        CrisisRowText(row: row)
+                    } else {
+                        CrisisRowButton(row: row)
+                    }
                 }
+                .id(row.id == rows.first?.id ? firstRowID : nil)
             }
             #if DEBUG
             // UI-test probe only (D-76): one line that fails contrast on purpose, so CrisisUITests can prove that a

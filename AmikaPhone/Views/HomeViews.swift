@@ -36,7 +36,7 @@ struct HomeSettingsScreen: View {
                 Text("She reads your lights, plugs, thermostat, locks and doors when you ask. She changes only what you pick below, checks each change with your Home and tells you if it didn't take. Locks, doors, garage doors and alarms always need your yes on this iPhone, unlocked; never from your Watch or Siri, and she never unlocks anything on her own.")
                     .foregroundStyle(.amikaText)
             }
-            Section("Your home") {
+            Section(amika: "Your home") {
                 if !PhoneHome.built {
                     Text(HomeHands.Lines.notBuilt).accessibilityIdentifier("home.status")
                 } else if loading {
@@ -71,6 +71,7 @@ struct HomeSettingsScreen: View {
                     }
                 } header: {
                     Text("What she may change")
+                        .foregroundStyle(.amikaText)
                 } footer: {
                     Text("Only what's on here. Delete All forgets this list.").foregroundStyle(.amikaText)
                 }

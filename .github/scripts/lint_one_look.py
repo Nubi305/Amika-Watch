@@ -101,6 +101,7 @@ FILES = {
     "PhoneModels/.gitignore": "keeps her model files out of git",
     "PhoneModels/phone_models.json": "which model files to download",
     "THIRD_PARTY_NOTICES.md": "the licences",
+    "PRIVACY.md": "the privacy policy setup links to: words only",
     "amika-brain/amika_brain/persona/*.md": "her persona's words",
     "amika-brain/amika_brain/persona/*.json": "her persona's words",
     "tools/live3d/TestRig_tuning.json": "the tests' made-up model's springs; excluded from Release",

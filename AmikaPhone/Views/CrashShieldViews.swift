@@ -155,7 +155,7 @@ struct ShieldReportsSection: View {
     @State private var reports: [ShieldReport] = []
 
     var body: some View {
-        Section(ShieldReportText.listTitle) {
+        Section(amika: ShieldReportText.listTitle) {
             if reports.isEmpty {
                 Text(ShieldReportText.none).foregroundStyle(.amikaText).accessibilityIdentifier("shieldReportsNone")
             }

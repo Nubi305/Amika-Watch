@@ -532,6 +532,24 @@ def ui_snapshot_on_main_actor(root: Path) -> list[str]:
     return problems
 
 
+_LIVE_CHAT_TESTS = re.compile(r"^(Storm|ReleaseProbe)\w*\.swift$")
+
+
+def no_count_then_index_in_live_chat_tests(root: Path) -> list[str]:
+    """`element(boundBy: count - 1)` after a count is two queries: Chat's lazy list moves between them while she
+    answers, and XCTest fails the test ("No matches found for Element at index 5": bar run 50973509758, 13 times). The
+    Storm and Release probe tests read Chat from one snapshot (StormChat.now); an index there may only be a number."""
+    problems = []
+    for f in swift_files(root, UI_TEST_DIRS):
+        if not _LIVE_CHAT_TESTS.match(f.name):
+            continue
+        code = lex_swift(f.read_text()).code
+        for m in re.finditer(r"\belement\(\s*boundBy\s*:(?!\s*\d+\s*\))", code):
+            problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: an index worked out from a count races the lazy "
+                            "list; read one snapshot (StormChat.now)")
+    return problems
+
+
 # Swift that only Xcode compiles (the app targets and their UI tests): AmikaCore is built and tested on Linux.
 XCODE_ONLY_DIRS = APP_DIRS + UI_TEST_DIRS + ["AmikaMac", "AmikaVoiceKit"]
 _MODIFIERS = r"(?:(?:@\w+(?:\([^()]*\))?|(?:private|fileprivate|public|internal|open)(?:\(set\))?|static|class|lazy|weak|unowned|" \
@@ -823,7 +841,7 @@ def start_state_only_in_debug(root: Path) -> list[str]:
 
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
-          ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
+          ui_snapshot_on_main_actor, no_count_then_index_in_live_chat_tests, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
           no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests,
           no_int_that_overflows_on_the_watch, start_state_only_in_debug]

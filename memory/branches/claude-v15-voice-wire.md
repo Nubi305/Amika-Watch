@@ -96,3 +96,24 @@ Replaces F-tools-2504.
 A chained sleep is blocked only when it is long. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Short chains ran in the foreground: sleep 20; for i in $(seq 112); do ...; done; grep ... (unverified) returned normally (L2442), and a loop of `sleep 5` for about 580 s with timeout 600000 returned normally (L2306). For longer waits use a foreground until-loop kept under 600 s, or a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true), or read the output file with Read.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2306 tool","1063e2fc:L2442 agent"],"by":["claude-code"]} -->
+
+## D-42207 Voice-motion worker parked until the lead writes its next order
+Decision: the voice-wire worker (session 1063e2fc, claude/v15-voice-wire) stays parked; the lead's two notes are written into docs/briefs/voice-motion.md as next steps, with no code begun.
+Why: Not stated in the transcript; the two notes were queued before the park order.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2502 tool","1063e2fc:L2506 agent","1063e2fc:L2507 agent","1063e2fc:L2516 agent"],"by":["claude-code"]} -->
+
+## F-art-42202 Motion audit of voice-motion versions (blind, 47a07a7e2): D 7, B 6, A 5, C 3 of 10
+Blind motion audit on 47a07a7e2 scored D 7, B 6, A 5, C 3 of 10. 'A few dips' ships. B lost to D only by how a clip takes over.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2507 agent"],"by":["claude-code"]} -->
+
+## F-art-42203 Talking clips hold her still: BodyPose.stand(1) zeroes movement for the whole clip
+BodyPose.stand(1) holds breath, hips, weight, hair and skirt at 0 for the whole clip, so she stays frozen during a clip (lead's critique, 2026-12-22). Wanted: at the drawn stance she moves again between the clip's two ends, with at least 80% of her usual movement; a clip's warp of the frame may be dropped if it costs too much per frame (breath alone then). Movement to be measured 30 s with clips on and off.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2507 agent"],"by":["claude-code"]} -->
+
+## F-merge-42201 Merging origin/claude/v15-batch67 into claude/v15-voice-wire conflicts in MotionTypes.swift and claude-v15-batch52.md
+git merge of origin/claude/v15-batch67 (head ea0b53730) into claude/v15-voice-wire conflicted in AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift and memory/branches/claude-v15-batch52.md. MotionTypes.swift was resolved with a Python regex keeping the incoming side (the lead said ci-green's MotionTypes.swift wins). The batch52 notes conflict is unresolved, and the merge is uncommitted at the end of the session.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2541 agent","1063e2fc:L2543 tool"],"by":["claude-code"]} -->

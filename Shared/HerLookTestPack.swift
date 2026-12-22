@@ -74,13 +74,13 @@ enum HerLookTestPack {
                 (moved((12, 17, 72, 8), by: mouth), bar)]
     }
 
-    /// The face's other states: their pictures, and the manifest's "layers" with their places.
-    private static func states(eyes: Box, mouth: Box) -> (files: [(String, Data)], layers: String) {
+    /// The face's other states (`skin`: the head's colour around them): their pictures, and the manifest's "layers" with their places.
+    private static func states(eyes: Box, mouth: Box, skin: (Int, Int, Int) = green) -> (files: [(String, Data)], layers: String) {
         func eyePatch(_ colour: (Int, Int, Int)) -> Data {
-            png(eyes.w, eyes.h, [((0, 0, eyes.w, eyes.h), green), (left, colour), (right, colour)])
+            png(eyes.w, eyes.h, [((0, 0, eyes.w, eyes.h), skin), (left, colour), (right, colour)])
         }
         func mouthPatch(_ shape: Box, _ colour: (Int, Int, Int)) -> Data {
-            png(mouth.w, mouth.h, [((0, 0, mouth.w, mouth.h), green), (shape, colour)])
+            png(mouth.w, mouth.h, [((0, 0, mouth.w, mouth.h), skin), (shape, colour)])
         }
         func state(_ name: String, _ box: Box) -> String { #"{"file": "\#(name).png", \#(rect(box))}"# }
         let layers = #"""
@@ -100,7 +100,7 @@ enum HerLookTestPack {
     static func files(target: String, colour: (Int, Int, Int)? = nil) -> [(String, Data)] {
         var face = face(head: head, eyes: eyes, mouth: mouth)
         if let colour { face[0].1 = colour }
-        let states = states(eyes: eyes, mouth: mouth)
+        let states = states(eyes: eyes, mouth: mouth, skin: colour ?? green)
         let onHead: [(Box, (Int, Int, Int))] = face.map { (moved($0.0, by: (-head.x, -head.y, 0, 0)), $0.1) }
         let whole = #""x": 0, "y": 0, "width": \#(side), "height": \#(side)"#
         let manifest = #"""

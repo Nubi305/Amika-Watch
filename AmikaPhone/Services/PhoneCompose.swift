@@ -38,7 +38,8 @@ enum PhoneCompose {
         guard MFMessageComposeViewController.canSendText() else { return .failed(HandsCompose.cannotText) }
         // SHOULD 4: only on an iPhone that is open in front of them; never presented unseen behind a lock (a Watch ask)
         guard let top = topController() else { return .failed(HandsCompose.openIPhone) }
-        let match = await lookUp(order.to)
+        let match: HandsCompose.Match?
+        do { match = try await lookUp(order.to) } catch { return .failed(HandsCompose.contactsSlow) }
         let sheet = MFMessageComposeViewController()
         sheet.messageComposeDelegate = closer
         sheet.body = order.body
@@ -57,6 +58,7 @@ enum PhoneCompose {
             // No contact (or no access): the sheet opens with their words, and they choose who it goes to.
             line = HandsCompose.messagePickRecipient(order.to)
         }
+        guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotText) }  // Stop while the name was looked up: no sheet, no line
         guard topController() === top else { return .failed(HandsCompose.openIPhone) }  // the iPhone was locked meanwhile
         dismissAll()
         top.present(sheet, animated: true)
@@ -67,7 +69,8 @@ enum PhoneCompose {
     private static func call(_ order: ComposeOrder) async -> HandsErrandResult {
         // SHOULD 4: from the background (a Watch ask, the iPhone locked) iOS opens nothing; that is not "can't make calls"
         guard topController() != nil else { return .failed(HandsCompose.openIPhone) }
-        let match = await lookUp(order.to)
+        let match: HandsCompose.Match?
+        do { match = try await lookUp(order.to) } catch { return .failed(HandsCompose.contactsSlow) }
         let number: String
         switch match {
         case .number(let n)?: number = n
@@ -76,20 +79,29 @@ enum PhoneCompose {
         case .none?: return .failed(HandsCompose.notFound(order.to))
         case nil: return .failed(HandsCompose.contactsDenied)
         }
+        guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotCall) }  // Stop: no prompt, no line
         let digits = number.filter { $0.isNumber || $0 == "+" }
         // NIT 8: FaceTime opens FaceTime (facetime:), a call the phone (tel:). NIT 6: no canOpenURL (it needs
         // LSApplicationQueriesSchemes and may answer false for both): `open` itself says whether iOS took it.
         let scheme = order.kind == .facetime ? "facetime" : "tel"
         guard !digits.isEmpty, let url = URL(string: "\(scheme):\(digits)") else { return .failed(HandsCompose.cannotCall) }
         // iOS shows its own prompt ("Call …?") before anything is dialed.
-        guard await UIApplication.shared.open(url) else {
+        // review-62: no answer in time is not a refusal (the prompt may still come): said as asked, as below.
+        guard await Deadline.value(within: AwaitBound.open, { @MainActor () async -> Bool? in await UIApplication.shared.open(url) }) ?? true else {
             return .failed(topController() == nil ? HandsCompose.openIPhone : HandsCompose.cannotCall)
         }
         return .answered(order.kind == .facetime ? HandsCompose.facetimeAsked : HandsCompose.callAsked)
     }
 
+    private struct Slow: Error {}
+
+    private nonisolated static func keys() -> [CNKeyDescriptor] {
+        [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor]
+    }
+
     /// Who they meant: a number said out loud, or their contact by that name. nil: no access to their contacts.
-    private static func lookUp(_ said: String) async -> HandsCompose.Match? {
+    /// Throws `Slow` when Contacts did not answer in time.
+    private static func lookUp(_ said: String) async throws -> HandsCompose.Match? {
         if let n = HandsCompose.number(said) { return .number(n) }
         let store = CNContactStore()
         switch CNContactStore.authorizationStatus(for: .contacts) {
@@ -98,18 +110,22 @@ enum PhoneCompose {
             guard (try? await store.requestAccess(for: .contacts)) == true else { return nil }
         default: return nil
         }
-        var wanted = said.lowercased()
-        if wanted.hasPrefix("my ") { wanted = String(wanted.dropFirst(3)) }
-        let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor]
-        var seen = Set<String>()
-        var contacts: [ComposeContact] = []
-        for alias in HandsCompose.family[wanted] ?? [wanted] {
-            let found = (try? store.unifiedContacts(matching: CNContact.predicateForContacts(matchingName: alias), keysToFetch: keys)) ?? []
-            for c in found where seen.insert(c.identifier).inserted {
-                let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
-                contacts.append(ComposeContact(name: name, nickname: c.nickname, numbers: c.phoneNumbers.map(\.value.stringValue)))
+        let spoken = said.lowercased()
+        let wanted = spoken.hasPrefix("my ") ? String(spoken.dropFirst(3)) : spoken
+        // Off the main thread, bounded: their contacts can be many, and the store reads them on the caller's thread.
+        guard let contacts = await OffMain.read(within: AwaitBound.personalRead, { () -> [ComposeContact] in
+            let store = CNContactStore()
+            var seen = Set<String>()
+            var contacts: [ComposeContact] = []
+            for alias in HandsCompose.family[wanted] ?? [wanted] {
+                let found = (try? store.unifiedContacts(matching: CNContact.predicateForContacts(matchingName: alias), keysToFetch: keys())) ?? []
+                for c in found where seen.insert(c.identifier).inserted {
+                    let name = [c.givenName, c.familyName].filter { !$0.isEmpty }.joined(separator: " ")
+                    contacts.append(ComposeContact(name: name, nickname: c.nickname, numbers: c.phoneNumbers.map(\.value.stringValue)))
+                }
             }
-        }
+            return contacts
+        }) else { throw Slow() }
         return HandsCompose.match(said, contacts: contacts)
     }
 

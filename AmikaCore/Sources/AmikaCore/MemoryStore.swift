@@ -616,13 +616,15 @@ public final class MemoryStore: @unchecked Sendable {
     private var depth = 0
     /// A forget was written inside the open transaction: the log is emptied once it commits.
     var forgetOwed = false
-    /// "Forget that" also deletes the turns that held the thread's words (MemoryStoreForget.swift). Off where the
-    /// rows must stay memory.py's row for row (MemoryParityTests' replay) until its Python twin lands.
+    /// "Forget that" also deletes other turns that say the thing in other words (`forgetTurnsSaid`); the message itself
+    /// goes by its id either way. Off where the rows must be memory.py's row for row (MemoryParityTests' replay).
     public var forgetsTranscript: Bool {
         get { lock.withLock { transcriptForget } }
         set { lock.withLock { transcriptForget = newValue } }
     }
     private var transcriptForget = true
+    /// Read with the lock held (forgetTurnsSaid).
+    var transcriptWords: Bool { transcriptForget }
 
     func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
 
@@ -892,7 +894,7 @@ public final class MemoryStore: @unchecked Sendable {
         return group(rest[...]) ?? ""
     }
 
-    private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil) throws -> Bool {
+    private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil, turnId: String? = nil) throws -> Bool {
         let cancel = MemoryRules.cancel.test(text)
         if !(MemoryRules.change.test(text) || cancel) { return false }
         let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
@@ -926,7 +928,7 @@ public final class MemoryStore: @unchecked Sendable {
         if best.count != 1 { return false }
         let old = best[0]
         if let on = old.eventOn, !on.isEmpty, let newDay, newDay.iso != on, !cancel, on >= day(before).iso {
-            try moveEvent(old, to: newDay, at: before)
+            try moveEvent(old, to: newDay, at: before, turnId: turnId)
             return true
         }
         try retire(key: old.key, at: before, why: "changed")  // a contradiction closes the old window
@@ -934,7 +936,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// An event he moved: its words with the new day in place of the old one, its day and its thread's day the new one.
-    private func moveEvent(_ fact: MemoryFact, to newDay: MemoryDay, at: Double) throws {
+    private func moveEvent(_ fact: MemoryFact, to newDay: MemoryDay, at: Double, turnId: String?) throws {
         var text = fact.text
         let named = MemoryRules.weekdays.filter { PyRegex(#"\b"# + $0 + #"\b"#, ignoreCase: true).test(text) }
         if named.count == 1 {
@@ -942,7 +944,7 @@ public final class MemoryStore: @unchecked Sendable {
         } else {
             text = "\(text) (moved to \(newDay.weekdayName) \(newDay.day) \(newDay.monthName))"
         }
-        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: newDay.iso, person: fact.person)
+        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: newDay.iso, person: fact.person, turnId: turnId)
         try write("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
                   [.text(newDay.iso), .text(MemoryRules.oneLine(text)), .text(fact.key)])
     }
@@ -958,9 +960,10 @@ public final class MemoryStore: @unchecked Sendable {
             let saidOn = day(at)
             var count = 0
             var keys = Set<String>()
-            // blind round 64-4: the rule files the Forget either way (memory.py's), but only the strict closed line
-            // ("Forget that.") takes the transcript turns; the rule firing on talk leaves them (ForgetSpoken.isStrict)
-            if MemoryRules.forget.test(userText) { try forgetThread(at: at, turns: ForgetSpoken.isStrict(userText)) }
+            // "Forget that.", or their answer to "which one?" (MemoryForgetSaid.swift): nothing in it is a thing of their life.
+            // Inside a longer message only the notes go, and only when it is plain what it means (blind round 64-4).
+            if try forgetSpoken(userText, at: at, turnId: turnId) != nil { return 0 }
+            if MemoryRules.forget.test(userText) && !ForgetSpoken.talk.test(userText) { try forgetInTalk(userText, at: at, turnId: turnId) }
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
@@ -978,7 +981,7 @@ public final class MemoryStore: @unchecked Sendable {
                 let eventDay = MemoryRules.eventDay(chunk, said: saidOn)
                 var moved = false
                 for sentence in MemoryRules.sentences(chunk) {
-                    let did = try corrects(sentence, before: at, keep: keys, day: eventDay)
+                    let did = try corrects(sentence, before: at, keep: keys, day: eventDay, turnId: turnId)
                     moved = moved || did
                 }
                 let key = MemoryRules.keyFor(chunk, "life")
@@ -1148,16 +1151,16 @@ public final class MemoryStore: @unchecked Sendable {
         }
     }
 
-    /// "Forget that": the thread he spoke of last is deleted, with the words of his that hold it. No history kept.
+    /// "Forget that.", said now: whether anything went (`forgetSpoken`).
     @discardableResult
-    /// `turns`: whether the transcript turns that held its words go too (the strict closed line and a direct call
-    /// do; the learn rule firing on talk that is not a strict ask does not: blind round 64-4).
-    public func forgetThread(at: Double? = nil, turns: Bool = true) throws -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        let at = at ?? clockFunction()
-        let threads = try self.threads().filter { $0.saidAt <= at }
-        guard var last = threads.first else { return false }
-        for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
+    public func forgetThread(at: Double? = nil) throws -> Bool { try forgetSpoken("Forget that.", at: at)?.state == .gone }
+
+    /// memory.py `_forget_thread`: the thread under `key` is deleted, with the words of theirs that hold it. Returns the
+    /// words that went whole and the turns they came from. Inside `forgetAll`'s transaction, nothing recorded.
+    func forgetThreadRows(_ key: String, _ at: Double) throws -> ([String], Set<String>) {
+        guard let last = try threads().first(where: { $0.key == key }) else { return ([], []) }
+        var ids = Set(try read("SELECT turn_id FROM facts WHERE key = ? UNION SELECT turn_id FROM fact_history WHERE key = ?",
+                               [.text(key), .text(key)]).compactMap { $0[0].text })
         // memory.py forget_thread: nothing of it kept, not its older words in history, not his words since that moved
         // or called it off (reviewer 11-2), not a new job or a move a sentence of it made (with what that replaced back).
         let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
@@ -1181,39 +1184,18 @@ public final class MemoryStore: @unchecked Sendable {
         }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
         // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
-        var movedWords: [String] = []  // their sentences since that moved or called it off (their turns go too)
-        try unrecorded {
-            try forgetKey(last.key)
-            for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
-                                                [.real(last.saidAt), .real(at)]).map({ ($0[0].text ?? "", $0[1].text ?? "", $0[2].real ?? 0) }) {
-                let sentences = MemoryRules.sentences(text)
-                let kept = sentences.filter { !movesIt($0) }
-                if kept.count == sentences.count { continue }
-                movedWords += sentences.filter(movesIt)
-                try dropHistory("key = ?", [.text(key)])
-                try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
-                if kept.isEmpty {
-                    try write("DELETE FROM threads WHERE key = ?", [.text(key)])
-                    try write("DELETE FROM facts WHERE key = ?", [.text(key)])
-                    continue
-                }
-                let rest = MemoryRules.oneLine(kept.joined(separator: " ")), on = day(saidAt)
-                let eventDay = MemoryRules.eventDay(rest, said: on), found = MemoryRules.threadOf(rest, saidOn: on)
-                try write("UPDATE facts SET text = ?, event_on = ?, vec = NULL WHERE key = ?",
-                          [.text(rest), eventDay.map { .text($0.iso) } ?? .null, .text(key)])
-                if let found {
-                    try write("UPDATE threads SET text = ?, event_on = ? WHERE key = ?", [.text(rest), found.day.map { .text($0.iso) } ?? .null, .text(key)])
-                } else {
-                    try write("DELETE FROM threads WHERE key = ?", [.text(key)])
-                }
-            }
-            for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
-            // The turns that held its words go too (MemoryStoreForget.swift); the log is emptied once this commits.
-            if transcriptForget, turns { try forgetTurns(ofKey: last.key, words: words + movedWords) }
+        var gone = words
+        try forgetKey(last.key)
+        for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
+        for row in try read("SELECT key, text, at, turn_id FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?", [.real(last.saidAt), .real(at)]) {
+            let text = row[1].text ?? "", sentences = MemoryRules.sentences(text)
+            let kept = sentences.filter { !movesIt($0) }
+            if kept.count == sentences.count { continue }
+            if let id = row[3].text { ids.insert(id) }
+            if kept.isEmpty { gone.append(text) }
+            try keepRest(row[0].text ?? "", kept, row[2].real ?? 0)
         }
-        if depth == 0 { settleForget() }
-        scrub()
-        return true
+        return (gone, ids)
     }
 
     /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`
@@ -1227,7 +1209,7 @@ public final class MemoryStore: @unchecked Sendable {
     static let changedLife = ["home": " (he moved there).", "work": " now (a new job)."]
 
     /// Deletes a key's thread, fact and history, and what the take-back record held of them.
-    private func forgetKey(_ key: String) throws {
+    func forgetKey(_ key: String) throws {
         try write("DELETE FROM threads WHERE key = ?", [.text(key)])
         try write("DELETE FROM facts WHERE key = ?", [.text(key)])
         try dropHistory("key = ?", [.text(key)])
@@ -1235,7 +1217,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Deletes history rows (`condition` on fact_history), and the take-back record's rows of them.
-    private func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
+    func dropHistory(_ condition: String, _ params: [MemoryValue]) throws {
         for row in try read("SELECT id FROM fact_history WHERE \(condition)", params) {
             guard let id = row[0].int else { continue }
             try write("DELETE FROM takeback WHERE tbl = 'fact_history' AND key = ?", [.text(String(id))])
@@ -1309,8 +1291,12 @@ public final class MemoryStore: @unchecked Sendable {
         try dropHistory("id = ?", [before[0]])
         try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, turn_id) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)",
                   [.text(key), before[1], before[2], before[3], before[5], before[6]])
-        guard key == "work" else { return }
-        for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [before[4]]) {
+        if key == "work" { try sameBoss(before[4]) }
+    }
+
+    /// memory.py `_same_boss`: the work people a new job relabelled ("old boss") are theirs again.
+    func sameBoss(_ replacedAt: MemoryValue) throws {
+        for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [replacedAt]) {
             guard !(try read("SELECT 1 FROM facts WHERE key = ? AND text LIKE '% is his old %'", [row[1]])).isEmpty else { continue }
             try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [row[2], row[1]])
             try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [row[1]])

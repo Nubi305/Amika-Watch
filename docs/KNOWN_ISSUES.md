@@ -155,16 +155,32 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **Forget, Fix and a fact's source are iPhone-only (memory-see, open until parity-guard's Python twin lands):**
   `AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift` adds `fact_source` and `flagged_turns`/`forgotten_turns`,
-  `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`, and makes "Forget that" (`forgetThread`)
-  delete the turns that held the thread's words (`forgetsTranscript`, on by default). memory.py has none of it yet:
-  its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
-  with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
+  `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`. memory.py has none of these. The spoken
+  "Forget that" is in both ports (next entry but one); only the iPhone also takes other turns that say the thing in
+  other words (`forgetsTranscript`, off in the parity replay).
   Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
   but not a learn call that was still waiting on them; `forgotten_turns` and orphan `fact_source` rows (ids only,
   no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
   `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
   day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
   change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
+
+- **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the
+  thing she asked them about when that came after. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py
+  `forget_spoken` delete the whole last message with every note it made, what it moved or called off, the same sentence
+  said elsewhere and her replies that said it back; what it only replaced comes back (the old home, the old job). They
+  read back before she says "Okay, I've forgotten what you said about your padlock number."; a private thing is not
+  named. When she can't tell (another subject since, a message her memory does not hold just before, a second "Forget
+  that." in a row), she asks and deletes nothing; the answer counts for 5 minutes. A failed delete, or one the read back
+  still finds, is said as "I couldn't forget that just now". Bar on made-up lines (`Fixtures/forget_that.json`): 50 of 50
+  right with nothing else deleted, 20 of 20 ambiguous ones asked, in both ports.
+  Limits: **there is no Undo for a spoken Forget** (only the Memory screen has one, for 10 s). A message that said two
+  things goes whole. A reminder the hands booked is taken back by "forget that" on the very next turn (`HandsAfter`);
+  later she asks what "that" is, and a reminder goes with a forgotten message only when that same message booked it. An
+  alarm iOS refuses to cancel stays listed under Reminders. A Forget said to her on the iPhone reaches her brain on the
+  Mac by the ids of the turns that went (`forgot` in POST /brain/turns); a turn the Mac took under another id is not
+  found. The Bridge's own chat log (`chat_history`, the newest 500 lines, not read into her prompt) keeps its lines
+  until Delete All. Lite (no memory of its own) answers "Forget that." in its own words and deletes nothing.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
@@ -254,16 +270,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   list, "She may still hold this in other words." The fix is an offer by meaning (phone-meaning's seam, D-451: it
   ranks and offers, never removes), not built here; set #4 is to be measured again once, with it in. Unrelated rows
   heading 2 offered: median 2, max 5 per store, of 15 unrelated rows in each store.
-  Spoken "Forget that" stays strict (links and whole-value rows). Only when the whole utterance is a Forget in a
-  closed grammar (`ForgetSpoken.isStrict`: an opener, the ask, a closer, nothing else) does she say one closed line in
-  place of her reply, on her own mind, from the iPhone or the Watch alike: "Okay, I've forgotten that.", and when the
-  second heading would have offered rows, "N other things you said may still mention it. You can check in Memory on
-  your iPhone." A look-alike ("I can't wait for Friday", "I told him to forget about it") gets her own reply; a turn
-  the crisis screen flags keeps her own reply. Her turn still runs and files the Forget, and every kept copy holds the
-  line she said, not the reply she did not (her session history and her memory's turn through `BrainSession.said`,
-  then Chat, the Watch's reply, the outbox and the learn call from the kept turn): `ForgetSpokenTests`. Limits: the
-  rows she counted are not shown as offered when Memory is next opened for that fact; the Mac and Lite paths
-  (memory.py) are unchanged. The request to phone-meaning for an offer by meaning, unbuilt:
+  Spoken "Forget that" is its own path since review 67 A (next entry); it never ticks a guess by words. The request to phone-meaning for an offer by meaning, unbuilt:
   `offer(value:anchor:rows:excluding:) -> [(id, closeness)]`, the rows close in meaning to the value in its anchor
   sentence, closest first, closeness 0...1 above a floor phone-meaning pins on its own set, at most 20, about 100 ms
   at 2,000 rows, deterministic, on device, and it never removes or ticks (D-451). After a Forget, "She may still
@@ -972,6 +979,55 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   dispatched from this branch (R-011).
 
 ## Not measured
+
+- **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
+  into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
+  classes A-E. On claude/v15-ci-green, runs 50428334251, 50445764852 and 50462183383 ran every class
+  (.github/scripts/phone_shards.py packs them into shards by their minutes); in 50462183383 one shard still ran out
+  (EasySetupUITests' audits up to four times longer than the run before), so ci.yml now runs five.
+- **Tests that skip themselves on ci.yml, each with its reason (read on claude/v15-ci-green):** ArtProofUITests,
+  PhoneWatchReplyUITests and FirstEveningUITests run in .github/workflows/art-proof.yml (stages art, reply and
+  evening), which writes what they need first (a Mac's art pack and a real Bridge, the reply switch, the pairing link
+  file); on ci.yml they have none of it and skip. ReduceMotionUITests needs Reduce Motion on in the simulator, and no
+  launch argument turns it on (UIAccessibility.isReduceMotionEnabled); ci.yml's simulators have it off, so it checks
+  nothing there: not measured. LiteChatUITests.testHerVoiceWorksFromTheBundledKokoroWithNoBridge and PhoneHomeUITests.
+  testBisectTheElementlessClippedTextAtTheLargestTextSize also skip; why was not read.
+- **iPhone UI tests that failed both tries in every run from 50428334251 to 50477846239, and what claude/v15-ci-green
+  changed (not yet run on CI):**
+  - The Settings first-row contrast ('Voice', 'Report', 'Gmail', all at (16, 157.7, 370, 44), and 'Watch Talk' lower
+    down; SettingsGroupsUITests Light and Dark, PhoneLabUITests.testLabPassesTheAccessibilityAudit, PhoneWiringUITests.
+    testSettingsShowsAccountsAndDisconnectsAndHasNoIMessageSwitch): every one is a section header in the system header
+    grey, and the one header already in palette text ('On this Wi-Fi') passed on the same screens. Every iPhone header
+    now draws `.amikaText` (Section(amika:), AmikaListHeader; lint_section_headers.py). Whether that clears them is
+    not measured until a run. SettingsGroups Light's 'Hands-free…' footer (already palette text) failed "content still
+    moving" at y 745: not explained.
+  - MemoryUITests.testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"): a test fault. At the largest
+    size the screen's notes fill it and the lazy list builds no fact row until scrolled (its export note was audited at
+    y 818); the test now swipes to the first fact, polled up to 600 s.
+  - ResilienceUITests.testHomeSaysAirplaneModeAndPublicWiFi: a test fault. Home's link banner is for a person with a
+    Mac (PhoneOnlyWording.linkBanner), and the test paired none; it now pairs a stand-in Mac for the banner and checks
+    a phone-only launch shows none.
+  - MindDownloadUITests.testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit: not fixed. At the largest size the ask
+    card's audits report element-less "Text clipped" and "Dynamic Type font sizes are unsupported" (no element, no
+    frame), the open F-ci-111 class: they come with text crossing the list's edges and are not predictable from the
+    frames; the progress card on the same screen passes. Its contrast issues were element-less too and measured
+    13.89:1 or more (D-167). The default size passes.
+- **EasySetupUITests (run 50477846239):** testNewScreensPassTheAuditLight and Dark ended "no Settings tab, even after
+  scrolling back up" about 7 s after Home's audits, with the tab bar whole: Tabs.open now polls for the tab (600 s),
+  opens a minimized bar and prints what the bar held. Light's other try failed on an element-less "Potentially
+  inaccessible text" at light-home-notice (her mind's ready notice; Dark's in 50462183383): not found, not fixed.
+  LargestLightNotice passed in 50477846239 (350 s), after failing both tries in every run before.
+- **iPhone UI tests that failed in one run and passed in another, or on their retry (ci.yml's bounded retry:
+  -retry-tests-on-failure, 2 iterations, each failure logged by its test):** PhoneHandsUITests.
+  testUndoOnHerLineTakesTheBookingBack (failed once in 50477846239 on "You have one reminder": what she booked
+  outlives a launch, so another test's reminder could be listed; the check now names the ferns); PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize
+  (both tries in 50428334251, five elements "not reachable at accessibilityXXXL"); PhoneHomeUITests.
+  testTypingOnHomeFillsTheComposer; DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (on the lead's run 50568450737 an element-less "Text clipped" at
+  Pair (top) while 'Scan the code' crossed the nav bar, both tries; it failed the first and passed the second: the
+  F-ci-111 kind, not fixed (D-210)); AliveBodyUITests.
+  testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902, in every run to 50428334251;
+  passed in 50445764852 and 50462183383); JournalUITests (both tests, "Timed out while evaluating UI query", only in
+  50462183383, right after 97 minutes of EasySetupUITests on that simulator).
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);

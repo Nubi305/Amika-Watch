@@ -24,6 +24,11 @@ public struct MemoryForgotten: Sendable, Equatable {
     let rows: [String: [[MemoryValue]]]
     /// The distinctive words it took (MemoryStore.forgetNeedles): a copy elsewhere that holds them goes too.
     public internal(set) var needles = ForgetNeedles()
+    /// A spoken Forget: every key that went with it (`key` is the first), and the turn that asked, which stays.
+    public internal(set) var keys: [String] = []
+    public internal(set) var asking: String?
+    /// The turns that went because they asked aloud ([]: the screen's Forget): what else those turns left goes too.
+    public internal(set) var spokenTurns: [String] = []
     /// How many things it removed that the sheet listed: the facts (a thread with no fact counts once) and the lines
     /// of talk ("Removed 3.").
     public var removed: Int {
@@ -779,10 +784,39 @@ extension MemoryStore {
         return (MemoryRules.keyFor(words, kind), text)
     }
 
-    /// "Forget that" (MemoryStore.forgetThread, `forgetsTranscript`): the turns that held the thread's words go, in
-    /// its transaction, before its fact and history do. The log is emptied once that transaction commits.
-    func forgetTurns(ofKey key: String, words: [String]) throws {
-        _ = try Self.memoized { try forgetRows(key: key, words: words, turnsOnly: true) }
+    /// A spoken Forget's own rows here (MemoryForgetSaid.swift), in its transaction: the turns that went by id with their
+    /// owed marks and take-back rows, the sources of what went, and every other turn that says it by its words when
+    /// `forgetsTranscript`. `but`: the message that asks, which stays. The listeners hear of it once it commits.
+    func forgetTurnsSaid(keys: [String], words: [String], turnIds: Set<String>, but asking: String?) throws {
+        try Self.memoized {
+            var needles = Self.forgetNeedles(words)
+            needles.naming = try namingTerms()
+            var ids = turnIds
+            if transcriptWords, !turnIds.isEmpty {
+                for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
+                    if let id = row[0].text, row[1...3].contains(where: { needles.matches($0.text ?? "") }) { ids.insert(id) }
+                }
+            }
+            if let asking { ids.remove(asking) }
+            var rows: [String: [[MemoryValue]]] = [:]
+            for id in ids.sorted() {
+                try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
+                for table in ["turns", "owed", "takeback", "fact_source"] {
+                    let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
+                    rows[table, default: []] += try read("SELECT \(columns) FROM \(table) WHERE turn_id = ?", [.text(id)])
+                    try write("DELETE FROM \(table) WHERE turn_id = ?", [.text(id)])
+                }
+            }
+            for key in keys { try write("DELETE FROM fact_source WHERE key = ?", [.text(key)]) }
+            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where needles.matches(row[1].text ?? "") {
+                try write("DELETE FROM takeback WHERE rowid = ?", [row[0]])
+            }
+            var out = MemoryForgotten(key: keys.first ?? "said", turnIds: ids.sorted(), rows: rows)
+            (out.needles, out.epoch, out.keys) = (needles, ForgetListeners.shared.epoch(self), keys)
+            (out.asking, out.spokenTurns) = (asking, turnIds.sorted())
+            forgetOwed = true
+            ForgetListeners.shared.hold(self, out)
+        }
     }
 
     /// Undo within the screen's 10 seconds: the rows go back as they were (their ids too).
@@ -1235,14 +1269,13 @@ extension MemoryStore {
             + (try read("SELECT text FROM fact_history WHERE key = ?", [.text(key)])).compactMap { $0[0].text }
     }
 
-    /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
-    /// sources pointing at them) only; the fact, thread and history are forgetThread's own to delete.
+    /// Inside a transaction, with nothing recorded: removes and returns the rows.
     /// `planning`: inside forgetPlan's savepoint, which is rolled back; nobody hears of it and the log owes nothing.
     /// `byWords` false (the sheet's Forget and Fix, the lead's ruling after blind round 69): only rows the store ties
     /// to the fact go (its key's rows, its source turns, rows copying a sentence of them, rows whose whole text is one
     /// of its texts); a row that only says it by its words is the first group of the second heading, and goes only
     /// when ticked (`alsoTurns`, `alsoKeys`, `alsoHistory`).
-    func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true,
+    func forgetRows(key: String, words: [String], keywords: Bool = true,
                     planning: Bool = false, alsoTurns: Set<String> = [], alsoKeys: [String] = [],
                     alsoHistory: [MemoryValue] = [], byWords: Bool = true) throws -> MemoryForgotten {
         var needles = Self.forgetNeedles(words, keywords: keywords)
@@ -1278,7 +1311,7 @@ extension MemoryStore {
             }
         }
         try take("fact_source", "key = ?", [.text(key)])
-        if !turnsOnly {
+        do {
             try take("facts", "key = ?", [.text(key)])
             try take("fact_history", "key = ?", [.text(key)])
             try take("threads", "key = ?", [.text(key)])

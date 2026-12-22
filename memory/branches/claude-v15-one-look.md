@@ -248,11 +248,80 @@ Compile 51017316105 on claude/v15-one-look at 32e5f488a: apple failed at build-f
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3171 tool","b5c1150d:L3176 agent","b5c1150d:L3185 agent"],"by":["claude-code"]} -->
 
 ## F-tools-49204 Linux type-check of AmikaPhoneUITests: what works and what gives false errors
-`swiftc -typecheck` on the AmikaPhoneUITests files fails with `no such module 'ImageIO'`. A single-file `-emit-sil -o` fails with `cannot specify -o when generating multiple output files`. What worked: swiftc -emit-sil -wmo -o <out>.sil -swift-version 6 -module-name UIT -I AmikaCore/.build/debug/Modules -I <dir of XCTest.swiftmodule> <files> (unverified). Against a stub XCTest, XCUI members (`firstMatch`, `addUIInterruptionMonitor`, CGVector.zero (unverified), `elementType`) report errors that are stub gaps, not real errors. To separate them, compare with the old file at 2ae6fb975. This check does not replace macOS CI.
+`swiftc -typecheck` on the AmikaPhoneUITests files fails with `no such module 'ImageIO'`. A single-file `-emit-sil -o` fails with `cannot specify -o when generating multiple output files`. What worked: swiftc -emit-sil -wmo -o <out>.sil -swift-version 6 -module-name UIT -I AmikaCore/.build/debug/Modules -I <dir of XCTest.swiftmodule> <files> (unverified). Against a stub XCTest, XCUI members (`firstMatch`, `addUIInterruptionMonitor`, CGVector.zero (unverified), `elementType`) report errors that are stub gaps, not real errors. To separate them, compare with the old file at 2ae6fb975. Without ImageIO, `CGImageSourceCreateWithData` and `CFData` are not in scope, so the stand-in replaced the PNG reader (L3672). A stub extension addUIInterruptionMonitor(withDescription:handler:) (unverified) on XCTestCase cleared the last error (rc 0, L3685). This check does not replace macOS CI.
 
-<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3212 tool","b5c1150d:L3216 tool","b5c1150d:L3226 tool","b5c1150d:L3245 agent","b5c1150d:L3250 tool","b5c1150d:L3255 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["b5c1150d:L3212 tool","b5c1150d:L3216 tool","b5c1150d:L3226 tool","b5c1150d:L3245 agent","b5c1150d:L3250 tool","b5c1150d:L3255 tool","b5c1150d:L3672 agent","b5c1150d:L3684 agent","b5c1150d:L3685 tool"],"by":["claude-code"]} -->
 
 ## F-ci-49209 Compile 51024203473 got no macOS runner; rerun-failed-jobs re-queued it
 Compile 51024203473 on claude/v15-one-look at 212996204 (2026-12-22): release-probe, core-mac and apple all ended `completed cancelled` with no log lines. The apple job's annotation read `The job was not acquired by Runner of type hosted even after multiple attempts`, with `Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.` The run's conclusion was `failure`. No test ran. `gh api -X POST repos/nubi305/amika-watch/actions/runs/51024203473/rerun-failed-jobs` returned `{}` (rc 0) and the three jobs were re-queued as attempt 2. Same symptom as F-ci-2703.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3342 tool","b5c1150d:L3346 agent","b5c1150d:L3348 tool","b5c1150d:L3355 agent","b5c1150d:L3362 tool"],"by":["claude-code"]} -->
+
+## D-49218 A stopped art-pack switch or Delete All is finished at the next launch
+Decision: when her pack is switched or deleted and the app is killed part way, the next launch finishes the work through `ArtPackFiles.finishStopped()`, called at launch in AmikaPhone/AmikaPhoneApp.swift and AmikaMac/MacModel.swift. ArtPackFiles.deleteAll(stillWriting:) (unverified) is used where a write or move may still be running, so a Delete All during an import, download or move is finished at the next launch. The Watch keeps a `moving` flag for the same purpose.
+Why: the lead's cross-session message: 'ArtPackStore.commit removes `current` before moving `next` in, so a kill between the two leaves no pack on any import: swap by rename, or have the next launch finish it.' The worker chose the next-launch finish.
+Rejected: swap by rename (the lead offered it as the other option; not stated why not taken).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3374 tool","b5c1150d:L3413 agent","b5c1150d:L3418 tool","b5c1150d:L3428 agent"],"by":["claude-code"]} -->
+
+## F-tests-49202 Art-pack move guards: each guard gets a test that fails without it
+The lead asked that each of the three new checks in the art-pack move (the re-check of the group pack before the old one is deleted, the leftovers cleanup, and the delete-during-write guard) have its own test. After the change, 56 tests in 8 suites passed (`swift test --filter "ArtPack"`). The worker then began removing each guard in turn to confirm that a test fails without it (run ba0tpw1pe, not yet read). App-side code was only checked with `swiftc -frontend -parse`; a Mac build is needed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3418 tool","b5c1150d:L3424 agent","b5c1150d:L3425 agent","b5c1150d:L3426 tool"],"by":["claude-code"]} -->
+
+## D-49219 Watch pictures for one-look come from the art-proof workflow, run once on the final code
+Decision: take the Watch pictures with the existing `art-proof` workflow (it runs the real Watch app with the made-up pack and without one), started once on the final code after the Compile ends.
+Why: Compile only runs iPhone tests, so it cannot produce a Watch picture.
+Rejected: reading Watch pictures from the Compile job.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3463 agent"],"by":["claude-code"]} -->
+
+## F-ci-49210 Compile 51024203473 on claude/v15-one-look at 2129962: apple red on six tests after its first build
+Run 51024203473 on claude/v15-one-look at 2129962 finished completed/failure. The apple job built the app and all tests for the first time (BUILD SUCCEEDED), then failed in its Probe step. Failing: OneLookSurfacesTests testAfterAPackIsReplacedNoProcessDrawsTheOldOne (XCTAssertLessThan: 0.0234375 not less than 0.001 for liveActivity 24.0; widget 44.0 and widget 110.0 still draw the pack before the new one); OneLookUITests testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy (662 s, error at OneLookUITests.swift:44); OneLookUITests testHomeHasNoStraySquareAndHerLightHasNoHardSides (33.9 s); AliveBodyUITests testTheAuditFailsOnUnreadableWordsAndATooSmallButtonOnHer (43.0 s); HomeTouchUITests testALongPressBringsHerCloseAndHome (18.9 s); one more was cut from the log. core-mac: 'Test run with 4889 tests in 834 suites passed after 421.334 seconds with 1 known issue'. release-probe: success. Not measured: the Watch picture (needs art-proof).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3477 tool","b5c1150d:L3490 tool","b5c1150d:L3495 tool"],"by":["claude-code"]} -->
+
+## D-49220 One-look test failures are fixed as test mistakes; the push waits for the gate
+Decision: the six failures in Compile 51024203473 are fixed in the tests, not the app. Nothing is pushed until the full gate exits 0, then one commit with `[skip ci]` and one Compile.
+Why: R-003 says tests pass before a push; the lead's message asked for an immediate push, and the agent kept the gate first.
+Rejected: pushing now with the gate still running, as the lead's message asked.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3692 agent","b5c1150d:L3696 agent","b5c1150d:L3707 tool","b5c1150d:L3735 agent"],"by":["claude-code"]} -->
+
+## D-49221 Stray-square check compares edges row by row and does not assert the pixel's place
+Decision: the stray-square check covers the whole 16 pt margin, comparing the left edge with the right edge row by row, and prints the colour and place of the farthest pixel. It does not assert that this pixel lies inside the message field.
+Why: the picture shows the farthest pixel is the keyboard's top edge, not a field edge, so the assertion would fail on a correct screen.
+Rejected: the lead's suggested assertion that the farthest pixel lies inside the message field's frame.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3707 tool","b5c1150d:L3735 agent"],"by":["claude-code"]} -->
+
+## F-tests-49203 A seeded Safe Mode launch covers Home with the crash report card
+A launch seeded with RunLedger.seedDiedInFront(folder:build:streak:) (unverified) at streak 1 shows Safe Mode and also the 'closed unexpectedly' report card, which covers Home. A UI test that reads Home must answer the card first. Before the fix, `testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy` failed after 662.420 seconds in Compile 51024203473 on 2129962, looking for her behind the card.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3586 tool","b5c1150d:L3622 tool","b5c1150d:L3671 agent"],"by":["claude-code"]} -->
+
+## D-49222 One-look Watch picture held until Macs are free
+Decision: the worker does not start the `art-proof` run (stage `art`) for the Watch picture now; it waits for the lead's merged batch67 code.
+Why: the worker's words: "I'm holding it because Macs are scarce."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3807 agent"],"by":["claude-code"]} -->
+
+## F-ci-49211 One-look: six test faults of Compile 51024203473 fixed at 818c3cbab, not yet run on a Mac
+Commit 818c3cbab on `claude/v15-one-look` fixes the six apple test faults of Compile 51024203473 and makes a stopped art-pack switch or Delete All finish at the next launch. Full gate exit 0 on Linux (quick 0, swift 0, bridge 0, springcheck 0); it merges into `claude/v15-batch67` without conflicts. Not measured: the app code has only been parsed on Linux, not compiled, and the six fixes have not run on a simulator. Watch picture needs one `art-proof` run (stage `art`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3795 agent","b5c1150d:L3797 tool","b5c1150d:L3807 agent"],"by":["claude-code"]} -->
+
+## D-49223 Her look's stamp is kept in memory (KeptPack), not read from pack.json on the main thread
+Decision: the stamp of her kept art pack is held in memory in AmikaCore (KeptPack.swift). Whoever changes the pack sets it in the same step (ArtPackStore's changed: a commit, a finished switch, a delete). The pet publish path reads it and does not read pack.json on the main thread. Widgets and the Live Activity are renewed with each change.
+Why: the lead's instruction: publishing 100 times must read the file 0 times, and a widget or Live Activity must not keep an old stamp after a change. Previously publishPet read pack.json on the main thread.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3872 tool","b5c1150d:L3924 agent","b5c1150d:L3933 agent"],"by":["claude-code"]} -->
+
+## D-49224 importPack returns false after Delete All during an unpack; the kept defer deletes what it unpacked
+Decision: in batch67's ArtPackSync.importPack, a Delete All during the unpack returns false before anything is announced or sent to the Watch. The defer then deletes what was unpacked.
+Why: the lead's merge resolution (one conflict with first-run), which the worker confirmed as right.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3835 agent","b5c1150d:L3846 agent"],"by":["claude-code"]} -->

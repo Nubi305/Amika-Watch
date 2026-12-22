@@ -109,6 +109,120 @@ struct ArtPackMoveTests {
         #expect(move() == .nothing && app.isIntact)
     }
 
+    /// Her only copy is never deleted unchecked: the group's copy goes bad after it was switched to (same size, other
+    /// bytes, so only the hash sees it), and the app's copy stays.
+    @Test func theAppsCopyStaysWhenTheGroupsWentBadAfterTheSwitch() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        try keep("a", in: app, at: 1_000)
+        let kept = group.current.appendingPathComponent("phone/base.png")
+        let bad = ArtPackStore(root: group.root) { url in
+            if url.standardizedFileURL == kept.standardizedFileURL { try? Data("BASE a".utf8).write(to: kept) }
+        }
+        #expect(ArtPackMove.run(from: app, into: bad) == .failed)
+        #expect(group.installed() == app.installed() && group.isWhole && !group.isIntact)  // it was switched to, and is bad
+        #expect(app.isIntact)
+    }
+
+    /// Files without their pack.json in the app's folder go only once the group's pack is whole to the last byte.
+    @Test func leftoversStayWhileTheGroupsPackIsNotIntact() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        try keep("a", in: app, at: 1_000)
+        try FileManager.default.removeItem(at: app.current.appendingPathComponent("pack.json"))
+        #expect(move() == .nothing && app.hasFiles)  // nothing in the group
+        try keep("b", in: group, at: 2_000)
+        try overwrite("base.png", in: group, with: "BASE b")
+        #expect(group.isWhole && !group.isIntact && move() == .nothing && app.hasFiles)  // a damaged pack there
+        try keep("b", in: group, at: 2_000)
+        #expect(move() == .nothing && !app.hasFiles && group.isIntact)
+    }
+
+    /// A copy that failed after some files leaves none of them in the group's folder.
+    @Test func aFailedCopyLeavesNothingStaged() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        try keep("a", in: app, at: 1_000)
+        let files = try #require(app.installed()?.targets["phone"]?.files)
+        #expect(files.count > 1)
+        let last = try #require(files.last), url = try #require(app.fileURL(target: "phone", name: last.name))
+        try Data(repeating: 0x7e, count: last.bytes).write(to: url)
+        let staged = Staged()
+        let store = ArtPackStore(root: group.root) { if $0.lastPathComponent == files[0].name { staged.any = true } }
+        #expect(ArtPackMove.run(from: app, into: store) == .failed && staged.any)
+        #expect(!group.hasFiles && app.keepsPack)
+    }
+
+    private final class Staged: @unchecked Sendable { var any = false }  // only touched on the test's thread
+
+    /// Delete All while the move copies, then the app is killed: the copy it had just made goes at the next launch.
+    @Test func aDeleteDuringTheMoveIsFinishedAtTheNextLaunch() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let suite = "artmove-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try keep("a", in: app, at: 1_000)
+        ArtPackErase(defaults).run([group, app], stillWriting: true)
+        try keep("a", in: group, at: 1_000)  // the move's last steps
+        #expect(ArtPackErase(defaults).owed && group.keepsPack)
+        ArtPackErase(defaults).finishStopped([group, app])
+        #expect(!group.hasFiles && !app.hasFiles && !ArtPackErase(defaults).owed)
+        // Settled: the next import stays, and a delete with nothing writing owes nothing.
+        try keep("b", in: group, at: 2_000)
+        ArtPackErase(defaults).finishStopped([group, app])
+        #expect(group.isIntact)
+        ArtPackErase(defaults).run([group, app], stillWriting: false)
+        #expect(!group.hasFiles && !ArtPackErase(defaults).owed)
+    }
+
+    /// Killed at every step of a switch to a new pack: one whole pack is on disk, and the next launch, a new import or an
+    /// abandoned download puts it back.
+    @Test func aStoppedSwitchIsFinished() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let fm = FileManager.default, old = ArtPackTests.version("old"), new = ArtPackTests.version("new")
+        /// `current` moved away and the new pack waiting in `next`: between the two renames.
+        func stopBetween() throws {
+            try? fm.removeItem(at: group.root)
+            try keep("new", in: group, at: 2_000)
+            try fm.moveItem(at: group.current, to: group.next)
+            try keep("old", in: app, at: 1_000)
+            try fm.moveItem(at: app.current, to: group.previous)
+            #expect(group.installed() == nil && group.hasFiles)
+        }
+        try stopBetween()
+        group.finishSwitch()
+        #expect(group.installed()?.version == new && group.isIntact)
+        #expect(try fm.contentsOfDirectory(atPath: group.root.path) == ["current"])
+        // An abandoned download must not throw the waiting pack away.
+        try stopBetween()
+        group.discardStaging()
+        #expect(group.installed()?.version == new && group.isIntact)
+        // Nor may an import that then fails.
+        try stopBetween()
+        #expect(throws: ArtPackStore.Problem.incomplete) {
+            try group.commit(version: ArtPackTests.version("x"), targets: ["phone": ArtPackTests.target("x").0])
+        }
+        #expect(group.installed()?.version == new && group.isIntact)
+        // The new pack is not all there: the old one comes back.
+        try stopBetween()
+        try fm.removeItem(at: group.next.appendingPathComponent("phone/base.png"))
+        group.finishSwitch()
+        #expect(group.installed()?.version == old && group.isIntact)
+        // After both renames, before the old one was deleted: only that is left to do.
+        try keep("other", in: app, at: 1_000)
+        try fm.moveItem(at: app.current, to: group.previous)
+        group.finishSwitch()
+        #expect(group.installed()?.version == old && !fm.fileExists(atPath: group.previous.path))
+    }
+
+    /// The old pack is still there when the new one can't take its place.
+    @Test func aSwitchThatFailsKeepsTheOldPack() throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        try keep("old", in: group, at: 1_000)
+        let next = group.next
+        let store = ArtPackStore(root: group.root) { url in  // the new pack vanishes right before the renames
+            if url.path.hasSuffix("next/pack.json") { try? FileManager.default.removeItem(at: next) }
+        }
+        #expect(throws: (any Error).self) { try keep("new", in: store, at: 2_000) }
+        #expect(group.installed()?.version == ArtPackTests.version("old") && group.isIntact)
+    }
+
     /// The group's folder can't be written (no space, no access): the pack stays and is read where it is.
     @Test func whenItCannotBeCopiedItStaysWhereItIs() throws {
         defer { try? FileManager.default.removeItem(at: base) }

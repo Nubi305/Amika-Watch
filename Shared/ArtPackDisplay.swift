@@ -50,9 +50,10 @@ enum HerLookSharing {
 enum HerLookStamp {
     private static let key = "amika.herLook.stamp"
 
+    /// From memory once the pack is known (ArtPackFiles.kept).
     static var now: String {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "-"
-        return "\(build)|\(ArtPackFiles.store?.installed()?.version ?? "-")"
+        return "\(build)|\(ArtPackFiles.installed?.version ?? "-")"
     }
 
     static func changedSinceLastLaunch(_ defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: key) != now }
@@ -63,10 +64,27 @@ enum ArtPackFiles {
     #if DEBUG || targetEnvironment(simulator)
     /// Tests only: another folder for their made-up packs, so no test ever writes over or deletes a person's own art.
     /// Set before anything reads the pack (HerLookTestPack), and by unit tests around each test.
-    nonisolated(unsafe) static var testRoot: URL?
+    nonisolated(unsafe) static var testRoot: URL? { didSet { kept.forget() } }
     #else
     static let testRoot: URL? = nil
     #endif
+
+    /// What is kept, in memory (AmikaCore KeptPack): `store` sets it with every change it makes. An app's process only: a
+    /// widget's never writes the pack, so it would never hear of a change; it reads the folder each time.
+    static let kept = KeptPack { store?.record() ?? .pack(nil) }
+
+    /// What an app knows is kept, for code that must not take "not read yet" for "no pack": memory, and the disk only
+    /// before the first read has ended. Whatever runs often asks `kept`, which never reads.
+    static var installed: ArtPackInstalled? {
+        if let known = kept.known { return known }
+        return store?.installed()
+    }
+
+    /// Reads what is kept, off the main thread, if it is not known. Whether this call is what made it known.
+    static func learnKept() async -> Bool {
+        guard !kept.isKnown else { return false }
+        return await Task.detached(priority: .utility) { kept.learn() }.value
+    }
 
     /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own. A pack
     /// an earlier build without the group kept in the app's own folder is read there until `moveToGroup` has moved it.
@@ -87,6 +105,7 @@ enum ArtPackFiles {
     /// main thread, with no other writer of the pack beside it.
     static func moveToGroup() -> ArtPackMove.Outcome {
         guard testRoot == nil, let app = appRoot, let group = groupRoot else { return .nothing }
+        defer { kept.renew() }  // which folder is read may have changed too
         return ArtPackMove.run(from: ArtPackStore(root: app), into: protected(group))
     }
 
@@ -110,7 +129,7 @@ enum ArtPackFiles {
 
     private static func protected(_ root: URL) -> ArtPackStore {
         let own = ArtPackStore(root: root)
-        return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) })
+        return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) }, changed: { kept.set($0) })
     }
 
     /// One item of the pack: excluded from backup (it downloads again from the PC) and readable only after the first
@@ -128,9 +147,22 @@ enum ArtPackFiles {
         #endif
     }
 
-    /// Delete All: the pack, wherever it is kept.
-    static func deleteAll() {
-        for root in testRoot.map({ [$0] }) ?? [groupRoot, appRoot].compactMap({ $0 }) { ArtPackStore(root: root).deleteAll() }
+    /// Every folder a pack can be kept in.
+    private static var stores: [ArtPackStore] {
+        (testRoot.map { [$0] } ?? [groupRoot, appRoot].compactMap { $0 }).map(protected)
+    }
+
+    /// Delete All: the pack, wherever it is kept. `stillWriting`: something writes it at this moment and calls this again
+    /// when it ends; killed before that, the next launch deletes (AmikaCore ArtPackErase).
+    static func deleteAll(stillWriting: Bool = false) {
+        ArtPackErase().run(stores, stillWriting: stillWriting)
+    }
+
+    /// The app's launch, before anything reads the pack: finishes a delete or a switch that was stopped half way. Never in
+    /// a widget: the app may be writing.
+    static func finishStopped() {
+        ArtPackErase().finishStopped(stores)
+        kept.forget()  // each folder spoke for itself: which of them is read is asked at the first read
     }
 }
 

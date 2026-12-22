@@ -52,7 +52,7 @@ refusal in her voice. Words already went out: the turn ends as `stream_broke`, a
 - **Filing** (`POST /brain/turns`): after the turn, his words and her reply (what he heard of it, after a Stop) go to
   the Bridge, which writes them to M4's chat history and has her brain file them as it files its own turns
   (amika-brain `POST /api/build_f/turns`: the transcript, the facts his words state, the quiet-moment learning; a
-  known `turn_id` is skipped). Her brain away (503): they wait in `PhoneTurnOutbox` (at most 50, oldest dropped, in
+  known `turn_id` is skipped; `forgot` on a spoken "Forget that." names the turns that went on the iPhone, and they go there too). Her brain away (503): they wait in `PhoneTurnOutbox` (at most 50, oldest dropped, in
   the app's UserDefaults) and go when the Mac answers again. The Watch's `RetryQueue` holds 5 Watch messages with 2
   attempts each; turns need more room and no attempt limit, so the outbox has `LiteHistory`'s rules instead.
 - Her model gets the memory in each turn's prompt, in her brain's own wording, never in the instructions.

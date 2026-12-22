@@ -25,7 +25,7 @@ final class OneLookUITests: XCTestCase {
 
     private func shoot(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "onelook-screen-\(name)"
+        shot.name = "audit-onelook-\(name)"  // "audit-": printed into the job log first
         shot.lifetime = .keepAlways
         add(shot)
     }
@@ -70,6 +70,12 @@ final class OneLookUITests: XCTestCase {
     func testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy() throws {
         for pack in ["none", "bust"] {
             let app = launch(pack, ["-AmikaPetState", "idle", "-AmikaUITestSafeMode"])
+            // The report card comes first (Safe Mode follows a bad ending) and covers Home until it is answered: Compile
+            // 51024203473 looked for her behind it for 600 s.
+            let notNow = app.buttons["crashCardNotNow"].firstMatch
+            XCTAssertTrue(notNow.waitForExistence(timeout: 600), "no report card")
+            notNow.tap()
+            XCTAssertTrue(notNow.waitForNonExistence(timeout: 600), "the report card stayed")
             let banner = app.descendants(matching: .any)["safeModeBanner"].firstMatch
             XCTAssertTrue(banner.waitForExistence(timeout: 600), "not in Safe Mode")
             XCTAssertEqual(face(app).value as? String, pack == "none" ? Self.notImported : Self.resting, "Safe Mode with \(pack)")
@@ -77,6 +83,7 @@ final class OneLookUITests: XCTestCase {
                 XCTAssertFalse(app.descendants(matching: .any)["bringHerLookIn"].firstMatch.exists, "asks for a look they imported")
             }
             let first = try see(pack == "bust", app, "safe-mode-\(pack)")
+            shoot(app, "safe-mode-\(pack)")
             if pack == "bust" {
                 // She holds still: eyes open, mouth closed, the same picture at every look.
                 for look in try ArtProofCheck.watch(app: app, face: face(app), name: "onelook-screen-safe-mode-still", test: self,
@@ -90,26 +97,35 @@ final class OneLookUITests: XCTestCase {
         }
     }
 
-    /// The left edge of Home beside the message field, a 16 pt strip outside the page's padding: only the page's colour.
-    /// The floating window's inline layer lies there under a cover (a 30 x 40 dark square until Stability 50974316515).
-    /// `lit`: with the keyboard up this edge is beside her, where her light may tint the page, so each row is compared
-    /// with the row above it: the band is taller than that square, whose top edge would be a jump of about 50 of 255.
-    private func assertCornerIsThePage(_ app: XCUIApplication, bottom: CGFloat, lit: Bool = false, _ screen: String) throws {
+    /// The left edge of Home beside the message field (the page's 16 pt margin): the same as the right edge, row by row (the page, her light, the
+    /// message field and the keyboard's top are the same on both sides). The floating window's inline layer lies at the
+    /// left only, under a cover (a 30 x 40 dark square until Stability 50974316515). The pixel farthest from the page is
+    /// printed with its colour, its twin at the right edge and what is near it, so a pass can be read: with the keyboard
+    /// up it was the keyboard's own top edge, which lies above the frame XCTest gives (Compile 51024203473).
+    private func assertCornerIsThePage(_ app: XCUIApplication, bottom: CGFloat, _ screen: String) throws {
         XCTAssertGreaterThan(bottom, 300, "\(screen): no tab bar or keyboard to measure from")  // else it would look at nothing
+        let input = app.descendants(matching: .any)["homeInput"].firstMatch
+        let field = input.exists ? input.frame : .zero
+        // From the top of the message bar down: above it she walks, at times to one edge only.
+        let top = field.isEmpty ? bottom - 48 : min(bottom - 48, field.minY - 8)
         for look in 0..<4 {  // the layer draws a frame every now and then
             let pixels = try XCTUnwrap(ArtProofCheck.Pixels(app.screenshot().pngRepresentation), "screenshot did not decode")
             let k = CGFloat(pixels.width) / max(1, app.windows.firstMatch.frame.width)
-            let page = pixels.colour(x: Int(3 * k), y: Int(CGFloat(pixels.height) * 0.12))
-            var worst = 0, at = CGPoint.zero
-            for y in stride(from: bottom - 48, to: bottom - 1, by: 1) {
-                for x in stride(from: CGFloat(1), to: 17, by: 1) {
-                    let wanted = lit ? pixels.colour(x: Int(x * k), y: Int((y - 1) * k)) : page
-                    let off = Self.distance(pixels.colour(x: Int(x * k), y: Int(y * k)), wanted)
-                    if off > worst { (worst, at) = (off, CGPoint(x: x, y: y)) }
+            let page = pixels.colour(x: Int(3 * k), y: Int(top * k))
+            var worst = 0, at = CGPoint.zero, off = 0, offAt = CGPoint.zero
+            var colour: [Int] = [], twin: [Int] = []
+            for y in stride(from: top, to: bottom - 1, by: 1) {
+                for x in stride(from: CGFloat(1), to: 16, by: 1) {
+                    let left = pixels.colour(x: Int(x * k), y: Int(y * k))
+                    let right = pixels.colour(x: pixels.width - 1 - Int(x * k), y: Int(y * k))
+                    if Self.distance(left, right) > worst { (worst, at) = (Self.distance(left, right), CGPoint(x: x, y: y)) }
+                    if Self.distance(left, page) > off {
+                        (off, offAt, colour, twin) = (Self.distance(left, page), CGPoint(x: x, y: y), left, right)
+                    }
                 }
             }
-            print("MEASURE ONE-LOOK corner \(screen) look \(look): page \(page), farthest \(worst) at \(at)")
-            XCTAssertLessThanOrEqual(worst, 12, "\(screen): something other than the page at \(at)")
+            print("MEASURE ONE-LOOK corner \(screen) look \(look): left against right \(worst) at \(at); page \(page), farthest from it \(off) at \(offAt), \(colour), right edge there \(twin); field \(field), bottom \(bottom)")
+            XCTAssertLessThanOrEqual(worst, 12, "\(screen): something at the left edge only, at \(at)")
             RunLoop.current.run(until: Date().addingTimeInterval(1))
         }
     }
@@ -132,7 +148,7 @@ final class OneLookUITests: XCTestCase {
     }
 
     /// Home, light and dark, with the made-up whole figure: no stray square at the lower left, keyboard down and up, and
-    /// her light has no hard sides. The pictures are kept (onelook-screen-home-body-light and -dark).
+    /// her light has no hard sides. The pictures are kept (audit-onelook-home-body-light and -dark).
     func testHomeHasNoStraySquareAndHerLightHasNoHardSides() throws {
         for name in ["light", "dark"] {
             let app = launch("body", ["-AmikaPetState", "idle", "-AmikaScheme", name])
@@ -157,10 +173,22 @@ final class OneLookUITests: XCTestCase {
             if keyboard.waitForExistence(timeout: 60) {
                 AuditRules.settle(app)
                 shoot(app, "home-body-\(name)-keyboard")
-                try assertCornerIsThePage(app, bottom: keyboard.frame.minY - 12, lit: true, "\(name), keyboard up")
+                try assertCornerIsThePage(app, bottom: keyboard.frame.minY - 12, "\(name), keyboard up")
             } else {
                 print("MEASURE ONE-LOOK corner \(name), keyboard up: not measured (no software keyboard came)")
             }
+            app.terminate()
+        }
+    }
+
+    /// Home with nothing imported, light and dark: the same corner (audit-onelook-home-none-light and -dark).
+    func testHomeWithNothingImportedHasNoStraySquare() throws {
+        for name in ["light", "dark"] {
+            let app = launch("none", ["-AmikaPetState", "idle", "-AmikaScheme", name])
+            _ = face(app)
+            AuditRules.settle(app)
+            shoot(app, "home-none-\(name)")
+            try assertCornerIsThePage(app, bottom: AuditRules.tabBarFrame(app).minY, "nothing imported, \(name)")
             app.terminate()
         }
     }

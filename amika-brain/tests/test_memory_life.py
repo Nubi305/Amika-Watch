@@ -460,10 +460,21 @@ def test_forget_that_keeps_other_corrections_and_facts(life):
     assert any("cousin" in line for line in left), left
 
 
-def test_forget_that_takes_only_the_moving_sentence_from_a_message_that_said_more(life):
-    """The sentence that moved it goes; the rest of the same message stays, with no day it no longer says."""
+def test_forget_that_takes_the_whole_last_message_and_what_it_moved(life):
+    """"That" is the last thing they told her, all of it (review 67): one part kept would be half forgotten."""
     tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
     tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
+    tell(life, "2026-10-21", "Forget that.")
+    left = _everything(life)
+    assert not [line for line in left if "cannery" in line], left
+    assert not [line for line in left if "Ivy" in line], left
+
+
+def test_forget_that_on_a_thread_she_asked_about_takes_only_the_moving_sentence_of_another_message(life):
+    """The sentence that moved it goes; the rest of that message stays, with no day it no longer says."""
+    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
+    life.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE 'I have an interview%'", (life.clock() + 3600,))
     tell(life, "2026-10-21", "Forget that.")
     left = _everything(life)
     assert not [line for line in left if "cannery" in line], left
@@ -507,14 +518,26 @@ def test_forget_that_with_no_job_before_restores_nothing(life):
     assert not [f for f in life.facts() if f.key == "work"] and not _words(life, "Halden")
 
 
-def test_forget_that_keeps_a_newer_job_and_only_drops_the_forgotten_one(life):
+def test_forget_that_after_a_newer_job_takes_the_newer_one(life):
+    """The last thing told goes, not the plan told before it (review 67: the earlier plan went instead)."""
     tell(life, "2026-10-19", OLD_JOB)
     tell(life, "2026-10-20", NEW_JOB)
     tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
     tell(life, "2026-10-21", "Forget that.")
+    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Halden now (a new job)."]
+    assert not _words(life, "Marlow")
+    assert any("Harbor Books" in h.text for h in life.history())  # replaced before by Halden, which is still so
+
+
+def test_forget_that_on_the_older_job_she_asked_about_keeps_the_newer_one(life):
+    tell(life, "2026-10-19", OLD_JOB)
+    tell(life, "2026-10-20", NEW_JOB)
+    tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
+    life.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE '%Halden%'", (life.clock() + 60,))
+    tell(life, "2026-10-22", "Forget that.")
     assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Marlow Foods now (a new job)."]
     assert not _words(life, "Halden")
-    assert any("Harbor Books" in h.text for h in life.history())  # replaced before; the newer job replaced Halden, not it
+    assert any("Harbor Books" in h.text for h in life.history())
 
 
 def test_forget_that_twice_does_nothing_the_second_time(life):
@@ -526,11 +549,11 @@ def test_forget_that_twice_does_nothing_the_second_time(life):
     assert _everything(life) == once
 
 
-def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
-    """'I moved to Leeds.' opens no thread itself: forgetting 'my mum's been ill' said with it keeps his new home."""
+def test_forget_that_takes_a_move_said_in_the_same_message(life):
+    """Both were the last thing they told her: neither stays (review 67)."""
     tell(life, "2026-10-20", "I moved to Leeds. My mum's been ill.")
     tell(life, "2026-10-20", "Forget that.")
-    assert any("Leeds" in f.text for f in life.facts() if f.key == "home")
+    assert not _words(life, "Leeds", "ill")
 
 
 @pytest.mark.parametrize("said, fact", [
