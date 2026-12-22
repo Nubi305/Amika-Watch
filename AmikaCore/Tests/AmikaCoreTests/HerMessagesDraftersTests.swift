@@ -90,7 +90,7 @@ struct HerMessagesDraftersTests {
     }
 
     static func mindDrafter(_ draft: HerMessagesMindDraft) -> HerMessages.Drafter {
-        { _, prompt in await draft.draft(instructions: HerMessages.instructions(personName: "Jamie"), prompt: prompt) }
+        { _, ask in await draft.draft(ask) }
     }
 
     /// Polls (bounded at 600 s, R-97200) until `done`.
@@ -99,12 +99,12 @@ struct HerMessagesDraftersTests {
         while !done(), Date() < end { try? await Task.sleep(nanoseconds: 1_000_000) }
     }
 
-    @Test func herMindDraftsFromOneMessageWithNothingOfHersKept() async throws {
+    @Test func herMindDraftsWithTheRulesAndTheirWordsApartAndNothingOfHersKept() async throws {
         let engine = DraftEngine(loaded: .cpu)
-        let text = await Self.mind(engine, inFront: true).draft(instructions: "the rules", prompt: "the thread")
+        let text = await Self.mind(engine, inFront: true).draft(.init(rules: "the rules", message: "the thread"))
         #expect(text == "Pretty good, thanks for asking!")
         let request = try #require(engine.requests.first)
-        #expect(request.messages == [MindMessage(role: "user", content: "the rules\n\nthe thread")])
+        #expect(request.messages == [MindMessage(role: "system", content: "the rules"), MindMessage(role: "user", content: "the thread")])
         #expect(request.prefixCount == 0, "no prefix of hers is reused or kept")
         #expect(request.sampling.maxTokens == HerMessages.mindTokens && request.sampling.grammar == nil)
         #expect(request.sampling.temperature == 0.7)
@@ -112,15 +112,15 @@ struct HerMessagesDraftersTests {
 
     @Test func inTheBackgroundHerMindDraftsOnlyWhenAlreadyLoaded() async {
         let cold = DraftEngine(loaded: nil)
-        #expect(await Self.mind(cold, inFront: false).draft(instructions: "r", prompt: "p") == nil)
+        #expect(await Self.mind(cold, inFront: false).draft(.init(rules: "r", message: "p")) == nil)
         #expect(cold.loads == 0 && cold.requests.isEmpty, "never loaded in the background")
 
         let warm = DraftEngine(loaded: .cpu)
-        #expect(await Self.mind(warm, inFront: false).draft(instructions: "r", prompt: "p") == "Pretty good, thanks for asking!")
+        #expect(await Self.mind(warm, inFront: false).draft(.init(rules: "r", message: "p")) == "Pretty good, thanks for asking!")
         #expect(warm.loads == 0)
 
         let front = DraftEngine(loaded: nil)
-        #expect(await Self.mind(front, inFront: true).draft(instructions: "r", prompt: "p") == "Pretty good, thanks for asking!")
+        #expect(await Self.mind(front, inFront: true).draft(.init(rules: "r", message: "p")) == "Pretty good, thanks for asking!")
         #expect(front.loads == 1, "in front, a load is allowed")
     }
 
@@ -128,11 +128,11 @@ struct HerMessagesDraftersTests {
         for stop in [MindStop.length, .stopped] {
             let engine = DraftEngine(loaded: .cpu)
             let cut = DraftEngine(pieces: ["Sure, I can"], stop: stop, loaded: .cpu)
-            #expect(await Self.mind(cut, inFront: true).draft(instructions: "r", prompt: "p") == nil, "\(stop)")
-            #expect(await Self.mind(engine, inFront: true).draft(instructions: "r", prompt: "p") != nil)
+            #expect(await Self.mind(cut, inFront: true).draft(.init(rules: "r", message: "p")) == nil, "\(stop)")
+            #expect(await Self.mind(engine, inFront: true).draft(.init(rules: "r", message: "p")) != nil)
         }
         let blank = DraftEngine(pieces: ["  ", "\n"], loaded: .cpu)
-        #expect(await Self.mind(blank, inFront: true).draft(instructions: "r", prompt: "p") == nil)
+        #expect(await Self.mind(blank, inFront: true).draft(.init(rules: "r", message: "p")) == nil)
     }
 
     @Test func whenItsTimeIsUpOnlyItsOwnReplyIsStopped() async {
@@ -140,7 +140,7 @@ struct HerMessagesDraftersTests {
         engine.holding = true
         let timer = ManualTimer()
         let draft = Self.mind(engine, inFront: true, timer: timer)
-        async let text = draft.draft(instructions: "r", prompt: "p")
+        async let text = draft.draft(.init(rules: "r", message: "p"))
         await Self.until { engine.requests.count == 1 }  // in the engine
         #expect(timer.asked == [HerMessages.mindWithin], "its own share of the time")
         #expect(engine.cancels == 0, "nothing is stopped before its time")
@@ -158,20 +158,22 @@ struct HerMessagesDraftersTests {
         let mind = Self.mindDrafter(Self.mind(DraftEngine(loaded: .cpu), inFront: true))
         let coldMind = Self.mindDrafter(Self.mind(DraftEngine(loaded: nil), inFront: false))
 
-        #expect(await Self.chain(mind: mind, onDevice: apple)(Self.sam, "p") == "Pretty good, thanks for asking!")
-        #expect(await Self.chain(mind: coldMind, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await Self.chain(mind: blank, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await Self.chain(mind: nil, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await Self.chain(mind: coldMind, onDevice: none)(Self.sam, "p") == nil)
-        #expect(await Self.chain(mind: nil, onDevice: nil)(Self.sam, "p") == nil)
+        #expect(await Self.chain(mind: mind, onDevice: apple)(Self.sam, Self.asked) == "Pretty good, thanks for asking!")
+        #expect(await Self.chain(mind: coldMind, onDevice: apple)(Self.sam, Self.asked) == "From Apple's model.")
+        #expect(await Self.chain(mind: blank, onDevice: apple)(Self.sam, Self.asked) == "From Apple's model.")
+        #expect(await Self.chain(mind: nil, onDevice: apple)(Self.sam, Self.asked) == "From Apple's model.")
+        #expect(await Self.chain(mind: coldMind, onDevice: none)(Self.sam, Self.asked) == nil)
+        #expect(await Self.chain(mind: nil, onDevice: nil)(Self.sam, Self.asked) == nil)
     }
+
+    static let asked = HerMessages.Ask(rules: "r", message: "p")
 
     @Test func aMindThatNeverAnswersHandsOverToApplesModelInItsTime() async {
         let engine = DraftEngine(loaded: .cpu)
         engine.holding = true
         let chainTimer = ManualTimer()
         let mind = Self.mindDrafter(Self.mind(engine, inFront: true))  // its own stop never fires here
-        async let text = Self.chain(mind: mind, onDevice: { _, _ in "From Apple's model." }, timer: chainTimer)(Self.sam, "p")
+        async let text = Self.chain(mind: mind, onDevice: { _, _ in "From Apple's model." }, timer: chainTimer)(Self.sam, Self.asked)
         await Self.until { engine.requests.count == 1 }
         #expect(chainTimer.asked == [HerMessages.mindWithin + 1])
         chainTimer.fire()
@@ -232,19 +234,19 @@ struct HerMessagesDraftersTests {
     }
 
     @Test func herPromptHasTheirBusyTimesOnlyWhenTheyAllowedIt() {
-        let none = HerMessages.prompt(contactName: "Sam", incoming: "free tonight?", personName: "Jamie")
+        let none = HerMessages.ask(contactName: "Sam", incoming: "free tonight?", personName: "Jamie").rules
         #expect(!none.contains("calendar"), "not allowed: nothing of it")
-        let empty = HerMessages.prompt(contactName: "Sam", incoming: "free tonight?", personName: "Jamie", busy: [])
+        let empty = HerMessages.ask(contactName: "Sam", incoming: "free tonight?", personName: "Jamie", busy: []).rules
         #expect(empty.contains("Nothing is on Jamie's calendar") && empty.contains("no promise"))
-        let busy = HerMessages.prompt(contactName: "Sam", incoming: "free tonight?", personName: "Jamie",
-                                      busy: ["today 6:00 PM to 8:30 PM"])
+        let busy = HerMessages.ask(contactName: "Sam", incoming: "free tonight?", personName: "Jamie",
+                                      busy: ["today 6:00 PM to 8:30 PM"]).rules
         #expect(busy.contains("- today 6:00 PM to 8:30 PM") && busy.contains("never say what the plans are"))
-        #expect(busy.hasSuffix("Sam wrote: free tonight?\nThe reply:"))
+        #expect(!busy.contains("free tonight"), "their words are never in the rules")
     }
 
     @Test func decidePassesTheirBusyTimesToHerDraft() async {
         let asked = PromptBox()
-        let draft: HerMessages.Drafter = { _, prompt in await asked.set(prompt); return "Can't tonight, sorry!" }
+        let draft: HerMessages.Drafter = { _, ask in await asked.set(ask.rules); return "Can't tonight, sorry!" }
         _ = await HerMessages.decide(incoming: "free tonight?", sender: "Sam Rivera", now: HerMessagesTests.noon,
                                      calendar: Self.utc, settings: HerMessagesTests.settings(), ledger: .init(),
                                      personName: "Jamie", busy: ["today 6:00 PM to 8:30 PM"],

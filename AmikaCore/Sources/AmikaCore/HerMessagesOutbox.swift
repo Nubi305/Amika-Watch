@@ -61,7 +61,8 @@ extension HerMessages {
     // MARK: - Which held replies the person may approve as they are
 
     /// Held for these, there is no draft of hers to approve: the person answers themself (crisis first, R-022, R-46500).
-    static let neverOffered: Set<HoldReason> = [.worried, .afterCrisis, .draftFlagged, .unscreened, .botQuestion]
+    static let neverOffered: Set<HoldReason> = [.worried, .afterCrisis, .draftFlagged, .unscreened, .botQuestion,
+                                                .tricky, .disguised, .language, .sensitive, .tone, .claim, .whichPerson, .automated, .notLooked]
 
     /// Whether a held reply may be approved as it is (from its notification or the Shortcuts snippet): it has her draft,
     /// and nothing about the message worried her.
@@ -251,7 +252,7 @@ extension HerMessages.State {
     public mutating func approve(held id: String, now: Date) -> HerMessages.Outgoing? {
         guard let held = held.first(where: { $0.id == id }), HerMessages.offerable(held), let draft = held.draft,
               let sender = held.sender, !sender.isEmpty,
-              let contact = settings.contacts.first(where: { $0.id == held.contactId }), !contact.flagged else { return nil }
+              let contact = settings.contacts.first(where: { $0.id == held.contactId }), !contact.flagged, contact.unlooked == nil else { return nil }
         // to the one who wrote, exactly (crisis-audit r9 MUST 6), never to the contact's name or first handle
         let item = HerMessages.Outgoing(kind: .approved, contactId: contact.id, name: contact.name,
                                         to: sender, text: draft, due: now, made: now)
@@ -260,14 +261,19 @@ extension HerMessages.State {
         return item
     }
 
+    /// A draft of hers to a contact who is flagged, or whose message waits to be looked at, is never handed or given (MUST 9,
+    /// r10 A; `flag` and `hush` also cancel it).
+    private mutating func dropUnlooked() {
+        let stopped = Set(settings.contacts.filter { $0.flagged || $0.unlooked != nil }.map(\.id))
+        outbox.removeAll { $0.kind == .approved && $0.contactId.map(stopped.contains) == true }
+    }
+
     /// The next message to give the shortcut, now: the oldest due and never handed; it is marked handed (never given
     /// twice). Paused, nothing goes. Ones whose time passed by more than `sendWindow` go to `missed`, never sent.
     public mutating func handNext(now: Date) -> HerMessages.Outgoing? {
         guard !settings.paused else { return nil }
         dropMissed(now: now)
-        // a draft of hers to a contact who is flagged is never handed (MUST 9; `flag` also cancels it)
-        let flagged = Set(settings.contacts.filter(\.flagged).map(\.id))
-        outbox.removeAll { $0.kind == .approved && $0.contactId.map(flagged.contains) == true }
+        dropUnlooked()
         guard let i = outbox.indices.filter({ outbox[$0].handed == nil && outbox[$0].due <= now })
             .min(by: { outbox[$0].due < outbox[$1].due }) else { return nil }
         outbox[i].handed = now
@@ -281,6 +287,7 @@ extension HerMessages.State {
         let went = settleGiven(now: now, olderThan: 0)
         guard !settings.paused else { return (nil, went) }
         dropMissed(now: now)
+        dropUnlooked()
         if let i = outbox.indices.filter({ outbox[$0].handed != nil && outbox[$0].given == nil })
             .min(by: { (outbox[$0].handed ?? now) < (outbox[$1].handed ?? now) }) {
             outbox[i].given = now

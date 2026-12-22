@@ -9,7 +9,7 @@ import Foundation
 //   its length is never used (a cut text could say something she did not mean): only one she ended herself.
 // - In the background her mind drafts only when her model is already loaded: loading gigabytes there could get the
 //   app stopped by iOS (not measured on a device). In front, a load counts against the same time.
-// - Her mind's prompt is one message with no prefix of hers: nothing of her persona's memory and nothing of the
+// - Her mind's prompt is the rules and the contact's words, apart, with no prefix of hers: nothing of her persona's memory and nothing of the
 //   contact's message is learned or kept by her mind's learner (it never sees this reply).
 // - Then Apple's on-device model; with neither, `decide` holds the message and asks the person (.unsure).
 
@@ -31,12 +31,12 @@ extension HerMessages {
     /// `mind` is bounded by `mindWithin` (+1 s for its own stop to land) here as well as by its own stop.
     public static func drafting(mind: Drafter?, onDevice: Drafter?, mindWithin: TimeInterval = mindWithin,
                                 after: @escaping After = gcdAfter) -> Drafter {
-        { contact, prompt in
-            if let mind, let text = await bounded(within: mindWithin + 1, after: after, { await mind(contact, prompt) }),
+        { contact, ask in
+            if let mind, let text = await bounded(within: mindWithin + 1, after: after, { await mind(contact, ask) }),
                usable(text) {
                 return text
             }
-            if let onDevice, let text = await onDevice(contact, prompt), usable(text) { return text }
+            if let onDevice, let text = await onDevice(contact, ask), usable(text) { return text }
             return nil
         }
     }
@@ -53,12 +53,13 @@ extension HerMessages {
 
     static func usable(_ text: String) -> Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    /// Her mind's request for one draft: the rules and the prompt as one message, no prefix, her sampling, short.
-    public static func mindRequest(instructions: String, prompt: String, seed: UInt32) -> MindRequest {
+    /// Her mind's request for one draft: the rules (the system's part) and the contact's words (the user's) apart, no
+    /// prefix, her sampling, short.
+    public static func mindRequest(_ ask: Ask, seed: UInt32) -> MindRequest {
         var sampling = MindSampling.her(seed: seed)
         sampling.temperature = 0.7
         sampling.maxTokens = mindTokens
-        return MindRequest(messages: [MindMessage(role: "user", content: instructions + "\n\n" + prompt)],
+        return MindRequest(messages: [MindMessage(role: "system", content: ask.rules), MindMessage(role: "user", content: ask.message)],
                            prefixCount: 0, sampling: sampling)
     }
 }
@@ -78,12 +79,12 @@ public final class HerMessagesMindDraft: @unchecked Sendable {
     }
 
     /// Her draft, or nil: her model not loaded in the background, the time up, a stop, a failure or nothing said.
-    public func draft(instructions: String, prompt: String, within seconds: TimeInterval = HerMessages.mindWithin,
+    public func draft(_ ask: HerMessages.Ask, within seconds: TimeInterval = HerMessages.mindWithin,
                       seed: UInt32 = 7) async -> String? {
         guard inFront() || governor.loadedCompute != nil else { return nil }
         let governor = governor
         let ticket = governor.ticket()
-        let request = HerMessages.mindRequest(instructions: instructions, prompt: prompt, seed: seed)
+        let request = HerMessages.mindRequest(ask, seed: seed)
         // The bound (`after`) stops this reply only, wherever it is (waiting, loading, running); once it has ended, the
         // ticket names nothing and the stop does nothing.
         after(seconds) { governor.stop(ticket) }

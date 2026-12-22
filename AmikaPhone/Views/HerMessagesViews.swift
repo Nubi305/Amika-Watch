@@ -178,8 +178,8 @@ private struct ContactRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(contact.name).font(.body)
                 Text(summary).font(.footnote)
-                if contact.flagged {
-                    Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
+                if contact.flagged || contact.unlooked != nil {
+                    Text(HerMessages.waitsForLook(contact))
                         .font(.footnote)
                 }
             }
@@ -199,12 +199,20 @@ private struct HeldRow: View {
     let edit: () -> Void
     @Binding var sendLine: String?
     private var messages: PhoneHerMessages { PhoneHerMessages.shared }
+    private var asksWho: Bool { held.reasons.contains(.whichPerson) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(held.contactName): \(held.incoming)").font(.body)
+            // someone who may not be them is shown as their phone names them, never as the person's contact
+            Text("\(asksWho ? HerMessages.shown(held.sender ?? "Someone", 60) : held.contactName): \(HerMessages.shown(held.incoming, 2000))")
+                .font(.body)
             if let draft = held.draft { Text("Her draft: \(draft)").font(.callout) }
             Text("Held: " + held.reasons.map(HerMessages.why).joined(separator: ", ")).font(.footnote)
+            if asksWho {
+                Button("This Is \(held.contactName)") { messages.confirmSender(held) }
+                    .buttonStyle(.borderless)
+                    .accessibilityHint("Reply for Me answers this sender as \(held.contactName) from now on")
+            }
             HStack {
                 if let draft = held.draft {
                     Button("Send") { Task { sendLine = await messages.send(held, text: draft).line } }
@@ -227,7 +235,7 @@ private struct HeldEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("\(held.contactName) wrote") { Text(held.incoming) }
+                Section("\(held.contactName) wrote") { Text(HerMessages.shown(held.incoming, HerMessages.maxKept)) }
                 Section("Your reply") {
                     TextField("Reply", text: $text, axis: .vertical)
                         .accessibilityIdentifier("herMessages.editText")
@@ -274,8 +282,8 @@ struct HerPersonScreen: View {
                         Text("Send for Me").tag(HerMessages.Mode.autoSend)
                         Text("Ask Me First").tag(HerMessages.Mode.askFirst)
                     }
-                    if contact.flagged {
-                        Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
+                    if contact.flagged || contact.unlooked != nil {
+                        Text(HerMessages.waitsForLook(contact))
                             .font(.footnote)
                         Button("I've Checked on Them") { messages.update { $0.clearFlag(contact: contact.id) } }
                     }

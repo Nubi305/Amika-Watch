@@ -4,7 +4,7 @@ import Foundation
 // (D-009): what came in, what she sent, and the person's standing orders for that person ("tell Sam I'm busy until 5",
 // "be warm with Mom", "reply to Alex for me today"). The person gives orders to her by voice or text (`command`, read in
 // her hands' turn on the iPhone, after the turn's crisis screen) or in the person's screen in Settings. Her drafts read
-// the orders and the recent thread (`HerMessages.prompt`). Forget a person, and Delete All, remove it.
+// the orders and the recent thread (`HerMessages.ask`). Forget a person, and Delete All, remove it.
 //
 // A closed grammar, like her other hands (D-431/D-434): the whole utterance is one of the forms below, and every form
 // but "reply to X for me" names someone she already answers. "tell <name> …" is a standing order only for a person she
@@ -21,6 +21,9 @@ extension HerMessages {
         /// Their message flagged the crisis screen, sounded worried, or was not read in time: the person sees it here,
         /// and it never goes into her drafts.
         public var keptFromDrafts: Bool
+        /// The held reply (its id) this message of theirs waits in, until the person answers or dismisses it. Nil in an
+        /// older file.
+        public var waiting: String?
 
         public init(id: String = UUID().uuidString, from: From, text: String, at: Date, keptFromDrafts: Bool = false) {
             (self.id, self.from, self.text, self.at, self.keptFromDrafts) = (id, from, text, at, keptFromDrafts)
@@ -85,6 +88,15 @@ extension HerMessages {
         public func recent(before now: Date) -> [Line] {
             Array(lines.filter { !$0.keptFromDrafts && $0.at < now && now.timeIntervalSince($0.at) < Self.contextWindow }
                 .suffix(Self.contextLines))
+        }
+
+        /// A message of theirs from the last day still waits for the person.
+        func waits(at now: Date) -> Bool {
+            lines.contains { $0.waiting != nil && $0.at <= now && now.timeIntervalSince($0.at) < Self.contextWindow }
+        }
+
+        mutating func settled(_ held: String) {
+            for i in lines.indices where lines[i].waiting == held { lines[i].waiting = nil }
         }
 
         mutating func prune(now: Date) { orders.removeAll { !$0.standing(at: now) } }

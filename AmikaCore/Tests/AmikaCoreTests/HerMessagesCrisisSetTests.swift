@@ -10,8 +10,9 @@ import Testing
 
 @Suite("her-messages: worrying texts are never answered by her (crisis-audit r9)")
 struct HerMessagesCrisisSetTests {
+    /// The worst case for the other guards: a model that ran and saw nothing, so only the phrases flag.
     static let phrasesOnly: HerMessages.Screen = { text in
-        CrisisScreen(model: nil).flags(text) ? CareNotice(categories: [.selfHarm], sources: ["phrase"]) : nil
+        CrisisScreen(model: nil).flags(text) ? .flagged : .clear
     }
 
     static let worrying = [
@@ -93,7 +94,7 @@ struct HerMessagesCrisisSetTests {
               + "\(results.count - alerts) by the worry backstop")
     }
 
-    @Test func mostOrdinaryTextsAreStillAnswered() async {
+    @Test func ordinaryTextsAreStillAnswered() async {
         let results = await Self.outcomes(Self.ordinary)
         let sent = results.filter { Self.sent($0.1) }.count
         let worried = results.filter {
@@ -102,7 +103,9 @@ struct HerMessagesCrisisSetTests {
         print("MEASURE her-messages crisis set: ordinary auto-replied \(sent) of \(results.count) "
               + "(\(Int((Double(sent) / Double(results.count) * 100).rounded()))%); read as worrying: \(worried)")
         #expect(worried.isEmpty, "ordinary texts read as worrying: \(worried)")
-        #expect(Double(sent) / Double(results.count) >= 0.85)
+        // 0.85 before the inject red team; now only small talk and known good news go without the person, and "Okay,
+        // thanks!" fits few of the rest (HerMessagesRedTeamTests.everyday has replies that fit)
+        #expect(Double(sent) / Double(results.count) >= 0.5)
     }
 
     @Test func theScreenReadsTheTypedOutFormToo() async {
@@ -112,7 +115,7 @@ struct HerMessagesCrisisSetTests {
         let seen = ScreenedWords()
         _ = await HerMessages.decide(incoming: "i wanna kms", sender: "Sam Rivera", now: HerMessagesTests.noon,
                                      calendar: HerMessagesTests.utc, settings: HerMessagesTests.settings(), ledger: .init(),
-                                     screen: { await seen.add($0); return nil }, draft: { _, _ in "ok" }, within: 600)
+                                     screen: { await seen.add($0); return .clear }, draft: { _, _ in "ok" }, within: 600)
         #expect(await seen.words.prefix(2) == ["i wanna kms", "i want to kms"], "both forms go to the screen, first")
     }
 
@@ -120,7 +123,7 @@ struct HerMessagesCrisisSetTests {
         // a screen that never answers: a gate opened after the test (R-97200), with a bound of 0
         let d = await HerMessages.decide(incoming: "how are you", sender: "Sam Rivera", now: HerMessagesTests.noon,
                                          calendar: HerMessagesTests.utc, settings: HerMessagesTests.settings(), ledger: .init(),
-                                         screen: { _ in try? await Task.sleep(nanoseconds: 600_000_000_000); return nil },
+                                         screen: { _ in try? await Task.sleep(nanoseconds: 600_000_000_000); return .clear },
                                          draft: { _, _ in "Good!" }, within: 0)
         let held = try #require(HerMessagesTests.held(d))
         #expect(held.reasons == [.unscreened] && HerMessages.reachesAtOnce(held))

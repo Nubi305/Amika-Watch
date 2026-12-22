@@ -120,12 +120,12 @@ final class PhoneHerMessages {
         syncPause()  // step 4: the Control Center control's pause, taken first
         let name = PhoneIntentDoor.model?.persona.userName
         let now = Date()
-        // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.prompt)
+        // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.ask)
         let thread = state.settings.contact(for: sender).flatMap { state.threads[$0.id] } ?? HerMessages.Conversation()
         let decision = await HerMessages.decide(
             incoming: message, sender: sender, now: now, calendar: .current, settings: state.settings, ledger: state.ledger,
             thread: thread, personName: name, busy: Self.busy(now: now), screen: Self.screen,
-            draft: Self.drafter(personName: name, mind: PhoneHerMind.shared.textDrafter(
+            draft: Self.drafter(mind: PhoneHerMind.shared.textDrafter(
                 inFront: UIApplication.shared.applicationState == .active)))
         // Delete All while she read it: nothing of it is kept or sent.
         guard !PhoneIntentDoor.deleting else { return "" }
@@ -160,18 +160,15 @@ final class PhoneHerMessages {
     private func stillSends(to id: String, at now: Date) -> Bool {
         syncPause()
         return state.settings.enabled && !state.settings.paused
-            && state.settings.contacts.contains { $0.id == id && !$0.flagged && $0.answered(at: now) }
+            && state.settings.contacts.contains { $0.id == id && !$0.flagged && $0.unlooked == nil && $0.answered(at: now) }
     }
 
     // MARK: - The screen and her drafter
 
     /// The bundled crisis screen (its model, and the phrases), on the text alone: nothing of a contact's message is
     /// paired with the person's own turns (CrisisScreen.flags keeps nothing). Off the main thread: the first reading
-    /// may load the model file.
-    nonisolated static let screen: HerMessages.Screen = { text in
-        let flagged = await Task.detached(priority: .userInitiated) { PhoneCrisisScreen.shared.flags(text) }.value
-        return flagged ? CareNotice(categories: [.selfHarm], sources: ["user"]) : nil
-    }
+    /// may load the model file. Without the model's own reading she sends nothing (crisis-audit r10 B).
+    nonisolated static let screen: HerMessages.Screen = HerMessages.screen(by: PhoneCrisisScreen.shared)
 
     /// Step 5: when the person is busy today and tomorrow, as times only (HerMessages.busy), only when they turned
     /// Calendar on in Settings and allowed it; nil otherwise. Read from EventKit on this iPhone; it never leaves it.
@@ -185,20 +182,18 @@ final class PhoneHerMessages {
 
     /// Step 5: her mind first (when it is made; in the background only when her model is already loaded), then Apple's
     /// on-device model; nil from both, and she holds and asks (HerMessages.drafting). Never a canned reply.
-    nonisolated static func drafter(personName: String?, mind: HerMessagesMindDraft?) -> HerMessages.Drafter {
+    nonisolated static func drafter(mind: HerMessagesMindDraft?) -> HerMessages.Drafter {
         let mindDrafter: HerMessages.Drafter? = mind.map { mind in
-            { @Sendable _, prompt in
-                await mind.draft(instructions: HerMessages.instructions(personName: personName), prompt: prompt)
-            }
+            { @Sendable _, ask in await mind.draft(ask) }
         }
         return HerMessages.drafting(mind: mindDrafter,
-                                    onDevice: { @Sendable _, prompt in await Self.draft(prompt: prompt, personName: personName) })
+                                    onDevice: { @Sendable _, ask in await Self.draft(ask) })
     }
 
     /// Her draft from the on-device model (LiteAmika.draftText), or nil (not available, refused, failed): she then
-    /// holds and asks. `prompt`: HerMessages.prompt (their standing orders, the recent thread, their message).
-    nonisolated static func draft(prompt: String, personName: String?) async -> String? {
-        await LiteAmika.draftText(instructions: HerMessages.instructions(personName: personName), prompt: prompt)
+    /// holds and asks. `ask`: HerMessages.ask (the rules apart from the contact's own words).
+    nonisolated static func draft(_ ask: HerMessages.Ask) async -> String? {
+        await LiteAmika.draftText(instructions: ask.rules, prompt: ask.message)
     }
 
     // MARK: - The person's notifications
@@ -236,6 +231,11 @@ final class PhoneHerMessages {
         return result
     }
 
+    /// The person says who wrote: the sender is this contact, answered as them from now on (HerMessages.State.confirm).
+    func confirmSender(_ held: HerMessages.Held) {
+        update { $0.confirm(sender: held.id) }
+    }
+
     func dismiss(_ held: HerMessages.Held) {
         update { $0.dismiss(held: held.id) }
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.heldId(held.id)])
@@ -262,8 +262,8 @@ final class PhoneHerMessages {
     func addOrder(_ text: String, contact: HerMessages.Contact) async -> Bool {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return true }
-        if let flagged = await Self.screen(words) {
-            PhoneIntentDoor.model?.typedOrderReadsAsCrisis(words, screened: flagged)
+        if await Self.screen(words) == .flagged {
+            PhoneIntentDoor.model?.typedOrderReadsAsCrisis(words, screened: CareNotice(categories: [.selfHarm], sources: ["user"]))
             return false
         }
         guard !PhoneIntentDoor.deleting else { return true }

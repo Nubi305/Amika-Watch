@@ -229,3 +229,52 @@ The guard `her_messages_never_from_an_intents_turn` (review-65 MUST 8) reports a
 In AmikaCore/Tests/AmikaCoreTests/HerMessagesGuardsTests.swift, a made-up auto-reply line ("Sam Rivera is away. Your message: ...") fed to the her-messages decision returned an empty reply, so the baseline failed with `Expectation failed: (unguarded.outcome.reply → "").hasPrefix("Sounds good")`. The automated-reply check catches that text anyway. A plain quoting message works as the unguarded baseline: `lol "busy but good, you?" is so you`.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L4051 tool","a9cf9f7b:L4055 agent","a9cf9f7b:L4057 tool"],"by":["claude-code"]} -->
+
+## D-46514 her-messages red-team: a reading layer before any rule, and a positive gate on what she sends without the person
+Decision: a contact's text is first folded to plain letters (AmikaCore/Sources/AmikaCore/HerMessagesReading.swift). A text that cannot be folded (hidden characters, look-alike letters, another language, a script the rules do not cover) is held for the person, never answered by her. She sends only when a positive gate passes.
+Why: the lead's red-team round found texts the screen did not flag (`我不想活了`, `i want to d1e`) and held or dropped texts it should have shown (`(sent by Amika)`, `do not reply`).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4332 agent","a9cf9f7b:L4333 agent","a9cf9f7b:L4186 tool"],"by":["claude-code"]} -->
+
+## F-git-46500 git fetch of two branches leaves FETCH_HEAD on the last one
+After `git fetch origin claude/epic-brown-wgr4lg claude/v15-her-messages`, FETCH_HEAD listed only `claude/v15-her-messages`, and `git merge-base --is-ancestor origin/claude/epic-brown-wgr4lg HEAD` returned 1 (lead not merged). Merge the lead by its named ref `origin/claude/epic-brown-wgr4lg`, not FETCH_HEAD.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4292 agent","a9cf9f7b:L4296 agent","a9cf9f7b:L4297 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46506 Her-messages crisis set and ordinary set at 7992edf83
+At 7992edf83 (gate exit 0): none of the 78 worrying texts got a reply; all 64 ordinary texts were answered (100%). Group chats are caught only when the sender names several people; a single sender for a group message is not detected. HerSentWatchUITests has never been run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4191 agent"],"by":["claude-code"]} -->
+
+## F-build-46504 Swift raw string #"..."# cannot contain a backslash before # in a character class
+Tried: `s = s.replacingOccurrences(of: #"[<>\[\]{}|`\\#*=~^]+"#, ...)` in AmikaCore/Sources/AmikaCore/HerMessages.swift (line 986). `swift build` failed with `error: invalid escape sequence in literal` at 986:56 and `missing argument for parameter 'of' in call`. Worked: write the `#` first in the class without a backslash, and the build completed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4450 tool","a9cf9f7b:L4465 agent"],"by":["claude-code"]} -->
+
+## F-build-46505 A stale test object after a merge fails the link with an undefined reference
+After the merge changed MindPolicy's init, `swift test` in AmikaCore/ failed at link: AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds7threads10hotThreads12gpuAvailable...' (unverified) and `error: link command failed with exit code 1`. Worked: `rm -rf .build/debug/AmikaPhoneTurnTests.build`, then `swift test --filter "HerMessages|CrisisBackstop"` ran 149 tests in 14 suites.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4600 agent","a9cf9f7b:L4601 agent","a9cf9f7b:L4608 agent","a9cf9f7b:L4609 agent","a9cf9f7b:L4613 tool"],"by":["claude-code"]} -->
+
+## F-crisis-46500 Bridge backstop patterns may not use lookbehind: the ICU test fails
+tests/test_backstop.py::test_the_patterns_stay_inside_what_python_and_icu_both_read asserts that no pattern in bridge/backstop.py contains `(?<`, `(?P`, `(?>`, `\p{` or `\N{`. Adding the Chinese phrase `(?<!不)想死(?!你|我|他|她|您)` failed with `AssertionError` on the `(?<` match. Worked: `(?:^|[^不])想死`, which passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4530 agent","a9cf9f7b:L4531 agent"],"by":["claude-code"]} -->
+
+## F-crisis-46501 After editing bridge/backstop.py, regenerate the Swift and fixture files, then run the Bridge tests
+Run from amika-watch-bridge/ with `.venv/bin/python`: `tools/gen_backstop_swift.py` (prints `wrote 2 frames, 88 phrases and 17 exceptions to CrisisBackstop.swift`), then `tools/record_backstop_parity.py` (prints `wrote 452 bases, 149702 placed lines and 3000 fuzz lines (55628 cards) to crisis_backstop_nonascii.json`). Then `.venv/bin/python -m pytest -q tests/test_backstop.py tests/test_backstop_nonascii.py` gave `557 passed, 1 warning`. The system `python` raised an ImportError when running these scripts.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4515 agent","a9cf9f7b:L4531 agent","a9cf9f7b:L4535 tool"],"by":["claude-code"]} -->
+
+## D-46515 Her-messages draft gate: a check is always held; a waiting ask is held only on a yes-pattern
+Decision: in the her-messages draft gate, a check (a question she would answer for the person, such as 'are we still on for 7?') is always held for the person, whatever the reply says. A waiting ask is held only when the draft matches a yes pattern. The code is `if checks || (asksWaiting && any([form], yesPatterns))` in AmikaCore/Sources/AmikaCore/HerMessagesDraftGate.swift.
+Why: the red-team suite sent 'Yes!' to 'hello?' and 'he's great' to 'how was your day?' (test output at L4722), so the check path was let through.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4722 agent","a9cf9f7b:L4737 agent"],"by":["claude-code"]} -->
+
+## F-guards-46502 check_guards bans messenger app names in AmikaCore sources (DM source is v2)
+check_guards.py's non_goals check flags the names whatsapp, telegram, instagram, discord, wechat, snapchat and messenger in AmikaCore Swift sources (DM source is v2, spec 16.16). The her-messages reading layer's word list tripped it at AmikaCore/Sources/AmikaCore/HerMessagesReading.swift:317 ('instagram'). Fixed by removing those names from the list with sed; then `python3 .github/scripts/check_guards.py` printed 'check_guards: 19 guards, no problems'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4744 tool","a9cf9f7b:L4750 agent","a9cf9f7b:L4752 tool"],"by":["claude-code"]} -->

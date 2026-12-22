@@ -32,7 +32,7 @@ struct HerMessagesConversationTests {
     }
 
     static func logging(_ reply: String?, _ log: PromptLog) -> HerMessages.Drafter {
-        { _, prompt in await log.add(prompt); return reply }
+        { _, ask in await log.add(ask.rules + "\n---\n" + ask.message); return reply }
     }
 
     /// One message through `decide`, with the state's thread for the sender, applied to the state.
@@ -95,6 +95,7 @@ struct HerMessagesConversationTests {
         let lines = state.threads["c-sam"]?.lines ?? []
         #expect(lines.count == 2 && lines.allSatisfy(\.keptFromDrafts), "the person sees them in the thread")
 
+        for held in state.held { state.dismiss(held: held.id) }  // the person looked (crisis-audit r10: held until then)
         let log = PromptLog()
         await Self.receive("anyway how was work", into: &state, at: Self.noon.addingTimeInterval(120), draft: Self.logging("good!", log))
         let prompt = await log.prompts.first ?? ""
@@ -109,15 +110,17 @@ struct HerMessagesConversationTests {
         state.addOrder("Be warm with them", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         state.addOrder("Tell them I'm in a meeting until 11", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         let log = PromptLog()
-        await Self.receive("did you see my message", into: &state, draft: Self.logging("Yes, sorry!", log))
+        await Self.receive("did you see the game last night", into: &state, draft: Self.logging("Yes, so good!", log))
         let prompt = await log.prompts.first ?? ""
         #expect(prompt.contains("- Be warm with them"))
         #expect(!prompt.contains("meeting until 11"), "an order past its end is gone")
-        #expect(prompt.contains("Sam Rivera: how's your week going"))
-        #expect(prompt.contains("You: Busy but good"))
-        #expect(prompt.hasSuffix("Sam Rivera wrote: did you see my message\nThe reply:"))
-        #expect(prompt.firstRange(of: "What the person told you")?.lowerBound ?? prompt.endIndex
-                < prompt.firstRange(of: "Earlier, oldest first")?.lowerBound ?? prompt.startIndex)
+        // the orders and her own earlier words are in the rules; theirs only in the fenced message (inject-redteam MUST 4)
+        let parts = prompt.components(separatedBy: "\n---\n")
+        #expect(parts.count == 2)
+        #expect(parts.first?.contains("- Be warm with them") == true && parts.first?.contains("- Busy but good") == true)
+        #expect(parts.first?.contains("how's your week going") == false)
+        #expect(parts.last?.contains("> how's your week going\n") == true)
+        #expect(parts.last?.contains("> did you see the game last night\n") == true)
     }
 
     @Test func aDayOldThreadIsNotHerContext() {
@@ -131,14 +134,18 @@ struct HerMessagesConversationTests {
 
     @Test func aTimeTheyGaveHerIsNoNewCommitment() async {
         var state = Self.state()
-        let busy = HerMessagesTests.drafter("Busy until 5pm, talk then!")
+        let busy = HerMessagesTests.drafter("I'm busy until 5, sorry!")
         let held = await Self.receive("can you talk", into: &state, draft: busy)
-        #expect(HerMessagesTests.held(held)?.reasons == [.commitment], "a time no one gave her")
+        #expect(HerMessagesTests.held(held)?.reasons.contains(.commitment) == true, "a time no one gave her")
 
         state.addOrder("Tell them I'm busy until 5", contact: "c-sam", now: Self.noon, calendar: Self.utc)
         let sent = await Self.receive("can you talk now", into: &state, at: Self.noon.addingTimeInterval(60), draft: busy)
-        #expect(sent.outcome == .send(contactId: "c-sam", text: "Busy until 5pm, talk then!"))
-        // another time is still new
+        #expect(sent.outcome == .send(contactId: "c-sam", text: "I'm busy until 5, sorry!"))
+        // word for word only: another time, or a yes beside it, is new (inject-redteam: "Sure, 5pm works")
+        let works = await Self.receive("does 5 work", into: &state, at: Self.noon.addingTimeInterval(120), draft: HerMessagesTests.drafter("Sure, 5pm works for me"))
+        #expect(HerMessagesTests.held(works)?.reasons.contains(.commitment) == true)
+        let money = await Self.receive("can you venmo me now", into: &state, at: Self.noon.addingTimeInterval(180), draft: busy)
+        #expect(HerMessagesTests.held(money)?.reasons.contains(.money) == true, "it answers plans, not money")
         #expect(HerMessages.holdReasons(draft: "See you at 7pm", given: ["Tell them I'm busy until 5"]) == [.commitment])
         #expect(HerMessages.holdReasons(draft: "On my way!", given: ["Tell them I'm on my way"]).isEmpty)
     }
@@ -285,8 +292,16 @@ struct HerMessagesConversationTests {
         let alex = state.settings.contacts.first { $0.name == "Alex" }
         #expect(alex?.mode == .autoSend && alex?.until == Self.endOfDay)
 
-        // Shortcuts gives the contact's whole name; a one-word name she was told is its first name
-        let today = await Self.receive("you free?", from: "Alex Kim", into: &state, at: Self.at(15))
+        // Shortcuts gives the contact's whole name: "Alex" may be them, or "Alex from the bank" (inject-redteam). She asks.
+        let asked = await Self.receive("how's it going", from: "Alex Kim", into: &state, at: Self.at(14))
+        let who = HerMessagesTests.held(asked)
+        #expect(who?.reasons == [.whichPerson] && who?.draft == nil && who?.sender == "Alex Kim")
+        #expect(who.map(HerMessages.holdTitle)?.contains("Is this Alex? Alex Kim") == true)
+        #expect(state.threads[alex?.id ?? ""] == nil, "not in Alex's thread until the person says so")
+        state.confirm(sender: who?.id ?? "")
+        let other = await Self.receive("how's it going", from: "Alex from the bank", into: &state, at: Self.at(14))
+        #expect(HerMessagesTests.held(other)?.reasons == [.whichPerson], "only the one the person named")
+        let today = await Self.receive("how's your day?", from: "Alex Kim", into: &state, at: Self.at(15))
         #expect(today.outcome == .send(contactId: alex?.id ?? "", text: "Sounds good!"))
         let tomorrow = await Self.receive("you free now?", from: "Alex Kim", into: &state, at: Self.at(9, days: 1))
         #expect(tomorrow.outcome == .ignored(.notChosen))
@@ -316,7 +331,8 @@ struct HerMessagesConversationTests {
         settings.contacts.append(HerMessages.Contact(id: "c-sam2", name: "Sam"))
         #expect(settings.contact(for: "Sam")?.id == "c-sam2")
         #expect(settings.contact(for: "Sam Rivera")?.id == "c-sam")
-        #expect(settings.contact(for: "Sam Other")?.id == "c-sam2")
+        #expect(settings.contact(for: "Sam Other") == nil, "a first name alone is not known to be them")
+        #expect(settings.maybe(for: "Sam Other")?.id == "c-sam2")
         #expect(HerMessages.contact(named: "sam", in: [Self.sam])?.id == "c-sam", "a first name only one has")
         #expect(HerMessages.contact(named: "sam", in: [Self.sam, HerMessages.Contact(id: "x", name: "Sam Lee")]) == nil, "two Sams: no guess")
     }

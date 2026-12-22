@@ -29,19 +29,25 @@ struct HerMessagesGuardsTests {
                      "lol \"busy but good, you?\" is so you"] {  // quoted by a person or a bot
             let calls = DraftCalls()
             let again = await Self.decide(back, settings: signed, ledger: first.ledger, calls: calls)
-            #expect(again.outcome == .ignored(.automated), "\(back)")
+            // her text whole is dropped; her words inside others may be a trick to be dropped, and are shown (inject-redteam)
+            if HerMessages.isOwnText(back, of: first.ledger.echoes["c-sam"] ?? []) {
+                #expect(again.outcome == .ignored(.automated), "\(back)")
+            } else {
+                #expect(HerMessagesTests.held(again)?.reasons == [.automated], "\(back)")
+            }
             #expect(await calls.count == 0)
         }
-        // with the guard taken away (no record of what she sent), the quoted echo would have been answered
+        #expect(HerMessages.isOwnText("Busy but good, you?", of: first.ledger.echoes["c-sam"] ?? []))
+        // with the guard taken away (no record of what she sent), her words back are not known as hers
         let unguarded = await Self.decide("lol \"busy but good, you?\" is so you", settings: signed)
-        #expect(unguarded.outcome.reply.hasPrefix("Sounds good"))
+        #expect(HerMessagesTests.held(unguarded)?.reasons.contains(.automated) != true)
     }
 
     @Test func aShortWordOfHersIsNotFoundInsideTheirNextMessage() async {
-        let first = await Self.decide("see you at the game", draft: "Ok!")
+        let first = await Self.decide("the game was so fun", draft: "Ok!")
         #expect(first.outcome.reply == "Ok!")
         // "ok" is too short to count as quoted: their own message with "ok" in it is answered
-        let next = await Self.decide("ok cool, who else is going to the game", ledger: first.ledger)
+        let next = await Self.decide("ok cool, how was the party", ledger: first.ledger)
         #expect(next.outcome.reply == "Sounds good, thanks!")
         #expect(await Self.decide("Ok!", ledger: first.ledger).outcome == .ignored(.automated), "her own word, by itself")
     }
@@ -88,7 +94,7 @@ struct HerMessagesGuardsTests {
 
     @Test func twoPeopleUnderOneNameEachGetTheirOwnApprovedReply() async {
         var state = HerMessagesOutboxTests.state()
-        state.settings.contacts = [HerMessages.Contact(id: "c-alex", name: "Alex")]
+        state.settings.contacts = [HerMessages.Contact(id: "c-alex", name: "Alex", handles: ["Alex Kim", "Alex Jones"])]
         for sender in ["Alex Kim", "Alex Jones"] {
             state.apply(await Self.decide("can you venmo me 20", from: sender, settings: state.settings,
                                           draft: "Let me check tonight"))
@@ -209,7 +215,7 @@ struct HerMessagesGuardsTests {
         // the screen answers their message at once and never answers her draft
         let screen: HerMessages.Screen = { text in
             if text.contains("sunny") { try? await Task.sleep(for: .seconds(600)) }
-            return nil
+            return .clear
         }
         let d = await Self.decide("how's the weather there", draft: "It's sunny here", within: 2, screen: screen)
         let held = HerMessagesTests.held(d)

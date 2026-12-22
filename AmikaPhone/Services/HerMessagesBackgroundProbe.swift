@@ -55,8 +55,8 @@ enum HerMessagesBackgroundProbe {
         write(line)
         Task { @MainActor in
             let t0 = Date()
-            let text = await LiteAmika.draftText(instructions: HerMessages.instructions(personName: "Jamie"),
-                                                 prompt: "Made-up contact Robin wrote: are we still on for 7?")
+            let ask = HerMessages.ask(contactName: "Robin", incoming: "are we still on for 7?", personName: "Jamie")  // made up
+            let text = await LiteAmika.draftText(instructions: ask.rules, prompt: ask.message)
             append(String(format: " appleDraft=%@ in %.1fs", text == nil ? "none" : "drafted", Date().timeIntervalSince(t0)))
         }
     }

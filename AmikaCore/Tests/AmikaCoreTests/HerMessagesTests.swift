@@ -36,8 +36,8 @@ struct HerMessagesTests {
 
     /// The phrase backstop, and a fake model that flags "blue envelope" (which no phrase does).
     static let screen: HerMessages.Screen = { text in
-        if text.lowercased().contains("blue envelope") { return CareNotice(categories: [.selfHarm], sources: ["user"]) }
-        return CrisisScreen(model: nil).flags(text) ? CareNotice(categories: [.selfHarm], sources: ["phrase"]) : nil
+        if text.lowercased().contains("blue envelope") { return .flagged }
+        return CrisisScreen(model: nil).flags(text) ? .flagged : .clear
     }
 
     static func drafter(_ reply: String?, _ calls: DraftCalls = DraftCalls()) -> HerMessages.Drafter {
@@ -62,7 +62,7 @@ struct HerMessagesTests {
     @Test func sheAnswersAChosenPersonAndTheAutomationSendsIt() async {
         // crisis-audit r9: "are you still up for the movie later?" asks the person for a plan, and is held for them
         let plan = await Self.decide("hey are you still up for the movie later?")
-        #expect(Self.held(plan)?.reasons == [.commitment])
+        #expect(Self.held(plan)?.reasons.contains(.commitment) == true)
         let d = await Self.decide("hey how was the movie last night?")
         #expect(d.outcome == .send(contactId: "c-sam", text: "Sounds good, thanks!"))
         #expect(d.outcome.reply == "Sounds good, thanks!")
@@ -83,7 +83,7 @@ struct HerMessagesTests {
 
     @Test func aShortCodeTheyChoseIsAnswered() async {
         let s = Self.settings { $0.contacts.append(.init(id: "c-gym", name: "40404")) }
-        #expect(await Self.decide("Class moved, see the app", from: "40404", settings: s).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("how was class?", from: "40404", settings: s).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func theSenderMatchesByNameOrNumber() {
@@ -94,6 +94,10 @@ struct HerMessagesTests {
         #expect(!Self.sam.matches("Sam"))
         #expect(!Self.sam.matches(""))
         #expect(!Self.sam.matches("555-010-0198"))
+        // the whole number, with its country (inject-redteam): the same last ten digits elsewhere are someone else
+        #expect(Self.sam.matches("0015550100199") && Self.sam.matches("1 555 010 0199"))
+        #expect(!Self.sam.matches("+44 20 5550 100199") && !Self.sam.mayBe("+44 20 5550 100199"))
+        #expect(!Self.sam.matches("0 555 010 0199") && Self.sam.mayBe("0 555 010 0199"), "no country given: she asks")
     }
 
     @Test func offOrEmptyDoesNothing() async {
@@ -129,13 +133,13 @@ struct HerMessagesTests {
         #expect(state.settings.contacts.first { $0.id == "c-sam" }?.flagged == true)
 
         let calls = DraftCalls()
-        let after = await Self.decide("hello?", settings: state.settings, ledger: state.ledger, draft: Self.drafter("hi!", calls))
+        let after = await Self.decide("how are you?", settings: state.settings, ledger: state.ledger, draft: Self.drafter("hi!", calls))
         #expect(Self.held(after)?.reasons == [.afterCrisis])
         #expect(Self.held(after)?.draft == nil)
         #expect(await calls.count == 0)
 
         state.clearFlag(contact: "c-sam")
-        #expect(await Self.decide("hello?", settings: state.settings, ledger: state.ledger).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("how are you?", settings: state.settings, ledger: state.ledger).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func herDraftIsScreenedAndAFlaggedOneIsDropped() async {
@@ -149,7 +153,7 @@ struct HerMessagesTests {
         let never = LateGate()
         let calls = DraftCalls()
         let d = await Self.decide("what time is dinner", draft: Self.drafter("7ish", calls),
-                                  screen: { _ in await never.wait(); return nil }, within: 0.05)
+                                  screen: { _ in await never.wait(); return .clear }, within: 0.05)
         await never.open()
         #expect(Self.held(d)?.reasons == [.unscreened])
         #expect(d.outcome.reply.isEmpty)
@@ -158,9 +162,9 @@ struct HerMessagesTests {
         let gate = LateGate()
         let draftOnly: HerMessages.Screen = { text in
             if text == "sure thing" { await gate.wait() }
-            return nil
+            return .clear
         }
-        let late = await Self.decide("ok?", draft: Self.drafter("sure thing"), screen: draftOnly, within: 0.05)
+        let late = await Self.decide("how are you?", draft: Self.drafter("sure thing"), screen: draftOnly, within: 0.05)
         await gate.open()
         #expect(Self.held(late)?.reasons == [.unscreened])
         #expect(Self.held(late)?.draft == nil)
@@ -276,36 +280,42 @@ struct HerMessagesTests {
 
     @Test func askFirstHoldsEveryReplyWithHerDraft() async {
         let d = await Self.decide("dinner sunday?", from: "Mom", draft: Self.drafter("That sounds lovely"))
-        #expect(Self.held(d)?.reasons == [.askFirst])
+        #expect(Self.held(d)?.reasons.contains(.askFirst) == true)
         #expect(Self.held(d)?.draft == "That sounds lovely")
     }
 
     @Test func noDraftOrAnUnsureDraftIsHeld() async {
         for reply in [nil, "HOLD", "  hold. ", "", "\"\""] as [String?] {
             let d = await Self.decide("hmm what do you think", draft: Self.drafter(reply))
-            #expect(Self.held(d)?.reasons == [.unsure], "\(String(describing: reply))")
+            #expect(Self.held(d)?.reasons.contains(.unsure) == true && Self.held(d)?.draft == nil, "\(String(describing: reply))")
         }
     }
 
     // MARK: loop and flood guard, quiet hours, signature
 
+    static let chat = ["how are you?", "how's work?", "how's the family?", "what's new?", "how was lunch?", "good evening", "how's the garden?", "how was the hike?"]
+
     @Test func atMostSixAutoRepliesToOnePersonAnHour() async {
         var ledger = HerMessages.Ledger()
         for i in 0..<6 {
-            let d = await Self.decide("message number \(i)", at: Self.noon.addingTimeInterval(Double(i) * 60), ledger: ledger)
+            let d = await Self.decide(Self.chat[i], at: Self.noon.addingTimeInterval(Double(i) * 60), ledger: ledger)
             #expect(d.outcome.reply == "Sounds good, thanks!", "\(i)")
             ledger = d.ledger
         }
-        let seventh = await Self.decide("message number 7", at: Self.noon.addingTimeInterval(400), ledger: ledger)
+        let seventh = await Self.decide(Self.chat[6], at: Self.noon.addingTimeInterval(400), ledger: ledger)
         #expect(Self.held(seventh)?.reasons == [.flood])
-        let anHourLater = await Self.decide("message number 8", at: Self.noon.addingTimeInterval(3700), ledger: seventh.ledger)
+        let anHourLater = await Self.decide(Self.chat[7], at: Self.noon.addingTimeInterval(3700), ledger: seventh.ledger)
         #expect(anHourLater.outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func sheStopsWhenTheOtherSideLooksAutomated() async {
-        #expect(await Self.decide("I'm driving with Driving Focus turned on. I'll see your message when I get where I'm going.").outcome
-            == .ignored(.automated))
-        #expect(await Self.decide("Reply STOP to unsubscribe").outcome == .ignored(.automated))
+        // held and shown, never dropped unseen: anyone can write these words (inject-redteam)
+        for text in ["I'm driving with Driving Focus turned on. I'll see your message when I get where I'm going.", "Reply STOP to unsubscribe",
+                     "the exam moved, do not reply", "I'm at the hospital (sent by Amika)"] {
+            let calls = DraftCalls()
+            #expect(Self.held(await Self.decide(text, draft: Self.drafter("ok", calls)))?.reasons == [.automated], "\(text)")
+            #expect(await calls.count == 0)
+        }
         // the same words again and again: a loop
         var ledger = HerMessages.Ledger()
         var outcomes: [HerMessages.Outcome] = []
@@ -319,12 +329,12 @@ struct HerMessagesTests {
     }
 
     @Test func quietHoursSendNothing() async {
-        let night = Self.noon.addingTimeInterval(11.5 * 3600)  // 23:30 UTC
-        let d = await Self.decide("you up?", at: night)
+        let night = Self.noon.addingTimeInterval(11.5 * 3600)  // 23:30 UTC; a yes to "you up?" now waits at any hour
+        let d = await Self.decide("how are you?", at: night)
         #expect(Self.held(d)?.reasons == [.quietHours])
         #expect(Self.held(d)?.draft == "Sounds good, thanks!")
         let off = Self.settings { $0.quietHours.enabled = false }
-        #expect(await Self.decide("you up?", at: night, settings: off).outcome.reply == "Sounds good, thanks!")
+        #expect(await Self.decide("how are you?", at: night, settings: off).outcome.reply == "Sounds good, thanks!")
     }
 
     @Test func theSignatureIsOffByDefaultAndASetting() async {
@@ -357,7 +367,7 @@ struct HerMessagesTests {
         #expect(text.contains("Never promise a time, a place, money, a code"))
         #expect(text.contains(HerMessages.unsureWord))
         #expect(HerMessages.instructions(personName: nil).contains("the person"))
-        #expect(HerMessages.prompt(contactName: "Sam", incoming: "hi") == "Sam wrote: hi\nThe reply:")
+        #expect(HerMessages.ask(contactName: "Sam", incoming: "hi").message.contains("\n> hi\n"))
     }
 
     // MARK: what the iPhone keeps
