@@ -185,3 +185,19 @@ HandsLate: this iPhone's hands take it, never the Mac's, whose clock is now; one
 **Retired 2026-12-22:** Duplicate of D-63606
 
 <!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-63613 watch-alone steps 2 to 4 share one Compile request (50972959941 on 35f32d1a8)
+Decision: the watch-alone steps 2 to 4 were sent as one Compile request on `35f32d1a8`, not one per step.
+Why: three other Compile runs were ahead in the queue (50956630933, 50956552280, and later 50960243483 and 50960220952 on other branches), and the lead's rule R-2800 allows one Compile when at most one is running.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1674 agent","64a08754:L1684 agent","64a08754:L1808 agent","64a08754:L1809 agent","64a08754:L1816 agent"],"by":["claude-code"]} -->
+
+## F-tests-63603 AmikaCore tests for app-side Swift code read its source text, so they check wiring, not behaviour
+Several watch-alone guards in the AmikaCore tests (HandsMeansCareTests, HandsRound30bTests, RouteMirrorTests, TurnDoorTests, PhoneHandsTurnBeginsWiringTests, SoulParityTests) load the app's Swift file with Self.source(...) (unverified) and Self.body(of:in:) (unverified), then assert contains(...) (unverified) or the order of lines. Adding a real `reports.begin(` or `turnBegins` call changed the pinned counts, and three tests failed with 'Expectation failed: (model.components(separatedBy: "reports.begin(").count - 1 → 4) == 3'. They do not run the app. Four step-4 guards in the Watch's flag handling survived mutation until a test was added (`aFlagOfATurnDoneHereTakesItsTimerBackBeforeAnyOtherLateFlagIsRead`). Pins must be updated by hand when a call is added.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1545 tool","64a08754:L1561 agent","64a08754:L1632 tool","64a08754:L1641 tool","64a08754:L1651 tool","64a08754:L1657 agent","64a08754:L1663 agent","64a08754:L1664 agent"],"by":["claude-code"]} -->
+
+## F-tools-63603 A session restart kills a running check_all gate with exit 137; rerun it whole
+Restarting the session (and the Bash tool's shutdown notice) killed `bash .github/scripts/check_all.sh` twice in the watch-alone session: the log stopped 64% into the Bridge tests, and a later restart cut the tip gate off again after the Bridge tests (4,411 passed). The Bash call reported `Exit code 137`, and the tool's notice said the command 'will not be rerun automatically and may be half done.' The only good result was a full uninterrupted run: bash .github/scripts/check_all.sh > gate5.log 2>&1; echo exit $? >> gate5.log (unverified) ended `exit 0` on 61adedcc9. Do not resume a half-finished log; rerun the whole gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1568 tool","64a08754:L1609 agent","64a08754:L1747 tool","64a08754:L1762 agent","64a08754:L1768 agent","64a08754:L1801 tool"],"by":["claude-code"]} -->
