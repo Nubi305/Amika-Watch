@@ -1,0 +1,29 @@
+---
+title: Notes from branch claude/v15-care-after
+type: branch-notes
+branch: claude/v15-care-after
+---
+# Notes from branch `claude/v15-care-after`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-87800 pip-audit: Pillow advisory ignored with a guard test (RT-12)
+Decision: pip-audit's Pillow advisory CVE-2026-137940 is ignored via amika-watch-bridge/pip-audit-ignore.txt, the one list that check_all.sh and ci.yml both read. A guard test fails if shipped Bridge code uses ImageMath while the id is ignored, if the id lacks a docs/SECURITY.md row, or if the gate and CI stop reading the same list. Drop the line when a fixed Pillow ships. Branch claude/v15-audit-pillow at 36b14ccb2; full gate was running, lands on the lead after it passes.
+Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L89 tool"],"by":["claude-code"]} -->
+
+## F-testing-87800 week-sim harness and report location
+The week simulator is on origin/claude/v15-week-sim under docs/briefs/week-sim (README.md, REPORT.md, harness/, out/). Run `run.py TREE swift|python plain|bad|notes OUT.json [PORT]` from harness/. To read it without a checkout, use git archive origin/claude/v15-week-sim docs/briefs/week-sim | tar x -C <scratch dir> (unverified).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L46 agent","3f48a690:L53 tool","3f48a690:L163 agent","3f48a690:L183 tool"],"by":["claude-code"]} -->
+
+## F-tools-87800 Note lookup: a handle from another branch is not on the current branch
+`node .context-librarian/cli.mjs show R-27805` on claude/v15-care-after printed `no entry R-27805`. The note is on origin/claude/v15-batch52 in memory/branches/claude-v15-batch52.md; it was found with git grep -n "R-27805" origin/claude/v15-batch52 -- memory (unverified). When a handle is missing, grep the other origin branches' memory/ before concluding it is not written.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L35 tool","3f48a690:L46 agent","3f48a690:L48 tool"],"by":["claude-code"]} -->
+
+## F-tools-87801 Bash output over about 30 KB is saved to a file, not shown inline
+A Bash result over about 30 KB is not shown in full. The tool prints `Output too large (31.2KB). Full output saved to:` with a start-and-end preview, and the middle is cut. Read the saved file (Read, or sed -n on it) to get the part that was cut; this is how BrainTurn.swift was read after the preview at L64.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L63 tool","3f48a690:L64 tool","3f48a690:L80 agent"],"by":["claude-code"]} -->
