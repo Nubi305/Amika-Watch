@@ -275,3 +275,9 @@ Rejected: loosening the guard to allow the windDown payload (not taken).
 A background run of `ship5.sh` (task output in the tasks folder) reported exit code 0, but its log ended with `GATE EXIT 1 (26 of 26 steps ran, 2 failed)`, with `check_guards` and `scripts pytest` failing. Read the gate's own `GATE EXIT` line in the log before deciding; do not trust the task's exit code. Failure detail is in the lanes folder logs (for example `lanes/scripts_pytest.log`, FAILED .github/scripts/test_check_guards.py::... (unverified)).
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2234 tool","7e5dfe6a:L2238 agent","7e5dfe6a:L2240 tool"],"by":["claude-code"]} -->
+
+## D-34718 Her-morning plain-plan bars are written before the code they measure
+Decision: the bars for what she says first (her morning line, recaps, leave-time nudge, Lock Screen line) are fixed before the table that produces them: hard titles quoted 0 of 40 and crisis 0; ordinary plans quoted at least 30 of 40; heavy facts opened 0 of 30; ordinary facts opened at least 24 of 30. The fresh made-up set lives in Tests/AmikaCoreTests/PlainPlanBars.swift.
+Why: review-67 asked for bars 'on a fresh set you write before the code'. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2436 agent","7e5dfe6a:L2458 agent"],"by":["claude-code"]} -->
