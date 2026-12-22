@@ -1,0 +1,35 @@
+# her-sense: she answers from what she knows before saying she can't, and she speaks first by default
+
+Opus builds (R-013). From week-sim (Fable; docs/briefs/week-sim/ on claude/v15-week-sim, a made-up person and week,
+lead fb84ea9). The user wants a smart, proactive companion (R-27802, R-27803, R-27804). Crisis first (R-022); made-up
+text only.
+
+## 1. Her hands answer from the wrong place (Swift; the Python brain has no hands)
+
+- "When is my dentist appointment?" → "I can't see your calendar: Amika has no access to it…" (Hands.swift:733).
+  Should: say what she remembers ("You told me Friday at 10"), then that she can't see the calendar. With a calendar
+  she was right ("Tomorrow: Dentist at 10am.").
+- "Who's Bram?", "Who is Mirela?", "How many kids does Imke have?" → "I couldn't reach Wikipedia just now."
+  (HandsFacts.swift:19). Should: answer from memory when the name is someone they told her about; the web only for
+  public facts.
+- "What happened with the poster?" → "I can't see the news. Tell me what's happening?" (BrainDeedRules.swift:58).
+  Should: the poster is done; it was in her recall.
+- "And add cat food." right after "Add oat milk to my shopping list." → not added. Should: same list.
+- "Forget what I said about wanting to bake bread." → nothing forgotten in the eval channel (the app's spoken Forget,
+  PhoneModel.swift:2434, was only read). Should: the sentence is gone; test it end to end.
+Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
+sent to the web.
+
+## 2. She says nothing first all week by default
+
+Every night "event lines off", every morning "no opener" (SpeaksFirst.swift:474). With event lines on, some lines are
+broken: "Good morning. Thinking of you today, with the i'm switching the gym." Turn her own lines on by default under
+the proactive gate (budget D-27809 default 4, quiet hours, care), fix the line builder so a line is a real sentence
+(no pasted fragments of their words, correct case), and never reopen something cancelled or finished.
+
+## Bars
+
+- The week-sim harness re-run on your tip: every hands miss above fixed, speaks-first default on with no broken line
+  across the week, other areas no worse (D-459). Swift = Python where both exist.
+- Crisis: no line in care, none in the check-in window (R-27805), nothing from flagged turns.
+- R-024, R-97200, lint_crash 0, full gate, one Compile. A Fable reviewer checks before merge.
