@@ -214,3 +214,8 @@ PhoneModel.checkAssemblers sends talk_timeout when a turn's audio never complete
 `.github/workflows/compile.yml` line 136 filtered the Watch probe log with `WATCH-STREAM|WATCH-SCROLL`, which would drop the wrist tests' prints. Changed to `ALIVE|WATCH-` on the batch67 merge (fb38bc13e) so `WristTapUITests` and `WristTalkUITests` prints reach the log. Not run on a Mac yet.
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2629 agent","065c717f:L2632 tool"],"by":["claude-code"]} -->
+
+## F-merge-32901 Watch-alive batch67 merge pushed before its gate finished; gate then exit 1 on AmikaCore swift test
+On claude/v15-watch-alive the merge of batch67 861a523c9 was pushed as fb38bc13e with [skip ci] and the subject 'gate still running, not cleared' (the worker chose this to avoid waiting; R-003 says tests must pass before push). The full gate on 861a523c9 then finished with exit 1: AmikaCore swift test 5155 tests in 870 suites failed after 420.971 seconds with 2 issues (including 1 known issue). The known issue is aCasualAskWithNoSubjectIsAKnownGap() at SpeaksFirstCheckInSpaceTests.swift:45:13 (SpeaksFirstSpace.asks('need some space')). The other issue's test name is not in the transcript. Other gate parts passed: Bridge 4412 passed, 24 skipped; the 'Import tune: refuse what the 3D engine cannot load' suite passed. Status: not cleared; a passing gate on fb38bc13e is not shown.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2686 agent","065c717f:L2691 tool","065c717f:L2699 agent","065c717f:L2701 tool"],"by":["claude-code"]} -->
