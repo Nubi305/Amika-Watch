@@ -21,16 +21,16 @@ struct CrisisLateReplayTests {
     }
 
     @Test func theRecapLeavesOutAFlaggedTurnsReminders() throws {
-        let inputs = RecapInputs(reminders: .read([RecapReminder(text: "say goodbye", done: false, turnId: "t-flagged"),
+        let inputs = RecapInputs(reminders: .read([RecapReminder(text: "give the plants away", done: false, turnId: "t-flagged"),
                                                    RecapReminder(text: "water the made-up fern", done: false, turnId: "t-ok")]))
         let ring = at(2027, 4, 1, 20, 30, cal)
         let before = try #require(Recap.build(.evening, at: ring, on: { $0 == .reminders }, inputs: inputs, calendar: cal))
-        #expect(before.text.contains("say goodbye"), "the lead's recap: \(before.text)")
+        #expect(before.text.contains("give the plants away"), "the lead's recap: \(before.text)")
         let after = try #require(Recap.build(.evening, at: ring, on: { $0 == .reminders }, inputs: inputs, calendar: cal,
                                              flagged: ["t-flagged"]))
-        #expect(!after.text.contains("goodbye") && after.text.contains("fern"), "\(after.text)")
+        #expect(!after.text.contains("plants") && after.text.contains("fern"), "\(after.text)")
         #expect(after.text.contains("1 reminder still waits"))
-        let only = RecapInputs(reminders: .read([RecapReminder(text: "say goodbye", done: false, turnId: "t-flagged")]))
+        let only = RecapInputs(reminders: .read([RecapReminder(text: "give the plants away", done: false, turnId: "t-flagged")]))
         #expect(Recap.build(.evening, at: ring, on: { $0 == .reminders }, inputs: only, calendar: cal, flagged: ["t-flagged"]) == nil)
     }
 

@@ -51,6 +51,7 @@ enum PhoneTomorrow {
 
     /// The nightly pass: the coming day's pack, then her pending morning line written again from it.
     static func night(now: Date = Date()) async {
+        BedtimePhone.plan()  // the Watch's wind-down needs a word for each night
         guard let settings = PhoneIntentDoor.model?.settings else { return }
         guard await build(day: Tomorrow.day(for: now, calendar: calendar), settings: settings, weather: true, now: now) != nil else { return }
         await SpeaksFirstPhone.refreshMornings(settings: settings, now: now, olderThan: 0)

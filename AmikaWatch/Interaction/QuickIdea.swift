@@ -51,6 +51,7 @@ final class IdeaStore {
     /// A flagged idea: nothing is kept or sent; its card shows.
     func flagged(_ notice: CareNotice) {
         care = TurnVerdicts.stronger(care, notice)
+        MomentsWatch.shared.careShown()  // tonight's wind-down stays quiet
     }
 
     /// The idea was sent from this Watch lately (still waiting, or sent in this run).

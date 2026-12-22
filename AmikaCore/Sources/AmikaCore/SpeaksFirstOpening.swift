@@ -129,9 +129,48 @@ public enum SpeaksFirstOpening {
     /// Grief and loss: code never opens these (her care rules leave those to them).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
 
-    /// Words of grief or distress: in nothing she opens with, whatever the source (their memory, a calendar title, a
-    /// reminder).
-    static func sore(_ text: String) -> Bool { SpeaksFirstGate.found(grief, text) || MemoryRules.distress.test(text) }
+    /// Beside `grief`: loss, illness, a break-up, the law, money gone, dread. It only takes away from what `opensWith`
+    /// (or a plan's title) already lets in, so a word missing here never lets a fact of another kind through.
+    static let heavy = SpeaksFirstGate.re(#"\b(?:funerals|memorials|wakes|burials|cremat\w*|cemetery|graveside|ashes|mourn\w*|griev\w*|grief|condolences?|obituary|hospice|dead|dies|dying|passed|lost|lose|losing|losses|killed|suicid\w*|overdos\w*|miscarr\w*|stillb\w*|goodbyes?|put (?:down|to sleep)|life support|coma|cancer|chemo\w*|radiotherapy|tumou?rs?|biops\w*|oncolog\w*|surger\w*|operation|hospitals?|icu|stroke|(?:heart|panic) attacks?|ill|illness|sick|diagnos\w*|dementia|rehab|relaps\w*|abus\w*|assault\w*|divorc\w*|separat(?:ed|ion)|custody|br(?:eak|eaking|oke|oken)[ -]?up|breakups?|dumped|court (?:date|hearing)|hearing|police|jail|prison|evict\w*|fired|laid off|lay-?offs?|redundan\w*|bankrupt\w*|debts?|without|scans?|results?|last day|dread\w*|scared|afraid|terrified|worr(?:y|ied|ies|ying)|anxious|nervous|hates?|annoy\w*|fights?|fighting|argu(?:e|ed|ing|ments?))\b"#)
+
+    /// Something sore in it: in nothing she opens with, whatever the source (their memory, a calendar title, a reminder).
+    static func sore(_ text: String) -> Bool {
+        SpeaksFirstGate.found(grief, text) || SpeaksFirstGate.found(heavy, text) || MemoryRules.distress.test(text)
+    }
+
+    static let lookingForward = SpeaksFirstGate.re(#"\b(?:look(?:s|ing)? forward to|can'?t wait (?:to|for)|cannot wait (?:to|for)|excited (?:about|for|to))\b"#)
+    static let notReally = SpeaksFirstGate.re(#"\b(?:not|isn'?t|aren'?t|wasn'?t|never|don'?t|hardly|over|over with|end|ends|ended|done|finish\w*)\b"#)
+
+    /// Beside `others`, which `thing` checks: a plan with "he" or "his" in it is someone else's.
+    static let him = SpeaksFirstGate.re(#"\b(?:he|he's|him|his)\b"#)
+
+    /// Whether a fact of theirs is of a kind she may open the day with, by its shape and not by what it lacks: a plan of
+    /// theirs for that very day (`dated`, in the closed frames of `thing`: no other person in it), or what they said they
+    /// look forward to. Nothing sore in it. Any other fact waits until they raise it (`raised`).
+    static func opensWith(_ text: String, dated: Bool) -> Bool {
+        let plain = text.replacingOccurrences(of: "’", with: "'")
+        guard !sore(plain) else { return false }
+        if SpeaksFirstGate.found(lookingForward, plain) { return !SpeaksFirstGate.found(notReally, plain) }
+        return dated && !SpeaksFirstGate.found(him, plain) && thing(plain, dated: true) != nil
+    }
+
+    /// Whether `words` (theirs, this turn) bring up `text`: a word of meaning in both. For a sore one a name alone does
+    /// not do ("seeing Mara today" is no word on her mother's death), unless what they say is itself sore. Distress: never.
+    static func raised(_ text: String, by words: String) -> Bool {
+        guard !MemoryRules.distress.test(text) else { return false }
+        let shared = MemoryRules.stems(text).intersection(MemoryRules.stems(words)).subtracting(ordinaryDayWords)
+        if shared.isEmpty { return false }
+        if !sore(text) || sore(words) { return true }
+        let names = MemoryRules.stems(text.split(separator: " ").filter { $0.first?.isUppercase == true && !sore(String($0)) }.joined(separator: " "))
+        return !shared.subtracting(names).isEmpty
+    }
+
+    /// Said in any greeting: these raise nothing.
+    static let ordinaryDayWords = MemoryRules.stems("""
+        good morning hello hey today tomorrow tonight yesterday day night week weekend month year time now early late monday tuesday wednesday
+        thursday friday saturday sunday january february march april may june july august september october november december
+        say said feel think know going thing really see seeing get got have been sleep slept wake woke up
+        """)
 
     /// THING from their words, or nil: a frame of their own, a cut of 1–4 lowercase words with a topic stem, and nothing
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or

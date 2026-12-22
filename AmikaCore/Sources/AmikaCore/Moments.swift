@@ -917,7 +917,8 @@ public enum MomentLink {
 // MARK: - D-62: the bedtime wind-down, a local notification of the device
 
 /// The wind-down as the device schedules it: every night at `hour`:`minute` (the start of quiet hours), the fixed
-/// text, the Breathe link. The apps turn it into one repeating calendar notification under `identifier`.
+/// text, the Breathe link. The iPhone turns it into one repeating calendar notification under
+/// `identifier`, the Watch into one for a single night its iPhone's gate passed (WindDownWord).
 public struct BedtimeNotice: Sendable, Equatable {
     /// One request, replaced on every re-plan; `MomentNotifications.prefix`, so the Watch's wipe removes it.
     public static let identifier = MomentNotifications.prefix + "bedtime"
@@ -943,6 +944,8 @@ public struct BedtimeNotice: Sendable, Equatable {
     /// nil: every night (one request, `identifier`). 1...7 (Calendar's weekday): that weekday only, one of the six
     /// requests of a plan that leaves tonight out (BedtimeSchedule.plan, review NB4).
     public var weekday: Int?
+    /// The Watch's: this one night only, the one the iPhone's gate passed (WindDownWord). nil: it repeats.
+    public var once: Date?
 
     /// The request this notice is pending under.
     public var requestIdentifier: String {
@@ -979,6 +982,52 @@ public struct BedtimePlan: Sendable, Equatable {
     public var requests: [BedtimeNotice]
     public var remove: [String]
     public var memory: BedtimeMemory
+}
+
+/// What the iPhone's gate says of the Watch's wind-down: the one ring that may sound, or none. It goes as its own small
+/// message by transferUserInfo (the application context is the settings' alone, spec 22.1-e). The Watch cannot know of a care episode, a snooze or a Focus itself,
+/// so it stays quiet on any night no word names. Not measured: how soon the Watch gets a word taken back.
+public struct WindDownWord: Sendable, Equatable {
+    public static let type = "wind_down"
+    public var at: Date
+    /// The ring that passed; nil: stay quiet.
+    public var ring: Date?
+
+    public init(at: Date, ring: Date?) { (self.at, self.ring) = (at, ring) }
+
+    /// The iPhone's word on the Watch's next one.
+    public static func make(settings: AmikaSettings, now: Date, calendar: Calendar, focus: FocusVoice,
+                            gate: (ProactiveItem) -> ProactiveVerdict) -> WindDownWord {
+        guard focus.allows(.bedtime), let notice = BedtimeSchedule.notice(settings: settings, device: .watch),
+              let next = BedtimeSchedule.fireDates(notice, after: now, count: 1, calendar: calendar).first,
+              gate(BedtimeSchedule.item(notice, at: next)).passes else { return WindDownWord(at: now, ring: nil) }
+        return WindDownWord(at: now, ring: next)
+    }
+
+    /// Whether the ring at `date` may sound. `careAt`: when the Watch last showed a crisis card: that
+    /// evening stays quiet, also when the iPhone never heard of it.
+    public func passes(_ date: Date, careAt: Date?) -> Bool {
+        guard let ring, abs(ring.timeIntervalSince(date)) < 1 else { return false }
+        return careAt.map { date >= $0.addingTimeInterval(BedtimeSchedule.sameEvening) } ?? true
+    }
+
+    public func dictionary() -> [String: Any] {
+        var d: [String: Any] = ["type": Self.type, "timestamp": at.timeIntervalSince1970]
+        if let ring { d["ring"] = ring.timeIntervalSince1970 }
+        return d
+    }
+
+    /// The one the Watch goes by from now: the newer. A word to stay quiet is always taken, so an old go-ahead that
+    /// comes late, or an iPhone's clock set back, never brings a sound.
+    public func kept(over last: WindDownWord?) -> WindDownWord {
+        guard let last, ring != nil, at < last.at else { return self }
+        return last
+    }
+
+    public init?(dictionary d: [String: Any]) {
+        guard d["type"] as? String == Self.type, let at = (d["timestamp"] as? NSNumber)?.doubleValue else { return nil }
+        self.init(at: Date(timeIntervalSince1970: at), ring: (d["ring"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+    }
 }
 
 public enum BedtimeSchedule {
@@ -1018,10 +1067,13 @@ public enum BedtimeSchedule {
     /// `sameEvening` of that (quiet hours were moved later), tonight is left out: six weekly requests, one for each
     /// other weekday, until a later re-plan puts the nightly one back. The system has no "repeat from tomorrow", and
     /// this way no night but tonight is lost even if the app is not opened again for a week.
-    /// `gate`: the proactive gate's answer for the next one (the iPhone's; the Watch has no gate). Held in a care episode:
-    /// none is pending until a later re-plan; held for that night only (a snooze): that night is left out.
+    /// `gate`: the proactive gate's answer for the next one (the iPhone's). Held in a care episode: none is pending until a
+    /// later re-plan; held for that night only (a snooze): that night is left out.
+    /// The Watch has no gate: it books one night at a time, and only the one `word` (the iPhone's gate) passed; with no
+    /// word for it, or a crisis card shown on the Watch since `careAt`, none.
     public static func plan(settings: AmikaSettings, device: Device, memory: BedtimeMemory, now: Date,
-                            calendar: Calendar, gate: ((ProactiveItem) -> ProactiveVerdict)? = nil) -> BedtimePlan {
+                            calendar: Calendar, gate: ((ProactiveItem) -> ProactiveVerdict)? = nil,
+                            word: WindDownWord? = nil, careAt: Date? = nil) -> BedtimePlan {
         var memory = memory
         // Did the plan that was pending fire? Its last time up to now, if it was planned before that and not left out.
         if let h = memory.hour, let m = memory.minute, let since = memory.since,
@@ -1032,7 +1084,8 @@ public enum BedtimeSchedule {
         let wanted = notice(settings: settings, device: device)
         let next = wanted.flatMap { fireDates($0, after: now, count: 1, calendar: calendar).first }
         let hold = wanted.flatMap { w in next.flatMap { gate?(item(w, at: $0)).reason } }
-        guard let notice = wanted, hold != .careEpisode else {
+        let vouched = device != .watch || next.map { word?.passes($0, careAt: careAt) ?? false } ?? false
+        guard let notice = wanted, hold != .careEpisode, vouched else {
             memory.hour = nil
             memory.minute = nil
             memory.since = nil
@@ -1048,7 +1101,9 @@ public enum BedtimeSchedule {
         memory.minute = notice.minute
         memory.skipped = skip
         var requests = [notice]
-        if let skip {
+        if device == .watch {
+            requests = skip == nil ? next.map { var one = notice; one.once = $0; return [one] } ?? [] : []
+        } else if let skip {
             let left = calendar.component(.weekday, from: skip)
             requests = (1...7).filter { $0 != left }.map { day in
                 var one = notice

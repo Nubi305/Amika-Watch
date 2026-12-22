@@ -192,6 +192,14 @@ enum BedtimePhone {
         apply(BedtimeSchedule.plan(settings: settings, device: .phone(paired: paired, watchAppInstalled: installed),
                                    memory: memory(), now: Date(), calendar: .current,
                                    gate: { PhoneProactive.judge($0, settings: settings) }))
+        if paired, installed { tellWatch(settings) }
+    }
+
+    /// The Watch sends its own, one night at a time, and only one the gate here passed: its word goes at every plan (launch,
+    /// settings, a flagged turn, the nightly pass, a Focus starting or ending).
+    private static func tellWatch(_ settings: AmikaSettings) {
+        PhoneConnectivityManager.shared.pushWindDown(WindDownWord.make(settings: settings, now: Date(), calendar: .current, focus: PhoneProactive.focus,
+                                                                       gate: { PhoneProactive.judge($0, settings: settings) }))
     }
 
     /// Delete All on the iPhone, after its stores and pending requests are gone: the defaults (bedtime on) are the
@@ -206,6 +214,7 @@ enum BedtimePhone {
             installed = WCSession.default.isWatchAppInstalled
         }
         apply(BedtimeSchedule.afterDeleteAll(device: .phone(paired: paired, watchAppInstalled: installed), now: Date(), calendar: .current))
+        if paired, installed { tellWatch(AmikaSettings()) }
     }
 
     private static let memoryKey = "amika.moments.bedtime"

@@ -32,7 +32,9 @@ public struct TomorrowNote: Codable, Sendable, Equatable {
     /// Her memory's key, or the date's.
     public var key: String
     public var text: String
-    public init(key: String, text: String) { (self.key, self.text) = (key, text) }
+    /// It is about that very day (SpeaksFirstOpening.opensWith); nil: not known to be.
+    public var dated: Bool?
+    public init(key: String, text: String, dated: Bool? = nil) { (self.key, self.text, self.dated) = (key, text, dated) }
 }
 
 public struct TomorrowPack: Codable, Sendable, Equatable {
@@ -157,7 +159,7 @@ public enum Tomorrow {
             s.eventOn == pack.day && clean(s.key)
                 && !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 && !SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar)
-        }.map { TomorrowNote(key: $0.key, text: $0.text) }
+        }.map { TomorrowNote(key: $0.key, text: $0.text, dated: true) }
         let titles = (pack.events ?? []).map { Set($0.title.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)) }
         let facts = (try? store.facts()) ?? []
         for name in Set(facts.compactMap(\.person)).sorted() where titles.contains(where: { $0.contains(name.lowercased()) }) {
@@ -175,14 +177,16 @@ public enum Tomorrow {
     /// The part her prompt gets on the day's first turn, or [] when the day holds nothing. Short: what is still ahead, at
     /// most two events and two reminders. Outside words are marked UNTRUSTED as the calendar's are (BrainCalendar), and
     /// words that read as orders are left out.
-    /// Grief stays out of it (SpeaksFirstOpening's rule), unless their words this turn speak of grief themselves.
+    /// Only what she may open a day with: its events, reminders, routines and birthdays with nothing sore in them, and a
+    /// fact that is a plan of theirs for the day or something they look forward to (SpeaksFirstOpening.opensWith). Any
+    /// other, the follow-up too, only when their words this turn raise it.
     /// [] too when `words` (theirs, this turn) read as low: she answers them, not the calendar.
     public static func contextParts(_ pack: TomorrowPack, words: String, now: Date, calendar: Calendar, calendarOn: Bool, remindersOn: Bool,
                                     booked: (HandsBooking) -> Bool) -> [String] {
         guard !MemoryRules.distress.test(words) else { return [] }
-        let theyRaisedIt = SpeaksFirstGate.found(SpeaksFirstOpening.grief, words)
-        func opens(_ text: String) -> Bool {
-            !MemoryRules.distress.test(text) && (theyRaisedIt || !SpeaksFirstGate.found(SpeaksFirstOpening.grief, text))
+        func opens(_ text: String) -> Bool { !SpeaksFirstOpening.sore(text) || SpeaksFirstOpening.raised(text, by: words) }
+        func opens(_ note: TomorrowNote) -> Bool {
+            SpeaksFirstOpening.opensWith(note.text, dated: note.dated ?? false) || SpeaksFirstOpening.raised(note.text, by: words)
         }
         func plain(_ text: String, _ limit: Int = 90) -> String? {
             guard opens(text), !BrainSanitize.looksLikeOrders(text) else { return nil }
@@ -208,8 +212,8 @@ public enum Tomorrow {
             plain(r.name, 40).map { BrainSanitize.untrusted(r.at.map { "routine at \(clock($0))" } ?? "routine", $0, limit: 40) }
         }.prefix(1)
         said += pack.birthdays.compactMap { plain($0.text) }.prefix(2)
-        said += pack.facts.compactMap { plain($0.text) }.prefix(2)
-        if let ask = pack.followUp.flatMap({ plain($0.text) }) { said.append("not asked about yet: \(ask)") }
+        said += pack.facts.filter(opens).compactMap { plain($0.text) }.prefix(2)
+        if let ask = pack.followUp.flatMap({ opens($0) ? plain($0.text) : nil }) { said.append("not asked about yet: \(ask)") }
         guard !said.isEmpty else { return [] }
         return ["what today holds (bring up one at most, only if it fits): " + said.joined(separator: ", ")]
     }

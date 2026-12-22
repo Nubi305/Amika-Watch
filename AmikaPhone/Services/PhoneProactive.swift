@@ -104,6 +104,7 @@ enum PhoneProactive {
             } else if held, UIApplication.shared.applicationState == .active, let settings = PhoneIntentDoor.model?.settings {
                 Task { await PhoneLockVisit.plan(settings: settings) }
             }
+            BedtimePhone.plan()  // the Watch's wind-down hears of it (WindDownWord); this iPhone's own is held by iOS's filter
         }
     }
 

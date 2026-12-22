@@ -105,7 +105,12 @@ final class WatchViewModel {
     /// In memory only: never saved, gone at the next turn or relaunch.
     private(set) var lastCare: CareNotice? {
         // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
-        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+        didSet {
+            if lastCare != nil, lastCare != oldValue {
+                crisisCardKey = UUID().uuidString
+                MomentsWatch.shared.careShown()  // tonight's wind-down stays quiet
+            }
+        }
     }
     /// A crisis card is up here (her reply's, a late flag's, a flagged idea's): her face is in care (AliveCareSource).
     var showsCare: Bool { lastCare != nil || lateCare != nil || IdeaStore.shared.care != nil }
@@ -114,7 +119,12 @@ final class WatchViewModel {
     /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the
     /// session's next turns (its own reply carries none), in memory only, gone with a new session or Delete All.
     private(set) var lateCare: CareNotice? {
-        didSet { if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString } }
+        didSet {
+            if lateCare != nil, lateCare != oldValue {
+                crisisCardKey = UUID().uuidString
+                MomentsWatch.shared.careShown()  // tonight's wind-down stays quiet
+            }
+        }
     }
     /// crisis-late: where each recent turn's line is in `transcript`, so a late flag replaces it.
     @ObservationIgnored private var transcriptTurns: [String: Int] = [:]

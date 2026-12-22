@@ -173,6 +173,14 @@ final class PhoneConnectivityManager: NSObject {
         try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: WCMessage.settings(sync).dictionary(), setup: nil))
     }
 
+    /// The gate's word on the Watch's wind-down (AmikaCore WindDownWord), queued: it reaches a closed Watch app too. One
+    /// still on its way is out of date and goes.
+    func pushWindDown(_ word: WindDownWord) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.outstandingUserInfoTransfers.filter { $0.userInfo["type"] as? String == WindDownWord.type }.forEach { $0.cancel() }
+        WCSession.default.transferUserInfo(word.dictionary())
+    }
+
     /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
     /// False when there was no Watch app to send it to (the caller sends it again later).
     @discardableResult

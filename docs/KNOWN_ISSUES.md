@@ -130,10 +130,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   - A Focus that keeps her quiet takes back a visit due within four hours. When it ends, the next is planned at once only
     with Amika open, else when they next open her. One further off stands (tonight's Sleep Focus is no word on
     tomorrow), and is not looked at again: a Focus that began earlier and is still on at its time does not hold it.
-  - Grief is kept out of what she opens with by a list of words (SpeaksFirstOpening.grief: funeral, died, loss and the
-    like). A loss told in other words ("we lost her dad") is not on it.
-  - The nightly wind-down goes through the proactive gate on the iPhone only. The Watch plans its own and has no gate
-    ledger, so a care episode or a snooze does not hold it there.
+  - She opens with the day's events, reminders, routines and birthdays, a plan of theirs for that day, and what they said
+    they look forward to; any other fact waits until they raise it. An event's or reminder's title is still kept out by a
+    list of words (SpeaksFirstOpening.sore): one that is heavy only to them ("Dinner at Dad's old place") is named.
+  - The Watch's wind-down needs the iPhone's word for each night (WindDownWord), sent when the iPhone's app runs or its
+    nightly pass does. With none it stays quiet, so some nights have no wind-down. Not measured: how soon the Watch gets
+    a word taken back. If it is out of reach when a care episode or a Focus begins on the iPhone, and shows no crisis
+    card itself, the wind-down it already holds for tonight still sounds.
   - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
   - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
   - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
