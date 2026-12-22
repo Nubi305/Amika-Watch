@@ -273,3 +273,8 @@ Rejected: the bar-fix 600 s clock version.
 Tried: `git merge --no-commit origin/claude/v15-batch67` with an uncommitted change to `memory/.records.jsonl`. Error: "Please commit your changes or stash them before you merge." then "Aborting". Worked: commit the notes first, then run the merge (git merge -q -F <msg> origin/claude/v15-batch67 (unverified)), giving the merge commit `cc8084921`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2214 agent","59bbbead:L2220 tool","59bbbead:L2234 agent","59bbbead:L2236 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-56800 Leak gate: only a turn marker or a copied last reply ends her reply; help lines pass after a leak
+PromptLeakReader leaves out a sentence said twice and reads on; after a leak or a prompt line only sentences matching BrainRules.crisisHelp/crisisStays pass (review-63). Text after a turn marker is still dropped, help line included. A remembered line is a leak only by its own first words (he/his/"X is his", "He said:"): the old five-word windows cut 19 of 60 good replies using facts, now 0. Cost: a leaking first try now runs to the model's own end before the second try starts. Setup 113 ms at 20,000 words (debug, Linux).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
