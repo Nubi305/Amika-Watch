@@ -161,14 +161,16 @@ extension BrainPhoneTurn {
     /// it, then her whole reply), for PhoneBrainTurn.run. `verdict`: the turn's one crisis verdict, made before the
     /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
     /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
+    /// `tones` gets how she says each part (her mind's own tags), for her face.
     public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
                           closing: (@Sendable () -> ForgetSaid?)? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
+                          tones: LineTones? = nil,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         return AsyncThrowingStream { go in
-            let spoken = SpokenSoFar()
+            let spoken = SpokenSoFar(tones: tones)
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
@@ -198,6 +200,7 @@ extension BrainPhoneTurn {
                 if let closed {
                     box.value.session.forget(said: closed, name: (box.value.session.memory as? MemoryStoreBrainMemory)?.store.statedNameFact())
                     spoken.say(line)
+                    tones?.note(line, inCare ? BrainRules.defaultEmotion : "casual_smile")
                     go.yield(line)
                 }
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
@@ -241,16 +244,21 @@ extension BrainPhoneTurn {
 /// Her spoken text so far from her turn's events: the first sentence (`surface`), then the rest (`deep`).
 final class SpokenSoFar: @unchecked Sendable {
     private let lock = NSLock()
+    private let tones: LineTones?
     private var text = ""
     private var _sent = ""
+
+    init(tones: LineTones? = nil) { self.tones = tones }
 
     /// The text once it grew, else nil.
     func take(_ event: BrainEvent) -> String? {
         lock.lock(); defer { lock.unlock() }
         switch event {
-        case .surface(_, let reply, _) where !reply.isEmpty:
+        case .surface(_, let reply, let tone) where !reply.isEmpty:
             text = reply
+            tones?.note(reply, tone)
         case .deep(let segments, _) where !segments.isEmpty:
+            for segment in segments { tones?.note(segment.text, segment.tone) }
             text = ([text] + segments.map(\.text)).filter { !$0.isEmpty }.joined(separator: " ")
         default:
             return nil

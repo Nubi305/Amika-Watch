@@ -259,6 +259,7 @@ public struct PromptLeak: Sendable {
 /// Crisis first (R-022, the lead's review-63): nothing here ends a reply that may still name help or say she stays.
 /// - A sentence she has said already in this reply is left out, and what follows it is read on.
 /// - From a leak on only a help or stay sentence passes; the rest of such a reply is the prompt's more often than hers.
+/// - That reading on is bounded (`spent`): a mind that loops or leaks is stopped soon after its last new words.
 /// - Only a reply that is word for word one of her last ones ends (`earlier`), and never one with such a sentence.
 public struct PromptLeakReader: Sendable {
     /// `leak`: from the first leak on only care sentences were handed on. `earlier`: the whole reply was one of her
@@ -283,10 +284,36 @@ public struct PromptLeakReader: Sendable {
     private var quoteOpen = false
     /// The open quote is one written here, for a care sentence.
     private var careQuote = false
+    /// Sentences in a row that she had said already.
+    private var run = 0
+    /// Tokens read since a repeat or a leak with nothing new of hers after it; nil while what comes is new.
+    private var idle: Int?
+    /// The words of the sentence before, and the short ones already said twice on purpose.
+    private var before: [String] = []
+    private var doubled: Set<[String]> = []
+
+    static let runLimit = 3, idleLimit = 60, leakLimit = 40
+    /// A sentence that has begun and repeats none may still end after `idleLimit`: it may be the help line.
+    static let idleGrace = 20
+    /// "I told you so. I told you so!": up to this many words may be said twice on purpose, right after each other.
+    static let doubleWords = 5
 
     public init(_ leak: PromptLeak, earlier: [[String]] = []) { (self.leak, self.earlier) = (leak, earlier) }
 
     static let repeatWords = 4
+
+    /// One more token of hers was read. True: nothing new has come for so long that her mind is to be stopped; what
+    /// waits is no whole sentence and goes.
+    public mutating func spent() -> Bool {
+        if let tokens = idle { idle = tokens + 1 }
+        guard run >= Self.runLimit || (idle ?? 0) >= (gaveWords ? Self.idleLimit : Self.leakLimit) else { return false }
+        if run < Self.runLimit, gaveWords, (idle ?? 0) < Self.idleLimit + Self.idleGrace {
+            let begun = PromptLeak.tokens(waiting).map(\.word).filter { !$0.contains("_") }.dropLast()
+            if !begun.isEmpty, !said.contains(where: { $0.starts(with: begun) }) { return false }
+        }
+        waiting = []
+        return true
+    }
 
     public mutating func feed(_ text: String) -> String {
         guard end != .earlier else { return "" }
@@ -315,16 +342,16 @@ public struct PromptLeakReader: Sendable {
             return ""
         }
         toldFirst = true
-        waiting.removeFirst()
-        return String(next) + BrainSegmentStream.over
+        return BrainSegmentStream.overSpaced
     }
 
     /// The first leak: her first sentence, if it waits for the next one, is told to be over now, not at the reply's end.
     private mutating func leaked() -> String {
         end = .leak
+        idle = idle ?? 0
         guard !toldFirst, firstEnded != nil else { return "" }
         toldFirst = true
-        return " " + BrainSegmentStream.over
+        return BrainSegmentStream.overSpaced
     }
 
     public mutating func finish() -> String {
@@ -371,6 +398,7 @@ public struct PromptLeakReader: Sendable {
             while next < tokens.count, tokens[next].start < i { next += 1 }
             let sentence = text(given..<i)
             if next == token {
+                if Self.quotes(waiting[given..<i]) { before = [] }
                 // Her sentence's own end, piece by piece (`."`, "..."): hers with it. Anything else goes with her next words.
                 if end == .leak {
                     given = i
@@ -408,13 +436,28 @@ public struct PromptLeakReader: Sendable {
             if held { break }
             // A tag ("[casual_smile]") is no word of hers, so the same sentence in another tone is the same.
             let own = (token..<next).filter { !words[$0].contains("_") }
-            if own.count >= Self.repeatWords, !said.insert(own.map { words[$0] }).inserted {
+            let spoken = own.map { words[$0] }
+            let again = !own.isEmpty && !said.insert(spoken).inserted
+            if again {
+                idle = idle ?? 0
+                if own.count >= Self.repeatWords { run += 1 }
+            }
+            // On purpose: short, once, right after itself in the same quote.
+            let meant = again && end == nil && own.count <= Self.doubleWords && spoken == before
+                && doubled.insert(spoken).inserted
+            if !own.isEmpty { before = spoken }
+            if Self.quotes(waiting[(tokens[own.last ?? token].end)..<i]) { before = [] }
+            if again, own.count >= Self.repeatWords, !meant {
                 repeats += 1
                 if end == nil { out += hand(Self.around(waiting[given..<i], words: tokens[own[0]].start)) }
             } else if end == .leak {
-                if let first = own.first, Self.cares(sentence) { out += care(text(tokens[first].start..<i)) }
+                if let first = own.first, Self.cares(sentence) {
+                    if !again { (run, idle) = (0, 0) }
+                    out += care(text(tokens[first].start..<i))
+                }
             } else {
                 if !own.isEmpty {
+                    if !again { (run, idle) = (0, nil) }
                     gaveWords = true
                     if firstEnded == nil, !toldFirst { firstEnded = waiting[i - 1] }
                 }
@@ -425,6 +468,8 @@ public struct PromptLeakReader: Sendable {
         waiting.removeFirst(given)
         return out
     }
+
+    private static func quotes(_ text: ArraySlice<Unicode.Scalar>) -> Bool { text.contains { $0 == "\"" || $0 == "\u{201C}" || $0 == "\u{201D}" } }
 
     /// What stays of a sentence left out: the tag and quote before it or the quote after it, whichever stands alone.
     private static func around(_ sentence: ArraySlice<Unicode.Scalar>, words start: Int) -> String {

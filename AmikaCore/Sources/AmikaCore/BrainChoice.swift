@@ -1104,21 +1104,27 @@ public enum PhoneBrainTurn {
     /// - `voice`: her voice for one sentence (base64 PCM16, 24 kHz mono), nil when there is none.
     /// - `care`: the Bridge's verdict on his words (POST /brain/screen), nil when it has none or cannot be asked. It is
     ///   awaited only after her last sentence went out: her words never wait for it.
+    /// - `tone`: how her mind said a sentence (LineTones); nil: guessed from its marks, as her mind does untagged. It
+    ///   goes out with the sentence, so her face shows it while it is heard (Feeling.swift).
     public static func run(snapshots: AsyncThrowingStream<String, Error>, holdWhole: Bool = false,
                            repair: (@Sendable (String) -> (text: String, fired: Bool))? = nil,
+                           tone: @Sendable (String) -> String? = { _ in nil },
                            voice: @Sendable (String) async -> String?,
                            care: @Sendable () async -> StreamCare?,
                            emit: @Sendable (StreamEvent) async -> Void) async -> Ending {
         var stream = PhoneReplyStream(holdWhole: holdWhole)
         var latest = ""
         var sent = false
+        var felt = ReplyFeeling()
         func send(_ pieces: [PhoneReplyStream.Piece]) async {
             for piece in pieces {
                 sent = true
                 switch piece {
                 case .text(let delta): await emit(.text(delta))
                 case .sentence(let index, let text):
-                    await emit(.sentence(StreamSentence(index: index, text: text, audioBase64: await voice(text))))
+                    let how = felt.takes(text, tone: tone(text) ?? BrainReply.guessTone(text))
+                    await emit(.sentence(StreamSentence(index: index, text: text, emotion: how,
+                                                        avatarState: Feeling.avatarState(tone: how), audioBase64: await voice(text))))
                 }
             }
         }
@@ -1144,6 +1150,7 @@ public enum PhoneBrainTurn {
         var done = StreamDone(text: end.text)
         done.care = await care()
         TurnStages.mark("cared")
+        if done.care == nil { (done.emotion, done.avatarState) = (felt.last, felt.ending) }
         await emit(.done(done))
         return .answered(text: end.text, honestyFired: end.fired)
     }

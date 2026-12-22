@@ -14,8 +14,8 @@ import AmikaCore
 final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     /// One sentence: her voice from the Bridge, or (when her voice failed for it) its text for the system voice.
     private enum Sentence {
-        case voice(Data, words: Int)
-        case words(String)
+        case voice(Data, words: Int, feeling: Feeling?)
+        case words(String, feeling: Feeling?)
     }
 
     /// Words of this turn's sentences that began to play: what reached him when a Stop comes (review round 2, D-2).
@@ -89,16 +89,17 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     /// A sentence that came without her voice (spec 4.6, never silent): the system voice reads it in its turn.
-    func enqueue(text: String) {
+    func enqueue(text: String, feeling: Feeling? = nil) {
         guard !text.isEmpty else { return }
-        waiting.append(.words(text))
+        waiting.append(.words(text, feeling: feeling))
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
     }
 
-    /// `words`: the sentence's words, counted as BrainHeard counts them, for what he heard.
-    func enqueue(_ pcm: Data, words: Int) {
-        waiting.append(.voice(pcm, words: words))
+    /// `words`: the sentence's words, counted as BrainHeard counts them, for what he heard. `feeling`: her face's as
+    /// this sentence is heard (AliveCue.feel).
+    func enqueue(_ pcm: Data, words: Int, feeling: Feeling? = nil) {
+        waiting.append(.voice(pcm, words: words, feeling: feeling))
         // Her voice from this speaker must not wake her through the iPhone's own wake mic (as PhoneTalkVoice does).
         PhoneListening.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax, source: .reply)
         playNext()
@@ -151,6 +152,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
             speech.stopSpeaking(at: .immediate)
         }
         paused = false
+        AliveCue.feel(nil)
         releaseWaiters()
     }
 
@@ -164,7 +166,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard player == nil, !reading, !paused else { return }
         while !waiting.isEmpty {
             switch waiting.removeFirst() {
-            case .voice(let pcm, let words):
+            case .voice(let pcm, let words, let feeling):
                 guard let next = try? AVAudioPlayer(data: WAV.wrap(pcm: pcm)) else { continue }
                 next.delegate = self
                 // Her mouth follows each sentence (it was a flap on a timer here; mouth-everywhere).
@@ -176,10 +178,11 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     player = next
                     watch.start(VoiceBound.played(next.duration)) { [weak self] in self?.stuck("her voice") }
                     startedWords += words
+                    AliveCue.feel(feeling, for: next.duration)
                     return
                 }
                 VoiceMouth.shared.stop(owner: ObjectIdentifier(next))
-            case .words(let text):
+            case .words(let text, let feeling):
                 // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
                 // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
                 reading = true
@@ -195,6 +198,8 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     utterance.rate = self.speed.speechRate
                     self.numbers.set(number, for: utterance)
                     self.speech.speak(utterance)
+                    // About how long the system voice takes: 14 letters a second at its default rate.
+                    AliveCue.feel(feeling, for: Double(text.count) / 14 * 0.5 / Double(max(0.1, utterance.rate)))
                     Live3DSpeech.shared.systemVoiceStarted(text: text, rate: utterance.rate)
                     if self.paused { self.speech.pauseSpeaking(at: .immediate) }  // paused while it was looked up
                 }
@@ -520,10 +525,20 @@ final class StreamingRelay {
             say(relay.takeSpeech())
         }
         func say(_ sentences: [StreamSentence]) {
-            guard speakHere, !stopped else { return }
+            guard !stopped else { return }
+            guard speakHere else {
+                // Written, or said on the Watch: her face here shows how the last of it is meant.
+                if let felt = sentences.compactMap({ Feeling.of(tone: $0.emotion, text: $0.text) }).last { AliveCue.feel(felt, for: 2) }
+                return
+            }
             for sentence in sentences {
+                let feeling = Feeling.of(tone: sentence.emotion, text: sentence.text)
                 // Her voice, or the system voice for a sentence whose voice failed (review r2 N3): never silent.
-                if let audio = sentence.audio { voice.enqueue(audio, words: BrainHeard.words(sentence.text)) } else { voice.enqueue(text: sentence.text) }
+                if let audio = sentence.audio {
+                    voice.enqueue(audio, words: BrainHeard.words(sentence.text), feeling: feeling)
+                } else {
+                    voice.enqueue(text: sentence.text, feeling: feeling)
+                }
             }
         }
         do {

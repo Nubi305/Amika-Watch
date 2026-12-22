@@ -143,14 +143,21 @@ public final class BrainSegmentStream {
 
     public func finish() -> [BrainSegment] { give(read(final: true)) }
 
-    /// Written by PromptLeakReader after her first sentence and the space behind it: the sentence is over, though the
+    /// Written by PromptLeakReader after her first sentence, when a space follows it: the sentence is over, though the
     /// next one is still being read against the prompt. Without it `firstSentence` would wait for that whole sentence.
     static let over = "\u{2060}"
+    /// The same where a space follows: a space of the gate's own, for that space of hers stays with her next sentence, and
+    /// so none is left behind when that sentence is left out.
+    static let overSpaced = "\u{205F}" + over
+    private static let marks = PyRe("\\s?\u{2060}")
+
+    /// `text` without either mark.
+    static func unmarked(_ text: String) -> String { text.contains(over) ? marks.sub(text, "") : text }
 
     private func give(_ segments: [BrainSegment]) -> [BrainSegment] {
         var fresh = Array(segments.prefix(max(0, cap - count)))
         for i in fresh.indices where fresh[i].text.contains(Self.over) {
-            fresh[i].text = fresh[i].text.replacingOccurrences(of: Self.over, with: "").pyStrip()
+            fresh[i].text = Self.unmarked(fresh[i].text).pyStrip()
         }
         count += fresh.count
         return fresh

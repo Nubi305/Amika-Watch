@@ -56,13 +56,18 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   synthesizer's start and word callbacks re-anchor (`MouthSpeech`). While any of
   it plays the face shows her talking state; it clears when the audio ends. She nods when a spoken note starts and at
   sentence ends. Without any analysed voice while she talks, a gentle flap.
-- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Reduce Motion keeps breath and blinks
-  only (MOTION_SPEC), at 15 fps; no sway, gaze, nod, fidget or clip. Under Low Power and Reduce Motion the mouth still
+- **What she feels** (Feeling.swift): her mind tags how it says each part (`casual_happy`, `intimate_shy`); as a sentence
+  starts to play, that shows on her face for as long as it is heard and about 3 s more: eyes, mouth (while she speaks
+  the mouth stays her voice's), blush, a tilt of her head, a bounce for a laugh, and the gesture that goes with it when
+  her words cued none. Sorry words are never said with a smile, whatever the tag. Never in care or on a flagged turn.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Reduce Motion and, on the iPhone, Low
+  Power keep breath and blinks only (MOTION_SPEC), at 15 fps; no sway, gaze, nod, fidget or clip (Low Power was a
+  frozen picture until 2026-12-22; the Watch still pauses in it unless she speaks). Under Low Power and Reduce Motion the mouth still
   follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod or sway; on a device: not
   measured. Always On keeps a still open mouth. Sleeping is always still.
 - **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
-- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks (otherwise paused), 15 fps
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power and
   under Reduce Motion (paused while she sleeps and is silent).
 
 ## Her full body (step 1 of docs/briefs/alive-body.md)
@@ -147,7 +152,13 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
   teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
   know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);
   thinking from her state; a touch from `attend`. The iPhone and the Mac cue from each new reply in Chat.
-- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+- A whole body in one picture (`groups`, no movable parts: every pack a person has today) plays them too
+  (`AliveManifest.paintedClip`): the clip over the painted body, her live head on it. Until 2026-12-22 its player was
+  handed no clips, so she never made a gesture. Her weight shifts lean that whole figure about her feet (`figureLean`,
+  at most 1.2 degrees), since it has no hips to move.
+- With nothing asked of her she settles now and then (`BodyLife.idleClips`: hair, clasped hands, hands on hips): the
+  first 10–18 s after she comes on screen, then every 25–50 s, never the same one twice running.
+- At most one every 9–16 s (20–40 until 2026-12-22); a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
   Thinking cues the chin only once she has thought for 1.5 s, once per think.
 - Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
   (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and

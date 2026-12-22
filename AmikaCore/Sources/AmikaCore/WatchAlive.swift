@@ -20,6 +20,8 @@ public enum WatchAlive {
     public static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
                                      wristDown: Bool) -> TimeInterval? {
         if wristDown { return nil }
+        // The Watch's battery is small: in Low Power she is redrawn only for her voice, as before.
+        if conditions.lowPower, !speaking { return nil }
         guard let base = AliveDirector.frameInterval(state: state, speaking: speaking, conditions: conditions) else {
             return nil
         }

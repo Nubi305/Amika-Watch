@@ -393,6 +393,26 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         return 1 + (frame.scale - 1) * Self.torsoBreathShare
     }
 
+    /// How far her painted whole figure leans this instant, degrees about her feet (positive: her head to the right):
+    /// over the leg her weight is on, and the small sway nobody standing is free of. A body in one picture has no hips
+    /// to move, so before this she stood like a post between gestures (2026-12-22). A gesture's frames lean with it,
+    /// so nothing jumps as one begins. 0 for a bust, a calm still and in care.
+    public func figureLean(_ frame: AliveFrame) -> Double {
+        guard isFullBody, !frame.still else { return 0 }
+        let lean = Self.leanPerSway * frame.swayDegrees + Self.leanPerHip * frame.body.hipX
+        return min(Self.leanLimit, max(-Self.leanLimit, lean))
+    }
+
+    /// The point she leans about (unit coordinates): her feet on the ground, wherever the pack put its breathing pivot.
+    public var leanAnchor: Point {
+        guard let fullBody else { return anchor }
+        return Point(x: anchor.x, y: fullBody.feetY / max(canvas.height, 1))
+    }
+
+    public static let leanPerSway = 0.3
+    public static let leanPerHip = 0.16
+    public static let leanLimit = 1.2
+
     /// How far the neck rises with the body's breath (the body scales about `pivot`; a full body stretches above its
     /// waist), canvas pixels.
     public func neckRise(scale: Double) -> (dx: Double, dy: Double) {
