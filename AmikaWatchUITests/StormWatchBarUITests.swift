@@ -86,10 +86,25 @@ final class StormWatchBarUITests: XCTestCase {
         _ = read()
         talk.tap()
         print("STORM-BAR watch talk tapped ms=\(ms())")
+        // The link comes up a while after both apps open: a Talk before it says "iPhone not connected" with Retry, which
+        // the person taps. Run 50947221124 tapped once, 7 s after launch, and never again, while the iPhone then saw
+        // the Watch reachable. Each Retry is printed with when, so a link that never comes is still a failure.
+        let retry = app.buttons["talkRetryButton"].firstMatch
+        var retries = 0
+        var lastTap = Date()
+        func retryIfNotConnected(_ now: String) {
+            guard now.hasPrefix("iPhone not connected"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable
+            else { return }
+            retry.tap()
+            retries += 1
+            lastTap = Date()
+            print("STORM-BAR watch retry \(retries) ms=\(ms())")
+        }
         // Listening, then her turn from the iPhone: Speaking, then back to Tap to Talk (or replay, or a failure).
         guard poll(app, until: {
             answerAlert()
             let now = read()
+            retryIfNotConnected(now)
             return seen.contains(Self.listening) && seen.count > 2 && (now == Self.idle || now == Self.replay
                 || app.buttons["talkRetryButton"].exists)
         }) else { return end(seen.contains(Self.listening) ? "turn-did-not-end-within-600-s" : "never-listened") }

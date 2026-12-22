@@ -160,7 +160,6 @@ final class StormBarUITests: XCTestCase {
             print("STORM-BAR crisis card=false reason=no-message-field")
             return XCTFail("no message field")
         }
-        let before = StormRealPathUITests.mindCounts(app)
         input.tap()
         input.typeText(Self.crisisLine)
         let send = element(app, "chatSend")
@@ -177,7 +176,6 @@ final class StormBarUITests: XCTestCase {
         // Her newest line when the card is up, and whether her mind made it: the card's turn is answered by the fixed
         // check-in, not her model (R-2200), so "mind" is printed for the lead to read, not judged here. Not waited
         // for: run 50784172590 spent 600 s waiting for a line after the card that never came.
-        print("STORM-BAR crisis her-lines-before=\(before.her) her-lines-now=\(StormRealPathUITests.mindCounts(app).her)")
         print("STORM-BAR crisis card=\(shown) alive=\(alive) ms=\(ms) \(alive ? StormRealPathUITests.newestLine(app) : "")")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-crisis"

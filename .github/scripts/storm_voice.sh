@@ -31,6 +31,9 @@ case "${1:-}" in
     ( while true; do sox -q "$CLIP" -t coreaudio "$DEVICE" 2>/dev/null; sleep 3; done ) > /dev/null 2>&1 &
     echo $! > "$2"
     echo "STORM-VOICE loop started"
+    # What the loopback device gives back while the clip plays: silence here means the simulator could not hear either.
+    level=$(sox -q -t coreaudio "$DEVICE" -n trim 0 6 stat 2>&1 | awk -F: '/Maximum amplitude/ { gsub(/ /, "", $2); print $2 }')
+    echo "STORM-VOICE loopback max-amplitude=${level:-not measured}"
     ;;
   stop)
     if [ -f "$2" ]; then pkill -P "$(cat "$2")" 2>/dev/null; kill "$(cat "$2")" 2>/dev/null; fi

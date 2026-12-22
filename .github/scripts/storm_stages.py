@@ -24,6 +24,8 @@ from pathlib import Path
 LINE = re.compile(r"^\S+ (\d\d:\d\d:\d\d)\S*\s.*?STAGE (\S+) t=(\S+)(?: (.*))?$")
 GAP = re.compile(r"STAGE main-gap max=([\d.]+)")
 MIND_ENDS = ("mind-done", "mind-error", "mind-cut", "engine-load-cut", "engine-stopped-in-load")
+TIMES = ("first-token", "shown", "turn-done")  # when she had a word, when it was on screen, when the turn ended
+HOLE_S = 60  # the heartbeat writes every 5 s: a longer silence is a lost log, a stopped app or a frozen one
 HEARTBEAT = ("main-gap", "main-beat", "launch")
 
 
@@ -59,9 +61,24 @@ def summary(turn: dict, n: int) -> str:
     end = next((s for s in reversed(names) if s in MIND_ENDS), "none") if mind else "-"
     last = f'{turn["marks"][-1][0]} t={turn["marks"][-1][1]}' if turn["marks"] else "none"
     detail = next((d for s, _, d in reversed(turn["marks"]) if s in MIND_ENDS and d), "")
-    return (f'STORM-STAGES turn={n} at={turn["at"]} path={path} marks={len(names)} last="{last}" end={end}'
+    times = " ".join(f"{s}={next((t for m, t, _ in turn['marks'] if m == s), 'none')}" for s in TIMES)
+    return (f'STORM-STAGES turn={n} at={turn["at"]} path={path} marks={len(names)} last="{last}" end={end} {times}'
             + (f' end-detail="{detail[:80]}"' if detail else "")
             + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
+
+
+def holes(text: str) -> list[tuple[str, str, int, bool]]:
+    """Silences over HOLE_S in the stage log: from, to, seconds, and whether an app launch ended it."""
+    out, last = [], None
+    for raw in text.splitlines():
+        m = re.match(r"^\S+ ((\d\d):(\d\d):(\d\d))\S*\s.*?STAGE (\S+)", raw)
+        if not m:
+            continue
+        at = int(m[2]) * 3600 + int(m[3]) * 60 + int(m[4])
+        if last and (at - last[1]) % 86400 > HOLE_S:
+            out.append((last[0], m[1], (at - last[1]) % 86400, m[5] == "launch"))
+        last = (m[1], at)
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -76,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for n, turn in enumerate(found, 1):
         print(summary(turn, n))
+    for start, end, seconds, launch in holes(text):
+        print(f"STORM-STAGES hole from={start} to={end} s={seconds} ended-by-launch={str(launch).lower()}")
     print(f"STORM-STAGES turns={len(found)}")
     return 0
 

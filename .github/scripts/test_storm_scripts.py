@@ -394,7 +394,7 @@ def test_a_kill_mid_reply_does_not_wait_for_a_stop_a_fixed_line_never_shows():
     swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
     case = swift[swift.index("func testWhenKilledMidReplySheAnswersAgain"):]
     wait = next(l for l in case.splitlines() if "poll(app)" in l and "chatStop" in l)
-    assert "herLines(app) > before" in wait
+    assert "answer.came(app)" in wait
 
 
 def test_every_way_delete_all_is_missed_is_printed_for_the_gate():
@@ -428,7 +428,7 @@ def test_an_unreadable_crash_report_fails_the_turns(tmp_path):
 def test_a_reply_not_from_her_mind_fails_real_path_and_lifecycle():
     real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
     assert "STORM-NOT-HER-MIND turn" in real and "XCTAssertEqual(notHerMind, 0" in real
-    assert "after.her > counted.her, after.mind <= counted.mind" in real
+    assert "if answered, kind != .stop, !Self.newestIsHerMinds(app)" in real
     life = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
     answers = life[life.index("private func answers"):life.index("func testRelaunchTwentyTimes")]
     assert "return ended && mind" in answers
@@ -593,7 +593,7 @@ def test_the_download_step_removes_the_seeded_mind_then_runs_last_and_the_bar_re
     job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
     step = job[job.index("StormDownloadUITests)"):job.index("Crash reports (symbolicated)")]
     run = step[step.index("run: |"):]
-    assert run.index("storm_seed_mind.py --remove") < run.index("-only-testing:AmikaPhoneUITests/StormDownloadUITests")
+    assert run.index('simctl uninstall "$SIM"') < run.index('simctl install "$SIM"') < run.index("-only-testing:AmikaPhoneUITests/StormDownloadUITests")
     assert job.index("StormBarUITests") < job.index("StormDownloadUITests"), "setup and crisis use the seeded mind"
     assert "--download build/download.log" in job
     swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
@@ -782,7 +782,9 @@ def test_stages_name_each_turns_path_last_mark_and_how_her_mind_ended(tmp_path, 
     assert 'turn=2 at=01:01:00 path=mind>lite' in out[1] and "end=mind-cut" in out[1] and "gap-max=2.500" in out[1]
     assert 'end-detail="no first token"' in out[1]
     assert 'turn=3 at=01:05:00 path=none marks=1 last="turn-wait-busy t=0.010" end=-' in out[2]
-    assert out[3] == "STORM-STAGES turns=3"
+    assert "first-token=none shown=none turn-done=7.100" in out[0]
+    assert out[3] == "STORM-STAGES hole from=01:01:10 to=01:04:00 s=170 ended-by-launch=false"
+    assert out[4] == "STORM-STAGES turns=3"
     assert "main-gap" not in out[0].split("marks-list=")[1] and "launch" not in out[0]
 
 
@@ -833,7 +835,7 @@ def test_the_download_waits_for_her_minds_own_bytes_and_prints_the_host_and_the_
     assert step.index("STORM-NET mind host from the runner") < step.index("-only-testing:AmikaPhoneUITests/StormDownloadUITests")
     assert "-r 0-104857599" in step and "--max-time 300" in step and "tee -a build/download.log" in step
     log = job[job.index("name: Her download's log"):job.index("name: Her turns' stages")]
-    assert "if: always()" in log and 'category == "models"' in log and "nsurlsessiond" in log and "amika.models.download" in log
+    assert "if: always()" in log and 'category == "models"' in log and "nsurlsessiond" in log and '"amika."' in log
     assert "head -200" in log and "head -150" in log
     ok, why = storm_bar.judge_download("STORM-BAR download stuck reason=no-mind-bytes-within-600-s status=\"x\" ms=1\n"
                                        "STORM-BAR download end ready=false paused-at=-1 resumed-from=-1 "
@@ -845,8 +847,8 @@ def test_the_watch_step_installs_the_companion_after_the_pair_and_reads_the_ipho
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
     job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
     step = job[job.index("name: Watch to iPhone and back"):job.index("name: Download, pause, resume")]
-    assert step.index("storm_pair.py") < step.index('simctl install "$SIM" "$PHONE_APP"') < step.index("STORM-PAIR companion install")
-    assert 'simctl listapps "$WATCH"' in step and "seq 1 120" in step and "sleep 5" in step  # bounded at 600 s
+    assert step.index("storm_pair.py") < step.index('simctl install "$WATCH" "$WAPP"') < step.index("STORM-PAIR companion install")
+    assert "simctl listapps" not in step  # run 50947221124: 600 s waiting for a companion that never came
     assert step.index("StormWatchBarUITests") < step.index('simctl launch "$WATCH" "$WATCH_BUNDLE"') \
         < step.index("-only-testing:AmikaPhoneUITests/StormWatchLinkUITests")
     swift = (ROOT / "AmikaPhoneUITests/StormWatchLinkUITests.swift").read_text()
@@ -861,3 +863,48 @@ def test_the_watch_step_installs_the_companion_after_the_pair_and_reads_the_ipho
     ok, why = storm_bar.judge_watch(log)
     assert not ok and "companion install: the Watch app came with the iPhone app" in why
     assert "the iPhone saw WatchConnectivity Activated, paired Yes, Watch app installed No, reachable No" in why
+
+
+def test_the_end_of_a_turn_is_read_from_the_newest_line_never_a_count_of_a_lazy_list():
+    real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    newest = real[real.index("struct Newest"):real.index("final class Answer")]
+    assert "chatHerLine" in newest and "element(boundBy: count - 1).identifier" in newest
+    for name in ("StormRealPathUITests", "StormLifecycleUITests", "StormVoiceUITests", "StormBarUITests"):
+        swift = (ROOT / f"AmikaPhoneUITests/{name}.swift").read_text()
+        assert "herLines(app) >" not in swift and "mindCounts" not in swift, name
+
+
+def test_the_watch_case_taps_retry_as_a_person_would_and_the_bar_says_so():
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert 'now.hasPrefix("iPhone not connected")' in swift and "retry.tap()" in swift
+    ok = ('STORM-BAR watch retry 1 ms=30000\n'
+          'STORM-BAR watch end listened=true spoke=true speaking-ms=9000 back-to-idle=true made-on-iphone=true '
+          'her-mind=true last="Tap to Talk" alive=true ms=90000\n')
+    assert storm_bar.judge_watch(ok) == (True, "her mind on the iPhone answered; her voice on the Watch 9000 ms after "
+                                               "Thinking; Retry tapped 1 time(s) first")
+    down = ok.replace("listened=true spoke=true", "listened=false spoke=false")
+    assert "Retry tapped 1 time(s)" in storm_bar.judge_watch(down)[1]
+
+
+def test_a_failed_download_names_the_control_and_a_passed_one_does_not():
+    control = ('STORM-NETCONTROL session=plain bytes=104857600 first-bytes-ms=400 end="http 206" ms=2000\n'
+               'STORM-NETCONTROL session=background bytes=0 first-bytes-ms=-1 end="none within 600 s" ms=600000\n')
+    end = "STORM-BAR download end ready={} paused-at=7 resumed-from=8 cellular-default-off=true alive=true ms=1"
+    why = storm_bar.judge_download(control + end.format("false"))[1]
+    assert "a plain URLSession outside the app got 104857600 bytes" in why and "a background URLSession outside the app got 0" in why
+    ok, why = storm_bar.judge_download(control + end.format("true"))
+    assert ok and "control" not in why
+    swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
+    assert swift.index("func testABackgroundSessionControl") < swift.index("func testHerMindDownloads")
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    assert 'TEST_RUNNER_STORM_MIND_URL="$MIND_URL"' in workflow
+
+
+def test_the_log_config_reads_the_simulator_its_own_step_just_wrote():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    assert workflow.index("SIM=$(grep '^SIM=' \"$GITHUB_ENV\"") < workflow.index("log config --subsystem amika.phone")
+
+
+def test_a_silence_in_the_stage_log_is_said_and_a_steady_log_has_none():
+    assert storm_stages.holes(STAGES)[0][2] == 170
+    assert storm_stages.holes("\n".join(STAGES.splitlines()[:8])) == []

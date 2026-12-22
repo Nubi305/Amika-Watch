@@ -239,6 +239,7 @@ jobs:
           [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
           # Her download's events are info-level (PhoneModels.record): kept only when the log keeps info.
+          SIM=$(grep '^SIM=' "$GITHUB_ENV" | tail -1 | cut -d= -f2)  # storm_sim.sh wrote it: not in this step's own env yet
           xcrun simctl spawn "$SIM" log config --subsystem amika.phone --mode "level:info,persist:info" \
             || echo "STORM-NOT-MEASURED models log: info level could not be kept"
       - name: Texting, background, Stop (StormRealPathUITests, 50 turns)
@@ -286,23 +287,10 @@ jobs:
           echo "WATCH_BUNDLE=$WATCH_BUNDLE" >> "$GITHUB_ENV"
           xcrun simctl boot "$WATCH" 2>/dev/null || true
           xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
-          # The iPhone app carries the Watch app (project.yml: AmikaPhone embeds AmikaWatch). Installed again now that
-          # the pair exists, it should bring its Watch app to the paired Watch as its companion, as Xcode does; the
-          # Watch app installed on its own (as runs 50885508426 did, the iPhone app having come before the pair) may not
-          # count as the iPhone app's (WCSession.isWatchAppInstalled). Its data (the seeded mind) is kept.
-          PHONE_APP=build/dd/Build/Products/Release-iphonesimulator/Amika.app
-          xcrun simctl install "$SIM" "$PHONE_APP"
-          companion=no
-          for _ in $(seq 1 120); do
-            if xcrun simctl listapps "$WATCH" 2>/dev/null | grep -q "\"$WATCH_BUNDLE\""; then companion=yes; break; fi
-            sleep 5
-          done
-          if [ "$companion" = yes ]; then
-            echo "STORM-PAIR companion install: the Watch app came with the iPhone app" | tee -a build/watch.log
-          else
-            echo "STORM-PAIR companion install: the Watch app did not come with the iPhone app within 600 s; installed on its own" | tee -a build/watch.log
-            xcrun simctl install "$WATCH" "$WAPP"
-          fi
+          # Installed on its own: the iPhone app installed again after the pair did not bring its Watch app in 600 s
+          # (run 50947221124), and the iPhone then saw this one as its companion (STORM-WATCHLINK app-installed="Yes").
+          xcrun simctl install "$WATCH" "$WAPP"
+          echo "STORM-PAIR companion install: the Watch app installed on its own after the pair" | tee -a build/watch.log
           xcrun simctl privacy "$WATCH" grant microphone "$WATCH_BUNDLE" || echo "STORM-VOICE Watch microphone not granted by simctl"
           xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
@@ -318,16 +306,20 @@ jobs:
             -resultBundlePath build/watchlink.xcresult -only-testing:AmikaPhoneUITests/StormWatchLinkUITests \
             2>&1 | tee -a build/watch.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=100 { print; fflush() }'
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
-      # small seeded one, which is removed first so the card asks as on a fresh install.
+      # small seeded one: the app is installed fresh first, so the card asks.
       - name: Download, pause, resume (StormDownloadUITests)
-        timeout-minutes: 25
+        timeout-minutes: 55
         continue-on-error: true
         run: |
           set -o pipefail
           xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
           MANIFEST="$(dirname "$APP_DSYM")/Amika.app/PhoneModels/phone_models.json"
-          python3 .github/scripts/storm_seed_mind.py --remove --container "$(xcrun simctl get_app_container "$SIM" "$BUNDLE" data)" \
-            --manifest "$MANIFEST"
+          # A fresh install: setup's Download saved his consent, so with only the mind's file removed the app was already
+          # downloading at launch and the card never asked (run 50947221124). Uninstalling takes the seeded mind,
+          # the consent and her voice with it.
+          xcrun simctl uninstall "$SIM" "$BUNDLE"
+          xcrun simctl install "$SIM" "$(dirname "$APP_DSYM")/Amika.app"
+          echo "STORM-SEED the app installed fresh: no mind, no consent"
           # The host from this runner (the simulator shares its network): 100 MB of her mind's own pinned file.
           MIND_URL=$(python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); print(next(e for e in m["models"] if e["id"] == "mind")["files"][0]["url"])' "$MANIFEST")
           curl -sS -L -r 0-104857599 -o /dev/null --max-time 300 \
@@ -335,7 +327,7 @@ jobs:
             "$MIND_URL" | tee build/download.log || echo "STORM-NET mind host from the runner: curl failed" | tee build/download.log
           echo "DOWNLOAD_START=$(date -u '+%Y-%m-%d %H:%M:%S')" >> "$GITHUB_ENV"
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+          TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MIND_URL="$MIND_URL" xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/download.xcresult -only-testing:AmikaPhoneUITests/StormDownloadUITests \
             2>&1 | tee -a build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=400 { print; fflush() }'
       # The app's own download events (PhoneModels.record: ids and byte counts, info level) and what nsurlsessiond did
@@ -348,7 +340,7 @@ jobs:
             --predicate 'subsystem == "amika.phone" AND category == "models"' 2>/dev/null \
             | grep -v '^Timestamp' | sed 's/^/STORM-MODELS /' | head -200 || true
           xcrun simctl spawn "$SIM" log show --style compact --start "$DOWNLOAD_START" \
-            --predicate 'process == "nsurlsessiond" AND eventMessage CONTAINS "amika.models.download"' 2>/dev/null \
+            --predicate 'process == "nsurlsessiond" AND (eventMessage CONTAINS "amika." OR messageType >= 16)' 2>/dev/null \
             | grep -v '^Timestamp' | cut -c1-300 | sed 's/^/STORM-URLSESSION /' | head -150 || true
       # Each turn's path (her mind, Lite), its last mark and how her mind's part ended; a stage, seconds and counts,
       # never words (TurnStages).

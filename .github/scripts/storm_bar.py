@@ -106,6 +106,7 @@ def judge_setup(barlog: str) -> tuple[bool, str]:
 
 DOWNLOAD_END = re.compile(r"STORM-BAR download end ready=(\w+) paused-at=(-?\d+) resumed-from=(-?\d+) "
                           r"cellular-default-off=(\w+) alive=(\w+) ms=(\d+)")
+NET_CONTROL = re.compile(r'STORM-NETCONTROL session=(\w+) bytes=(\d+) first-bytes-ms=-?\d+ end="([^"]*)"')
 DOWNLOAD_STUCK = re.compile(r"STORM-BAR download stuck reason=(\S+)")
 
 
@@ -129,10 +130,13 @@ def judge_download(log: str) -> tuple[bool, str]:
         reasons.append(f"no new percent after Resume (still {paused}%)")
     elif resumed < paused:
         reasons.append(f"started over after Resume ({paused}% at Pause, {resumed}% after)")
-    if not off:
+    if not off and not (stuck and stuck[1] == "no-download-button"):  # the switch is on the card that never showed
         reasons.append("Allow cellular was not off by default")
     if not ready:
         reasons.append("her mind was not on this iPhone at the end")
+        # The same file through the test runner's own sessions on this simulator: a limit of the simulator, or the app's.
+        for m in NET_CONTROL.finditer(log):
+            reasons.append(f"control: a {m[1]} URLSession outside the app got {m[2]} bytes ({m[3]})")
     if reasons:
         return False, "; ".join(reasons)
     return True, (f"paused at {paused}%, resumed from {resumed}%, on this iPhone after {ms} ms; "
@@ -228,13 +232,17 @@ def judge_watch(log: str, crashes: int = 0) -> tuple[bool, str]:
     companion = re.search(r"STORM-PAIR companion install: (.+)", log)
     if companion:
         seen.append(f"companion install: {companion[1].strip()}")
+    retries = len(re.findall(r"STORM-BAR watch retry \d+", log))
+    if retries:
+        seen.append(f"Retry tapped {retries} time(s) on \"iPhone not connected\"")
     link = WATCH_LINK.search(log)
     if link:
         seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "
                     f"reachable {link[4]}")
     if reasons:
         return False, "; ".join(reasons + seen)
-    return True, f"her mind on the iPhone answered; her voice on the Watch {speaking_ms} ms after Thinking"
+    return True, (f"her mind on the iPhone answered; her voice on the Watch {speaking_ms} ms after Thinking"
+                  + (f"; Retry tapped {retries} time(s) first" if retries else ""))
 
 
 def bar(realpath: str, barlog: str, crashes: int, asked: int, download: str = "", voice: str = "", watch: str = "",

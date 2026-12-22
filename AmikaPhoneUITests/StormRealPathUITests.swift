@@ -42,11 +42,6 @@ final class StormRealPathUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func herLines(_ app: XCUIApplication) -> Int {
-        guard app.state == .runningForeground else { return 0 }
-        return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
-    }
-
     private func running(_ app: XCUIApplication) -> Bool { app.state == .runningForeground }
 
     /// Polls until `done`, the app stops, or 600 s (R-97200).
@@ -138,14 +133,6 @@ final class StormRealPathUITests: XCTestCase {
             + " keyboard=\(app.keyboards.count > 0) keyboard-tip=\(tip.exists)"
     }
 
-    /// Lines from her and lines marked as her own mind's ("on iPhone"), counted together for one turn's check.
-    static func mindCounts(_ app: XCUIApplication) -> (her: Int, mind: Int) {
-        guard app.state == .runningForeground else { return (0, 0) }
-        let any = app.descendants(matching: .any)
-        let her = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
-        return (her, any.matching(identifier: "phoneBadge").count)
-    }
-
     /// One line of at most `limit` characters, for the log.
     static func short(_ text: String, _ limit: Int) -> String {
         String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
@@ -164,12 +151,56 @@ final class StormRealPathUITests: XCTestCase {
             + " her=\"\(short(text, 70))\""
     }
 
+    /// Whose line is newest in Chat, and her newest words. Chat's list is lazy (PhoneViews LazyVStack): only the lines
+    /// near the screen are in the tree, so a count of them stands still while she answers (run 50947221124, seed 27800:
+    /// the app's stage log had turn 5's two replies done, her newest line had changed, and the count stayed 2 for 600 s).
+    /// The tree is in reading order, so the last line in it is the newest.
+    struct Newest: Equatable {
+        var isHers = false
+        var her = ""
+
+        init(_ app: XCUIApplication) {
+            guard app.state == .runningForeground else { return }
+            let any = app.descendants(matching: .any)
+            let lines = any.matching(NSPredicate(format: "identifier == 'chatHerLine' OR identifier == 'chatHisLine'"))
+            let count = lines.count
+            isHers = count > 0 && lines.element(boundBy: count - 1).identifier == "chatHerLine"
+            let hers = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'"))
+            let herCount = hers.count
+            her = herCount > 0 ? hers.element(boundBy: herCount - 1).label : ""
+        }
+    }
+
+    /// One turn's wait: she has answered when the newest line is hers and it is not the one from before the turn. The
+    /// same words twice (a fixed line) count once his line was seen newest in between.
+    final class Answer {
+        private let before: Newest
+        private var sawHis = false
+
+        init(_ app: XCUIApplication) { before = Newest(app) }
+
+        func came(_ app: XCUIApplication) -> Bool {
+            let now = Newest(app)
+            guard now.isHers else { sawHis = true; return false }
+            return sawHis || now.her != before.her
+        }
+    }
+
+    /// Her newest line was made by her own mind: its "on iPhone" badge comes after it (no badge, or Lite's: not hers).
+    static func newestIsHerMinds(_ app: XCUIApplication) -> Bool {
+        guard app.state == .runningForeground else { return false }
+        let marks = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier IN {'chatHerLine', 'phoneBadge', 'liteBadge'}"))
+        let count = marks.count
+        return count > 0 && marks.element(boundBy: count - 1).identifier == "phoneBadge"
+    }
+
     // MARK: one turn
 
     /// Runs one turn of `kind`; true when she ended it (a line from her, nothing still streaming).
     private func turn(_ app: XCUIApplication, _ kind: Kind, _ rng: inout StormRandom) -> Bool {
-        let before = herLines(app)
-        let ended = { self.herLines(app) > before && !self.element(app, "chatStop").exists }
+        let answer = Answer(app)
+        let ended = { answer.came(app) && !self.element(app, "chatStop").exists }
         switch kind {
         case .short:
             guard type(app, rng.pick(Self.short)) else { return false }
@@ -181,7 +212,7 @@ final class StormRealPathUITests: XCTestCase {
             for _ in 0..<3 { guard type(app, rng.pick(Self.short)) else { return false } }
         case .whileAnswering:
             guard type(app, rng.pick(Self.short)) else { return false }
-            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            _ = poll(app) { self.element(app, "chatStop").exists || answer.came(app) }
             guard type(app, "And one more thing while you answer.") else { return false }
         case .stop:
             guard type(app, Self.long) else { return false }
@@ -193,7 +224,7 @@ final class StormRealPathUITests: XCTestCase {
             return poll(app) { !stop.exists && !self.element(app, "queueSendNow").exists }
         case .background:
             guard type(app, rng.pick(Self.short)) else { return false }
-            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            _ = poll(app) { self.element(app, "chatStop").exists || answer.came(app) }
             XCUIDevice.shared.press(.home)
             _ = app.wait(for: .notRunning, timeout: 2)  // a dwell in the background; ends early only if she died there
             guard app.state != .notRunning else { return false }  // a crash in the background, not relaunched by activate
@@ -229,7 +260,6 @@ final class StormRealPathUITests: XCTestCase {
             // The first turns cover every kind once, then the generator picks.
             let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
             let started = Date()
-            let counted = Self.mindCounts(app)
             let answered = turn(app, kind, &rng)
             let ms = Int(Date().timeIntervalSince(started) * 1000)
             slowest = max(slowest, ms)
@@ -245,11 +275,9 @@ final class StormRealPathUITests: XCTestCase {
                 launch(app)
                 continue
             }
-            // A turn that ended with a new line from her but no new "on iPhone" line was not answered by her mind
-            // (Fable review: a fixed line on every turn passed the old end-of-run count). Chat keeps 50 lines, so past
-            // that both counts stand still and the turn is not judged here.
-            let after = Self.mindCounts(app)
-            if answered, after.her > counted.her, after.mind <= counted.mind {
+            // A turn she ended whose newest line has no "on iPhone" badge was not answered by her mind (Fable review: a
+            // fixed line on every turn passed the old end-of-run count). Stop leaves no whole line to judge.
+            if answered, kind != .stop, !Self.newestIsHerMinds(app) {
                 notHerMind += 1
                 print("STORM-NOT-HER-MIND turn \(n) \(kind.rawValue) seed=\(seed): her reply had no 'on iPhone' badge")
             }
