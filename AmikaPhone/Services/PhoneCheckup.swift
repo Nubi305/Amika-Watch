@@ -186,8 +186,9 @@ struct PhoneCheckupProbes: CheckupProbes {
         guard let manifest = PhoneModels.manifest else { return [] }
         let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
         var out: [CheckupFile] = []
+        let chosenMind = await MainActor.run { MindDownload.shared.mind?.id }
         for (kind, role) in [(CheckupFileKind.mind, "mind"), (.voice, "voice"), (.crisis, "screen")] {
-            let files = manifest.models.filter { $0.role == role }.flatMap(\.files).filter { $0.size > 0 }
+            let files = manifest.checkupFiles(role: role, chosenMindID: chosenMind)
             guard !files.isEmpty else { continue }
             let found = files.compactMap { file in roots.map { $0.appendingPathComponent(file.local) }
                 .first { FileManager.default.fileExists(atPath: $0.path) }.map { (file, $0) } }

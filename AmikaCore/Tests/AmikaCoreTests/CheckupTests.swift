@@ -290,7 +290,7 @@ struct CheckupTests {
     @Test("Model names: open families with size marks only", arguments: [
         ("gemma-3-4b-it-Q4_K_M", true), ("qwen2.5-1.5b-instruct-q4_k_m", true), ("Llama-3.2-3B-Instruct-Q4_K_M", true),
         ("gemma-3n-E4B-it", true), ("gemma-Jordan", false), ("Jordan-gemma", false), ("gemma 3", false),
-        ("phi-4-mini-sam", false),
+        ("phi-4-mini-sam", false), ("gemma-4-12b-it-qat-q4_0", true), ("gemma-qat-Jordan", false),
     ])
     func modelShape(_ value: String, _ kept: Bool) {
         #expect((CheckupReport.model(value) != nil) == kept)
