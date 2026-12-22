@@ -102,3 +102,34 @@ Run 50986832529 on claude/v15-her-morning @ cc7df36: core-mac failed at the Amik
 The nightly wind-down (bedtime notice) on the Watch is planned by AmikaWatch/Services/MomentsWatch.swift with no gate ledger, so a care episode or a snooze does not hold it there (stated in commit 876f0d8's docs: 'The Watch plans its own and has no gate ledger'). The iPhone's wind-down goes through the proactive gate (BedtimePhone.plan, PhoneProactive.judge). Found while answering the lead's question on claude/v15-her-morning.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1128 tool","fa14f5f7:L1174 agent","fa14f5f7:L1180 agent"],"by":["claude-code"]} -->
+
+## D-45801 Review verdicts NOT YET for her-morning and memory-max
+Decision: her-morning `3c321ef58` is NOT YET and memory-max `3b9ff6989` is NOT YET; the reviewer committed and pushed nothing.
+Why: her-morning: the opening's deny-list has the wrong shape (only allowed kinds should pass), crisis words spoken under her name ('You should kill yourself tonight') reach every path because `MemoryRules.swift:1116` matches my/him/her-self but not 'yourself', the look-alike quote marks in `OutsideWords.swift:10-12` are unchanged, and no Compile ran on the head. memory-max: 'Forget that.' after an undated remark deletes an earlier plan 8 of 10; 11 of 25 made-up lines that change nothing retire a kept fact; someone else's day put right moves their own event.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-ci-45805 her-morning core-mac time limit on cc7df36
+Compile 50986832529 on claude/v15-her-morning `cc7df36` failed only in core-mac, on a 60 s time limit at `MeaningSharesAThreadTests.swift:21`. No Compile had run on `876f0d886` or `3c321ef58` at review time (checked with gh api runs?head_sha=).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1518 tool","fa14f5f7:L1597 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-ci-45806 memory-max merges cleanly with the lead; Compile green
+Trial merge of claude/v15-memory-max `3b9ff6989` with the lead `7704343e7`: one conflict, docs/compile/REQUEST.md (a doc; the lead's side was taken in scratch). Gate on the merged tree: exit 0, ALL PASSED (Swift 4870 tests, 1 known issue). Compile 50987144897 on `c1df72603`: success.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1275 agent","fa14f5f7:L1518 tool","fa14f5f7:L1590 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-memory-45801 Forget that after an undated remark deletes an earlier plan
+memory-max `3b9ff6989` (also on the lead): "Forget that." after an undated remark keeps the remark in 10 of 10 runs and deletes an earlier plan instead in 8 of 10 (probe on the merged tree and the lead alike). The phone picks the latest thread the same way (`ForgetSpoken.swift:47-50`) and says "Okay, I've forgotten that.". The branch's own doc (docs/MEMORY_MAX.md) admits the fault is not fixed. Forgotten left 2/8 on heldout3 and heldout4, 4/8 on heldout5, the lead 4/8 there.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1381 tool","fa14f5f7:L1341 agent","fa14f5f7:L1372 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-memory-45802 memory-max narrowed guards: knock-out results and held-out rerun
+Knock-out on the Python memory tests (scratch copy): K2, K3, K5 and K7 each fail a named test. For the other narrowed guards the reviewer reports no new failing test in the seven memory files, so 7 of 11 can be removed with no Python test failing; Swift tests were not run against them. Held-out rerun on 3b9ff6989 by `--set`: heldout correct 0.581 and false 0.009; heldout3 0.535 and 0.069; heldout4 0.616 and 0.06; heldout5 0.57 and 0.086; dont-know right 0.967, 0.933, 0.967, 0.967. docs/MEMORY_MAX.md lines 78-80 show held-out 0.898 / 0.033 / 0.909; not reconciled.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1432 tool","fa14f5f7:L1448 tool","fa14f5f7:L1497 tool","fa14f5f7:L1502 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
+
+## F-tests-45801 OpenGreetingTests wall-clock limit fails under load
+`OpenGreetingTests.swift:85` asserts a 10 s limit (`ContinuousClock.now - started < .seconds(10)`) on the lead's code. In her-morning's gate it measured 10.5 s while two gates shared the machine: the gate exited 1 with one failure. The suite passed 3 of 3 when run alone with swift test --skip-build --package-path AmikaCore --filter OpenGreetingTests (unverified) (18 tests, about 0.24 s). A fixed wall-clock limit in a test is load-sensitive; wait for the event with a bounded poll as R-97200 says.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1550 tool","fa14f5f7:L1562 agent","fa14f5f7:L1564 tool","fa14f5f7:L1602 agent"],"by":["claude-code"]} -->
