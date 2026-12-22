@@ -72,3 +72,18 @@ pip-audit -r requirements.txt (unverified) in amika-watch-bridge/ reports "Found
 Compile run 50992992223 on head 78d0a5c reports conclusion `failure` because core-mac was cancelled. Its apple job 157427706280 succeeded, and its log (`gh api repos/nubi305/amika-watch/actions/jobs/157427706280/logs`) shows the wrist UI tests passing: WristTalkUITests testATalkAskedFromOutsideOpensTheTalkScreenListening and testWordsThatMayHaveArrivedAreNotSaidToBeUnsent, WristTapUITests testHerLineWithHerFace and testTheCheckInShowsOnlyItsFixedLine. The log's WATCH-FIT lines give the Talk and Retry button frames on the 40 mm Watch.
 
 <!-- librarian {"since":"2026-12-22","evidence":["8071e180:L961 agent","8071e180:L966 tool","8071e180:L970 agent","8071e180:L971 tool"],"by":["claude-code"]} -->
+
+## F-ci-78305 Compile 50992992223 on 78d0a5c28: overall failure, apple job's Watch tests passed, release-probe proved nothing
+Run 50992992223 ran on 78d0a5c28 (not 5788645db). Its overall result is failure because core-mac was cancelled. release-probe says success but every real step was skipped ('not asked'), so it proves nothing. The apple job is real: five 'Test Case … passed' lines (WristTalkUITests x3, WristTapUITests x2) on a 162x197 window (the 40 mm Watch). No Compile was run on 0fd132d6c or the trial merge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1077 agent"],"by":["claude-code"]} -->
+
+## F-tests-78302 Guard-flip mutation: flip guards one at a time when several together mask failures
+Flipping 15 step 3 guards together with python3 mutate.py . mut3.json <G> (unverified) in a scratch worktree showed only some failures; flipping six of them singly (G4, G6, G9, G11, G14, G15) with `swift test --filter 'TalkUplink|WristTalk|TalkLinkLost|WatchScreens|TalkMachine'` attributed each to its test. A git checkout of AmikaCore resets the tree between flips. The resend round cap in `due` has no failing test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1066 agent","8071e180:L1072 tool"],"by":["claude-code"]} -->
+
+## F-watch-78301 Watch-alive step 3 review at 0fd132d6c: NOT YET for a crisis-care regression
+Reviewed 0fd132d6c against lead f5eca981d. Trial merge clean except docs/compile/REQUEST.md; full gate ALL PASSED (4,898 AmikaCore tests, 1 known issue; springcheck 19); crash lint 0. MUST: `startListening` sets `lastCare = nil` (AmikaWatch/ViewModels/WatchViewModel.swift:294) and after 5 min idle also clears late-flag and flagged-idea care (:286). With the iPhone away, a flagged reply's helplines disappear when Talk is tapped, and the screen says 'Not sent'; they cannot come back without the link. Fix: keep care until a reply to the new turn arrives, or restore it on linkLost. Read from code, not run on a Watch. Other behaviour (resend, not-sure, mic stop on lost link) held up in review.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1077 agent"],"by":["claude-code"]} -->
