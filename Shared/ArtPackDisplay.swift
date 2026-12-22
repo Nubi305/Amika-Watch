@@ -128,9 +128,21 @@ enum ArtPackFiles {
         #endif
     }
 
-    /// Delete All: the pack, wherever it is kept.
-    static func deleteAll() {
-        for root in testRoot.map({ [$0] }) ?? [groupRoot, appRoot].compactMap({ $0 }) { ArtPackStore(root: root).deleteAll() }
+    /// Every folder a pack can be kept in.
+    private static var stores: [ArtPackStore] {
+        (testRoot.map { [$0] } ?? [groupRoot, appRoot].compactMap { $0 }).map(protected)
+    }
+
+    /// Delete All: the pack, wherever it is kept. `stillWriting`: something writes it at this moment and calls this again
+    /// when it ends; killed before that, the next launch deletes (AmikaCore ArtPackErase).
+    static func deleteAll(stillWriting: Bool = false) {
+        ArtPackErase().run(stores, stillWriting: stillWriting)
+    }
+
+    /// The app's launch, before anything reads the pack: finishes a delete or a switch that was stopped half way. Never in
+    /// a widget: the app may be writing.
+    static func finishStopped() {
+        ArtPackErase().finishStopped(stores)
     }
 }
 

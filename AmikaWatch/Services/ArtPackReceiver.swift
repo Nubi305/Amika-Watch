@@ -15,6 +15,7 @@ enum ArtPackReceiver {
     private static let writing = NSLock()
     /// Counts deletes, so that a move that was running when one came deletes what it copied.
     @MainActor private static var deletes = 0
+    @MainActor private static var moving = false
 
     /// Tells the iPhone the targets for this screen and the pack version kept here. Queued (transferUserInfo), so it
     /// reaches the iPhone app whenever it next runs.
@@ -72,8 +73,10 @@ enum ArtPackReceiver {
     @MainActor
     private static func moveToGroup() async {
         let started = deletes
+        moving = true
         let outcome = await Task.detached(priority: .utility) { writing.withLock { ArtPackFiles.moveToGroup() } }.value
         if deletes != started { ArtPackFiles.deleteAll() }
+        moving = false
         if deletes != started || outcome == .moved || outcome == .droppedOlder { changed() }
     }
 
@@ -82,7 +85,7 @@ enum ArtPackReceiver {
     @MainActor
     static func deleteAll() {
         deletes += 1
-        ArtPackFiles.deleteAll()
+        ArtPackFiles.deleteAll(stillWriting: moving)
         changed()
     }
 }

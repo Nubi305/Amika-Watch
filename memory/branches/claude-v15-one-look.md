@@ -299,3 +299,15 @@ Rejected: the lead's suggested assertion that the farthest pixel lies inside the
 A launch seeded with RunLedger.seedDiedInFront(folder:build:streak:) (unverified) at streak 1 shows Safe Mode and also the 'closed unexpectedly' report card, which covers Home. A UI test that reads Home must answer the card first. Before the fix, `testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy` failed after 662.420 seconds in Compile 51024203473 on 2129962, looking for her behind the card.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3586 tool","b5c1150d:L3622 tool","b5c1150d:L3671 agent"],"by":["claude-code"]} -->
+
+## D-49222 One-look Watch picture held until Macs are free
+Decision: the worker does not start the `art-proof` run (stage `art`) for the Watch picture now; it waits for the lead's merged batch67 code.
+Why: the worker's words: "I'm holding it because Macs are scarce."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3807 agent"],"by":["claude-code"]} -->
+
+## F-ci-49211 One-look: six test faults of Compile 51024203473 fixed at 818c3cbab, not yet run on a Mac
+Commit 818c3cbab on `claude/v15-one-look` fixes the six apple test faults of Compile 51024203473 and makes a stopped art-pack switch or Delete All finish at the next launch. Full gate exit 0 on Linux (quick 0, swift 0, bridge 0, springcheck 0); it merges into `claude/v15-batch67` without conflicts. Not measured: the app code has only been parsed on Linux, not compiled, and the six fixes have not run on a simulator. Watch picture needs one `art-proof` run (stage `art`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3795 agent","b5c1150d:L3797 tool","b5c1150d:L3807 agent"],"by":["claude-code"]} -->

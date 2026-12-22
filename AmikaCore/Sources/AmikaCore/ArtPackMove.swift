@@ -30,6 +30,8 @@ public enum ArtPackMove {
     /// Slow (every byte is hashed): never on the main thread, and never beside another writer of these folders.
     public static func run(from app: ArtPackStore, into group: ArtPackStore) -> Outcome {
         guard app.root.standardizedFileURL != group.root.standardizedFileURL, app.hasFiles else { return .nothing }
+        app.finishSwitch()
+        group.finishSwitch()
         guard app.keptAt != nil else {
             if group.isIntact { app.deleteAll() }  // what a delete that was stopped left behind
             return .nothing
