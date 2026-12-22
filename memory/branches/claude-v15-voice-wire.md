@@ -25,3 +25,22 @@ Rejected: not stated.
 The 30.0 blinks a minute reported from four seeds became 25.2 to 25.9 a minute over 40 seeds on three lines. A real fault was also found: moving a blink to a pause made the next blink come sooner; fixed. Before the fix the 40-seed rate was about 27. These are Linux motion-model numbers, not measured on a phone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1767 agent"],"by":["claude-code"]} -->
+
+## D-42202 The iPhone's voice players call AliveVoice.shared (Shared/AliveVoice.swift) at each point (waits,…
+Decision: the iPhone's voice players call AliveVoice.shared (Shared/AliveVoice.swift) at each point (waits, starts, is over, Stop), and every face reads it once a frame through AliveDirectorBox; the rules are AmikaCore's VoiceLines and LineFollower. Not covered: the opening greeting, a line of the floating window's own voice, a finished job's line and the presence clip; she moves with their loudness as before.
+Why: not stated (the worker's brief docs/briefs/voice-motion.md wiring; the exclusions are written in docs/ALIVE.md).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1986 agent","1063e2fc:L2048 agent","1063e2fc:L2062 agent"],"by":["claude-code"]} -->
+
+## F-general-42200 Merging claude/v15-voice-wire with origin/claude/v15-crash-hunt in a scratch worktree
+Tried: merging claude/v15-voice-wire with origin/claude/v15-crash-hunt in a scratch worktree. `AliveVoice.shared.stopped(owner: self)` in AmikaPhone/Services/StreamingRelay.swift stop() sat next to crash-hunt's `watch.ended()`, `_ = reads.begin()` and `numbers.reset()`, so the merge conflicted. Worked: the call was moved after `waiting.removeAll()`; the wiring tests then passed on both the crash-hunt and bar-fix trials (96 tests in 15 suites, then 114 tests in 15 suites). Side effect: VoiceBoundTests requires releaseWaiters() within 500 chars of `func stop() {`, which the new line did not break after the comment was removed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2025 agent","1063e2fc:L2026 agent","1063e2fc:L2027 tool","1063e2fc:L2035 agent","1063e2fc:L2036 tool","1063e2fc:L2012 tool"],"by":["claude-code"]} -->
+
+## D-42203 Clip seam check: the clip's first and last frames must match the living figure within 1% of figure height
+Decision: before the voice-wire branch, check the seam between the living figure and each motion clip. Outline mismatch between the last living frame and the clip's first frame (and the clip's last frame against the next living one) must be within 1% of the figure's height at the shoulders, hips and feet. Switch between living and clip without a fade, or with one no longer than 2 frames, on the way in and out. Test it with the v8 clips' timings, since the person's own figure has the same seam today. Push with [skip ci]; re-render A to D only if motion-audit asks for it.
+Why: the lead's cross-session message asked for this seam check before the wiring branch (the message is partly cut in the transcript).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2088 agent"],"by":["claude-code"]} -->
