@@ -486,6 +486,7 @@ struct AmikaAvatar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         if let art = AliveArtLibrary.shared.art {
@@ -493,9 +494,13 @@ struct AmikaAvatar: View {
             // lip-syncing.
             AliveSpritePlayer(state: state, size: size, art: art)
         } else if let first = state.pngAsset, AmikaArt.has(first) {
-            let still = reduceMotion || luminanceReduced
-            // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame).
-            TimelineView(.animation(minimumInterval: 0.05, paused: still)) { context in
+            // 20 fps so the 120 ms blink and 300 ms flap land on frames (AmikaCore PetState.pngFrame); paused with the
+            // wrist down, in Always On, Reduce Motion, and Low Power while she is quiet (WatchAlive.fixedRateInterval).
+            let interval = AliveEnvironment.fixedRateInterval(
+                0.05, conditions: AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced),
+                scenePhase: scenePhase)
+            let still = interval == nil
+            TimelineView(.animation(minimumInterval: interval ?? 1, paused: still)) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 let name = state.pngFrame(elapsed: t, reduceMotion: still) ?? first
                 let frame = PetFrame.at(t, state: state, reduceMotion: still)
