@@ -605,6 +605,8 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   with the deed's id and her line. It is marked and saved before the timer is booked, and never once a send of it may have
   arrived. The iPhone puts both lines in Chat and in her brain, never runs or answers the turn, and reads it with its full
   pipeline. A flag, at once or late, goes back to the Watch: the timer goes, waiting or rung, and the card shows.
+- **A link that only looks alive** gives up after up to 45 seconds. The Watch reads the phrases on every typed turn as it
+  is sent, so a phrase flag shows the card at once; the full screen's read waits for the iPhone, or for the link to give up.
 - **Limits:** if the app ends between the mark and the booking, no timer is set and nothing said it was, but Chat shows
   the line. What they typed on the iPhone in the last 10 minutes is not known to the Watch: the iPhone's own read takes
   the timer back if the pair is flagged.

@@ -240,6 +240,18 @@ struct WatchLoneDeedsTests {
         #expect(marked.lowerBound < ordinary.lowerBound, "else it would go as an order to run")
     }
 
+    /// care-after judges a Watch turn by when it was said; a link that only looks alive must not hold the card back.
+    @Test func theCardNeverWaitsForTheLinkAndALateTurnCarriesTheTimeItWasSaid() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let typed = try Self.body("sendTyped", in: model)
+        let card = try #require(typed.range(of: "if let care = WatchLone.phrases(text).care { aloneCare(care) }"))
+        let send = try #require(typed.range(of: "connectivity.send(.textRequest(request))"))
+        #expect(card.lowerBound < send.lowerBound)
+        #expect(typed.contains("text: text, at: request.timestamp)"), "given up on and kept: still its own time")
+        #expect(try Self.body("sendKeptTurn", in: model).contains("text: turn.text, timestamp: turn.at,"))
+        #expect(try Self.body("sendDoneTurn", in: model).contains("text: turn.text, timestamp: turn.at,"))
+    }
+
     // MARK: a turn that reaches the iPhone late
 
     static func late(_ text: String, asked: TimeInterval) -> HandsReply? {

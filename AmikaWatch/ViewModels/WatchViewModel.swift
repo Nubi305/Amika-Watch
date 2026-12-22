@@ -1373,6 +1373,9 @@ extension WatchViewModel {
         beginTypedTurn(UUID().uuidString)
         Haptics.play(.success, enabled: settings.haptics)
         guard !uiTestMode else { return true }
+        // watch-alone: "in reach" may be a dead link, which gives up after 45 s. The iPhone reads the same phrases, so a
+        // flag here is a flag there: the card never waits for it.
+        if let care = WatchLone.phrases(text).care { aloneCare(care) }
         player.reset()
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
