@@ -4,6 +4,7 @@ import Foundation
 // in quiet hours: SpeaksFirstPlan) gets the day's few facts after it, rule-built, never a second line:
 //   - today's first two events and how many more;
 //   - reminders due today;
+//   - the first routine still to come today (her-morning);
 //   - the weather only when it changes plans: rain, below 0 °C, above 32 °C;
 //   - list items they asked to be reminded of.
 // It adds 0 tokens to her prompt (it is never in it), stays under 30 words spoken in all, and in a care episode adds
@@ -11,7 +12,7 @@ import Foundation
 // here, and asks iOS for nothing (the app reads only what is on).
 
 /// The day's weather as the morning needs it: the forecast's numbers only.
-public struct MorningWeather: Sendable, Equatable {
+public struct MorningWeather: Codable, Sendable, Equatable {
     /// WMO weather code of the day (Open-Meteo `daily.weather_code`).
     public var code: Int
     public var minC: Double
@@ -33,9 +34,12 @@ public struct MorningDayFacts: Sendable, Equatable {
     public var reminders: [HandsBooking]?
     public var weather: MorningWeather?
     public var remember: [String]?
+    /// her-morning: the routines that run today (`DayRoutineSource`).
+    public var routines: [DayRoutine]?
 
     public init(events: [CalendarEvent]? = nil, reminders: [HandsBooking]? = nil, weather: MorningWeather? = nil,
-                remember: [String]? = nil) {
+                remember: [String]? = nil, routines: [DayRoutine]? = nil) {
+        self.routines = routines
         self.events = events
         self.reminders = reminders
         self.weather = weather
@@ -99,6 +103,15 @@ public enum MorningDay {
         return due.count == 1 ? "1 reminder today." : "\(due.count) reminders today."
     }
 
+    /// The first routine after the morning: "Gym at 6."
+    static func routine(_ r: [DayRoutine]?, on day: Date, after ring: Date, cal: Calendar) -> String? {
+        let next = (r ?? []).compactMap { r in r.at.map { (r.name, $0) } }
+            .filter { $0.1 >= ring && cal.isDate($0.1, inSameDayAs: day) }.min { $0.1 < $1.1 }
+        guard let next else { return nil }
+        let name = cut(next.0)
+        return "\(name.prefix(1).uppercased() + name.dropFirst()) at \(time(next.1, cal))."
+    }
+
     /// "Don't forget milk and bread."
     static func remember(_ items: [String]?, limit: Int) -> String? {
         let named = (items ?? []).map { NeedsYou.oneLine($0, limit: 30) }.filter { !$0.isEmpty }.prefix(limit)
@@ -119,6 +132,7 @@ public enum MorningDay {
             for rememberCount in [2, 1, 0] {
                 let parts = [events(facts.events, on: ring, cal: cal, limit: eventCount),
                              reminders(facts.reminders, on: ring, after: ring, cal: cal),
+                             routine(facts.routines, on: ring, after: ring, cal: cal),
                              weather(facts.weather, fahrenheit: fahrenheit),
                              remember(facts.remember, limit: rememberCount)].compactMap { $0 }
                 let said = parts.joined(separator: " ")

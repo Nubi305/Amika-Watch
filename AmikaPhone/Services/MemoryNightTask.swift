@@ -11,6 +11,10 @@ import os
 enum MemoryNightTask {
     private static let log = Logger(subsystem: "amika", category: "memory-night")
 
+    /// her-morning: when iOS last ran it by itself, for her checkup (a time only).
+    private static let byIOSKey = "amika.night.byIOS"
+    static var lastByIOS: Date? { UserDefaults.standard.object(forKey: byIOSKey) as? Date }
+
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoryNight.identifier, using: nil) { given in
             nonisolated(unsafe) let task = given  // BGTask is not Sendable: only completed once, from the work below
@@ -32,6 +36,8 @@ enum MemoryNightTask {
                         return false
                     }
                 }.value
+                if done { UserDefaults.standard.set(Date(), forKey: byIOSKey) }
+                await PhoneTomorrow.night()  // her-morning: after the pass, so what it closed is not in the pack
                 finish(done)
             }
         }

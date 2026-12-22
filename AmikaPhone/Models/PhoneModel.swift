@@ -1490,6 +1490,7 @@ extension PhoneModel {
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhoneTomorrow.clear()  // her-morning: a pack being made now is not kept (its file goes with the next line)
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
@@ -1543,6 +1544,7 @@ extension PhoneModel {
         replyRelays = []
         replyDesk.clear()
         PhoneCrisisScreen.shared.forget()
+        PhoneTomorrow.clear()  // her-morning: made from the old memory
         verdicts.forget()
         PhoneMindFiles.deleteAll()
         chat = []
@@ -2436,9 +2438,12 @@ extension PhoneModel {
             // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
             let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
+            // her-morning: the day's first turn knows what today holds (tomorrow's pack); never a flagged one
+            let today = turnVerdict?.showsCard == true ? [] : await PhoneTomorrow.firstTurn(id, words: mindHeard, settings: settings)
+            guard !gone(id) else { brain.untimed(id); return true }
             snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }
+                                          extra: NothingDone.extra(route.path, acted: false) + today + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }

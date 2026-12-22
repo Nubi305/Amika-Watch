@@ -24,10 +24,11 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case notInThisBuild = "not in this build"
     case hangWatchOff = "hang watch off"
     case noAnswer = "no answer within the bar"
+    case neverRan = "has not run yet"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
-    case ms, tokensPerSecond = "tok/s", mb = "MB", percent = "%", count = "", ratio = "of 1"
+    case ms, tokensPerSecond = "tok/s", mb = "MB", percent = "%", count = "", ratio = "of 1", hours = "h"
 }
 
 public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
@@ -54,6 +55,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case errors = "errors caught"
     case diagnosticsCrashes = "crashes since last checkup"
     case diagnosticsHangs = "hangs over 8 s since last checkup"
+    case nightPass = "since iOS last ran her nightly pass"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {
@@ -204,7 +206,7 @@ public struct CheckupReport: Codable, Sendable, Equatable {
         let n: String
         switch unit {
         case .ms, .mb, .count: n = String(Int(min(max(value, -1e15), 1e15).rounded()))  // clamped: Int() traps past Int.max
-        case .tokensPerSecond: n = String(format: "%.1f", value)
+        case .tokensPerSecond, .hours: n = String(format: "%.1f", value)
         case .percent: n = String(format: "%.1f", value * 100)
         case .ratio: n = String(format: "%.2f", value)
         }

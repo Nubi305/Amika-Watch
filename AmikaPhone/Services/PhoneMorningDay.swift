@@ -18,19 +18,24 @@ enum PhoneMorningDay {
     private static var locator: LocationOnce?
     private static let session = URLSession(configuration: .ephemeral)
 
-    /// The facts for the morning that rings at `ring`.
-    static func facts(ring: Date, settings: AmikaSettings) async -> MorningDayFacts {
+    /// Whether she may read the calendar now: their switch, AGENT.md and iOS all allow it (never a prompt).
+    static func calendarOn(_ settings: AmikaSettings) -> Bool {
+        settings.calendarContext && AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()) && calendar.access == .granted
+    }
+
+    /// The facts for the morning that rings at `ring`, read now (PhoneTomorrow keeps them). `weather` false: no network.
+    static func facts(ring: Date, settings: AmikaSettings, weather asksWeather: Bool = true) async -> MorningDayFacts {
         var facts = MorningDayFacts()
         var cal = Calendar.current
         cal.timeZone = .current
         let start = cal.startOfDay(for: ring)
         let end = cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
-        if settings.calendarContext, AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()), calendar.access == .granted {
+        if calendarOn(settings) {
             facts.events = calendar.events(from: start, to: end)
         }
         let policy = PhoneSoul.policy()
         if policy.gate("reminders") == .run { facts.reminders = PhoneHands.shared.ledger.items }
-        if settings.weatherContext, policy.gate("weather") == .run { facts.weather = await weather(on: ring) }
+        if asksWeather, settings.weatherContext, policy.gate("weather") == .run { facts.weather = await weather(on: ring) }
         return facts
     }
 

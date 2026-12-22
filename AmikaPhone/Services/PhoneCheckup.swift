@@ -213,6 +213,8 @@ struct PhoneCheckupProbes: CheckupProbes {
         let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
     }
+
+    func nightPassHours() async -> Double? { MemoryNightTask.lastByIOS.map { max(0, Date().timeIntervalSince($0) / 3600) } }
 }
 
 /// The kept reports: Application Support/Checkups, out of backups (DeleteAll.Store.checkups).

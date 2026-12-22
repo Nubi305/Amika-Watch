@@ -635,6 +635,7 @@ final class PhoneHands {
         agentHeld.forget()
         remindContext.forget()
         placeWait.forget()
+        PhoneTomorrow.clear()  // her-morning: the pack may hold what the turn added
         PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         // item 8: what already rang leaves Notification Centre and the Lock Screen too (the re-audit, item 3: also

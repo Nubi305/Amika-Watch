@@ -79,6 +79,8 @@ public protocol CheckupProbes: Sendable {
     /// Stops it; how many it counted.
     func stopHangWatch() async -> Int?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
+    /// Hours since iOS last ran her nightly pass by itself; nil when it never has (her-morning: only the device knows).
+    func nightPassHours() async -> Double?
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -376,6 +378,17 @@ public final class CheckupRunner: Sendable {
                 results.append(CheckupResult(.diagnosticsHangs, value: Double(d.hangs), unit: .count, bar: .atMost(0)))
             } else {
                 results.append(.timedOut(.diagnosticsCrashes, unit: .count, bar: .atMost(0)))
+            }
+        }
+
+        // her-morning: whether iOS gives her the night's pass. Never whether tomorrow's pack was made (none is in a care
+        // episode, and this report can be sent).
+        if !cancelled() {
+            let bar = CheckupBar.atMost(CheckupBars.nightPassHours)
+            if case .value(let hours) = await CheckupWait.bounded(limits.quick, { await probes.nightPassHours() }) {
+                results.append(CheckupResult(.nightPass, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
+            } else {
+                results.append(.timedOut(.nightPass, unit: .hours, bar: bar))
             }
         }
 

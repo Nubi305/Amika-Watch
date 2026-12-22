@@ -234,6 +234,7 @@ enum SpeaksFirstPhone {
     /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
         book.turnEnded(reading, at: date, counted: false)
+        if reading == .flagged { PhoneTomorrow.clear() }  // her-morning: nothing she got ready outlives a flag
         AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
@@ -246,6 +247,7 @@ enum SpeaksFirstPhone {
     /// first word, the fixed check-in too, until they speak again. No words (not in Chat): the space hold stays as it is.
     static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
+        PhoneTomorrow.talked(turnId, at: at)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
@@ -253,6 +255,7 @@ enum SpeaksFirstPhone {
         switch screened {
         case .clear: if let words { PhoneBirthdays.heard(words, turnId: turnId, at: at) }
         case .flagged:
+            PhoneTomorrow.clear()  // her-morning: nothing she got ready outlives a flag
             PhoneBirthdays.dropTurn(turnId)
             PhoneHabits.shared.dropTurn(turnId)  // a habit that turn named goes too
             PhoneHerNotes.dropTurn(turnId)  // and a note she took from that turn
@@ -305,12 +308,12 @@ enum SpeaksFirstPhone {
         // Review 52: a morning line that rang with no fresh facts speaks the day read now, never facts from before.
         for b in MorningFresh.staleRung(book.ledger, now: now) {
             guard let greeting = b.greeting else { continue }
-            let facts = await PhoneMorningDay.facts(ring: b.fireDate, settings: model.settings)
+            let (facts, read) = await PhoneTomorrow.morning(ring: b.fireDate, settings: model.settings)
             guard !PhoneIntentDoor.deleting else { return }
             let text = MorningDay.line(greeting, facts: facts, ring: b.fireDate, timeZone: .current,
                                        careEpisode: book.careEpisode(turn: nil, at: Date()),
                                        fahrenheit: Locale.current.measurementSystem == .us)
-            _ = book.update { $0.rewrote(b.identifier, text: text, factsAt: Date()) }
+            _ = book.update { $0.rewrote(b.identifier, text: text, factsAt: max(read, b.fireDate)) }
         }
         addToChat(await book.fileRung(now: now, turn: turn))
         #endif
@@ -328,7 +331,7 @@ enum SpeaksFirstPhone {
         self.model = model
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), !writing else { return }
         guard UIApplication.shared.applicationState == .active, !model.streaming.isBusy, !model.phoneTurnActive else { return }
-        await refreshMornings(model: model, now: now)  // review 52: every time the app is in front, not only per write
+        await refreshMornings(settings: model.settings, now: now)  // review 52: every time the app is in front, not only per write
         if let lastWrite, now.timeIntervalSince(lastWrite) < writeEvery { return }
         #if canImport(MindLlama)
         PhoneHerMind.shared.prepareIfReady()
@@ -394,12 +397,12 @@ enum SpeaksFirstPhone {
                 greeting = text
                 let read = Date()
                 if MorningFresh.addsFacts(ring: slot.fireDate, now: read) {
-                    let facts = await PhoneMorningDay.facts(ring: slot.fireDate, settings: model.settings)
+                    let (facts, readAt) = await PhoneTomorrow.morning(ring: slot.fireDate, settings: model.settings)
                     guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn else { break }
                     text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
                                            careEpisode: book.careEpisode(turn: nil, at: Date()),
                                            fahrenheit: Locale.current.measurementSystem == .us)
-                    factsAt = read
+                    factsAt = readAt
                 }
             }
             // The one proactive gate (research idea #4): the window, the local day's budget, repeats, a snooze, a care
@@ -423,16 +426,16 @@ enum SpeaksFirstPhone {
     /// with facts 6 h old (MorningFresh.due), get the day read now. The notification is added again under its own id
     /// with its own trigger and interruption level (iOS replaces it; if it does not, the one booked stays) and the
     /// ledger's words follow. Nothing in a care episode (her line keeps its greeting) or while Delete All runs.
-    private static func refreshMornings(model: PhoneModel, now: Date) async {
-        let due = MorningFresh.due(book.ledger, now: now)
+    /// `olderThan` 0: the nightly pass has just read the day (PhoneTomorrow.night), with no app open.
+    static func refreshMornings(settings: AmikaSettings, now: Date, olderThan: TimeInterval = MorningFresh.refreshAfter) async {
+        let due = MorningFresh.due(book.ledger, now: now, olderThan: olderThan)
         guard !due.isEmpty, !book.careEpisode(turn: nil, at: now), !PhoneIntentDoor.deleting else { return }
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
         for b in due {
             guard let greeting = b.greeting, let request = pending.first(where: { $0.identifier == b.identifier }),
                   let content = request.content.mutableCopy() as? UNMutableNotificationContent else { continue }
-            let read = Date()
-            let facts = await PhoneMorningDay.facts(ring: b.fireDate, settings: model.settings)
+            let (facts, read) = await PhoneTomorrow.morning(ring: b.fireDate, settings: settings)
             guard !book.careEpisode(turn: nil, at: Date()), !PhoneIntentDoor.deleting else { return }
             let text = MorningDay.line(greeting, facts: facts, ring: b.fireDate, timeZone: .current, careEpisode: false,
                                        fahrenheit: Locale.current.measurementSystem == .us)

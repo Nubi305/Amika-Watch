@@ -101,6 +101,8 @@ public enum CheckupBars {
     /// Main-thread hangs longer than `hangMs` during the run.
     public static let hangMs = 250.0
     public static let hangsAllowed = 0
+    /// Asked from 03:00 each night, so a night it ran reads at most this until late the next morning.
+    public static let nightPassHours = 30.0
 }
 
 /// How long each step may take before it is reported as timed out (never a hang of the checkup itself), seconds.
