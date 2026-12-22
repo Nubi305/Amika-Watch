@@ -72,6 +72,12 @@ final class HerTurnEnding: @unchecked Sendable {
     private let lock = NSLock()
     private var _kept: BrainKeptTurn?
     private var _cut = false
+    private var _forgot: ForgetSaid?
+    /// A spoken Forget's outcome (BrainPhoneTurnResult.forgot).
+    var forgot: ForgetSaid? {
+        get { lock.lock(); defer { lock.unlock() }; return _forgot }
+        set { lock.lock(); _forgot = newValue; lock.unlock() }
+    }
     var kept: BrainKeptTurn? {
         get { lock.lock(); defer { lock.unlock() }; return _kept }
         set { lock.lock(); _kept = newValue; lock.unlock() }

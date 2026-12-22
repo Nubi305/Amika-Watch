@@ -209,13 +209,17 @@ final class PhoneBrain {
         saveOutbox()
         let filed = try? await client.fileBrainTurns(turns)
         guard wipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
+        let goneMeanwhile = forgotUploading
+        forgotUploading = []
         if filed == nil {
             outbox.restore(turns)
+            for gone in goneMeanwhile { outbox.forget(gone) }  // a Forget came while they were on their way
             saveOutbox()
         }
     }
 
     var uploadInFlight: Bool { uploading }
+    private var forgotUploading: [MemoryForgotten] = []
 
     // MARK: - the probe
 
@@ -239,6 +243,7 @@ final class PhoneBrain {
     /// memory-see: a Forget takes its turns from the outbox for the Mac, its facts from the cached core facts, and its
     /// words from the honesty rule's list (PhoneForget).
     func forget(_ gone: MemoryForgotten) {
+        if uploading { forgotUploading.append(gone) }
         if outbox.forget(gone) > 0 { saveOutbox() }
         if cache.forget(where: { gone.reaches(text: $0, at: Date().timeIntervalSince1970) }) {
             PhonePrivateFiles.write(PrivateFiles.memoryCache, try? JSONEncoder().encode(cache))

@@ -214,6 +214,20 @@ public final class BrainSession {
         }
     }
 
+    /// A spoken Forget, before this turn's prompt is built (brain.py `_forget_said`): its turns go, a reply of hers that
+    /// said it back is emptied, no message keeps the recall it was sent with, and a forgotten name is not used (`name`:
+    /// the one her memory holds now). The listeners' `forget(_:)` follows with its words.
+    public func forget(said: ForgetSaid, name: String?) {
+        guard said.state == .gone else { return }
+        history.removeAll { said.turns.contains($0.turnId) }
+        for i in history.indices {
+            history[i].sent = nil
+            if said.cut.contains(history[i].turnId) { (history[i].reply, history[i].raw) = ("", "") }
+        }
+        let names = said.texts.map { BrainPersona.plainName(MemoryRules.statedName($0)) }.filter { !$0.isEmpty }
+        if names.contains(persona.userName) { persona.userName = BrainPersona.plainName(name ?? "") }
+    }
+
     /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
     /// count keeps (round 10; an older Watch build).
     public func firstSentenceWords(_ turnId: String) -> Int {
