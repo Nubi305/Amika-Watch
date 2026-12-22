@@ -70,3 +70,13 @@ Status: recommended by the motion audit (session d862f37a); the lead has not rul
 Apple's `VNDetectHumanBodyPose3DRequest` (iOS 17.0+) returns a VNHumanBodyPose3DObservation (unverified). Its joint-name type lists 17 joints: topHead, centerHead, centerShoulder, left and right Shoulder, Elbow, Wrist, Hip, Knee, Ankle, root, spine (plus init(rawValue:)). No finger or hand joints. Read from developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation/jointname.json (200). Search results only, not checked: forum reports of the sample failing on iOS 17 / Xcode 15 and on Vision Pro; the '91 joints' ARKit claim was not found in any result.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L510 tool","d862f37a:L516 tool"],"by":["claude-code"]} -->
+
+## F-art-80702 Voice-motion videos: talking clips freeze the body during hand moves
+Branch `claude/v15-voice-motion` at 47a07a7e2, `docs/reports/voice-motion/A.mp4` to `D.mp4` (blind judged, ranking D, B, A, C; key: A = dip on every stress, B = dips on a few stresses (what the code does now), C = today's un-told line, D = B with no talking clip). B's few-dip head logic is the one to ship. In B, during every hand move the shoulders and head go flat (breath and sway stop), the torso snaps about 6 px sideways on entry and exit, and a half-faded arm shows on change frames. Hands in B and A: four moves; D: one. Suggested fix: keep breath, sway and head running under a hand move, bring the move in from the torso's current position, no cross-fade. Suggested smallest talking set: `talk_right_presses` first, `talk_left_lifts` second, `talk_both_hands` later. These are recommendations, not decided. Not measured on a phone or with her own art. Evidence: VOICE_MOTION.md section 4.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L673 tool","d862f37a:L678 tool","d862f37a:L688 tool","d862f37a:L696 agent"],"by":["claude-code"]} -->
+
+## F-tools-80704 Sandbox Python for video analysis: no cv2 or matplotlib
+The sandbox has ffmpeg and ffprobe at /usr/bin and Python with numpy and PIL, but no cv2 and no matplotlib. Tried `import cv2` and `import matplotlib`; each failed with `ModuleNotFoundError: No module named 'cv2'` (and the matplotlib equivalent). Worked: track with numpy on raw frames piped from ffmpeg (-f rawvideo -pix_fmt rgb24 (unverified)), and draw the charts with PIL.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d862f37a:L558 tool","d862f37a:L629 tool","d862f37a:L634 tool"],"by":["claude-code"]} -->
