@@ -239,3 +239,9 @@ Why: freeze-root (Fable) read the release-probe stage logs: no run has produced 
 crash-storm seeds 27800/27801 (run 50885508426, build 47, lead 439fe3452): setup stuck on 'Her mind' asking to download though the file is on disk; download paused at 3% and no progress after Resume; texting and voice replies all the 'I couldn't answer that just now' line, turns 6-7 never ended; Watch 'iPhone not connected' for 600 s in paired simulators; crisis card 11.3-13.3 s (pass); 0 crashes on iPhone and Watch. Build 47 predates crash-hunt's stall fixes (build 49). crash-storm asked to rerun on build 51 and split each failure into app bug vs harness with evidence.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27817 pip-audit: Pillow CVE-2026-137940 ignored while unreachable, with a guard test (RT-12)
+Branch claude/v15-audit-pillow 36b14ccb2: amika-watch-bridge/pip-audit-ignore.txt is the one list check_all.sh and ci.yml read; tests/test_pip_audit_ignore.py fails if shipped Bridge code uses ImageMath while the id is ignored, if an ignored id lacks a docs/SECURITY.md row, or if the gate and CI stop reading the same list (both shown to bite). Drop the line when a fixed Pillow ships. Full gate running; lands on the lead after it passes (no file the Compile builds changed).
+Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release; the vulnerable ImageMath i
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
