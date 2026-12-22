@@ -36,7 +36,7 @@ That is about **38 marks**. Then `height` in metres, `side.chin` and `side.facin
     ~/her3d/bin/python tools/her3d/make.py --design <folder> --out <folder>/her.vrm
     ~/her3d/bin/python tools/her3d/preview.py <folder>/her.vrm --design <folder> --out <folder>/look
 
-**5. Correct and run again.** `look/likeness.png` shows drawing, model and difference side by side (red: missing, blue: too much). `look/likeness.json` gives each view's overlap (0.93 or more is good), its colour distance (under 12 is good) and the three things most off, with the mark to check. Fix marks first. To overrule any number, add it under `"set"`, in the shape of `standin/design.json`, for example `"set": {"body": {"hand": 0.78}, "mouth": {"curve": 0.2}}`.
+**5. Correct and run again.** `look/likeness.png` shows drawing, model and difference side by side (red: missing, blue: too much). `look/likeness.json` gives each view's overlap (0.93 or more is good), its colour distance (under 12 is good) and the three things most off, with the mark to check. Fix marks first. `look/walk.gif` and `look/turn.gif` show the hair and skirt moving; add `--clips <pose sheets>` (`docs/reports/pose-sheets/*.json` from the motion-clips work) to see her play one. To overrule any number, add it under `"set"`, in the shape of `standin/design.json`, for example `"set": {"body": {"hand": 0.78}, "mouth": {"curve": 0.2}}`.
 
 **What it can't read yet:** patterns and folds on the skirt, trousers or a short skirt, heels and laces, hats, glasses, braids and tied-up hair. The top is painted from the drawing, so whatever is drawn on it shows, but flat. What hair hides on the back is filled with the plain colour.
 

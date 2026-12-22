@@ -323,7 +323,7 @@ class Reader:
         b = h["back"]
         longest = min(l["length"] - l["ragged"] / 2 for l in b["layers"])
         for l in b["layers"]:
-            l["length"], l["offset"] = l["length"] * tip / longest * 1.08, l["offset"] + full
+            l["length"], l["offset"] = l["length"] * tip / longest, l["offset"] + full
             l["ragged"], l["round"] = l["ragged"] * tip / longest, l["round"] * tip / longest
         # How far the hanging hair reaches sideways, forward and back, by height.
         side, su = self.side, self.side.px * self.head
@@ -339,6 +339,11 @@ class Reader:
             shape.append([round(float(t), 3), round(half(back, y, back.cx) / unit, 4), round(float(min(z1, 0.02) if t < 0 else 0.0), 4), round(float(z0), 4)])
         b["shape"] = shape
         b["strays"] = 7
+        # No lock reaches the full length it is given (each is shortened by chance and by its place): measured, then made up.
+        for _ in range(3):
+            more = tip * 1.02 / hair_maker.build(Head(d))[1]["t"].min()
+            for l in b["layers"]:
+                l["length"], l["ragged"], l["round"] = l["length"] * more, l["ragged"] * more, l["round"] * more
 
     def body(self, d, f):
         """The figure's knots: which height of the base body goes to which height of the drawing."""

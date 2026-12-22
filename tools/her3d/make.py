@@ -83,6 +83,8 @@ def build(design: dict, out: Path) -> dict:
     top = outfit.top(body, design)
     body_top = top["verts"].copy()
     cloth = fit(body_top)
+    skirt = outfit.skirt(body, design)["verts"]
+    skirt = skirt if design["skirt"].get("outline") else fit(skirt)
 
     sk = vrm.Skeleton()
     for b, p, j in zip(body.bones, body.parents, J.values()):
@@ -100,6 +102,8 @@ def build(design: dict, out: Path) -> dict:
             line = f(c["points"])
             if "Side" in name:
                 line[:, 2] += hair.drape(line, cloth)
+            if "Back" in name:
+                line[:, 2] += hair.drape(line, skirt, 0.02, 0.045, behind=True)
             for i, q in enumerate(line):
                 joint = f"{name}_{i + 1}" if i < len(c["points"]) - 1 else f"{name}_end"
                 sk.add(joint, up, q)
@@ -126,6 +130,10 @@ def build(design: dict, out: Path) -> dict:
             for lock in np.split(p["verts"], p["starts"][1:]):  # views: each lock moves in place
                 rings = lock.reshape(-1, len(hair.SECTION), 3)
                 rings[:, :, 2] += hair.drape(rings.mean(axis=1), cloth)[:, None]
+        if name == "HairBack":  # long hair lies over the skirt, not in it; the locks at a little different depths, as they were
+            for i, lock in enumerate(np.split(p["verts"], p["starts"][1:])):
+                rings = lock.reshape(-1, len(hair.SECTION), 3)
+                rings[:, :, 2] += hair.drape(rings.mean(axis=1), skirt, 0.014 + 0.012 * (i * 0.618 % 1), 0.045, behind=True)[:, None]
         parts.append(vrm.Part(name, "hair", p["verts"], p["tris"], p["normals"], p["uv"], j, w))
     if worn["clip"] and design["hair"].get("clip"):
         c = hair.clip(head, design["hair"]["clip"])

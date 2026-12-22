@@ -211,12 +211,15 @@ def build(head: Head, seed=7):
     return cap(head, s), join(back), join(front), join(sides)
 
 
-def drape(p, cloth, gap=0.016):
-    """Moves points (a lock's middle line, top to bottom, in metres) out in front of the cloth they would sink into."""
+def drape(p, cloth, gap=0.016, near=0.03, behind=False):
+    """How far to move points (a lock's middle line, top to bottom, in metres) out in front of the cloth they would sink
+    into, or with behind=True out at the back; the answer is added to their z."""
+    if behind:
+        return -drape(p * [1, 1, -1], cloth * [1, 1, -1], gap, near)
     front = cloth[cloth[:, 2] > 0.0]
     d, i = cKDTree(front[:, :2]).query(p[:, :2], k=6)
-    ahead = np.where(d < 0.03, front[i, 2], -1.0).max(axis=1)
-    dz = np.maximum(ahead + gap - p[:, 2], 0) * (d[:, 0] < 0.03)
+    ahead = np.where(d < near, front[i, 2], -1.0).max(axis=1)
+    dz = np.maximum(ahead + gap - p[:, 2], 0) * (d[:, 0] < near)
     dz = np.maximum.accumulate(dz)  # once pushed out, the rest hangs from there
     return np.convolve(np.r_[dz[0], dz, dz[-1]], [0.25, 0.5, 0.25], "valid")
 

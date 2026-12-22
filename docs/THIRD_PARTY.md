@@ -52,3 +52,9 @@ SOFTWARE.
 
 - Data only, for the 3D model maker; the app does not ship it. No code of theirs is used.
 - Source, commit, author and SHA-256: `art/MODEL_SOURCES.md`.
+
+## fast-simplification 0.2.0 (MIT), used by `tools/her3d`
+
+Lowers the triangle count of the 3D character's body while `tools/her3d/make.py` builds it. Installed from PyPI by
+`tools/her3d/requirements.txt` and the Bridge's `requirements-dev.txt`; no code of it is in this repository, the Bridge
+or the apps.

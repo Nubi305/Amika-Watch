@@ -6,6 +6,8 @@ iniconfig==2.3.1
 pluggy==1.7.0
 packaging==26.4
 Pygments==2.21.0
+# tools/her3d, the script that builds a 3D character: tests only, the Bridge never loads it.
+fast-simplification==0.2.0
 # Red team (docs/SECURITY.md): free scanners, run in CI. bandit against bandit-baseline.json (every finding in it triaged
 # in docs/SECURITY.md); pip-audit against requirements.txt. Their dependencies follow, pinned.
 bandit==1.9.4

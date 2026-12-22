@@ -41,6 +41,18 @@ def test_as_built_she_comes_close_to_the_drawings(drawn):
     assert likeness.side_by_side(shots).width > 1000
 
 
+def test_the_back_hair_is_seen_as_low_as_drawn(drawn):
+    """Its ends once hung inside the skirt, 12 cm short to the eye; the outlines' overlap can't tell, with the skirt behind."""
+    _, reader, out, _ = drawn
+    d, m = reader.back, render.Model(out)
+    drawn_low = (d.ground - np.flatnonzero(d.of("hair").sum(axis=1) > 3)[-1]) / d.px
+    m.pose({})
+    cam = render.camera([0, 0.85, 0], np.pi, tall=1.7)
+    whole, bare = (np.asarray(render.draw(m, cam, 400, 850, hide=h, fine=1), float) for h in ((), ("HairBack",)))
+    low = np.flatnonzero((np.abs(whole - bare).max(axis=-1) > 30).sum(axis=1) > 2)[-1]
+    assert 1.7 - low * 1.7 / 850 == pytest.approx(drawn_low, abs=0.04)
+
+
 def test_the_face_is_as_wide_as_its_jaw_marks(drawn):
     # The jaw was once squeezed along with the eye's outer corner, and the face came out a fifth too narrow.
     design, reader, *_ = drawn

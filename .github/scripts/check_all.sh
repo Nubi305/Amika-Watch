@@ -52,8 +52,9 @@ step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/t
 # merge broke unseen here (lead run 47296620287, F-ci-69).
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
 # phone-pocket's Device day report parser and the memory vectors recorder (tools/); the 3D track's placeholder model
-# (tools/live3d, ci.yml's bridge job runs it too).
-step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py tools/live3d
+# (tools/live3d) and the script that builds a 3D character (tools/her3d, about four minutes: it builds a whole one).
+# ci.yml's bridge job runs both too.
+step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py tools/live3d tools/her3d
 # The memory-parity vectors are what memory.py, its tests and the eval scripts record now (about 30 s: two pytest runs).
 step "memory vectors"       $PY tools/memory_vectors.py --check
 # A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a

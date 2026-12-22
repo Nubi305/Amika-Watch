@@ -73,7 +73,7 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
-      - run: python -m pytest tools/live3d -q -p no:cacheprovider  # the 3D track's placeholder model (docs/briefs/live-3d.md)
+      - run: python -m pytest tools/live3d tools/her3d -q -p no:cacheprovider  # the 3D track's placeholder model (docs/briefs/live-3d.md) and the script that builds a character (docs/briefs/her-3d.md)
       - run: python3 .github/scripts/lint_plists.py
       - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS

@@ -18,11 +18,10 @@ drawing and lifted onto the face. That is where a likeness lives, and it needs n
 the fallback if the lead judges the private design's face not close enough.
 
 **A in practice.** It did not need Blender: numpy builds the meshes and writes the VRM. The body, hands included, comes
-from MakeHuman's CC0 base mesh (art/MODEL_SOURCES.md). Hair, clothes and face are ours. Pictures are drawn by
-three-vrm, an independent VRM 1.0 player, with the real toon material and springs, so they show the file and not our
-own renderer's idea of it.
+from MakeHuman's CC0 base mesh (art/MODEL_SOURCES.md). Hair, clothes and face are ours. Step 1's pictures
+were drawn by three-vrm, an independent VRM 1.0 player; step 2's by our own `render.py`, which needs no browser.
 
-**A, measured on the stand-in** (this container, 4 cores):
+**A, measured on the stand-in at step 1** (what step 2 changed is in the next section; this container, 4 cores):
 
 - 30,248 triangles, 8 textures, 1.7 MB, 20 springs. `VRMModelCheck` accepts it, tuned or not.
 - Spring checks: 0 of 60 pass as written, 44 of 60 after `springcheck --tune`. All 30 skirt checks pass. The 16 that
@@ -31,7 +30,7 @@ own renderer's idea of it.
 - Not measured: anything on an iPhone, walking and turning, likeness to a drawing (the stand-in was made from numbers,
   not from a drawing).
 
-**A, what is still weak:** the back hair is flat and reads as one sheet; the crown is slightly flat; "ou" is not round
+**A, what was weak at step 1:** the back hair is flat and reads as one sheet; the crown is slightly flat; "ou" is not round
 and shows teeth; "surprised" is tame; the boots are plain; the hair clip is crude; the bow's tails stand off the chest
 from the side.
 
@@ -55,6 +54,46 @@ from the side.
   to VRoid's internal API through BepInEx's IL2CPP loader, which, as we read it, falls under that.
 - VRoid Studio cannot be downloaded here: vroid.com, download.vroid.com, Steam and WineHQ are all refused by the
   session's network.
+
+## Route A from drawings (2026-12-22, step 2)
+
+The real design arrives as drawings, so step 2 drew a second made-up character (`tools/her3d/standin_drawn`: front, side
+and back) and built her from the pictures alone. How to do it with other drawings: `tools/her3d/GUIDE.md`.
+
+**What a person fills in:** about 38 marks in pixels, the height, the side view's chin and facing, a name and 6 colours.
+Everything else (silhouette, face profile, hair, skirt, painted top) is read from the drawings.
+
+**Likeness,** the model drawn in the drawings' own pose and scale:
+
+| View | Silhouette overlap | Colour distance (Lab, lower is nearer) |
+| --- | --- | --- |
+| Front | 0.944 | 8.2 |
+| Side | 0.930 | 12.0 |
+| Back | 0.942 | 9.3 |
+
+Most off: colours of the neck and shoulders from the side (17), of the upper skirt from the side (16)
+and from the back (14). A caution: the same session made the drawings and the builder, so this is a kind test. Drawings
+with painted shading or loose lines will score lower; how much is not measured.
+
+**Measured** (this container, 4 cores): about 1.5 minutes to build, 2.5 to draw the previews; 32,174 triangles (34,808 for
+the character made from numbers). `VRMModelCheck` accepts both. The project's springcheck passes 54 of 60 on the drawn
+character and 55 of 60 on the other, against 44 of 60 at step 1. What misses: a nod or a roll that moves a lock along its
+own length (fringe, side locks), and back skirt chains that meet the legs. Each follows too soon, 0 to 100 ms where the
+bar is over 100; one back lock just fails to swing past its rest. `tune.py` agrees with springcheck except at the limits.
+
+**Walking.** The legs used to come out through the back of the skirt at each step. Bars lie across the shins now, and a
+test counts leg pixels in front of the skirt through a stride from three sides: none on either character.
+
+**Offline.** `make.py` and `preview.py` refuse sockets and new programs before any library loads, and forked workers inherit
+that. A test also runs the whole command under a kernel filter that kills any process that opens a socket. The filter is
+Linux's; on a Mac only the first guard runs, so turn the network off there.
+
+**Still weak:** long hair passes through the hand and arm when she looks over her shoulder or spins; in a fast spin a side
+lock sinks into the shirt; the profile is plainer than the front; a small orange shade shows beside the neck at three quarters; the belt's lower
+edge has small notches; boots are plain. Not measured: anything on an iPhone, how VRMKit draws her, real private drawings.
+
+Pictures in `docs/img/her3d/`: `step2_drawn_*` (body, head, faces, 52 ARKit shapes, likeness, motion clips, walk),
+`step2_numbers_*`, `step2_walk_and_turn.png`.
 
 ## The earlier plan (before route A was built)
 
