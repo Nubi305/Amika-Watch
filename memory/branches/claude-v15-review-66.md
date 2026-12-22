@@ -38,3 +38,29 @@ The told-routine parse bar is precision ≥ 0.9 and recall ≥ 0.8 on held-out (
 `swift test --filter review66b` ran 0 tests ("warning: No matching test cases were run") and still exited 0. swift test --filter Review66bTests (unverified) (the struct name) ran 4 tests and passed. Filter by the type name; the @Suite display string does not match.
 
 <!-- librarian {"since":"2026-12-22","evidence":["698edc81:L615 tool","698edc81:L623 agent","698edc81:L624 tool"],"by":["claude-code"]} -->
+
+## D-21700 Alarms the person approved still ring in a care episode
+Decision: in the routines build, alarms the person already approved keep ringing during a care episode, and the last-word notice still goes out; the nudges are withdrawn when care begins (PhoneHands.swift:87). Only new offers and approvals are blocked in care.
+Why: not stated in the build. The reviewer's view is that 'a missed alarm hurts more'. Whether to silence them is the lead's call.
+
+<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L944 agent"],"by":["claude-code"]} -->
+
+## F-routines-21701 Distress sentences read back as a routine step at 795ee53d8 (open MUST)
+At `claude/v15-routines` 795ee53d8, `RoutineDoor.turn` (unflagged) reads two distress sentences back as routine drafts. 'weekdays I get up at 6, shower, then wonder why I bother' becomes 'Your morning routine, weekdays: get up at 6am, shower, then wonder why i bother. Keep it?'. 'Every night at 11 I drink until I pass out, then do it again' becomes 'Your evening routine, every day: drink at 11pm, then do it again. Keep it?', which would bring an alarm offer and a 'Drink in 20 minutes.' nudge. Cause: the trouble list in `RoutineClause.swift:98` misses these. Fix needed: drop the whole draft when any clause is a feeling or harm. Not measured: whether the crisis screen flags these first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L890 tool","698edc81:L944 agent"],"by":["claude-code"]} -->
+
+## F-routines-21702 Full AmikaCore run on routines 795ee53d8
+`swift test` over all AmikaCore on 795ee53d8 (scratch worktree, Linux): 5,484 tests in 913 suites passed after 306.364 seconds with 1 known issue, exit 0. The known issue is aCasualAskWithNoSubjectIsAKnownGap at SpeaksFirstCheckInSpaceTests.swift:45:13.
+
+<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L883 tool"],"by":["claude-code"]} -->
+
+## F-tests-21700 aLongMessageCostsLittle timing is load-sensitive
+`aLongMessageCostsLittle` (PromptLeakTests.swift:444, bar 300 ms at 20,000 words) failed in the routines builder's gate on aa02427a3 with '357 ms against 300 under load'. Routines does not touch PromptLeak or this test (empty diff against ee14ffa35). In the reviewer's full run on 795ee53d8 it passed; 'PROMPT-LEAK setup words=20000 the prompt itself' printed 118.17 ms. Treat a single red as load until it repeats.
+
+<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L808 tool","698edc81:L864 tool","698edc81:L868 agent","698edc81:L883 tool"],"by":["claude-code"]} -->
+
+## F-tools-21701 Guard-off rounds take about 90 s each; foreground runs over the timeout get cut
+`mutate3.py` runs one guard-off round per guard, about 90 s to 408 s each. A foreground run with timeout 590 finished only two rounds before it was cut, so the remaining rounds were restarted as a background run with run_in_background: true and checked with a timed until-loop.
+
+<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L903 agent","698edc81:L905 tool","698edc81:L912 agent","698edc81:L913 agent","698edc81:L928 agent"],"by":["claude-code"]} -->
