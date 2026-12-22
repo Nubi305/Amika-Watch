@@ -131,3 +131,14 @@ Lead's relay of the person's rule: "the built-in drawn artwork is deleted everyw
 On branch claude/v15-watch-alive at 73afebf25 (session 065c717f, not pushed yet), the Swift run gave 4771 tests in 821 suites passed after 420.656 s with 1 known issue. The known issue is `aCasualAskWithNoSubjectIsAKnownGap()` at SpeaksFirstCheckInSpaceTests.swift:45:13 (`SpeaksFirstSpace.asks("need some space")`). springcheck exited 0. The Bridge tests were still running at the last read.
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1777 tool"],"by":["claude-code"]} -->
+
+## D-32907 Latency-lab pin follows watch-alive step 3's held talk-start
+Decision: the `watchAnnouncesTurn` pin in amika-watch-bridge/tests/test_latency_lab.py now checks the `sendTalkStart()` call in AmikaWatch/ViewModels/WatchViewModel.swift, not the old exact `.talkStart(` line; the pin was confirmed to go red when that call is removed.
+Why: step 3 moved the Watch's talk-start into the held-message path (`sendUp`), so the old text no longer existed and the full Bridge run gave 1 failed, 4410 passed (`test_the_shipped_apps_call_what_the_lab_models`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1819 tool","065c717f:L1835 agent","065c717f:L1846 tool","065c717f:L1851 agent","065c717f:L1853 tool"],"by":["claude-code"]} -->
+
+## F-general-32900 A Compile request line can name Watch UI tests
+A line appended to docs/compile/REQUEST.md with `gate exit 0 probe: AmikaWatchUITests/WristTapUITests AmikaWatchUITests/WristTalkUITests` is parsed by `python3 .github/scripts/compile_probe.py --watch docs/compile/REQUEST.md` (exit 0), and the iPhone probe without --watch also exits 0. The Compile runs Watch UI tests on a Watch simulator in their own probe (commit 2bfd88714). These wrist tests had not run before Compile 50968298111.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1821 tool","065c717f:L1867 agent","065c717f:L1869 tool"],"by":["claude-code"]} -->
