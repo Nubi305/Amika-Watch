@@ -194,3 +194,30 @@ MemoryRules.threadDue (unverified) returns true for a dated thread only when `1 
 A script (`/tmp/claude-0/s/676248862701/scratchpad/mut.py`) breaks each of 22 guards in TomorrowPack and related sources, one at a time, and runs the tests. All 22 made at least one test fail (for example "unread flags", "person flagged", "learned", "bed care"). The untouched tree passed, and the diff was checked against a saved sha256 to confirm it was restored.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1826 tool","7e5dfe6a:L1831 agent","7e5dfe6a:L1832 agent"],"by":["claude-code"]} -->
+
+## D-34712 MeaningSharesAThreadTests waits up to 600 s
+Decision: raise the test's `@Test(.timeLimit(.minutes(1)))` to `.minutes(25)` and its wait from 10 s to 600 s, as R-97200 asks.
+Why: Compile 50986832529 hit the 60 s limit on a loaded runner where tests ran past 450 s. The lead later said ci-green has this fix; take theirs if the two differ.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1909 tool","7e5dfe6a:L1914 agent","7e5dfe6a:L1921 tool","7e5dfe6a:L1945 tool"],"by":["claude-code"]} -->
+
+## D-34713 No Compile dispatched until the lead says so
+Decision: stop the background `ship.sh` waiter (task b7av60t2c) and dispatch no further Compile for claude/v15-her-morning until the lead says so.
+Why: the lead's cross-session message: "Don't ask for another Compile."
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1945 tool","7e5dfe6a:L1949 agent","7e5dfe6a:L1962 agent"],"by":["claude-code"]} -->
+
+## F-ci-34705 core-mac: MeaningSharesAThreadTests hit its 60 s limit on a loaded Mac
+Compile 50986832529 on cc7df36cc: apple green; core-mac failed on `aTaskBesideAnEndlessFillRunsOnTheSameThread` with `Time limit was exceeded: 60.000 seconds` at MeaningSharesAThreadTests.swift:21:6. The run was 4903 tests in 838 suites over 481 s. Not her-morning code.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1887 tool","7e5dfe6a:L1898 tool"],"by":["claude-code"]} -->
+
+## F-her-morning-34705 Opening rows: a grief word opens all grief facts; a fact keeps 'tomorrow' on the day
+Made-up-data probe (ZZProbe, removed) of review-67's first turn and morning line: a bare grief word ('the funeral') puts every grief fact in the pack into the opening (Mara row shows `Mara's mother died in March` with `Lunch with Mara`). A fact saying 'tomorrow' stays 'tomorrow' on the day itself (Teo row). Not fixed as of 3c321ef58. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1952 agent","7e5dfe6a:L1976 agent"],"by":["claude-code"]} -->
+
+## F-tests-34702 origin ci branches delete MeaningSharesAThreadTests.swift
+`origin/claude/v15-ci-guards`, `origin/claude/v15-phone-ui-green` and `origin/claude/v15-watch-ui-green` each delete `AmikaCore/Tests/AmikaCoreTests/MeaningSharesAThreadTests.swift` (46 lines), per git log --stat. Check this before merging claude/v15-her-morning.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1952 agent"],"by":["claude-code"]} -->
