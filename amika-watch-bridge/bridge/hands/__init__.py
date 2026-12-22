@@ -23,6 +23,8 @@ The floors, each held here so no tool can skip them:
   that came from a message, a mail, a web page, an App Intent, listen-ahead, another tool's output, an MCP client or
   an app that named no origin can run a read that AGENT.md has on, and nothing else: no action, no hold, no yes.
   Once a turn of theirs has read untrusted content (a mail, a message), its later calls count as untrusted too.
+  The one exception is a tool marked `after_untrusted` (web-act's steps inside the site the person opened,
+  bridge/eyes/act.py, which holds its own floors for them): their turn may still call it after a look.
 - A flagged (crisis) turn, on any device, runs no tool, drops every hold on every session and starts a care episode
   (CARE_FOR, renewed by each flag): no act, send, capture or launch runs or is held until it ends; reads still run.
   Her line on that turn is none of ours (the crisis path and its fixed check-in, R-2200, speak). Every string
@@ -262,6 +264,11 @@ class Tool:
     # its "off" is refused where the tool uses it (imessage.find_person).
     also_uses: Optional[Callable[[Mapping[str, Any]], Optional[str]]] = None
     also_ask_line: Optional[Callable[[Mapping[str, Any]], str]] = None
+    # Web-act's steps inside the one site the person opened (bridge/eyes/act.py): the call is still theirs after
+    # their turn read that site's page (a look is untrusted, and every later step follows one). Only for a tool whose
+    # own floors bound what page text can make it do; a caller that is not the person is refused as for any act, and
+    # a yes is never one of these (`answer` asks for a turn that read nothing).
+    after_untrusted: bool = False
 
     def __post_init__(self):
         if not NAME.match(self.name):
@@ -497,7 +504,7 @@ class Hands:
         g = self.gate(tool.policy)
         if g not in ("run", "ask"):
             return Outcome("off", OFF_REPLY, name)
-        trusted = self._trusted(turn, now)
+        trusted = self._trusted(turn, now) or (tool.after_untrusted and turn.trusted)
         if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
         if not tool.read_only and self.in_care(now):

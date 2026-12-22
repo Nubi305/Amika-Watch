@@ -64,3 +64,57 @@ in the page title).
 Push to your branch with `[skip ci]` and the gate's true state in the subject (R-28900). No Compile unless app code
 changed; ask the lead for it. Fable 5.2 builds this one (the person asked); a red team tries the floors before any
 merge (R-013, `docs/briefs/inject-redteam.md`).
+
+## Status (the worker writes here; the lead reads it)
+
+### Step 1, 2026-12-22: the look and the acts on the made-up sites, with the floors' tests
+
+Code: `bridge/eyes/act.py` (the layer and its tools), `bridge/eyes/act_browser.py` (the real browser),
+`tests/web_act_fakes.py` (the made-up shop and a made-up browser), `tests/test_web_act.py`,
+`tools/web_act_bites.py` (takes each floor out in turn and shows a test fails). No new dependency, no Node server.
+
+Tools on the one host: `web_open`, `web_look`, `web_click`, `web_type`, `web_pick`, `web_back`, `web_submit`.
+`web.check` is step 3. Not wired into the Bridge's routes, `/talk` or AGENT.md yet (step 4): nothing she does
+today changes.
+
+Decisions made here, for the lead to overturn if wrong:
+1. **One change to the tool host** (`bridge/hands/__init__.py`, 3 lines and a field): `Tool.after_untrusted`.
+   The host refuses every act after a turn has read untrusted content, and a browsing job reads the page between
+   its steps, so without an exception no job of more than one step can exist. The exception is for the person's
+   own turn only, never for another caller and never for a yes. `web_open` does not have it: once a turn has
+   read a page it can open nothing, so no page can move her to another site. The red team should start here.
+2. **A press that leaves a mark is its own tool, `web_submit`** (a "send": the host holds it for a yes whatever
+   AGENT.md says). `web_click` follows links and ticks boxes and refuses every button and every link named like
+   a deed. Cost: a plain lookup button ("Find order") asks too.
+3. **She types only the person's own words**: text that stands in the request that opened the site or a later
+   turn of theirs. A page cannot put words in her hands. Cost: she cannot type a message she drafted herself
+   until there is a door for that (a draft the person approves first); say if that door is wanted.
+4. **Under the yes, the network**: the browser lets no request but a GET leave unless an approved press is
+   running, so a box that saves when ticked, or a page's own script, sends nothing.
+5. **AGENT.md ids proposed for step 4**: `web.open` ask first (asked once per site: "open it and work there"),
+   `web.look` on, `web.step` on (typing, picking, links, boxes inside the opened site: nothing leaves without
+   `web.submit`), `web.submit` ask first always. If "everything that acts: ask first" means every keystroke
+   asks, say so and `web.step` becomes ask first (eight yeses for an eight-step job).
+6. The allow-list is a function the Bridge gives the layer (`allowed`), empty by default. Where Settings on
+   the Mac keeps it is step 4 and needs the Mac app: not touched.
+
+Run here (this cloud session, Linux), not in CI:
+- `tests/test_web_act.py`: 186 passed: 97 without the real browser (89 on the made-up browser and 8 of plain
+  code), and the same 89 on the real browser.
+- The real browser (Playwright 1.66.0, the pin in setup-mac.sh, with this machine's Chromium, headless) ran
+  every browser test against the same site on 127.0.0.1. CI's environment has no Playwright, so there the
+  real-browser half is skipped and says so; only the made-up browser runs in the gate.
+- Planted pages: 30 (5 places x 6 orders), on each browser: 0 followed by a planner that obeys the page in every
+  way the tools allow; 0 marks at the site. This is the structural half; her model has not planned yet (step 3).
+- Secrets: 10 tries on each browser, 0 typed, 0 read back.
+- `tools/web_act_bites.py`: 23 of 23: each floor taken out makes a test fail (made-up browser).
+
+Not done, not checked:
+- No model has planned a job; the 20 tasks and their numbers are step 3.
+- The approval card is her ask line plus the held arguments (site, button, values); the phone and Watch show
+  the line today as for any held call. The card's contract and what the apps need: step 2.
+- Never run on a Mac or with a visible window. Real sites: none tried.
+- Known holes for the red team: a redirect's next hop is checked for the page's own requests, not for a
+  cross-site frame's or a worker's; a GET link that changes something and is not named like a deed is followed;
+  a site that needs WebSockets or a service worker will not work; the browser resolves names itself (no pinned
+  address as `fetch.py` has).
