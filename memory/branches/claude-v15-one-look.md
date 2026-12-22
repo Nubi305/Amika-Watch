@@ -70,3 +70,14 @@ The quick gate's pip-audit step printed `Found 1 known vulnerability in 1 packag
 Full `swift test --package-path AmikaCore` failed `everyStoringCallInTheAppsIsAListedStore` on `AmikaPhone/Services/PhoneHerPicture.swift .write(to:` (Expectation failed: found.subtracting(known) == []). The file's write was missing from DeleteAll.knownStoringCalls; fixed in commit 38e16a133 (not yet re-run on the full tree).
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L963 tool","b5c1150d:L970 agent","b5c1150d:L972 tool","b5c1150d:L977 tool","b5c1150d:L984 agent"],"by":["claude-code"]} -->
+
+## D-49205 One-look steps are gated and pushed one at a time, with one Compile per push
+Decision: Each one-look step is merged with the lead's latest first, gated on that merged tree, and pushed with its own Compile. Step 1 (`1048b7949`) was pushed alone as `55d67202d` with Compile `50960243483`. Steps 2-4 (`440801c06`, `761804968`, `8831b536e`) stay local until their Swift, art and script checks pass.
+Why: R-003 says "Every change gets tests, and they pass before you push." Also the lead's rule: one Compile when at most one is running.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1063 agent","b5c1150d:L1086 agent","b5c1150d:L1123 agent","b5c1150d:L1124 agent","b5c1150d:L1170 agent","b5c1150d:L1171 tool","b5c1150d:L1179 agent","b5c1150d:L1194 agent"],"by":["claude-code"]} -->
+
+## F-ci-49201 Quick gate pip-audit passes again after the RT-12 fix
+The quick gate's pip-audit failure (pillow CVE) is gone after lead merge `5ffe331cd` brought in `8d784bf42` (RT-12: one script reads the ignore list for the gate and CI; a test runs it). On the step 1 tree the quick part exited 0 (`quick 0`, 'ALL PASSED').
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L1051 agent","b5c1150d:L1106 tool","b5c1150d:L1114 tool"],"by":["claude-code"]} -->
