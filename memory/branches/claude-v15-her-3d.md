@@ -280,3 +280,13 @@ A fresh Python 3.13 venv installs the offline set with pip install --no-index --
 Finding the chin hand once left her in the held pose, so the clip began there and her hair whipped back. Fixed in tools/her3d/preview.py: the rest pose is set after the held key, not before the loop. Test test_a_clip_starts_at_rest_even_when_its_hand_goes_to_the_chin in tools/her3d/test_drawings.py fails when that rest-pose line is taken out of preview.py (AssertionError at test_drawings.py:305) and passes with the fix. Before that, the test failed with `NameError: name 'preview' is not defined` until import preview  # noqa: E402 (unverified) was added after `import make`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2796 agent","6ad6c1b4:L2800 tool","6ad6c1b4:L2806 agent","6ad6c1b4:L2807 tool","6ad6c1b4:L2815 agent"],"by":["claude-code"]} -->
+
+## F-art-85624 Her-3d: lead's picture review closed both MUSTs on dc0068709
+The lead reviewed every picture of dc0068709 and judged by pictures only: the jaw at 20 to 60 degrees is right, the crown is round, and the hand rests on the chin in the thinking clip. Both MUSTs are closed. The lead asked for the gate to finish and the cleared sha to be pushed, then likeness numbers no worse at front, side and back, one before-and-after sheet for the four views, and the sealed-run proof. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2830 tool"],"by":["claude-code"]} -->
+
+## R-85601 Her-3d sealed run must be proven with strace before private data runs
+Before anything private runs, tools/her3d/sealed.py (unverified) is proven on a machine state with all downloads present: list every process it starts; show that a socket, a DNS lookup and a subprocess with network each fail inside it; show that nothing is written outside the output folder. Use strace or an equivalent, not only Python hooks. The lead repeats this proof himself. Lead's words: "prove the sealed run: `sealed.py` on a machine state with all downloads present: list every process it starts, show that a socket, a DNS lookup and a subprocess with network each fail inside it and that nothing is written outside the output folder (strace or an equivalent, not only Python hooks). I repeat that proof myself before anything private runs." Why: lead's instruction, 2026-12-22.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2830 tool"],"by":["claude-code"]} -->
