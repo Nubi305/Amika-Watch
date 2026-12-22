@@ -40,3 +40,32 @@ Tried for web-act's off-site guard: a page at 127.0.0.1 redirected (302) to loca
 Bandit B105 (hardcoded_password_string) flagged SECRET = "I never type passwords..." (unverified) in bridge/eyes/act.py as a possible password (a false positive). Renamed the constant to NOT_HERS_TO_TYPE; bandit then exited 0 on `bandit -q -r bridge main.py -b bandit-baseline.json`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["aad61882:L277 tool","aad61882:L285 agent","aad61882:L290 tool"],"by":["claude-code"]} -->
+
+## D-76702 web-act: four AGENT.md ids web.open, web.look, web.step, web.submit on all three sides
+Decision: the four ids are in amika-brain/amika_brain/agent_policy.py, AmikaCore/Sources/AmikaCore/AgentPolicy.swift and amika-watch-bridge/bridge/agent_gate.py DEFAULTS. web.look defaults ON; web.open and web.step ask first; web.submit always asks with its card (docs/WEB_ACT_CARD.md), even when on.
+Why: the lead said yes (L541): "adding the four ids on all three sides and wiring the tools into the Bridge so the 'never called when off' test can cover them".
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L521 agent","aad61882:L527 tool","aad61882:L541 agent"],"by":["claude-code"]} -->
+
+## D-76703 web-act: the sites she may work on come from WEB_SITES.txt beside AGENT.md
+Decision: the sites she may act on are the host names listed in WEB_SITES.txt beside AGENT.md, one a line, '#' comments allowed, written by Settings on the Mac. No file, or one that cannot be read, means no sites. Read by allowed_sites in bridge/eyes/act.py.
+Why: the code comment states the rule: "her browser acts on sites they turned on" (agent_policy.py, L521).
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L521 agent","aad61882:L555 agent"],"by":["claude-code"]} -->
+
+## D-76704 web-act: wired into the Bridge host so the off test covers all four ids
+Decision: web-act is installed on the Bridge's host through install_act (bridge/eyes/routes.py), so the 'never called when off' test in test_agent_gate.py can reach web.open, web.look, web.step and web.submit.
+Why: the Bridge test failed with 'Failed: web.open is shown on the Mac with no check here' (also web.look, web.step, web.submit) before the wiring (L527); after the wiring test_agent_gate and test_eyes gave 292 passed, test_soul.py 1445 passed (L556).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L527 tool","aad61882:L535 agent","aad61882:L555 agent","aad61882:L556 tool"],"by":["claude-code"]} -->
+
+## F-web-eyes-76700 New web-act ids fail the Bridge's off test until the host is wired
+Tried: adding web.open, web.look, web.step and web.submit to agent_policy.py, AgentPolicy.swift and agent_gate.py DEFAULTS (L521). Error: pytest tests/test_agent_gate.py test_every_tool_the_mac_shows_is_never_called_when_off[web.open] (also [web.look], [web.step], [web.submit]) failed with 'Failed: web.open is shown on the Mac with no check here'. Worked: wire web-act into the Bridge host (install_act, bridge/eyes/routes.py) and the off checks in bridge/eyes/act.py (L555); the tests then passed (L556).
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L527 tool","aad61882:L555 agent","aad61882:L556 tool"],"by":["claude-code"]} -->
+
+## F-web-eyes-76701 web_act_model_run.py dry run is not a model measurement
+amika-watch-bridge/tools/web_act_model_run.py run with the planner scripted per task and `m.ollama` stubbed prints the table 'web-act: gemma3:4b planning the 20 made-up tasks (fake browser, AGENT.md's defaults)'. Its result, 8 of 20 done and checked (bar 14) with 0 marks left with cards refused (bar 0), is a dry run of the defaults and the fake browser only. The real planner run on gemma3:4b is not done.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L599 agent","aad61882:L604 tool"],"by":["claude-code"]} -->
