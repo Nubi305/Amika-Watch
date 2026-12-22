@@ -258,3 +258,25 @@ In PhoneModel.raise (AmikaPhone/Models/PhoneModel.swift), a flagged turn starts 
 After a clean build, the full AmikaCore `swift test` on claude/v15-care-after (merge of lead batch65) ran 4912 tests in 835 suites in about 446 s. It had one failure (CareWindowTests, fixed afterwards) and one known issue (`aCasualAskWithNoSubjectIsAKnownGap` in SpeaksFirstCheckInSpaceTests.swift:45). Bridge `-k "care or crisis or stream"`: 323 passed, 5 skipped, in 60 s.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3548 tool","3f48a690:L3569 tool"],"by":["claude-code"]} -->
+
+## D-87818 An unanswered care episode ends 24 hours after its check-in, then a gentle hello
+Decision: when the person never answers the morning check-in, the care episode ends 24 hours after the check-in rang (with none booked: 24 hours after the morning it was due). Her first line after that is one fixed gentle hello. Python (memory.py care_until), the Swift ledger and phone memory use the same end. This extends D-87806 for the unanswered case.
+Why: the lead's rule 6 (R-27805), as quoted in the test file's header: 'someone who stays quiet after a hard night must not find that she went silent for good.'
+Rejected: keeping the episode to the 07:10 morning slot; the ledger never stopped, so all three needed the change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3751 agent","3f48a690:L3775 agent","3f48a690:L3814 agent"],"by":["claude-code"]} -->
+
+## F-ci-87801 A push to a claude/** branch queues four CI workflows at once
+Pushing 40334fe (no [skip ci]) queued Compile 50990558785, CI 50990558825, Character 50990558826, amika-brain 50990558821 and Swift coverage 50990558844 in one go. Cancel an extra with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel (unverified) (Character 50990558826 ended as 'cancelled'). Put [skip ci] on pushes that are not a deciding run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3858 tool","3f48a690:L3878 agent","3f48a690:L3883 tool"],"by":["claude-code"]} -->
+
+## F-parity-87803 learn_hold parity fixture must be regenerated after adding a scenario
+After a new scenario was added to amika-brain/tools/learn_hold_parity.py, the Swift test 'Each scenario leaves the Mac brain's facts' failed (2 issues) until the fixture was rewritten: `python amika-brain/tools/learn_hold_parity.py --write` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/learn_hold/parity.json; `--check` exits 1 when the file is stale. Run it with the bridge venv python (amika-watch-bridge/.venv/bin/python).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3835 agent","3f48a690:L3845 agent","3f48a690:L3847 tool"],"by":["claude-code"]} -->
+
+## F-tests-87806 BrainCrisisScreen is a protocol: build a phone turn with BrainPhraseScreen()
+Constructing `BrainCrisisScreen(guardModel: nil)` in a Swift test fails the build with: `'any BrainCrisisScreen' cannot be constructed because it has no accessible initializers`. Use BrainPhoneTurn(session: ..., screen: BrainPhraseScreen()) (unverified) (defined at AmikaCore/Sources/AmikaCore/BrainPhoneTurn.swift:18); other tests in AmikaCoreTests do the same.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L3781 tool","3f48a690:L3791 tool","3f48a690:L3794 agent"],"by":["claude-code"]} -->
