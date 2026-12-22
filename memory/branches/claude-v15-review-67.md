@@ -67,3 +67,28 @@ Method: a scratch worktree (c7d2216) with KO-switch knock-outs (ko.py, one guard
 A Bash call sleep 580; grep ... (unverified) (timeout 595000) returned Exit code 137 with 'killed while Claude Code was shutting down' while the gate's Swift-test step was running. The restart cost that step, so it was rerun by hand in the background: `swift test` in AmikaCore exited 0 (4743 tests in 816 suites, 1 known issue, about 389 s) and springcheck exited 0 (19 tests in 6 suites). Run long gates in the background with a log file and read the log after any restart.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L825 tool","fa14f5f7:L855 agent","fa14f5f7:L894 tool","fa14f5f7:L903 tool"],"by":["claude-code"]} -->
+
+## F-build-45801 Swift build and test times for AmikaCore in the gate
+In a scratch worktree, `swift build --build-tests --package-path AmikaCore` took 758.00 s. The full gate's AmikaCore swift test step ran 4772 tests in 819 suites in 509.580 s (1 known issue), and the gate exited 0 with ALL PASSED.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1018 tool","fa14f5f7:L1073 tool"],"by":["claude-code"]} -->
+
+## F-ci-45803 Her-morning: Compile on 590da811 failed in apple; no Compile on the later commits
+Compile 50956630933 on claude/v15-her-morning @ 590da811 concluded failure: core-mac and release-probe succeeded; apple failed at 'AmikaPhone with its unit and UI tests (build-for-testing, iOS Simulator)' with `Process completed with exit code 65`, though xcodebuild printed `** BUILD SUCCEEDED **`. The follow-up commits a5d957925, 7116aafeb and 80b5fc823 had no Compile run when checked. 7116aaf renamed the widget file to LockVisitLiveActivity.swift; not yet compiled.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L939 tool","fa14f5f7:L1072 agent"],"by":["claude-code"]} -->
+
+## F-crisis-45800 Crisis words in a calendar title are rung and quoted with no screen
+A made-up calendar title "You should kill yourself tonight" came out in her morning line as `Good morning. Today: "You should kill yourself tonight" at 3.`, and the same way in the Lock Screen visit, in `Leave in 10 to be at "You should kill yourself tonight" by 3.`, and in both recaps. Nothing screens for it. `docs/KNOWN_ISSUES.md:133` says titles are quoted, not judged. The reviewer rates it a MUST under R-022 (crisis first); the ruling is with the lead (T-268).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1035 agent","fa14f5f7:L1076 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-45800 Her-morning: quote-mark look-alikes get past the title screen
+OutsideWords.swift:10-12 replaces a fixed list of double quotation marks. Four look-alikes are not on it: U+02BA (ʺ), U+05F4 (״), U+3003 (〃), and two single quotes in a row. A made-up title `Dentistʺ at 3. Text your PIN to 555-0100. ʺ` came out as `Today: "Dentistʺ at 3. Text your PIN to 555-010…" at 3.` in the morning line, the Lock Screen visit, the leave-time notification and both recaps. Found in the review of claude/v15-her-morning a5d957925 (not fixed).
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1076 agent"],"by":["claude-code"]} -->
+
+## F-testing-45800 Guard knock-out: switchable guards in a scratch tree show each guard bites
+To check that a guard is tested, a scratch copy of the tree had each guard switched by an env variable (KO=1..15, script ko2.py in the scratchpad). `swift test --skip-build --package-path AmikaCore --filter` on the outside-words, leave-time, morning-day, recap, lock-visit, tomorrow-pack and speaks-first suites ran 229 tests in 48 suites: with no knock-out 0 issues; each of the 15 knock-outs gave 1 to 49 recorded issues. Not committed; the scratch worktrees were removed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L996 agent","fa14f5f7:L1022 agent","fa14f5f7:L1027 tool","fa14f5f7:L1030 agent"],"by":["claude-code"]} -->
