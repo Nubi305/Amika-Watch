@@ -48,7 +48,8 @@ final class HerMindSettingsUITests: XCTestCase {
                 break
             }
             let next = NSPredicate(format: "identifier == 'onboardingTitle' AND label != %@", step)
-            XCTAssertTrue(app.staticTexts.matching(next).firstMatch.waitForExistence(timeout: 600), "the step after '\(step)'")
+            let moved = app.staticTexts.matching(next).firstMatch.waitForExistence(timeout: 600)
+            XCTAssertTrue(moved, "the step after '\(step)'")
         }
         XCTAssertTrue(words.waitForExistence(timeout: 600), "her mind's step")
         XCTAssertEqual(words.label, MindDownloadText.ready)
