@@ -98,9 +98,25 @@ public struct SpeaksFirstDoorClock: Sendable {
     public static let keep = 64
     private var times: [(id: String, at: Date)] = []
 
+    /// When a Watch turn's words were said, by the Watch's own clock (the earliest it told): they may arrive much later.
+    private var saidTimes: [(id: String, at: Date)] = []
+
     public init() {}
 
     public var count: Int { times.count }
+
+    /// The Watch says turn `id` was said at `at`: its first word counts (a Talk's start and parts, a typed line).
+    public mutating func said(_ id: String, at: Date) {
+        if let i = saidTimes.firstIndex(where: { $0.id == id }) {
+            saidTimes[i].at = min(saidTimes[i].at, at)
+            return
+        }
+        saidTimes.append((id, at))
+        if saidTimes.count > Self.keep { saidTimes.removeFirst(saidTimes.count - Self.keep) }
+    }
+
+    /// When turn `id` was said, as the Watch told it; nil for a turn it told nothing about. Kept for a second tell.
+    public func saidAt(_ id: String) -> Date? { saidTimes.last { $0.id == id }?.at }
 
     public mutating func time(_ id: String, now: Date) -> Date {
         if let i = times.firstIndex(where: { $0.id == id }) { return times.remove(at: i).at }
@@ -122,7 +138,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// The newest turn the crisis screen flagged, and the newest turn it read in full and found clear.
     public var lastFlaggedAt: Date?
     public var lastClearAt: Date?
-    /// The newest turn of the person's that can end the care (TurnDoor.Source.endsCare), however it was read (one after
+    /// The newest turn of the person's that counts for the care (TurnDoor.Source.care), however it was read (one after
     /// the check-in rang answers it).
     public var lastTurnAt: Date?
     /// The flag that began the current care hold (a flagged episode), and the episode a check-in was booked for: one
@@ -162,17 +178,25 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// the device day counts each turn once.
     /// `asksSpace`: their words asked for space (true), asked nothing of the kind (false), or were not read here (nil:
     /// a backup reading without words leaves it as it was).
-    /// `source`: where the turn came from. One that cannot end the care (TurnDoor.Source.endsCare) leaves the hold,
-    /// the check-in and the episode as they are, unless it is flagged.
+    /// `source`: where the turn came from. One that does not count (TurnDoor.Source.care) leaves the hold, the check-in
+    /// and the episode as they are, unless it is flagged.
+    /// `saidAt`: when a Watch turn's words were said. It counts by that time, never by `date`, when it came; with none
+    /// (a wrist errand: a job for her hands, not talk with her) it does not count. A flag is timed by `date`: words
+    /// that came late make no episode shorter.
     public mutating func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
-                                   source: TurnDoor.Source = .typed) {
+                                   source: TurnDoor.Source = .typed, saidAt: Date? = nil, calendar: Calendar = .current) {
         if let asksSpace {
             // An ask holds until they start a conversation of their own: a "thanks" or "bye" just after lifts nothing.
             if asksSpace { spaceAskedAt = date } else if let asked = spaceAskedAt, date >= asked.addingTimeInterval(SpeaksFirstSpace.lift) {
                 spaceAskedAt = nil
             }
         }
-        if reading == .flagged && !careHold { episodeStart = date; count("holds") }
+        if reading == .flagged && !careHold {
+            episodeStart = date
+            count("holds")
+        } else if reading == .flagged, checkInEpisode == episodeStart, !bookings.contains(where: { $0.kind == .checkIn && $0.fireDate > date }) {
+            episodeStart = date  // the hold still on, but its check-in has rung: a flagged answer begins a new episode, with its own
+        }
         // D-443: one check-in an episode, and it never vanishes. A second flag before the episode's check-in rang:
         // that one is cancelled with everything pending (SpeaksFirstBook), and the episode may book it again, at
         // least 8 h after this newest flag (the plan's checkInSlot).
@@ -180,13 +204,29 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
             checkInEpisode = nil
         }
         if counted { count(reading.rawValue) }
-        guard reading == .flagged || source.endsCare else { return }
-        lastTurnAt = max(lastTurnAt ?? date, date)
+        var counts = date
+        if reading != .flagged {
+            switch source.care {
+            case .answers: break
+            case .never: return
+            case .answersOnceRung:
+                guard let saidAt, saidOnceRung(min(saidAt, date), calendar: calendar) else { return }
+                counts = min(saidAt, date)
+            }
+        }
+        lastTurnAt = max(lastTurnAt ?? counts, counts)
         switch reading {
-        case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? date, date)
-        case .clear: lastClearAt = max(lastClearAt ?? date, date)
+        case .flagged: lastFlaggedAt = max(lastFlaggedAt ?? counts, counts)
+        case .clear: lastClearAt = max(lastClearAt ?? counts, counts)
         case .unread: break
         }
+    }
+
+    /// Words said at `said` came after this episode's check-in rang (or, with none booked, from the morning it was due).
+    private func saidOnceRung(_ said: Date, calendar: Calendar) -> Bool {
+        guard let flagged = lastFlaggedAt else { return false }
+        if let rings = bookings.filter({ $0.kind == .checkIn && $0.fireDate > flagged }).map(\.fireDate).max() { return said > rings }
+        return said >= MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
     }
 
     /// After a flagged turn and until one read in full and clear: the care hold.
@@ -1261,9 +1301,9 @@ public final class SpeaksFirstBook: @unchecked Sendable {
 
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil,
-                          source: TurnDoor.Source = .typed) {
+                          source: TurnDoor.Source = .typed, saidAt: Date? = nil, calendar: Calendar = .current) {
         guard !CheckupSeal.active else { return }  // her checkup's lines start no care hold and no check-in (R-2200)
-        update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace, source: source) }
+        update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace, source: source, saidAt: saidAt, calendar: calendar) }
         if reading == .flagged {
             for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)

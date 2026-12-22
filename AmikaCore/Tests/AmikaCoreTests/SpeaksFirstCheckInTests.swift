@@ -107,46 +107,152 @@ struct SpeaksFirstCheckInTests {
         #expect(Array(center.pending.keys) == [slot.identifier])
     }
 
-    /// Siri, a Shortcut or the Watch (the share sheet makes no turn): none of them lifts the hold, cancels or moves the
-    /// check-in, answers it once it rang, or ends the episode. A flag from there still starts one.
-    @Test(arguments: [TurnDoor.Source.intent, .watch], [SpeaksFirstReading.clear, .unread])
-    func aDoorTurnNeverEndsTheCare(source: TurnDoor.Source, reading: SpeaksFirstReading) throws {
-        let center = FakeCenter()
+    /// A flag at 15:20 with its check-in booked for 7:10 the next morning, and its request with the system.
+    func booked(_ center: FakeCenter, flaggedFrom source: TurnDoor.Source = .typed) throws -> (book: SpeaksFirstBook, checkIn: String) {
         let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
-        book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), source: source)
-        #expect(book.ledger.careHold, "a flag counts from everywhere")
-        book.turnEnded(reading, at: at(2026, 12, 7, 15, 25), source: source)  // before it is booked
-        #expect(book.ledger.careHold)
+        book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), source: source, calendar: cal)
         let slot = try #require(decide(book.ledger, now: at(2026, 12, 7, 15, 30)).slots.first)
         #expect(slot.kind == .checkIn && slot.fireDate == at(2026, 12, 8, 7, 10))
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .checkIn, fireDate: slot.fireDate, hers: false,
                                      text: SpeaksFirstCheckIn.text), now: at(2026, 12, 7, 15, 30))
         center.pending[slot.identifier] = SpeaksFirstCheckIn.text
-        for (now, space) in [(at(2026, 12, 7, 18, 0), false), (at(2026, 12, 7, 22, 0), true), (at(2026, 12, 8, 6, 50), false)] {
-            book.turnEnded(reading, at: now, asksSpace: space, source: source)
-            #expect(book.ledger.pending(at: now).map(\.fireDate) == [slot.fireDate])
-            #expect(center.pending[slot.identifier] == SpeaksFirstCheckIn.text)
-        }
-        // It rang: a turn from there does not answer it, and nothing else of hers comes.
-        for now in [at(2026, 12, 8, 7, 30), at(2026, 12, 8, 19, 0)] {
-            book.turnEnded(reading, at: now, source: source)
-            #expect(book.ledger.careEpisode(at: now.addingTimeInterval(60), calendar: cal))
-            #expect(decide(book.ledger, now: now.addingTimeInterval(60)).slots.isEmpty)
-        }
-        // Talk with her on the iPhone answers it.
-        book.turnEnded(.clear, at: at(2026, 12, 8, 19, 30), source: .talk)
-        #expect(!book.ledger.careEpisode(at: at(2026, 12, 8, 19, 31), calendar: cal))
+        return (book, slot.identifier)
     }
 
-    /// With none booked, a door turn the next morning does not end the episode either; and every source is decided.
-    @Test func aDoorTurnTheNextMorningLeavesItDue() {
+    /// The lead's rule 1: before the check-in has rung, nothing cancels, moves or shortens it, from any source.
+    @Test(arguments: TurnDoor.Source.allCases, [SpeaksFirstReading.clear, .unread])
+    func beforeItRingsNoTurnTouchesIt(source: TurnDoor.Source, reading: SpeaksFirstReading) throws {
+        let center = FakeCenter()
+        let (book, checkIn) = try booked(center, flaggedFrom: source)  // a flag counts from everywhere
+        for (now, space) in [(at(2026, 12, 7, 15, 40), false), (at(2026, 12, 7, 22, 0), true), (at(2026, 12, 8, 6, 50), false)] {
+            book.turnEnded(reading, at: now, asksSpace: space, source: source, saidAt: now, calendar: cal)
+            #expect(book.ledger.pending(at: now).map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
+            #expect(center.pending[checkIn] == SpeaksFirstCheckIn.text)
+            #expect(book.ledger.careEpisode(at: now, calendar: cal))
+            if source.care != .answers { #expect(book.ledger.careHold, "nor lifts the hold") }
+        }
+        // Nor was it answered early: it rings, and the episode goes on.
+        #expect(book.ledger.careEpisode(at: at(2026, 12, 8, 7, 20), calendar: cal))
+        // The same before one is booked.
         var ledger = SpeaksFirstLedger()
-        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
-        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0), source: .intent)
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), source: source, calendar: cal)
+        ledger.turnEnded(reading, at: at(2026, 12, 7, 15, 25), source: source, saidAt: at(2026, 12, 7, 15, 25), calendar: cal)
+        #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
+    }
+
+    /// Rule 2: once it rang, their own words to her answer it: chat and voice on the iPhone, her line's Reply, and a
+    /// Watch Talk.
+    @Test(arguments: [TurnDoor.Source.talk, .typed, .wake, .reply, .watch])
+    func onceItRangTheirWordsAnswerIt(source: TurnDoor.Source) throws {
+        let (book, _) = try booked(FakeCenter())
+        let now = at(2026, 12, 8, 7, 30)
+        #expect(book.ledger.careEpisode(at: now, calendar: cal))
+        book.turnEnded(.clear, at: now, source: source, saidAt: source == .watch ? at(2026, 12, 8, 7, 29) : nil, calendar: cal)
+        #expect(!book.ledger.careHold && !book.ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal))
+        // With none booked (her morning lines off), the same from the morning it was due.
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), calendar: cal)
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 9), source: source, saidAt: at(2026, 12, 8, 7, 9), calendar: cal)
+        #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 9), calendar: cal))
+        ledger.turnEnded(.clear, at: now, source: source, saidAt: now, calendar: cal)
+        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 31), calendar: cal))
+    }
+
+    /// Rule 3: Siri and Shortcuts never answer it, rung or due; nor does a wrist errand (a Watch turn told no said time).
+    @Test(arguments: [TurnDoor.Source.intent, .watch], [SpeaksFirstReading.clear, .unread])
+    func aJobAskedForNeverAnswersIt(source: TurnDoor.Source, reading: SpeaksFirstReading) throws {
+        let (book, _) = try booked(FakeCenter())
+        for now in [at(2026, 12, 8, 7, 30), at(2026, 12, 8, 19, 0)] {
+            book.turnEnded(reading, at: now, source: source, saidAt: source == .intent ? now : nil, calendar: cal)
+            #expect(book.ledger.careHold && book.ledger.careEpisode(at: now.addingTimeInterval(60), calendar: cal))
+            #expect(decide(book.ledger, now: now.addingTimeInterval(60)).slots.isEmpty, "nothing else of hers comes")
+        }
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20), calendar: cal)
+        ledger.turnEnded(reading, at: at(2026, 12, 8, 9, 0), source: source, saidAt: source == .intent ? at(2026, 12, 8, 9, 0) : nil, calendar: cal)
         #expect(ledger.checkInDue(calendar: cal) && ledger.careEpisode(at: at(2026, 12, 8, 9, 5), calendar: cal))
-        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 10), source: .reply)
-        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 9, 15), calendar: cal))
-        #expect(TurnDoor.Source.allCases.filter(\.endsCare) == [.talk, .typed, .wake, .reply])
+        #expect(TurnDoor.Source.allCases.filter { $0.care == .answers } == [.talk, .typed, .wake, .reply])
+        #expect(TurnDoor.Source.allCases.filter { $0.care == .never } == [.intent])
+    }
+
+    /// Rule 4: a Watch turn counts by when it was said, not when it came: queued on the wrist from before the ring, it
+    /// is no answer; said after, it is, however late.
+    @Test func aLateWatchTurnCountsByWhenItWasSaid() throws {
+        let (book, _) = try booked(FakeCenter())
+        for said in [at(2026, 12, 8, 6, 45), at(2026, 12, 8, 7, 10)] {
+            book.turnEnded(.clear, at: at(2026, 12, 8, 7, 40), source: .watch, saidAt: said, calendar: cal)
+            #expect(book.ledger.careHold && book.ledger.careEpisode(at: at(2026, 12, 8, 7, 41), calendar: cal), "\(said)")
+        }
+        book.turnEnded(.clear, at: at(2026, 12, 8, 8, 30), source: .watch, saidAt: at(2026, 12, 8, 7, 45), calendar: cal)
+        #expect(!book.ledger.careEpisode(at: at(2026, 12, 8, 8, 31), calendar: cal))
+        #expect(book.ledger.lastTurnAt == at(2026, 12, 8, 7, 45))
+        // A Watch clock ahead of the iPhone's counts as now, not as later.
+        let (ahead, _) = try booked(FakeCenter())
+        ahead.turnEnded(.clear, at: at(2026, 12, 8, 7, 5), source: .watch, saidAt: at(2026, 12, 8, 7, 15), calendar: cal)
+        #expect(ahead.ledger.careHold && ahead.ledger.careEpisode(at: at(2026, 12, 8, 7, 20), calendar: cal))
+        // Said before a flag that was read since: it lifts nothing of the new episode.
+        ahead.turnEnded(.flagged, at: at(2026, 12, 8, 9, 0), calendar: cal)
+        ahead.turnEnded(.clear, at: at(2026, 12, 8, 9, 10), source: .watch, saidAt: at(2026, 12, 8, 8, 50), calendar: cal)
+        #expect(ahead.ledger.careHold)
+    }
+
+    /// The door's clock keeps the earliest time the Watch told for a turn, for both its tells.
+    @Test func theDoorKeepsWhenAWatchTurnWasSaid() {
+        var clock = SpeaksFirstDoorClock()
+        #expect(clock.saidAt("t") == nil)
+        clock.said("t", at: at(2026, 12, 8, 7, 5))
+        clock.said("t", at: at(2026, 12, 8, 7, 12))  // a later part of the same Talk
+        _ = clock.time("t", now: at(2026, 12, 8, 7, 30))
+        #expect(clock.saidAt("t") == at(2026, 12, 8, 7, 5) && clock.saidAt("other") == nil)
+        clock.said("t", at: at(2026, 12, 8, 7, 4))
+        #expect(clock.saidAt("t") == at(2026, 12, 8, 7, 4))
+        for i in 0..<SpeaksFirstDoorClock.keep { clock.said("n\(i)", at: at(2026, 12, 8, 8, 0)) }
+        #expect(clock.saidAt("t") == nil, "the newest few only")
+    }
+
+    /// Rule 5: a flagged answer begins a new episode with its own check-in, never ends this one; also with the hold
+    /// still on, and from the Watch with words said before the ring (a flag is timed by when it came).
+    @Test(arguments: [TurnDoor.Source.talk, .typed, .wake, .reply, .watch, .intent])
+    func aFlaggedAnswerBeginsANewEpisode(source: TurnDoor.Source) throws {
+        for lifted in [false, true] {
+            let (book, _) = try booked(FakeCenter())
+            if lifted { book.turnEnded(.clear, at: at(2026, 12, 7, 18, 0), calendar: cal) }
+            let now = at(2026, 12, 8, 7, 30)
+            book.turnEnded(.flagged, at: now, source: source, saidAt: at(2026, 12, 8, 7, 0), calendar: cal)
+            #expect(book.ledger.careHold && book.ledger.lastFlaggedAt == now && book.ledger.episodeStart == now, "\(lifted)")
+            #expect(book.ledger.careEpisode(at: at(2026, 12, 8, 20, 0), calendar: cal))
+            let slots = decide(book.ledger, now: at(2026, 12, 8, 7, 40)).slots
+            #expect(slots.map(\.kind) == [.checkIn] && slots.map(\.fireDate) == [at(2026, 12, 9, 7, 10)], "\(lifted)")
+            // The same turn's backup flag does not begin another.
+            book.turnEnded(.flagged, at: now.addingTimeInterval(1), counted: false, calendar: cal)
+            #expect(decide(book.ledger, now: at(2026, 12, 8, 7, 40)).slots.count == 1)
+        }
+    }
+
+    /// The app tells the door when a Watch Talk or line was said, tells it nothing for an errand, and makes no turn of
+    /// a Quick Idea, a share or a link: those can only flag.
+    @Test func theAppTellsWhatWasSaidAndNothingElseAnswers() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func read(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
+        let model = try read("AmikaPhone/Models/PhoneModel.swift")
+        for told in ["SpeaksFirstPhone.watchSaid(chunk.id, at: chunk.timestamp)", "SpeaksFirstPhone.watchSaid(request.id, at: request.timestamp)",
+                     "SpeaksFirstPhone.watchSaid(id, at: startedAt)"] {
+            #expect(model.contains(told), "\(told)")
+        }
+        let relay = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(relay.contains("doorClock.said(turnId, at: Date(timeIntervalSince1970: timestamp))"))
+        #expect(!(try read("AmikaPhone/Services/PhoneWristErrands.swift")).contains("SpeaksFirstPhone.watchSaid("))
+        let idea = try #require(model.range(of: "func acceptScreenedIdea("))
+        let ideas = String(model[idea.lowerBound...].prefix(while: { $0 != "\u{0}" }).prefix(2600))
+        #expect(ideas.contains("QuickIdeaDoor.arrive("))
+        for (name, text) in [("idea", ideas), ("share", try read("AmikaPhone/Services/PhoneShare.swift")),
+                             ("share sheet", try read("AmikaShare/ShareViewController.swift")),
+                             ("links", try read("AmikaCore/Sources/AmikaCore/AmikaLink.swift"))] {
+            for turn in ["reports.begin(", ".turn(text:", "onScreened", "SpeaksFirstPhone.screened(", "watchSaid(", "turnRead(.clear"] {
+                #expect(!text.contains(turn), "\(name): \(turn)")
+            }
+        }
     }
 
     /// The episode lasts until the check-in rang and was answered, and no other line of hers comes before that.

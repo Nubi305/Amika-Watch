@@ -146,7 +146,7 @@ struct ErrandsMeansCareTests {
         #expect(app.contains("SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))"))
         let relay = try Self.source("AmikaPhone/Interaction/HeartRelay.swift")
         #expect(try Self.body(of: "screened", in: relay)
-            .contains("book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source)"))
+            .contains("book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source,"))
         #expect(relay.contains("static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }"))
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let begins = "SpeaksFirstPhone.turnBegins(id)"

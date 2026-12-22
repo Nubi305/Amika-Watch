@@ -827,9 +827,12 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   is no answer. It is still one a stretch, never in quiet hours, at least 8 hours after the newest flag, and Delete All
   ends it. Her other unprompted lines wait until the episode ends. A Mac that answers later takes her other lines over
   and leaves a booked check-in, because it sends none.
-- *Other ways in.* A turn from Siri, a Shortcut or the Watch lifts no hold, moves or cancels no check-in, does not
-  answer it and does not end the episode (`TurnDoor.Source.endsCare`); a flag from there counts as any. Only talk with
-  her on the iPhone, or the Reply on her line, ends it. The share sheet makes no turn: it can only flag.
+- *What answers the check-in* (`TurnDoor.Source.care`). Before it has rung, nothing cancels, moves or shortens it, from
+  any source; only a new flag books it again, later. Once it rang, their own words to her answer it: chat or voice on
+  the iPhone, the Reply on her line, and a Talk or a typed line on the Watch. A Watch turn counts by when it was said,
+  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts and a wrist errand never
+  answer it. A Quick Idea, a share and a link make no turn: they can only flag. The answer goes through the crisis
+  screen first; a flagged one, from anywhere, begins a new episode with a check-in of its own.
 - *What is kept.* The turns of the episode and of the 60 minutes before the flag stay in the transcript and are never a
   fact, moment, thread, promise or name; what the hour before had taught her is taken back when the flag lands, also a
   late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,

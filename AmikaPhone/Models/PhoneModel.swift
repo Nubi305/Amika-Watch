@@ -554,6 +554,7 @@ final class PhoneModel {
             case .take:
                 PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
                 watchDoor.add(chunk, at: Date().timeIntervalSince1970)
+                SpeaksFirstPhone.watchSaid(chunk.id, at: chunk.timestamp)
                 if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
                 talkRates[chunk.id] = chunk.sampleRate
                 if chunk.streams { listenAhead(chunk) }
@@ -588,6 +589,7 @@ final class PhoneModel {
                 break
             }
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
+            SpeaksFirstPhone.watchSaid(request.id, at: request.timestamp)  // may have waited on the wrist
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date(), turnId: request.id))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
             Task {
@@ -608,6 +610,7 @@ final class PhoneModel {
             // 22.3-u6); not for one begun before Delete All (review 13-a, 48-2: dropped, its last chunk answered) or
             // while it runs (42-1, 46-1: its last chunk gets the fixed line). WatchTurnDoor.talkStart.
             watchDoor.talkStart(id: id, sessionId: sessionId, startedAt: startedAt, at: Date().timeIntervalSince1970)
+            SpeaksFirstPhone.watchSaid(id, at: startedAt)
         case .talkInterrupted(let id, _, let heardWords):
             // Round 10: her turn the Watch spoke is cut to what it had played, at the turn's end or now if it ended.
             // A Stop of a turn from before Delete All (the Watch's wipe sends one) cuts nothing here (review 13-c).

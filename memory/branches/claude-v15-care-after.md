@@ -184,3 +184,9 @@ Worked: the gate was started again from the beginning. Count a gate as passed on
 amika-brain/tests/test_bridge_live.py::test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing (unverified) failed in the gate on claude/v15-care-after: `E           assert False` at line 344 (`assert poll(lambda: any("Max" in f.text for f in env.store.facts()))`). It still expected 'My dog is called Max' to be learned right after a flagged turn. The Bridge's care-after change (`unknown` flag in amika-watch-bridge/bridge/crisis.py) makes turns in the care episode teach her nothing. What worked: the test now sends the sentence inside the care episode (nothing learned) and checks it is learned after the episode ends; the fixed test passes (1 passed in 5.65s (unverified)). Changing this test needs crisis-audit to confirm it was not loosened.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2222 tool","3f48a690:L2228 tool","3f48a690:L2242 tool","3f48a690:L2246 agent","3f48a690:L2252 tool","3f48a690:L2257 agent"],"by":["claude-code"]} -->
+
+## D-87811 What answers a hard moment's check-in (the lead's five rules, 2026-12-22)
+(1) Before the check-in rang nothing cancels or shortens it, from any source (a new flag moves it later). (2) Once it rang, their own words to her answer it: iPhone chat and voice, her line's Reply, Watch Talk or typed line. (3) Siri/Shortcuts, share, links, Quick Idea never; wrist errands neither (the worker's reading, reported to the lead). (4) A Watch turn counts by when it was said. (5) A flagged answer begins a new episode with its own check-in, which replaces 'a flag after the check-in rang books no second'. Code: TurnDoor.Source.care, SpeaksFirstLedger.turnEnded(saidAt:).
+Why: A Watch Talk is the person's own words to her; an errand or Shortcut is a job. Late words must not answer a check-in the
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

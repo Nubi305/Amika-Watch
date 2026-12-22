@@ -10,13 +10,24 @@ public enum TurnDoor {
     public enum Source: String, Sendable, CaseIterable {
         case talk, typed, wake, watch, intent, reply
 
-        /// Whether a turn from here can end the care after a hard moment (the lead's ruling on R-27805): talk with her
-        /// on the iPhone and the Reply on her line do. Siri, Shortcuts and the Watch do not lift the hold and do not
-        /// answer the check-in; a flag counts from everywhere.
-        public var endsCare: Bool {
+        /// How a turn from here counts for the care after a hard moment (the lead's rulings on R-27805). No turn, from
+        /// anywhere, cancels or shortens the check-in before it rang; a flag counts from everywhere.
+        public enum Care: Sendable, Equatable {
+            /// Their words to her on the iPhone, or the Reply on her line: a clear one lifts the hold at any time, and
+            /// any one after the check-in rang answers it.
+            case answers
+            /// The Watch: the same, but only for words SAID after the check-in rang, however late they arrive; before
+            /// that it leaves everything as it is.
+            case answersOnceRung
+            /// Siri and Shortcuts: never.
+            case never
+        }
+
+        public var care: Care {
             switch self {
-            case .talk, .typed, .wake, .reply: true
-            case .watch, .intent: false
+            case .talk, .typed, .wake, .reply: .answers
+            case .watch: .answersOnceRung
+            case .intent: .never
             }
         }
     }

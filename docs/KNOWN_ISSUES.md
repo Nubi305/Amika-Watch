@@ -174,8 +174,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   lines off, a Mac that counts, the app not opened) the episode ends at their first turn from that morning on. A turn
   whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
   only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
-  stays settled. A person who talks to her only on the Watch or through Siri after the check-in rang stays in the
-  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone. Not measured:
+  stays settled. A person who only uses Siri, Shortcuts or wrist errands after the check-in rang stays in the
+  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone or the Watch. Not measured:
   how the fixed lines read over a whole evening to a real person.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
@@ -1078,7 +1078,7 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
   you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; talking to her
   the same evening does not cancel it (R-27805), and nothing else of hers is booked until it rang and was answered. A second flag before it rings moves it to the morning slot at least 8 hours after
-  the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
+  the newest flag: one check-in an episode, never none. A flag after it rang begins a new episode with its own. A flag the screen gives late is timed by its own turn
   (crisis-reach) and keeps its check-in. The hold reads each turn from
   the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
   clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after

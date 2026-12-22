@@ -64,6 +64,7 @@ final class PhoneWristErrands {
         let task = UIApplication.shared.beginBackgroundTask(withName: "amika.errand")
         defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
         let first = FirstScreen()
+        // care-after: no said time is told (SpeaksFirstPhone.watchSaid), so an errand never answers a check-in; a flag counts.
         let done = pcm.isEmpty ? nil : await model.turn(text: nil, pcm: pcm, source: .watch, onScreened: { first.told($0) },
                                                          onLate: { first.late($0) })
         // What the hands wait for after this turn, read before anything else can run (never from her line's words).
