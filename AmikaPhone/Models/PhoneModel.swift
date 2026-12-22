@@ -1586,6 +1586,7 @@ extension PhoneModel {
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
+        PhoneTomorrow.clear()  // her-morning: a pack being made now is not kept (its file goes with the next line)
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with
@@ -1640,6 +1641,7 @@ extension PhoneModel {
         replyRelays = []
         replyDesk.clear()
         PhoneCrisisScreen.shared.forget()
+        PhoneTomorrow.clear()  // her-morning: made from the old memory
         verdicts.forget()
         PhoneMindFiles.deleteAll()
         chat = []
@@ -2841,11 +2843,14 @@ extension PhoneModel {
                     return store.closeForget(asked, turnId: id, before: before)
                 }
             }
+            // her-morning: the day's first turn knows what today holds (tomorrow's pack); never a flagged one
+            let today = turnVerdict?.showsCard == true ? [] : await PhoneTomorrow.firstTurn(id, words: mindHeard, settings: settings)
+            guard !gone(id) else { brain.untimed(id); return true }
             // crash-hunt (review-62 SHOULD 5): a reply her bound cut partway ends with the part line, said and sent as hers.
             snapshots = MindCut.endingWithPartLine(
                 herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                   closing: closing,
-                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                                  extra: NothingDone.extra(route.path, acted: false) + today + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut })
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)

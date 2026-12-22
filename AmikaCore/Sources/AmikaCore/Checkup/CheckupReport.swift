@@ -24,6 +24,7 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case notInThisBuild = "not in this build"
     case hangWatchOff = "hang watch off"
     case noAnswer = "no answer within the bar"
+    case neverRan = "has not run yet"
     case noAppGroup = "no App Group in this build"
     case notAsHome = "not as Home"
     /// Her look is imported and set aside after a crash (Safe Mode, or its own guard): one still picture, or the glow.
@@ -38,7 +39,7 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
-    case ms, tokensPerSecond = "tok/s", mb = "MB", percent = "%", count = "", ratio = "of 1"
+    case ms, tokensPerSecond = "tok/s", mb = "MB", percent = "%", count = "", ratio = "of 1", hours = "h"
 
     /// What a reading in this unit can be on an iPhone and its Watch. A value outside it is a broken or planted
     /// reading (review-63: an epoch printed as `launch cold: 1797870240000 ms`): the line says "out of range".
@@ -49,6 +50,7 @@ public enum CheckupUnit: String, Codable, Sendable, Equatable {
         case .mb: 0...1_048_576  // 1 TB
         case .percent, .ratio: 0...1
         case .count: 0...1_000_000
+        case .hours: 0...87_600  // ten years
         }
     }
 }
@@ -79,6 +81,9 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case errors = "errors caught"
     case diagnosticsCrashes = "crashes since last checkup"
     case diagnosticsHangs = "hangs over 8 s since last checkup"
+    case nightPass = "since iOS last ran her nightly pass"
+    case nightAny = "since her memory was last tidied, by iOS or an automation"
+    case lockVisit = "since she last came to the Lock Screen at their time"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {
@@ -290,7 +295,7 @@ public struct CheckupReport: Codable, Sendable, Equatable {
         let n: String
         switch unit {
         case .ms, .mb, .count: n = String(Int(min(max(value, -1e15), 1e15).rounded()))  // clamped: Int() traps past Int.max
-        case .tokensPerSecond: n = String(format: "%.1f", value)
+        case .tokensPerSecond, .hours: n = String(format: "%.1f", value)
         case .percent: n = String(format: "%.1f", value * 100)
         case .ratio: n = String(format: "%.2f", value)
         }

@@ -117,9 +117,49 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
   day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
   within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h
-  that the app never re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
-  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. No nightly
-  re-read yet: it comes with the dates' nightly pass (round 2 item 4, held).
+  that nothing re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
+  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. The nightly pass
+  re-writes it from tomorrow's pack (her-morning, 2026-12-21) on the nights iOS runs it: not measured on a device; her
+  checkup says when it last ran.
+- **Her morning with no app open: what only a phone can show** (her-morning, 2026-12-21). Not measured on a device: iOS
+  running the nightly pass (her checkup says when it last did), the "Tidy Her Memory" and "I'm Up" automations, "I'm up"
+  on a ringing alarm, iOS starting her visit to the Lock Screen (her checkup says when it last did), and a Focus holding
+  her lines back.
+  - The next visit to the Lock Screen is planned only when Amika is opened (Apple asks for the app in front), so a day
+    without opening her has none. It counts as one of the day's lines.
+  - A Focus that keeps her quiet takes back a visit due within four hours. When it ends, the next is planned at once only
+    with Amika open, else when they next open her. One further off stands (tonight's Sleep Focus is no word on
+    tomorrow), and is not looked at again: a Focus that began earlier and is still on at its time does not hold it.
+  - She opens with the day's events, reminders, routines and birthdays, a plan of theirs for that day, and what they said
+    they look forward to; any other fact waits until they raise it.
+  - The Watch's wind-down needs the iPhone's word for each night (WindDownWord), sent when the iPhone's app runs or its
+    nightly pass does. With none it stays quiet, so some nights have no wind-down. Not measured: how soon the Watch gets
+    a word taken back. If it is out of reach when a care episode or a Focus begins on the iPhone, and shows no crisis
+    card itself, the wind-down it already holds for tonight still sounds.
+  - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
+  - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
+  - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
+- **She names only everyday plans; any other is "something at 10"** (her-morning, 2026-12-22; AmikaCore PlainPlan,
+  OutsideWords, CareSubjects, AimedWords). A title from a calendar, an invitation or a shared list is said by her only when
+  every word of it is in a closed table of everyday activities and the words around them. What that costs, and what it
+  leaves open:
+  - An ordinary plan with a word the table lacks is only a time ("Pell's boat" is "something at 3"), and one in any language
+    but English always is. A name outside the given-names list is such a word.
+  - Their own list items, routines and reminders follow the same table in the lines that can stand on a locked screen (the
+    morning, the recaps, the Lock Screen visit, "Did you ...?"): "STI clinic" is "the thing on your list", "something at 6"
+    or a count. So is "buy milk", which the table lacks. In chat they keep their words, and a reminder they set rings with
+    its own words unless "keep words off" is on.
+  - Who is sore to them (dead, gravely ill, estranged, hurt) is read from her memory by patterns: a loss told in words they
+    lack is not known to be one, and a plan with that person's name can be said.
+  - While her memory can't be read (the iPhone locked since a restart, or the Watch, which has none), a plan with a person
+    in it is "something", and no birthday is brought up.
+  - A title written to hurt its reader is "an event" on every path. She never says one, since none fits the table; the
+    next event on the Watch face and in the Smart Stack shows any title outside the table as "an event", on screen and to
+    VoiceOver. Inside the app the day list shows their calendar as it is, and there it is found by patterns and by speaking
+    to the reader: a cruel title with no "you" in it and in words the patterns lack is still shown there (17 of the last
+    review's 60), and a harmless one that says "you" can lose its words.
+  - When iOS reads a notification aloud the quotation marks may not be heard: not measured. A title is never kept in her
+    history or her memory (a rung morning is filed as her greeting only).
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone

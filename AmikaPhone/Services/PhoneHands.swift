@@ -84,6 +84,7 @@ final class PhoneHands {
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
+                BedtimePhone.plan()  // review-67: and the nightly wind-down (the gate holds it; a later plan books it again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -690,6 +691,7 @@ final class PhoneHands {
         agentHeld.forget()
         remindContext.forget()
         placeWait.forget()
+        PhoneTomorrow.clear()  // her-morning: the pack may hold what the turn added
         PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         // item 8: what already rang leaves Notification Centre and the Lock Screen too (the re-audit, item 3: also

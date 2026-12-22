@@ -152,8 +152,13 @@ struct AmikaPhoneApp: App {
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
+                    await HerFocusFilter.readNow()  // her-morning: a filter they changed or removed meanwhile
+                    await PhoneLockVisit.plan(settings: model.settings)  // her-morning: after her lines, which come first
                 }
             }
+        }
+        .onChange(of: model.settings.quietHours) {
+            Task { await PhoneLockVisit.plan(settings: model.settings) }  // her-morning: a waiting visit never lands in them
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()

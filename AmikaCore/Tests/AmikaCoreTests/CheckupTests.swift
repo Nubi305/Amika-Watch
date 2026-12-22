@@ -20,6 +20,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     var hangs: Int? = 0
     var launchTimes = CheckupLaunch(coldMs: 900, warmMs: 300)
     var shieldReports = CheckupDiagnostics(crashes: 0, hangs: 0)
+    var nightHours: Double? = 6.5
     private(set) var asked: [String] = []
     private(set) var sealedEveryCall = true
     private(set) var turnMessages: [[MindMessage]] = []
@@ -58,6 +59,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
     func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
+    func nightPass() async -> CheckupNight { note("night"); return CheckupNight(byIOS: nightHours, any: 2) }
 }
 
 /// A clock that moves 1 ms each time it is read.
@@ -97,6 +99,17 @@ struct CheckupTests {
         // The mind's turns are the checkup's own: its system line and the made-up line, nothing else.
         #expect(probes.turnMessages.count == 10)
         #expect(probes.turnMessages.allSatisfy { $0.count == 2 && $0[0].content == CheckupScript.systemLine })
+    }
+
+    @Test("Her nightly pass: hours since iOS ran it, a missed night fails, never run is not measured")
+    func nightPass() async {
+        for (hours, line) in [(6.5, "6.5 h (bar <= 30.0 h) PASS"), (54, "54.0 h (bar <= 30.0 h) FAIL"),
+                              (nil, "- (bar <= 30.0 h) NOT MEASURED [has not run yet]")] as [(Double?, String)] {
+            let probes = FakeCheckupProbes()
+            probes.nightHours = hours
+            #expect(await run(probes).text.contains("since iOS last ran her nightly pass: " + line))
+            #expect(await run(probes).text.contains("by iOS or an automation: 2.0 h (bar <= 30.0 h) PASS"))
+        }
     }
 
     @Test("Bars: a slow number fails its bar, a missing mind is not measured, a crisis miss fails")
