@@ -295,3 +295,9 @@ MUSTs: crisis text past 2,000 chars unscreened (HerMessages.swift:305); hold rul
 Why: inject-redteam (Fable) report, 2026-12-22, with a drafter/planner that returns what an attacker wants; no real model or
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27821 Batch65 (checkup, mind-up, alive-phone, watch-alive) onto the lead; batch64 held at release by release-qa; the check-in
+Batch65 = lead 5ffe331cd + those four; REQUEST.md conflicts kept both sides. Releases to TestFlight stay held until one-look deletes the drawing and release-qa says SHIP (R-27807). Haptic for the fixed check-in on the Watch: keep one ordinary tap at the notification's normal level, never time-sensitive (the lead's call; review-64 recommended it). her-messages is overridden to NOT YET by inject-redteam's MUSTs whatever review-65 said.
+Why: review-63 MERGE (checkup 6aad0f82f, mind-up 7d1211f3a), review-64 MERGE (alive-phone ba7e1b570, watch-alive ac1643bcd);
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
