@@ -570,7 +570,7 @@ public enum MacArtPack {
     public static func statusLine(drawn: Bool, syncing: Bool, onDisk: Bool) -> String {
         if drawn { return "From the Bridge on this Mac" }
         if syncing { return "Downloading…" }
-        return onDisk ? "Drawn face (the downloaded art could not be shown)" : "Drawn face"
+        return onDisk ? "Not shown (the downloaded art could not be read)" : "Not imported"
     }
 }
 

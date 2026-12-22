@@ -765,8 +765,8 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(MacArtPack.shouldCheck(last: now.addingTimeInterval(60), now: now), "the clock went back")
         #expect(MacArtPack.statusLine(drawn: true, syncing: false, onDisk: true) == "From the Bridge on this Mac")
         #expect(MacArtPack.statusLine(drawn: false, syncing: true, onDisk: false) == "Downloading…")
-        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: false) == "Drawn face")
-        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: true).contains("could not be shown"))
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: false) == "Not imported")
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: true).contains("could not be read"))
     }
 }
 

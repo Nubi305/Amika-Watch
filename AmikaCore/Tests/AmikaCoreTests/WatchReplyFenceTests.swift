@@ -134,7 +134,7 @@ import Testing
         let fenced = try #require(body.range(of: "connectivity.wipeReplies()"))
         let stopped = try #require(body.range(of: "streaming.stopForDeleteAll()"))
         #expect(fenced.upperBound < firstAwait.lowerBound && stopped.upperBound < firstAwait.lowerBound, "before any await")
-        #expect(model.contains("guard connectivity.isCurrent(id) else { return }"), "relay(): Chat, reminder, voice")
+        #expect(model.contains("guard !gone(id) else { return }\n        if turnsAtWork.current == id { streaming.working(false) }"), "relay(): Chat, reminder, voice")
         #expect(model.contains("guard connectivity.isCurrent(relay.id) else { return }"), "finishStreamedTurn: Chat")
         #expect(model.contains("connectivity.began(id)  // the turn begins before its first await"))  // phoneTurn (round 36-1)
         let relay = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)

@@ -75,6 +75,7 @@ final class PhoneOnboarding {
         if finished, enabled { defaults.set(true, forKey: OnboardingGate.finishedKey) }
         guard OnboardingGate.shows(finished: finished, arguments: arguments, simulator: Self.isSimulator) else { return }
         saved?.resumed()  // the Bridge is tested again before [Continue]
+        if Self.lookKept { saved?.lookIsKept() }  // her look came another way meanwhile: nothing to offer
         if let saved {
             flow = saved
             runChecks()
@@ -87,8 +88,9 @@ final class PhoneOnboarding {
     /// answered comes back at once with that answer.
     func begin() {
         guard let model else { return }
-        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
+        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: !Self.lookKept)
         fresh.skipChecksScreen()
+        lookProblem = nil
         endedLive = false  // first run again (Show setup again, Delete All): it decides anew
         tryResults = [:]
         tryDigestItems = []
@@ -106,7 +108,8 @@ final class PhoneOnboarding {
         // A fresh saved flow: a relaunch before the user moves on starts first-run too, although the Bridge key is
         // still in the Keychain (OnboardingGate.countsAsFinished).
         if enabled, let model {
-            var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
+            // Delete All removed the pack too (ArtPackSync.deleteAll): her look's step is offered again.
+            var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: true)
             fresh.skipChecksScreen()
             Self.save(fresh)
         }
@@ -138,12 +141,16 @@ final class PhoneOnboarding {
     }
 
     nonisolated static func alreadyAllowed() async -> Bool {
-        await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            UNUserNotificationCenter.current().getNotificationSettings { settings in
-                let status = settings.authorizationStatus
-                done.resume(returning: status == .authorized || status == .provisional)
+        // review-62: iOS's answer waited for at most AwaitBound.settings; without one the booking is tried, and iOS's
+        // own answer to it (bounded too) says whether it took it: never "you turned it off" on a guess.
+        await Deadline.value(within: AwaitBound.settings) { () async -> Bool? in
+            await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+                UNUserNotificationCenter.current().getNotificationSettings { settings in
+                    let status = settings.authorizationStatus
+                    done.resume(returning: status == .authorized || status == .provisional)
+                }
             }
-        }
+        } ?? true
     }
 
     // MARK: - Events
@@ -188,6 +195,32 @@ final class PhoneOnboarding {
     /// install that never ran first run (no Bridge key: the UI tests' launches, a build from before first run).
     private(set) var endedLive = false
     var skippedSetup: Bool { !endedLive }
+
+    // MARK: - Her look (docs/briefs/first-run.md)
+
+    /// Her art pack is kept on this iPhone (from a file or the Mac), or her 3D model is: her look's step has nothing
+    /// to offer.
+    static var lookKept: Bool { !ArtPackSync.shared.keptTargets.isEmpty || Her3DModel.shared.kept }
+
+    /// The step's refusal: the importer's own sentence (ArtPackImport.sentence), or nil.
+    private(set) var lookProblem: String?
+
+    /// The step's import ended (HerLookViews.herLookPicker ran ArtPackSync.importPack, the Settings path): her new
+    /// look shows on the same screen, then Continue; or the importer's sentence and the offer again.
+    func lookImported(_ kept: Bool) {
+        guard flow?.step == .look else { return }
+        if kept {
+            lookProblem = nil
+            send(.lookAdded)
+        } else {
+            lookProblem = ArtPackSync.shared.lastProblem ?? ArtPackImport.sentence(.notAZip)
+        }
+    }
+
+    /// What her look's step shows now.
+    var lookStep: HerLookStep {
+        HerLookStep.of(choice: flow?.lookChoice, importing: ArtPackSync.shared.importing, problem: lookProblem)
+    }
 
     // MARK: - Her mind (docs/briefs/easy-setup.md)
 

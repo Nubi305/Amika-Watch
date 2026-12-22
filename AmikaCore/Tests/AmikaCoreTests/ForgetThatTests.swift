@@ -22,6 +22,11 @@ struct ForgetThatTests {
             try store.addTurn(turnId: "t\(n)", userText: text, replyText: "Mm.", replyRaw: "Mm.", at: clock.now)
             _ = try store.learnFrom(text, at: clock.now, turnId: "t\(n)")
         }
+        func sheAsked(about word: String) throws {
+            let thread = try #require(try store.threads().first { $0.text.contains(word) })
+            clock.set(clock.now + 0.5)
+            try store.markAsked(key: thread.key, at: clock.now)
+        }
         func everything() throws -> [String] { try FableRound11Tests.everything(store) }
         func lines(_ words: String...) throws -> [String] { try everything().filter { line in words.contains { line.contains($0) } } }
         func facts(_ keys: String...) throws -> [String: String] {
@@ -40,14 +45,14 @@ struct ForgetThatTests {
         #expect(all.allSatisfy { !$0.contains("cannery") }, "\(all)")
     }
 
-    @Test func onlyTheMovingSentenceGoesFromAMessageThatSaidMore() throws {
+    /// review 67 A: "that" is the whole last message they told her, also when it said two things.
+    @Test func theWholeLastMessageGoesAlsoWhenItSaidMore() throws {
         let s = try Said()
         try s.tell(FableRound11Tests.interview, day: 0)
         try s.tell("Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.", day: 1)
         try s.tell("Forget that.", day: 2)
         #expect(try s.lines("cannery").isEmpty)
-        let ivy = try s.store.facts().filter { $0.kind == "said" && $0.text.contains("Ivy") }
-        #expect(ivy.count == 1 && ivy.first?.eventOn == nil && ivy.first?.text.contains("Monday") == false, "\(ivy)")
+        #expect(try s.lines("Ivy").isEmpty)
     }
 
     @Test func otherCorrectionsAndFactsStay() throws {
@@ -98,14 +103,14 @@ struct ForgetThatTests {
         #expect(work.isEmpty && halden.isEmpty)
     }
 
-    @Test func aNewerJobStaysAndOnlyTheForgottenOneGoes() throws {
+    @Test func theNewerJobGoesAndTheOneBeforeItComesBack() throws {
         let s = try Said()
         try s.tell(Self.oldJob, day: 0)
         try s.tell(Self.newJob, day: 1)
         try s.tell("I'm starting at Marlow Foods on Friday.", day: 2)
         try s.tell("Forget that.", day: 2)
-        #expect(try s.facts("work") == ["work": "He works at Marlow Foods now (a new job)."])
-        #expect(try s.lines("Halden").isEmpty)
+        #expect(try s.facts("work")["work"]?.contains("Halden") == true)
+        #expect(try s.lines("Marlow").isEmpty)
         #expect(try s.store.history().contains { $0.text.contains("Harbor Books") })
     }
 
@@ -119,11 +124,11 @@ struct ForgetThatTests {
         #expect(try s.everything() == once)
     }
 
-    @Test func aMoveSaidBesideTheForgottenThreadStays() throws {
+    @Test func aMoveSaidInTheForgottenMessageGoesToo() throws {
         let s = try Said()
         try s.tell("I moved to Leeds. My mum's been ill.", day: 1)
         try s.tell("Forget that.", day: 1)
-        #expect(try s.facts("home")["home"]?.contains("Leeds") == true)
+        #expect(try s.facts("home")["home"] == nil)
     }
 }
 

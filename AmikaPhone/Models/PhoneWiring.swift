@@ -74,13 +74,23 @@ final class PhoneWiring {
         storeCardMarks()
     }
 
+    /// The lines with a card already written (chatChanged).
+    private var cardLines = NewOnes<UUID>()
+
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
         guard persists, !restoring, Date() >= saveNothingUntil else { return }
-        let cards = Set(lines.compactMap { $0.cached.card == true ? $0.turnId : nil })
-        if PhonePrivateFiles.write(PrivateFiles.chat, lines.isEmpty ? nil : ChatCache.encode(lines.map(\.cached), now: Date())) {
-            chatSaved(cards: cards)
+        // Encoded and written off main, newest Chat first (crash-hunt freeze-root cause 7); every wipe waits for it.
+        let cached = lines.map(\.cached)
+        let now = Date()
+        let cards = Set(cached.compactMap { $0.card == true ? $0.turnId : nil })
+        PhonePrivateFiles.chatWriter.submit { [weak self] in
+            let written = PhonePrivateFiles.write(PrivateFiles.chat, cached.isEmpty ? nil : ChatCache.encode(cached, now: now))
+            guard written, !cards.isEmpty else { return }
+            Task { @MainActor in self?.chatSaved(cards: cards) }  // care-after M5: the write first, then the mark goes
         }
+        // review-62 MUST 2: a line with the card is on disk before anything else can happen to the app.
+        if cardLines.isNew(lines.filter { $0.care?.showsCard == true }.map(\.id)) { PhonePrivateFiles.chatWriter.flush() }
     }
 
     /// Chat's file is on disk with the crisis cards of these turns: only now do their marks go. Called after the write,
@@ -103,8 +113,11 @@ final class PhoneWiring {
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
+    /// First-run step 8 (the Fable first-day QA): with no Mac paired there is no history to load, and a pull to
+    /// refresh does nothing: it never says "Bridge offline - Check Mac is on" to a person who has no Mac.
     func loadChatHistory(userAsked: Bool = false) async {
         guard let model else { return }
+        guard model.macPaired else { chatProblem = nil; return }  // no Mac: nothing to ask, nothing to say about one
         let wipesBefore = wipes
         do {
             let history = try await model.client().chatHistory(limit: ChatCache.maxLines)
@@ -152,6 +165,7 @@ final class PhoneWiring {
     func wipe() {
         wipes += 1
         saveNothingUntil = Date().addingTimeInterval(30)  // longer than any Bridge call still in flight (10 s)
+        PhonePrivateFiles.chatWriter.discardAndWait()  // a write of Chat from before the wipe never lands after it
         PhonePrivateFiles.file(PrivateFiles.chat).remove()
         cardMarks = TurnCards.Marks()
         storeCardMarks()

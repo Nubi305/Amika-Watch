@@ -28,6 +28,8 @@ public struct BrainPhoneTurnResult: Sendable {
     public var turn: BrainTurnResult
     public var contextLine: String
     public var care: CareNotice?
+    /// What came of a spoken Forget (`snapshots(closing:)`); nil: an ordinary turn.
+    public var forgot: ForgetSaid?
 }
 
 public final class BrainPhoneTurn {

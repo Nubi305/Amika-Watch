@@ -1,7 +1,7 @@
 // She wanders Home (docs/briefs/alive-phone.md, step 1; D-27810). Home is her space: every so often she walks to one
 // side of her band, stops and looks around, and walks back. Where she is and whether she steps is HomeWander's
 // (AmikaCore, tested on Linux); this file reads the conditions, moves her and hands the walk to her body
-// (EnvironmentValues.homeWalk: the pack's walk clip loops, mirrored to the left, or the drawn body steps).
+// (EnvironmentValues.homeWalk: the pack's walk clip loops, mirrored to the left, or the pack's body steps).
 import SwiftUI
 import AmikaCore
 
@@ -17,7 +17,7 @@ enum HomeWanderSwitch {
     }()
 
     static func conditions(reduceMotion: Bool, state: PetState) -> WanderConditions {
-        var c = WanderConditions(reduceMotion: reduceMotion,
+        var c = WanderConditions(reduceMotion: reduceMotion || HerLookSource.stillOnly,  // Safe Mode's still never walks
                                  lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                  hot: [.serious, .critical].contains(ProcessInfo.processInfo.thermalState),
                                  care: AliveCareSource.now,

@@ -148,7 +148,8 @@ struct TurnCardsTests {
     @Test func theAppClearsTheMarkAfterTheWriteAndNeverBefore() throws {
         let wiring = try Self.source("AmikaPhone/Models/PhoneWiring.swift")
         let changed = try DayContextWipeTests.body(of: "chatChanged", in: wiring).joined(separator: "\n")
-        #expect(Self.inOrder(changed, ["if PhonePrivateFiles.write(PrivateFiles.chat", "chatSaved(cards: cards)"]) == nil)
+        #expect(Self.inOrder(changed, ["PhonePrivateFiles.chatWriter.submit {", "let written = PhonePrivateFiles.write(PrivateFiles.chat",
+                                       "guard written, !cards.isEmpty else { return }", "Task { @MainActor in self?.chatSaved(cards: cards) }"]) == nil)
         let attach = try DayContextWipeTests.body(of: "attach", in: wiring).joined(separator: "\n")
         #expect(Self.inOrder(attach, ["TurnCards.Marks(lost: ", "!model.cardLost(turn) { cardMarks.saved([turn]) }", "storeCardMarks()"]) == nil)
         #expect(wiring.components(separatedBy: "cardMarks.saved(").count - 1 == 2, "after the write, and a line that is there already")
@@ -341,27 +342,59 @@ struct TurnCardsTests {
         let answer = try DayContextWipeTests.body(of: "answerText", in: model).joined(separator: "\n")
         #expect(Self.inOrder(answer, ["readNow(id, text)", "await screenFirst(id, text)"]) == nil)
         let raise = try DayContextWipeTests.body(of: "raise", in: model).joined(separator: "\n")
-        #expect(Self.inOrder(raise, ["!gone(id)", "SpeaksFirstPhone.turnRead(.flagged)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
+        #expect(Self.inOrder(raise, ["!wiped(id)", "SpeaksFirstPhone.turnRead(.flagged)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
                                      "connectivity.send(.talkReply(TurnCards.watchChunk("]) == nil)
         let deliver = try DayContextWipeTests.body(of: "deliver", in: model).joined(separator: "\n")
         #expect(deliver.contains("raise(id, told.result.care)"), "a verdict raises the card whenever it lands")
         let ends = try DayContextWipeTests.body(of: "screenEnds", in: model).joined(separator: "\n")
         #expect(ends.contains("landCard(id)"), "a Stop, a broken stream or a cut mind keeps the card")
-        let late = try DayContextWipeTests.body(of: "flaggedLate", in: model).joined(separator: "\n")
-        #expect(Self.inOrder(late, ["LateFlag.watchCare(", "while runningTurns.contains(id)", "chat[i] = ChatLine("]) == nil,
+        let late = try DayContextWipeTests.body(of: "lateCard", in: model).joined(separator: "\n")
+        #expect(Self.inOrder(late, ["LateFlag.watchCare(", "while runningTurns.contains(id), !turnsAtWork.isStopped(id)", "chat[i] = ChatLine("]) == nil,
                 "the wrist is not kept waiting for her reply")
         let wiring = try Self.source("AmikaPhone/Models/PhoneWiring.swift")
         #expect(wiring.contains("TurnCards.Marks(lost: ") && wiring.contains("cardLost(") && wiring.contains("TurnCards.markerKey"))
     }
 
+    /// The lead's three points of a late flag, on the version joined from crash-hunt's and care-after's: the card once,
+    /// the turn out of what waits for the Mac, and their own line kept.
+    @Test func aLateFlagShowsTheCardOnceLeavesTheMacsQueueAndKeepsTheirLine() throws {
+        struct Line: Identifiable { let id: String; let turn: String; let hers: Bool; var care: CareNotice? }
+        var filed = LiteFiled(), history = LiteHistory()
+        _ = filed.file("a", LiteTurn(sessionId: "s", user: "their words", amika: "Okay.", at: "2026-11-16T16:20:00Z"), care: nil, in: &history)
+        #expect(history.pending.count == 1)
+        let took = filed.flaggedLate("a", in: &history)
+        #expect(took && history.pending.isEmpty, "nothing of it goes to the Mac")
+        var cards = TurnCards()
+        let raised = cards.raise("a", TurnCards.lostCare, at: Self.t0)
+        #expect(raised)
+        let theirs = Line(id: "1", turn: "a", hers: false)
+        func shown(_ lines: [Line], _ early: TurnCards.Early?) -> [String] {
+            TurnCards.rows(lines, early: early, turn: \.turn, care: { $0.hers ? $0.care : nil }).compactMap {
+                switch $0 { case .line(let line): line.id; case .card(let key, _): key; case .tail: nil }
+            }
+        }
+        #expect(shown([theirs], cards.shown(landed: { _ in false })) == ["1", "card-a"], "up before any line of hers")
+        let hers = Line(id: "2", turn: "a", hers: true, care: TurnCards.lostCare)
+        #expect(shown([theirs, hers], cards.shown(landed: { $0 == "a" })) == ["1", "2", "card-a"], "then beside her line, once")
+
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let late = try DayContextWipeTests.body(of: "flaggedLate", in: model).joined(separator: "\n")
+        #expect(Self.inOrder(late, ["guard !wiped(id) else { return }", "liteFiled.flaggedLate(id, in: &liteHistory)", "Deadline.value(within: LateFlag.undoWait)",
+                                    "await lateCard(", "PhoneHerMind.shared.flaggedLate(id)", "PhoneRecap.plan("]) == nil)
+        let card = try DayContextWipeTests.body(of: "lateCard", in: model).joined(separator: "\n")
+        #expect(Self.inOrder(card, ["while runningTurns.contains(id), !turnsAtWork.isStopped(id)", "guard !wiped(id) else { return }", "defer { cards.remove(id) }",
+                                    "chat.removeAll { $0.turnId == id && $0.fromAmika && $0.id != keep }", "if waited || !hasCard(id) {"]) == nil)
+        #expect(card.components(separatedBy: "chat.removeAll").count == 2 && !card.contains("chat.remove(at"), "only lines of hers ever go")
+    }
+
     @Test func chatAndHomeDrawTheOneCard() throws {
         let chat = try Self.source("AmikaPhone/Views/PhoneViews.swift"), home = try Self.source("AmikaPhone/Views/HomeStageViews.swift")
         #expect(chat.contains("ForEach(TurnCards.rows(lines, early: model.earlyCard, turn: \\.turnId"))
-        #expect(chat.contains("CrisisCardView(card: card, announceKey: key)"))
+        #expect(chat.contains("CrisisCardView(card: card, announceKey: key, firstRowID: ChatScroll.numbersID(key))"))
         #expect(home.contains("CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings)"))
         #expect(home.contains("CrisisCardView(card: card, announceKey: key).id(key)"))
         let watch = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        #expect(watch.contains("didSet { if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString } }"),
+        #expect(watch.contains("            if lastCare?.showsCard == true, oldValue?.showsCard != true { crisisCardKey = UUID().uuidString }"),
                 "the model's fuller care is the same card: VoiceOver says it once")
     }
 

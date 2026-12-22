@@ -1,5 +1,5 @@
 // Amika on the Mac, driven like a user would (docs/MAC_APP.md). The app runs with -AmikaUITest: a pretend Bridge
-// with made-up mail, no Keychain, no microphone, no hotkey, no notifications. Her face is the drawn one (D-009).
+// with made-up mail, no Keychain, no microphone, no hotkey, no notifications. No art is imported, so the placeholder shows (D-009).
 import XCTest
 
 final class AmikaMacUITests: XCTestCase {
@@ -83,6 +83,37 @@ final class AmikaMacUITests: XCTestCase {
     private func touchBarFrame(_ app: XCUIApplication) -> CGRect {
         let bar = app.touchBars.firstMatch
         return bar.exists ? bar.frame : .zero
+    }
+
+    // MARK: Her look, one source (docs/briefs/one-look.md step 4)
+
+    /// The desk window and the full window with a made-up art pack (a green block head) and with nothing imported.
+    @MainActor
+    func testTheMacShowsThePackElseTheGlow() throws {
+        for pack in ["none", "bust"] {
+            let app = launch(["-AmikaUITestLookPack", pack])
+            for (window, name) in [(deskWindow(app), "desk"), (mainWindow(app), "window")] {
+                let face = window.descendants(matching: .any)["amikaFace"].firstMatch
+                XCTAssertTrue(face.waitForExistence(timeout: 600), "nothing of hers in the \(name) with \(pack)")
+                // AmikaCore HerLookText.notImported
+                XCTAssertEqual((face.value as? String) == "Her look is not imported yet", pack == "none", "the \(name) with \(pack)")
+                // By her own pixels too, polled: the made-up pack's green head, or nothing of it.
+                let wanted = pack == "bust", start = Date()
+                var seen = ArtProofCheck.Seen()
+                repeat {
+                    if let pixels = ArtProofCheck.Pixels(face.screenshot().pngRepresentation) {
+                        seen = ArtProofCheck.read(pixels, box: CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
+                    }
+                    if seen.pixels > 0, wanted ? seen.head > 0.1 : seen.head < 0.01 { break }
+                    RunLoop.current.run(until: Date().addingTimeInterval(1))
+                } while Date().timeIntervalSince(start) < 600
+                print("MEASURE ONE-LOOK screen mac-\(name)-\(pack) \(seen)")
+                shoot(window, "onelook-screen-mac-\(name)-\(pack)")
+                XCTAssertGreaterThan(seen.pixels, 0, "no picture of the \(name)")
+                if wanted { XCTAssertGreaterThan(seen.head, 0.1, "the \(name): \(seen)") } else { XCTAssertLessThan(seen.head, 0.01, "the \(name): \(seen)") }
+            }
+            app.terminate()
+        }
     }
 
     // MARK: Every window passes Apple's accessibility audit
@@ -258,7 +289,7 @@ final class AmikaMacUITests: XCTestCase {
         text("deleteAll", in: app).click()
         XCTAssertTrue(says("Deleted. Amika keeps nothing on this Mac.", in: app).waitForExistence(timeout: 10))
         open("status", in: app)
-        let gone = NSPredicate(format: "label == %@ OR value == %@", "Drawn face", "Drawn face")
+        let gone = NSPredicate(format: "label == %@ OR value == %@", "Not imported", "Not imported")
         wait(for: [expectation(for: gone, evaluatedWith: text("artPackStatus", in: app))], timeout: 15)
     }
 

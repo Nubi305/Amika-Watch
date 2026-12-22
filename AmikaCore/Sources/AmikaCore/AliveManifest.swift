@@ -4,7 +4,7 @@ import Foundation
 // claude/v15-alive-art): one manifest per target (watch-40 ... watch-49, phone), a base image plus small RGBA patches
 // pasted over it. Both art methods ("layers" and "pose") write the same format. The private, git-ignored set (D-009)
 // is bundled as `amika_alive_<target>_<file stem>` images plus the data asset `amika_alive_<target>_manifest`;
-// without it the apps draw AmikaFace. Everything about choosing images lives here, tested on Linux; the SwiftUI player
+// without it the apps show the placeholder (HerLook.swift). Everything about choosing images lives here, tested on Linux; the SwiftUI player
 // only draws the patches this returns.
 
 public struct AliveManifest: Codable, Sendable, Equatable {
@@ -168,8 +168,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         case badPatch(String)
     }
 
-    /// Decodes and checks the manifest. A manifest the runtime cannot draw is rejected whole (the apps then draw
-    /// AmikaFace), never drawn half. Unknown keys are ignored (the schema grows additively).
+    /// Decodes and checks the manifest. A manifest the runtime cannot draw is rejected whole (the apps then
+    /// show the placeholder), never drawn half. Unknown keys are ignored (the schema grows additively).
     public static func decode(_ data: Data) throws -> AliveManifest {
         let manifest: AliveManifest
         do {
@@ -301,7 +301,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     /// Bottom to top. Long hair below the head cut comes in bands (hair_band_1 nearest the head), the lowest first.
     public static let groupOrder = ["body", "skirt"] + (1...6).reversed().map { "hair_band_\($0)" } + ["back_hair", "head", "front_hair"]
-    /// head.max_turn_deg when a grouped manifest leaves it out, and the most one may ask for (the drawn face's limit).
+    /// head.max_turn_deg when a grouped manifest leaves it out, and the most one may ask for (HeadMotion's limit).
     public static let defaultMaxTurn = 1.8
     public static let maxTurnLimit = HeadMotion.rollLimit
     /// Head and hair pieces may reach this share of the canvas side beyond it.
@@ -315,7 +315,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public static let torsoBreathShare = 0.25
 
     /// Why the groups cannot be drawn, nil when they can (or when there are none). A pack whose groups are wrong is
-    /// still drawn, flat from `base` as before: she never falls back to the drawn face over a bad head layer.
+    /// still drawn, flat from `base` as before: she is never lost over a bad head layer.
     public var groupProblem: String? {
         guard let groups else { return head == nil ? nil : "head without groups" }
         guard let head else { return "groups without head" }

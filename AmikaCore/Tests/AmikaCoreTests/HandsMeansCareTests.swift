@@ -160,7 +160,7 @@ struct ErrandsMeansCareTests {
                          in: try Self.body(of: "phoneTurn", in: model), "typed")
         // typed or dictated on the Watch (answerText): the same
         try Self.inOrder(["reports.begin(id, .watch)", begins, "await screenFirst(id, text).value",
-                          "if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"],
+                          "if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) } }"],
                          in: try Self.body(of: "answerText", in: model), "Watch typed")
         // spoken on the Watch (answerAudio): begun before its words are heard and screened
         try Self.inOrder(["reports.begin(id, .watch)", begins, "await answerAudioSteps("],

@@ -102,8 +102,12 @@ final class MacModel {
                                                 careOnTalk: arguments.contains("-AmikaUITestCareOnTalk"),
                                                 art: arguments.contains("-AmikaUITestArt")) : URLSessionTransport()
         syncsArt = !uiTest || arguments.contains("-AmikaUITestArt")
+        ArtPackFiles.finishStopped()  // a delete or a switch of her pack that was stopped half way, before anything reads it
         // UI tests start without kept art (a pack an earlier test downloaded would change every screenshot).
         if uiTest { ArtPackFiles.deleteAll() }
+        #if DEBUG
+        HerLookTestPack.installIfAsked(arguments)  // -AmikaUITestLookPack only: a made-up art pack
+        #endif
         bridgeURLText = defaults.string(forKey: MacDefaults.bridgeURL) ?? MacPairing.defaultBridge
         hotkeyWanted = defaults.string(forKey: MacDefaults.hotkey) ?? MacHotkey.defaultName
         onDesk = defaults.object(forKey: MacDefaults.onDesk) as? Bool ?? true

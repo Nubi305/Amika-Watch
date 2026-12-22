@@ -29,7 +29,7 @@ and both vision routes are tested against fakes only: against the real services 
   PC describes it (canned text until you pick one). The photo is deleted right after.
 - **Approvals and helper jobs.** When OpenAmika wants to run a tool, a card appears on the Watch. Hold it 0.8 s to
   approve, tap × to deny. The iPhone shows helper jobs as Running, Waiting for you, Done and Failed, with Stop.
-- **Amika Pet.** A code-drawn Amika with a look per state (listening, thinking, talking, waiting for you, asleep in
+- **Amika Pet.** Amika, from the art you import (nothing is drawn in her place without it), with a look per state (listening, thinking, talking, waiting for you, asleep in
   quiet hours...) on the Watch home, the complication (four families), iPhone widgets and the Live Activity.
 - **Lite Amika.** When the PC is asleep or out of reach, a clearly labelled "lite" Amika answers from Apple's
   on-device model on the iPhone. It needs an iPhone with Apple Intelligence.
@@ -90,7 +90,7 @@ watchOS 26.0+, Xcode 26.3 (the newest Xcode that runs on macOS Sequoia; CI uses 
 | `AmikaPhone/` | The iOS app: relay to the Bridge, camera, Chat, Digest, Settings, pairing, Lite Amika, Sparks. |
 | `AmikaCore/` | Plain Swift logic shared by both apps (Foundation only), with its tests and the Bridge contract fixtures. |
 | `AmikaComplication/`, `AmikaWidgets/` | The Watch complication; iPhone widgets and the Live Activity (WidgetKit). |
-| `Shared/` | SwiftUI design system and the drawn Amika face, used by the apps and extensions. |
+| `Shared/` | SwiftUI design system and the one source of Amika's look (`HerLook.swift`), used by the apps and extensions. |
 | `AmikaWatchUITests/`, `AmikaPhoneUITests/` | UI tests: screenshots and Apple's accessibility audit on every screen. |
 | `Config/` | Build settings and entitlements. Your team ID goes in `Config/Local.xcconfig` (git-ignored). |
 | `amika-watch-bridge/` | The Bridge: FastAPI server, installers, backup scripts, tests. See its [README](amika-watch-bridge/README.md). |

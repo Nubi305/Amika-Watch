@@ -39,6 +39,13 @@ struct PhoneRootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // First-run step 8 (the Fable first-day QA): a flagged turn puts the keyboard away on Home and in Chat, so the
+        // crisis card's numbers are not under it. Chat also scrolls the card into view (ChatView).
+        .onChange(of: model.chat.last?.id) {
+            guard let line = model.chat.last, line.fromAmika,
+                  CrisisCard.forReply(line.care, settings: model.settings) != nil else { return }
+            KeyboardAway.now()
+        }
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
         // The Demo Mode banner sits above each tab's NavigationStack in a VStack (DemoModeBanner.swift), so the
         // navigation bar and title lay out below it. As a safe-area inset inside each stack it was drawn over the
@@ -99,7 +106,11 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
         }
-        // Her window's inline layer (docs/briefs/float.md): behind Home, where the system floats her from.
+        // The page's own colour, over the layer below: nobody ever sees that small square (it stuck out beside the
+        // message field, Stability 50974316515). It is not hidden, faded or shrunk away: covered.
+        .background { Color(palette.background).ignoresSafeArea() }
+        // Her window's inline layer (docs/briefs/float.md): behind Home, where the system floats her from. Whether iOS
+        // still starts the window by itself from a covered layer: not measured (a simulator can't show it).
         .background(alignment: .bottomLeading) {
             FloatLayerHost().frame(width: 30, height: 40).allowsHitTesting(false)
                 .onAppear { AmikaFloat.shared.inlineChanged(shown: true) }
@@ -201,24 +212,28 @@ struct HomeView: View {
 struct ChatView: View {
     @Bindable var model: PhoneModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether Chat follows its newest line, and the one place that scrolls it (ChatFollow below).
+    @State private var newest = ChatFollow()
 
     /// Crash-hunt step 3: Chat follows each new line to the bottom. It only started at the bottom (defaultScrollAnchor)
     /// and its list is lazy: in release probe 50806131934 ("long"; 50718324397, "emoji-only") her reply was relayed
     /// (its stage log) yet no line of hers came on screen, read as landing below the screen. ChatFollowsUITests.
     static let bottomID = "chatBottom"
 
+    /// The only scroll to the newest line: new lines, her words, their Send and the way back all come here. It does
+    /// nothing while they are scrolled up, so no caller can pull them away.
     private func follow(_ proxy: ScrollViewProxy) {
-        if reduceMotion { proxy.scrollTo(Self.bottomID, anchor: .bottom) } else {
-            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
-        }
+        guard newest.mayFollow else { return }
+        newest.settle(proxy, to: Self.bottomID, anchor: .bottom, reduceMotion: reduceMotion)
     }
 
     var body: some View {
+        let _ = ReleaseProbe.chatBody()  // proof C: how often Chat's whole body runs (simulator probe only)
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
         NavigationStack {
-            ScrollViewReader { proxy in
+            ScrollViewReader { proxy in  // following the newest line, and the crisis card brought into view
             ScrollView {
                 LazyVStack(spacing: AmikaSpacing.s) {
                     if !model.chat.isEmpty { ChatSearchField(text: $wiring.chatSearch) }
@@ -239,7 +254,8 @@ struct ChatView: View {
                         case .card(let key, let care):
                             // Crisis care (D-31): beside her reply, or before it: fixed words and the country's numbers.
                             if let card = CrisisCard.forReply(care, settings: model.settings) {
-                                CrisisCardView(card: card, announceKey: key)
+                                CrisisCardView(card: card, announceKey: key, firstRowID: ChatScroll.numbersID(key))
+                                    .id(ChatScroll.cardID(key))
                             }
                         case .tail: tail
                         }
@@ -250,12 +266,42 @@ struct ChatView: View {
                 .padding(.vertical, AmikaSpacing.s)
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
+            // Step 8: a drag on the conversation puts the keyboard away (and the composer's Done does too).
+            .scrollDismissesKeyboard(.immediately)
+            // Her words are followed here, by the conversation's height (a new wrapped line), not by reading her draft:
+            // this body must not run per token (freeze-root).
+            .onScrollGeometryChange(for: ChatFollowing.Spot.self) { geometry in
+                ChatFollowing.Spot(visibleBottom: geometry.visibleRect.maxY, contentHeight: geometry.contentSize.height,
+                                   room: geometry.visibleRect.height - geometry.contentInsets.bottom)
+            } action: { _, spot in
+                if newest.saw(spot) { follow(proxy) }
+            }
+            .onScrollPhaseChange { _, phase in newest.phase(phase) }
+            // A new line is followed unless they scrolled up; one of theirs always is (they just sent it).
+            // A flagged turn puts the keyboard away and brings the card into view from its top, its numbers on
+            // screen, whatever was scrolled (the QA's crisis fail: the numbers sat under the keyboard).
+            .onChange(of: model.chat.last?.id) {
+                guard let line = model.chat.last else { return }
+                if line.fromAmika, CrisisCard.forReply(line.care, settings: model.settings) != nil {
+                    // The card first (a lazy row is made once it is near), then its first number a quarter down:
+                    // the title above it at the default size, the numbers first at the largest (Compile 50668553187:
+                    // with the card's top at the top, the first number sat at y 1828 at accessibilityXXXL).
+                    newest.showCard(proxy, card: TurnCards.key(turn: line.turnId ?? line.id.description), reduceMotion: reduceMotion)
+                } else if newest.newLine(fromThem: !line.fromAmika) {
+                    follow(proxy)
+                }
+            }
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
             // v1.5 streaming: status bar, queue, type or Talk. A safe-area bar (iOS 26), not a plain inset: the scroll
             // edge effect then reaches under the composer, so a bubble scrolled behind it is cut off instead of showing
             // through it (the audit failed the last bubble's time there, CI run 47009983251).
-            .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 0) {
+                    ChatNewestButton(newest: newest) { follow(proxy) }
+                    ChatComposer(model: model)
+                }
+            }
             .amikaScreenBackground()
             .navigationTitle("Chat")
             // With her voice off, VoiceOver hears her reply when it lands (swiftui-pro round 2): nothing else says she
@@ -265,11 +311,14 @@ struct ChatView: View {
                       abs(line.at.timeIntervalSinceNow) < 30 else { return }
                 Announce.queued("Amika: \(line.text)")
             }
-            // Each new line (his sent message, her reply) and her first streamed words: scrolled into view.
-            .onChange(of: model.chat.last?.id) { follow(proxy) }
+            // Her first streamed words (crash-hunt freeze-root cause 5): a stored flag written only when it flips, never the
+            // draft. follow() keeps the rule: scrolled up, or a crisis card held in view, nothing moves.
             .onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }
-            .onChange(of: model.earlyCard?.key) { follow(proxy) }  // a card that came before her reply: on screen now
+            // care-after M5: a card that came before her reply is brought into view the moment it is up, as one beside a line
+            .onChange(of: model.earlyCard?.key) { _, key in
+                if let key { newest.showCard(proxy, card: key, reduceMotion: reduceMotion) }
             }
+            }  // ScrollViewReader
         }
     }
 
@@ -286,9 +335,7 @@ struct ChatView: View {
 
     /// What follows the lines: her words as they are made, what she proposes or learned, why she is Lite.
     @ViewBuilder private var tail: some View {
-        if !model.liteDraft.isEmpty {
-            HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
-        }
+        LiteDraftRow(model: model)  // Lite's words as they arrive
         // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
         if let proposal = model.soulProposal {
             SoulProposalCard(proposal: proposal, save: {
@@ -306,6 +353,153 @@ struct ChatView: View {
            let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
             Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// The crisis card's scroll targets in Chat (first-run step 8).
+enum ChatScroll {
+    /// `card`: the card's own key (TurnCards.key), the same before her line has come and beside it.
+    static func cardID(_ card: String) -> String { "crisisCard-\(card)" }
+    static func numbersID(_ card: String) -> String { "crisisNumbers-\(card)" }
+    /// Where the card's first number goes: a quarter of the way down.
+    static let numbersAnchor = UnitPoint(x: 0.5, y: 0.25)
+}
+
+/// Chat's one scroller: AmikaCore's ChatFollowing says whether to follow, this does the scrolling. Only `following` is
+/// observed, and only the way back's button reads it, so neither a scroll nor her words run ChatView's body.
+@MainActor
+@Observable
+final class ChatFollow {
+    private(set) var following = true
+    @ObservationIgnored private var rules = ChatFollowing()
+    @ObservationIgnored private var scrolling: Task<Void, Never>?
+
+    /// Whether a scroll to the newest line is allowed now. Read from the rules, so reading it observes nothing.
+    var mayFollow: Bool { rules.following }
+
+    /// Written only when it changes: a view that reads it then runs once.
+    private func publish() {
+        if following != rules.following { following = rules.following }
+    }
+
+    func saw(_ spot: ChatFollowing.Spot) -> Bool {
+        defer { publish() }
+        return rules.saw(spot)
+    }
+
+    func newLine(fromThem: Bool) -> Bool {
+        defer { publish() }
+        return rules.newLine(fromThem: fromThem)
+    }
+
+    func goToNewest() {
+        rules.goToNewest()
+        publish()
+    }
+
+    /// A finger on the conversation (or its glide) is theirs and stops a scroll of ours; an animated scroll not started
+    /// here is the status bar's tap, VoiceOver's or the keyboard's (ChatFollowing.Mover).
+    func phase(_ phase: ScrollPhase) {
+        switch phase {
+        case .interacting, .decelerating:
+            scrolling?.cancel()
+            scrolling = nil
+            rules.moved(by: .finger)
+        case .animating:
+            if scrolling == nil { rules.moved(by: .other) }
+        case .idle:
+            rules.moved(by: .none)
+        default:
+            break  // tracking: a finger down that has not moved yet
+        }
+        publish()
+    }
+
+    /// Brings the crisis card into view and holds it there.
+    func showCard(_ proxy: ScrollViewProxy, card: String, reduceMotion: Bool) {
+        rules.showCard()
+        publish()
+        settle(proxy, to: ChatScroll.cardID(card), anchor: .top, then: ChatScroll.numbersID(card),
+               anchor: ChatScroll.numbersAnchor, reduceMotion: reduceMotion) { [weak self] in
+            self?.rules.cardIsShown()
+            self?.publish()
+        }
+    }
+
+    /// Scrolls to `id`, then (if given) to `next`, and does it again once the new row is laid out and the keyboard
+    /// has moved: one scroll right after the change landed short (Compile 50668553187: her line 2 ended 32 pt under
+    /// the keyboard's top). The same spot each time, so the later scrolls only finish the first. A newer scroll, or a
+    /// scroll of theirs, ends it. Reduce Motion: it jumps.
+    func settle(_ proxy: ScrollViewProxy, to id: String, anchor: UnitPoint, then next: String? = nil,
+                anchor nextAnchor: UnitPoint = .top, reduceMotion: Bool, done: (@MainActor () -> Void)? = nil) {
+        scrolling?.cancel()
+        scrolling = Task { @MainActor [weak self] in
+            for (index, pause) in [30, 200, 450].enumerated() {
+                try? await Task.sleep(for: .milliseconds(pause))
+                guard !Task.isCancelled else { return }
+                if index == 0 {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: anchor) }
+                } else {
+                    proxy.scrollTo(next ?? id, anchor: next == nil ? anchor : nextAnchor)
+                }
+            }
+            self?.scrolling = nil
+            done?()
+        }
+    }
+}
+
+/// The way back to the newest line, above the composer while they are scrolled up. A symbol, not words: it takes one
+/// row at every text size and covers no line of the conversation.
+struct ChatNewestButton: View {
+    let newest: ChatFollow
+    let goBack: () -> Void
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        if !newest.following {
+            Button {
+                newest.goToNewest()
+                goBack()
+            } label: {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 28))
+                    .foregroundStyle(palette.colors.text)
+                    .frame(width: AmikaSpacing.minTap, height: AmikaSpacing.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+            .accessibilityLabel("Go to the newest message")
+            .accessibilityIdentifier("chatNewest")
+        }
+    }
+}
+
+/// Lite's words as they arrive: a view of its own, so each token runs this row and not the whole conversation.
+struct LiteDraftRow: View {
+    let model: PhoneModel
+
+    var body: some View {
+        if !model.liteDraft.isEmpty {
+            HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
+        }
+    }
+}
+
+/// Return on an empty message field (first-run step 8): the text is nothing but the new line(s) Return made.
+enum KeyboardReturn {
+    static func putsAway(_ text: String) -> Bool {
+        text.contains("\n") && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// Puts the keyboard away wherever it is (a flagged turn, first-run step 8). The same call as CrisisCardCover.
+@MainActor
+enum KeyboardAway {
+    static func now() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -568,6 +762,9 @@ struct PhoneSettingsView: View {
                     // Easy setup: her mind, the Watch, the Mac, the install's expiry (SetupViews.swift).
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
+                    // "Is she working?" (docs/briefs/first-run.md step 7): every part green or amber, with the fix.
+                    NavigationLink { WorkingScreen() } label: { Text(WorkingCheck.title) }
+                        .accessibilityIdentifier("settingsWorking")
                     ForEach(SettingsGroup.allCases) { group in
                         NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)

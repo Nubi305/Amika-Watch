@@ -44,7 +44,7 @@ public enum UITestStartState: String, Sendable, CaseIterable {
             switch flow.step {
             case .mind: event = .chooseMind(mind)
             case .permission(let permission): event = flow.asksHere(permission) ? .answered(granted: true) : .next
-            case .crisisCountry, .bridgeSetup: event = .skip
+            case .crisisCountry, .bridgeSetup, .look: event = .skip
             default: event = .next
             }
             guard flow.handle(event) else { break }

@@ -375,7 +375,7 @@ struct MacStatusView: View {
     }
 }
 
-/// Where her art comes from: the pack downloaded from the Bridge, or the drawn face.
+/// Where her art comes from: the pack downloaded from the Bridge.
 struct MacArtCard: View {
     @State private var art = MacArtSync.shared
     @Environment(\.amikaPalette) private var palette

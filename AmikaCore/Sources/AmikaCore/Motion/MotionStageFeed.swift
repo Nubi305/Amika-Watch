@@ -2,7 +2,7 @@ import Foundation
 
 /// What the iPhone's 3D stage tells MotionDirector each frame (take sheet live-3d take 6): her state, the person's
 /// Reduce Motion, whether this is a care turn, her voice's loudness while she talks, and her line's tone; and the
-/// person's voice while she listens, read for nods and for when they stop (ListenCues, the drawn look's own reading).
+/// person's voice while she listens, read for nods and for when they stop (ListenCues, the art pack's own reading).
 /// Pure, so it is tested on Linux; Live3DStage holds one and passes it what the phone knows.
 public struct MotionStageFeed: Sendable, Equatable {
     private var listen = ListenCues()

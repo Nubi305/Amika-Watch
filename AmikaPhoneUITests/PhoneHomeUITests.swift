@@ -8,7 +8,7 @@ import XCTest
 /// text is clipped; Apple's audit passes under the shared rules (AuditRules.swift: D-122, D-167, D-168, D-174).
 final class PhoneHomeUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
-    /// AmikaCore PhoneHomeLayout.wordsStart less a margin: the chin of the drawn face is at 0.88 of her square.
+    /// AmikaCore PhoneHomeLayout.wordsStart less a margin: a portrait's chin is at most at 0.88 of her square.
     private static let chin: CGFloat = 0.88
 
     override func setUp() {

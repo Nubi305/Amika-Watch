@@ -402,3 +402,20 @@ public final class HeldTalk: @unchecked Sendable {
     /// He went on, or the turn is answered another way: the provisional stream closes.
     public func cancel() { task.cancel() }
 }
+
+extension StreamEvent {
+    /// The event's kind for the release probe's stage log (a word, never what was said).
+    public var probeKind: String {
+        switch self {
+        case .transcript: "transcript"
+        case .status: "status"
+        case .text: "text"
+        case .sentence: "sentence"
+        case .tool: "tool"
+        case .approval: "approval"
+        case .done: "done"
+        case .error: "error"
+        case .care: "care"
+        }
+    }
+}

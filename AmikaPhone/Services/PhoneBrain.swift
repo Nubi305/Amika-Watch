@@ -38,7 +38,7 @@ final class PhoneBrain {
     /// His last turn was about mail: "send it" next is mail too (MacNeed.of afterMail, D-422).
     @ObservationIgnored private var mailTurns = MailTurnMemory()
     #if canImport(FoundationModels)
-    @ObservationIgnored private var session: LanguageModelSession?
+    @ObservationIgnored private var held = HeldSession<LanguageModelSession>()
     #endif
 
     private init() {
@@ -48,9 +48,11 @@ final class PhoneBrain {
         // His facts and his turns: in files out of backups (PhonePrivateFiles), moved once from UserDefaults.
         cache = PhonePrivateFiles.read(PrivateFiles.memoryCache, migrating: PhoneMemoryCache.storageKey)
             .flatMap { try? JSONDecoder().decode(PhoneMemoryCache.self, from: $0) } ?? PhoneMemoryCache()
-        outbox = PhonePrivateFiles.read(PrivateFiles.outbox, migrating: PhoneTurnOutbox.storageKey)
-            .flatMap { try? JSONDecoder().decode(PhoneTurnOutbox.self, from: $0) } ?? PhoneTurnOutbox()
-        outbox.prune()  // older than a week: gone, also with no Mac to take them
+        // Older than a week, or queued by an older build with no Mac set up: gone (Chat and her memory keep the turns).
+        let opened = PhoneTurnOutbox.opened(PhonePrivateFiles.read(PrivateFiles.outbox, migrating: PhoneTurnOutbox.storageKey),
+                                            macSetUp: Self.macSetUp)
+        outbox = opened.outbox
+        if opened.cleared { PhonePrivateFiles.write(PrivateFiles.outbox, nil) }
     }
 
     // MARK: - the choice
@@ -135,15 +137,16 @@ final class PhoneBrain {
 
     /// The model's reply as it grows. Fails (throws) on a refusal or an error: the turn then goes to the Mac.
     func snapshots(for text: String, sessionId: String, persona: PersonaSummary, context: LiteContext,
-                   memory: PhoneMemory) -> AsyncThrowingStream<String, Error> {
+                   memory: PhoneMemory, onCut: @escaping @Sendable () -> Void) -> AsyncThrowingStream<String, Error> {
         #if canImport(FoundationModels)
         let fresh = budget.beginTurn(sessionId: sessionId, now: Date().timeIntervalSince1970)
-        if fresh || session == nil {
-            session = LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context))
+        if fresh || held.current == nil {
+            held.hold(LanguageModelSession(instructions: PhonePrompt.build(persona: persona, context: context)))
         }
-        guard let session else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
+        guard let session = held.current else { return AsyncThrowingStream { $0.finish(throwing: LiteError.failed) } }
         let prompt = PhonePrompt.turn(text, time: context.time, memory: memory)
         let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: LiteBudget.maxReplyTokens)
+        let used = ObjectIdentifier(session)  // a hung reply that ends during a later turn never drops that turn's session
         let (stream, output) = AsyncThrowingStream<String, Error>.makeStream()
         let task = Task { @MainActor [weak self] in
             do {
@@ -152,16 +155,26 @@ final class PhoneBrain {
                 }
                 output.finish()
             } catch {
-                self?.session = nil  // a refused, full or broken session is never reused
+                self?.letGo(used)  // a refused, full or broken session is never reused
                 output.finish(throwing: error)
             }
         }
-        output.onTermination = { _ in task.cancel() }
-        return stream
+        output.onTermination = { @Sendable [weak self] reason in
+            task.cancel()
+            // cut or stopped: the session may still be answering, and one that is takes no new prompt
+            if case .cancelled = reason { Task { @MainActor in self?.letGo(used) } }
+        }
+        return MindBound.apple.stream(stream, onCut: onCut)  // crash-hunt: a model that never answers must not hold the turn for good
         #else
         return AsyncThrowingStream { $0.finish(throwing: LiteError.unavailable(.unknown)) }
         #endif
     }
+
+    #if canImport(FoundationModels)
+    private func letGo(_ used: ObjectIdentifier) {
+        held.letGo(used)
+    }
+    #endif
 
     // MARK: - filing the turn in her brain
 
@@ -171,9 +184,15 @@ final class PhoneBrain {
     /// A chunk of turn `id` goes out only while the turn is current (WipeFence.forward).
     func forward<T>(_ id: String, _ item: T, _ send: (T) -> Void) { fence.forward(id, item, send) }
 
+    /// A Mac was set up on this iPhone (or a UI test's stand-in Bridge is).
+    private static var macSetUp: Bool {
+        PhoneWiring.uiTestBridge != nil || BridgePairing.isSetUp(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"))
+    }
+
+    /// Waits for the Mac; with none set up it is not queued.
     func file(_ turn: PhoneTurn) {
         guard fence.current(turn.turnId) else { return }  // a turn in flight at Delete All files nothing after it
-        outbox.append(turn)
+        guard outbox.file(turn, macSetUp: Self.macSetUp) else { return }
         saveOutbox()
     }
 
@@ -195,13 +214,17 @@ final class PhoneBrain {
         saveOutbox()
         let filed = try? await client.fileBrainTurns(turns)
         guard wipes == wipesBefore else { return }  // Delete All came meanwhile: these turns are gone
+        let goneMeanwhile = forgotUploading
+        forgotUploading = []
         if filed == nil {
             outbox.restore(turns)
+            for gone in goneMeanwhile { outbox.forget(gone) }  // a Forget came while they were on their way
             saveOutbox()
         }
     }
 
     var uploadInFlight: Bool { uploading }
+    private var forgotUploading: [MemoryForgotten] = []
 
     // MARK: - the probe
 
@@ -225,6 +248,7 @@ final class PhoneBrain {
     /// memory-see: a Forget takes its turns from the outbox for the Mac, its facts from the cached core facts, and its
     /// words from the honesty rule's list (PhoneForget).
     func forget(_ gone: MemoryForgotten) {
+        if uploading { forgotUploading.append(gone) }
         if outbox.forget(gone) > 0 { saveOutbox() }
         if cache.forget(where: { gone.reaches(text: $0, at: Date().timeIntervalSince1970) }) {
             PhonePrivateFiles.write(PrivateFiles.memoryCache, try? JSONEncoder().encode(cache))
@@ -245,7 +269,7 @@ final class PhoneBrain {
         budget = LiteBudget()
         mailTurns.wipe()
         #if canImport(FoundationModels)
-        session = nil
+        held.hold(nil)
         #endif
         let defaults = UserDefaults.standard
         for key in [PhoneMemoryCache.storageKey, PhoneTurnOutbox.storageKey, BrainSpeed.storageKey] { defaults.removeObject(forKey: key) }

@@ -229,6 +229,20 @@ public final class BrainSession {
         }
     }
 
+    /// A spoken Forget, before this turn's prompt is built (brain.py `_forget_said`): its turns go, a reply of hers that
+    /// said it back is emptied, no message keeps the recall it was sent with, and a forgotten name is not used (`name`:
+    /// the one her memory holds now). The listeners' `forget(_:)` follows with its words.
+    public func forget(said: ForgetSaid, name: String?) {
+        guard said.state == .gone else { return }
+        history.removeAll { said.turns.contains($0.turnId) }
+        for i in history.indices {
+            history[i].sent = nil
+            if said.cut.contains(history[i].turnId) { (history[i].reply, history[i].raw) = ("", "") }
+        }
+        let names = said.texts.map { BrainPersona.plainName(MemoryRules.statedName($0)) }.filter { !$0.isEmpty }
+        if names.contains(persona.userName) { persona.userName = BrainPersona.plainName(name ?? "") }
+    }
+
     /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
     /// count keeps (round 10; an older Watch build).
     public func firstSentenceWords(_ turnId: String) -> Int {
@@ -422,12 +436,26 @@ public final class BrainSession {
                                      fired: BrainFired(), held: held, kept: nil)
         do {
             let reader = BrainSegmentStream(splitFirst: early ? "sentence" : "")
+            // Crash-hunt (review-62 SHOULD 6): her prompt's frame never reaches her reply (ScaffoldGate); at a frame
+            // marker her reply ends, and leaving the stream stops her model.
+            let gate = ScaffoldGate()
             for try await delta in model.stream(prompt) {
-                let fresh = reader.feed(delta)
+                let (safe, framed) = gate.feed(delta)
+                let fresh = safe.isEmpty ? [] : reader.feed(safe)
+                if !fresh.isEmpty { take(fresh, more: true) }
+                if framed {
+                    TurnStages.mark("scaffold-cut")
+                    break
+                }
+            }
+            let held = gate.finish()
+            if !held.isEmpty {
+                let fresh = reader.feed(held)
                 if !fresh.isEmpty { take(fresh, more: true) }
             }
             let rest = reader.finish()
             if !rest.isEmpty { take(rest, more: false) }
+            TurnStages.mark("reply-read", "said=\(said.count)")  // crash-hunt: the stages after her model, to the turn's end
             var deedEnds = true
             if inbox {
                 let (mine, didFire) = BrainStoryCare.repair(own, his: text, words: storyWords)
@@ -455,7 +483,7 @@ public final class BrainSession {
                 said = out
                 if didFire { fired.honesty += 1 }
             }
-            if tended {
+            if tended {  // the whole-sentence list decides what stays, so no line of her prompt can (bar-fix's PromptLeak.cleaned is not needed), and no care line is ever cut
                 let lead = asked ? BrainHonesty.repair([], question: text).0 : []  // the honest line is owed here too
                 var (out, didFire): ([BrainSegment], Bool)
                 if crisis {
@@ -504,6 +532,7 @@ public final class BrainSession {
                     }
                 }
             }
+            TurnStages.mark("repaired", "said=\(said.count)")
             if said.isEmpty { throw EmptyReply() }
             let raw = BrainReply.tagged(said)
             if proactive {
@@ -515,6 +544,7 @@ public final class BrainSession {
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
             let name = memory.keep(kept, flagged: crisis, care: care)  // a flagged turn teaches her nothing (round 10)
+            TurnStages.mark("kept")
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
             result.segments = said

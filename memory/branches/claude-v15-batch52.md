@@ -252,3 +252,34 @@ Replaces R-2200.
 After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27818 week-sim findings routed: care-after (crisis M1-M4), memory-max (M5 + memory SHOULDs), routines, her-sense (hands + spea
+care-after (Opus, new): no model line between the fixed care lines unless a care check passes; care tone on every turn of the episode; R-27805 (talking that evening doesn't cancel the check-in); nothing kept from the minutes around a flag. memory-max: M5 (moved event drops the new time) + quoting a fabricated sentence, wrong-fact corrections, recall crowding, never-retired changes, over-eager facts. routines: gym read-back, switch/skip, vitamins/Sunday-call, nudges counted in budget, habit before 7 waits, routines into the eval channel. her-sense (Opus, new): hands answer from memory before 'I can't' (calendar, Wikipedia, news, shopping list, Forget); speaks first by default with real sentences. Batch64 = lead fb84ea9c9 + crash-shield 95c69ab6e (review-58 MERGE) + audit-pillow 36b14ccb2; gate and Compile running.
+Why: week-sim (Fable) ran a made-up week through the lead and two branches; the crisis evening failed worst (4 on the lead, 1
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27819 Wave 5: bar-fix (Opus) for the product bar's app bugs; inject-redteam (Fable) for other people's words steering her
+bar-fix (session_01E2FzvmzUyA2KVcopkdy7o7): setup not seeing a present model file, download Resume with no progress, texting fallback, unended turns, Stop and background; cause with file:line first, a test that fails without each fix, a bar re-run through crash-storm. inject-redteam (session_01E2FzvjdR9BCeKUk3K6GcHQ, Fable, read-only): incoming texts, mail, web, calendar, notifications and links carrying instructions, hidden text, chains through drafts and memory, and crisis-stopping text, on the lead and her-messages/her-skills merged. Asked the person to run Settings > About > Run her checkup on build 51 and share the report (nothing personal in it, review-63).
+Why: The user asked again for maximum ambition. The product bar fails setup, download, texting, Stop and background (build 47
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-field-27800 Field report (build 51): the floating window shows the wrong drawing, looks like a video, and tells them nothing
+The person: 'You're using the bad wrong drawing for her floating around, and she looks more like a video, not like a 3-D model or an actual assistant, and she doesn't do anything she needs to be able to tell you what's going on.' Code read: FloatFrameView (AmikaPhone/Float/FloatRenderer.swift) draws BodySprites when a pack is loaded, else BodyCanvas (the drawn vector body) on a flat purple gradient; a bubble shows only when she wants attention. Routed to float: same look source as Home (3D model, else art pack, else default) chosen by one function; full-bleed framing and her scene behind her; an always-on status line (what she's doing, next thing, new messages, due reminders, her last reply's first line) through the proactive gate; honest KNOWN_ISSUES line that PiP is always an opaque video window.
+Why: The person's own words on 2026-12-22 after using build 51's Picture in Picture float.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27806 Delete the built-in drawn artwork: only her approved art (or her 3D model) ever shows, never a fallback drawing
+Replaces R-015.
+
+The user, 2026-12-22: 'I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork.' Rule: the built-in drawn character (the vector body and face used when no art is imported) is deleted from every surface (Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac). Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character, plus a one-tap way to bring her art in. Every new ability uses that one source; a guard fails the build if any surface draws a character from anywhere else. Kept from R-015: she is fully alive (head movement, expression and smile, lip sync, blinking, motion, never a static pose), following the private reference (D-009, never in git).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27807 Every release, update and new ability is quality-checked as the person will see and use it before it reaches them
+The user, 2026-12-22: 'I need you to do a better job when you do a release or do an update or make any new ability to actually make sure it's quality work.' Rule: no TestFlight upload until the exact build has passed, beyond the gate and the Compile: (1) the product bar on that sha with no journey worse than the last release, crisis passing and 0 crashes; (2) screenshots of every surface the release touches (Home, floating window, Watch, widgets, Lock Screen, crisis card, setup, the new ability's screens), showing her look only from the one look source (R-27806); (3) each new ability walked end to end as the person would, in the simulator; (4) a release-QA reviewer (Fable, not the builder) saying SHIP with what was checked and what was not. The release note to the person says plainly what is new, what was checked, and what is known broken.
+Why: The user, 2026-12-22, after build 51 shipped the float with the wrong drawing and builds shipped while the product bar f
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

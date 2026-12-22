@@ -133,6 +133,9 @@ public enum BrainCrisisCare {
         (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
     }
 
+    /// A message her mind answers under the closed list: a flagged one, or one of the careful time after it.
+    static func tends(_ content: String) -> Bool { flagged(content) || content.contains(BrainRules.careAfterNote) }
+
     /// A sentence as it is compared (crisis_care.py `key`): apostrophes straight, lower case, one space, and no end mark
     /// but a question's. Nothing else is evened out.
     static func key(_ sentence: String) -> String {
