@@ -135,7 +135,10 @@ struct ForgetSaidTests {
             #expect(forget.contains(call), "\(call)")
         }
         let model = try app("Models/PhoneModel.swift")
-        #expect(model.contains("if turnVerdict?.showsCard != true {\n                let store"), "a flagged turn forgets nothing")
+        // Every ask to forget stands inside this one condition: `closing` is nil until it, and it is the only place that asks.
+        let guarded = try #require(model.range(of: "var closing: (@Sendable () -> ForgetSaid?)?\n            if turnVerdict?.showsCard != true {\n                let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)"), "a flagged turn forgets nothing")
+        let ask = try #require(model.range(of: "return store.closeForget(asked, turnId: id, before: before)"))
+        #expect(guarded.upperBound < ask.lowerBound && model.components(separatedBy: ".closeForget(").count == 2)
         #expect(model.contains("forgot: herEnding.forgot))"))
     }
 
