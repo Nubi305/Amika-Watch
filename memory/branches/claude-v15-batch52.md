@@ -283,3 +283,9 @@ The user, 2026-12-22: 'I need you to do a better job when you do a release or do
 Why: The user, 2026-12-22, after build 51 shipped the float with the wrong drawing and builds shipped while the product bar f
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27820 Release process from batch64 on: product bar + screens + release-qa SHIP before any TestFlight upload
+Lead may still fast-forward after gate + Compile (integration branch), but TestFlight upload waits for: crash-storm's bar on the exact sha (no journey worse than the last release, crisis pass, 0 crashes), screenshots of every surface the release touches, and release-qa (Fable, session_01E2FzvnRYbCpSHnVe1tkF11) saying SHIP with the person's release note. release-gate (session_01E2FzvmqCN1taZo4zkZxUef) brings the bar onto the lead, adds a screens job and docs/releases/<build>.md, and makes testflight.yml's upload refuse without a SHIP record for the exact sha.
+Why: R-27807 (the user's rule, 2026-12-22).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
