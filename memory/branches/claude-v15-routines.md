@@ -123,3 +123,24 @@ The live3d springcheck step of check_all.sh failed after the lead merge with `er
 The second held-out set's wake step was relabelled from `wake` to `get up` (the label convention of the first set) after commit 2dbd9de and before its first scoring. Its score (30 of 30) is therefore not a fully blind number. Review-66 used 20 fresh hard cases that are not in the repo; they scored precision 0.54 and recall 0.64 on the parser, while the fixture scored 36 of 36 both ways.
 
 <!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1385 tool","65d3f358:L1495 agent","65d3f358:L1508 agent","65d3f358:L1513 tool"],"by":["claude-code"]} -->
+
+## D-97410 A full AlarmKit list falls back to a time-sensitive notification
+Decision: when AlarmKit answers 'maximumLimitReached' (the phone has no room for more alarms), her routine line says so and she sets a time-sensitive notification instead, e.g. "...so I set a 7:15 notification on weekdays instead. It won't ring through silent mode." A refusal is said as a refusal, not as a full list.
+Why: review-66 MUST 2 asked that a full alarm list be told apart from a refusal.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L1910 agent","65d3f358:L1936 agent"],"by":["claude-code"]} -->
+
+## F-build-97404 AlarmKit configuration cannot be captured in a @Sendable closure
+Compile 50913500136 on Xcode 26.3 failed the apple job at `AmikaPhone/Services/PhoneHandsAlarmKit.swift:95:85` with `error: capture of 'configuration' with non-Sendable type 'AlarmManager.AlarmConfiguration<HandsAlarmMetadata>' in a '@Sendable' closure`. Worked: build the configuration inside the closure, e.g. `Self.routineConfiguration(spec, calendar: calendar)` passed into schedule(id:configuration:) (unverified) inside the bounded booking. Only syntax-checked with swiftc -parse on Linux; the Compile is the real test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L1968 tool","65d3f358:L1984 agent","65d3f358:L2016 agent","65d3f358:L2034 agent"],"by":["claude-code"]} -->
+
+## F-ci-97400 core-mac swift test watchdog can stop a healthy run
+On Compile 50913500136 core-mac, `.github/scripts/swift_test_watch.sh` printed SWIFT-TEST-STALLED 'no output for 150 s, 419 s into the run' and ended the run (exit 1). Healthy `swift test` runs on other branches took 400 to 522 s (Compiles 50855608686, 50910941154, 50912286843, 50926572499). The stack sample showed a motion test (`talkingBlinksFaster`, MotionBone.vrmName) still computing, not a routine test; routine tests together take under 0.4 s. Not proven to be a fault; the watchdog limit was left unchanged.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L1974 tool","65d3f358:L1992 tool","65d3f358:L1999 tool","65d3f358:L2008 agent","65d3f358:L2010 tool","65d3f358:L2034 agent"],"by":["claude-code"]} -->
+
+## F-ci-97401 Pillow CVE-2026-137940 fails pip-audit on every branch
+Per the lead (cross-session message): a gate that fails only on pip-audit with Pillow `CVE-2026-137940` (no fixed release) is known and hits every branch. Report it as "exit 1 on pip-audit (CVE-2026-137940, known)"; do not change the check. The fix (reasoned ignore list plus guard test, RT-12) is on `claude/v15-audit-pillow` at 36b14ccb2 and lands on the lead after its gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2044 agent","65d3f358:L2045 tool","65d3f358:L2047 agent"],"by":["claude-code"]} -->
