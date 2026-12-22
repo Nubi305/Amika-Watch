@@ -275,3 +275,8 @@ A fresh Python 3.13 venv installs the offline set with pip install --no-index --
 `test_drawings.py -k "jaw or profile or crown or lids or thinking"` took 60 to 173 s on this Linux box. Run under `timeout 118`, it was killed with `Exit code 143` and `Terminated` (L2601). Run it with a 600000 ms timeout, or in the background, and read the output file.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2601 tool","6ad6c1b4:L2604 agent","6ad6c1b4:L2606 tool","6ad6c1b4:L2612 tool","6ad6c1b4:L2621 agent"],"by":["claude-code"]} -->
+
+## F-art-85623 Her-3d clip must start at rest when the hand goes to the chin
+Finding the chin hand once left her in the held pose, so the clip began there and her hair whipped back. Fixed in tools/her3d/preview.py: the rest pose is set after the held key, not before the loop. Test test_a_clip_starts_at_rest_even_when_its_hand_goes_to_the_chin in tools/her3d/test_drawings.py fails when that rest-pose line is taken out of preview.py (AssertionError at test_drawings.py:305) and passes with the fix. Before that, the test failed with `NameError: name 'preview' is not defined` until import preview  # noqa: E402 (unverified) was added after `import make`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2796 agent","6ad6c1b4:L2800 tool","6ad6c1b4:L2806 agent","6ad6c1b4:L2807 tool","6ad6c1b4:L2815 agent"],"by":["claude-code"]} -->
