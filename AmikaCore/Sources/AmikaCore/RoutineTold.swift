@@ -2,7 +2,7 @@ import Foundation
 
 // routines step 2 (docs/briefs/routines.md): a routine they tell her ("weekdays I'm up at 7:15, shower, then run").
 // Rules first, no model call: she drafts it, reads it back in fixed words and keeps it only on their yes
-// (RoutineBook.propose / confirm). Her mind is never asked to keep one. The rules were tuned on the made-up tune set
+// (RoutineBook.propose / confirm). RoutinePlain makes their words plain first and RoutineClause says whose clause it is. Her mind is never asked to keep one. The rules were tuned on the made-up tune set
 // in Fixtures/routines_told.json and scored once on its held-out set (RoutineToldTests). A turn the crisis screen
 // flagged keeps nothing (the caller does not ask), and a late flag on the turn drops what it kept (RoutineBook.dropTurn).
 //
@@ -78,8 +78,9 @@ public enum RoutineTold {
     // MARK: - Reading one
 
     public static func parse(_ text: String) -> Parsed? {
-        let all = text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
+        var all = text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        all = RoutinePlain.topic.sub(RoutinePlain.tag.sub(all.lowercased(), "")) { "\($0.group(2) ?? "") \($0.group(1) ?? "")" }
         guard !all.contains("?"), all.count <= 300, Habits.order(all) == nil else { return nil }
         // one sentence at a time ("… then toast. I don't work weekends"): a sentence that is not a routine of theirs
         // (a "don't", someone else's, a plan) is left out, and the first that is one is the routine
@@ -100,7 +101,7 @@ public enum RoutineTold {
 
     /// "I've got" is "I have", noon and midnight are times, and "without fail" is no step.
     static func plainer(_ s: String) -> String {
-        var out = RoutineClause.faithful.sub(leadIn.sub(s.lowercased(), ""), "")
+        var out = RoutinePlain.asides(RoutineClause.faithful.sub(leadIn.sub(RoutinePlain.clock(s.lowercased()), ""), ""))
         out = PyRe(#"\b(?:i|we)(?:'ve|\s+have)\s+got\b"#).sub(why.sub(out, ""), "i have")
         out = PyRe(#"\b(?:i|we)(?:'ve|\s+have)\s+been\s+(?=\w+ing\b)"#).sub(out, "i'm ")
         out = PyRe(#"\b(?:at\s+)?(?:12\s+)?noon\b"#).sub(out, "at 12pm")
@@ -114,26 +115,31 @@ public enum RoutineTold {
         // the routine's own name ("my evening routine is"), then the days
         var name: String?
         var nameWord: String?
+        var hasName = false
         if let m = named.search(s) {
+            hasName = true
             nameWord = m.group(1)
             name = nameWord.map { ($0.prefix(1).uppercased() + $0.dropFirst()) + " routine" } ?? nil
             s = s.u16(0, m.start()) + " , " + s.u16(m.end())
         }
         var days: [Int] = []
         var context: Context = nameWord.map { evening.found($0) ? .evening : morning.found($0) ? .morning : .none } ?? .none
-        var found = named.search(text.lowercased()) != nil || habitual.found(s)
+        var found = hasName || habitual.found(s)
         var said = false  // the days were named
+        var sets: [Set<Int>] = []
         var nights = false  // "every night"
         while let m = recurring.search(s) {
             let (d, c) = Self.days(m.group(0) ?? "")
             days += d
+            if let have = sets.first(where: { !$0.isSubset(of: d) && !Set(d).isSubset(of: $0) }), !have.isEmpty { return nil }  // "Mondays I swim at 7, Thursdays I row at 6": two routines in one breath
+            sets.append(Set(d))
             if c != .none { context = c }
             (found, said) = (true, true)
             if (m.group(0) ?? "").contains("night") { nights = true }
             s = s.u16(0, m.start()) + " , " + s.u16(m.end())
         }
         guard found else { return nil }
-        if days.isEmpty { days = nameWord.map { weekendWord.found($0) ? Routines.weekend : Routines.everyDay } ?? Routines.everyDay }
+        if days.isEmpty { days = nameWord.map(namedDays) ?? Routines.everyDay }
         // "At 8 every morning I give my mum a call": the time said first is the first thing's
         if let m = timeFirst.search(s) {
             let rest = s.u16(m.end())
@@ -146,8 +152,9 @@ public enum RoutineTold {
         var steps: [RoutineStep] = []
         var lastHour: Int?
         var theyDo = false, times = 0
+        var chat = false  // the last clause was said in passing, and what follows it may be too
         var another = false  // the last clause was someone else's: a bare one after it may be too
-        for raw in split.split(s) {
+        for (raw, led) in split.pieces(s) {
             var seg = raw
             var hour: Int?, minute: Int?, duration: Int?, offset: Int?
             if let m = later.search(seg) {
@@ -168,7 +175,7 @@ public enum RoutineTold {
                 guard var h = Int(m.group(1) ?? ""), (0...23).contains(h) else { return nil }
                 let mm = Int(m.group(2) ?? "") ?? 0
                 guard (0...59).contains(mm) else { return nil }
-                let ampm = (m.group(3) ?? "").replacingOccurrences(of: ".", with: "")
+                let ampm = (m.group(3) ?? m.group(4) ?? "").replacingOccurrences(of: ".", with: "")
                 if ampm == "pm" || (ampm.isEmpty && part == .evening), h < 12 { h += 12 }
                 if ampm == "am", h == 12 { h = 0 }
                 // a time alone belongs to the step before, so that step's words say which half of the day
@@ -181,17 +188,27 @@ public enum RoutineTold {
                 (lastHour, times) = (h, times + 1)
                 seg = rest
             }
-            let label = Self.label(seg)
+            var label = Self.label(seg)
+            // "choir, 7:30 at the church hall": where the thing before it is, with its time
+            if hour != nil, led == ",", timeOpens.found(raw), whereIs.found(seg), let prev = steps.last, prev.hour == nil { label = "" }
             if !label.isEmpty {
                 // review-66's re-check (MUST B): a step is something they do; anything with a time that is not refuses it all
                 let clause = RoutineClause.read(seg)
                 switch clause {
-                case .no: return nil
+                case .no:
+                    // "… and I'm still rubbish": how it goes, after what they do; a pain or a bad night refuses it all
+                    if hour == nil, steps.contains(where: \.timed), !RoutineClause.trouble.found(seg) { continue }
+                    return nil
                 case .aside, .other:
                     if hour != nil { return nil }
                     another = clause == .other
                     continue
                 case .bare:
+                    // ", me and three friends", ", much to their delight": told in passing, not a step
+                    if hour == nil, !steps.isEmpty, RoutineClause.passing(seg, comma: led == ",") || (chat && !RoutineClause.starts(seg)) {
+                        chat = true
+                        continue
+                    }
                     // the first step, and any after someone else's clause, must start as a thing they do
                     if (steps.isEmpty && name == nil) || another, !RoutineClause.starts(seg) {
                         if hour != nil || steps.isEmpty { return nil }
@@ -200,20 +217,23 @@ public enum RoutineTold {
                     if another, steps.isEmpty { return nil }
                 case .theirs: break
                 }
-                another = false
+                (another, chat) = (false, false)
                 // "I wake at 3 every night": a bad night, not a routine
                 if nights, label == "get up" { return nil }
             }
             guard !label.isEmpty else {
                 // a time or a length alone ("…, out by 8") belongs to the step before
-                if var prev = steps.popLast() {
+                if let prev = steps.last, let had = prev.hour, let hour, led.hasPrefix("and") || led.hasPrefix("&"), hour > had {
+                    // "my tablets at 8am and 8pm": the same thing twice
+                    steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: prev.label, hour: hour, minute: minute, duration: duration))
+                } else if var prev = steps.popLast() {
                     if prev.hour == nil, let hour { (prev.hour, prev.minute) = (hour, minute) }
                     if prev.duration == nil { prev.duration = duration }
                     steps.append(prev)
                 }
                 continue
             }
-            if steps.isEmpty { theyDo = RoutineClause.read(seg) == .theirs }
+            if steps.isEmpty { theyDo = RoutineClause.read(seg) == .theirs || RoutineClause.activity.search(label)?.end() == (label as NSString).length }
             steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: String(label.prefix(Routines.labelLimit)),
                                      hour: hour, minute: minute, offset: offset, duration: duration))
         }
@@ -234,7 +254,7 @@ public enum RoutineTold {
 
     static let leadIn = PyRe(#"^\s*(?:(?:hey\s+)?amika[\s,:]+|so[\s,]+|well[\s,]+|ok(?:ay)?[\s,]+|fyi[\s,:]+|(?:honestly|basically|anyway|actually|oh|yeah|yep|right|btw|by\s+the\s+way|just\s+so\s+you\s+know|for\s+me|these\s+days|nowadays|lately)[\s,]+)+"#)
     /// Orders, questions, one day, the past, wishes: never a routine.
-    static let notOne = PyRe(#"(?:^|\b)(?:remind|set\s+(?:an?\s+)?(?:alarm|timer|reminder)|set\s+a|alarm\s+for|timer\s+for|new\s+habit|habit\s+of|ask\s+me|tell\s+me|can\s+you|could\s+you|will\s+you|would\s+you|please|what|when|how|should|yesterday|tomorrow|tonight|last\s+(?:night|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this\s+(?:morning|evening|afternoon|week|weekend)|today|used\s+to|wish|want\s+to|need\s+to|trying\s+to|try\s+to|going\s+to|gonna|would\s+like|i'd\s+like|every\s+time|next\s+week)\b"#)
+    static let notOne = PyRe(#"(?:^|\b)(?:remind|set\s+(?:an?\s+)?(?:alarm|timer|reminder)|set\s+a|alarm\s+for|timer\s+for|new\s+habit|habit\s+of|ask\s+me|tell\s+me|can\s+you|could\s+you|will\s+you|would\s+you|please|what|when|how|should|yesterday|tomorrow(?!'s)|tonight|last\s+(?:night|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this\s+(?:morning|evening|afternoon|week|weekend)|today|used\s+to|wish|want\s+to|need\s+to|trying\s+to|try\s+to|going\s+to|gonna|would\s+like|i'd\s+like|every\s+time|next\s+week)\b"#)
     /// Someone else's routine ("my sister runs every morning", "our neighbour mows"); "my … routine" is theirs.
     static let someoneElse = PyRe(#"^(?:(?:my|our)\s+(?!(?:\w+\s+){0,2}routine)\w+|he|she|they|his|her|their|the\s+kids)\b"#)
     /// Not done: "never", "don't", "no longer", "anymore".
@@ -250,7 +270,6 @@ public enum RoutineTold {
     static let named = PyRe(#"\bmy\s+(?:(morning|evening|night|nighttime|bedtime|weekend|weekday|workout|gym|work|school|daily|sunday|saturday)\s+)?routine\s*(?:is|:|goes|looks\s+like)?\s*:?"#)
     static let morning = PyRe(#"morning|weekday"#)
     static let evening = PyRe(#"evening|night|bedtime"#)
-    static let weekendWord = PyRe(#"weekend|saturday|sunday"#)
     static let afterWork = PyRe(#"\bafter\s+(?:work|school|dinner)\b"#)
 
     static let dayName = #"(?:sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?)"#
@@ -259,8 +278,9 @@ public enum RoutineTold {
     /// Again and again: weekdays, weekends, every day, each morning, Mondays and Thursdays, Mon Wed Fri, every Sunday.
     static let recurring = PyRe(
         #"(?:\b(?:from\s+|on\s+)?"# + dayName + #"\s*(?:-|–|to|through|thru|till|until)\s*"# + dayName + #"\b"#
-        + #"|\b(?:on\s+)?(?:week\s*days?|weekday|week\s*nights?|weekends?)"# + part + #"\b"#
-        + #"|\b(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|afternoon|weeknight|(?:weekday|week\s*day|"# + dayName + #"(?:\s*(?:,|and|&)\s*(?:every\s+)?"# + dayName + #"\b)*)"# + part + #")\b"#
+        + #"|\b(?:on\s+|at\s+)?(?:the\s+)?(?:week\s*days?|weekday|week\s*nights?|weekends?)"# + part + #"\b"#
+        + #"|\b(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|afternoon|weeknight|(?:(?:week|work|working|school)\s*day|"# + dayName + #"(?:\s*(?:,|and|&|/)\s*(?:every\s+)?"# + dayName + #"\b)*)"# + part + #")\b"#
+        + #"|\b(?:on\s+)?(?:a|an)\s+"# + dayName + part + #"\b|\b(?:during|in)\s+the\s+week\b|\b(?:on\s+)?(?:work|working|school)\s*days\b|\b(?:seven|7)\s+days\s+a\s+week\b"#
         + #"|\bmost\s+(?:days|nights|mornings|evenings)\b|\bdaily\b|\bnightly\b"#
         + #"|\b(?:on\s+)?"# + dayPlural + #"(?:\s*(?:,|and|&)?\s*"# + dayPlural + #")*"# + part + #"\b"#
         + #"|\b(?:on\s+)?"# + dayName + #"\s+(?:mornings|evenings|nights|afternoons)\b"#
@@ -270,10 +290,23 @@ public enum RoutineTold {
     /// One day named where a week's day is meant ("moving piano to Sunday").
     static let oneDay = PyRe(#"\b(?:on\s+)?"# + dayName + part + #"\b"#)
 
+    /// "my Sunday routine", "my work routine": the days its name says.
+    static func namedDays(_ word: String) -> [Int] {
+        switch word {
+        case "sunday": return [1]
+        case "saturday": return [7]
+        case "weekend": return Routines.weekend
+        case "weekday", "work", "school": return Routines.weekdays
+        default: return Routines.everyDay
+        }
+    }
+
     static func days(_ phrase: String) -> ([Int], Context) {
         let p = phrase.lowercased()
         let c: Context = PyRe(#"evening|night|afternoon"#).found(p) ? .evening : PyRe(#"morning"#).found(p) ? .morning : .none
         if PyRe(#"week\s*nights?"#).found(p) { return (Routines.weekdays, .evening) }
+        if PyRe(#"the\s+week\b|(?:work|working|school)\s*days?"#).found(p) { return (Routines.weekdays, c) }
+        if PyRe(#"days\s+a\s+week"#).found(p) { return (Routines.everyDay, c) }
         if PyRe(#"week\s*days?|weekday"#).found(p) { return (Routines.weekdays, c) }
         if PyRe(#"weekend"#).found(p) { return (Routines.weekend, c) }
         let names = [("sun", 1), ("mon", 2), ("tue", 3), ("wed", 4), ("thu", 5), ("fri", 6), ("sat", 7)]
@@ -293,8 +326,8 @@ public enum RoutineTold {
     static let split = PyRe(#"\s*(?:,|;|:\s|\s-\s|\.\s)\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+)?then\s+|\s+and\s+|\s+&\s+|\s+after\s+that\s+|\s+followed\s+by\s+|\s+(?:so|but)\s+(?=(?:i|we)\b)"#)
     static let timeAt = PyRe(#"\b(?:at|around|about|by|until|till|til|from|@)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#)
     static let timeBare = PyRe(#"(?<![\d:])(\d{1,2})(?::(\d{2})\s*(a\.?m\.?|p\.?m\.?)?|\s*(a\.?m\.?|p\.?m\.?))(?![\d:])"#)
-    static let timeFirst = PyRe(#"^[\s,]*((?:at|around|about|by)\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*,[\s,]*(?=[a-z])"#)
-    static let lasting = PyRe(#"(?:\bfor\s+)?(?:\b(?:a|an)\s+)?\b(\d{1,3}|an?|half\s+an)[\s-]*(minutes?|mins?|hours?|hrs?)\b(?:\s+long)?(?!\s+later)"#)
+    static let timeFirst = PyRe(#"^[\s,]*((?:at|around|about|by)\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})\s*,[\s,]*(?=[a-z])"#)
+    static let lasting = PyRe(#"(?:\bfor\s+)?(?:\b(?:a|an)\s+)?\b(\d{1,3}|an?|half\s+an)[\s-]*(minutes?|mins?|hours?|hrs?)\b(?:\s+long)?(?!\s+later)(?:\s+of\b)?"#)
     static let later = PyRe(#"\b(\d{1,3}|an?|half\s+an)\s*(minutes?|mins?|hours?|hrs?)\s+later\b|\bafter\s+(\d{1,3})\s*(minutes?|mins?)\b"#)
 
     static func minutes(_ n: String, _ unit: String) -> Int? {
@@ -320,6 +353,7 @@ public enum RoutineTold {
         case .morning: pm = false
         case .none:
             if wakeWords.found(label) { pm = false }
+            else if let last, last < 6, h > last || h == last { pm = false }  // up at 3am: 3:45 is the night still
             else { pm = eveningStep.found(label) ? h <= 11 : (1...5).contains(h) }
         }
         if !pm, let last, h < last, h + 12 >= last, h + 12 <= 23 { pm = true }
@@ -328,6 +362,9 @@ public enum RoutineTold {
 
     static let partOfDay = PyRe(#"\bin\s+the\s+(?:morning|evening|afternoon)\b|\bat\s+night\b"#)
     /// "go to the gym" is "gym".
+    static let ending = PyRe(#"^(?:start|begin|finish|end)\s+(?:the|my)\s+(?:day|week|morning|evening|night)\s+(?:by|with)\s+"#)
+    static let timeOpens = PyRe(#"^(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s+(?:at|in|down|over|on)\b"#)
+    static let whereIs = PyRe(#"^\s*(?:at|in|down|over|on)\s+"#)
     static let goTo = PyRe(#"^(?:go|head|get)\s+to\s+(?:the\s+)?(?!(?:bed|sleep|work|school)\b)(?=\w)"#)
 
     /// Never one thing of theirs to keep: too much of something, nothing, or something done to themselves.
@@ -338,13 +375,14 @@ public enum RoutineTold {
     /// One thing's name: "take my vitamins" is "Vitamins", "call my mum" stays "Call my mum".
     static func oneName(_ label: String) -> String {
         let l = PyRe(#"^(?:(?:take|do|have|play|eat|at|in)\s+(?:my|our)|(?:do|have|play|eat)(?:\s+(?:the|a|an|some))?|(?:at|in|off\s+to)\s+the)\s+(?=\w)"#).sub(label, "")
+            .trimmingCharacters(in: .whitespaces)
         return l.prefix(1).uppercased() + l.dropFirst()
     }
 
-    static let wakeWords = PyRe(#"\b(?:wake|woke|alarm|get\s+up|i'm\s+up|we're\s+up|sleep\s+in|breakfast)\b|^(?:(?:i|we)\s+)?up\b"#)
+    static let wakeWords = PyRe(#"\b(?:wake|woke|alarm|get\s+up|out\s+of\s+bed|i'm\s+up|we're\s+up|sleep\s+in|breakfast)\b|^(?:(?:i|we)\s+)?up\b"#)
     static let wake = PyRe(#"^(?:(?:i|we)(?:'m|\s+am)?\s+)?(?:usually\s+|always\s+|normally\s+)?(?:wake(?:\s+up)?|get\s+up|get\s+out\s+of\s+bed|out\s+of\s+bed|up|alarm(?:\s+goes\s+off)?|sleep\s+in|my\s+alarm(?:\s+goes\s+off)?|i'm\s+up|rise)$"#)
     static let filler = PyRe(#"^(?:(?:and|then|so|but|after\s+work|after\s+school|in\s+the\s+(?:morning|evening))\s+)+|^(?:(?:i|we)(?:'m|'ll|\s+am|\s+will)?\s+)?(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first|like\s+to|tend\s+to|have\s+to)\s+)*"#)
-    static let tail = PyRe(#"(?:\s+(?:at|around|about|by|until|till|from|on|for|am|pm|in\s+the\s+(?:morning|evening)|usually))+$"#)
+    static let tail = PyRe(#"(?<!\blog)(?<!\bsign)(?<!\bclock)(?:\s+(?:at|around|about|by|until|till|from|on|for|am|pm|in\s+the\s+(?:morning|evening)|usually))+$"#)
 
     /// Their words for a step: their subject and filler off, a time's leftovers off, a wake-up named "get up".
     static func label(_ seg: String) -> String {
@@ -355,13 +393,24 @@ public enum RoutineTold {
         }
         l = PyRe(#"\s{2,}"#).sub(l, " ")
         if wake.found(l) { return "get up" }
-        l = goTo.sub(l, "")
+        l = goTo.sub(ending.sub(l, ""), "")
         if l == "a" || l == "the" || l == "i" { return "" }
         return l
     }
 }
 
 extension PyRe {
+    /// The pieces, each with the words that led to it ("," or "and" or "then").
+    func pieces(_ s: String) -> [(String, String)] {
+        var out: [(String, String)] = [], last = 0, led = ""
+        for m in finditer(s) where m.end() > m.start() {
+            out.append((s.u16(last, m.start()), led))
+            (last, led) = (m.end(), (m.group(0) ?? "").trimmingCharacters(in: .whitespaces))
+        }
+        out.append((s.u16(last), led))
+        return out.map { ($0.0.trimmingCharacters(in: .whitespaces), $0.1) }.filter { !$0.0.isEmpty }
+    }
+
     /// The pieces between this pattern's matches.
     func split(_ s: String) -> [String] {
         var out: [String] = [], last = 0

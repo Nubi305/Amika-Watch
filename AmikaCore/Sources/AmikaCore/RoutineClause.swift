@@ -27,7 +27,8 @@ enum RoutineClause: Equatable {
             if (m.group(1) ?? "").hasPrefix("'") || ["am", "are"].contains(m.group(1) ?? "") {
                 return place.found(rest) || doing(rest) ? .theirs : .no
             }
-            return doable(rest) ? .theirs : .no
+            if shifts.found(rest) { return .aside }
+            return doable(rest) || open(rest) ? .theirs : .no
         }
         if contracted.found(s) { return .no }  // "I'd love to", "I've tried"
         if remark.found(s) { return .aside }
@@ -44,6 +45,21 @@ enum RoutineClause: Equatable {
     /// "walk the dog", "have choir", "get dressed": present, and theirs to do.
     static func doable(_ s: String) -> Bool { verb.found(s) && !trouble.found(s) && !badGet.found(s) }
 
+    /// "ice my knee", "hoover the stairs": a verb not on the list, with a thing of theirs, and no feeling or past in it.
+    static func open(_ s: String) -> Bool { object.found(s) && !trouble.found(s) && !badGet.found(s) }
+
+    /// Told in passing after what they do: ", me and three old friends", ", much to the neighbours' delight", ", been
+    /// going for years". A long bare clause after a comma that is not something they do is one too.
+    static func passing(_ words: String, comma: Bool) -> Bool {
+        let s = joiner.sub(words.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters)), "")
+        if asideStart.found(s) { return true }
+        return comma && s.split(separator: " ").count > 3 && !starts(s)
+    }
+    /// "I work nights, so …": why, not what.
+    static let shifts = PyRe(#"^(?:work|do|live|have)\s+(?:nights|days|shifts|weekends|(?:night|day|early|late|split)\s+shifts?|from\s+home|part[\s-]time|full[\s-]time|alone|on\s+my\s+own|the\s+(?:early|late)\s+shift|a\s+(?:dog|cat|routine))$"#)
+    static let asideStart = PyRe(#"^(?:me|him|her|us|them|with|much\s+to|been|being|all\s+(?:of|in|the|by)|mostly|usually|especially|mainly|always|doctor's\s+orders|hence|thanks\s+to|courtesy|along\s+with|plus\s+(?:my|the|a)\s+\w+$|years\s+now|for\s+(?:years|ages|my|the)|rubbish|knackering|lovely|good|great|bit\s+of|bless|to\s+(?:be|keep|get|stay|clear|help|wind)|since|and\s+all)\b"#)
+    static let object = PyRe(#"^(?!(?:feel|felt|think|thought|hate|love|loathe|know|knew|wish|believe|hope|seem|want|need|dread|guess|suppose|mean|suffer|struggle|can|could|may|might|must|shall|should|will|would|forget|lose|miss|ache|cry|worry|panic|resent|enjoy|adore|like|prefer|remember|see|hear|smell|notice|regret|fear|doubt|owe|own|need|find|get|keep|fail|refuse|avoid|skip|hurt|crave|envy|blame|curse|swear|sneeze|cough|faint|black|sweat|shake|bet|wonder|reckon|understand|expect|deserve|tried|was|were|had|did|went|gave|used)\b|\w+ed\b|\w+ing\b)[a-z]+\s+(?:my|our|the|some|for\s+the|in\s+the|at\s+the|with\s+the|up\s+the)\s+\w+"#)
+
     /// "swimming" in "I'm swimming".
     static func doing(_ s: String) -> Bool {
         guard let m = PyRe(#"^(\w+)ing\b"#).search(s), let stem = m.group(1), !trouble.found(s) else { return false }
@@ -58,7 +74,7 @@ enum RoutineClause: Equatable {
     static let contracted = PyRe(#"^(?:i|we)'"#)
     static let alarm = PyRe(#"^(?:(?:my|the)\s+)?(?:first\s+)?alarm\b(?!\s+(?:is|was|clock\s+is|company))"#)
     /// "I'm up", "I'm at the pool", "I'm out the door".
-    static let place = PyRe(#"^(?:up|awake|out|at|in\s+(?:the|my|bed)|on\s+(?:the|my)|off\s+to|back|home|online)\b(?!\s+(?:all\s+night|again|late|in\s+arms|risk|a\s+loss|fault))"#)
+    static let place = PyRe(#"^(?:up|awake|out|at|in\s+(?:bed|(?:the|my)\s+[\w'-]+(?=\s*$|\s+(?:by|at|before|until|till|with|for|doing|from)\b))|on\s+(?:the|my)|off\s+to|back|home|online)\b(?!\s+(?:all\s+night|again|late|in\s+arms|risk|a\s+loss|fault))"#)
 
     /// What people do of a day, as "I …" says it.
     static let verb = PyRe(#"^(?:arrive|attend|babysit|bake|batch[\s-]+cook|bathe|bike|blog|boil|box|bring|brush|build|buy|call|carry|catch|change|chat|check|chop|clean|clear|climb|clock|close|coach|collect|commute|cook|craft|cross|cut|cycle|dance|deliver|dig|dine|do|drag|draw|dress|drink|drive|drop|dust|eat|empty|exercise|facetime|feed|fetch|fill|finish|fish|fix|floss|fold|garden|get|give|go|grab|grind|head|help|hike|hit|hold|hop|host|iron|jog|join|journal|jump|kayak|kick\s+off|knit|knock\s+off|launch|lay|lead|leave|lift|light|listen|load|lock|log|lunch|make|march|mark|meal\s+prep|meditate|meet|message|milk|mop|mow|nap|open|order|pack|paint|pay|phone|photograph|pick|place|plan|plant|play|polish|post|pop|pour|practi[cs]e|pray|prep|prepare|press|print|pull|push|put|read|record|rehearse|rest|review|ride|ring|rise|roast|row|run|sail|scrub|see|send|serve|set\s+(?:out|up|the)|sew|shave|shop|shower|sing|sit|sketch|ski|skate|skype|sleep|snack|sort|spend|spin|sprint|start|stop\s+(?:by|at|for)|stretch|study|surf|sweep|swim|take|talk|teach|text|throw|tidy|train|travel|tune|turn|tutor|type|unload|vacuum|video\s+call|visit|volunteer|wake|walk|warm|wash|watch|water|weed|weigh|wind|wipe|work|wrap\s+up|write|have)\b"#)
@@ -68,9 +84,9 @@ enum RoutineClause: Equatable {
     /// Feelings, pains and sleepless hours: never a step to keep, whatever the verb.
     static let trouble = PyRe(#"\b(?:headaches?|migraines?|nightmares?|panic\w*|anxi\w+|worr(?:y|ied|ying)|dread\w*|cry(?:ing)?|nervous|sick|nause\w+|lonely|sad|angry|cramps?|heartburn|insomnia|awake\s+(?:until|till|for|all)|lie\s+awake|toss\s+and\s+turn|cravings?|trouble|problems?|hungry|exhausted|sleepy|bored|the\s+(?:blues|urge|shakes|chills)|an?\s+(?:attack|fight|row|meltdown|breakdown|slump|crash|craving))\b"#)
     /// "get tired", "get woken up", "get calls from".
-    static let badGet = PyRe(#"^(?:get|start|have|see|hit|go)\s+(?:(?:a|an|so|really|very|too|all|this|that|these|no|the)\s+)*(?:tired|mad|cold|hot|stuck|lost|annoyed|woken|yelled|shouted|told|asked|called|feel\w*|feeling|think\w*|wonder\w*|to\s+(?:feel|think|wonder|hate)|spam|pain|wall|crazy|nuts|weird|worse|better|dizzy|itchy|emotional|grumpy|restless|low|numb|dark)\b"#)
+    static let badGet = PyRe(#"^(?:get|start|have|see|hit|go)\s+(?:(?:a|an|so|really|very|too|all|this|that|these|no|the)\s+)*(?:tired|mad|cold|hot|stuck|lost|annoyed|woken|yelled|shouted|told|asked|called|feel\w*|feeling|think\w*|wonder\w*|to\s+(?:feel|think|wonder|hate)|spam|pain|wall|crazy|nuts|weird|worse|better|dizzy|itchy|emotional|grumpy|restless|low|numb|dark)\b|^get\s+(?:\w+\s+)?(?:calls|emails|texts|messages|spam)\b(?!\s+(?:done|out|sorted))"#)
 
-    static let remark = PyRe(#"^(?:it|that|this|which|there|what|because|but|though|although|or|as|like|even|not|no|except|ugh|phew|yay|sigh|haha|lol|lmao|yawn|sadly|luckily|thankfully|honestly|obviously|apparently|love|hate|kill\s+me|don't|isn't|trust|believe|you|weather|come\s+rain|depending|give\s+or\s+take|so\s+|too|very|pretty|best|worst|my\s+(?:favou?rite|happy|least)|absolute|bliss|god|sorry|fun|boring|easy|simple|nothing|same|rinse|repeat)\b"#)
+    static let remark = PyRe(#"^(?:it|that|this|which|there|what|because|but|though|although|or|as|like|even|not|no|except|ugh|phew|yay|sigh|haha|lol|lmao|yawn|sadly|luckily|thankfully|honestly|obviously|apparently|love|hate|kill\s+me|don't|isn't|trust|believe|you|weather|come\s+rain|depending|give\s+or\s+take|so\s+|too|very|pretty|best|worst|my\s+(?:favou?rite|happy|least)|absolute|bliss|god|sorry|fun|boring|easy|simple|nothing|same|did\s+i|believe\s+it|rinse|repeat)\b"#)
 
     static let people = #"(?:wife|husband|partner|girlfriend|boyfriend|fianc[eé]e?|mum|mom|mother|dad|father|parents?|brothers?|sisters?|sons?|daughters?|kids?|children|child|baby|twins|toddler|teenagers?|teens?|cousins?|aunt(?:ie|y)?|uncle|gran(?:ny|ny's|dma|dpa|dad|dmother|dfather)?|nan(?:a)?|grandparents|niece|nephew|in-laws|friends?|mates?|buddy|flatmates?|roommates?|housemates?|neighbou?rs?|boss|manager|coworkers?|colleagues?|team|teacher|coach|trainer|doctor|nurse|therapist|landlord|tenant|guy|guys|man|men|woman|women|lady|boy|boys|girl|girls|people|folks|students?|dogs?|cats?|puppy|kitten|rooster|birds?|dog's|postman|mailman|cleaner|builders?)"#
     /// He, she, they, everyone, someone.
