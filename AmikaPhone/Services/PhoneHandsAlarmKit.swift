@@ -88,11 +88,11 @@ struct AlarmKitBooking: PhoneAlarmBooking {
             _ = try? await manager.requestAuthorization()  // their answer to the prompt: not bounded
         }
         guard manager.authorizationState == .authorized else { return .notAllowed }
-        let configuration = Self.routineConfiguration(spec, calendar: calendar)
         let wait = HandsWait()
         let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> RoutineAlarmResult? in
             do {
-                _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration)
+                _ = try await AlarmManager.shared.schedule(
+                    id: uuid, configuration: Self.routineConfiguration(spec, calendar: calendar))
                 if wait.gaveUp { Self.withdraw(uuid) }
                 return .alarm
             } catch let error as AlarmManager.AlarmError {
