@@ -65,10 +65,12 @@ final class ChatScrolledUpUITests: XCTestCase {
         // A second turn; they scroll up before her words come.
         send(app, "And one more")
         XCTAssertTrue(wait { element(app, "chatStop").exists }, "her second turn began")
+        let mark = line(app, long)
+        let unmoved = Reach.frame(of: mark)
         app.scrollViews.firstMatch.swipeDown(velocity: .slow)
         AuditRules.waitStill(app)
+        print("AUDIT-SCROLLED-UP the swipe: their line y \(unmoved.map { "\(Int($0.minY))" } ?? "none") to \(Reach.frame(of: mark).map { "\(Int($0.minY))" } ?? "none"), way back \(back.exists), her turn running \(element(app, "chatStop").exists)")
         XCTAssertTrue(wait { back.exists && back.isHittable }, "the way back once scrolled up")
-        let mark = line(app, long)
         guard let before = Reach.frame(of: mark) else { XCTFail("their long line has no frame"); return }
         XCTAssertTrue(element(app, "chatStop").exists, "still before the end of her reply")
         answered(app)

@@ -331,7 +331,8 @@ public struct CrisisCard: Sendable, Equatable {
 
     public static func make(_ care: CareNotice, helpline: Helpline, source: CrisisCountry.Source) -> CrisisCard {
         var lines = [line]
-        if care.categories.contains(.harmToOthers) { lines.insert(othersLine, at: 0) }
+        // No category known (a Watch relaunched with the card up, or one this app is too old for): it may be this one.
+        if care.categories.isEmpty || care.categories.contains(.harmToOthers) { lines.insert(othersLine, at: 0) }
         var rows: [Row] = []
         for number in [helpline.call, helpline.text].compactMap({ $0 }) {
             rows.append(Row(id: "\(number.kind.rawValue)-\(number.dial)", title: number.action, detail: number.name, url: number.url,

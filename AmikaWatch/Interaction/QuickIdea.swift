@@ -34,10 +34,8 @@ final class IdeaStore {
 
     /// idea-care: the care of an idea the crisis screen flagged, here (QuickIdeaDoor) or on the iPhone (its late care
     /// line). In memory only, never saved: the Quick Idea screen and Home show its card (WatchViewModel.crisisCard),
-    /// until a new session or Delete All.
-    private(set) var care: CareNotice? {
-        didSet { if (care == nil) != (oldValue == nil) { AliveCareSource.refresh() } }
-    }
+    /// for as long as AmikaCore's WristCard keeps it.
+    private(set) var care: CareNotice?
     /// Ids of ideas sent in this run, so the iPhone's late care for one is taken (bounded).
     @ObservationIgnored private var recentIds: [String] = []
 
@@ -53,6 +51,7 @@ final class IdeaStore {
     /// A flagged idea: nothing is kept or sent; its card shows.
     func flagged(_ notice: CareNotice) {
         care = TurnVerdicts.stronger(care, notice)
+        WristCardStore.shared.after(.flagged(notice))
     }
 
     /// The idea was sent from this Watch lately (still waiting, or sent in this run).
@@ -60,7 +59,7 @@ final class IdeaStore {
         recentIds.contains(id) || outbox.pending.contains { $0.id == id }
     }
 
-    /// A new session: the card of an earlier flagged idea goes (as a late card does).
+    /// The card went down by its rule (WristCardStore), so it goes here too.
     func clearCare() { care = nil }
 
     /// The settings the iPhone last sent (WatchViewModel's cache), for the intent's reply when the app's model is not
@@ -132,7 +131,7 @@ struct QuickIdeaView: View {
                     Text("Too many ideas waiting: the oldest was removed").font(.footnote).foregroundStyle(.orange)
                 }
                 if let card = CrisisCard.forReply(store.care, settings: IdeaStore.cachedSettings()) {
-                    CrisisCardView(card: card, announceKey: careKey)  // idea-care: a flagged idea, never "Saved"
+                    CrisisCardView(card: card, announceKey: careKey, onClose: { WristCardStore.shared.after(.closed) })  // idea-care: a flagged idea, never "Saved"
                 }
             }
             .padding(8)

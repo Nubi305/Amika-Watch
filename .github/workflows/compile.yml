@@ -133,7 +133,7 @@ jobs:
           xcodebuild test-without-building -scheme AmikaWatch $DEST -derivedDataPath build/dd -disable-concurrent-destination-testing \
             -resultBundlePath build/probe-watch.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee build/probe-watch.log \
-            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |WATCH-STREAM|WATCH-SCROLL|Testing started on" | awk 'NR<=1500 { print; fflush() }'
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |ALIVE|WATCH-|Testing started on" | awk 'NR<=1500 { print; fflush() }'
       # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
       # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
       # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named

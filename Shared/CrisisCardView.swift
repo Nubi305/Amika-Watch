@@ -10,6 +10,8 @@ struct CrisisCardView: View {
     /// The reply this card stands beside, for VoiceOver's one announcement of a new card (CrisisAnnouncer). nil: the
     /// card is never announced (a card the person opened themself, a queued or busy notice).
     var announceKey: String? = nil
+    /// The Watch's card stays until the person closes it (AmikaCore WristCard): its Close button. nil: no button.
+    var onClose: (@MainActor () -> Void)? = nil
     /// Chat's scroll target for the card's first number (first-run step 8: a flagged turn brings the numbers into
     /// view first, also at the largest text size, where the title and its lines alone fill the screen). nil: none.
     var firstRowID: String? = nil
@@ -66,6 +68,14 @@ struct CrisisCardView: View {
                 .amikaFont(amikaOnWatch ? AmikaType.watchCaption : AmikaType.phoneCaption)
                 .foregroundStyle(Color(palette.textSecondary))
                 .fixedSize(horizontal: false, vertical: true)
+            if let onClose {
+                Button(action: onClose) {
+                    Text("Close").frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Close the helplines")
+                .accessibilityIdentifier("crisisCardClose")
+            }
         }
         .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")

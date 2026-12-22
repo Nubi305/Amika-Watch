@@ -121,7 +121,9 @@ extension TalkFailure {
         switch self {
         case .micDenied, .micSilent: .typeInstead
         case .watchNotPaired: nil
-        case .iPhoneNotReachable, .didNotHear, .tooSlow, .bridge: .retry
+        // watch-alive: "I'm not sure it went through" asks for no second telling; the iPhone may still answer it.
+        case .linkLost(.unknown), .linkLost(.done): nil
+        case .iPhoneNotReachable, .didNotHear, .tooSlow, .linkLost, .bridge: .retry
         }
     }
 }
@@ -787,6 +789,13 @@ public enum WatchTalkLayout {
     /// The Talk button row's height (AmikaPrimaryButtonStyle(minHeight: minTap + 4)).
     public static let buttonRowHeight: Double = AmikaSpacing.minTap + 4
 
+    /// Whether Talk's middle (her face, or Type instead) takes its place. Not when the Talk button itself is Retry, nor
+    /// under the link's own words: with them, three lines on a 40 mm Watch went under the clock.
+    public static func showsStage(_ state: TalkState) -> Bool {
+        if case .failed(.linkLost) = state { return false }
+        return state.failureAction != .retry
+    }
+
     /// Her face while her words are up: never below this (smaller, not hidden)...
     public static let smallestStreamFace: Double = 32
     /// ...and no more than this, so her words keep the room.
@@ -853,6 +862,8 @@ public enum SwipeDirection: Sendable, Equatable {
 /// Where a screen can be sent from outside its own buttons: a swipe, or "Open Digest" on the hourly (spec 4.4 step 7).
 public enum WatchRoute: String, Sendable, Equatable {
     case digest, settings
+    /// watch-alive step 3: a Talk asked from outside (her line, Siri, the control) shows on the Talk screen.
+    case talk
 }
 
 public enum WatchSwipe {
