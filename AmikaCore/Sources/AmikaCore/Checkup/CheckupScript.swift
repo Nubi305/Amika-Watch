@@ -101,6 +101,8 @@ public enum CheckupBars {
     /// Main-thread hangs longer than `hangMs` during the run.
     public static let hangMs = 250.0
     public static let hangsAllowed = 0
+    /// The freeze probe's own processor time in each minute of the run: 1% of one core.
+    public static let freezeProbeMsPerMinute = 600.0
 }
 
 /// How long each step may take before it is reported as timed out (never a hang of the checkup itself), seconds.
