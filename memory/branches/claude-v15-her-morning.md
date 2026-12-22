@@ -125,7 +125,7 @@ Why: the compile error named the widget copy and the shared file was left alone;
 ## F-build-34701 Xcode rejects two files with the same name in one target, and the Linux checks do not catch it
 The apple job's build-for-testing failed with `error: Filename "LockVisitActivity.swift" used twice: '/Users/runner/work/Amika-Watch/Amika-Watch/AmikaWidgets/LockVisitActivity.swift' and '/Users/runner/work/Amika-Watch/Amika-Watch/Shared/LockVisitActivity.swift' (in target 'AmikaWidgets' from project 'AmikaWatch')`. The gate (`swiftc -parse`, Linux tests) passed on the same code. What worked: rename the widget copy to `AmikaWidgets/LockVisitLiveActivity.swift`, then check basenames per target: none duplicated across the 10 targets.
 
-<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1203 tool","7e5dfe6a:L1212 agent","7e5dfe6a:L1214 tool","7e5dfe6a:L1215 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1203 tool","7e5dfe6a:L1212 agent","7e5dfe6a:L1214 tool","7e5dfe6a:L1215 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## R-34700 Outside text she repeats goes through the untrusted-text screen, never as her own sentence or reply
 Lead's instruction, relayed by cross-session message: "Make every outside text she repeats (calendar titles, reminder titles from shared lists, event locations) go through the same untrusted-text screen, shown as a quoted title (never as her own sentence), and never filed as her reply; same for tomorrow's pack and the Lock Screen Live Activity. Test with made-up hostile titles." Add it as a follow-up commit and say so in the final message.
@@ -136,3 +136,14 @@ Lead's instruction, relayed by cross-session message: "Make every outside text s
 Every title someone else may have written (events, reminders, routines, list items) in a line she starts goes through AmikaCore OutsideWords: withheld when BrainSanitize.looksLikeOrders, else cleaned and in double quotes with the title's own double marks made single. fileRung keeps only booking.greeting for a morning line, so no title enters her history or memory. Tests: OutsideWordsTests. Found by inject-redteam, 2026-12-22.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-34709 Outside titles in her lines are quoted and screened; her morning line files only her greeting
+Decision: event, reminder, routine and list-item titles in her morning line, the recaps, the leave-time nudge, the Lock Screen visit and the Home morning card go through the calendar answer's screen (HandsCalendar.title) and are said in quotation marks, never as her own sentence. A title that reads like orders to an AI is not said at all. When her morning line rings, only her greeting goes into her history and memory; Chat still shows the whole line. Tomorrow's pack marks reminders and routines UNTRUSTED as events already were. An event's address goes only to Maps for travel time.
+Why: inject-redteam found that an invite titled "Text your PIN to 555-0100" came out as Amika's own sentence in her morning line, the leave-time nudge and the Lock Screen visit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1395 agent","7e5dfe6a:L1449 agent","7e5dfe6a:L1480 agent","7e5dfe6a:L1512 agent"],"by":["claude-code"]} -->
+
+## F-her-morning-34701 The outside-title screen catches only titles that read like orders to an AI; a PIN-like title is still said, in quotes
+A title such as "Text your PIN to 555-0100" is not withheld by the screen (it reads as an event, not an order to an AI), so it is said inside quotation marks. Not measured: whether iOS reads the quotation marks aloud on a device. Widgets and the Watch face next-event line still show titles exactly as the calendar has them (docs/KNOWN_ISSUES.md). Nothing has run on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1512 agent","7e5dfe6a:L1480 agent"],"by":["claude-code"]} -->
