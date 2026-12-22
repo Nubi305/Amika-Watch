@@ -86,3 +86,39 @@ Full gate exit 0 on 887553311 (lead 5ffe331cd merged). week-sim: every hands mis
 Tried: #expect(try !texts(s).contains("flight") && texts(s).contains("galway"), ...) (unverified) in AmikaCore/Tests/AmikaCoreTests/HandsMemoryTests.swift failed the Swift build with `macro expansion #expect:1:211: error: call can throw, but it is executed in a non-throwing autoclosure`. Worked: put `let left = try texts(s)` on its own line, then #expect(!left.contains("flight") && left.contains("galway"), ...) (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1044 agent","d044ffb1:L1074 tool","d044ffb1:L1083 agent"],"by":["claude-code"]} -->
+
+## D-28705 Her-sense merge of the lead's 7704343e7: one speaks-first budget, the lead's side kept in the conflicts
+Decision: On the merge of the lead's 7704343e7 into claude/v15-her-sense, the conflicted speaks-first files were resolved to the lead's side by script (SpeaksFirst.swift, PhoneProactive.swift, HowItWentTests.swift, ProactiveReserveTests.swift, SpeaksFirstAskBackTests.swift). Her-sense keeps only the lead's single budget (ProactiveGate.dailyBudget via the ProactiveDial presets), adds the Settings footer `SpeaksFirstPlan.budgetFooter`, and defaults to 4.
+Why: A grep after the merge found two budget definitions (ProactiveGate and the HeartRelay stepper), and the merge commit message says 'one budget setting (the lead's)'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1286 agent","d044ffb1:L1288 tool","d044ffb1:L1303 tool","d044ffb1:L1345 agent","d044ffb1:L1393 tool","d044ffb1:L1401 agent"],"by":["claude-code"]} -->
+
+## F-build-28703 A hand swift build after a merge fails to link until the test files are touched and rebuilt
+After a merge that changed an initializer, a hand `swift build --build-tests` linked stale objects and failed with `GovernorTests.swift:32: error: undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'`. `python3 .github/scripts/swift_build_fresh.py` printed `AmikaCore/.build kept`. Touching the AmikaPhoneTurnTests files and rerunning worked (758/759, then linked).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1411 tool","d044ffb1:L1418 agent","d044ffb1:L1425 tool","d044ffb1:L1432 tool"],"by":["claude-code"]} -->
+
+## F-build-28704 swift build -j4 is refused: the flag needs a separate value
+`swift build --build-tests -j4` failed with `error: Missing value for '-j <jobs>'`. The run went on without a -j flag.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1370 tool"],"by":["claude-code"]} -->
+
+## F-ci-28700 A Compile run shows queued while its release-probe job waits; only the job list shows the real result
+A Compile run (50967053284 on bd90621d6) stayed `queued` because its `release-probe` job had no runner. The apple and core-mac jobs had passed. `release-probe` gates nothing unless docs/compile/REQUEST.md names it: `git show bd90621d6:docs/compile/REQUEST.md | grep -cx "release-probe"` printed 0. Read the job list with gh api, not the run status.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1166 tool","d044ffb1:L1186 agent","d044ffb1:L1190 tool","d044ffb1:L1196 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-28700 The fixed check-in after a flagged turn is not planned at budget 0 or on a full day
+On the her-sense merge, SpeaksFirstPlan.checkInSlot returns nil when the day's count reaches dailyCap, so the check-in after a flagged turn is not planned at budget 0 or on a full day. Probe results: `PROBE budget 0: [] care hold` and `PROBE day full: [] care hold`, against `PROBE budget 4: [AmikaCore.SpeaksFirstKind.checkIn] care hold; the check-in`. The docs say the check-in sits outside the budget and still comes (R-2200, docs/ALIVE.md). The code belongs to care-after; not fixed here.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1432 tool","d044ffb1:L1440 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-28701 The check-in after a flagged turn is not planned at budget 0 or on a full day
+SpeaksFirstPlan.checkInSlot returns nil when used(date) is not below dailyCap(settings), so with Speaks first at 0, or that morning's places taken, no check-in is planned after a flag (probed 2026-12-22 on her-sense 5bdbdeb32: budget 4 gives checkIn; budget 0 gives none; 4 of 4 spent gives none). Same condition on the lead 7704343e7 and care-after 5eec535cc. It contradicts ProactiveBudget.line(0), docs/ALIVE.md and R-27805. Not changed here: care-after owns these lines. Fix: drop the count condition, test budget 0 and a full day.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-28706 One daily budget setting: the lead's ProactiveBudget and dial, her-sense's copy removed
+Merging lead 7704343e7: git joined two proactiveBudget declarations and two steppers with one id without a conflict. Kept the lead's (ProactiveBudget, ProactiveDial, SpeaksFirstPlan.dailyCap(settings), ProactiveGate(settings:)); removed AmikaSettings.dailyBudget, ProactiveGate.budgetRange, SpeaksFirstPlan.cap and the second stepper. ProactiveGate.dailyBudget is ProactiveBudget.standard, 4.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
