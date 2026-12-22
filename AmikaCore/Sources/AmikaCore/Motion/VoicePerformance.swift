@@ -6,8 +6,9 @@ import Foundation
 //
 //   - accents: the stresses that stand out, by the voice's loudness and pitch there, else by the vowel's length and
 //     its place in the phrase;
-//   - hands: strokes on some accents, one hand, the other or both, of five kinds, never the same kind and side twice
-//     running; between strokes close together the hands stay up, after a phrase they rest;
+//   - hands: strokes on some accents, each one of eight shapes (ArmShape) picked by what the sentence does and the word it
+//     falls on, never the same shape twice running; between strokes close together the hands stay up, after a phrase they
+//     rest;
 //   - head and body: a small dip on every stress, a new way of holding herself each phrase;
 //   - brows: raised on accents and held up through the end of a question; cheeks: a trace of a smile in lively phrases;
 //   - breath and blinks: in at the pauses, a blink at some of them.
@@ -35,9 +36,15 @@ struct VoicePerformance: Sendable, Equatable {
     static let strokeGap: TimeInterval = 0.95
     /// Two accents come at least this far apart.
     static let accentGap: TimeInterval = 0.7
-    /// From rest a hand needs this long to reach its stroke; between strokes, less.
-    static let rise: ClosedRange<Double> = 0.45...0.65
+    /// A hand takes this long from rest to its stroke, and from one stroke to the next at least `quickRise`; more when it
+    /// has far to go, so that no joint ever turns faster than `turning` degrees a second.
+    static let rise: ClosedRange<Double> = 0.5...0.75
     static let quickRise: TimeInterval = 0.44
+    static let turning = 220.0
+    /// She puts a hand to her chest, points to the person or shrugs at most this often, seconds, and not on every word
+    /// that would suit it.
+    static let markedGap: TimeInterval = 8
+    static let cueChance = 0.65
     /// Strokes further apart than this let the hands go down between them.
     static let together: TimeInterval = 2.0
     /// The hands' way back to rest.
@@ -59,7 +66,29 @@ struct VoicePerformance: Sendable, Equatable {
         var strength: Double
     }
 
-    enum Kind: Int, Sendable, CaseIterable { case lift, open, forward, turn, flick }
+    /// Both hands open; one held out; a count; her hand on her chest; an open hand to the person; a shrug; a sweep aside;
+    /// a hand just turning over.
+    enum Kind: Int, Sendable, CaseIterable {
+        case open, offer, count, herself, you, shrug, aside, small
+
+        /// The shape, and where the hand is on its way there (it comes in from above, or out from her).
+        var shapes: (at: ArmShape, before: ArmShape) {
+            switch self {
+            case .open: (.open, .openBefore)
+            case .offer: (.offer, .offerBefore)
+            case .count: (.count, .countBefore)
+            case .herself: (.herself, .herselfBefore)
+            case .you: (.you, .youBefore)
+            case .shrug: (.shrug, .shrugBefore)
+            case .aside: (.aside, .asideBefore)
+            case .small: (.small, .smallBefore)
+            }
+        }
+
+        var twoHanded: Bool { self == .open || self == .shrug }
+        /// These say something by themselves: they come seldom.
+        var marked: Bool { self == .herself || self == .you || self == .shrug || self == .aside }
+    }
 
     /// Which hand: her right, her left, or both (the second a little later and smaller).
     enum Side: Int, Sendable, CaseIterable { case right, left, both }
@@ -76,6 +105,20 @@ struct VoicePerformance: Sendable, Equatable {
     struct Key: Sendable, Equatable {
         var at: TimeInterval
         var pose: MotionPose
+        /// For her hands: how far each arm is the pose's own and not her stance's, 0...1. The pose is already scaled by it.
+        var right = 0.0
+        var left = 0.0
+        /// 1 when both hands do it together, 0 when one does.
+        var pair = 0.0
+        /// The way there is no straight line: this is added at its middle.
+        var by: MotionPose?
+
+        var atRest: Bool { right == 0 && left == 0 }
+
+        /// The same hands, less of them.
+        func eased(_ k: Double, at t: TimeInterval) -> Key {
+            Key(at: t, pose: MotionPose.mix(.zero, pose, k), right: right * k, left: left * k, pair: pair)
+        }
     }
 
     /// Up over `rise` to its peak at `at`, held for `hold`, down over `fall`.
@@ -104,6 +147,8 @@ struct VoicePerformance: Sendable, Equatable {
     }
 
     private var random: AliveRandom
+    /// Her hands' own stream: what they do changes nothing else she does.
+    private var handsRandom: AliveRandom
     private(set) var accents: [Accent] = []
     private(set) var strokes: [Stroke] = []
     private(set) var hands: [Key] = []
@@ -116,9 +161,11 @@ struct VoicePerformance: Sendable, Equatable {
     private(set) var blinks: [TimeInterval] = []
     private var lastKind: Kind?
     private var lastSide: Side?
+    private var lastMarked: [Kind: TimeInterval] = [:]
 
     init(seed: UInt64) {
         random = motionStream(seed, 11)
+        handsRandom = motionStream(seed, 12)
     }
 
     // MARK: Planning a line
@@ -126,7 +173,7 @@ struct VoicePerformance: Sendable, Equatable {
     /// Takes a new line at `now`, going on from wherever the last one left her hands and body. `busy`: when a gesture
     /// from her words has the arms.
     mutating func set(_ plan: SpeechPlan, now: TimeInterval, busy: [ClosedRange<TimeInterval>]) {
-        let handsNow = Self.read(hands, at: now), bodyNow = Self.read(body, at: now)
+        let handsNow = Self.key(hands, at: now), bodyNow = Self.read(body, at: now)
         settle(at: now)
         let phrases = Self.phrases(of: plan)
         let voice = plan.voice.flatMap { $0.voiced > 0.05 ? $0 : nil }
@@ -181,7 +228,7 @@ struct VoicePerformance: Sendable, Equatable {
         strokes = []
         pauses = []
         blinks = []
-        hands = [Key(at: t, pose: Self.read(hands, at: t)), Key(at: t + 0.6, pose: .zero)]
+        hands = Self.down(Self.key(hands, at: t), from: t, over: 0.6)
         body = [Key(at: t, pose: Self.read(body, at: t)), Key(at: t + 0.9, pose: .zero)]
         settle(at: t)
     }
@@ -190,7 +237,8 @@ struct VoicePerformance: Sendable, Equatable {
     mutating func move(by d: TimeInterval) {
         accents = accents.map { Accent(time: $0.time + d, strength: $0.strength) }
         strokes = strokes.map { var s = $0; s.time += d; return s }
-        hands = hands.map { Key(at: $0.at + d, pose: $0.pose) }
+        hands = hands.map { var k = $0; k.at += d; return k }
+        lastMarked = lastMarked.mapValues { $0 + d }
         body = body.map { Key(at: $0.at + d, pose: $0.pose) }
         dips = dips.map { var x = $0; x.bump.at += d; return x }
         brows = brows.map { var x = $0; x.at += d; return x }
@@ -253,115 +301,165 @@ struct VoicePerformance: Sendable, Equatable {
     }
 
     private mutating func planHands(_ plan: SpeechPlan, phrases: [SpeechPhrase], lively: [Double], now: TimeInterval,
-                                    from: MotionPose, busy: [ClosedRange<TimeInterval>]) {
+                                    from: Key, busy: [ClosedRange<TimeInterval>]) {
         // Some short phrases go by with her hands at rest; a longer one never does.
-        let rests = phrases.map { $0.end - $0.start < 1.6 && random.unit() < 0.3 }
+        let rests = phrases.map { $0.end - $0.start < 2 && handsRandom.unit() < 0.4 }
         let able = Self.apart(accents.filter { a in
             a.time - now >= Self.quickRise && !busy.contains { $0.contains(a.time) }
-        }, by: Self.strokeGap).filter { random.unit() < 0.4 + 0.6 * $0.strength || $0.strength > 0.95 }
+        }, by: Self.strokeGap).filter { handsRandom.unit() < 0.25 + 0.75 * $0.strength || $0.strength > 0.95 }
         func phrase(_ t: TimeInterval) -> Int? { phrases.lastIndex { $0.start <= t + 0.02 } }
         var picked = able.filter { a in !(phrase(a.time).map { rests[$0] } ?? false) }
         if picked.isEmpty, let strongest = able.max(by: { $0.strength < $1.strength }) { picked = [strongest] }
 
         strokes = []
-        hands = [Key(at: now, pose: from)]
-        if from != .zero { hands.append(Key(at: now + 0.6, pose: .zero)) }
-        for a in picked {
-            let k = phrase(a.time), energy = k.map { lively[$0] } ?? 0.7
-            strokes.append(draw(at: a.time, size: min(1.05, (0.65 + 0.35 * energy) * (0.72 + 0.28 * a.strength) * random.uniform(0.85...1.15)),
-                              asks: k.map { phrases[$0].asks } ?? false))
-        }
-        let shapes = strokes.map { shape($0) }
+        hands = [from]
+        hands[0].at = now
+        /// When the last stroke's short hold is over: the way to the next one starts no sooner.
+        var free = now
         for (i, a) in picked.enumerated() {
-            let k = phrase(a.time), far = shapes[i]
-            let before = hands[hands.count - 1]
-            // Up: from rest over its own rise, or straight on from the ready pose of the stroke before.
-            let start = a.time - (before.pose == .zero ? random.uniform(Self.rise) : Self.quickRise)
-            if start > before.at { hands.append(Key(at: start, pose: before.pose)) } else if start < now, hands.count > 1 {
-                // The last line's hands were on their way down: go on from where they are.
-                hands = [Key(at: now, pose: from)]
-            }
-            while hands.count > 1, let last = hands.last, last.at > a.time - Self.quickRise + 1e-9 { hands.removeLast() }
-            hands.append(Key(at: a.time, pose: far))
+            let k = phrase(a.time), energy = k.map { lively[$0] } ?? 0.7
+            let held = hands[hands.count - 1]
+            guard let (stroke, far, by) = choose(at: a.time, size: min(1.05, (0.65 + 0.35 * energy) * (0.72 + 0.28 * a.strength) * handsRandom.uniform(0.85...1.15)),
+                                                 asks: k.map { phrases[$0].asks } ?? false, plan: plan, from: held, room: a.time - free) else { continue }
+            strokes.append(stroke)
+            let need = max(Self.quickRise, Self.time(from: held, to: far, by: by))
+            let start = max(free, a.time - (held.atRest ? max(need, handsRandom.uniform(Self.rise)) : need))
+            if start > held.at + 1e-6 { hands.append(held.eased(1, at: start)) }
+            // From rest and back to it the two hands go together or one goes; there is no way between.
+            if held.atRest { hands[hands.count - 1].pair = far.pair }
+            var arrive = far
+            arrive.at = a.time
+            arrive.by = by
+            hands.append(arrive)
             // A short hold that already gives a little, so the far point is the syllable's own.
-            let held = a.time + random.uniform(0.08...0.2)
-            hands.append(Key(at: held, pose: MotionPose.mix(.zero, far, 0.88)))
-            let gap = i + 1 < picked.count ? picked[i + 1].time - a.time : .infinity
-            if gap <= Self.together {
-                let ready = min(held + random.uniform(0.3...0.45), a.time + gap - Self.quickRise)
-                // Up between them, but well under the smaller of the two: a small stroke after a big one still rises.
-                let least = min(1, Self.reach(shapes[i + 1]) / Self.reach(far))
-                if ready > held + 0.12 { hands.append(Key(at: ready, pose: MotionPose.mix(.zero, far, least * random.uniform(0.4...0.58)))) }
+            free = a.time + handsRandom.uniform(0.08...0.2)
+            hands.append(far.eased(0.96, at: free))
+            let next = i + 1 < picked.count ? picked[i + 1].time : .infinity
+            if next - a.time <= Self.together {
+                // The hands stay up between them, sinking a little.
+                let sunk = next - Self.quickRise - 0.35
+                if sunk > free + 0.25 { free = sunk; hands.append(far.eased(handsRandom.uniform(0.74...0.86), at: free)) }
             } else {
                 // Held to the phrase's end when that is near, then down.
-                let hold = k.map { min(0.6, max(0, phrases[$0].end - held)) } ?? 0
-                if hold > 0.05 { hands.append(Key(at: held + hold, pose: MotionPose.mix(.zero, far, 0.76))) }
-                hands.append(Key(at: held + hold + min(random.uniform(Self.retract), max(0.55, gap - 1.4)), pose: .zero))
+                let hold = k.map { min(0.6, max(0, phrases[$0].end - free)) } ?? 0
+                if hold > 0.05 { free += hold; hands.append(far.eased(0.92, at: free)) }
+                let down = max(Self.time(from: hands[hands.count - 1], to: Key(at: 0, pose: .zero)), handsRandom.uniform(Self.retract))
+                free += down
+                hands.append(Key(at: free, pose: .zero, pair: far.pair))
             }
         }
+        // Whatever comes last goes down in the end, and what she was still doing from the line before.
+        if let last = hands.last, !last.atRest { hands = hands.dropLast() + Self.down(last, from: last.at, over: 0.7) }
     }
 
-    /// How far a pose takes her arms, degrees summed.
-    static func reach(_ p: MotionPose) -> Double {
-        max(1e-6, p.angles.reduce(0) { $0 + abs($1.pitch) + abs($1.yaw) + abs($1.roll) })
+    /// Two keys: as they are at `t`, then hanging.
+    private static func down(_ key: Key, from t: TimeInterval, over seconds: TimeInterval) -> [Key] {
+        let rest = Key(at: 0, pose: .zero)
+        return key.atRest ? [Key(at: t, pose: .zero)]
+            : [key.eased(1, at: t), Key(at: t + max(seconds, time(from: key, to: rest)), pose: .zero, pair: key.pair)]
     }
 
-    /// A stroke's kind and side: never both the same as the one before; an open hand is likelier in a question.
-    private mutating func draw(at t: TimeInterval, size: Double, asks: Bool) -> Stroke {
-        var kind = Kind.lift, side = Side.right
-        repeat {
-            let u = random.unit(), v = random.unit()
-            kind = asks && u < 0.4 ? .open : Kind.allCases[Int(random.next() % UInt64(Kind.allCases.count))]
-            side = v < 0.46 ? .right : (v < 0.74 ? .left : .both)
-        } while kind == lastKind || (side == lastSide && side == .both)
-        lastKind = kind
-        lastSide = side
-        return Stroke(time: t, kind: kind, side: side, size: size)
-    }
-
-    /// The far point of a stroke, as turns added to where her arms are. Written for her right arm; the left mirrors it.
-    /// A hanging arm's elbow bends with the lower arm's yaw, points where the upper arm's yaw turns it (+ across her
-    /// belly, - out to the side) and turns the palm up with a negative pitch.
-    private mutating func shape(_ s: Stroke) -> MotionPose {
-        func arm(_ size: Double) -> MotionPose {
-            var p = MotionPose()
-            let turn = random.uniform(-6...6)
-            switch s.kind {
-            case .lift:
-                p[.rightUpperArm] = BoneAngles(pitch: -8, yaw: turn - 14, roll: -4)
-                p[.rightLowerArm] = BoneAngles(pitch: -12, yaw: 64)
-                p[.rightHand] = BoneAngles(pitch: 6, yaw: -12)
-            case .open:
-                p[.rightUpperArm] = BoneAngles(pitch: -6, yaw: turn - 44, roll: -7)
-                p[.rightLowerArm] = BoneAngles(pitch: -58, yaw: 60)
-                p[.rightHand] = BoneAngles(pitch: -14, yaw: -10)
-            case .forward:
-                p[.rightUpperArm] = BoneAngles(pitch: -18, yaw: turn - 18, roll: -3)
-                p[.rightLowerArm] = BoneAngles(pitch: -28, yaw: 50)
-                p[.rightHand] = BoneAngles(pitch: -6, yaw: -16)
-            case .turn:
-                p[.rightUpperArm] = BoneAngles(pitch: -4, yaw: turn + 6, roll: -2)
-                p[.rightLowerArm] = BoneAngles(pitch: -40, yaw: 62)
-                p[.rightHand] = BoneAngles(pitch: -20, yaw: 8)
-            case .flick:
-                p[.rightUpperArm] = BoneAngles(pitch: -5, yaw: turn - 24, roll: -4)
-                p[.rightLowerArm] = BoneAngles(pitch: -20, yaw: 46)
-                p[.rightHand] = BoneAngles(pitch: -10, yaw: -26)
+    /// How long her arms need from one key to another, bending by `by` on the way. What is not a key's own is her
+    /// stance's: hanging, or clasped before her, whichever is farther. The ease goes at 1.875 at its fastest, half way; the bend at pi a quarter of the way, where the ease goes at 1.05.
+    static func time(from a: Key, to b: Key, by: MotionPose? = nil) -> TimeInterval {
+        var most = 0.0
+        for side in [MotionSide.right, .left] {
+            for bone in side.arm {
+                let goes = b.pose[bone] + a.pose[bone] * -1, own = side == .right ? b.right - a.right : b.left - a.left
+                var far = 0.0
+                for stance in stances {
+                    let d = goes + stance[bone] * -own
+                    far = max(far, abs(d.pitch), abs(d.yaw), abs(d.roll))
+                }
+                let bend = by.map { max(abs($0[bone].pitch), abs($0[bone].yaw), abs($0[bone].roll)) } ?? 0
+                most = max(most, 1.875 * far, 1.05 * far + .pi * bend)
             }
-            var out = MotionPose()
-            out.add(p, weight: size)
-            return out
         }
-        switch s.side {
-        case .right: return arm(s.size)
-        case .left: return arm(s.size).mirrored()
-        case .both:
-            // Not mirror-image twins (MOTION_SPEC rule 10): one hand leads and the other does less.
-            var p = arm(s.size * 0.95)
-            let other = arm(s.size * random.uniform(0.6...0.85)).mirrored()
-            p.add(other)
-            return random.unit() < 0.6 ? p : p.mirrored()
+        // From her clasped hands one waits for the other (handsPose), and then has less time.
+        return most / turning * ((a.atRest ? b.pair : b.atRest ? a.pair : 0) > 0 ? 1.3 : 1)
+    }
+
+    private static let stances = [MotionClip.rest.pose(at: 0), MotionClip.handsFront.pose(at: 0)]
+
+    /// The next stroke, where it takes her hands, and the bend of the way there; nil when no shape that fits what she says
+    /// can be reached in `room` seconds, and her hands stay as they are.
+    private mutating func choose(at t: TimeInterval, size: Double, asks: Bool, plan: SpeechPlan, from: Key,
+                                 room: TimeInterval) -> (Stroke, Key, MotionPose)? {
+        let meaning = plan.sentences.isEmpty && asks ? .question : plan.meaning(at: t)
+        let still = meaning == .sad || meaning == .soft
+        func due(_ kind: Kind) -> Bool {
+            kind != lastKind && !(kind.marked && lastMarked[kind].map { t - $0 < Self.markedGap } ?? false)
         }
+        var wanted: [Kind] = []
+        // The word she stresses says which, some of the time.
+        if let cue = plan.cues.min(by: { abs($0.time - t) < abs($1.time - t) }), abs(cue.time - t) < 0.3,
+           handsRandom.unit() < Self.cueChance {
+            let kind: Kind = switch cue.word {
+            case .herself: .herself
+            case .you: .you
+            case .count: .count
+            case .no: .aside
+            case .unsure: .shrug
+            }
+            if !still || kind == .herself { wanted.append(kind) }
+        }
+        var likely = Self.likely(meaning)
+        while !likely.isEmpty {
+            var u = handsRandom.unit() * likely.reduce(0) { $0 + $1.1 }
+            let i = likely.firstIndex { u -= $0.1; return u < 0 } ?? likely.count - 1
+            wanted.append(likely.remove(at: i).0)
+        }
+        // One hand goes on with what it began more often than not.
+        let other: Side = lastSide == .left ? .right : .left
+        let hand: Side = lastSide == .right || lastSide == .left ? (handsRandom.unit() < 0.62 ? lastSide ?? .right : other)
+            : (handsRandom.unit() < 0.6 ? .right : .left)
+        let jitter = (upper: BoneAngles(pitch: handsRandom.uniform(-4...4), yaw: handsRandom.uniform(-5...5), roll: handsRandom.uniform(-3...3)),
+                      lower: BoneAngles(yaw: handsRandom.uniform(-5...5)), hand: BoneAngles(pitch: handsRandom.uniform(-5...5), roll: handsRandom.uniform(-5...5)))
+        for kind in wanted where due(kind) {
+            let stroke = Stroke(time: t, kind: kind, side: kind.twoHanded ? .both : hand, size: still ? size * 0.6 : size)
+            // Her hand on her chest is there or it is not; the others go less far when she says it lightly.
+            let far = Self.key(kind.shapes.at, stroke, share: kind == .herself ? 1 : min(1, 0.58 + 0.42 * stroke.size), jitter: jitter)
+            let before = Self.key(kind.shapes.before, stroke, share: far.right > 0 ? far.right : far.left, jitter: jitter)
+            var by = before.pose
+            by.add(far.pose, weight: -1)
+            // With little time it goes the straighter way, and with too little for that another shape is taken.
+            guard let bend = [1, 0.5, 0.0].first(where: { Self.time(from: from, to: far, by: MotionPose.mix(.zero, by, $0)) <= room }) else { continue }
+            by = MotionPose.mix(.zero, by, bend)
+            lastKind = kind
+            lastSide = stroke.side
+            if kind.marked { lastMarked[kind] = t }
+            return (stroke, far, by)
+        }
+        return nil
+    }
+
+    /// Which shapes suit a sentence, and how much.
+    static func likely(_ meaning: LineMeaning) -> [(Kind, Double)] {
+        switch meaning {
+        case .plain: [(.small, 4), (.offer, 3), (.open, 2), (.aside, 0.5), (.herself, 0.3)]
+        case .question: [(.offer, 3), (.open, 2.5), (.small, 2), (.you, 1.5)]
+        case .list: [(.count, 5), (.offer, 1.5), (.small, 1.5), (.open, 1)]
+        case .dontKnow: [(.shrug, 5), (.open, 2), (.small, 2), (.offer, 1)]
+        case .goodNews: [(.open, 4), (.offer, 2), (.herself, 1), (.small, 1)]
+        case .sad, .soft: [(.small, 3), (.herself, 1)]
+        }
+    }
+
+    /// A shape on the side its stroke is for, `share` of the way from her stance. Both hands are never twins (MOTION_SPEC
+    /// rule 10): the shapes for two are solved unlike, and the jitter goes one way on one arm and the other on the other.
+    private static func key(_ shape: ArmShape, _ stroke: Stroke, share: Double,
+                            jitter: (upper: BoneAngles, lower: BoneAngles, hand: BoneAngles)) -> Key {
+        var p = shape.pose
+        if stroke.kind != .herself {
+            for (side, k) in [(MotionSide.right, 1.0), (.left, 0.6)] where side == .right || shape.hasLeft {
+                p[side.arm[1]] = p[side.arm[1]] + jitter.upper * k
+                p[side.arm[2]] = p[side.arm[2]] + jitter.lower * k
+                p[side.arm[3]] = p[side.arm[3]] + jitter.hand * k
+            }
+        }
+        if stroke.side == .left { p = p.mirrored() }
+        return Key(at: stroke.time, pose: MotionPose.mix(.zero, p, share),
+                   right: stroke.side == .left ? 0 : share, left: stroke.side == .right ? 0 : share, pair: stroke.side == .both ? 1 : 0)
     }
 
     /// Each phrase she holds herself a little differently: her head turned and tilted, her chest with it, leaning in
@@ -421,10 +519,13 @@ struct VoicePerformance: Sendable, Equatable {
 
     // MARK: Reading a frame
 
-    static func read(_ keys: [Key], at t: TimeInterval) -> MotionPose {
-        guard let first = keys.first, let last = keys.last else { return .zero }
-        if t <= first.at { return first.pose }
-        if t >= last.at { return last.pose }
+    static func read(_ keys: [Key], at t: TimeInterval) -> MotionPose { key(keys, at: t).pose }
+
+    /// The keys at `t`.
+    static func key(_ keys: [Key], at t: TimeInterval) -> Key {
+        guard let first = keys.first, let last = keys.last else { return Key(at: t, pose: .zero) }
+        if t <= first.at { return first }
+        if t >= last.at { return last }
         // The last key at or before `t`.
         var lo = 0, hi = keys.count - 1
         while hi - lo > 1 {
@@ -432,23 +533,38 @@ struct VoicePerformance: Sendable, Equatable {
             if keys[mid].at <= t { lo = mid } else { hi = mid }
         }
         let a = keys[lo], b = keys[hi]
-        return a.pose == b.pose ? a.pose : MotionPose.mix(a.pose, b.pose, motionEase2((t - a.at) / max(1e-9, b.at - a.at)))
+        if a.pose == b.pose, b.by == nil { return a }
+        let u = (t - a.at) / max(1e-9, b.at - a.at), w = motionEase2(u)
+        var pose = MotionPose.mix(a.pose, b.pose, w)
+        // The bend is over a little before the end, so the last stretch is the stroke itself.
+        if let by = b.by { pose.add(by, weight: motionBump(u)) }
+        return Key(at: t, pose: pose, right: a.right + (b.right - a.right) * w, left: a.left + (b.left - a.left) * w,
+                   pair: a.pair + (b.pair - a.pair) * w)
     }
 
-    /// What her hands add to `base` (her stance with any gesture on it). A hand on her hip stays there and the other
-    /// one does its strokes; an elbow already bent bends less.
-    func handsPose(at t: TimeInterval, over base: MotionPose) -> MotionPose {
-        let keyed = Self.read(hands, at: t)
-        guard keyed != .zero else { return keyed }
-        let twin = keyed.mirrored()
-        func onHip(_ upper: MotionBone) -> Double { min(1, max(0, (base[upper].pitch - 10) / 25)) }
-        let right = onHip(.rightUpperArm), left = onHip(.leftUpperArm)
+    /// What her hands add to `base` (her stance with any gesture on it) to be where the strokes have them. A hand on her
+    /// hip stays there, one lying under the other does not leave without it, and the other one does its strokes.
+    func handsPose(at t: TimeInterval, over base: MotionPose, holding: HandHold = HandHold()) -> MotionPose {
+        let key = Self.key(hands, at: t)
+        guard !key.atRest else { return .zero }
+        let twin = key.pose.mirrored()
+        // With both, the lower hand follows once the upper one is off it, and is back before the upper is laid on it.
+        let both = key.pair * motionEase((max(key.right, key.left) - 0.12) / 0.6)
         var p = MotionPose()
-        for (bones, own, other) in [([MotionBone.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand], right, left),
-                                    ([.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand], left, right)] {
-            for bone in bones { p[bone] = keyed[bone] * (1 - own) + twin[bone] * other * (1 - own) }
-            let lower = bones[2]
-            p[lower].yaw *= 1 - min(0.8, max(0, abs(base[lower].yaw) - 15) / 90)
+        for bone in ArmShape.trunk { p[bone] = key.pose[bone] }
+        let stay = (right: 1 - (1 - holding.rightOnHip) * (1 - holding.rightUnder * (1 - both)),
+                    left: 1 - (1 - holding.leftOnHip) * (1 - holding.leftUnder * (1 - both)))
+        for (side, own, other, keeps, swaps) in [(MotionSide.right, key.right, key.left, stay.right, stay.left),
+                                                 (.left, key.left, key.right, stay.left, stay.right)] {
+            // Its own stroke, and the one the other hand would have made.
+            let mine = 1 - keeps, theirs = swaps * (1 - own) * (1 - keeps), w = own * mine + other * theirs
+            guard w > 0 else { continue }
+            // The upper of two clasped hands comes off the other before it goes anywhere, and is laid on it from above.
+            let above = side == .right ? holding.leftUnder : holding.rightUnder
+            let late = 1 - above * (1 - w) * (1 - w)
+            for bone in side.arm { p[bone] = (key.pose[bone] * mine + twin[bone] * theirs + base[bone] * -w) * late }
+            p[side] = (key.pose[side] * mine + twin[side] * theirs + base[side] * -w) * late
+            HandHold.lift(&p, side, by: above * motionBump(min(1, w / 0.5)))
         }
         return p
     }

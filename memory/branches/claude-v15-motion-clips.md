@@ -168,3 +168,54 @@ Rejected: not stated.
 Merging origin/claude/v15-voice-motion (94443f6) into claude/v15-motion-clips gave one conflict, in AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift. Then `swift test --filter 'Motion|Alive|Voice'` in AmikaCore/ (with PATH=/opt/swift/usr/bin:$PATH) failed at link: `undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'` at AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. Deleting the AmikaPhoneTurnTests.build folder and AmikaCorePackageTests.* under .build/x86_64-unknown-linux-gnu/debug then failed with `error: unable to load output file map`. Not yet resolved.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1457 tool","27b22fcf:L1463 agent"],"by":["claude-code"]} -->
+
+## F-voice-18200 Kokoro recording: misaki[en] fails to install; espeak-ng must be installed as a system package
+Recording a Kokoro af_heart reply with misaki failed twice. pip install misaki[en] (unverified) in a fresh venv failed with `ERROR: Failed to build 'spacy' when installing build dependencies for spacy`; pip install misaki (unverified) alone installed. Then phonemizer raised `RuntimeError: espeak not installed on your system`. What worked: apt-get install -y espeak-ng (unverified), after which espeakng_loader in the venv found its library. Kokoro files were fetched with curl from https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/ (onnx/model.onnx sha256 8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb; tokenizer.json sha256 77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34; voices/af_heart.bin sha256 d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1654 tool","27b22fcf:L1659 tool","27b22fcf:L1663 tool"],"by":["claude-code"]} -->
+
+## D-18208 Clasp hands: splay step in beats.py; right hand at z 0.209 with curl 11
+Decision: beats.py's shapes get a splay step that closes each finger toward its neighbours, and the clasp's right hand sits at (-0.062, 0.925, 0.209) with curl 11.
+Why: the user-visible lattice in the clasp ("the fingers splay in the clasp", L1757). At z 0.19 with curl 20 the clasped fingers overlapped 19.1 mm at the palm (pen.py, L1859); after the move zoom.py measured clasp 0.0 mm (L1866).
+Rejected: keeping z 0.19 with curl 20 (the 19.1 mm overlap).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1844 agent","27b22fcf:L1859 tool","27b22fcf:L1864 agent","27b22fcf:L1866 tool"],"by":["claude-code"]} -->
+
+## F-art-18213 Standin's rest fingers fan out; beats.py needs a splay step
+Measured on /home/user/her3d/standin.vrm at rest, in-plane finger angles in degrees: Thumb 61.2, Index 8.4, Middle -8.3, Ring -19.0, Little -26.7. The rest fingers fan out, so clasped or cupped hands show a lattice of fingers unless beats.py splays them first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1813 tool","27b22fcf:L1757 agent","27b22fcf:L1844 agent"],"by":["claude-code"]} -->
+
+## F-build-18203 Swift type name HandShape clashes in AmikaCore; renamed to FingerPose
+Adding a Swift type `HandShape` in AmikaCore/Sources/AmikaCore/Motion broke the build: `'HandShape' is ambiguous for type lookup in this context` at MotionTypes.swift:120 and :124. Fixed by renaming it to `FingerPose` (sed over MotionTypes.swift, ArmShape.swift, MotionClips.swift, VoicePerformance.swift). After that `swift build --build-path /home/user/core-build --target AmikaCore` printed `Build of target: 'AmikaCore' complete!`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1900 tool","27b22fcf:L1909 agent","27b22fcf:L1910 tool"],"by":["claude-code"]} -->
+
+## D-18209 Thinking head-follow lowered from 0.5 to 0.3
+Decision: in MotionDirector.swift the thinking head-follow is `1 - 0.3 * thought` (was `1 - 0.5 * thought`).
+Why: theHeadFollowsBigShiftsAndTheEyesKeepTheGaze failed on about 1,140 issues, e.g. `(abs(turn.yaw) → 2.765557331076857) > (3 → 3.0)` ("the head stayed put for a -20.794317027999107° look"). After the change the head run had no failure, and the 489-test motion run passed (L2252).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2186 agent","27b22fcf:L2209 agent","27b22fcf:L2217 agent","27b22fcf:L2218 tool","27b22fcf:L2252 tool"],"by":["claude-code"]} -->
+
+## D-18210 Stroke speed in VoicePerformance lowered from 260 to 220
+Decision: `static let turning` in AmikaCore/Sources/AmikaCore/Motion/VoicePerformance.swift changed from 260.0 to 220.0.
+Why: aNewLineOrAStopNeverMakesHerJump and everyValueStaysFiniteBoundedAndSmooth reported arm jumps of 6.0 to 8.4° in one frame against the 6° bar (e.g. `(jump → 6.645921640441067) < (6 → 6.0)`). The full motion set passed (489 tests) only after further edits (L2252).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2218 tool","27b22fcf:L2225 agent","27b22fcf:L2229 tool","27b22fcf:L2244 tool","27b22fcf:L2252 tool"],"by":["claude-code"]} -->
+
+## F-art-18214 figure.py cannot read sparse face targets on the stand-in
+tools/live3d/figure.py failed on the made-up stand-in `/home/user/her3d/standin.vrm` with `KeyError: 'bufferView'` at the face target read (`read(target["POSITION"])`): the target accessors are sparse, with a `sparse` block and no bufferView. figure.py's read() was changed to handle sparse accessors (L2132); after that author.py loads the stand-in (L2264).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2122 tool","27b22fcf:L2128 agent","27b22fcf:L2132 agent","27b22fcf:L2264 tool"],"by":["claude-code"]} -->
+
+## F-build-18204 A Swift build fails if a source file is edited while it runs
+A Swift build that reads a source file being edited at the same time fails with `error: input file '/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/Motion/MotionLayers.swift' was modified during the build`. Do not edit sources while `swift build` runs; wait for it to finish, then rebuild.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2165 tool","27b22fcf:L2177 agent"],"by":["claude-code"]} -->
+
+## F-tools-18203 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash tool timeouts (seen in this project): a call with no timeout set was moved to the background at 120 s, with the notice "Command did not complete within its 120s timeout and was moved to the background (ID: ...)"; the tool said to read the output file and not start a second copy. Calls with `timeout` 600000 ms ran in the foreground for 125 s and 147 s without moving. An earlier HomeBisect run was moved after 600 s with "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command". Read the output file with Read, or wait for the notice; never start a second copy.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L2136 tool","27b22fcf:L2178 agent","27b22fcf:L2204 tool"],"by":["claude-code"]} -->

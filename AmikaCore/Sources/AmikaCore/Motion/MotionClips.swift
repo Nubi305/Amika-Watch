@@ -15,7 +15,7 @@ public struct MotionClip: Sendable, Equatable {
 
     enum Kind: Sendable, Equatable {
         case rest, handsFront, handOnHip, lookAround, hairTouch, stretch, handRub, shoulderRoll
-        case wave, shrug, openPalms, nod, handUp, index, side
+        case wave, shrug, openPalms, nod, handUp, index, side, giggle, laugh
     }
 
     /// The pose `t` seconds into the clip (bones the clip leaves alone stay zero).
@@ -29,7 +29,7 @@ public struct MotionClip: Sendable, Equatable {
         case .rest, .handsFront, .handOnHip: Set(MotionBone.allCases)
         case .lookAround, .shoulderRoll, .nod: []
         case .hairTouch: [.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
-        case .stretch, .handRub, .shrug, .openPalms:
+        case .stretch, .handRub, .shrug, .openPalms, .giggle, .laugh:
             [.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand, .rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
         case .wave, .handUp, .index, .side: [.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
         }
@@ -61,6 +61,11 @@ extension MotionClip {
     public static let index = MotionClip(name: "index", length: 2.0, stroke: 0.75, kind: .index)
     public static let side = MotionClip(name: "side", length: 2.2, stroke: 0.75, kind: .side)
 
+    /// A small laugh: her shoulders, and her fingers before her mouth, the nose free. And the big one, a hand to her
+    /// chest and the other across her belly.
+    public static let giggle = MotionClip(name: "giggle", length: 2.5, stroke: 0.6, kind: .giggle)
+    public static let laugh = MotionClip(name: "laugh", length: 3.0, stroke: 0.6, kind: .laugh)
+
     static let armBones: Set<MotionBone> = [.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand,
                                             .rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
 
@@ -78,7 +83,19 @@ extension MotionClip {
         p[.rightLowerArm] = BoneAngles(yaw: 15)
         p[.leftHand] = BoneAngles(roll: -6)
         p[.rightHand] = BoneAngles(roll: 6)
+        p.leftFingers = .relaxed
+        p.rightFingers = .relaxed
         return p
+    }
+
+    private static let clasped = ArmShape.clasp.over(armsDown, right: 1, left: 1, body: 0)
+    private static let rubbed = ArmShape.rub.over(armsDown, right: 1, left: 1, body: 0)
+
+    /// Laughing shakes her in a few bursts, each smaller than the one before.
+    private static func chuckle(_ t: TimeInterval, from: TimeInterval, to: TimeInterval) -> Double {
+        guard t > from, t < to else { return 0 }
+        let u = (t - from) / (to - from)
+        return sin(2 * Double.pi * 4.6 * (t - from)) * motionBump(0.5 * u + 0.25) * (1 - 0.6 * u) * min(1, u * 6) * min(1, (1 - u) * 5)
     }
 
     static func poseFor(_ kind: Kind, _ t: TimeInterval) -> MotionPose {
@@ -87,14 +104,9 @@ extension MotionClip {
         case .rest:
             break
         case .handsFront:
-            // Hands loosely together in front of her belly (wrists 12 cm apart, 13 cm in front of the hip line).
+            // One hand over the back of the other in front of her belly.
+            p = clasped
             p[.spine] = BoneAngles(pitch: 1)
-            p[.leftUpperArm] = BoneAngles(pitch: 8.5, yaw: -49, roll: -74.5)
-            p[.rightUpperArm] = BoneAngles(pitch: 8.5, yaw: 49, roll: 74.5)
-            p[.leftLowerArm] = BoneAngles(yaw: -61.5)
-            p[.rightLowerArm] = BoneAngles(yaw: 61.5)
-            p[.leftHand] = BoneAngles(yaw: -10, roll: -10)
-            p[.rightHand] = BoneAngles(yaw: 10, roll: 10)
         case .handOnHip:
             // Her left hand at her hip, the elbow out to the side and back (the wrist at the hip's side, level with
             // the top of the pelvis).
@@ -102,6 +114,7 @@ extension MotionClip {
             p[.leftLowerArm] = BoneAngles(yaw: -74.5)
             p[.leftHand] = BoneAngles(pitch: 10, roll: -20)
             p[.spine] = BoneAngles(roll: -1)
+            p.leftFingers = FingerPose(curl: 32, together: 0.8)
         case .lookAround:
             // Head and neck turn one way, then the other, then back (her eyes go with the gaze layer).
             let u = t / 4.5
@@ -116,6 +129,7 @@ extension MotionClip {
             p[.rightLowerArm] = BoneAngles(yaw: 128)
             p[.rightHand] = BoneAngles(pitch: -10, roll: 20)
             p[.head] = BoneAngles(roll: 6 * motionBump(t / 3.6))
+            p.rightFingers = FingerPose(curl: 26, together: 0.6)
         case .stretch:
             p[.leftUpperArm] = BoneAngles(pitch: -30, roll: -36)
             p[.rightUpperArm] = BoneAngles(pitch: -30, roll: 36)
@@ -124,11 +138,8 @@ extension MotionClip {
             p[.chest] = BoneAngles(pitch: -5 * motionBump(t / 4.2))
             p[.head] = BoneAngles(pitch: -4 * motionBump(t / 4.2))
         case .handRub:
-            let rub = sin(2 * Double.pi * 1.6 * t)
-            p[.leftUpperArm] = BoneAngles(pitch: 7, yaw: -48.5, roll: -72)
-            p[.rightUpperArm] = BoneAngles(pitch: 7, yaw: 48.5, roll: 72)
-            p[.leftLowerArm] = BoneAngles(yaw: -69 + 6 * rub)
-            p[.rightLowerArm] = BoneAngles(yaw: 69 + 6 * rub)
+            // The upper hand drawn up and down along the back of the lower one.
+            p = MotionPose.mix(clasped, rubbed, 0.5 - 0.5 * cos(2 * Double.pi * 1.2 * t))
         case .shoulderRoll:
             let u = t / 2.6
             p = MotionPose()
@@ -141,23 +152,11 @@ extension MotionClip {
             p[.rightUpperArm] = BoneAngles(pitch: -14, roll: -18)
             p[.rightLowerArm] = BoneAngles(roll: -78 + swing)
             p[.rightHand] = BoneAngles(roll: -6)
+            p.rightFingers = FingerPose(curl: 8, together: 0.4)
         case .shrug:
-            p[.leftShoulder] = BoneAngles(roll: 9)
-            p[.rightShoulder] = BoneAngles(roll: -9)
-            p[.leftUpperArm] = BoneAngles(pitch: -8, roll: -56)
-            p[.rightUpperArm] = BoneAngles(pitch: -8, roll: 56)
-            p[.leftLowerArm] = BoneAngles(yaw: -70)
-            p[.rightLowerArm] = BoneAngles(yaw: 70)
-            p[.leftHand] = BoneAngles(pitch: 30, roll: -30)
-            p[.rightHand] = BoneAngles(pitch: 30, roll: 30)
-            p[.head] = BoneAngles(roll: 5 * motionBump(t / 1.9))
+            p = ArmShape.shrug.over(p, right: 1, left: 1, body: motionBump(t / 1.9))
         case .openPalms:
-            p[.leftUpperArm] = BoneAngles(pitch: -24, yaw: 6, roll: -60)
-            p[.rightUpperArm] = BoneAngles(pitch: -24, yaw: -6, roll: 60)
-            p[.leftLowerArm] = BoneAngles(yaw: -58)
-            p[.rightLowerArm] = BoneAngles(yaw: 58)
-            p[.leftHand] = BoneAngles(pitch: 25, roll: -35)
-            p[.rightHand] = BoneAngles(pitch: 25, roll: 35)
+            p = ArmShape.open.over(p, right: 1, left: 1, body: 0)
         case .handUp:
             // Her right hand raised high beside her head, the elbow bent, the palm forward.
             p[.rightShoulder] = BoneAngles(roll: -8)
@@ -165,13 +164,10 @@ extension MotionClip {
             p[.rightLowerArm] = BoneAngles(roll: -35)
             p[.rightHand] = BoneAngles(pitch: -10)
             p[.head] = BoneAngles(roll: -2 * motionBump(t / 2.2))
+            p.rightFingers = FingerPose(curl: 8, together: 0.6)
         case .index:
-            // Her right forearm points forward and a little up, the upper arm forward from her side (no fingers yet:
-            // the whole hand points).
-            p[.rightShoulder] = BoneAngles(roll: -2)
-            p[.rightUpperArm] = BoneAngles(pitch: 0, yaw: 58, roll: 48)
-            p[.rightLowerArm] = BoneAngles(yaw: 30, roll: -14)
-            p[.rightHand] = BoneAngles(roll: 4)
+            // Her forefinger up before her.
+            p = ArmShape.count.over(p, right: 1, left: 0, body: 0)
         case .side:
             // Her right arm sweeps out to the side, open, as if showing something over there; the head turns with it.
             p[.rightShoulder] = BoneAngles(roll: -3)
@@ -179,6 +175,24 @@ extension MotionClip {
             p[.rightLowerArm] = BoneAngles(yaw: 18)
             p[.rightHand] = BoneAngles(pitch: 20, roll: 18)
             p[.head] = BoneAngles(yaw: -5 * motionBump(t / 2.2))
+            p.rightFingers = FingerPose(curl: 10, together: 0.6)
+        case .giggle:
+            let shake = chuckle(t, from: 0.45, to: 1.9), held = motionEnvelope(t, length: 2.5, attack: 0.6, release: 0.7)
+            p = ArmShape.giggle.over(p, right: 1, left: 1, body: 0)
+            p[.leftShoulder] = p[.leftShoulder] + BoneAngles(roll: 2 * held + 2.2 * shake)
+            p[.rightShoulder] = p[.rightShoulder] + BoneAngles(roll: -2 * held - 2.2 * shake)
+            p[.spine] = BoneAngles(pitch: 1.5 * held)
+            p[.chest] = BoneAngles(pitch: 1.6 * held + 0.7 * shake)
+            p[.head] = BoneAngles(pitch: 2.5 * held - 0.5 * shake, yaw: -2 * held, roll: -4 * held)
+        case .laugh:
+            let shake = chuckle(t, from: 0.4, to: 2.4), held = motionEnvelope(t, length: 3, attack: 0.6, release: 0.9)
+            p = ArmShape.laugh.over(p, right: 1, left: 1, body: 0)
+            p[.leftShoulder] = p[.leftShoulder] + BoneAngles(roll: 2 * held + 2.6 * shake)
+            p[.rightShoulder] = p[.rightShoulder] + BoneAngles(roll: -2 * held - 2.6 * shake)
+            p[.spine] = BoneAngles(pitch: -1.5 * held)
+            p[.chest] = BoneAngles(pitch: -2.5 * held + 1.4 * shake)
+            p[.neck] = BoneAngles(pitch: -2 * held)
+            p[.head] = BoneAngles(pitch: -5 * held + 0.8 * shake, roll: 3.5 * held)
         case .nod:
             // Two dips of the head, the first and deeper on the word.
             p = MotionPose()
@@ -190,14 +204,29 @@ extension MotionClip {
     }
 }
 
+/// How far each hand is on her hip, and how far it lies under the other one, 0...1. One on her hip stays there while she
+/// talks; one under the other cannot leave alone. The other hand makes its strokes for it.
+struct HandHold: Sendable, Equatable {
+    var leftOnHip = 0.0, rightOnHip = 0.0, leftUnder = 0.0, rightUnder = 0.0
+
+    static func + (a: HandHold, b: HandHold) -> HandHold {
+        HandHold(leftOnHip: a.leftOnHip + b.leftOnHip, rightOnHip: a.rightOnHip + b.rightOnHip,
+                 leftUnder: a.leftUnder + b.leftUnder, rightUnder: a.rightUnder + b.rightUnder)
+    }
+}
+
 /// Which base idle she stands in, and when a rare variant plays (MOTION_SPEC rule 9).
 struct IdleSchedule: Sendable, Equatable {
     /// How long she stays in one base idle before crossfading to another: the mean of five draws (Bates-5, take 5),
     /// so most holds sit near the middle (15.5 s) and few at the ends.
     static let hold: ClosedRange<Double> = 9...22
     static let crossfade: TimeInterval = 1.4
+    /// Into and out of her clasped hands takes longer: her arms have far to go, one after the other.
+    static let claspFade: TimeInterval = 2.2
     /// Which base idles look the same mirrored (within 0.01°).
+    /// Her clasped hands count as one: changing which hand is on top would take one through the other.
     static let symmetric: [Bool] = MotionClip.baseIdles.map { clip in
+        if clip.kind == .handsFront { return true }
         let p = clip.pose(at: 0), m = p.mirrored()
         return MotionBone.allCases.allSatisfy { b in
             abs(p[b].pitch - m[b].pitch) < 0.01 && abs(p[b].yaw - m[b].yaw) < 0.01 && abs(p[b].roll - m[b].roll) < 0.01
@@ -280,13 +309,43 @@ struct IdleSchedule: Sendable, Equatable {
         }
     }
 
+    /// How long the crossfade into the current idle takes.
+    private var fade: TimeInterval {
+        [current, previous ?? current].contains { MotionClip.baseIdles[$0].kind == .handsFront } ? Self.claspFade : Self.crossfade
+    }
+
     /// The base pose at `t`: the current idle, crossfading in from the previous one.
     func basePose(at t: TimeInterval) -> MotionPose {
         func sided(_ p: MotionPose, _ side: Double) -> MotionPose { side < 0 ? p.mirrored() : p }
         let now = sided(MotionClip.baseIdles[current].pose(at: t - since), side)
-        guard let previous, t < since + Self.crossfade else { return now }
+        guard let previous, t < since + fade else { return now }
         let before = sided(MotionClip.baseIdles[previous].pose(at: t - since), previousSide)
-        return MotionPose.mix(before, now, motionEase2((t - since) / Self.crossfade))
+        let u = (t - since) / fade
+        var out = MotionPose.mix(before, now, motionEase2(u))
+        // Into her clasped hands the lower one goes first and the upper is laid on it; out of them the upper leaves first.
+        for (clasp, sign, last) in [(current, side, true), (previous, previousSide, false)] where MotionClip.baseIdles[clasp].kind == .handsFront {
+            for (arm, upper) in [(MotionSide.right, sign > 0), (.left, sign < 0)] {
+                let late = upper == last
+                let w = motionEase2(late ? (u - 0.2) / 0.8 : u / 0.8)
+                for bone in arm.arm { out[bone] = BoneAngles.mix(before[bone], now[bone], w) }
+                out[arm] = FingerPose.mix(before[arm], now[arm], w)
+            }
+        }
+        return out
+    }
+
+    /// What each hand is doing in this stance that her words' strokes leave alone.
+    func holding(at t: TimeInterval) -> HandHold {
+        func hold(_ clip: Int, _ side: Double, _ w: Double) -> HandHold {
+            switch MotionClip.baseIdles[clip].kind {
+            case .handOnHip: side > 0 ? HandHold(leftOnHip: w) : HandHold(rightOnHip: w)
+            case .handsFront: side > 0 ? HandHold(leftUnder: w) : HandHold(rightUnder: w)
+            default: HandHold()
+            }
+        }
+        guard let previous, t < since + fade else { return hold(current, side, 1) }
+        let u = motionEase2((t - since) / fade)
+        return hold(current, side, u) + hold(previous, previousSide, 1 - u)
     }
 
     var baseName: String { MotionClip.baseIdles[current].name }
@@ -315,6 +374,9 @@ func motionOverlay(_ base: MotionPose, clip: MotionClip, at t: TimeInterval, wei
             // A clip built on `armsDown` holds the resting arms in the bones it doesn't own: those are not added.
             out[bone] = base[bone] + pose[bone] * weight
         }
+    }
+    for (side, hand) in [(MotionSide.left, MotionBone.leftHand), (.right, .rightHand)] where owns.contains(hand) {
+        out[side] = FingerPose.mix(base[side], pose[side], weight)
     }
     return out
 }

@@ -9,6 +9,10 @@ enum MotionDump {
         var name: String
         /// Each frame: 22 bones x (pitch, yaw, roll) in degrees, then the hips' offset in metres.
         var frames: [[Double]]
+        /// Each frame: her left fingers' curl, together and point, then her right's.
+        var fingers: [[Double]] = []
+        /// Each frame's expression weights, by MotionExpression.
+        var face: [[Double]] = []
         /// The base idle, variant or gesture named by the trace, each frame.
         var playing: [String]
     }
@@ -27,14 +31,19 @@ enum MotionDump {
             .map { ($0 * 100_000).rounded() / 100_000 }
     }
 
+    static func hands(_ p: MotionPose) -> [Double] {
+        [p.leftFingers, p.rightFingers].flatMap { [$0.curl, $0.together, $0.point] }.map { ($0 * 1000).rounded() / 1000 }
+    }
+
     static func clip(_ clip: MotionClip) -> Track {
         let frames = Int((clip.length > 0 ? clip.length : 5) * fps)
         return Track(name: "clip/" + clip.name, frames: (0...frames).map { row(clip.pose(at: Double($0) / fps)) },
+                     fingers: (0...frames).map { hands(clip.pose(at: Double($0) / fps)) },
                      playing: Array(repeating: clip.name, count: frames + 1))
     }
 
     static func run(_ name: String, state: PetState, seconds: Double, seed: UInt64, plan: SpeechPlan? = nil,
-                    body: MotionBody = body) -> Track {
+                    body: MotionBody = body, madeUpVoice: Bool = true) -> Track {
         var director = MotionDirector(seed: seed, start: 0)
         director.body = body
         if let plan { director.speak(plan, now: 0) }
@@ -42,11 +51,13 @@ enum MotionDump {
         for i in 0...Int(seconds * fps) {
             let t = Double(i) / fps
             // A made-up voice: syllables at about 4 a second, its pitch wandering.
-            let voice = plan.map { _ in
+            let voice = !madeUpVoice ? nil : plan.map { _ in
                 MotionVoice(loudness: 0.55 + 0.35 * sin(t * 2 * .pi * 3.9) * sin(t * 0.9), pitch: 0.6 * sin(t * 1.7) * sin(t * 0.43))
             }
             let f = director.frame(at: t, input: MotionInput(state: state, voice: voice))
             track.frames.append(row(f.pose))
+            track.fingers.append(hands(f.pose))
+            track.face.append(f.expressions.map { ($0 * 1000).rounded() / 1000 })
             track.playing.append(f.trace.gesture ?? f.trace.variant ?? f.trace.baseClip)
         }
         return track
@@ -84,9 +95,36 @@ enum MotionDump {
             + String(format: "; first minute %.2f, last %.2f", best[0].first ?? 0, best[0].last ?? 0)
     }
 
+    /// A recorded line: its words, every token's phoneme and time, and its audio, 16-bit, one channel.
+    struct Line: Decodable {
+        struct Token: Decodable { var p: String; var s: Double; var e: Double }
+        var text: String
+        var seconds: Double
+        var timings: [Token]
+    }
+
+    /// Her saying one recorded line, for each seed, from the moment she is told of it, half a second before the voice,
+    /// to a second after it. LINE.json's audio is LINE.wav.
+    static func talk(_ line: URL, to url: URL, body: MotionBody) throws {
+        let said = try JSONDecoder().decode(Line.self, from: Data(contentsOf: line))
+        let sound = try Data(contentsOf: line.deletingPathExtension().appendingPathExtension("wav")).dropFirst(44)
+        let bytes = [UInt8](sound)
+        let samples = stride(from: 0, to: bytes.count - 1, by: 2).map { Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8) }
+        // Kokoro's own steps again, rounded where each token ends, so no error adds up.
+        let step = SpeechPlanner.kokoroFrame
+        func at(_ t: Double) -> Int { Int((t / step).rounded()) }
+        let spoken = SpokenLine(text: said.text, tokens: said.timings.map(\.p), durations: said.timings.map { at($0.e) - at($0.s) },
+                                samples: samples, rate: 24_000)
+        let tracks = ([1, 7, 42, 1234, 98765] as [UInt64]).map { seed in
+            run("line/\(seed)", state: .talking, seconds: SpokenLine.headStart + said.seconds + 1, seed: seed,
+                plan: spoken.starting(at: SpokenLine.headStart), body: body, madeUpVoice: false)
+        }
+        try JSONEncoder().encode(tracks).write(to: url)
+    }
+
     static func write(to url: URL, body: MotionBody = body) throws {
         var tracks = (MotionClip.baseIdles + MotionClip.variants
-            + [.wave, .shrug, .openPalms, .nod, .handUp, .index, .side]).map(clip)
+            + [.wave, .shrug, .openPalms, .nod, .handUp, .index, .side, .giggle, .laugh]).map(clip)
         for seed: UInt64 in [1, 7, 42] {
             tracks.append(run("idle/\(seed)", state: .idle, seconds: 60, seed: seed, body: body))
             tracks.append(run("thinking/\(seed)", state: .thinking, seconds: 60, seed: seed, body: body))

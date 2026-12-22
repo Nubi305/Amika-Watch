@@ -45,11 +45,18 @@ class Figure:
         self.bone = {b: v["node"] for b, v in human.items()}  # VRM name -> node
         self.joints = {b: self.place[i] for b, i in self.bone.items()}
 
+        def table(part, kind, count, w):
+            at = g["bufferViews"][part["bufferView"]].get("byteOffset", 0) + part.get("byteOffset", 0)
+            return np.frombuffer(binary, KIND[kind], count * w, at).reshape(count, w)
+
         def read(i):
-            a, v = g["accessors"][i], g["bufferViews"][g["accessors"][i]["bufferView"]]
-            w = WIDTH[a["type"]]
-            return np.frombuffer(binary, KIND[a["componentType"]], a["count"] * w,
-                                 v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(a["count"], w)
+            a = g["accessors"][i]
+            kind, count, w = a["componentType"], a["count"], WIDTH[a["type"]]
+            out = table(a, kind, count, w) if "bufferView" in a else np.zeros((count, w), KIND[kind])
+            if some := a.get("sparse"):  # only the ones that are not 0 are written, as a face's shapes are
+                out = out.copy()
+                out[table(some["indices"], some["indices"]["componentType"], some["count"], 1)[:, 0]] = table(some["values"], kind, some["count"], w)
+            return out
 
         def picture(i):
             v = g["bufferViews"][g["images"][g["textures"][i]["source"]]["bufferView"]]
@@ -65,6 +72,11 @@ class Figure:
                                        image=picture(t["index"]) if t else None))
         cols = {k: [] for k in ("v", "n", "uv", "j", "w", "t", "m", "p")}
         base = 0
+        #: {expression: [(where its vertices start, how each moves)]}
+        self.face = {}
+        shown = {(b["node"], b["index"]): (name, b["weight"]) for name, e in
+                 g["extensions"]["VRMC_vrm"].get("expressions", {}).get("preset", {}).items() for b in e.get("morphTargetBinds") or []}
+        holder = {n["mesh"]: i for i, n in enumerate(nodes) if "mesh" in n}
         skin = g["skins"][0]["joints"]
         for part, mesh in enumerate(g["meshes"]):
             for p in mesh["primitives"]:
@@ -79,6 +91,10 @@ class Figure:
                 cols["t"].append(t + base)
                 cols["m"].append(np.full(len(t), p["material"]))
                 cols["p"].append(np.full(len(t), part))
+                for k, target in enumerate(p.get("targets", [])):
+                    if (holder.get(part), k) in shown and "POSITION" in target:
+                        name, weight = shown[holder[part], k]
+                        self.face.setdefault(name, []).append((base, read(target["POSITION"]).astype(float) * weight))
                 base += len(v)
         for k, x in cols.items():
             setattr(self, k, np.concatenate(x))
@@ -115,21 +131,27 @@ class Figure:
             at(i)
         return done
 
-    def skinned(self, posed):
+    def skinned(self, posed, face=None):
         q = np.array([posed[i][1] for i in range(len(self.names))])
         p = np.array([posed[i][0] for i in range(len(self.names))])
         rest = np.array([self.place[i] for i in range(len(self.names))])
+        rested = self.v
+        if face:
+            rested = rested.copy()
+            for name, weight in face.items():
+                for start, moves in self.face.get(name, []) if weight else []:
+                    rested[start:start + len(moves)] += weight * moves
         v, n = np.zeros_like(self.v), np.zeros_like(self.n)
         for k in range(4):
             j, w = self.j[:, k], self.w[:, k:k + 1]
-            v += w * (q_act(q[j], self.v - rest[j]) + p[j])
+            v += w * (q_act(q[j], rested - rest[j]) + p[j])
             n += w * q_act(q[j], self.n)
         return v, n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
 
-    def draw(self, turns, hips=(0, 0, 0), view=0.0, size=(400, 700), middle=(0.0, 0.82), tall=1.85, smooth=2):
+    def draw(self, turns, hips=(0, 0, 0), view=0.0, size=(400, 700), middle=(0.0, 0.82), tall=1.85, smooth=2, face=None):
         """A picture from `view` degrees round her (0 in front, + towards her left), `tall` metres high about `middle`
-        (metres right of her centre and above the floor)."""
-        v, n = self.skinned(self.pose(turns, hips))
+        (metres right of her centre and above the floor), her face as `face` {expression: weight}."""
+        v, n = self.skinned(self.pose(turns, hips), face)
         a = np.radians(view)
         right, toward = np.array([np.cos(a), 0, -np.sin(a)]), np.array([np.sin(a), 0, np.cos(a)])
         W, H = size[0] * smooth, size[1] * smooth

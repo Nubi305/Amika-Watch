@@ -8,6 +8,8 @@ public enum MotionGesture: String, Sendable, CaseIterable {
     case wave, shrug, openPalms, nod, hairTouch
     /// From her mind's tags (GestureTags): a hand raised high, a point forward, a sweep out to the side.
     case handUp, index, side
+    /// A small laugh, her fingers before her mouth, and a big one.
+    case giggle, laugh
 
     public var clip: MotionClip {
         switch self {
@@ -19,17 +21,20 @@ public enum MotionGesture: String, Sendable, CaseIterable {
         case .openPalms: .openPalms
         case .nod: .nod
         case .hairTouch: .hairTouch
+        case .giggle: .giggle
+        case .laugh: .laugh
         }
     }
 }
 
 /// What a reply (or one sentence of it) does, as far as her body goes (BEAT, Cassell 2001: intent picks the gesture).
 public enum ReplyIntent: String, Sendable, CaseIterable {
-    case greeting, farewell, unsure, agreeing, explaining, shy, plain
+    case greeting, farewell, laughing, unsure, agreeing, explaining, shy, plain
 
     public var gesture: MotionGesture? {
         switch self {
         case .greeting, .farewell: .wave
+        case .laughing: .giggle
         case .unsure: .shrug
         case .agreeing: .nod
         case .explaining: .openPalms
@@ -43,6 +48,8 @@ public enum ReplyIntent: String, Sendable, CaseIterable {
 public enum GestureRules {
     static let greeting: Set<String> = ["hi", "hello", "hey", "morning", "hiya"]
     static let farewell: Set<String> = ["bye", "goodbye", "goodnight", "night", "later"]
+    /// Only written laughter: "that's funny" is no laugh.
+    static let laughing: Set<String> = ["haha", "hahaha", "hehe", "heh", "ha"]
     static let agreeing: Set<String> = ["yes", "yeah", "yep", "exactly", "absolutely", "sure", "agreed", "right"]
     static let unsure: Set<String> = ["maybe", "perhaps", "dunno", "hmm", "guess", "unsure"]
     static let shy: Set<String> = ["aw", "aww", "thanks", "thank", "sweet", "blush"]
@@ -63,6 +70,7 @@ public enum GestureRules {
             if greeting.contains(w) { return (.greeting, i) }
             if farewell.contains(w) { return (.farewell, i) }
         }
+        if let i = words.firstIndex(where: laughing.contains) { return (.laughing, i) }
         if let first = words.first, agreeing.contains(first) { return (.agreeing, 0) }
         for (i, w) in words.enumerated() {
             if unsure.contains(w) { return (.unsure, i) }
@@ -132,6 +140,37 @@ public struct GestureCue: Sendable, Equatable {
     }
 }
 
+/// A word her hands may take up, and when she says it.
+public struct WordCue: Sendable, Equatable {
+    public enum Word: Sendable, CaseIterable { case herself, you, count, no, unsure }
+
+    public var time: TimeInterval
+    public var word: Word
+
+    public init(time: TimeInterval, word: Word) {
+        self.time = time
+        self.word = word
+    }
+
+    private static let words: [String: Word] = {
+        var out: [String: Word] = [:]
+        for (word, all) in [(Word.herself, ["i", "i'd", "i'll", "i'm", "i've", "me", "my", "mine", "myself"]),
+                            (.you, ["you", "you'd", "you'll", "you're", "you've", "your", "yours"]),
+                            (.count, ["one", "two", "three", "first", "second", "third", "then", "next", "finally", "lastly", "also"]),
+                            (.no, ["no", "not", "never", "nothing", "none", "nobody", "anyway", "don't", "won't", "can't", "isn't"]),
+                            (.unsure, ["maybe", "perhaps", "guess", "somehow", "whatever", "whether"])] {
+            for w in all { out[w] = word }
+        }
+        return out
+    }()
+
+    /// A word as it is written, its marks taken off.
+    static func of(_ written: some StringProtocol) -> Word? {
+        let plain = written.lowercased().replacingOccurrences(of: "\u{2019}", with: "'").trimmingCharacters(in: .punctuationCharacters)
+        return !plain.isEmpty && plain.allSatisfy(\.isNumber) ? .count : words[plain]
+    }
+}
+
 /// One turn of her speech, known before it plays (her voice gives every token's time): when the audio starts and
 /// ends, its stressed syllables, its mouth shapes, and its gesture.
 public struct SpeechPlan: Sendable, Equatable {
@@ -148,12 +187,15 @@ public struct SpeechPlan: Sendable, Equatable {
     public var phrases: [SpeechPhrase]
     /// Its sentences and what each does (LineMeaning), in order; empty: nothing known of its words.
     public var sentences: [SpokenSentence]
+    /// The words her hands may take up, in order.
+    public var cues: [WordCue]
     /// How her voice moves over it, when its audio was measured (`voiced(by:)`); nil: from the words' timing alone.
     public private(set) var voice: VoiceProsody?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
                 gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = [],
-                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = []) {
+                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = [], cues: [WordCue] = []) {
+        self.cues = cues.sorted { $0.time < $1.time }
         self.sentences = sentences.sorted { $0.start < $1.start }
         self.phrases = phrases.sorted { $0.start < $1.start }
         self.start = start
@@ -181,7 +223,8 @@ public struct SpeechPlan: Sendable, Equatable {
                           gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: $0.wordTime + d, holdUntil: $0.holdUntil.map { $0 + d }) },
                           face: face, lips: lips.map { $0.lowerBound + d...$0.upperBound + d },
                           phrases: phrases.map { SpeechPhrase(start: $0.start + d, end: $0.end + d, asks: $0.asks) },
-                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) })
+                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) },
+                          cues: cues.map { WordCue(time: $0.time + d, word: $0.word) })
             .voiced(by: voice)
     }
 }

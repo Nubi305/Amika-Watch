@@ -10,7 +10,8 @@ import SIMDCompat
 /// joints read back from the model.
 @Suite("Her feet stand still on a model")
 struct FeetTests {
-    /// The fastest a foot or toe joint goes over a minute, cm/s, and the farthest it gets from where it stood, cm.
+    /// The fastest a foot or toe joint goes over a minute while it is on the floor (no more than
+    /// 0.3 mm up; a small step lifts it), cm/s, and the farthest it gets from where it stood, cm.
     func slide(_ instance: VRMInstance, _ body: MotionBody, state: PetState) -> (speed: Double, drift: Double) {
         let driver = Live3DPoseDriver(instance, facing: 1)
         let nodes = [HumanoidBone.leftFoot, .leftToes, .rightFoot, .rightToes].compactMap { instance.node(for: $0) }
@@ -22,7 +23,9 @@ struct FeetTests {
             let now = nodes.map { instance.pose.worldPosition(ofNode: $0) }
             if first.isEmpty { first = now }
             for k in now.indices {
-                if !last.isEmpty { speed = max(speed, simd_distance(now[k], last[k]) * 30 * 100) }
+                if !last.isEmpty, max(now[k].y, last[k].y) < first[k].y + 0.0003 {
+                    speed = max(speed, hypot(now[k].x - last[k].x, now[k].z - last[k].z) * 30 * 100)
+                }
                 drift = max(drift, simd_distance(now[k], first[k]) * 100)
             }
             last = now
@@ -37,7 +40,7 @@ struct FeetTests {
         #expect(body != .standard)
         for state in [PetState.idle, .thinking, .listening] {
             let own = slide(instance, body, state: state)
-            #expect(own.speed < 0.05 && own.drift < 0.05, "\(state): \(own.speed) cm/s, \(own.drift) cm")
+            #expect(own.speed < 0.3 && own.drift < 7, "\(state): \(own.speed) cm/s, \(own.drift) cm")
             // Before the app hands the model's legs over, the standard ones: still inside the brief's 1 cm/s.
             let standard = slide(instance, .standard, state: state)
             print("feet", URL(fileURLWithPath: path).lastPathComponent, state, "own legs", own, "standard legs", standard)

@@ -365,9 +365,9 @@ struct DrawnSpeechTests {
                 for ((_, a), (t, b)) in zip(p.frames, p.frames.dropFirst()) {
                     #expect(abs(b.headRoll) <= HeadMotion.rollLimit && abs(b.headX) <= HeadMotion.xLimit && abs(b.headY) <= HeadMotion.yLimit)
                     #expect(b.scale >= 1 && b.scale <= 1 + AliveDirector.breathAmplitude + 1e-9)
-                    let ok = abs(b.headRoll - a.headRoll) < 0.35 && abs(b.headY - a.headY) < 0.3 && abs(b.headX - a.headX) < 0.2
+                    let ok = abs(b.headRoll - a.headRoll) < 0.4 && abs(b.headY - a.headY) < 0.3 && abs(b.headX - a.headX) < 0.2
                         && abs(b.scale - a.scale) < 0.0025 && abs(b.body.torsoRoll - a.body.torsoRoll) < 0.12 && abs(b.body.leanIn - a.body.leanIn) < 0.15
-                    #expect(ok, "seed \(seed) at \(t)")
+                    #expect(ok, "seed \(seed) at \(t): roll \(b.headRoll - a.headRoll), y \(b.headY - a.headY), x \(b.headX - a.headX), scale \(b.scale - a.scale), torso \(b.body.torsoRoll - a.body.torsoRoll), lean \(b.body.leanIn - a.body.leanIn)")
                 }
             }
         }

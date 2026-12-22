@@ -33,6 +33,8 @@ SIGN = {"left": 1.0, "right": -1.0}
 NONE = np.array([0, 0, 0, 1.0])
 #: How far her arms drop towards her sides on the way from one stance to the next, 0-1.
 LOOSE = 0.3
+#: How long one hand waits for the other on the way into and out of her clasped hands, seconds.
+PATIENCE = 0.6
 #: How long after her hips each part sets off, seconds.
 LAG = {"spine": 0.05, "chest": 0.1, "upperChest": 0.12, "neck": 0.2, "head": 0.24, "Shoulder": 0.12, "UpperArm": 0.14,
        "LowerArm": 0.2, "Hand": 0.28}
@@ -138,12 +140,12 @@ STANCES = [
            {"left": Hand((0.268, 0.830, 0.0), (0.12, -1, 0.10), (-1, -0.1, 0.1), (0.5, 0, -1), 20),
             "right": Hand((-0.150, 0.838, 0.150), (0.30, -1, 0.02), (0.35, 0, -1), (-0.9, 0, -0.6), 26)},
            {"left": (-0.02, -0.01, 8), "right": (-0.020, 0.022, 13)}, ("rock", "tilt", "shoulder", "thigh")),
-    # Both feet, hands loosely one in the other before her.
+    # Both feet, one hand lying over the back of the other before her (as beats.py's "clasp": nothing crosses).
     Stance("hands", (0.008, -0.004, 0.0),
            {"hips": (0, 2, 0.8), "spine": (1, 0, -0.4), "chest": (0.5, -1, -0.5), "neck": (1, 0, 0), "head": (2, -1, -2),
             "leftShoulder": (0, 0, -2), "rightShoulder": (0, 0, 2)},
-           {"left": Hand((0.066, 0.912, 0.176), (-0.86, -0.50, 0.08), (-0.1, 0.15, -1), (1, -0.1, -0.45), 24),
-            "right": Hand((-0.046, 0.918, 0.206), (0.88, -0.46, -0.06), (0.0, 0.1, -1), (-1, -0.1, -0.45), 32)},
+           {"left": Hand((0.066, 0.915, 0.158), (-0.93, -0.32, 0.06), (0.02, 0.16, -1), (1, -0.15, -0.5), 14),
+            "right": Hand((-0.062, 0.925, 0.211), (0.93, -0.32, 0.02), (0.10, 0.16, -1), (-1, -0.15, -0.5), 11)},
            {"left": (-0.028, 0.0, 10), "right": (-0.028, 0.012, 10)}, ("clasp", "tilt", "down", "sway")),
     # One arm hanging, the other hand across her holding it by the elbow.
     Stance("arm", (-0.026, -0.007, 0.0),
@@ -167,7 +169,7 @@ FIDGETS = {
     "slide": ({"leftShoulder": (0, 0, 2.5), "head": (1, 0, 1)}, (0, 0, 0), 2.2),
 }
 #: The ones where a hand goes somewhere: {side: how far the wrist travels, metres}, solved as the poses are.
-REACHES = {"thigh": {"right": (0.020, 0.035, 0.020)}, "clasp": {"left": (0.004, 0.024, 0.012), "right": (0.010, 0.020, 0.016)},
+REACHES = {"thigh": {"right": (0.020, 0.035, 0.020)}, "clasp": {"left": (0.0, 0.015, 0.006), "right": (0.0, 0.019, 0.013)},
            "slide": {"right": (0.006, 0.042, 0.012)}}
 
 
@@ -245,6 +247,20 @@ def visits(seed, seconds):
     return out, r
 
 
+def waiting(was, now):
+    """{side: how long that hand waits} from one visit to the next, so that neither goes through the other. Into her
+    clasped hands the upper one is laid on the other last; out of them it is the first to go. Between them and one hand
+    holding the other arm both have far to go past each other, and wait longer."""
+    names, out = (STANCES[was.stance].name, STANCES[now.stance].name), {"right": 0.0, "left": 0.0}
+    if "hands" not in names:
+        return out
+    clasped, else_ = (now, was) if names[1] == "hands" else (was, now)
+    upper, lower = ("left", "right") if clasped.other else ("right", "left")
+    holds = STANCES[else_.stance].name == "arm" and else_.other == clasped.other
+    out[upper if names[1] == "hands" else lower] = PATIENCE * (2 if holds else 1)
+    return out
+
+
 def blend(a, b, w):
     """Along the arc from a to b, past b where the spring goes past."""
     return q_slerp(np.broadcast_to(a, (len(w), 4)), np.broadcast_to(b, (len(w), 4)), w)
@@ -266,12 +282,17 @@ def idle(seed, seconds):
         u, was = t[on] - v.start, plan[max(0, k - 1)]
         if k == 0:
             u = u + 60
+        waits = waiting(was, v)
         for bone in BONES:
             late = LAG.get(part(bone), 0.0)
-            q = blend(was.pose[0][0, B[bone]], v.pose[0][0, B[bone]], settle(u - late, v.shift - late))
+            if part(bone) in ("UpperArm", "LowerArm", "Hand"):
+                wait = waits["left" if bone.startswith("left") else "right"]
+            else:
+                wait = 0.0
+            q = blend(was.pose[0][0, B[bone]], v.pose[0][0, B[bone]], settle(u - late - wait, v.shift - late))
             if part(bone) in ("UpperArm", "LowerArm", "Hand"):
                 # Half way there her arms drop towards her sides, which also takes them round her and not through her.
-                down = LOOSE * np.sin(np.pi * np.clip((u - late) / (0.7 * v.shift), 0, 1)) ** 2
+                down = LOOSE * np.sin(np.pi * np.clip((u - late - wait) / (0.7 * v.shift), 0, 1)) ** 2
                 q = q_slerp(q, np.broadcast_to(at_rest()[0][0, B[bone]], q.shape), down)
             rot[on, B[bone]] = q
         w = settle(u, v.shift)[:, None]
@@ -354,6 +375,14 @@ def curled(curl):
             f for f in ("Thumb", "Index", "Middle", "Ring", "Little") if f in bone)]
         out[bone] = mi.q_axis([0, 0, 1], -SIGN[side] * k * np.asarray(curl[side], float))
     return out
+
+
+def beside(figure, clip, share=0.9):
+    """The clip with her fingers beside each other, not a little fanned out as a model's rest."""
+    from beats import splay
+    for bone, turn in splay(figure).items():
+        clip.source["fingers"][bone] = q_mul(mi.q_axis([0, 1, 0], np.array([turn * share])), clip.source["fingers"][bone])
+    return clip
 
 
 # MARK: the wave
@@ -468,9 +497,9 @@ def main(argv):
     arm_ = [B["right" + p] for p in ("Shoulder", "UpperArm", "LowerArm", "Hand")]
     still[:, arm_] = q_slerp(still[:, arm_], old.rot[:, arm_], np.repeat(w[:, None], len(arm_), 1))
     old = bent(Clip("wave", still, np.zeros((n, 3)), loops=False))
-    runs = [idle(s, 60) for s in judge.SEEDS]
+    runs = [beside(figure, idle(s, 60)) for s in judge.SEEDS]
     print(judge.table({"idle": (60, [("today idle", [judge.formula(today[f"idle/{s}"], "idle") for s in judge.SEEDS]),
-                                     ("our idles", runs)]), "wave": (2, [("today wave", [old]), ("our wave", [ours])])}))
+                                     ("our idles", runs)]), "wave": (2, [("today wave", [old]), ("our wave", [ours])])}, figure))
     for c in runs:
         print(c.name, " ".join(f"{t:.0f}s {n}" for t, n in c.source["visits"]))
     hold = int(round((WAVE_UP + 0.08) * FPS))
@@ -479,7 +508,7 @@ def main(argv):
     print(page(model, figure, ours, keys, ours.stroke, "wave", "her right hand beside her head, swinging from the elbow",
                out, across=-0.17))
     for s, about in zip(STANCES, ("her weight on one leg, that hip out", "hands loosely one in the other", "one hand holding the other arm")):
-        print(page(model, figure, standing(s), [("held", 0)], 0.0, "idle_" + s.name, about, out))
+        print(page(model, figure, beside(figure, standing(s)), [("held", 0)], 0.0, "idle_" + s.name, about, out))
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         half = dict(size=(480, 480), middle=(-0.08, 1.26), tall=0.95, smooth=1)
         film(pool, model, [("today", old), ("ours", ours)], out / "wave.mp4", 30, half)

@@ -59,13 +59,15 @@ enum MotionLegs {
     static let reach = 0.998
     /// How gently the hips' height goes from one leg's limit to the other's, metres.
     static let soft = 0.001
+    /// Where the balls of her feet are from the ankle, metres.
+    static let toes = SIMD3(0, -0.05, 0.12)
 
-    /// `pose` with both feet standing where they rest, flat: the hips let down until both legs reach the ground, then
-    /// each leg solved to its foot, the knee bending the way the toes point.
-    static func planted(_ pose: MotionPose, on body: MotionBody) -> MotionPose {
+    /// `pose` with both feet where they stand, flat unless she is stepping: the hips let down until both legs reach the
+    /// ground, then each leg solved to its foot, the knee bending the way the toes point.
+    static func planted(_ pose: MotionPose, on body: MotionBody, left: FootPlace = FootPlace(), right: FootPlace = FootPlace()) -> MotionPose {
         var out = pose
         let hips = Turn(pose[.hips])
-        let legs = [Leg(body.left, hips), Leg(body.right, hips)]
+        let legs = [Leg(body.left, hips, left, out: 1), Leg(body.right, hips, right, out: -1)]
         // The hips can be no higher than either leg reaches, nor than the pose has them; a soft lowest of the three.
         let at = SIMD3(pose.hipsOffset.x, 0, pose.hipsOffset.z)
         let limits = [pose.hipsOffset.y] + legs.map { $0.highest(hips: at) }
@@ -84,13 +86,19 @@ enum MotionLegs {
         let foot: SIMD3<Double>   // where the ankle stands
         let thigh: SIMD3<Double>, shin: SIMD3<Double>
         let a: Double, b: Double
+        let sole: Turn            // how the foot is held
+        let front: SIMD3<Double>  // where the knee points
 
-        init(_ leg: MotionBody.Leg, _ hips: Turn) {
+        init(_ leg: MotionBody.Leg, _ hips: Turn, _ place: FootPlace, out side: Double) {
             let out = SIMD3(leg.thigh)
             thigh = SIMD3(leg.knee)
             shin = SIMD3(leg.ankle)
             joint = hips.act(out)
-            foot = out + thigh + shin
+            sole = Turn(BoneAngles(pitch: place.heel, yaw: side * place.toes))
+            // The heel comes up about the toes, and the ankle with it.
+            let onToes = Turn(BoneAngles(yaw: side * place.toes)).act(MotionLegs.toes) - sole.act(MotionLegs.toes)
+            foot = out + thigh + shin + SIMD3(side * place.out, place.lift, place.ahead) + onToes
+            front = Turn(BoneAngles(yaw: side * (place.toes + place.knee))).z
             a = length(thigh)
             b = length(shin)
         }
@@ -107,12 +115,12 @@ enum MotionLegs {
             let d = min(max(far, abs(a - b) + 1e-6), a + b)
             let aim = line / far
             let ahead = SIMD3(0.0, 0, 1)
-            let front = unit(ahead - aim * dot(aim, ahead))
+            let bends = unit(front - aim * dot(aim, front))
             let along = min(1, max(-1, (a * a + d * d - b * b) / (2 * a * d)))
-            let knee = aim * (a * along) + front * (a * (1 - along * along).squareRoot())
-            let upper = Turn(down: knee, front: ahead) * Turn(down: thigh, front: ahead).inverse
-            let lower = Turn(down: aim * d - knee, front: ahead) * Turn(down: shin, front: ahead).inverse
-            return ((hips.inverse * upper).angles, (upper.inverse * lower).angles, lower.inverse.angles)
+            let knee = aim * (a * along) + bends * (a * (1 - along * along).squareRoot())
+            let upper = Turn(down: knee, front: front) * Turn(down: thigh, front: ahead).inverse
+            let lower = Turn(down: aim * d - knee, front: front) * Turn(down: shin, front: ahead).inverse
+            return ((hips.inverse * upper).angles, (upper.inverse * lower).angles, (lower.inverse * sole).angles)
         }
     }
 

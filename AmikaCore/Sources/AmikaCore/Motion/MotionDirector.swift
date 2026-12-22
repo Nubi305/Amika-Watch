@@ -29,6 +29,7 @@ public struct MotionDirector: Sendable, Equatable {
     private var gaze: GazeLayer
     private var blinks: BlinkLayer
     private var idle: IdleSchedule
+    private var think: ThinkLayer
     private var speech: SpeechLayer
     private var random: AliveRandom
     private var last: TimeInterval
@@ -74,6 +75,7 @@ public struct MotionDirector: Sendable, Equatable {
         gaze = GazeLayer(seed: seed, start: start)
         blinks = BlinkLayer(seed: seed, start: start)
         idle = IdleSchedule(seed: seed, start: start)
+        think = ThinkLayer(seed: seed, start: start)
         speech = SpeechLayer(seed: seed)
         random = motionStream(seed, 9)
         rollNoise = MotionNoise(seed: seed ^ 0x5EED, frequency: 0.6)
@@ -135,7 +137,8 @@ public struct MotionDirector: Sendable, Equatable {
         let phase: MotionPhase = talking ? .talking : MotionPhase(input.state)
 
         // The base: an idle stance, crossfading; a rare variant over it when she's idle or thinking.
-        idle.advance(to: t, variantsAllowed: !calm && !care && (phase == .idle || phase == .thinking))
+        think.advance(to: t, thinking: phase == .thinking && !calm && !care && idle.playingVariant(at: t) == nil)
+        idle.advance(to: t, variantsAllowed: !calm && !care && (phase == .idle || phase == .thinking) && think.weight == 0)
         var pose = calm ? MotionClip.rest.pose(at: 0) : idle.basePose(at: t)
         var variantName: String?
         // A look-around's head turn is a look: the eyes go with it rather than holding their target.
@@ -150,28 +153,37 @@ public struct MotionDirector: Sendable, Equatable {
             }
             variantName = clip.name
         }
+        // Her hands as she thinks. Under Reduce Motion or in a care turn they go back down, if they were up.
+        if !calm { pose = think.over(pose) }
+        let thought = calm ? 0 : think.weight
+        let held = idle.holding(at: t)
         var gestureName: String?
         var gesturing = 0.0
         if !calm, !care {
             for g in speech.gestureLayers(at: t) {
                 pose = motionOverlay(pose, clip: g.clip, at: g.at, weight: g.weight)
+                // Out of a clasp, the upper hand first comes off the other.
+                let off = motionBump(min(1, g.weight / 0.5))
+                HandHold.lift(&pose, .right, by: off * held.leftUnder)
+                HandHold.lift(&pose, .left, by: off * held.rightUnder)
                 gestureName = g.clip.name
                 gesturing = max(gesturing, g.weight)
             }
         }
         // Her hands' strokes over that stance, small while a gesture from her words has the arms.
-        let hands = calm || performing == 0 ? .zero : speech.performance.handsPose(at: t, over: pose)
+        let hands = calm || performing == 0 ? .zero : speech.performance.handsPose(at: t, over: pose, holding: held)
 
         // Breath always; the rest only when she may move.
         pose.add(BreathLayer.pose(breath.value(at: t)))
-        let (s, pop) = weight.stance(at: t, allowed: !calm && !care)
+        let stands = weight.stance(at: t, allowed: !calm && !care)
         if !calm {
             pose.add(sway.pose(at: t), weight: care ? 0.5 : 1)
             pose.add(drift.pose(at: t), weight: care ? 0.5 : 1)
             // WeightShiftLayer keeps its own timing (MOTION_SPEC: every 20-60 s); a mirrored idle (take 5) mirrors only
             // the idle's own pose, or her weight would cross twice as often as the spec allows.
-            pose.add(WeightShiftLayer.pose(s, pop: pop))
-            pose.add(fidget.pose(at: t, allowed: !care && phase != .talking))
+            pose.add(WeightShiftLayer.pose(stands.weight, pop: stands.pop))
+            pose.add(fidget.pose(at: t, allowed: !care && phase != .talking,
+                                 hands: (1 - min(1, held.leftUnder + held.rightUnder + held.leftOnHip + held.rightOnHip)) * (1 - thought)))
             // Her words' beats, her nods and her reaction are not for a care turn (crisis audit 2026-12-20, hole 13).
             if !care {
                 pose.add(nodPose(at: t))
@@ -193,7 +205,8 @@ public struct MotionDirector: Sendable, Equatable {
         effort += (push - effort) * (1 - exp(-dt / 2))
         if !calm, performing > 0 {
             let much = performing * (0.7 + 0.6 * energy)
-            pose.add(hands, weight: performing * (0.75 + 0.4 * effort) * (1 - 0.8 * gesturing))
+            // The strokes are places her hands go to: all the way there at most.
+            pose.add(hands, weight: performing * min(1, 0.72 + 0.56 * effort) * (1 - gesturing))
             pose.add(speech.performance.bodyPose(at: t), weight: much)
         }
         let k = 1 - exp(-dt / 0.12)
@@ -210,7 +223,7 @@ public struct MotionDirector: Sendable, Equatable {
 
         // Everything that moves her hips is in: her legs now reach from there to where her feet stand. Under Reduce Motion
         // her hips are at rest, and her legs with them.
-        if !calm { pose = MotionLegs.planted(pose, on: body) }
+        if !calm { pose = MotionLegs.planted(pose, on: body, left: stands.left, right: stands.right) }
 
         // Gaze last: the eyes counter-turn against everything else the head did, so the gaze lands where planned.
         let shifts = gaze.update(at: t, phase: calm ? .idle : phase, speechEnd: speech.plan?.end, calm: calm)
@@ -218,7 +231,8 @@ public struct MotionDirector: Sendable, Equatable {
         // A blink at some of her pauses.
         for at in speech.blinksDue(at: t) where !care && !calm { blinks.pull(to: at) }
         let turn = Self.headTurn(pose)
-        pose.add(gaze.pose(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch))
+        pose.add(gaze.pose(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch,
+                           follow: 1 - 0.3 * thought))
         let (gazeYaw, gazePitch) = gaze.world(at: t)
 
         // Expressions: her emotion easing in and out, then blink and mouth.

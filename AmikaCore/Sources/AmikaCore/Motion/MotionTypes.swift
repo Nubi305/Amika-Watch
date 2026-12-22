@@ -97,10 +97,43 @@ public struct MotionOffset: Sendable, Equatable {
     }
 }
 
-/// Every driven bone's rotation, and the hips' offset.
+/// How one hand holds its fingers. The bones are the model's own (Live3DPoseDriver turns them); a model without fingers
+/// leaves them out.
+public struct FingerPose: Sendable, Equatable {
+    /// How far each joint bends, degrees at the middle finger: 0 straight, about 18 at rest, 70 a loose fist.
+    public var curl: Double
+    /// 0 as the model was made (a little fanned out) ... 1 side by side.
+    public var together: Double
+    /// 0...1: the forefinger straight while the others bend.
+    public var point: Double
+
+    public init(curl: Double = 0, together: Double = 0, point: Double = 0) {
+        self.curl = curl
+        self.together = together
+        self.point = point
+    }
+
+    public static let zero = FingerPose()
+    /// Hanging, or doing nothing in particular.
+    public static let relaxed = FingerPose(curl: 18, together: 0.7)
+
+    public static func + (a: FingerPose, b: FingerPose) -> FingerPose {
+        FingerPose(curl: a.curl + b.curl, together: a.together + b.together, point: a.point + b.point)
+    }
+
+    public static func * (a: FingerPose, k: Double) -> FingerPose {
+        FingerPose(curl: a.curl * k, together: a.together * k, point: a.point * k)
+    }
+
+    public static func mix(_ a: FingerPose, _ b: FingerPose, _ w: Double) -> FingerPose { a + (b + a * -1) * w }
+}
+
+/// Every driven bone's rotation, the hips' offset, and how each hand holds its fingers.
 public struct MotionPose: Sendable, Equatable {
     public var angles: [BoneAngles]
     public var hipsOffset: MotionOffset
+    public var leftFingers = FingerPose.zero
+    public var rightFingers = FingerPose.zero
 
     public init(angles: [BoneAngles] = Array(repeating: .zero, count: MotionBone.allCases.count),
                 hipsOffset: MotionOffset = .zero) {
@@ -120,6 +153,8 @@ public struct MotionPose: Sendable, Equatable {
         guard weight != 0 else { return }
         for i in angles.indices { angles[i] = angles[i] + other.angles[i] * weight }
         hipsOffset = hipsOffset + other.hipsOffset * weight
+        leftFingers = leftFingers + other.leftFingers * weight
+        rightFingers = rightFingers + other.rightFingers * weight
     }
 
     /// The same pose with left and right swapped (take sheet live-3d take 5): each left bone takes its right twin's
@@ -132,6 +167,8 @@ public struct MotionPose: Sendable, Equatable {
             out[bone] = BoneAngles(pitch: a.pitch, yaw: -a.yaw, roll: -a.roll)
         }
         out.hipsOffset.x = -hipsOffset.x
+        out.leftFingers = rightFingers
+        out.rightFingers = leftFingers
         return out
     }
 
@@ -140,6 +177,8 @@ public struct MotionPose: Sendable, Equatable {
         var out = a
         for i in out.angles.indices { out.angles[i] = BoneAngles.mix(a.angles[i], b.angles[i], w) }
         out.hipsOffset = a.hipsOffset + (b.hipsOffset + a.hipsOffset * -1) * w
+        out.leftFingers = FingerPose.mix(a.leftFingers, b.leftFingers, w)
+        out.rightFingers = FingerPose.mix(a.rightFingers, b.rightFingers, w)
         return out
     }
 }

@@ -19,6 +19,15 @@ public final class Live3DPoseDriver {
     public let facing: Double
     private var bones: [(MotionBone, Int, MotionQuaternion, MotionQuaternion)] = []
     private var hips: (node: Int, rest: SIMD3<Float>, parent: MotionQuaternion)?
+    /// Each finger joint: whose hand, how much of the hand's curl it bends, how much of that is left when it points, and how
+    /// far it turns to lie beside the others.
+    private struct Finger {
+        let left: Bool
+        let node: Int
+        let rest: MotionQuaternion, model: MotionQuaternion
+        let bends: Double, points: Double, closes: Double
+    }
+    private var fingers: [Finger] = []
     private var presets: [(MotionExpression, ExpressionKey)] = []
     /// The model's own legs, for MotionDirector.body; the standard ones when it has none she could stand on.
     public let body: MotionBody
@@ -33,6 +42,7 @@ public final class Live3DPoseDriver {
             bones.append((bone, node, Self.quat(pose.localTransform(ofNode: node).rotation),
                           Self.quat(pose.modelRotation(ofNode: node))))
         }
+        fingers = Self.fingers(instance, facing: facing)
         if let node = instance.node(for: .hips) {
             let parent = pose.parent(ofNode: node).map { Self.quat(pose.modelRotation(ofNode: $0)) } ?? .identity
             hips = (node, pose.localTransform(ofNode: node).translation, parent)
@@ -42,6 +52,36 @@ public final class Live3DPoseDriver {
             guard let preset = ExpressionPreset(rawValue: e.vrmPreset), available.contains(.preset(preset)) else { continue }
             presets.append((e, .preset(preset)))
         }
+    }
+
+    private static func fingers(_ instance: VRMInstance, facing: Double) -> [Finger] {
+        var out: [Finger] = []
+        func place(_ name: String) -> SIMD3<Double>? {
+            HumanoidBone(rawValue: name).flatMap { instance.node(for: $0) }.map {
+                let p = instance.pose.worldPosition(ofNode: $0)
+                return SIMD3(Double(p.x) * facing, Double(p.y), Double(p.z) * facing)
+            }
+        }
+        for (side, sign) in [("left", 1.0), ("right", -1.0)] {
+            /// Which way it is from one joint to another, degrees ahead of straight out along the arm.
+            func way(_ a: String, _ b: String) -> Double? {
+                guard let a = place(side + a), let b = place(side + b) else { return nil }
+                return atan2(b.z - a.z, sign * (b.x - a.x)) * 180 / .pi
+            }
+            let middle = way("Hand", "MiddleProximal") ?? 0
+            for (finger, bends) in [("Thumb", 0.15), ("Index", 0.75), ("Middle", 0.95), ("Ring", 1.1), ("Little", 1.25)] {
+                let fan = finger == "Thumb" ? 0 : way(finger + "Proximal", finger + "Intermediate").map { $0 - middle } ?? 0
+                for joint in finger == "Thumb" ? ["Metacarpal", "Proximal", "Distal"] : ["Proximal", "Intermediate", "Distal"] {
+                    guard let bone = HumanoidBone(rawValue: side + finger + joint), let node = instance.node(for: bone) else { continue }
+                    out.append(Finger(left: sign > 0, node: node, rest: quat(instance.pose.localTransform(ofNode: node).rotation),
+                                      model: quat(instance.pose.modelRotation(ofNode: node)), bends: -sign * bends,
+                                      points: finger == "Index" ? 0.1 : 1,
+                                      // A fan that wide is no hand at rest: leave such fingers as they are.
+                                      closes: joint == "Proximal" && abs(fan) < 40 ? sign * 0.85 * fan : 0))
+                }
+            }
+        }
+        return out
     }
 
     /// The legs of a VRM 1.0 file.
@@ -92,15 +132,24 @@ public final class Live3DPoseDriver {
         for (_, node, rest, _) in bones {
             pose.setLocalRotation(simd_quatf(ix: Float(rest.x), iy: Float(rest.y), iz: Float(rest.z), r: Float(rest.w)), ofNode: node)
         }
+        for f in fingers {
+            pose.setLocalRotation(simd_quatf(ix: Float(f.rest.x), iy: Float(f.rest.y), iz: Float(f.rest.z), r: Float(f.rest.w)), ofNode: f.node)
+        }
         if let hips { pose.setLocalTranslation(hips.rest, ofNode: hips.node) }
     }
 
-    /// The bones and the hips' offset alone.
+    /// The bones, the fingers and the hips' offset alone.
     public func apply(_ motion: MotionPose) {
         let pose = instance.pose
         for (bone, node, rest, model) in bones {
             let q = MotionRetarget.local(rest: rest, restInModel: model, turn: motion[bone], facing: facing)
             pose.setLocalRotation(simd_quatf(ix: Float(q.x), iy: Float(q.y), iz: Float(q.z), r: Float(q.w)), ofNode: node)
+        }
+        for f in fingers {
+            let hand = f.left ? motion.leftFingers : motion.rightFingers
+            let turn = BoneAngles(yaw: f.closes * hand.together, roll: f.bends * hand.curl * (1 + (f.points - 1) * hand.point))
+            let q = MotionRetarget.local(rest: f.rest, restInModel: f.model, turn: turn, facing: facing)
+            pose.setLocalRotation(simd_quatf(ix: Float(q.x), iy: Float(q.y), iz: Float(q.z), r: Float(q.w)), ofNode: f.node)
         }
         if let hips {
             let o = MotionRetarget.offset(motion.hipsOffset, parentInModel: hips.parent, facing: facing)

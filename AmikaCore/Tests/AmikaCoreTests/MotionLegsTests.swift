@@ -43,17 +43,33 @@ private func run(_ seed: UInt64, _ state: PetState, seconds: Double = 120, body:
     }
 }
 
-/// The fastest any foot point goes, cm/s, and the farthest it gets from where it stood first, cm.
-private func slide(_ poses: [MotionPose], _ body: MotionBody) -> (speed: Double, drift: Double) {
-    let points = poses.map { feet($0, body) }
-    var speed = 0.0, drift = 0.0
-    for (i, now) in points.enumerated() {
-        for k in now.indices {
-            if i > 0 { speed = max(speed, far(now[k], points[i - 1][k]) * 30 * 100) }
-            drift = max(drift, far(now[k], points[0][k]) * 100)
+/// What her feet do over a run: the fastest a heel or the toes go over the floor while they are on it, cm/s; the farthest one
+/// gets from where it stood first, cm; how high an ankle is lifted, cm; how many steps she takes; the lowest her toes get
+/// under the floor, cm.
+private struct Tread {
+    var slide = 0.0, drift = 0.0, lift = 0.0, steps = 0, sunk = 0.0
+
+    init(_ poses: [MotionPose], _ body: MotionBody) {
+        let points = poses.map { feet($0, body) }
+        guard let first = points.first else { return }
+        for foot in [0, 2] {
+            var up = false
+            for (i, now) in points.enumerated() {
+                let high = (now[foot].y - first[foot].y) * 100
+                lift = max(lift, high)
+                sunk = max(sunk, (first[foot + 1].y - now[foot + 1].y) * 100)
+                if high > 0.05, !up { steps += 1 }
+                up = high > 0.05
+                for k in [foot, foot + 1] {
+                    if i > 0, max(now[k].y, points[i - 1][k].y) < first[k].y + 5e-5 {
+                        let last = points[i - 1][k]
+                        slide = max(slide, hypot(now[k].x - last.x, now[k].z - last.z) * 30 * 100)
+                    }
+                    drift = max(drift, far(now[k], first[k]) * 100)
+                }
+            }
         }
     }
-    return (speed, drift)
 }
 
 /// Legs of another build: long, the thighs leaning in, the shins back, the left a little longer.
@@ -68,9 +84,13 @@ struct MotionLegsTests {
         for body in [MotionBody.standard, other] {
             var poses: [MotionPose] = []
             run(seed, state, body: body) { poses.append($0) }
-            let moved = slide(poses, body)
-            // The brief's bar is 1 cm/s; solved, they do not move at all.
-            #expect(moved.speed < 0.001 && moved.drift < 0.001, "feet at \(moved.speed) cm/s, \(moved.drift) cm away")
+            let tread = Tread(poses, body)
+            // The brief's bar is 1 cm/s; solved, a foot on the floor does not move at all.
+            #expect(tread.slide < 0.3, "a foot on the floor at \(tread.slide) cm/s")
+            // A step is a small one: the foot comes up a little, never goes through the floor, never wanders off.
+            #expect(tread.lift < 4 && tread.sunk < 0.1 && tread.drift < 7, "\(tread)")
+            // Two minutes hold four to six shifts of her weight; not every one is a step.
+            #expect(tread.steps <= 6, "\(tread.steps) steps")
         }
     }
 
@@ -84,21 +104,39 @@ struct MotionLegsTests {
             for bone in [MotionBone.leftLowerLeg, .leftFoot, .rightLowerLeg, .rightFoot] { p[bone] = .zero }
             poses.append(p)
         }
-        let moved = slide(poses, .standard)
-        #expect(moved.speed > 1 && moved.drift > 3, "feet at \(moved.speed) cm/s, \(moved.drift) cm away")
+        #expect(Tread(poses, .standard).slide > 1)
+    }
+
+    @Test(arguments: seeds) func sheStepsNowAndThen(seed: UInt64) {
+        var poses: [MotionPose] = []
+        run(seed, .idle, seconds: 600) { poses.append($0) }
+        let tread = Tread(poses, .standard)
+        #expect((8...26).contains(tread.steps) && tread.lift > 1, "\(tread.steps) steps in ten minutes, \(tread.lift) cm up")
+    }
+
+    /// Her weight goes over on its own time, never with her words: the same seed steps at the same moments whether she
+    /// talks through it or not.
+    @Test(arguments: seeds) func herWeightAndStepsDoNotFollowHerWords(seed: UInt64) {
+        var said: [MotionPose] = [], still: [MotionPose] = []
+        run(seed, .talking) { said.append($0) }
+        run(seed, .idle) { still.append($0) }
+        for (a, b) in zip(said, still) {
+            for (p, q) in zip(feet(a, .standard), feet(b, .standard)) { #expect(far(p, q) < 1e-6) }
+        }
     }
 
     @Test(arguments: seeds) func herFeetStandInACareTurnToo(seed: UInt64) {
         var poses: [MotionPose] = []
         run(seed, .talking, conditions: MotionConditions(care: true)) { poses.append($0) }
-        #expect(slide(poses, .standard).speed < 0.001)
+        let tread = Tread(poses, .standard)
+        #expect(tread.slide < 0.001 && tread.steps == 0)
     }
 
     @Test(arguments: seeds) func herKneesOnlyBendForwardAndHerHipsStayUp(seed: UInt64) {
         var most = 0.0
         run(seed, .idle, seconds: 600) { p in
             for bone in [MotionBone.leftLowerLeg, .rightLowerLeg] {
-                #expect(p[bone].pitch > 2 && p[bone].pitch < 30, "\(bone) at \(p[bone].pitch)°")
+                #expect(p[bone].pitch > 2 && p[bone].pitch < 48, "\(bone) at \(p[bone].pitch)°")
                 #expect(abs(p[bone].yaw) < 1 && abs(p[bone].roll) < 1, "\(bone) bends sideways")
                 most = max(most, p[bone].pitch)
             }

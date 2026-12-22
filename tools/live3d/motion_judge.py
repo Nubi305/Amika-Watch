@@ -4,6 +4,7 @@ side strips and short videos, on the CPU, on the script-made test humanoid only 
 
     springcheck --dump-motion formulas.json           (tools/live3d/springcheck: today's motion from the real code)
     motion_judge.py CLIPS_FOLDER formulas.json OUT    (the clips: OpenSakura's web/assets/clips at c6fdb0e)
+    motion_judge.py --run DUMP.json standin.vrm       (every run in a dump, on the stand-in's body and fingers)
 
 Every threshold here is a design value (MOTION_SPEC's [D]), not a published one. "Skate" is an ankle or a toe moving
 over the floor; "seam" is the jump from a loop's last frame to its first against the clip's own usual step; "through" is
@@ -204,7 +205,9 @@ def through(pos, turn):
     return {k: np.max(v, 0) for k, v in out.items()}
 
 
-def measure(clip):
+def measure(clip, figure=None):
+    """The numbers. `figure`: the body whose fingers say how deep one hand goes into the other (figure.py); without one
+    that is left out."""
     pos, turn = joints_at(clip.rot, clip.hips)
     m = {"seconds": clip.length}
     step = np.degrees(2 * np.arccos(np.clip(np.abs(np.sum(clip.rot[1:] * clip.rot[:-1], -1)), 0, 1)))  # per bone
@@ -252,6 +255,11 @@ def measure(clip):
     for part, d in deep.items():
         m["in_" + part] = 100 * d.max()
         m["in_" + part + "_share"] = np.mean(d > 0.01)
+    if figure is not None:
+        from beats import deepest
+        from pose_sheet import turns_at
+        held = clip if "fingers" in clip.source else Clip(clip.name, clip.rot, clip.hips, clip.loops, source=dict(fingers={}))
+        m["hand_in_hand"] = 1000 * deepest(figure, clip, lambda k: turns_at(held, k)).max()
     # Repetition: the most any 2 s or longer lag looks like itself over a minute of it playing (MOTION_SPEC: 0.95).
     m["repeat"], m["repeat_hands"] = repeat(clip), repeat(clip, hands=True)
     return m
@@ -479,27 +487,54 @@ def pairs(folder, dump):
 COLUMNS = [("skate_p95", "skate p95 cm/s"), ("skate_max", "skate max cm/s"), ("jerk_rms", "jerk rms m/s3"),
            ("jerk_max", "jerk max m/s3"), ("alive", "bones moving"), ("hands_cm_s", "hands cm/s"),
            ("off_hinge", "elbow off hinge deg"), ("wrist_max", "wrist bend deg"), ("in_torso", "in torso cm"),
-           ("in_head", "in head cm"), ("in_skirt", "hand in skirt cm"), ("in_leg_out", "leg out of skirt cm"), ("repeat", "repeat body"),
+           ("in_head", "in head cm"), ("in_skirt", "hand in skirt cm"), ("in_leg_out", "leg out of skirt cm"), ("hand_in_hand", "hand in hand mm (bar 3)"),
+           ("repeat", "repeat body"),
            ("repeat_hands", "repeat hands")]
 
 
-def table(judged):
+def table(judged, figure=None):
     lines = ["| motion | " + " | ".join(t for _, t in COLUMNS) + " |", "|---" * (len(COLUMNS) + 1) + "|"]
     for _, rows in judged.values():
         for label, runs in rows:
-            m = [measure(c) for c in runs]
+            m = [measure(c, figure) for c in runs]
             cells = []
             for key, _ in COLUMNS:
+                if key not in m[0]:
+                    cells.append("-")
+                    continue
                 worst = max(x[key] for x in m)
                 mean = float(np.mean([x[key] for x in m]))
                 short = key.startswith("repeat") and len(runs[0].rot) < 20 * FPS  # too short to repeat
-                value = worst if key.endswith("max") or key.startswith(("in_", "repeat", "off_")) else mean
+                value = worst if key.endswith("max") or key.startswith(("in_", "repeat", "off_", "hand_in")) else mean
                 cells.append("-" if short else f"{value:.2f}" if key in ("alive", "repeat", "repeat_hands") else f"{value:.1f}")
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
+def ran(dump, model):
+    """The table for each kind of run in a dump (idle, thinking, talking), with her fingers as they were."""
+    import motion_import as mi
+    from beats import fingers
+    from figure import Figure
+    figure = Figure(model)
+    mi.use_body(figure.joints)
+    judged = {}
+    for t in json.loads(Path(dump).read_text()):
+        kind = t["name"].split("/")[0]
+        if kind == "clip":
+            continue
+        clip = formula(t, kind)
+        if t.get("fingers"):
+            rows = [fingers(figure, {"left": f[:3], "right": f[3:]}) for f in t["fingers"]]
+            clip.source["fingers"] = {b: np.stack([r[b] for r in rows]) for b in rows[0]}
+        judged.setdefault(kind, []).append(clip)
+    return table({k: (0, [(k, runs)]) for k, runs in judged.items()}, figure)
+
+
 def main(argv):
+    if len(argv) == 4 and argv[1] == "--run":
+        print(ran(argv[2], argv[3]))
+        return 0
     if len(argv) != 4:
         print(__doc__)
         return 2

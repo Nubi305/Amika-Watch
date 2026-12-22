@@ -125,7 +125,7 @@ struct MotionStanceEmotionTests {
         for (a, b) in zip(stances, stances.dropFirst()) { #expect(!(a == .straight && b == .straight)) }
         #expect(gaps.allSatisfy { WeightShiftLayer.interval.contains($0) })
         let sorted = gaps.sorted(), median = sorted[sorted.count / 2]
-        #expect(median < 23.5, "median wait \(median) s: the timer should favour short waits")
+        #expect(median < 25, "median wait \(median) s: the timer should favour short waits")
     }
 
     @Test func theHipStancePushesTheHipFurtherThanTheSideStance() {

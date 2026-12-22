@@ -227,43 +227,83 @@ func motionSkewed(_ random: inout AliveRandom, _ range: ClosedRange<Double>, pow
     range.lowerBound + pow(random.unit(), power) * (range.upperBound - range.lowerBound)
 }
 
-/// Her stance changes (TalkingHead's idea, rebuilt to MOTION_SPEC): every 17.5-29.5 s on a skewed timer (more short
-/// waits than long; TalkingHead's 5 s floor is raised so that, measured where the hips cross the middle, changes stay
-/// past the spec's 15 s, and two in a row stay inside its minute), she moves between three stances: side (her weight
-/// on one foot), hip (on one foot with the hip pushed out and the free knee bent more) and straight (weight nearly
-/// even, still a little on the same foot). Side and hip mirror to the other foot each time; straight never comes twice
-/// running. Each change starts with anticipation (a small move the other way, unweighting the foot she moves onto),
-/// then eases over 2 s; the hips lead and the shoulders counter.
+/// Where one foot stands and how: metres and degrees from where it rests under her hip.
+struct FootPlace: Sendable, Equatable {
+    /// Away from the other foot, and ahead.
+    var out = 0.0, ahead = 0.0
+    /// How far the toes turn out.
+    var toes = 0.0
+    /// Off the ground, and how far the heel is up, turning on the toes.
+    var lift = 0.0, heel = 0.0
+    /// How far this knee turns out from where the toes point.
+    var knee = 0.0
+
+    /// The two ends of a step mixed; what is off the ground is the step's own.
+    static func between(_ a: FootPlace, _ b: FootPlace, _ w: Double) -> FootPlace {
+        FootPlace(out: a.out + (b.out - a.out) * w, ahead: a.ahead + (b.ahead - a.ahead) * w, toes: a.toes + (b.toes - a.toes) * w)
+    }
+}
+
+/// How she stands this instant: her weight -1 (right foot) ... 1 (left foot), how far that hip is pushed out, her feet.
+struct Standing: Sendable, Equatable {
+    var weight = 0.0
+    var pop = 0.0
+    var left = FootPlace()
+    var right = FootPlace()
+}
+
+/// Her stance changes (TalkingHead's idea, rebuilt to MOTION_SPEC): every 20-30 s on a skewed timer (more short waits than
+/// long; measured where the hips cross the middle, two in a row stay inside the spec's minute), she moves between three
+/// stances: side (her weight on one leg, the other knee soft), hip (the same with the hip pushed out and that knee bent
+/// more) and straight (weight nearly even, still a little on the same foot). Side and hip go to the other foot each time;
+/// straight never comes twice running. Each change starts with anticipation (a small move the other way, unweighting the
+/// foot she moves onto), then takes three seconds; the hips lead and the shoulders counter. Once its weight is off, the
+/// freed foot often takes a small step, and travels only while it is off the floor. All of it is on this layer's own
+/// stream and clock: nothing she says moves it.
 struct WeightShiftLayer: Sendable, Equatable {
-    static let interval: ClosedRange<Double> = 17.5...29.5
+    static let interval: ClosedRange<Double> = 20...30
     static let first: ClosedRange<Double> = 2...6
-    static let anticipation: TimeInterval = 0.4
-    static let move: TimeInterval = 2.0
+    static let anticipation: TimeInterval = 0.55
+    static let move: TimeInterval = 3.0
     /// How far the hips travel from the middle, metres, at full weight on one foot.
-    static let reach = 0.024
+    static let reach = 0.040
+    /// When in the move the freed foot steps, how long that takes, how often it does, and how far it clears the floor.
+    static let stepAt = 0.62
+    static let step: TimeInterval = 0.7
+    static let stepChance = 0.7
+    static let clearance = 0.008
 
     enum Stance: Sendable, Equatable { case straight, side, hip }
 
     private var random: AliveRandom
-    private var from: Double = 0.4
-    private var to: Double = 0.4
+    private var from: Double = 0.7
+    private var to: Double = 0.7
     private var popFrom = 0.0
     private var popTo = 0.0
     private(set) var stance: Stance = .side
     private(set) var start: TimeInterval
     private(set) var next: TimeInterval
+    /// Where her feet stood before the last step and stand after it, left then right.
+    private var feetFrom: [FootPlace]
+    private var feetTo: [FootPlace]
+    /// The free knee is never quite still.
+    private let knee: MotionNoise
 
     init(seed: UInt64, start: TimeInterval) {
         random = motionStream(seed, 3)
         self.start = start - 10
-        // The first shift comes early (2-6 s after she appears, done by 8.4 s): standing still reads as a statue.
+        // The first shift comes early (2-6 s after she appears): standing still reads as a statue.
         next = start + random.uniform(Self.first)
+        feetTo = [FootPlace(out: -0.012, ahead: 0.004, toes: 9), FootPlace(out: -0.012, toes: 8)]
+        feetFrom = feetTo
+        knee = MotionNoise(seed: seed ^ 0x4B4E_4545, frequency: 0.11)
         if random.unit() < 0.5 { from = -from; to = -to }
     }
 
     mutating func resync(at t: TimeInterval) {
         from = to
         popFrom = popTo
+        feetFrom = feetTo
         start = t - 10
         next = t + motionSkewed(&random, Self.interval, power: 1.5)
     }
@@ -273,14 +313,14 @@ struct WeightShiftLayer: Sendable, Equatable {
         stance(at: t, allowed: allowed).weight
     }
 
-    /// Her weight, and how far her hip is pushed out: -1 (to her right) ... 1 (to her left), 0 in the other stances. It
-    /// has its own side, so moving off a pushed-out hip passes the middle instead of jumping across it.
-    mutating func stance(at t: TimeInterval, allowed: Bool) -> (weight: Double, pop: Double) {
+    /// Her weight, how far her hip is pushed out, -1 (to her right) ... 1 (to her left), 0 in the other stances, and her
+    /// feet. The hip has its own side, so moving off a pushed-out one passes the middle instead of jumping across it.
+    mutating func stance(at t: TimeInterval, allowed: Bool) -> Standing {
         if t >= next {
             if allowed {
-                let (now, pop) = current(at: next)
-                from = now
-                popFrom = pop
+                let now = current(at: next)
+                from = now.weight
+                popFrom = now.pop
                 let side: Double = from > 0 ? 1 : -1
                 let roll = random.unit()
                 stance = stance == .straight || roll >= 0.25 ? (roll < 0.625 ? .side : .hip) : .straight
@@ -289,11 +329,19 @@ struct WeightShiftLayer: Sendable, Equatable {
                     to = side * random.uniform(0.2...0.35)
                     popTo = 0
                 case .side:
-                    to = -side * random.uniform(0.55...1)
+                    to = -side * random.uniform(0.75...1)
                     popTo = 0
                 case .hip:
-                    to = -side * random.uniform(0.75...1)
+                    to = -side * random.uniform(0.85...1)
                     popTo = -side * random.uniform(0.6...1)
+                }
+                feetFrom = feetTo
+                let u = (random.unit(), random.unit(), random.unit(), random.unit())
+                if u.0 < Self.stepChance {
+                    // The foot she leaves: a little out or ahead, back under her when she stands straight.
+                    feetTo[to > 0 ? 1 : 0] = stance == .straight
+                        ? FootPlace(out: -0.018 + 0.012 * u.1, ahead: -0.008 + 0.016 * u.2, toes: 6 + 5 * u.3)
+                        : FootPlace(out: -0.028 + 0.038 * u.1, ahead: 0.004 + 0.042 * u.2, toes: 9 + 11 * u.3)
                 }
                 start = next
                 next = start + motionSkewed(&random, Self.interval, power: 1.5)
@@ -304,26 +352,101 @@ struct WeightShiftLayer: Sendable, Equatable {
         return current(at: t)
     }
 
-    private func current(at t: TimeInterval) -> (Double, Double) {
+    private func current(at t: TimeInterval) -> Standing {
         let d = t - start
-        if d < 0 { return (from, popFrom) }
+        var s = Standing(weight: from, pop: popFrom, left: feetFrom[0], right: feetFrom[1])
+        if d < 0 { return s }
         if d < Self.anticipation {
-            return (from - (to - from) * 0.12 * motionBump(d / Self.anticipation), popFrom)
+            s.weight = from - (to - from) * 0.12 * motionBump(d / Self.anticipation)
+        } else {
+            let u = motionEase2((d - Self.anticipation) / Self.move)
+            s.weight = from + (to - from) * u
+            s.pop = popFrom + (popTo - popFrom) * u
         }
-        let u = motionEase2((d - Self.anticipation) / Self.move)
-        return (from + (to - from) * u, popFrom + (popTo - popFrom) * u)
+        let stepped = (d - Self.anticipation - Self.stepAt * Self.move) / Self.step
+        s.left = Self.foot(feetFrom[0], feetTo[0], stepped)
+        s.right = Self.foot(feetFrom[1], feetTo[1], stepped)
+        let turn = 5 * knee.value(t)
+        s.left.knee = turn * max(0, -s.weight)
+        s.right.knee = turn * max(0, s.weight)
+        return s
+    }
+
+    /// One foot `u` of the way through a step: the heel up, the foot over, the sole down.
+    private static func foot(_ a: FootPlace, _ b: FootPlace, _ u: Double) -> FootPlace {
+        guard a != b, u > 0 else { return a }
+        guard u < 1 else { return b }
+        var f = FootPlace.between(a, b, motionEase2((u - 0.25) / 0.5))
+        let up = motionBump(u)
+        f.heel = 9 * up
+        f.lift = clearance * motionBump((u - 0.12) / 0.76)
+        return f
     }
 
     /// The legs follow from where this puts the hips (MotionLegs): the side she stands on is high and its leg straight,
     /// the other hip drops and its knee bends, more with the hip out.
     static func pose(_ s: Double, pop: Double = 0) -> MotionPose {
         var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop, y: -0.006 * abs(s))
-        p[.hips] = BoneAngles(roll: 2.6 * s + 2.2 * pop)
-        p[.spine] = BoneAngles(roll: -1.4 * s - 1.2 * pop)
-        p[.chest] = BoneAngles(roll: -1.0 * s - 0.6 * pop)
+        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop, y: -0.004 * abs(s))
+        p[.hips] = BoneAngles(yaw: -2 * s, roll: 4.4 * s + 2.4 * pop)
+        p[.spine] = BoneAngles(yaw: 0.8 * s, roll: -2.4 * s - 1.4 * pop)
+        p[.chest] = BoneAngles(yaw: 1.2 * s, roll: -2.0 * s - 1.0 * pop)
         p[.neck] = BoneAngles(roll: -0.3 * s)
         return p
+    }
+}
+
+/// What her hands do while she thinks: after a moment one goes up to her chin or her cheek, or takes hold of her other
+/// arm, stays a while and comes down again; the next time it is another. Not in a care turn, and gone when she speaks.
+struct ThinkLayer: Sendable, Equatable {
+    static let shapes: [ArmShape] = [.chin, .cheek, .elbow]
+    static let settle: ClosedRange<Double> = 0.6...1.1
+    static let hold: ClosedRange<Double> = 7...13
+    static let pause: ClosedRange<Double> = 4...9
+    static let comes: TimeInterval = 1.1
+    static let goes: TimeInterval = 0.9
+    /// The arm that takes the weight goes first.
+    static let late: TimeInterval = 0.15
+
+    private var random: AliveRandom
+    private(set) var shape = -1
+    private(set) var mirrored = false
+    private var next: TimeInterval?
+    private var until: TimeInterval = 0
+    /// 0 down ... 1 up, going one way or the other at its own pace, so a phase that flips never makes her jump.
+    private var up = 0.0
+    private var last: TimeInterval
+
+    init(seed: UInt64, start: TimeInterval) {
+        random = motionStream(seed, 13)
+        last = start
+    }
+
+    /// How much of her arms it has now.
+    var weight: Double { motionEase2(up) }
+
+    mutating func advance(to t: TimeInterval, thinking: Bool) {
+        let dt = min(0.1, max(0, t - last))
+        last = max(last, t)
+        if !thinking { next = nil } else if next == nil { next = t + random.uniform(Self.settle) }
+        if let due = next, t >= due, up == 0 {
+            // Any but the last one, on either side.
+            let count = Self.shapes.count
+            shape = shape < 0 ? Int(random.next() % UInt64(count)) : (shape + 1 + Int(random.next() % UInt64(count - 1))) % count
+            mirrored = random.unit() < 0.4
+            until = t + Self.comes + random.uniform(Self.hold)
+            next = until + Self.goes + random.uniform(Self.pause)
+        }
+        let holding = thinking && shape >= 0 && t < until
+        up = holding ? min(1, up + dt / Self.comes) : max(0, up - dt / Self.goes)
+    }
+
+    func over(_ base: MotionPose) -> MotionPose {
+        guard up > 0, shape >= 0 else { return base }
+        let first = motionEase2(min(1, up * (1 + Self.late))), second = motionEase2(max(0, up * (1 + Self.late) - Self.late))
+        // Her right hand is the one that goes to her face, as the shapes are written.
+        return Self.shapes[shape].over(base, right: mirrored ? first : second, left: mirrored ? second : first,
+                                       body: weight, mirrored: mirrored)
     }
 }
 
@@ -348,7 +471,8 @@ struct FidgetLayer: Sendable, Equatable {
         next = t + random.uniform(Self.interval)
     }
 
-    mutating func pose(at t: TimeInterval, allowed: Bool) -> MotionPose {
+    /// `hands`: how free her hands are to turn over, 0 while they hold each other or lie on her.
+    mutating func pose(at t: TimeInterval, allowed: Bool, hands: Double = 1) -> MotionPose {
         if t >= next {
             if allowed {
                 start = next
@@ -368,8 +492,8 @@ struct FidgetLayer: Sendable, Equatable {
             p[.rightShoulder] = BoneAngles(roll: -4 * abs(w))
             p[.rightUpperArm] = BoneAngles(roll: 4 * abs(w))
         case 2:
-            p[.leftHand] = BoneAngles(yaw: 14 * w, roll: 8 * w)
-            p[.rightHand] = BoneAngles(yaw: -10 * w)
+            p[.leftHand] = BoneAngles(yaw: 14 * w, roll: 8 * w) * hands
+            p[.rightHand] = BoneAngles(yaw: -10 * w) * hands
         default:
             p[.neck] = BoneAngles(roll: 3 * w)
             p[.head] = BoneAngles(roll: 4 * w)
@@ -554,9 +678,10 @@ struct GazeLayer: Sendable, Equatable {
     }
 
     /// Eyes (each eye's yaw and pitch) and head-follow (split 40/60 between neck and head).
-    func pose(at t: TimeInterval, extraHeadYaw: Double, extraHeadPitch: Double) -> MotionPose {
+    /// `follow`: how much of its share the head takes, less with a hand against her face; the eyes do the rest.
+    func pose(at t: TimeInterval, extraHeadYaw: Double, extraHeadPitch: Double, follow: Double = 1) -> MotionPose {
         let (gy, gp) = world(at: t)
-        let (hy, hp) = head(at: t)
+        let turn = head(at: t), (hy, hp) = (turn.0 * follow, turn.1 * follow)
         let eyeYaw = max(-Self.eyeYawLimit, min(Self.eyeYawLimit, gy - hy - extraHeadYaw))
         let eyePitch = max(-Self.eyePitchLimit, min(Self.eyePitchLimit, gp - hp - extraHeadPitch))
         var p = MotionPose()

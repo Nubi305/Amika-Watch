@@ -149,10 +149,17 @@ struct VoicePerformanceTests {
         var p = VoicePerformance(seed: seed)
         p.set(try recorded(at: 6, heard: heard), now: 5, busy: [])
         for s in p.strokes {
-            func moved(_ t: Double) -> Double { armSize(p.handsPose(at: t, over: rest)) }
-            let peak = stride(from: -0.3, through: 0.3, by: 0.01).max { moved(s.time + $0) < moved(s.time + $1) }!
-            #expect(abs(peak) <= 0.03, "a stroke for \(s.time) peaked \(peak) s off")
-            #expect(moved(s.time) > 15, "a stroke of \(moved(s.time))° in all")
+            /// How far her arms go between two times.
+            func way(_ a: Double, _ b: Double) -> Double {
+                var d = p.handsPose(at: s.time + b, over: rest)
+                d.add(p.handsPose(at: s.time + a, over: rest), weight: -1)
+                return armSize(d)
+            }
+            // They come fast and stop on the syllable: nearly there 60 ms before it, still for 60 ms from it.
+            let came = way(-VoicePerformance.quickRise, 0)
+            #expect(came > 15, "a stroke of \(came)° in all")
+            #expect(way(-0.06, 0) < 0.15 * came, "still on the way at \(s.time)")
+            #expect(way(0, 0.06) < 0.1 * came, "moving on at \(s.time)")
         }
     }
 
@@ -192,9 +199,11 @@ struct VoicePerformanceTests {
     @Test func aLongTalkUsesBothHandsAndEveryKindOfStroke() {
         var p = VoicePerformance(seed: 4)
         var strokes: [VoicePerformance.Stroke] = []
-        for k in 0..<20 {
+        for k in 0..<40 {
             let start = Double(k) * 12
-            p.set(SpeechPlan(start: start + 0.5, end: start + 10, stresses: (0..<18).map { start + 0.9 + 0.5 * Double($0) }), now: start, busy: [])
+            let meaning = LineMeaning.allCases[k % LineMeaning.allCases.count]
+            p.set(SpeechPlan(start: start + 0.5, end: start + 10, stresses: (0..<18).map { start + 0.9 + 0.5 * Double($0) },
+                             sentences: [SpokenSentence(start: start + 0.5, end: start + 10, meaning: meaning)]), now: start, busy: [])
             strokes += p.strokes
         }
         #expect(Set(strokes.map(\.kind)).count == VoicePerformance.Kind.allCases.count)
@@ -203,7 +212,7 @@ struct VoicePerformanceTests {
             #expect((0.1...0.65).contains(share), "\(side): \(share)")
         }
         // Not one stroke per stress: people gesture on some.
-        let perMinute = Double(strokes.count) / (20 * 9.5 / 60)
+        let perMinute = Double(strokes.count) / (40 * 9.5 / 60)
         #expect((15...50).contains(perMinute), "\(perMinute) strokes a minute")
     }
 
@@ -251,9 +260,9 @@ struct VoicePerformanceTests {
             let closed = f[.blink] - f.trace.lid > 0.1
             if closed, !shut { blinks += 1 }
             shut = closed
-            // The breath is what lifts her shoulders, both the same way.
-            let lift = f.pose[.leftShoulder].roll - f.pose[.rightShoulder].roll
-            if !high, lift > -2.2 { high = true; breaths += 1 } else if high, lift < -4.5 { high = false }
+            // The breath is what moves her upper chest; her shoulders are her hands' strokes' too.
+            let chest = f.pose[.upperChest].pitch
+            if !high, chest < -0.9 { high = true; breaths += 1 } else if high, chest > -0.4 { high = false }
         }
         #expect((20...30).contains(Double(blinks) / minutes), "\(Double(blinks) / minutes) blinks a minute")
         #expect((12...20).contains(Double(breaths) / minutes), "\(Double(breaths) / minutes) breaths a minute")
@@ -264,10 +273,11 @@ struct VoicePerformanceTests {
         var p = VoicePerformance(seed: seed)
         p.set(SpeechPlan(start: 1, end: 12, stresses: (0..<20).map { 1.5 + 0.5 * Double($0) }), now: 0, busy: [])
         let hip = MotionClip.handOnHip.pose(at: 0)
-        for (base, arm, free) in [(hip, MotionBone.leftLowerArm, MotionBone.rightLowerArm), (hip.mirrored(), .rightLowerArm, .leftLowerArm)] {
+        for (base, hold, arm, free) in [(hip, HandHold(leftOnHip: 1), MotionBone.leftLowerArm, MotionBone.rightLowerArm),
+                                        (hip.mirrored(), HandHold(rightOnHip: 1), .rightLowerArm, .leftLowerArm)] {
             var most = 0.0
             for k in 0..<1300 {
-                let added = p.handsPose(at: Double(k) / 100, over: base)
+                let added = p.handsPose(at: Double(k) / 100, over: base, holding: hold)
                 #expect(abs(added[arm].yaw) < 1e-9)
                 most = max(most, abs(added[free].yaw))
             }

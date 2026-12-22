@@ -253,11 +253,23 @@ public enum SpeechPlanner {
         }
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
                           face: tags.face ?? nil, lips: lips, phrases: phrases,
-                          sentences: sentences(tags.spoken, wordTimes: wordTimes, phrases: phrases, end: max(end, start)))
+                          sentences: sentences(tags.spoken, wordTimes: wordTimes, phrases: phrases, end: max(end, start)),
+                          cues: cues(tags.spoken, wordTimes: wordTimes))
     }
 }
 
 extension SpeechPlanner {
+    /// The words her hands may take up, at their times, matched by position as the sentences are.
+    static func cues(_ text: String, wordTimes: [TimeInterval]) -> [WordCue] {
+        let words = text.split(whereSeparator: \.isWhitespace).filter { $0.contains { $0.isLetter || $0.isNumber } }
+        guard !words.isEmpty, !wordTimes.isEmpty else { return [] }
+        return words.enumerated().compactMap { i, written in
+            WordCue.of(written).map {
+                WordCue(time: wordTimes[min(wordTimes.count - 1, Int((Double(i) / Double(words.count) * Double(wordTimes.count)).rounded()))], word: $0)
+            }
+        }
+    }
+
     /// The text's sentences at their times: each starts at its first word, matched by position (the voice can split
     /// words differently from the text), then at the phrase that starts nearest.
     static func sentences(_ text: String, wordTimes: [TimeInterval], phrases: [SpeechPhrase], end: TimeInterval) -> [SpokenSentence] {
@@ -291,6 +303,7 @@ extension SpeechPlan {
                                                               holdUntil: $0.holdUntil.map(at)) }, face: face,
                           lips: lips.map { at($0.lowerBound)...at($0.upperBound) },
                           phrases: phrases.map { SpeechPhrase(start: at($0.start), end: at($0.end), asks: $0.asks) },
-                          sentences: sentences.map { SpokenSentence(start: at($0.start), end: at($0.end), meaning: $0.meaning) })
+                          sentences: sentences.map { SpokenSentence(start: at($0.start), end: at($0.end), meaning: $0.meaning) },
+                          cues: cues.map { WordCue(time: at($0.time), word: $0.word) })
     }
 }

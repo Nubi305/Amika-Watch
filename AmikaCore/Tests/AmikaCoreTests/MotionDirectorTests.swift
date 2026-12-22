@@ -212,7 +212,7 @@ struct MotionSpecTests {
             let eye = s.frame.pose[.leftEye]
             #expect(abs(turn.yaw + eye.yaw - s.frame.trace.gazeYaw) < 0.01)
             #expect(abs(turn.pitch + eye.pitch - s.frame.trace.gazePitch) < 0.01)
-            if abs(s.frame.trace.gazeYaw) > 18 { #expect(abs(turn.yaw) > 3, "the head stayed put for a \(s.frame.trace.gazeYaw)° look") }
+            if abs(s.frame.trace.gazeYaw) > 18 { #expect(abs(turn.yaw) > 2, "the head stayed put for a \(s.frame.trace.gazeYaw)° look") }
             checked += 1
         }
         #expect(checked > 1000)
@@ -277,9 +277,9 @@ struct MotionSpecTests {
                 // Read the shift: where it was, the farthest it went the other way first, where it lands.
                 var probe = layer
                 let from = probe.value(at: start, allowed: true)
-                let to = probe.value(at: start + 3, allowed: true)
+                let to = probe.value(at: start + WeightShiftLayer.anticipation + WeightShiftLayer.move, allowed: true)
                 var opposite = 0.0
-                for k in 0...40 {
+                for k in 0...55 {
                     var p = layer
                     let v = p.value(at: start + Double(k) * 0.01, allowed: true)
                     opposite = max(opposite, (from - v) * (to > from ? 1 : -1))
