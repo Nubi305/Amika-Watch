@@ -436,7 +436,7 @@ struct WatchScreensTests {
         }
         let talk = try #require(try DayContextWipeTests.source("AmikaWatch/Views/WatchViews.swift").components(separatedBy: "struct TalkView").last)
         #expect(TurnCardsTests.inOrder(talk, ["WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)",
-                                              "if room == .words {", "} else if room == .card, let card = model.crisisCard {",
+                                              "if room == .words {", "} else if room == .card, model.talk.state.failureAction == nil, let card = model.crisisCard {",
                                               "CrisisCardView(card: card", "ForEach(Array(model.transcript", ".layoutPriority(1)",
                                               "talkStateLabel"]) == nil)
     }
