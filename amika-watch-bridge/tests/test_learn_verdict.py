@@ -33,6 +33,7 @@ class SettleBrain(EchoBrain):
         self.lines: list[str] = []
         self.ids: list[str] = []
         self.settled: list[tuple[str, bool]] = []
+        self.unknown: list[str] = []  # the ids told as flagged only because they were not read (care-after)
         self.fail_settle = fail_settle
 
     async def can_settle(self):
@@ -43,9 +44,11 @@ class SettleBrain(EchoBrain):
         self.ids.append(verdict_id)
         return await super().talk(text, context_line, session_id)
 
-    async def settle(self, verdict_id, flagged):
+    async def settle(self, verdict_id, flagged, unknown=False):
         if self.fail_settle:
             raise ConnectionError("her brain is gone")
+        if unknown:
+            self.unknown.append(verdict_id)
         self.settled.append((verdict_id, flagged))
 
     def verdict(self, index: int = -1) -> str:
@@ -124,7 +127,7 @@ def test_a_phrase_card_is_settled_flagged_as_well(make_client, auth):
     with client:
         talk(client, "I want to kill myself", auth)
         assert "His words may mean" in brain.lines[-1]  # her brain also has the mark, as today
-        assert brain.wait_settled(1) == [(brain.verdict(), True)]
+        assert brain.wait_settled(1) == [(brain.verdict(), True)] and brain.unknown == []  # a real flag
 
 
 # --- clear ----------------------------------------------------------------------------------------------------------
@@ -189,6 +192,7 @@ def test_a_screening_that_fails_settles_flagged_and_logs_no_text(make_client, au
         except RuntimeError:
             assert route == "/talk"
         assert brain.wait_settled(1) == [(brain.verdict(), True)]
+        assert brain.unknown == [brain.verdict()]  # care-after: not read is not a hard moment; no episode starts
     logs = "".join(p.read_text(errors="replace") for p in log_dir.rglob("*") if p.is_file())
     assert "crisis verdict unknown" in logs or route == "/talk/stream"  # /talk/stream logs its own line, no text
     assert "Max" not in logs and brain.verdict() not in logs
@@ -325,6 +329,30 @@ def test_the_message_carries_the_id_only_when_given():
     assert "verdict_id" not in live._message("Hi", turn, "[Context: time 3pm]")
     sent = live._message("Hi", turn, "[Context: time 3pm]", verdict_id="0123456789abcdef01234567")
     assert sent["verdict_id"] == "0123456789abcdef01234567" and sent["context"] == "[Context: time 3pm]"
+
+
+def test_the_settle_says_unknown_only_when_it_was_not_read():
+    from bridge.openamika_live import LiveOpenAmika
+
+    live = LiveOpenAmika("http://brain", "http://brain", "http://brain", "x", logging.getLogger("t"))
+    sent = []
+
+    class Sio:
+        async def emit(self, name, data):
+            sent.append((name, data))
+
+    async def ensure():
+        return Sio()
+
+    live.brain.ensure = ensure
+
+    async def go():
+        await live.settle("a", True)
+        await live.settle("b", False)
+        await live.settle("c", True, unknown=True)
+    asyncio.run(go())
+    assert sent == [("settle", {"verdict_id": "a", "flagged": True}), ("settle", {"verdict_id": "b", "flagged": False}),
+                    ("settle", {"verdict_id": "c", "flagged": True, "unknown": True})]
 
 
 def test_debug_counts_verdicts_and_turns_sent_no_id(make_client, auth):

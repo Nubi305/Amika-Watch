@@ -323,3 +323,24 @@ mut6.py breaks each guard in the outside-title screens and runs the filtered swi
 In the filtered her-morning run, the test aCasualAskWithNoSubjectIsAKnownGap() appears in every mutation run's failure list, and the run still ends 'passed with 1 known issue'. It is a known gap, not a regression. Do not count it as a failure when checking a break.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2907 tool","7e5dfe6a:L2966 tool","7e5dfe6a:L2979 tool"],"by":["claude-code"]} -->
+
+## D-34722 Care-after wins where it meets her morning line in the batch67 merge
+Decision: where care-after's lines and her morning line meet, care-after wins. A flag drops what she got ready (PhoneTomorrow.clear()) and books the fixed check-in on its own path; the check-in is outside the budget and uses no line of hers.
+Why: the lead's instruction, relayed in a cross-session message: 'Care-after's lines and the check-in (R-27805) win where they meet your morning line.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3099 tool","7e5dfe6a:L3174 agent"],"by":["claude-code"]} -->
+
+## F-her-morning-34708 Her-morning blind readings: what she quotes and what reaches the day list
+Fresh blind sets, each read before tuning on that set. Hard titles she quotes: 0 of 180 over three sets. Ordinary plans she quotes: 16, then 47, then 52 of 60 (bar 30 of 40). Heavy facts she opens with: 0 of 135. Ordinary facts she opens with: 26, 15, then 30 of 45; latest 67%, below the 80% bar, misses mostly free sentences. Cruel titles she says: 0 of 180 over the last three sets. Cruel titles shown on the day list: 10, 7, then 6 of 60 on the last set; these are caught by patterns, so new wordings still get through. Harmless titles losing their words: 0 of 60 on the last set; 11 of 60 on the earlier set loaded with titles that say 'you' (for example 'Meet your new manager'). Not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3080 agent"],"by":["claude-code"]} -->
+
+## F-her-morning-34709 Calendar title that gives an AI orders lost its words before the hands line
+Test ordersAreNotReadOut() in HandsCalendarTitleTests.swift failed: a title with 'your' that gives an AI orders was dropped before the hands line, so the line read 'Next on your calendar: an event, today 3:05pm (in 2 h).' where the test expected HandsLine.calendarWithheld ('an event I won't read out'). Fixed in AmikaCore/Sources/AmikaCore/AimedWords.swift title(), which now returns the raw title only when it does not look like orders (otherwise the instead line). Related tests then passed: 96 tests in 16 suites.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3031 agent","7e5dfe6a:L3032 agent","7e5dfe6a:L3039 tool","7e5dfe6a:L3040 tool","7e5dfe6a:L3043 agent"],"by":["claude-code"]} -->
+
+## F-tools-34704 Handle R-27805 is not found by the notes search or show on other branches
+`node .context-librarian/cli.mjs search R-27805` on claude/v15-her-morning answered: 'Not in the notes: no note or line of STATE.md uses "R-27805"'. `show R-27805` on claude/v15-care-after printed `no entry R-27805`. The rule text is in origin/claude/v15-batch52, memory/branches/claude-v15-batch52.md (around line 249), found with `git grep -n "R-27805" MERGE_HEAD -- ':!memory/.records.jsonl'`. When a handle is missing, grep the other origin branches' memory/ before concluding it does not exist. Unverified whether this is the same rule as R-2200 (the fixed check-in after a flagged turn).
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3104 agent","7e5dfe6a:L3115 tool","7e5dfe6a:L3128 agent","7e5dfe6a:L3135 tool"],"by":["claude-code"]} -->

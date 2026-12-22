@@ -38,13 +38,13 @@ struct MemoryDatesSection: View {
                     }
                 }
             } header: {
-                Text("Dates she remembers")
+                Text("Dates she remembers").foregroundStyle(colors.text)
             }
             .accessibilityIdentifier("memoryDates")
         }
     }
 
-    private func load() { dates = PhoneBirthdays.shown() }
+    private func load() { Task { dates = await PhoneBirthdays.shown() } }
 
     static func day(_ date: DateToRemember) -> String {
         var c = DateComponents()

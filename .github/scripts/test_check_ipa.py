@@ -35,6 +35,7 @@ def good():
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{APP}/PRIVACY.md"] = b"# Privacy"
     files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     return files
 
@@ -132,6 +133,7 @@ def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
     bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.faces",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
+    files[f"{APP}/PRIVACY.md"] = b"# Privacy"
     files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
     found = problems(tmp_path, files)
     assert len(found) == 1 and "placeholder prefix" in found[0] and "com.yourname" in found[0]
@@ -386,6 +388,15 @@ def test_an_iphone_app_without_the_notices_file_fails(tmp_path):
     assert problems(tmp_path, files) == [
         "iPhone app: no THIRD_PARTY_NOTICES.md at Payload/Amika.app (Settings > About > Licenses shows it; the "
         "MIT and Apache-2.0 notices must go with the app)"]
+
+
+# hig-audit finding 4 (App Review 5.1.1): the privacy policy is reachable in the app, from the first-run disclaimer.
+def test_an_iphone_app_without_the_privacy_policy_fails(tmp_path):
+    files = good()
+    del files[f"{APP}/PRIVACY.md"]
+    assert problems(tmp_path, files) == [
+        "iPhone app: no PRIVACY.md at Payload/Amika.app (the first-run disclaimer shows it; App Review 5.1.1 wants "
+        "the privacy policy reachable in the app)"]
 
 
 def test_a_watch_app_without_silero_s_licence_fails(tmp_path):

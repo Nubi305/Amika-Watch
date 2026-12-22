@@ -3,11 +3,25 @@
 # run is still going, it prints a stack sample of each test process (macOS `sample`) and ends the run, so a stalled
 # run shows where it stands and not a bare timeout (ci.yml run 47668427792: the tests went silent 78 s in and the
 # step ran into its 15 minutes). On Linux there is no `sample`: it prints the threads' states from /proc.
-# Lines it prints: SWIFT-TEST-BUILD, SWIFT-TEST-STALLED, SWIFT-TEST-SAMPLE, SWIFT-TEST-END.
+# Lines it prints: SWIFT-TEST-PART, SWIFT-TEST-BUILD, SWIFT-TEST-STALLED, SWIFT-TEST-SAMPLE, SWIFT-TEST-END.
+# SWIFT_TEST_PART: all (the default), motion or others. ci.yml runs the two parts on two shards (ci-green: lead run
+# 50629755956 ran out of its 15-minute step; on macOS the whole run took 947 s, Compile 50651509568). "motion" is the
+# MotionDirector acceptance suites, which simulate minutes of frames on five seeds (38 tests, 169 s on Linux, 4 cores);
+# "others" is every other test (4271 tests, 200 s there). The same pattern filters one and skips the other, so the two
+# parts always run the whole suite between them.
 set -u
 QUIET="${SWIFT_TEST_QUIET_SECONDS:-150}"
 LOG="${SWIFT_TEST_LOG:-${RUNNER_TEMP:-/tmp}/swift-test.log}"
 cd "$(dirname "$0")/../../AmikaCore" || exit 2
+
+MOTION='AmikaCoreTests\.(MotionSpecTests|MotionPartsTests)'
+case "${SWIFT_TEST_PART:-all}" in
+  all) ;;
+  motion) set -- --filter "$MOTION" "$@" ;;
+  others) set -- --skip "$MOTION" "$@" ;;
+  *) echo "SWIFT-TEST-PART unknown: ${SWIFT_TEST_PART}"; exit 2 ;;
+esac
+echo "SWIFT-TEST-PART ${SWIFT_TEST_PART:-all}"
 
 start=$(date +%s)
 if ! swift build --build-tests > "$LOG.build" 2>&1; then

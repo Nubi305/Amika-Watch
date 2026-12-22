@@ -9,10 +9,10 @@ struct WakeGuideScreen: View {
             Section {
                 Text(WakeGuide.intro).font(.body).foregroundStyle(.amikaText)
             }
-            Section(WakeGuide.hersTitle) {
+            Section(amika: LocalizedStringKey(WakeGuide.hersTitle)) {
                 Text(WakeGuide.hers).font(.body).foregroundStyle(.amikaText)
             }
-            Section(WakeGuide.clockTitle) {
+            Section(amika: LocalizedStringKey(WakeGuide.clockTitle)) {
                 ForEach(Array(WakeGuide.clockSteps.enumerated()), id: \.offset) { i, step in
                     Text("\(i + 1). \(step)").font(.body).foregroundStyle(.amikaText)
                 }
@@ -24,7 +24,7 @@ struct WakeGuideScreen: View {
             Section {
                 ForEach(WakeGuide.nightSteps, id: \.self) { Text($0).font(.body).foregroundStyle(.amikaText) }
             } header: {
-                Text(WakeGuide.nightTitle)
+                Text(WakeGuide.nightTitle).foregroundStyle(.amikaText)
             } footer: {
                 Text(WakeGuide.footer).foregroundStyle(.amikaText)
             }

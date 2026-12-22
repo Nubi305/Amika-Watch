@@ -29,7 +29,7 @@ struct AlwaysListeningSettingsSection: View {
             NavigationLink("Listening options") { AlwaysListeningOptionsView(model: model) }
                 .accessibilityIdentifier("listeningOptionsLink")
         } header: {
-            Text("Hey Amika")
+            Text("Hey Amika").foregroundStyle(.amikaText)
         }
         .sheet(isPresented: $showingConsent) {
             ListeningConsentView(model: model, isPresented: $showingConsent)
@@ -108,7 +108,7 @@ struct AlwaysListeningOptionsView: View {
     var body: some View {
         let listening = model.listening
         Form {
-            Section("Wake phrase") {
+            Section(amika: "Wake phrase") {
                 TextField("Hey Amika", text: $phraseDraft)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
@@ -127,7 +127,7 @@ struct AlwaysListeningOptionsView: View {
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Section("Status") {
+            Section(amika: "Status") {
                 if let line = listening.homeLine(settings: model.settings) {
                     Text(line)
                 } else {
@@ -145,7 +145,7 @@ struct AlwaysListeningOptionsView: View {
                     Button("That wasn't me (false wake)") { listening.reportFalseWake() }
                 }
             }
-            Section("Debug (counts only)") {
+            Section(amika: "Debug (counts only)") {
                 let phone = listening.machine.counters
                 LabeledContent("Watch clips checked here", value: "\(listening.watchSnippetsChecked)")
                 LabeledContent("Watch wakes", value: "\(listening.watchWakes)")

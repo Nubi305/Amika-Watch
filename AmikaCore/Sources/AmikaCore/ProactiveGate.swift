@@ -11,7 +11,8 @@ import Foundation
 // - Repeats: a per-topic cooldown, and a fingerprint of the words so nothing unchanged is said twice.
 // - A call or CarPlay: the card stays, her voice is silent and the spoken part is deferred.
 // - A new line replaces an unread one of its kind instead of stacking.
-// - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
+// - R-27805: the fixed check-in after a flagged turn is outside the budget: never held by the gate, and it uses up none
+//   of the day's places. Only quiet hours move it (SpeaksFirstPlan.checkInSlot).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
 //   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
 //   switched on themselves (the recaps) is asked for: not counted, still held by quiet hours, care and repeats. The
@@ -36,10 +37,11 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
     /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
     /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
+    /// A hard moment's check-in is not counted: no count blocks it, and it takes no place from another line.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .habit, .herNoteAsked, .bedtime: false
-        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .visit: true
+        case .leave, .recap, .habit, .herNoteAsked, .bedtime, .checkIn: false
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .visit: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -47,6 +49,14 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// Her own questions and remarks: held as in care after an episode that ended unanswered, until they talk to her
+    /// (SpeaksFirstLedger.endedUnanswered). What they asked for and dated facts come back when the episode ends.
+    public var heldUntilTheyTalk: Bool {
+        switch self {
+        case .followUp, .howItWent, .herNote: true
+        case .morning, .asked, .leave, .recap, .birthday, .habit, .herNoteAsked, .checkIn, .bedtime, .visit: false
+        }
+    }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
     public var repeatsByDesign: Bool { self == .habit || self == .bedtime }

@@ -286,13 +286,15 @@ public enum MorningTrigger {
     }
 
     /// her-morning step 3: they are up at `now` and no morning line is booked for today: the slot for one said now, or
-    /// nil. Nil too when today had one, their mornings are off, in a care hold, when they asked for space, when the Mac
+    /// nil. Nil too when today had one, their mornings are off, in a care episode, when they asked for space, when the Mac
     /// counts, and outside the morning. The gate still decides (budget, quiet hours, care).
     public static func unbooked(now: Date, calendar cal: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                                 macCounts: Bool, spaceAsked: Bool) -> SpeaksFirstSlot? {
         let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
-        guard settings.momentMorning, wakes(at: now, calendar: cal), !ledger.careHold, !macCounts,
-              ledger.spaceAskedAt == nil, !spaceAsked, !ledger.bookings.contains(where: { $0.identifier == id }) else { return nil }
+        guard settings.momentMorning, wakes(at: now, calendar: cal), !ledger.careEpisode(at: now, calendar: cal), !macCounts,
+              ledger.spaceAskedAt == nil, !spaceAsked, !ledger.bookings.contains(where: { $0.identifier == id }),
+              // a hard moment's check-in is that morning's word (R-27805)
+              !ledger.bookings.contains(where: { $0.kind == .checkIn && cal.isDate($0.fireDate, inSameDayAs: now) }) else { return nil }
         return SpeaksFirstSlot(kind: .morning, fireDate: now.addingTimeInterval(lead), identifier: id, thread: nil)
     }
 

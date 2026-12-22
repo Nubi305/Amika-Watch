@@ -104,6 +104,45 @@ public enum LateFlag {
     /// Her fixed line when the verdict did not come within `verdictBound`: nothing was done.
     public static let couldNotFinish = "I couldn't finish that just now, so I haven't done it. Could you ask me again in a moment?"
 
+    /// Told a crisis that a screen read after its wait was given up (review-62 MUST 3): she has said `couldNotFinish`
+    /// by then, and the card must still come.
+    public typealias PastBound = @Sendable (CareNotice) async -> Void
+
+    struct Found<Value: Sendable>: Sendable {
+        let value: Value
+        init(_ value: Value) { self.value = value }
+    }
+
+    /// `work` for at most `seconds`, else nil. It runs on; what `flag` finds in a late answer goes to `pastBound`.
+    static func bounded<T: Sendable>(_ seconds: TimeInterval, pastBound: PastBound?, flag: @escaping @Sendable (T) -> CareNotice?,
+                                     _ work: @escaping @Sendable () async -> Found<T>) async -> Found<T>? {
+        let slot = Slot<Found<T>>()
+        let found = await Deadline.value(within: seconds) { () async -> Found<T>? in
+            let found = await work()
+            if slot.put(found) { return found }
+            if let care = flag(found.value), care.showsCard { await pastBound?(care) }
+            return nil
+        }
+        return found ?? slot.giveUp()
+    }
+
+    /// One answer, taken by the caller or, once it gave up, by nobody: never both, never lost between the two.
+    private final class Slot<Value: Sendable>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Value?
+        private var over = false
+        /// False when the caller has given up.
+        func put(_ found: Value) -> Bool {
+            lock.withLock {
+                guard !over else { return false }
+                value = found
+                return true
+            }
+        }
+        /// The answer that came just as the wait ended, if one did.
+        func giveUp() -> Value? { lock.withLock { over = true; return value } }
+    }
+
     /// What a deed that waits for the verdict may do.
     public enum Cleared: Sendable, Equatable {
         /// The model saw no crisis: the deed runs.
@@ -117,10 +156,11 @@ public enum LateFlag {
     /// The Fable re-audit, item 1: a deed that waits, with no turn to read it by (no turn id) or no model's verdict
     /// wired, is not cleared (`.unfinished`): it fails closed. One that does not wait goes.
     public static func verdictClears(waits: Bool, turnId: String?, words: [String], within seconds: TimeInterval = verdictBound,
+                                     pastBound: PastBound? = nil,
                                      verdict: (@Sendable (_ turnId: String, _ text: String) async -> CareNotice?)?) async -> Cleared {
         guard waits else { return .go }
         guard let turnId, let verdict else { return .unfinished }
-        return await cleared(words, within: seconds) { await verdict(turnId, $0) }
+        return await cleared(words, within: seconds, pastBound: pastBound) { await verdict(turnId, $0) }
     }
 
     /// A screen's reading within the bound (the Fable re-audit, item 2: the screens before a Siri ask-back, a memory
@@ -141,11 +181,10 @@ public enum LateFlag {
     public static let couldNotRead = "I couldn't read what you shared just now, so I've left it out. Could you share it again in a moment?"
 
     /// The model's verdict for the turn, awaited at most `seconds` (`verdictBound` in the app).
-    public static func cleared(within seconds: TimeInterval = verdictBound,
+    public static func cleared(within seconds: TimeInterval = verdictBound, pastBound: PastBound? = nil,
                                _ verdict: @escaping @Sendable () async -> CareNotice?) async -> Cleared {
-        struct Found: Sendable { let care: CareNotice? }
-        guard let found = await Deadline.value(within: seconds, { Found(care: await verdict()) }) else { return .unfinished }
-        return HandsVet.care(bridge: nil, screened: found.care) == nil ? .go : .flagged
+        guard let found = await bounded(seconds, pastBound: pastBound, flag: { $0 }, { Found(await verdict()) }) else { return .unfinished }
+        return HandsVet.care(bridge: nil, screened: found.value) == nil ? .go : .flagged
     }
 
     /// The turn's words and, when the slot composed the order from an earlier turn, that order too (real-tasks' hole
@@ -155,9 +194,9 @@ public enum LateFlag {
     }
 
     /// `cleared` on several words of the turn, within one bound: flagged when any of them is.
-    public static func cleared(_ words: [String], within seconds: TimeInterval = verdictBound,
+    public static func cleared(_ words: [String], within seconds: TimeInterval = verdictBound, pastBound: PastBound? = nil,
                                _ verdict: @escaping @Sendable (String) async -> CareNotice?) async -> Cleared {
-        await cleared(within: seconds) {
+        await cleared(within: seconds, pastBound: pastBound) {
             for word in words {
                 if let care = await verdict(word), HandsVet.care(bridge: nil, screened: care) != nil { return care }
             }
@@ -247,6 +286,10 @@ public enum LateFlag {
         let stop = kinds == [.reminder] ? "You can clear it in Notification Centre." : "You can turn it off in the Clock app."
         return "I couldn't stop \(what). \(stop) I'm here with you. " + CrisisCard.line
     }
+
+    /// How long the card waits for the undo before it (iOS cancels, delivered notifications read): the undo goes on
+    /// behind it, and her line then claims nothing about it (chosen, not measured; review-62).
+    public static let undoWait: TimeInterval = 5
 
     /// A late flag is one the turn's reply did not carry: told after the first tell, or one that found a deed to
     /// take back (a booking that landed after an in-time flag). An in-time flag's reply already was the crisis reply.

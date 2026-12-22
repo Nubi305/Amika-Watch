@@ -31,7 +31,7 @@ enum PhoneMorningDay {
         let start = cal.startOfDay(for: ring)
         let end = cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
         if calendarOn(settings) {
-            facts.events = calendar.events(from: start, to: end)
+            facts.events = await calendar.read(from: start, to: end)  // no answer in time: not read, never "nothing on"
         }
         let policy = PhoneSoul.policy()
         if policy.gate("reminders") == .run { facts.reminders = PhoneHands.shared.ledger.items }
@@ -40,9 +40,9 @@ enum PhoneMorningDay {
     }
 
     /// research idea #7: the recap's calendar section, read the same way (never a prompt): off when it may not read.
-    static func events(from start: Date, to end: Date) -> RecapRead<[CalendarEvent]> {
+    static func events(from start: Date, to end: Date) async -> RecapRead<[CalendarEvent]> {
         guard AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()), calendar.access == .granted else { return .off }
-        return .read(calendar.events(from: start, to: end))
+        return await calendar.read(from: start, to: end).map { .read($0) } ?? .failed
     }
 
     /// The day's weather in °C, or nil: location not already allowed, no fix, no answer in time.

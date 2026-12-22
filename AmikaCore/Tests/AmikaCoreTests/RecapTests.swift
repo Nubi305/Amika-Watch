@@ -153,6 +153,13 @@ struct MorningTriggerTests {
         var care = SpeaksFirstLedger()
         care.turnEnded(.flagged, at: at(6, 0))
         #expect(slot(at(7, 0), care) == nil)
+        // the episode, not only the hold: a clear turn after the flag changes nothing
+        care.turnEnded(.clear, at: at(6, 10))
+        #expect(!care.careHold && slot(at(7, 0), care) == nil)
+        // a hard moment's check-in is that morning's word (R-27805)
+        var checked = SpeaksFirstLedger()
+        checked.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(6, 30), hers: false), now: at(5, 0))
+        #expect(slot(at(7, 0), checked) == nil)
     }
 
     @Test("What it makes still passes the gate: held by the day's budget, a care episode and quiet hours")

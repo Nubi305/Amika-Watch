@@ -83,14 +83,14 @@ struct TakeBackRecordTests {
         #expect(try store.facts().allSatisfy { fact in !facts.contains { $0.key == fact.key && threads.contains { $0.key == fact.key } } })
     }
 
-    @Test("Delete All empties the record, and a record older than the pair window is dropped at the next write")
+    @Test("Delete All empties the record, and a record older than the hour before a flag is dropped at the next write")
     func recordGoes() throws {
         var now = BrainLearnTests.now.timeIntervalSince1970
         let (path, store) = try Self.folderStore { now }
         defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
         _ = try store.learnFrom("My sister Wren lives in Galway.", at: now, turnId: "a")
         #expect(store.takeBackRecords > 0)
-        now += CrisisScreen.pairWindow + 1
+        now += MemoryStore.takeBackKept + 1
         store.clock = { now }
         _ = try store.learnFrom("I adopted a dog named Pip.", at: now, turnId: "b")
         #expect(!store.canTakeBack(turnId: "a"))

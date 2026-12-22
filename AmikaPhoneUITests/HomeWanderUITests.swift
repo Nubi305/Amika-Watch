@@ -3,7 +3,7 @@ import XCTest
 
 /// She wanders Home (docs/briefs/alive-phone.md, step 1; D-27810): her frames change soon after the app opens, she
 /// walks out along her band and comes back home, and Reduce Motion, Low Power and a hot phone cut the walk. Art is the
-/// drawn body or the app's made-up stand-in pack (`-AmikaUITestFullBodyPack`), never her private pack (D-009). The
+/// placeholder glow or the app's made-up stand-in pack (`-AmikaUITestFullBodyPack`), never her private pack (D-009). The
 /// hour is fixed (R-024). `-AmikaWander` lets her wander under `-AmikaUITest` (other tests keep her at rest).
 final class HomeWanderUITests: XCTestCase {
     override func setUp() {

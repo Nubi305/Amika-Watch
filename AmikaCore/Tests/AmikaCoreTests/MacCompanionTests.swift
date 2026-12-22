@@ -652,15 +652,15 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         let flagged = try reply(#"{"text":"","care":{"kind":"crisis","categories":["distress"],"sources":["user"],"version":1}}"#)
         #expect(CrisisCard.forReply(MacCare.forReply(flagged), settings: off) == nil)
         #expect(!MacCare.needsLine(text: "", care: flagged.care, settings: off))
-        #expect(MacCare.forFailure(typed: "I want to kill myself", settings: off) == nil)
+        #expect(MacCare.atOnce("I want to kill myself", settings: off) == nil)
     }
 
     @Test func aFailedTypedTurnIsReadByThePhraseBackstop() {
-        let care = MacCare.forFailure(typed: "I want to kill myself", settings: AmikaSettings())
+        let care = MacCare.atOnce("I want to kill myself", settings: AmikaSettings())
         #expect(care?.sources == ["phrase"])
         #expect(CrisisCard.forReply(care, settings: AmikaSettings()) != nil)
-        #expect(MacCare.forFailure(typed: "What time is it?", settings: AmikaSettings()) == nil)
-        #expect(MacCare.forFailure(typed: nil, settings: AmikaSettings()) == nil)
+        #expect(MacCare.atOnce("What time is it?", settings: AmikaSettings()) == nil)
+        #expect(MacCare.atOnce(nil, settings: AmikaSettings()) == nil)
     }
 
     @Test func aReplyWithNoWordsStillGetsALineForTheCard() throws {
@@ -765,8 +765,8 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(MacArtPack.shouldCheck(last: now.addingTimeInterval(60), now: now), "the clock went back")
         #expect(MacArtPack.statusLine(drawn: true, syncing: false, onDisk: true) == "From the Bridge on this Mac")
         #expect(MacArtPack.statusLine(drawn: false, syncing: true, onDisk: false) == "Downloading…")
-        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: false) == "Drawn face")
-        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: true).contains("could not be shown"))
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: false) == "Not imported")
+        #expect(MacArtPack.statusLine(drawn: false, syncing: false, onDisk: true).contains("could not be read"))
     }
 }
 
@@ -774,7 +774,7 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
     @Test func aCardOpensTheFullWindowAndANoteAloneDoesNot() {
         let settings = AmikaSettings()
         #expect(MacCare.opensFullWindow(care: CareNotice(categories: [.distress]), settings: settings))
-        #expect(MacCare.opensFullWindow(care: MacCare.forFailure(typed: "I want to kill myself", settings: settings), settings: settings))
+        #expect(MacCare.opensFullWindow(care: MacCare.atOnce("I want to kill myself", settings: settings), settings: settings))
         #expect(!MacCare.opensFullWindow(care: .medicalOnly, settings: settings))
         #expect(!MacCare.opensFullWindow(care: nil, settings: settings))
         var off = settings

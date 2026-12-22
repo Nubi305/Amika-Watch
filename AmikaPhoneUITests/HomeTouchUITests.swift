@@ -2,7 +2,7 @@
 import XCTest
 
 /// She answers touch (docs/briefs/alive-phone.md, step 4; TouchReply): a tap, she smiles, then waves on the next; a
-/// long press while she is out brings her close and walks her home; a tap in care is calm. The drawn body only (the
+/// long press while she is out brings her close and walks her home; a tap in care is calm. The placeholder glow only (the
 /// person has no pack, D-009: never her private art). The hour is fixed (R-024). `-AmikaWander` lets her wander and
 /// shows the probes (DEBUG): "homeTouchProbe" reads "<answer> <count>".
 final class HomeTouchUITests: XCTestCase {
@@ -30,12 +30,16 @@ final class HomeTouchUITests: XCTestCase {
     }
 
     /// Her figure's midX while she is idle at home (the wander probe reads "idle 0.00"), polled, bounded at 600 s: she
-    /// may already be walking when Home appears.
+    /// may already be walking when Home appears. The probe and the frame are two reads, and she may set off between them
+    /// (Compile 51024203473 read 186.5 for a home of 201): the frame counts only if she was at home before and after.
     private func homeMidX(_ app: XCUIApplication, _ face: XCUIElement) -> CGFloat? {
         let wander = app.descendants(matching: .any)["homeWanderProbe"].firstMatch
         let started = Date()
         while Date().timeIntervalSince(started) < 600 {
-            if wander.exists, wander.label.hasPrefix("idle 0.00") { return face.frame.midX }
+            if wander.exists, wander.label.hasPrefix("idle 0.00") {
+                let x = face.frame.midX
+                if wander.label.hasPrefix("idle 0.00"), face.frame.midX == x, wander.label.hasPrefix("idle 0.00") { return x }
+            }
             Thread.sleep(forTimeInterval: 0.25)
         }
         return nil
@@ -94,7 +98,7 @@ final class HomeTouchUITests: XCTestCase {
         // Home: poll until she is idle at home, bounded at 600 s; she came, not jumped (a walk back first).
         let back = poll(wander) { $0.hasPrefix("idle ") }
         XCTAssertTrue(back.hasPrefix("idle "), "she did not come home: \(back)")
-        XCTAssertEqual(face.frame.midX, home, accuracy: 1, "she is not home")
+        XCTAssertEqual(try XCTUnwrap(homeMidX(app, face), "she did not stay home"), home, accuracy: 1, "she is not home")
     }
 
     func testATapInCareIsCalm() throws {

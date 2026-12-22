@@ -293,7 +293,7 @@ struct PhoneLabView: View {
     var body: some View {
         let report = lab.report
         List {
-            Section("Report") {
+            Section(amika: "Report") {
                 Text(report.headline).accessibilityIdentifier("labHeadline")
                 Text("Counts and timings only. Every check says not measured until a run produces a number.")
                     .font(.footnote)
@@ -317,7 +317,7 @@ struct PhoneLabView: View {
                 if !lab.status.isEmpty { Text(lab.status).font(.footnote) }
                 if !lab.storedRuns.isEmpty { Text("The Bridge holds \(lab.storedRuns.count) reports").font(.footnote) }
             }
-            Section("On this phone") {  // phone-pocket: B6-B10 on the user's phone (docs/LAB.md, "Device day", "Pocket day")
+            Section(amika: "On this phone") {  // phone-pocket: B6-B10 on the user's phone (docs/LAB.md, "Device day", "Pocket day")
                 NavigationLink { DeviceDayView() } label: {
                     Text("Device day: her speed, battery, heat and memory").fixedSize(horizontal: false, vertical: true)
                 }
@@ -335,30 +335,30 @@ struct PhoneLabView: View {
                 }
                 .accessibilityIdentifier("pocketLink")
             }
-            Section("Checks") {
+            Section(amika: "Checks") {
                 ForEach(report.results) { result in
                     // One Text per row: a single element, so VoiceOver reads it whole and UI tests find it at once.
                     Text(Self.rowText(result)).font(.body)
                         .accessibilityIdentifier("lab.\(result.check.rawValue)")
                 }
             }
-            Section("Hourly voice") {
+            Section(amika: "Hourly voice") {
                 // Which voice each hour ahead will be heard in (docs/briefs/own-voice.md): never more than the truth.
                 Text(HourlyVoiceLabel.labLine(HourlyClipRenderer.shared.voiceSummary()))
                     .font(.footnote).accessibilityIdentifier("labHourlyVoice")
             }
-            Section("Digest fetch") {
+            Section(amika: "Digest fetch") {
                 Text(LabCheck.digestFetch.instruction).font(.footnote)
                 Button(lab.digestRunning ? "Fetching..." : "Run digest fetch (5 times)") { Task { await lab.runDigest() } }
                     .disabled(lab.digestRunning)
             }
-            Section("Crisis guard") {
+            Section(amika: "Crisis guard") {
                 Text(LabCheck.crisisGuard.instruction).font(.footnote)
                 if let summary = lab.guardSummary { Text(summary).font(.footnote) }
                 Button(lab.guardRunning ? "Screening..." : "Run guard selftest") { Task { await lab.runCrisisGuard() } }
                     .disabled(lab.guardRunning)
             }
-            Section("Ask her about your Mac") {
+            Section(amika: "Ask her about your Mac") {
                 Text(LabCheck.mcpRead.instruction).font(.footnote)
                 if let answer = lab.mcpAnswer {
                     Text(answer)
@@ -369,11 +369,11 @@ struct PhoneLabView: View {
                         .disabled(lab.mcpAsking)
                 }
             }
-            Section("Alive Amika") {
+            Section(amika: "Alive Amika") {
                 Text(LabCheck.aliveFramePhone.instruction).font(.footnote)
                 AliveLabRunner(device: .phone, size: 200) { lab.recordAlive($0) }
             }
-            Section("Wake word: false wakes") {
+            Section(amika: "Wake word: false wakes") {
                 Text(LabCheck.wakeFalseAnalyzer.instruction).font(.footnote)
                 let comparison = WakeComparison.shared
                 Text("\(comparison.tally.snippets) snippets: SpeechAnalyzer \(comparison.tally.analyzerWakes), "
@@ -385,7 +385,7 @@ struct PhoneLabView: View {
                     Button("Start comparing") { comparison.start() }
                 }
             }
-            Section("iPhone battery") {
+            Section(amika: "iPhone battery") {
                 Text(LabCheck.batteryPhone.instruction).font(.footnote)
                 if let run = lab.battery {
                     Text("\(run.label): \(run.samples.count) samples")
@@ -401,7 +401,7 @@ struct PhoneLabView: View {
                     Button("Start battery run") { lab.startBattery(kind: kind, label: label, hours: hours) }
                 }
             }
-            Section("Watch checks") {
+            Section(amika: "Watch checks") {
                 Text("Run them on the Watch: Settings > Debug > Lab. Their results arrive here.").font(.footnote)
                 Text(lab.talkArmed ? "Talk timing is on (the Watch turned it on)" : "Talk timing is off").font(.footnote)
             }

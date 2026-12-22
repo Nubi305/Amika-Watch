@@ -71,7 +71,8 @@ public enum HowItWent {
         if !on { return nil }
         // crisis-late (audit hole 7): a reminder a flagged turn booked is never asked about
         let fired = fired.filter { !flaggedTurns.contains($0.turnId ?? "") }
-        if ledger.careHold || ledger.careEpisode(at: now) || ledger.spaceAskedAt != nil { return nil }
+        if ledger.careEpisode(at: now, calendar: calendar) || ledger.endedUnanswered(at: now, calendar: calendar)
+            || ledger.spaceAskedAt != nil { return nil }
         let asked = ledger.askedKeys
         let t = now.timeIntervalSince1970
         for b in fired.sorted(by: { $0.fireAt < $1.fireAt }) where b.kind == .reminder {

@@ -49,7 +49,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import agent_gate, backstop, medical
+from . import agent_gate, backstop, care_reply, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
@@ -314,7 +314,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         line = context_line(context, medical_question,
                             crisis=look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text))
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
-        # `care` object rides on the last event (`done`, or `error` when her brain is down). Never changes her reply.
+        # `care` object rides on the last event (`done`, or `error` when her brain is down), and (care-after M5) goes
+        # out alone as a `care` event the moment any layer flags them: the card never waits for her reply. Her
+        # words from then on: care_reply.py.
         screening = None
         crisis = ctx.state.get("crisis_screen")
         if crisis is not None and look is None:
@@ -400,6 +402,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if not holds:
                 count_when_confirmed()
         queue: asyncio.Queue = asyncio.Queue()
+        flag = getattr(screening, "flag", None)  # care-after M5 (a stand-in screen may have none: the last event only)
 
         async def care_for_turn() -> Optional[dict]:
             if vetted:  # already finished by reminders.vet
@@ -451,20 +454,33 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         tools_task = asyncio.get_running_loop().create_task(watch_tools(queue)) if streamed else None
         first_audio_ms: Optional[float] = None
         finished = False
+        # care-after, message E: a mind's words on this turn (not a reminder line, a tool's or a Look's). From the flag on
+        # they are held until the reply is whole and has passed the care check.
+        minds = look is None and seen is None and asked is None
+        care_turn, went_out, held_back = False, "", []
         hung_up = asyncio.ensure_future(gone.wait())
+        flagging = None if flag is None else asyncio.ensure_future(flag.wait())
         try:
             if not await confirmed():  # he went on, or no confirm came: the turn ends with nothing sent or written
                 return
             if transcript is not None:
                 yield encode("transcript", {"text": transcript})
             while True:
+                if flag is not None and flag.is_set():  # before anything of hers that waits in the queue
+                    flag, care_turn = None, True
+                    early = care_json(screening.flagged_now())
+                    if early:
+                        yield encode("care", early)
                 if queue.empty():
                     getter = asyncio.ensure_future(queue.get())
-                    await asyncio.wait({getter, hung_up}, timeout=KEEPALIVE_S, return_when=asyncio.FIRST_COMPLETED)
+                    waits = {getter, hung_up} if flag is None else {getter, hung_up, flagging}
+                    await asyncio.wait(waits, timeout=KEEPALIVE_S, return_when=asyncio.FIRST_COMPLETED)
                     if not getter.done():
                         getter.cancel()
                         if gone.is_set():
                             return
+                        if flag is not None and flag.is_set():
+                            continue
                         yield b": keepalive\n\n"
                         continue
                     item = getter.result()
@@ -491,6 +507,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 event, data = item
                 if event in ("text", "sentence", "done"):
                     keep_user_line()
+                if care_turn and minds and event in ("text", "sentence"):
+                    held_back.append((event, data))
+                    continue
+                if event == "text":
+                    went_out += str(data.get("delta") or "")
                 if event == "sentence":
                     ctx.state["avatar"] = (data.get("avatar_state", "talking"), ctx.now())
                     if first_audio_ms is None and data.get("audio_base64"):
@@ -508,9 +529,19 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     care = await care_for_turn()
                     if care:
                         data["care"] = care
+                    replaced = False
+                    if minds and (care_turn or care_reply.flagged(care, screening)):
+                        if care_reply.may_go_on(went_out, data.get("text") or ""):
+                            for waiting in held_back:
+                                yield encode(*waiting)
+                        else:
+                            replaced = True
+                            data.update(text=care_reply.LINE, avatar_state="idle", emotion="intimate_worried", audio_base64=None)
                     ctx.state["avatar"] = (data.get("avatar_state", "idle"), ctx.now())
                     if streamed:
-                        if data.get("error") == "interrupted":
+                        if replaced:
+                            remember(session_id, "amika", care_reply.LINE)
+                        elif data.get("error") == "interrupted":
                             if data.get("text"):
                                 remember(session_id, "amika", f"{data['text']} {INTERRUPTED_MARK}")
                         elif not data.get("fallback"):
@@ -527,6 +558,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if verdict is not None:
                 verdict.close()
             hung_up.cancel()
+            if flagging is not None:
+                flagging.cancel()
             if tools_task is not None:
                 tools_task.cancel()
             if not task.done():
@@ -539,7 +572,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 heard = getattr(client, "last_cut", {}).pop(session_id, "")
                 if heard:
                     keep_user_line()
-                    remember(session_id, "amika", f"{heard} {INTERRUPTED_MARK}")
+                    unsaid = minds and (care_turn or care_reply.flagged(None, screening)) and not care_reply.passes(heard)
+                    remember(session_id, "amika", care_reply.LINE if unsaid else f"{heard} {INTERRUPTED_MARK}")
 
     ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it
     ctx.state["talk_unknown_user"] = unknown_user

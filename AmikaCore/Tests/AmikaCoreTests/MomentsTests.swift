@@ -1223,8 +1223,12 @@ struct MomentsTests {
         let watch = try read("AmikaWatch/Services/MomentsWatch.swift")
         #expect(watch.contains("word: windDownWord()") && watch.contains("word.kept(over: windDownWord())") && watch.contains("repeats: notice.once == nil"))
         #expect(try read("AmikaWatch/Services/WatchConnectivityManager.swift").contains("MomentsWatch.shared.heard(word)"))
-        #expect(try read("AmikaWatch/ViewModels/WatchViewModel.swift").components(separatedBy: "MomentsWatch.shared.careShown()").count == 3)
-        #expect(try read("AmikaWatch/Interaction/QuickIdea.swift").contains("MomentsWatch.shared.careShown()"))
+        // every card on the Watch goes up through its one store: a reply's, a late flag's, an idea's, an errand's
+        #expect(try read("AmikaWatch/Interaction/WristCardStore.swift").contains("if case .flagged = moment { MomentsWatch.shared.careShown() }"))
+        #expect(try read("AmikaWatch/Interaction/QuickIdea.swift").contains("WristCardStore.shared.after(.flagged(notice))"))
+        for line in ["if let lastCare { cardMoment(.flagged(lastCare)) }", "if let lateCare { cardMoment(.flagged(lateCare)) }", "WristCardStore.shared.after(moment)"] {
+            #expect(try read("AmikaWatch/ViewModels/WatchViewModel.swift").contains(line), "\(line)")
+        }
         #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").components(separatedBy: "if paired, installed { tellWatch(").count == 3)
         #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").contains("flagged: SpeaksFirstPhone.book.ledger.lastFlaggedAt,"))
         for file in ["PhoneProactive", "PhoneTomorrow", "PhoneHands"] { #expect(try read("AmikaPhone/Services/\(file).swift").contains("BedtimePhone.plan()"), "\(file)") }

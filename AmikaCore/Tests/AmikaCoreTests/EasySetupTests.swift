@@ -880,8 +880,14 @@ struct EasySetupReviewTests {
         #expect(!model.contains("sendOrQueue(.bridgeStatus("), "no other way to send it")
         // fable-review-app N1: her mind's sheet names every stopped download, with the card's Try again.
         let sheet = Self.source("AmikaPhone/Views/ModelDownloadViews.swift")
-        #expect(sheet.contains("Text(SetupMind.failedLine(failure, shortBy: nil))"))
-        #expect(sheet.contains("Button(\"Try again\") { PhoneSetup.shared.perform(.retryMind) }"))
+        // First-run brief: the card, setup and Home share MindDownloadStatusView, its line MindDownloadStateText's
+        // (a stopped download: SetupMind.failedLine) and its Try again PhoneSetup's.
+        #expect(sheet.contains("MindDownloadStatusView(lineID: \"mindDownloadStatus\", inForm: true)"))
+        #expect(sheet.contains("case .retry: PhoneSetup.shared.perform(.retryMind)"))
+        for failure in [ModelFetchFailure.checksum, .network, .notAllowed] {
+            #expect(MindDownloadStateText.line(.failed(failure)) == SetupMind.failedLine(failure, shortBy: nil))
+            #expect(MindDownloadState.failed(failure).action == .retry)
+        }
         // N4: a stage that failed to send is not recorded as sent.
         let services = Self.source("AmikaPhone/Services/PhoneServices.swift")
         #expect(services.contains("} catch {\n            return false\n        }\n        return true"))
@@ -1002,7 +1008,7 @@ struct EasySetupReviewTests {
         let stage = SetupStage.of(firstRunDone: true, mind: .notAsked(bytes: 2_489_757_856), macPaired: false, readySince: 0)
         let aMonthOn = Date(timeIntervalSince1970: 86_400 * 30)
         #expect(SetupWatchLine.text(stage, now: aMonthOn) != SetupWatchLine.finish)
-        for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk] {
+        for failure in [ModelFetchFailure.checksum, .network, .notAllowed, .disk, .refused] {
             #expect(SetupStage.of(firstRunDone: true, mind: .failed(failure), macPaired: false, readySince: 5) == .ready(since: 0))
         }
         // Not a nag (the lead): after Later or a stopped download the Watch says nothing at all, even before an hour.
@@ -1056,16 +1062,17 @@ struct EasySetupReviewTests {
             SetupStatus(SetupInputs(mind: .failed(failure), spaceShortBy: short, watch: link, hello: .answered(at: now),
                                     mac: .notPaired, expiry: .unknown), now: now).row(.mind)
         }
-        let lines = [ModelFetchFailure.checksum, .network, .notAllowed, .disk].compactMap { row($0)?.line }
-        #expect(Set(lines).count == 4)
+        let lines = [ModelFetchFailure.checksum, .network, .notAllowed, .disk, .refused].compactMap { row($0)?.line }
+        #expect(Set(lines).count == 5)
         #expect(lines.filter { $0.contains("Nothing was kept") } == [row(.checksum)?.line])
-        #expect(row(.network)?.action == .retryMind && row(.notAllowed)?.action == .retryMind)
+        #expect(row(.network)?.action == .retryMind && row(.notAllowed)?.action == .retryMind
+                && row(.refused)?.action == .retryMind)
         let full = row(.disk, short: 300_000_000)
         #expect(full?.action == .checkSpace && full?.line.contains("Free") == true && full?.line.contains("300") == true)
         #expect(row(.disk)?.action == .retryMind, "room again (or not known): Try again")
         let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
         #expect(setup.contains("case .failed(.disk): short = MindSpace.shortBy("))
-        #expect(Self.source("AmikaPhone/Onboarding/OnboardingViews.swift").contains("Text(SetupMind.failedLine(failure, shortBy: nil))"))
+        #expect(Self.source("AmikaPhone/Onboarding/OnboardingViews.swift").contains("MindDownloadStatusView(lineID: \"mindProgressLine\")"))
     }
 
     /// E3: the Watch's stage is remembered as sent only once it went, so it goes when the Watch app appears.
