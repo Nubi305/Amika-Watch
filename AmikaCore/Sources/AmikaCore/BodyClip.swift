@@ -37,6 +37,15 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
 
     /// The clips any sentence can carry.
     public static let talking: [BodyClipName] = [.talkBoth, .talkLeft, .talkRight]
+
+    /// Whether it may start while she says a line. A hair tuck, her hands on her hips or clasped in front are ways to
+    /// stand and listen: they say nothing on a word, so they wait until she is quiet.
+    public var playsWhileTalking: Bool {
+        switch self {
+        case .hair, .hips, .clasped, .walk: false
+        case .wave, .chest, .chin, .shrug, .talkBoth, .talkLeft, .talkRight, .laugh: true
+        }
+    }
 }
 
 /// What just happened that a gesture can answer.

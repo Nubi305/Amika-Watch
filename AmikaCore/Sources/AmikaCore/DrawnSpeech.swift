@@ -3,7 +3,7 @@ import Foundation
 // Her drawn figure follows what she is saying (docs/briefs/voice-motion.md, "the drawn figure"): the same line, the
 // same stresses, phrases and pauses as the 3D body's (VoicePerformance), turned into what a drawing can do:
 //
-//   - her head dips on the stresses and is held a little differently each phrase;
+//   - her head dips on the strongest stress of most phrases, and is held a little differently each phrase;
 //   - her brows lift on accents and through a question's end, where the pack draws raised brows; her eyes widen on good
 //     news (or at a question's end, in a pack with no raised brows), where it draws wide eyes;
 //   - she blinks at some of her pauses, breathes in before she speaks, and leans in once, on the strongest stress;
@@ -210,6 +210,7 @@ struct DrawnSpeech: Sendable, Equatable {
         saidBefore = plan.start - lastEnd <= Self.sameReply ? saidBefore : 0
         self.plan = plan
         performance.set(plan, now: now, busy: [])
+        performance.thinDips(VoicePerformance.phrases(of: plan), after: now)
         let strongest = performance.accents.filter { $0.time > now + 0.3 }.max { $0.strength < $1.strength }
         lean = plan.isSad ? nil : strongest.map {
             VoicePerformance.Bump(at: $0.time, rise: 0.4, hold: 0.25, fall: 0.8, size: random.uniform(0.75...1))
@@ -331,7 +332,7 @@ struct DrawnSpeech: Sendable, Equatable {
     /// How solid her raised brows are drawn, 0...1: they come and go quickly, so the drawing never shows two pairs long.
     func brow(at t: TimeInterval) -> Double {
         guard plan?.isSad == false else { return 0 }
-        return motionEase(min(1, max(0, (performance.brow(at: t) - 0.35) / 0.3)))
+        return performance.drawnBrow(at: t)
     }
 
     func wideEyes(at t: TimeInterval) -> Bool { wide.contains { $0.contains(t) } }
