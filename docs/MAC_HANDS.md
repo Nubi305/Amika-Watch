@@ -78,16 +78,21 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
     no model in between ("open the second one"; "read it to me" right after a search: its first result), with none of
     their numbers or mail addresses in it. An address opened before asks again. On the person's own turn also:
     - *a plain search*, on the web or on a site of `social_search`'s own list: 10 plain words at most, no address, no
-      street address, at most 2 digits they didn't say (one year aside), and no word from their private context unless
+      street address, no number they didn't say in this turn, and no word from their private context unless
       they said it in this turn or it was in the search just before, which they said or said yes to
       (`bridge/hands/private.py`: mail, messages, calendar titles, her memory's facts, their name and city, contact
       cards). When that context can't be known the search asks: no memory file, OpenAmika, and
       the 12 turns after a restart with the mark on.
+      A number is one however it is written (`bridge/hands/numbers.py`): digits, words from zero to a million in the
+      languages `bridge/orders.py` covers, joined or backwards, roman numerals of two letters or more. This year, last year and the
+      next are excused. "44", "forty four" and "four four" are the same number. So "iPhone 18 price" asks when they
+      said "the new iPhone", and so do ordinary words that are number words somewhere ("mix", "once", "DC").
     - *the front page of a site they named*: https, nothing after the name or before it, plain letters.
     - *opening a file on this Mac* that a search found (`files_open`).
   - *What this gives up.* Text from others can make her run a search of ordinary words nobody asked for; the search
     service or that site sees it, never an address the text chose. Ordinary words can still hint at something. Not
-    counted private: what the person said in earlier turns, a photo's content, names of one or two letters.
+    counted private: what the person said in earlier turns, a photo's content, names of one or two letters,
+    a number hinted at in words that only sound like one ("for tea for") or in Latin letters for Japanese or Chinese.
   - She says what she looked up ("I looked up …") in the result of every search.
   - *A caller that is not them* (an MCP client) has no yes to give. Its outward reads with free text are refused while
     the person's mark is on. Once any such client has read outside text (a search's results count), they are refused for every

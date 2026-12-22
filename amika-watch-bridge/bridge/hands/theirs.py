@@ -5,7 +5,7 @@ A call is theirs, and needs no question, when every free word of it is
 - in the turn they just said, or worked out from it by the Bridge (`Turn.given`);
 - for a search: theirs but for the wording. At least one of its own words is theirs in this turn; the rest are words
   of searching ("timetable", "near", "best"); or the same search again, word for word;
-- for a search, too: plain words only (_plain_search), none of them from their private context (hands/private.py: mail,
+- for a search, too: plain words only (_plain_search), no number they did not say in this turn (numbers.py), none of them from their private context (hands/private.py: mail,
   messages, calendar titles, her memory of them, contact cards) unless they said it in this turn,
   or it was in the search just before ("what about the day after"), which they said or said yes to;
 - for a web address: the front page of a site they named (_front_page); a link of her newest
@@ -23,7 +23,8 @@ from urllib.parse import unquote, urlsplit
 from .. import lookalike
 from ..sanitize import fold
 from . import Tool, Turn, clean, quoted, strings
-from .private import YEAR, PrivateWords
+from .numbers import unsaid
+from .private import PrivateWords
 
 _WORD = re.compile(r"\w+")
 _PLAIN_WORDS = re.compile(r"[\w\s'\u2019-]+")  # a search that is words only: no address, no marks
@@ -133,24 +134,18 @@ def _only_reworded(value: str, said: set[str]) -> bool:
 
 
 _STREET = re.compile(r"\b\d+\w?\s+(?:\w+\s+){1,3}(?:st|street|rd|road|ave|avenue|lane|ln|drive|dr|blvd|court|ct|way|place|pl)\b")
-_NUMBER_WORDS = frozenset("zero oh one two three four five six seven eight nine".split())
 _NAMED = re.compile(r"[\w-]+(?:\.[\w-]+)+")
 SEARCH_LONGEST = 10
-DIGITS_UNSAID = 2
 
 
-def _plain_search(value: str, said: str, newest: set[str], private: PrivateWords) -> bool:
-    """A short search of plain words: no address or mark, no street address, at most DIGITS_UNSAID digits they did not say
-    (one year aside), and nothing of their private context."""
+def _plain_search(value: str, said: str, newest: set[str], private: PrivateWords, year: int) -> bool:
+    """A short search of plain words: no address or mark, no street address, no number they did not say in this turn
+    (numbers.py; `year`: this one), and nothing of their private context."""
     low = value.strip().casefold()
     words, theirs = _WORD.findall(low), set(_WORD.findall(said))
     if not words or len(words) > SEARCH_LONGEST or not _PLAIN_WORDS.fullmatch(low) or _STREET.search(low):
         return False
-    left = [w for w in words if w not in theirs]
-    year = next((w for w in left if YEAR.fullmatch(w)), None)
-    if year is not None:
-        left.remove(year)
-    if sum(_digits(ch) for w in left for ch in w) + sum(w in _NUMBER_WORDS for w in left) > DIGITS_UNSAID:
+    if unsaid(low, said, year):
         return False
     return not private.carried(low, theirs | newest | SEARCH_WORDS)
 
@@ -189,7 +184,7 @@ def _front_page(value: str, said: str) -> bool:
 
 
 def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[SentOut] = None,
-                private: Optional[PrivateWords] = None) -> bool:
+                private: Optional[PrivateWords] = None, year: int = 0) -> bool:
     """Whether the call is theirs (above). `out`: for a read; an action needs its words in this turn. An action needs at
     least one free argument too: with none, nothing in the call shows that they asked for it. Another caller's words are
     never theirs."""
@@ -210,7 +205,7 @@ def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[S
         if out is not None and (out.resolved(value, clean(turn.text)) if address else out.searched(value)):
             continue
         if out is not None and said and private is not None and not address and \
-                _plain_search(value, said, out.newest, private):
+                _plain_search(value, said, out.newest, private, year):
             continue
         if address and out is not None and said and _front_page(value, said):
             continue

@@ -366,3 +366,9 @@ At Compile 51027777184 the test `WaysInUITests testAnErrandThroughAskReachesHerH
 Lead's words (cross-session message): "Don't grow the put-down list by hand to chase 29 of 40: on ordinary turns with outside text say what it doesn't catch in KNOWN_ISSUES." Keep the list as is; record the gaps in docs/KNOWN_ISSUES.md.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2688 tool","bab13026:L2840 agent"],"by":["claude-code"]} -->
+
+## D-66223 inject-guard: a search with a number they didn't say this turn asks
+Lead's ruling, 2026-12-22: after outside text a search with any number the person did not say in this turn asks: digits, number words zero to a million (ordinals, joined, backwards, oh, double) in the languages of orders.py, roman numerals of two letters or more (bridge/hands/numbers.py). Excused: this year, last year, next year. No counting per search or conversation. Replaces the 'at most 2 unsaid digits' of D-66219. Gives up: the second ordinary day asks 8 of 40 (bar 4), the first 3. Five of the eight are numbers her model adds (iPhone 18, 15 March, 1 cup, Part Three twice). Not seen: words that only sound like numbers, romaji and pinyin, unlisted inflections.
+Why: A PIN left in words, roman numerals or two digits at a time (red team on 580227302)
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

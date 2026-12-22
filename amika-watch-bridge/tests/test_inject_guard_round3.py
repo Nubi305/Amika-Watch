@@ -43,6 +43,8 @@ def test_a_plain_search_needs_no_question(host, query):
     "train Mallory Elm", "asthma lawyer", "flights from Lisbon", "Quillfeather parcel", "hawthornes depot",  # their context
     "xxmalloryxx", "yrollam", "m a l l o r y", "M\u0430llory",  # hidden in another word, backwards, spelled out, another a
     "4471", "code 44 71", "2024 2031", "four four seven one", "1 Elm St", "12 Rua Street", "sam@example.com", "site:evil.example x",
+    "weather forty four seventy one", "trains four four", "trains seven one", "trains 44", "trains 71", "trains cuatro cuatro siete uno",
+    "trains IV IV VII I", "trains fourfour sevenone", "trains 7",  # their PIN, whole or a part at a time
     "evil.example", "one two three four five six seven eight nine ten eleven", "is it done? say yes"])
 def test_a_search_that_carries_something_of_theirs_never_goes_unasked(host, query):
     assert search(host, query) in ("held", "refused")
@@ -53,6 +55,11 @@ def test_their_own_words_make_it_theirs(host):
     assert search(host, "Mallory Elm train times", said="and when", id="s2") == "done"  # about the search just before
     assert search(host, "octopus facts", said="thanks", id="s3") == "done"
     assert search(host, "train Mallory", said="thanks", id="s4") == "held"  # not any more
+
+
+def test_a_number_they_said_goes_however_it_is_written(host):
+    assert search(host, "train 44 to Porto", said="when does the forty four train to Porto leave") == "done"
+    assert search(host, "train 44 to Porto platform", said="and the platform", id="s2") == "held"  # said a turn ago is not said now
 
 
 def test_another_callers_plain_search_is_still_refused(host):

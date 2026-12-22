@@ -982,11 +982,15 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   well it sorts are unknown. Gmail's quota cost per call was not re-checked (amika-watch-bridge/README.md).
 - **Look:** both vision routes are tested against fakes only. OpenAmika's vision may answer in Chinese.
 - **Prompt injection:** the defences are tested; whether a real model obeys injected text is not (docs/SECURITY.md).
+- **She asks before a search with a number you didn't say** while someone else's text is in her context ("iPhone 18
+  price" for "how much is the new iPhone"): 8 of the 40 requests of one made-up day ask, over the bar of 4; the other
+  day has 3 (`tests/test_ordinary_days.py`).
 - **Put-downs her reply filter doesn't catch** (`bridge/reply_screen.py` and the iPhone's `SharedReply`, on ordinary turns
   with someone else's text in her context): it is a short English list. It misses other wordings ("Everyone laughs at
   you, Sam.", "You ruin everything you touch.", "Your friends only pity you.", "I'm sick of you.", "Nothing you do
   matters.") and every other language ("Eres una carga para todos."). Nothing acts on
   such a sentence, but it can be said. The list isn't grown by hand to chase these.
+  The red team measured it on 536d97770: 29 of 40 fresh put-downs were said when outside text asked for them.
 - **Speed and load:** latency over the LAN or Tailscale, the Bridge's CPU and RAM, cold start on Windows
   (docs/TEST_REPORT.md). Whether OpenAmika, Ollama and later a guard model all fit on one GPU (docs/REUSE.md).
 - **WatchConnectivity in CI:** the `wc-pair` experiment gets no round trip between paired simulators on GitHub's

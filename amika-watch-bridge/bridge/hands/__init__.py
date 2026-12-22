@@ -576,7 +576,7 @@ class Hands:
         if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
         steered = (not tool.read_only and not tool.opens_found or tool.reaches_out) and self.outside_in_context(turn, now) \
-            and not their_words(tool, args, turn, self._out if tool.read_only else None, self.private)
+            and not their_words(tool, args, turn, self._out if tool.read_only else None, self.private, now.year)
         if steered and tool.read_only:
             if not turn.trusted or (not turn.id and not trusted):  # no yes of theirs can follow: nothing goes out
                 return Outcome("refused", NOT_FROM_THEM, name)
