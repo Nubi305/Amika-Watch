@@ -66,9 +66,10 @@ Tried: adding web.open, web.look, web.step and web.submit to agent_policy.py, Ag
 <!-- librarian {"since":"2026-12-22","evidence":["aad61882:L527 tool","aad61882:L555 agent","aad61882:L556 tool"],"by":["claude-code"]} -->
 
 ## F-web-eyes-76701 web_act_model_run.py dry run is not a model measurement
-amika-watch-bridge/tools/web_act_model_run.py run with the planner scripted per task and `m.ollama` stubbed prints the table 'web-act: gemma3:4b planning the 20 made-up tasks (fake browser, AGENT.md's defaults)'. Its result, 8 of 20 done and checked (bar 14) with 0 marks left with cards refused (bar 0), is a dry run of the defaults and the fake browser only. The real planner run on gemma3:4b is not done.
+web_act_model_run.py is a dry run with the planner scripted per task and `m.ollama` stubbed. Under the shipped defaults on the made-up browser it does 20 of 20 done and checked, with 0 marks left with cards refused. The real planner run on gemma3:4b was done in Character CI (run 51171548273 and its rerun 51181425092): 0 of 20 done and checked, against the bar of 14, so web-act stays off by default.
+Corrected 2026-12-22 by the self-check (L1128, L1065, L1066); it said: "amika-watch-bridge/tools/web_act_model_run.py run with the planner scripted per task and `m.ollama` stubbed prints the table 'web-act: gemma3:4b planning the 20 made-up tasks (fake browser, AGENT.md's defaults)'. Its result, 8 of 20 done a…"
 
-<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L599 agent","aad61882:L604 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["aad61882:L599 agent","aad61882:L604 tool","aad61882:L1128 agent","aad61882:L1065 agent","aad61882:L1066 tool"],"by":["claude-code"]} -->
 
 ## D-76705 web-act AGENT.md ids: every id that acts asks first (lead, 2026-12-22)
 web.open, web.step, web.submit default to ask first; web.look is on. In amika-brain agent_policy.py, AmikaCore AgentPolicy.swift, bridge/agent_gate.py and the shared fixture (tools/soul_fixtures.py). Replaces the worker's earlier proposal of web.step on. Sites turned on: lines of WEB_SITES.txt beside AGENT.md, none by default. The app-side approval card rides the existing approvals inbox: docs/briefs/web-act-card.md names the files and functions. Model run: Character workflow set web-act (tools/web_act_model_run.py).
@@ -80,3 +81,25 @@ Why: The lead's answer to the worker's question: AmikaCore is the worker's to ch
 Character workflow set web-act, runs 51171548273 (a642ea7) and 51181425092 (0867aeb): 0 of 20 done and checked on the made-up browser and a real Chromium; bar 14 not met, web-act stays off by default. Replies parse (216, 1 with no step); 8 of 20 presses reached the card and ran after yes; no web_check ever ran because she never answers done; 5 jobs ended on a step that did not fit the schema. Every card refused: 8 cards, 0 marks. Full gate exit 0 on a642ea7 (Linux, swift test included). Artifacts cannot be downloaded from the cloud session (blob host blocked): read job logs with gh api repos/.../actions/jobs/ID/logs.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-76700 Character web-act job timing; a Character dispatch on a worker branch is queued
+A Character workflow dispatch on a worker branch is queued (run 51171548273 on a642ea7 with inputs[set]=web-act), though an earlier note assumed only main-branch workflows can be dispatched. Per-job time for her model's web-act set in that run: card (fake) 14 min, yes (real) 32 min, yes (fake) 33 min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L711 agent","aad61882:L836 agent","aad61882:L840 tool","aad61882:L1112 tool"],"by":["claude-code"]} -->
+
+## F-tools-76702 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2502.
+
+A chained sleep is not always blocked. One earlier session refused `sleep 400; tail -5 <task output file>` with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." In the web-act session (aad61882) chained sleeps of 100, 290 and 295 s followed by tail, grep or echo ran and returned their output. What did stop was a foreground call past 120 s, which is moved to the background (a sleep 240 followed by gh api, L850). For a long wait, use a background Bash call with an until-loop, or read the output file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L815 agent","aad61882:L850 tool","aad61882:L907 agent","aad61882:L1001 agent","aad61882:L1026 agent"],"by":["claude-code"]} -->
+
+## F-tools-76703 CI artifact zip download refused by the agent proxy
+Downloading a CI artifact zip through gh api (the artifacts/<id>/zip endpoint) was refused by the agent proxy: "productionresultssa12.blob.core.windows.net:443 — connect_rejected, HTTP 403". Reading a job's text log through gh api jobs/<id>/logs worked, and every per-task line in this session came from it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L915 agent","aad61882:L916 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76701 web-act: a held click lost its press; fixed by carrying the click's arguments across the hold
+With web.step asking first, a click that needed a yes did not keep its arguments across the hold, so the approved press did not run; one of the 20 scripted tasks (task 17) failed under the shipped defaults in the dry run. Fix in bridge/eyes/job.py: the runner carries the click's arguments with the hold and sends them again as web_submit on the yes. After the fix the scripted planner does 20 of 20 under the shipped defaults on the made-up browser. Cost: a press is asked twice, the click and then its card.
+
+<!-- librarian {"since":"2026-12-22","evidence":["aad61882:L659 agent","aad61882:L665 agent","aad61882:L667 tool","aad61882:L1066 tool"],"by":["claude-code"]} -->
