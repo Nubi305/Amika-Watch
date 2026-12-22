@@ -73,6 +73,8 @@ public protocol CheckupProbes: Sendable {
     /// One ping to the Watch and its ack: true when the ack carries the ping's id.
     func watchPing(id: String) async throws -> Bool
     func files() async -> [CheckupFile]
+    /// What each surface shows of her, Home first (docs/briefs/one-look.md).
+    func looks() async -> [CheckupLook]
     func sample() async -> CheckupSample
     /// Starts counting main-thread hangs over `CheckupBars.hangMs`.
     func startHangWatch() async
@@ -173,7 +175,7 @@ public final class CheckupRunner: Sendable {
     }
 
     /// The steps, in order: what the progress line counts.
-    public static let steps = ["launch", "files", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
+    public static let steps = ["launch", "files", "her look", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
                                "MetricKit", "device readings"]
 
     /// Runs every check (about 5 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
@@ -243,6 +245,17 @@ public final class CheckupRunner: Sendable {
                 }
             } else {
                 results.append(.timedOut(.fileMind, unit: .mb, bar: nil))
+            }
+        }
+
+        // Her look, one line per surface.
+        if !cancelled() {
+            step("her look")
+            switch await CheckupWait.bounded(limits.quick, { await probes.looks() }) {
+            case .value(let looks):
+                let home = looks.first { $0.surface == .home }?.look
+                results += looks.map { CheckupResult($0, home: home) }
+            case .timedOut, .failed, .cancelled: results.append(.timedOut(.herLook, unit: .count, bar: nil))
             }
         }
 

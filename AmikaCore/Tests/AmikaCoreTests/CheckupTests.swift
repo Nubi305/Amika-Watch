@@ -49,6 +49,9 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
         return [CheckupFile(kind: .mind, bytes: 2_500_000_000, checksumGood: true),
                 CheckupFile(kind: .crisis, bytes: 90_000_000, checksumGood: true)]
     }
+    var lookLines = [CheckupLook(.home, look: .model3D), CheckupLook(.widget, look: .artPack, packVersion: "1a2b3c4d5e6f"),
+                     CheckupLook(.watch, look: nil, note: .noWatch)]
+    func looks() async -> [CheckupLook] { note("looks"); return lookLines }
     func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
     func startHangWatch() async { note("hangStart") }
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
@@ -106,6 +109,30 @@ struct CheckupTests {
         #expect(report.results.filter { $0.check == .crisisCard }.allSatisfy { $0.verdict == .fail })
         #expect(report.results.contains { $0.check == .watchReachable && $0.note == .noWatch })
         #expect(CheckupResult(.mindFirstToken, value: 3_500, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)).verdict == .fail)
+    }
+
+    @Test("Her look: one line per surface; a surface with less than Home fails, nothing imported is not measured")
+    func herLook() async {
+        let probes = FakeCheckupProbes()
+        let text = await run(probes).text
+        #expect(text.contains("her look, Home: 3D model PASS\n"))
+        #expect(text.contains("her look, Widgets: Art pack 1a2b3c4d PASS\n"))
+        #expect(text.contains("her look, Watch: - NOT MEASURED [no Watch paired]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .model3D), CheckupLook(.floatWindow, look: .placeholder),
+                            CheckupLook(.widget, look: .placeholder, note: .noAppGroup)]
+        let gaps = await run(probes).text
+        #expect(gaps.contains("her look, Floating window: Not imported FAIL [not as Home]\n"))
+        #expect(gaps.contains("her look, Widgets: Not imported FAIL [no App Group in this build]\n"))
+        probes.lookLines = [CheckupLook(.home, look: .placeholder), CheckupLook(.widget, look: .placeholder)]
+        let none = await run(probes)
+        #expect(none.results.filter { $0.check == .herLook }.allSatisfy { $0.verdict == .notMeasured })
+        #expect(none.text.contains("her look, Home: Not imported NOT MEASURED\n"))
+    }
+
+    @Test("A kept report from before the look lines still opens")
+    func olderReport() throws {
+        let old = #"{"check":"launch cold","value":900,"unit":"ms","verdict":"PASS"}"#
+        #expect(try JSONDecoder().decode(CheckupResult.self, from: Data(old.utf8)).look == nil)
     }
 
     @Test("Sealed learner: her real learner resumed from inside the checkup leaves the person's queue whole; outside it learns it")
@@ -209,6 +236,8 @@ struct CheckupTests {
         probes.env = CheckupEnvironment(appVersion: "1.5 Jordan Rivera", appBuild: "35 C39XK2ABCD12",
                                         iosVersion: "27.2.1 (4E1F7A2B-1C3D-4E5F-8A9B-0C1D2E3F4A5B)",
                                         watchOSVersion: "Jordan's iPhone", modelName: "gemma-Jordan-Rivera-42 Larch Lane")
+        probes.lookLines = [CheckupLook(.home, look: .artPack, packVersion: "Jordan Rivera"),
+                            CheckupLook(.widget, look: .artPack, packVersion: "C39XK2ABCD12")]
         // What speech to text heard, a transcript with names and places: only its score may be kept.
         probes.transcript = "Jordan Rivera at 42 Larch Lane Springfield jordan@example.com +1 555 0100 acct-7781 37.7749 -122.4194 my sister Mia"
         return probes

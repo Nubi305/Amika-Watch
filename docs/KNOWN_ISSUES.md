@@ -1118,7 +1118,11 @@ real iPhone: not measured there.
   Action Button are not measured on a device (AmikaWatch/Interaction/AppIntents.swift).
 - **Focus status is not read:** its capability was not checked for a free account (AmikaWatch/Interaction/DeviceState.swift).
 - **App Group:** whether automatic signing adds it without trouble is not measured. Without it the complication shows
-  Amika without counts (docs/PET.md).
+  Amika without counts (docs/PET.md). The widgets, Live Activity and complication also read her art pack from there:
+  without it they show the soft glow though Home shows her. Her checkup names each such surface.
+- **Only a 3D model imported:** Home shows the model, but the floating window, widgets, Live Activity, notifications,
+  Watch and Mac cannot run it and show the soft glow (notifications: no picture). Import an art pack too and they show
+  her. Her checkup marks these surfaces "not as Home".
 - **No free tool proven to install the Watch app** other than Xcode. AltStore cannot; WatchBridge is untested
   (docs/REUSE.md).
 - **No App Store crash reports** for sideloaded apps (docs/REUSE.md, section 5).

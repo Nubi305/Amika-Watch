@@ -24,6 +24,8 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case notInThisBuild = "not in this build"
     case hangWatchOff = "hang watch off"
     case noAnswer = "no answer within the bar"
+    case noAppGroup = "no App Group in this build"
+    case notAsHome = "not as Home"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
@@ -47,6 +49,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case crisisVerdictTime = "crisis verdict time, slowest"
     case watchReachable = "Watch reachable"
     case watchRoundTrip = "Watch ping round trip"
+    case herLook = "her look"
     case fileMind = "file: her mind"
     case fileVoice = "file: her voice"
     case fileCrisis = "file: crisis screen"
@@ -66,6 +69,34 @@ public struct CheckupBar: Codable, Sendable, Equatable {
     public func passes(_ value: Double) -> Bool { direction == .atMost ? value <= limit : value >= limit }
 }
 
+/// What one surface shows of her (docs/briefs/one-look.md): never a name or a path, only which look and the start of
+/// the art pack's version hash.
+public struct CheckupLook: Codable, Sendable, Equatable {
+    public var surface: HerSurface
+    /// nil: not known here (no Watch paired).
+    public var look: HerLook?
+    public var packVersion: String?
+    public var note: CheckupNote?
+
+    public init(_ surface: HerSurface, look: HerLook?, packVersion: String? = nil, note: CheckupNote? = nil) {
+        (self.surface, self.look, self.packVersion, self.note) = (surface, look, Self.hash(packVersion), note)
+    }
+
+    /// The version's first eight characters when it is a hash, else nothing.
+    static func hash(_ s: String?) -> String? {
+        guard let s, s.count >= 8, s.allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+        return String(s.prefix(8))
+    }
+
+    /// Her art shows: pass. Nothing is imported at all: not measured. Home has her and this surface has only the
+    /// glow (a 3D model with no art pack, or no App Group): fail.
+    func verdict(home: HerLook?) -> CheckupVerdict {
+        guard let look else { return .notMeasured }
+        if look != .placeholder { return .pass }
+        return (home ?? .placeholder) == .placeholder ? .notMeasured : .fail
+    }
+}
+
 /// One line of the report.
 public struct CheckupResult: Codable, Sendable, Equatable {
     public var check: CheckupCheck
@@ -76,6 +107,14 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     public var bar: CheckupBar?
     public var verdict: CheckupVerdict
     public var note: CheckupNote?
+    /// The `herLook` lines: the surface and what it shows.
+    public var look: CheckupLook?
+
+    public init(_ look: CheckupLook, home: HerLook?) {
+        let verdict = look.verdict(home: home)
+        self.init(.herLook, value: nil, unit: .count, bar: nil, verdict: verdict, note: look.note ?? (verdict == .fail ? .notAsHome : nil))
+        self.look = look
+    }
 
     public init(_ check: CheckupCheck, index: Int? = nil, value: Double?, unit: CheckupUnit, bar: CheckupBar?,
                 verdict: CheckupVerdict? = nil, note: CheckupNote? = nil) {
@@ -95,6 +134,10 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     }
 
     public var line: String {
+        if let look {
+            let shown = look.look?.line(packVersion: CheckupLook.hash(look.packVersion)) ?? "-"
+            return "\(check.rawValue), \(look.surface.title): \(shown) \(verdict.rawValue)" + (note.map { " [\($0.rawValue)]" } ?? "")
+        }
         var out = check.rawValue
         if let index { out += " #\(index)" }
         out += ": "

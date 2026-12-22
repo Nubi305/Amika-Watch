@@ -85,6 +85,24 @@ final class AmikaMacUITests: XCTestCase {
         return bar.exists ? bar.frame : .zero
     }
 
+    // MARK: Her look, one source (docs/briefs/one-look.md step 4)
+
+    /// The desk window and the full window with a made-up art pack (a green block head) and with nothing imported.
+    @MainActor
+    func testTheMacShowsThePackElseTheGlow() throws {
+        for pack in ["none", "bust"] {
+            let app = launch(["-AmikaUITestLookPack", pack])
+            for (window, name) in [(deskWindow(app), "desk"), (mainWindow(app), "window")] {
+                let face = window.descendants(matching: .any)["amikaFace"].firstMatch
+                XCTAssertTrue(face.waitForExistence(timeout: 600), "nothing of hers in the \(name) with \(pack)")
+                // AmikaCore HerLookText.notImported
+                XCTAssertEqual((face.value as? String) == "Her look is not imported yet", pack == "none", "the \(name) with \(pack)")
+                shoot(window, "onelook-screen-mac-\(name)-\(pack)")
+            }
+            app.terminate()
+        }
+    }
+
     // MARK: Every window passes Apple's accessibility audit
 
     @MainActor

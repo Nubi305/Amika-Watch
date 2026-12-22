@@ -24,7 +24,7 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   of it; scale 1.00 to 1.03. She catches a breath as you finish speaking, before she answers.
 - **Sways**: gradient noise at 0.2, 0.35 and 0.6 Hz (not a sine), at most 1.2 degrees, around her chin (flat art: the
   whole picture turns; her full body: hips and torso).
-- **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; the drawn face and grouped art): her head turns
+- **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; grouped art): her head turns
   about the neck and shifts while her shoulders stay and breathe. Idle, a slow drift from seeded value noise (never
   the same movement twice: tested over a minute). Listening, a tilt of about 5.5 degrees to her side and a little lean
   in; thinking, chin up and turned the other way; waiting, a tilt; sad, head down. The head follows her eyes, a few

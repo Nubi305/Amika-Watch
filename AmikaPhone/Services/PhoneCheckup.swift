@@ -179,6 +179,31 @@ struct PhoneCheckupProbes: CheckupProbes {
         return out
     }
 
+    /// What each surface shows (HerLookSource, the one that decides for them all). A widget's process reads the pack
+    /// from the App Group: without one it cannot see it. The Watch shows the pack it told this iPhone it keeps.
+    func looks() async -> [CheckupLook] {
+        let watch = await watch()
+        return await MainActor.run {
+            let version = ArtPackFiles.store?.installed()?.version
+            let shared = ArtPackFiles.groupRoot != nil
+            return HerSurface.allCases.compactMap { surface in
+                switch surface {
+                case .home, .welcome, .floatWindow, .notification:
+                    return CheckupLook(surface, look: HerLookSource.now(on: surface).look, packVersion: version)
+                case .widget, .liveActivity:
+                    guard shared else { return CheckupLook(surface, look: .placeholder, note: .noAppGroup) }
+                    return CheckupLook(surface, look: HerLookSource.now(on: surface).look, packVersion: version)
+                case .watch, .complication:
+                    guard watch != .none else { return CheckupLook(surface, look: nil, note: .noWatch) }
+                    let kept = ArtPackSync.shared.watchVersion
+                    return CheckupLook(surface, look: kept == nil ? .placeholder : .artPack, packVersion: kept)
+                case .mac:
+                    return nil  // the Mac's own Status page says it
+                }
+            }
+        }
+    }
+
     /// A file's SHA-256, read in 4 MB parts on a thread of its own.
     static func sha256(_ url: URL) async -> String? {
         await withCheckedContinuation { continuation in

@@ -70,7 +70,7 @@ final class ArtPackSync {
     }
 
     /// The pack version the Watch said it keeps.
-    private var watchVersion: String? {
+    private(set) var watchVersion: String? {
         get { UserDefaults.standard.string(forKey: Self.watchVersionKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.watchVersionKey) }
     }
