@@ -21,3 +21,28 @@ Decision: review-69 part 1 verdict on claude/v15-her-sense at f1cf2c182 (against
 Guards were switched off in a scratch copy with mutate.py, then restored with `git checkout -- AmikaCore/Sources`. All 19 at once: full swift test gave 57 issues in 5363 tests. Batch M1, M2, M8, M12, M19: 2 issues. Batch M9, M10, M13, M18: 2 issues. Batch M6, M11, M16: 26 issues. Guards with no test that fails: no line before the check-in's morning (SpeaksFirst.swift:742, 756); no memory in a care episode (Hands.swift:877); their closing words answer instead of the old day (HandsMemoryCalendar.swift:47); a moved-to-later-hour line asked only after it (SpeaksFirstOpening.swift:596-600); a capital first word may be a name (SpeaksFirstOpening.swift:190-192); a source row that says quit or over (SpeaksFirstThings.swift:113).
 
 <!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L292 agent","e21d01de:L293 tool","e21d01de:L300 tool","e21d01de:L310 tool","e21d01de:L317 tool","e21d01de:L338 agent"],"by":["claude-code"]} -->
+
+## F-review-30800 review-69 part 1: her-sense at a3bf42d54 is NOT YET (three MUSTs)
+Judged a3bf42d54 (lead moved the target from f1cf2c182; adds the test theAskIsKeptWithoutTheName and a comment, no source change). MUSTs: (1) health, legal and money details are named on the Lock Screen by default (SpeaksFirstThings.swift:11-27, HeartRelay.swift:45 and :553); (2) a calendar answer from memory states another person's appointment, or one they took back, as theirs (HandsMemoryCalendar.swift:41-57, HandsMemory.swift:186); (3) one mention of a world event switches off 'I can't see the news' (deed_care.py:2033-2040, BrainDeedCare.swift:149-154). Confirmed: the check-in gap at budget 0 is closed (the plan books 07:10 the next morning; SpeaksFirstPlan.checkInSlot reads no count). Not run: full gate, app Compile, week-sim, phone-eval blind sets, real model, real device. Head then moved to 6fed3ba (one line in HeartRelay.swift changed); not yet judged.
+
+<!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L349 agent","e21d01de:L359 agent","e21d01de:L360 tool","e21d01de:L367 agent","e21d01de:L391 agent","e21d01de:L392 tool"],"by":["claude-code"]} -->
+
+## F-tests-30801 Run one test from a commit without merging: copy that test file from the commit, run the filter, then restore HEAD's cop
+The reviewer checked out AmikaCore/Tests/AmikaCoreTests/HandsMemoryTests.swift from a3bf42d54, ran swift test with --filter HandsMemoryTests|ForgetTopicTests|HerSense in AmikaCore (PATH=/opt/swift/usr/bin:$PATH), then restored the file from HEAD and checked git status. Result: 24 tests in 8 suites passed after 1.691 seconds, and the new test passed. The tree was left clean.
+
+<!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L359 agent","e21d01de:L360 tool"],"by":["claude-code"]} -->
+
+## F-watch-30800 Watch-alone: the Watch gets the crisis file from the iPhone, not in its own app
+The Watch app ships without the crisis file because the file is over the 75 MB a Watch app may be. The Watch tells the iPhone which file it reads and whether it has it; the iPhone sends its own with WatchConnectivity transferFile, one at a time, and not again for 6 hours (15 minutes after a transfer that failed). The Watch keeps a file only when its size and SHA-256 match CrisisScreenModel's; one changed byte and it is deleted. CrisisScreenModel.load checks the hash again at every load. Source: docs/CRISIS.md on claude/v15-watch-alone at 861613c07, AmikaCore WatchScreen.swift, AmikaWatch/Services/WatchCrisisScreen.swift.
+
+<!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L407 tool"],"by":["claude-code"]} -->
+
+## F-watch-30801 No care-episode state exists on the Watch; its own notifications are not care-aware
+A grep of AmikaWatch for careEpisode, careHold, careUntil, inCare and CareHold found nothing. The Watch's own notification requests are at AmikaWatch/ViewModels/WatchViewModel.swift:1723, AmikaWatch/Services/MomentsWatch.swift:227 and :261, AmikaWatch/Services/HourlyScheduler.swift:119, and AmikaWatch/Services/AlwaysListeningEngine.swift:559. So on 861613c07 the Watch cannot know it is in a care episode; the check-in-only rule has to be proven another way.
+
+<!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L440 agent","e21d01de:L441 tool"],"by":["claude-code"]} -->
+
+## F-watch-30802 Watch alone cannot read a spoken Talk (F-watch-63601); it offers the Type screen
+A spoken Talk is sound that only the iPhone turns into words, so the Watch cannot read it alone; it offers the Type screen instead (stated in the header of AmikaCore/Sources/AmikaCore/WatchLone.swift). Typed turns and Quick Idea words are read first by the iPhone's full crisis screen when its file fits on the Watch, else by the phrases alone; they are kept in WatchLoneOutbox and given to the iPhone when it is back, which reads them again and answers them.
+
+<!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L416 tool"],"by":["claude-code"]} -->
