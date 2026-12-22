@@ -84,3 +84,13 @@ Tried: CRISIS_SCREEN_FILE=<models/crisis/*.bin> swift test --filter 'WatchScreen
 Tried: swiftc -O main.swift (unverified) linking AmikaCore's .o files filtered by name, with `grep -v` on Tests, AmikaSim, Runner and PhoneTurn. It failed with undefined references such as `$s9AmikaCore14BrainPhoneTurnCMn`, because the filter dropped BrainPhoneTurn objects. Then `-l_StringProcessing` failed with `/usr/bin/ld.gold: error: cannot find -l_StringProcessing`. Worked: take all .o files per target folder under AmikaCore/.build/release/<Target>.build (unverified) (AmikaCore, CCryptoBoringSSL, CXKCP, Crypto, CryptoBoringWrapper, CryptoExtras, SwiftASN1, _CryptoExtras), add `-Xcc -fmodule-map-file=` for each checkouts module.modulemap, and link without `-l_StringProcessing`. The probe then ran.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L701 tool","64a08754:L704 agent","64a08754:L706 tool","64a08754:L709 agent","64a08754:L710 tool"],"by":["claude-code"]} -->
+
+## F-build-63605 Release-mode check of the crisis screen against the real file
+CRISIS_SCREEN_FILE=$(ls <scratchpad>/models/crisis/*.bin) swift test -c release --filter 'theRecordedDecisionsAreTheRealFiles' (unverified), run in AmikaCore/ with `export PATH=/opt/swift/usr/bin:$PATH` and a background run, passed in 1.277 s (rc=0) on 735b22c: the 10 recorded iPhone decisions match the real screen file.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L794 agent","64a08754:L836 tool"],"by":["claude-code"]} -->
+
+## F-ci-63600 Pillow CVE-2026-137940 may fail pip-audit on every branch
+Lead's heads-up: if the full gate fails ONLY on pip-audit with Pillow CVE-2026-137940 (no fixed release), that is known and hits every branch. Report it as "exit 1 on pip-audit (CVE-2026-137940, known)"; do not change the check. The fix (a reasoned ignore list + a guard test, RT-12) is on claude/v15-audit-pillow at 36b14ccb2 and lands on the lead after its gate. On 735b22c the full gate exited 0 and pip-audit printed "No known vulnerabilities found".
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L764 tool","64a08754:L777 tool"],"by":["claude-code"]} -->
