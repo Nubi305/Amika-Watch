@@ -26,10 +26,9 @@ Not measured: nothing compiled or run yet.
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L364 agent","b5c1150d:L397 agent","b5c1150d:L416 tool"],"by":["claude-code"]} -->
 
 ## F-tools-49201 Bash output over about 39 KB is saved to a file, not shown inline
-Tried: `cat` and `sed` of large Swift files and grep output (L285, L286, L351, L355) returned "Output too large (50.7KB). Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/b5c1150d-bf8b-5078-b01b-c8fa0f662473/tool-results/bv1ple55n.txt" with only the start and end shown. Outputs of 39.3KB, 43.8KB, 52.5KB were saved the same way.
-Worked: grep or sed on the saved file path (L365 grep on bdovzowpp.txt). Keep each Bash read small enough to show inline.
+Bash tool output over about 30 KB is saved to a file, not shown inline. Tried: `cat` and `sed` of large Swift files and grep output (L285, L286, L351, L355) returned "Output too large (50.7KB). Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/b5c1150d-bf8b-5078-b01b-c8fa0f662473/tool-results/bv1ple55n.txt" with only the start and end shown. Outputs of 39.3KB, 43.8KB, 52.5KB were saved the same way; in session b5c1150d outputs of 31.1KB (L2107), 36.3KB (L2159) and 30.1KB (L2166) were saved too. Worked: grep or sed on the saved file path (L365 grep on bdovzowpp.txt; L2178 tail -n +60 and head on the saved file). Keep each Bash read small enough to show inline, well under 30 KB.
 
-<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L285 tool","b5c1150d:L286 tool","b5c1150d:L351 tool","b5c1150d:L355 tool","b5c1150d:L365 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["b5c1150d:L285 tool","b5c1150d:L286 tool","b5c1150d:L351 tool","b5c1150d:L355 tool","b5c1150d:L365 agent","b5c1150d:L2107 tool","b5c1150d:L2159 tool","b5c1150d:L2166 tool","b5c1150d:L2178 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## D-49201 Bring her look in button on Home while nothing of hers is imported
 Decision: Home shows a 'Bring her look in' control over the placeholder while nothing of hers is imported. One tap goes to Import Her Art or Import Her 3D Model, the same imports as in Settings (ArtPackSync, Her3DModel). It says why when a file is refused, and goes when her look is in.
