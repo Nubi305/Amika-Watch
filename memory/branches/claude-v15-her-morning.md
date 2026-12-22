@@ -240,3 +240,26 @@ Rejected: not stated.
 Running a temporary ZZProbe test (`swift test --filter ZZProbe` in AmikaCore) on the facts memory stores showed some grief-adjacent or hard lines passing the first-words check: 'scan results tomorrow', 'his last day tomorrow' and 'first birthday without mum tomorrow' among the OW rows. The fix added `without`, `scans?`, `results?` and `last day` to the sore word list. Not verified by a passing run yet.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2055 tool","7e5dfe6a:L2062 agent","7e5dfe6a:L2063 agent"],"by":["claude-code"]} -->
+
+## D-34716 She opens the day only with allowed kinds of facts; the Watch's wind-down needs the iPhone gate's word
+Her first-turn part takes events, reminders, routines and birthdays with nothing heavy in them, plus facts that are a dated plan of theirs or something they look forward to (SpeaksFirstOpening.opensWith); any other fact waits until their words that turn raise it (raised). Titles are still judged by a word list (sore). The Watch books one night at a time, only the ring in WindDownWord from the iPhone's gate; no word, quiet. Not measured on a device.
+Why: Asked by the lead session: a list of sad words lets a loss told in other words through ('we lost her dad'), and the Watc
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-build-34703 AmikaCore full swift test on this Linux PC
+Replaces F-build-23601.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. On the her-morning branch (L2105) the same full run was 4916 tests in 837 suites, 400.670 seconds, and it ran in the background with the test log in the scratchpad. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. Also do not run git stash or git stash pop while a background swift build runs: the same error came from `CrisisScreenTokenizer.swift` after a stash pop (L3718, L3760). A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2105 agent","7e5dfe6a:L2106 tool"],"by":["claude-code"]} -->
+
+## F-tests-34703 A reminder whose words are on the heavy list drops out of the recap
+After 'say goodbye' joined the heavy list, the recap's reminder text left that reminder out, so `theRecapLeavesOutAFlaggedTurnsReminders` failed with Expectation failed: (before.text → ...).contains("say goodbye") (unverified) at CrisisLateUndoTests.swift:28:9. The test's own reminder wording had to change; the failing test was about the recap, not the heavy-list check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2119 agent","7e5dfe6a:L2122 tool"],"by":["claude-code"]} -->
+
+## F-tests-34704 AmikaCore tests: fixed clock and HourClock case names
+For fixed-clock AmikaCore tests use `MemoryStoreForgetTests.Clock` (her-morning tests alias it as `Clock`). `HourClock` has the cases `.twelve` and .twentyFour (unverified) (Sources/AmikaCore/TimeText.swift); HourClock.h12 (unverified) does not exist and gives `type 'HourClock' has no member 'h12'`. A Clock(...) (unverified) built directly gives `'any Clock' cannot be constructed because it has no accessible initializers`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2192 tool","7e5dfe6a:L2195 agent","7e5dfe6a:L2196 tool"],"by":["claude-code"]} -->
