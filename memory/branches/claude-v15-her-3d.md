@@ -119,3 +119,31 @@ Tried: running the spring tuner (tune.py via make.py) with a multiprocessing poo
 On the stand-in, the tuner passed 57 of 60 springchecks (HairBang1, HairBang2 and HairBang3 pitch failed); after a later tuning, the same checks also had HairBang2 pitch and HairSideLeft pitch failing on the drawn stand-in full make. A tune takes about 52 to 155 s on 4 cores with OPENBLAS_NUM_THREADS=1. Her-3d pytest: 19 passed in 22.10s. Not measured: likeness, walking, anything on an iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L824 tool","6ad6c1b4:L870 tool","6ad6c1b4:L892 tool","6ad6c1b4:L998 tool"],"by":["claude-code"]} -->
+
+## D-85605 Her-3d rest-pose colliders must not touch the body
+Decision: leg colliders are replaced with ball colliders at down 0.55, 0.80 and 1.0 (radii 0.10, 0.11, 0.115), and each collider's radius is clamped to the gap so nothing touches at rest.
+Why: the tuned preview showed the skirt resting wider than drawn, because the leg colliders pushed it at rest (L1309). The agent's note in make.py: a collider that already pushes at rest would hold the skirt or hair off its shape.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1309 agent","6ad6c1b4:L1310 agent","6ad6c1b4:L1417 agent"],"by":["claude-code"]} -->
+
+## D-85606 Her-3d preview runs each movement in one process
+Decision: preview.py simulates every frame of one movement in a single process (play() (unverified)), not a multiprocessing pool.
+Why: the pool run failed with `PermissionError: tools/her3d works offline and alone: os.fork refused` (L1044); the single-process preview then ran several times faster, 1m55 to 2m52 real per character (L1397).
+Rejected: the process pool (refused by the offline lock).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1044 agent","6ad6c1b4:L1383 agent","6ad6c1b4:L1387 tool","6ad6c1b4:L1397 agent"],"by":["claude-code"]} -->
+
+## F-art-85610 Her-3d preview: clip_pose KeyError on joints without pitch_yaw_roll
+Using a pose sheet from origin/claude/v15-motion-clips in tools/her3d/preview.py: `KeyError: 'pitch_yaw_roll'` at `clip_pose`, because finger joints have no `pitch_yaw_roll` key. Fixed by iterating only the bones that have it. Pose sheets: docs/reports/pose-sheets/ (talk_both_hands, think, laugh).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1355 tool","6ad6c1b4:L1364 agent","6ad6c1b4:L1342 tool","6ad6c1b4:L1350 tool"],"by":["claude-code"]} -->
+
+## F-art-85611 Her-3d drawn stand-in likeness numbers on Linux
+standin_drawn after the tuning in this session: front silhouette 0.943 colour 8.2; side 0.93 colour 11.7; back 0.942 colour 9.8. Most off: side neck and shoulders colours 17 apart; back upper skirt 16 apart; side chest and arms 14 apart. Standin tune passes 57 of 60, failing HairBang1/2/3 pitch. Measured on Linux only; not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1387 tool","6ad6c1b4:L1404 tool"],"by":["claude-code"]} -->
+
+## F-tools-85602 A Bash rm with a wildcard after cd is refused by the safety check
+`rm -f pv_*/*` after a `cd` was denied: "Dangerous rm operation detected: 'pv_*/*'". Claude Code cannot follow the cd, so it cannot see what the target removes. Use the full path with the wildcard, and leave out the cd. Nothing was removed; the agent did not work around the check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1329 tool"],"by":["claude-code"]} -->
