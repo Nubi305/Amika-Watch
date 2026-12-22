@@ -76,8 +76,11 @@ public final class BridgeClient: Sendable {
     private let apiKey: String
     private let transport: HTTPTransport
     private let timeout: TimeInterval
+    private let silenceLimit: TimeInterval
 
-    public init(baseURL: URL, apiKey: String, transport: HTTPTransport, timeout: TimeInterval = 10) throws {
+    /// `silenceLimit`: how long a stream may give no event (a test's own is shorter).
+    public init(baseURL: URL, apiKey: String, transport: HTTPTransport, timeout: TimeInterval = 10,
+                silenceLimit: TimeInterval = AwaitBound.bridgeSilence) throws {
         if case .rejected(let reason) = BridgeURLPolicy.check(baseURL) {
             throw BridgeError.insecureURL(reason)
         }
@@ -85,6 +88,7 @@ public final class BridgeClient: Sendable {
         self.apiKey = apiKey
         self.transport = transport
         self.timeout = timeout
+        self.silenceLimit = silenceLimit
     }
 
     public func health() async throws -> HealthResponse {
@@ -100,6 +104,12 @@ public final class BridgeClient: Sendable {
     /// the Bridge's own 503 fallback ("can't talk right now") always arrives before the app gives up.
     public static let turnTimeout: TimeInterval = longestBridgeTalkTimeout + 5
 
+    /// The longest a stream may go without an event of her reply. Not streamed, the whole turn comes at once: never
+    /// shorter than that turn's own wait.
+    var silence: MindBound {
+        let limit = max(silenceLimit, transport is HTTPStreamTransport ? 0 : turnWait + 5)
+        return MindBound(firstToken: limit, quiet: limit)
+    }
     /// Her turn's wait: never shorter than `turnTimeout`, whatever timeout this client was made with.
     var turnWait: TimeInterval { max(timeout, Self.turnTimeout) }
 
@@ -734,7 +744,18 @@ extension BridgeClient {
         events(path, body: body)
     }
 
+    /// The Bridge's keep-alives (every 5 s) hold the connection open however long it says nothing of her reply, so the
+    /// events themselves have a limit (review-62): past `silence` with none, the stream is closed (which the Bridge
+    /// takes as Stop) and fails as a lost connection does.
     private func events(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
+        let limit = silence.quiet
+        return silence.stream(rawEvents(path, body: body), stage: "bridge-cut",
+                       cut: { _ in BridgeError.unreachable("no part of her reply for \(Int(limit)) s") }, tick: min(1, silence.quiet / 4),
+                       now: { ProcessInfo.processInfo.systemUptime },
+                       pause: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) })
+    }
+
+    private func rawEvents(_ path: String, body: @escaping @Sendable () throws -> Data) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {

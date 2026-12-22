@@ -537,7 +537,7 @@ struct MorningHomeCard: View {
                 }
                 let source = EventKitCalendarSource()
                 let start = Date()
-                events = source.access == .granted ? source.events(from: start, to: start.addingTimeInterval(CalendarContext.horizon)) : []
+                events = source.access == .granted ? await source.read(from: start, to: start.addingTimeInterval(CalendarContext.horizon)) ?? [] : []
             }
         }
     }

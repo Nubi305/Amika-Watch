@@ -214,6 +214,7 @@ struct ChatView: View {
     }
 
     var body: some View {
+        let _ = ReleaseProbe.chatBody()  // proof C: how often Chat's whole body runs (simulator probe only)
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
@@ -287,7 +288,7 @@ struct ChatView: View {
             }
             // Each new line (his sent message, her reply) and her first streamed words: scrolled into view.
             .onChange(of: model.chat.last?.id) { follow(proxy) }
-            .onChange(of: model.streaming.draft.text.isEmpty) { follow(proxy) }
+            .onChange(of: model.streaming.draftIsEmpty) { follow(proxy) }
             }
         }
     }

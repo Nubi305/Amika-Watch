@@ -65,10 +65,20 @@ final class PhoneWiring {
         restoring = false
     }
 
+    /// The lines with a card already written (chatChanged).
+    private var cardLines = NewOnes<UUID>()
+
     /// PhoneModel.chat's didSet.
     func chatChanged(_ lines: [ChatLine]) {
         guard persists, !restoring, Date() >= saveNothingUntil else { return }
-        PhonePrivateFiles.write(PrivateFiles.chat, lines.isEmpty ? nil : ChatCache.encode(lines.map(\.cached), now: Date()))
+        // Encoded and written off main, newest Chat first (crash-hunt freeze-root cause 7); every wipe waits for it.
+        let cached = lines.map(\.cached)
+        let now = Date()
+        PhonePrivateFiles.chatWriter.submit {
+            PhonePrivateFiles.write(PrivateFiles.chat, cached.isEmpty ? nil : ChatCache.encode(cached, now: now))
+        }
+        // review-62 MUST 2: a line with the card is on disk before anything else can happen to the app.
+        if cardLines.isNew(lines.filter { $0.care?.showsCard == true }.map(\.id)) { PhonePrivateFiles.chatWriter.flush() }
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
@@ -121,6 +131,7 @@ final class PhoneWiring {
     func wipe() {
         wipes += 1
         saveNothingUntil = Date().addingTimeInterval(30)  // longer than any Bridge call still in flight (10 s)
+        PhonePrivateFiles.chatWriter.discardAndWait()  // a write of Chat from before the wipe never lands after it
         PhonePrivateFiles.file(PrivateFiles.chat).remove()
         cameraLog = CameraLog(now: Date())
         mailSources = nil

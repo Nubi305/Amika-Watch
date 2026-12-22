@@ -105,10 +105,10 @@ struct StillThinkingWiringTests {
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
         let wait = try #require(her.range(of: "guard await StillThinking.wait(settled: { words.came })"))
         let run = try #require(her.range(of: "let (relay, _) = await streaming.run(events,"))
-        let shown = try #require(her.range(of: "if !words.came { words.set(); petStillThinking(false) }"))
-        let end = try #require(her.range(of: "still.cancel()\n        streaming.stillThinking(false)\n        petStillThinking(false)"))
+        let shown = try #require(her.range(of: "if !words.came { words.set(); petStillThinking(false, publish: fromWatch) }"))
+        let end = try #require(her.range(of: "still.cancel()\n        streaming.stillThinking(false)\n        petStillThinking(false, publish: fromWatch)"))
         #expect(wait.lowerBound < run.lowerBound && run.lowerBound < shown.lowerBound && shown.lowerBound < end.lowerBound)
-        #expect(her.contains("self.streaming.stillThinking(true)\n            self.petStillThinking(true)"))
+        #expect(her.contains("self.streaming.stillThinking(true)\n            self.petStillThinking(true, publish: fromWatch)"))
     }
 
     @Test func chatClearsItAtHerFirstWords() throws {

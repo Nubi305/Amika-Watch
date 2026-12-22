@@ -44,7 +44,7 @@ struct MemoryDatesSection: View {
         }
     }
 
-    private func load() { dates = PhoneBirthdays.shown() }
+    private func load() { Task { dates = await PhoneBirthdays.shown() } }
 
     static func day(_ date: DateToRemember) -> String {
         var c = DateComponents()
