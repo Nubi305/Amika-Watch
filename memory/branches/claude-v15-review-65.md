@@ -41,3 +41,23 @@ Read with gh api repos/nubi305/amika-watch/actions/runs/50900506930 --jq '[.name
 Tried: in a scratch worktree merging `origin/claude/v15-her-messages` into the lead, `git add -A` and git commit (unverified) ran while `AmikaPhone/AmikaPhoneApp.swift` and `docs/compile/REQUEST.md` were still `UU`, so the file with `<<<<<<< HEAD` markers was committed. Found on a grep for conflict markers. Fixed by deleting the marker lines (keeping both sides in `AmikaPhone/AmikaPhoneApp.swift`) and committing again as 'resolve app file: keep both' (grep count 0). Check `git status` for UU and grep for `^<<<<<<< ` before any `git add -A` on a merge.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L490 agent","f0c6046e:L493 tool","f0c6046e:L503 tool","f0c6046e:L506 agent"],"by":["claude-code"]} -->
+
+## F-build-89301 Scratch AmikaCore build with tests took 1283 s on this Linux box
+`swift build --build-tests` in a scratch worktree of the her-messages branch finished in 1283.36 s (about 21 min) with `PATH=/opt/swift/usr/bin:$PATH`; the full gate's AmikaCore swift test took 717 s (4407 passed earlier, 4831 tests with 1 known issue on the trial merge). Earlier notes gave 260 s and 11 min for the build; this one is slower under load (another gate ran alongside).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L663 tool","f0c6046e:L706 tool","f0c6046e:L736 tool"],"by":["claude-code"]} -->
+
+## F-ci-89302 pip-audit fails the gate on the lead's pillow 13.0.0 pin (CVE-2026-137940)
+The full gate's `pip-audit` step exits 1 with `Found 1 known vulnerability in 1 package`: pillow 13.0.0, CVE-2026-137940. The pin is the lead's own, at amika-watch-bridge/pyproject.toml:34 (`"pillow==13.0.0"`) and in amika-watch-bridge/requirements.txt, on origin/claude/epic-brown-wgr4lg. A branch that only carries that pin fails the gate here, with every other step green. Not fixed on the review branch; the lead has to bump the pin.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L736 tool","f0c6046e:L741 agent","f0c6046e:L746 tool","f0c6046e:L753 agent"],"by":["claude-code"]} -->
+
+## F-safety-89300 her-messages: phrase screen alone let worrying texts get an auto-reply (review-65 round 2)
+On her-messages at 1a53c1dd0 (code d608c6322), with the phrase screen and a drafter that answers anything, worrying texts still got a reply: 4 of 28 from round 1 (e.g. "i just feel so empty lately", "i need you"), and 43 of 87 fresh made-up texts (e.g. "im at the bridge", "i have a plan", "took a bunch of tylenol", "she wont stop hitting me", "ill kill her"). The review's suggested fix: she answers only when the bundled crisis model itself cleared the text (no model means `.unscreened`), or only texts on an allow-list of plainly ordinary ones. A longer pattern list was judged not to close it. The bundled model was not run. Hold-rule MUST 5 also open: 14 of 50 made-up drafts were sent (human claims, commitments, medical), money and secrets 0 of 17.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L753 agent"],"by":["claude-code"]} -->
+
+## F-tests-89301 Guard switches N4, N5 and M27 fail no her-messages test
+In the review-65 round 2 mutation run (AMIKA_MUT switches in a scratch copy), N4 and N5 and M27 switched off still passed every HerMessages test (exit 0). N4 and N5 are the signature and exact-words branches of isEcho; M27 is the "?" is-never-an-order check in HerMessagesOutbox.swift:94, which `aQuestionIsNeverAnOrderToSend` does not cover (it only uses "can you..." forms). 45 of 49 switches fail a named test. MUST 8 has no test.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f0c6046e:L686 agent","f0c6046e:L687 tool","f0c6046e:L753 agent"],"by":["claude-code"]} -->
