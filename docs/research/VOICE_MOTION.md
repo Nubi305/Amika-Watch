@@ -33,7 +33,7 @@ A 60 s line, mean of 5 seeds:
   `surprised` opens the mouth shows some of that. `MotionTrace.brow` and `.cheek` carry the clean values.
 - A care episode eases it all out in 0.12 s and starts none of it. Reduce Motion: none of it.
 
-Still to wire in the iPhone app: pass the audio (`plan.voiced(by:)`), and call `speak` about 0.5 s before the sound, so
+Still to wire in the iPhone app (section 4 has the API): pass the audio (`plan.voiced(by:)`), and call `speak` about 0.5 s before the sound, so
 that the breath comes first. Until then it runs as "timings only".
 
 ## 2. A small model of our own: the plan (nothing trained)
@@ -79,3 +79,55 @@ Timed with another job on the same CPU, so the speeds are upper bounds. A phone 
 It does not earn 100–200 MB beside her mind and voice: section 1 already gives brows, blinks and cheeks that follow her
 voice, for 31 KB of source and 3.7 µs a frame. Worth another look only if her model gets the 52 ARKit shapes and a
 person prefers its mouth in a blind A/B.
+
+## 4. Her drawn figure
+
+What the person sees today is her drawing, not a 3D model. `DrawnSpeech` turns the same plan (stresses, phrases,
+pauses, her voice's measure) into what a drawing can do, and `AliveDirector` plays it:
+
+- her head dips on each stress and is held a little differently each phrase; one lean in, on the strongest stress;
+- her brows lift where the pack draws `raised` brows; her eyes widen on good news where it draws `surprised` eyes (at a
+  question's end too, in a pack with no raised brows);
+- the next blink moves to a pause; she breathes in before the voice when told in time, and at pauses 3 s apart or more;
+- a talking clip starts so that its stroke frame (`stroke_frame` in the manifest, else the middle frame) falls on a
+  stressed word. She rests 2.2 to 4.2 s or longer between clips, never makes the same move twice running, and has none
+  in a reply under 4 s. Sentences said within 1.5 s of each other count as one reply.
+
+`LineMeaning` reads each sentence by simple English word rules and leans the choice. A clip the pack lacks is left out.
+
+| Sentence | Leans to |
+|---|---|
+| Question | `chin`, `talk_left_lifts` |
+| List | `talk_right_presses` |
+| Good news | `laugh`, `talk_both_hands` |
+| "I don't know" | `shrug` |
+| Soft ("take your time") | no clip over that sentence |
+| Sad, or her mind's sad tag | no clip, lean or brow in the whole line |
+
+Eight lines in the stock voice (117 s), four seeds, a made-up figure with four clips, 60 frames a second:
+
+| | Today | With her words |
+|---|---|---|
+| Low points of her head within 50 ms of a stress | 7 of 137 (5%) | 509 of 541 (94%) |
+| Head lower on a stress than between, hundredths of the face's width | 0.01 | 0.75 |
+| Head turn, whole range in a line | 1.9° | 6.3° |
+| Talking clips a minute | 0 | 9.6 |
+| Clip's stroke from its stressed word | - | under one frame (17 ms) |
+| From one clip's start to the next | - | 4.2 to 11.3 s, middle 6.0 s |
+| Blinks a minute (bar 20–30) | 28.2 | 30.0 |
+| Time with brows up | 0% | 21% |
+
+- The sad line and the two under 3 s had no clip in any seed.
+- Measuring a 22.6 s reply's audio took 37 ms on Linux, planning it 0.9 ms (one run each). On a phone: not measured.
+- In a care turn she moves exactly as without the line. Reduce Motion, Low Power and Always On get none of it.
+- How it looks with her own art, on a phone, or to a person: not measured. No clip in the repository's test packs is a
+  talking one; the names above come from the pose sheets (`docs/reports/pose-sheets` on `claude/v15-motion-clips`).
+
+### Timing with the audio
+
+`SpokenLine` is made once, when a sentence's audio is ready; it measures the whole audio, so off the main thread.
+`line.starting(at:)` gives the plan for `AliveDirector.speak(_:at:)`. She wants `SpokenLine.headStart` (0.5 s) before
+the voice for the breath and an early first move, but the audio must never wait for her: told as it starts, she only
+skips the breath. A sentence waiting behind another has the head start for free. `voiceStarted(at:)` moves what is
+still to come when the audio starts at another time than told; `hush(at:)` ends it when she is cut off.
+`AliveDirector` also needs the pack's `clipTimings` and `speechFace`, or she plays no talking clip and lifts no brow.

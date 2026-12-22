@@ -128,3 +128,45 @@ The ONNX copy is `chibifire/lam-a2e-onnx` at revision `77a4645` (Apache-2.0; ups
 Measured on Linux CPU, not the phone, per second of speech: int8 (`int8.onnx`) 133 ms on 1 thread, peak +285 MB, 99 ms on 2 threads, peak +300 MB; fp16 (`lam_a2e_streaming_fp16w.onnx`) 240 ms on 1 thread, peak +647 MB, 160 ms on 2 threads, peak +720 MB; int8 with convolutions (`int8c.onnx`) 227 ms on 1 thread, peak +244 MB; its mean error against fp16 was 0.0056. The 2-thread runs shared cores with the gate, so they are rough.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L946 tool"],"by":["claude-code"]} -->
+
+## D-11205 Her gestures are whole-figure clips, not arm-only gestures
+Decision: Her gestures are whole-figure clips: a run of whole-figure key poses, in-betweens and the frames between, played at 24 fps, taking the place of her body layers while they play. Arm-only gestures are not used. Alive-body step 5 was re-aimed by the lead on 2026-12-17.
+Why: the person turned down every arm-only gesture ("they don't look real") and approved her whole figure redrawn per pose (BodyClip.swift header comment).
+Rejected: arm-only gestures.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1051 tool"],"by":["claude-code"]} -->
+
+## D-11206 Voice-to-body wiring waits for one-look to land on the lead
+Decision: The `voiced(by:)` API (with the 0.5 s head start) is built now. Its wiring into PhoneModel and LiteVoice waits until the lead says one-look has landed on the lead. Stay out of AmikaPhone/ and Shared/ until then.
+Why: the lead's message: "the wiring waits until one-look is on the lead, and I'll tell you when." The motion-clips brief says the same about AmikaPhone/ and Shared/.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1028 tool","1063e2fc:L1063 tool"],"by":["claude-code"]} -->
+
+## F-art-11204 Where the drawn figure, its clips and the voice feed live in code
+Drawn figure code in AmikaCore/Sources/AmikaCore: BodyClip.swift (344 lines), AliveDirector.swift (993), AliveBody.swift (571), BodyRig.swift (507), BodyFigure.swift (583), AliveManifest.swift (475), AliveLab.swift (80). Shared/: AliveAvatar.swift (480), AliveBodyView.swift (374), AmikaFace.swift (536), MouthSpeech.swift (178). The voice feed is VoiceMouth in Shared/AliveAvatar.swift, fed from AmikaPhone/Services/StreamingRelay.swift:134 with `VoiceMouth.shared.follow(pcm: pcm, player: next, nod: !noddedThisTurn)`. LiteVoice.shared.speak is called at AmikaPhone/Models/PhoneModel.swift:994 and :2467. Read by code only; not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1051 tool","1063e2fc:L1085 tool","1063e2fc:L1117 tool"],"by":["claude-code"]} -->
+
+## D-11207 New drawn-figure tests run in a small package for quick rounds; the full gate runs at the end
+Decision: quick test rounds use the mini SwiftPM package; the full `check_all.sh` gate is run once at the end, rebuilding from clean.
+Why: "The big build tripped over leftovers from the merge, and the full gate will rebuild from clean. For quick rounds I'm running the new tests in a small package of their own."
+Rejected: the full AmikaCore `swift build --build-tests` for quick rounds (it failed at link, see the build finding).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1348 agent","1063e2fc:L1349 agent"],"by":["claude-code"]} -->
+
+## D-11208 Blink pull window cut to 1.2 s for the drawn figure
+Decision: AliveDirector's blink pull (a planned blink moved to a pause in her line) uses `within soon: TimeInterval = 1.2`, not 2.5.
+Why: "She blinks a little too often, so I'm bringing that back into the 20–30 a minute range before the full gate." At 2.5 s the blink rate measured 32.5 a minute; at 1.2 s it measured 30.0.
+Rejected: 2.5 s (32.5 blinks a minute, above the 20–30 range).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1379 agent","1063e2fc:L1380 tool","1063e2fc:L1385 agent","1063e2fc:L1386 agent","1063e2fc:L1392 tool"],"by":["claude-code"]} -->
+
+## F-build-11204 Full AmikaCore build-tests fails at link on this Linux PC after a merge; a mini package works
+Tried: `swift build --build-tests` in AmikaCore/ for the new drawn-figure tests. It failed with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/DrawnSpeechTests.swift' was modified during the build` and then a link error undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy...' (unverified) at AmikaPhoneTurnTests/GovernorTests.swift:32. Worked: a mini SwiftPM package in the scratchpad (.../scratchpad/w/drawn (unverified)) symlinking AmikaCore/Sources/AmikaCore and the needed test files; `swift build --build-tests` then `swift test --skip-build --filter` ran 110 tests in 10 suites, passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1336 tool","1063e2fc:L1348 agent","1063e2fc:L1349 agent","1063e2fc:L1366 agent","1063e2fc:L1372 tool"],"by":["claude-code"]} -->
+
+## F-voice-11204 Drawn figure timing on Linux for the 22.6 s stock-voice reply (phone not measured)
+Made-up figure, stock Kokoro voice, reply20 line (22.55 s audio). On Linux: 75 clips, 9.6 a minute; each clip's stroke lands within 16.7 ms of its stressed word (median 8.3 ms); clip starts 4.2 to 11.3 s apart, none the same twice running. Dips on stresses 509 of 541 low points within 50 ms (7 of 137 before). Blinks 30.0 a minute. Measuring the audio took 37 ms and setting the plan 0.9 ms (one run each). Phone: not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1380 tool","1063e2fc:L1392 tool","1063e2fc:L1421 tool","1063e2fc:L1411 agent"],"by":["claude-code"]} -->

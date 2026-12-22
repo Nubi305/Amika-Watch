@@ -154,6 +154,19 @@ struct VoicePerformance: Sendable, Equatable {
         settle(at: t)
     }
 
+    /// The line's audio starts `d` later than planned: all of it moves.
+    mutating func move(by d: TimeInterval) {
+        accents = accents.map { Accent(time: $0.time + d, strength: $0.strength) }
+        strokes = strokes.map { var s = $0; s.time += d; return s }
+        hands = hands.map { Key(at: $0.at + d, pose: $0.pose) }
+        body = body.map { Key(at: $0.at + d, pose: $0.pose) }
+        dips = dips.map { var x = $0; x.bump.at += d; return x }
+        brows = brows.map { var x = $0; x.at += d; return x }
+        cheeks = cheeks.map { var x = $0; x.at += d; return x }
+        pauses = pauses.map { $0 + d }
+        blinks = blinks.map { $0 + d }
+    }
+
     /// The last line's dips, brows and cheeks go down from where they are; what had not begun never does.
     private mutating func settle(at t: TimeInterval) {
         func ending(_ b: Bump) -> Bump? {

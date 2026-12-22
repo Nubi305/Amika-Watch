@@ -252,7 +252,27 @@ public enum SpeechPlanner {
                                        holdUntil: phraseEnds.first { $0 > word } ?? max(end, start)))
         }
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
-                          face: tags.face ?? nil, lips: lips, phrases: phrases)
+                          face: tags.face ?? nil, lips: lips, phrases: phrases,
+                          sentences: sentences(tags.spoken, wordTimes: wordTimes, phrases: phrases, end: max(end, start)))
+    }
+}
+
+extension SpeechPlanner {
+    /// The text's sentences at their times: each starts at its first word, matched by position (the voice can split
+    /// words differently from the text), then at the phrase that starts nearest.
+    static func sentences(_ text: String, wordTimes: [TimeInterval], phrases: [SpeechPhrase], end: TimeInterval) -> [SpokenSentence] {
+        let all = LineMeaning.sentences(text)
+        let total = all.reduce(0) { $0 + $1.words }
+        guard total > 0, !wordTimes.isEmpty else { return [] }
+        var starts: [TimeInterval] = []
+        var before = 0
+        for s in all {
+            let word = wordTimes[min(wordTimes.count - 1, Int((Double(before) / Double(total) * Double(wordTimes.count)).rounded()))]
+            let near = phrases.map(\.start).min { abs($0 - word) < abs($1 - word) }
+            starts.append(max(starts.last ?? word, near.map { abs($0 - word) < 0.6 ? $0 : word } ?? word))
+            before += s.words
+        }
+        return all.indices.map { SpokenSentence(start: starts[$0], end: $0 + 1 < all.count ? starts[$0 + 1] : end, meaning: all[$0].meaning) }
     }
 }
 
@@ -270,6 +290,7 @@ extension SpeechPlan {
                           gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime),
                                                               holdUntil: $0.holdUntil.map(at)) }, face: face,
                           lips: lips.map { at($0.lowerBound)...at($0.upperBound) },
-                          phrases: phrases.map { SpeechPhrase(start: at($0.start), end: at($0.end), asks: $0.asks) })
+                          phrases: phrases.map { SpeechPhrase(start: at($0.start), end: at($0.end), asks: $0.asks) },
+                          sentences: sentences.map { SpokenSentence(start: at($0.start), end: at($0.end), meaning: $0.meaning) })
     }
 }

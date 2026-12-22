@@ -281,6 +281,7 @@ public struct BodyLife: Sendable, Equatable {
     private var clipLength: TimeInterval = 0
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
+    private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
@@ -360,6 +361,23 @@ public struct BodyLife: Sendable, Equatable {
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
         cued = (cue, t)
     }
+
+    /// A clip of her talking (DrawnSpeech), begun at `start` so its stroke lands on a word. Not while another plays or she
+    /// walks. A cue's own clip keeps its pace (`clipEvery`) and leaves her a rest after this one.
+    mutating func play(_ name: BodyClipName, length: TimeInterval, start: TimeInterval, at t: TimeInterval) {
+        guard !walking, clipNow(at: t) == nil, length > 0 else { return }
+        // A cue's clip came in between: she has her rest after it too, and not the same move again.
+        if let l = lastPlayed, l.name == name || start < l.end + DrawnSpeech.rest.lowerBound - 1e-6 { return }
+        clip = name
+        clipAt = start
+        clipLength = length
+        nextClipAllowed = max(nextClipAllowed, start + length + DrawnSpeech.rest.lowerBound)
+        nextWeightAt = max(nextWeightAt, start + length)
+        fidget = nil
+    }
+
+    /// The clip she played last, and when it was over (nil: none yet).
+    var lastClip: (name: BodyClipName, end: TimeInterval)? { lastPlayed }
 
     /// Where a recent touch draws her gaze, or nil (no touch, or it is over).
     public func attentionGaze(at t: TimeInterval) -> (x: Double, y: Double)? {
@@ -513,6 +531,7 @@ public struct BodyLife: Sendable, Equatable {
         }
         if care { clip = nil }
         let playing = clipNow(at: t)
+        if playing != nil, let c = clip { lastPlayed = (c, clipAt + clipLength) }
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)

@@ -146,12 +146,15 @@ public struct SpeechPlan: Sendable, Equatable {
     public var lips: [ClosedRange<TimeInterval>]
     /// Its phrases, in order; empty: read from the mouth shapes' gaps (VoicePerformance).
     public var phrases: [SpeechPhrase]
+    /// Its sentences and what each does (LineMeaning), in order; empty: nothing known of its words.
+    public var sentences: [SpokenSentence]
     /// How her voice moves over it, when its audio was measured (`voiced(by:)`); nil: from the words' timing alone.
     public private(set) var voice: VoiceProsody?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
                 gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = [],
-                phrases: [SpeechPhrase] = []) {
+                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = []) {
+        self.sentences = sentences.sorted { $0.start < $1.start }
         self.phrases = phrases.sorted { $0.start < $1.start }
         self.start = start
         self.end = end
@@ -168,6 +171,18 @@ public struct SpeechPlan: Sendable, Equatable {
         plan.voice = voice
         plan.voice?.start = start
         return plan
+    }
+
+    /// The same plan, its measured voice too, with its audio starting at `t`.
+    public func moved(to t: TimeInterval) -> SpeechPlan {
+        let d = t - start
+        return SpeechPlan(start: t, end: end + d, stresses: stresses.map { $0 + d },
+                          visemes: visemes.map { VisemeSpan(start: $0.start + d, end: $0.end + d, shape: $0.shape, weight: $0.weight) },
+                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: $0.wordTime + d, holdUntil: $0.holdUntil.map { $0 + d }) },
+                          face: face, lips: lips.map { $0.lowerBound + d...$0.upperBound + d },
+                          phrases: phrases.map { SpeechPhrase(start: $0.start + d, end: $0.end + d, asks: $0.asks) },
+                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) })
+            .voiced(by: voice)
     }
 }
 

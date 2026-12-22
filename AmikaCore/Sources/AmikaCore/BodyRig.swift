@@ -419,9 +419,12 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         public var mouthFrom: String?
         public var mouthMix: Double
         public var blush: Bool
+        /// How solid the brows are (AliveFrame.browMix); nil: solid.
+        public var browMix: Double? = nil
 
         enum CodingKeys: String, CodingKey {
             case eyes, brows, mouth, blush
+            case browMix = "brow_mix"
             case mouthFrom = "mouth_from"
             case mouthMix = "mouth_mix"
         }
@@ -456,7 +459,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
                 draws: [AliveManifest.BodyDraw]) {
         clip = frame?.body.clip.map { Clip(name: $0.name.rawValue, elapsed: $0.elapsed) }
         look = frame.map { Look(eyes: $0.eyes.rawValue, brows: $0.brows.rawValue, mouth: $0.mouth.rawValue,
-                                mouthFrom: $0.mouthFrom?.rawValue, mouthMix: $0.mouthMix, blush: $0.blush) }
+                                mouthFrom: $0.mouthFrom?.rawValue, mouthMix: $0.mouthMix, blush: $0.blush,
+                                browMix: $0.browMix < 1 ? $0.browMix : nil) }
         var points: [String: AliveManifest.Point] = [:]
         for name in AliveManifest.BodyRig.requiredJoints {
             if let p = posed.point(name) { points[name] = AliveManifest.Point(x: p.x, y: p.y) }
