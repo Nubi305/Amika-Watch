@@ -170,3 +170,32 @@ Tried: `swift build --build-tests` in AmikaCore/ for the new drawn-figure tests.
 Made-up figure, stock Kokoro voice, reply20 line (22.55 s audio). On Linux: 75 clips, 9.6 a minute; each clip's stroke lands within 16.7 ms of its stressed word (median 8.3 ms); clip starts 4.2 to 11.3 s apart, none the same twice running. Dips on stresses 509 of 541 low points within 50 ms (7 of 137 before). Blinks 30.0 a minute. Measuring the audio took 37 ms and setting the plan 0.9 ms (one run each). Phone: not measured.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1380 tool","1063e2fc:L1392 tool","1063e2fc:L1421 tool","1063e2fc:L1411 agent"],"by":["claude-code"]} -->
+
+## D-11209 Small voice-to-motion model is closed: nothing is trained
+Decision: No small motion model is trained for voice-to-motion; the plan is written up as no-model in docs/research/VOICE_MOTION.md section 2.
+Why: motion-audit found no speech-with-motion data that is both free to use and clean; BEAT2 has open questions on its body model and on its performers' consent (the lead's words, passed on; not checked again here).
+Rejected: training a 3.3M-parameter flow-matching model on BEAT2 (the earlier plan).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1528 tool","1063e2fc:L1725 tool"],"by":["claude-code"]} -->
+
+## D-11210 Drawn figure: brows are drawn on or off, never half-shown
+Decision: raised brows come on or off, not as a partial value, because the drawing has them up or not.
+Why: the contact sheets showed frames 7 to 9 with two pairs of brows at once; 178 of 336 frames were half-shown before the fix and 39 after.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1696 agent","1063e2fc:L1698 tool","1063e2fc:L1703 agent","1063e2fc:L1704 tool"],"by":["claude-code"]} -->
+
+## D-11211 Drawn figure: head dip on about a quarter of stresses, not every stress
+Decision: the head dips on a thinned subset of stresses (about 24 a minute), not on every stress (67.5 a minute) as in the first version.
+Why: not stated in the transcript; the two versions were compared on dips per minute (67.5 vs 24.2) and share of stresses (69 of 720 vs 25 of 720).
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1624 tool","1063e2fc:L1633 agent","1063e2fc:L1659 tool"],"by":["claude-code"]} -->
+
+## F-voice-11205 Drawn figure motion numbers after the tune (Linux, made-up line, not phone)
+Tuned build on 8 made-up lines in the stock voice: talking clips 9.6 a minute; gap from one clip's start to the next 4.2 to 11.3 s, middle 6.0 s; clip stroke lands within 16.7 ms of the stressed word; blinks 25.2 to 25.9 a minute over 40 seeds (the first push said 30.0). Not measured on a phone or with her own art.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1713 tool","1063e2fc:L1726 tool"],"by":["claude-code"]} -->
+
+## F-voice-11206 Old packs with no talk clips still move: head, brows and breath alone
+Rendered as version D from a copy of the pack with only the shrug clip left (no talk_ clips). Head, brows and breath still move, and the look holds up on the contact sheet. This is the lead's old-pack test; not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L1665 agent","1063e2fc:L1742 agent"],"by":["claude-code"]} -->

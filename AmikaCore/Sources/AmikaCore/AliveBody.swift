@@ -281,6 +281,10 @@ public struct BodyLife: Sendable, Equatable {
     private var clipLength: TimeInterval = 0
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
+    /// She says a line now (DrawnSpeech): only a clip that suits talking may start.
+    var inLine = false
+    /// When her last line ended, or will.
+    var lineEnd: TimeInterval = -.infinity
     private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
@@ -400,6 +404,10 @@ public struct BodyLife: Sendable, Equatable {
     /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
     public static let clipEvery: ClosedRange<Double> = 20...40
     public static let cueWait: TimeInterval = 3
+    /// A cue whose clips are all for when she is quiet waits this long for her line to end.
+    static let quietCueWait: TimeInterval = 12
+    /// In a talk with her, the move she made last is not cued again this soon after it ended. (Your touch always may.)
+    static let sameClipAfter: TimeInterval = 60
     /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
     /// then; a care turn plays nothing).
     public static let thinkingCueAfter: TimeInterval = 1.5
@@ -514,9 +522,15 @@ public struct BodyLife: Sendable, Equatable {
         } else if clip == .walk {
             clip = nil
         }
-        if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }
-        if let c = cued, clip == nil, t >= nextClipAllowed {
-            let choices = c.cue.clips.filter { clipLengths[$0] != nil }
+        if let c = cued {
+            let drawn = c.cue.clips.filter { clipLengths[$0] != nil }
+            let quietOnly = !drawn.isEmpty && !drawn.contains(where: \.playsWhileTalking)
+            if care || t - c.at > (quietOnly ? Self.quietCueWait : Self.cueWait) || t < c.at { cued = nil }
+        }
+        if let c = cued, clip == nil, t >= nextClipAllowed,
+           !inLine || c.cue.clips.contains(where: { clipLengths[$0] != nil && $0.playsWhileTalking }) {
+            let again = lastPlayed.flatMap { c.cue != .touched && t - lineEnd < Self.sameClipAfter && t - $0.end < Self.sameClipAfter ? $0.name : nil }
+            let choices = c.cue.clips.filter { clipLengths[$0] != nil && $0 != again && (!inLine || $0.playsWhileTalking) }
             if !choices.isEmpty {
                 let name = choices[min(choices.count - 1, Int(clipRandom.unit() * Double(choices.count)))]
                 clip = name

@@ -45,6 +45,10 @@ struct VoicePerformance: Sendable, Equatable {
     /// The dip of her head on a stress, up and back.
     static let dipRise: TimeInterval = 0.2
     static let dipFall: TimeInterval = 0.32
+    /// Thinned dips (`thinDips`): the least time between two, how many phrases have none, how many a second, small one.
+    static let dipGap: TimeInterval = 0.8
+    static let barePhrase = 0.3
+    static let smallDip = 0.35
     /// The most a raised brow adds to `surprised`, and a lifted cheek to `happy`: VRM has no brow or cheek of its own.
     static let browShare = 0.2
     static let cheekShare = 0.16
@@ -95,6 +99,8 @@ struct VoicePerformance: Sendable, Equatable {
         /// How far it also turns and tilts, against its nod.
         var yaw: Double
         var roll: Double
+        /// How much its stress stands out in the line (Accent.strength).
+        var strength = 0.0
     }
 
     private var random: AliveRandom
@@ -134,13 +140,39 @@ struct VoicePerformance: Sendable, Equatable {
         for (s, w) in zip(plan.stresses, weights) where s > now {
             let way: Double = random.unit() < 0.5 ? -1 : 1
             dips.append(Dip(bump: Bump(at: s, rise: Self.dipRise, fall: Self.dipFall, size: (0.6 + 2.2 * w * w) * random.uniform(0.75...1.1)),
-                            yaw: way * random.uniform(0...0.5), roll: way * random.uniform(0...0.45)))
+                            yaw: way * random.uniform(0...0.5), roll: way * random.uniform(0...0.45), strength: w))
         }
         planHands(plan, phrases: phrases, lively: lively, now: now, from: handsNow, busy: busy)
         planBody(phrases, lively: lively, now: now, from: bodyNow, lineEnd: plan.end)
         planFace(phrases, lively: lively, now: now)
         pauses = zip(phrases, phrases.dropFirst()).filter { $1.start - $0.end >= 0.12 }.map { $0.0.end }
         blinks = (pauses + [plan.end]).filter { $0 > now && random.unit() < 0.7 }.map { $0 + random.uniform(-0.05...0.12) }
+    }
+
+    /// People do not nod on every stress. For her drawn figure, whose head is most of what moves: the strongest stress of
+    /// a phrase takes a dip, now deep, now light, and one other a small one at times; some phrases go by with none.
+    mutating func thinDips(_ phrases: [SpeechPhrase], after now: TimeInterval) {
+        let ahead = dips.filter { $0.bump.at > now }
+        dips.removeAll { $0.bump.at > now }
+        let strongest = ahead.map(\.strength).max() ?? 0
+        for (i, p) in phrases.enumerated() {
+            let from = i == 0 ? -.infinity : p.start - 0.02, to = i + 1 < phrases.count ? phrases[i + 1].start - 0.02 : .infinity
+            let here = ahead.filter { $0.bump.at >= from && $0.bump.at < to }
+            guard var main = here.max(by: { $0.strength < $1.strength }) else { continue }
+            let bare = random.unit() < Self.barePhrase && main.strength < strongest
+            // Short phrases come quickly after each other: not a dip for each.
+            if bare || dips.contains(where: { main.bump.at - $0.bump.at < Self.dipGap }) { continue }
+            main.bump = Bump(at: main.bump.at, rise: random.uniform(0.2...0.3), fall: random.uniform(0.32...0.55),
+                             size: (0.9 + 1.5 * main.strength) * random.uniform(0.4...1.45))
+            var kept = [main]
+            let others = here.filter { abs($0.bump.at - main.bump.at) >= Self.dipGap }
+            if random.unit() < Self.smallDip, var small = others.max(by: { $0.strength < $1.strength }),
+               !dips.contains(where: { small.bump.at - $0.bump.at < Self.dipGap }) {
+                small.bump.size = main.bump.size * random.uniform(0.25...0.5)
+                kept.append(small)
+            }
+            dips += kept.sorted { $0.bump.at < $1.bump.at }
+        }
     }
 
     /// She stops mid-line: nothing new starts, and what shows eases away.
@@ -436,6 +468,12 @@ struct VoicePerformance: Sendable, Equatable {
     /// 0...1: how far her brows are up, and her cheeks.
     func brow(at t: TimeInterval) -> Double { min(1, brows.reduce(0) { max($0, $1.value(t)) }) }
     func cheek(at t: TimeInterval) -> Double { min(1, cheeks.reduce(0) { max($0, $1.value(t)) }) }
+
+    /// 0...1: how solid raised brows are drawn: a drawing has them up or not, so they come and go within a few frames and
+    /// never stay half-way, where two pairs would show. A lift too small to draw is left out.
+    func drawnBrow(at t: TimeInterval) -> Double {
+        brows.filter { $0.size >= 0.5 }.reduce(0) { max($0, motionEase(min(1, max(0, ($1.value(t) / $1.size - 0.4) / 0.3)))) }
+    }
 
     /// The blinks that fell due since the last call.
     mutating func blinksDue(at t: TimeInterval) -> [TimeInterval] {

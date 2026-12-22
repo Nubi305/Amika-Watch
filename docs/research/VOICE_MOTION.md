@@ -53,9 +53,10 @@ Timed here with random numbers in place of data, batches of 32 windows of 4.3 s:
 
 - Start with 3.3M. 50,000 steps is an assumption, not a result; loading data is not counted. Checkpoints must be saved
   outside the container, which is reclaimed when idle.
-- Data: audio with matching body motion whose license allows a trained model in a shipped app. None is chosen. How many
-  hours are enough is not known; a first run on whatever is found answers it.
-- It ships only if it beats section 1 on MOTION_SPEC and in a blind A/B.
+- **Closed, 2026-12-22: no model is trained.** It needs speech with matching body motion that is free to use in a
+  shipped app and clean in its rights, and motion-audit found none. BEAT2 has open questions on its body
+  model and on its performers' consent. (motion-audit's finding, passed on by the lead; not checked again here.)
+- Were such data found, it would ship only if it beats section 1 on MOTION_SPEC and in a blind A/B.
 
 ## 3. LAM_Audio2Expression for her face: no
 
@@ -85,10 +86,12 @@ person prefers its mouth in a blind A/B.
 What the person sees today is her drawing, not a 3D model. `DrawnSpeech` turns the same plan (stresses, phrases,
 pauses, her voice's measure) into what a drawing can do, and `AliveDirector` plays it:
 
-- her head dips on each stress and is held a little differently each phrase; one lean in, on the strongest stress;
-- her brows lift where the pack draws `raised` brows; her eyes widen on good news where it draws `surprised` eyes (at a
-  question's end too, in a pack with no raised brows);
-- the next blink moves to a pause; she breathes in before the voice when told in time, and at pauses 3 s apart or more;
+- her head dips on the strongest stress of a phrase, now deep, now light; at times one other stress has a small dip;
+  about 3 phrases in 10 have none (never the one with the line's strongest stress). She is held a little differently each
+  phrase, and leans in once, on the strongest stress;
+- her brows lift where the pack draws `raised` brows, up or down within a few frames (half-way two pairs would show); her
+  eyes widen on good news where it draws `surprised` eyes (at a question's end too, in a pack with no raised brows);
+- the next blink moves to a pause, and the time it came early is added to the wait after it; she breathes in before the voice when told in time, and at pauses 3 s apart or more;
 - a talking clip starts so that its stroke frame (`stroke_frame` in the manifest, else the middle frame) falls on a
   stressed word. She rests 2.2 to 4.2 s or longer between clips, never makes the same move twice running, and has none
   in a reply under 4 s. Sentences said within 1.5 s of each other count as one reply.
@@ -104,24 +107,61 @@ pauses, her voice's measure) into what a drawing can do, and `AliveDirector` pla
 | Soft ("take your time") | no clip over that sentence |
 | Sad, or her mind's sad tag | no clip, lean or brow in the whole line |
 
-Eight lines in the stock voice (117 s), four seeds, a made-up figure with four clips, 60 frames a second:
+Eight lines in the stock voice (117 s), four seeds, a made-up figure with four clips, 60 frames a second. A dip is a low
+point of her head at least 0.2 hundredths of the face's width deep; it is on a stress when within 50 ms of one.
 
-| | Today | With her words |
-|---|---|---|
-| Low points of her head within 50 ms of a stress | 7 of 137 (5%) | 509 of 541 (94%) |
-| Head lower on a stress than between, hundredths of the face's width | 0.01 | 0.75 |
-| Head turn, whole range in a line | 1.9° | 6.3° |
-| Talking clips a minute | 0 | 9.6 |
-| Clip's stroke from its stressed word | - | under one frame (17 ms) |
-| From one clip's start to the next | - | 4.2 to 11.3 s, middle 6.0 s |
-| Blinks a minute (bar 20–30) | 28.2 | 30.0 |
-| Time with brows up | 0% | 21% |
+| | Today | A dip on every stress | A few dips (now) |
+|---|---|---|---|
+| Dips a minute | 20 | 68 | 24 |
+| Stresses that have a dip | 9 of 720 (1%) | 497 of 720 (69%) | 177 of 720 (25%) |
+| Dips that are on a stress | 9 of 159 | 497 of 528 | 177 of 189 |
+| Most stresses in a row with a dip | 1 | 12 | 3 |
+| Phrases with no dip | 173 of 240 | 6 of 240 | 68 of 240 |
+| Depth: lightest tenth, middle, deepest tenth | 0.21, 0.58, 0.63 | 0.34, 0.65, 1.20 | 0.41, 0.89, 1.41 |
+| Talking clips a minute | 0 | 9.6 | 9.6 |
+| Clip's stroke from its stressed word | - | under one frame (17 ms) | the same |
+| From one clip's start to the next | - | 4.2 to 11.3 s, middle 6.0 s | the same |
+| Time with brows up | 0% | 25% | 25% |
+
+94% on a stress is what "a dip on every stress" was built to score, and it says nothing about too many. The few-dips
+version is what the code does; motion-audit judges the versions by eye (`docs/reports/voice-motion/`).
+
+Blinks a minute (bar 20–30), three lines (97 s) with 40 seeds each: 25.0 to 27.2 today, 25.2 to 25.9 now, 26.9 to 27.2
+before the wait was corrected. The 30.0 reported before came from four seeds, too few for a rate.
 
 - The sad line and the two under 3 s had no clip in any seed.
 - Measuring a 22.6 s reply's audio took 37 ms on Linux, planning it 0.9 ms (one run each). On a phone: not measured.
 - In a care turn she moves exactly as without the line. Reduce Motion, Low Power and Always On get none of it.
 - How it looks with her own art, on a phone, or to a person: not measured. No clip in the repository's test packs is a
   talking one; the names above come from the pose sheets (`docs/reports/pose-sheets` on `claude/v15-motion-clips`).
+
+### With the seven clips of an older pack
+
+A pack made before the talking clips has these seven or none. Her head, brows, breath, blinks and lean follow her words
+without them (`aPackWithNoTalkingClipStillFollowsHerWords`); version `D` in `docs/reports/voice-motion/` shows it.
+
+| Clip | While she talks | Why |
+|---|---|---|
+| `shrug` | yes, on a stressed word of "I don't know" | its move is the words |
+| `chin` | yes, on a stressed word of a question | she is asking and waiting |
+| `wave` | yes, as she greets, from the cue only | it goes with "hey" |
+| `chest` | yes, for thanks or a touch, from the cue only | it answers the person |
+| `hair` | only when quiet | a way to stand, no word in it |
+| `hips` | only when quiet | the same |
+| `clasped` | only when quiet | the same |
+
+A cue for one of the last three waits up to 12 s for her line to end, else it is dropped. In a talk with her, a cue does
+not bring back the move she made last within 60 s (a touch still does).
+
+Forty seeds each, stand-in clip lengths, the system voice's timing, 3 s of thinking before each reply:
+
+| | Clips begun as she talks | Which, in order | Same twice running |
+|---|---|---|---|
+| One long reply (`talk60`, 66 s in the stock voice) | none | `chin` while she thinks, then head and brows alone | 0 |
+| Three replies: a week with an "I don't know" and a question, a tease, thanks | 4.7 a minute | `chin`, `shrug`, `chin`, `hair` or `hips`, `shrug` | 0 |
+| Three short replies that each ask back | none | `chin` while she thinks, once | 0 |
+
+So nothing repeats, and a long plain reply has no hands at all until a pack has talking clips.
 
 ### Timing with the audio
 

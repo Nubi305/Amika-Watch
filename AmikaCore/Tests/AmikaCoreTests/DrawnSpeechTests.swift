@@ -239,17 +239,121 @@ struct DrawnSpeechTests {
 
     // MARK: head, face, breath
 
-    /// Her head is lower on the stresses than half way between them; without the line it is not on time.
-    @Test func herHeadDipsOnTheStresses() {
-        func drop(_ p: Played) -> Double {
-            let y = Dictionary(uniqueKeysWithValues: p.frames.map { (Int(($0.t * 60).rounded()), $0.frame.headY) })
-            let s = p.stresses
-            func mean(_ at: [Double]) -> Double { at.compactMap { y[Int(($0 * 60).rounded())] }.reduce(0, +) / Double(at.count) }
-            return mean(s) - mean(zip(s, s.dropFirst()).filter { $1 - $0 > 0.5 }.map { ($0 + $1) / 2 })
+    /// Her head's clear low points while she speaks: when, and how deep.
+    private func dips(_ p: Played) -> [(t: Double, depth: Double)] {
+        let y = p.frames.map(\.frame.headY)
+        return p.plans.flatMap { plan in
+            p.frames.indices.compactMap { i -> (t: Double, depth: Double)? in
+                guard p.frames[i].t > plan.start, p.frames[i].t < plan.end, i > 30, i < y.count - 31,
+                      y[i] == y[i - 6...i + 6].max(), y[i] > y[i - 1] else { return nil }
+                let depth = min(y[i] - y[i - 30...i].min()!, y[i] - y[i...i + 30].min()!)
+                return depth > 0.2 ? (p.frames[i].t, depth) : nil
+            }
         }
+    }
+
+    /// Her head dips on stressed words, but on few of them (people do not nod at every stress): one in a phrase, or two,
+    /// or none, some deep and some light, never a row of them.
+    @Test func herHeadDipsOnAFewStressesAndNeverAllOfThem() {
+        var on = 0, all = 0, hit = 0, stresses = 0, phrases = 0, bare = 0, row = 0, depths: [Double] = [], seconds = 0.0
+        for seed in 1...12 as ClosedRange<UInt64> {
+            let p = play([story], seed: seed), found = dips(p)
+            func dipped(_ s: Double) -> Bool { found.contains { abs($0.t - s) <= 0.05 } }
+            all += found.count
+            on += found.filter { d in p.stresses.contains { abs($0 - d.t) <= 0.05 } }.count
+            depths += found.map(\.depth)
+            stresses += p.stresses.count
+            hit += p.stresses.filter(dipped).count
+            seconds += p.plans[0].end - p.plans[0].start
+            var run = 0
+            for s in p.stresses { run = dipped(s) ? run + 1 : 0; row = max(row, run) }
+            phrases += p.plans[0].phrases.count
+            bare += p.plans[0].phrases.filter { q in !found.contains { $0.t > q.start - 0.05 && $0.t < q.end + 0.05 } }.count
+        }
+        depths.sort()
+        #expect(Double(on) > 0.75 * Double(all), "\(on) of \(all) on a stress")
+        #expect((0.08...0.45).contains(Double(hit) / Double(stresses)), "\(hit) of \(stresses) stresses")
+        #expect((8...32).contains(Double(all) / seconds * 60), "\(Double(all) / seconds * 60) a minute")
+        #expect(row <= 3, "\(row) stresses in a row")
+        #expect((0.1...0.6).contains(Double(bare) / Double(phrases)), "\(bare) of \(phrases) phrases without")
+        #expect(depths[depths.count * 9 / 10] > 2 * depths[depths.count / 10])
+    }
+
+    /// The strongest stress of the line always has its dip, and two are never close together.
+    @Test func theLinesStrongestStressAlwaysDips() {
+        let plan = SpokenLine(systemVoice: story).starting(at: 1)
+        for seed in 1...30 as ClosedRange<UInt64> {
+            var speech = DrawnSpeech(seed: seed)
+            speech.set(plan, now: 0.5, timings: [:], face: allFace, last: nil, free: -.infinity)
+            let dips = speech.performance.dips, top = speech.performance.accents.max { $0.strength < $1.strength }!
+            #expect(dips.contains { $0.bump.at == top.time })
+            #expect(zip(dips, dips.dropFirst()).allSatisfy { $1.bump.at - $0.bump.at >= VoicePerformance.dipGap })
+        }
+    }
+
+    // MARK: the packs people have: no talking clip
+
+    /// The seven gestures of a pack made before the talking clips, and a pack with none at all: head, brows and breath
+    /// follow her words alone; a gesture comes only where the words are its own.
+    @Test func aPackWithNoTalkingClipStillFollowsHerWords() {
+        let old = Dictionary(uniqueKeysWithValues: ([.hair, .chest, .wave, .chin, .shrug, .hips, .clasped] as [BodyClipName])
+            .map { ($0, ClipTiming(length: 2, stroke: 1)) })
         for seed in seeds {
-            let told = drop(play([story], seed: seed)), today = drop(play([story], seed: seed, told: false))
-            #expect(told > 0.2 && told > today + 0.15, "seed \(seed): \(told) \(today)")
+            for own in [[:], old] {
+                for face in [allFace, SpeechFace()] {
+                    let p = play([story], seed: seed, timings: own, face: face), still = play([story], seed: seed, told: false, timings: own)
+                    #expect(p.starts.isEmpty && p.frames.allSatisfy { $0.frame.body.clip == nil })
+                    #expect(dips(p).count >= 2)
+                    #expect(p.frames.contains { $0.frame.brows == .focused } == face.raisedBrows)
+                    #expect(p.frames.contains { $0.frame.body.leanIn > 1 })
+                    // What her hands and mouth do is as it was; the scale is her breath.
+                    #expect(zip(p.frames, still.frames).allSatisfy { $0.frame.mouth == $1.frame.mouth && $0.frame.body.handLeft == $1.frame.body.handLeft })
+                }
+            }
+            let asked = play(["The boat is back at the river again, and the flag is new. Do you want to come and see it with me tomorrow?"],
+                             seed: seed, timings: old)
+            #expect(asked.starts.allSatisfy { $0.name == .chin })
+        }
+    }
+
+    /// Tucking her hair, hands on hips or clasped: never begun while she talks; they wait for a short line to end.
+    @Test func restingGesturesWaitUntilSheIsQuiet() {
+        #expect(BodyClipName.allCases.filter { !$0.playsWhileTalking } == [.hair, .hips, .clasped, .walk])
+        for seed in seeds {
+            for (cue, text) in [(BodyCue.shy, "Oh, that is kind of you to say."), (.teased, story), (.greeting, "Hey, there you are, the kettle is on.")] {
+                var director = AliveDirector(seed: seed, start: 0)
+                director.clipLengths = Dictionary(uniqueKeysWithValues: BodyClipName.allCases.filter { $0 != .walk }.map { ($0, 2) })
+                let plan = SpokenLine(systemVoice: text).starting(at: 3)
+                var frames: [(t: Double, frame: AliveFrame)] = []
+                for i in 150..<Int((plan.end + 4) * 60) {
+                    let t = Double(i) / 60
+                    if i == 150 { director.speak(plan, at: t) }
+                    if i == 190 { director.cue(cue, at: t) }
+                    frames.append((t, director.frame(at: t, state: t >= 3 && t < plan.end ? .talking : .idle, conditions: AliveConditions(hour: 15))))
+                }
+                let starts = BodyClipTests.starts(frames)
+                switch cue {
+                case .greeting: #expect(starts.map(\.name) == [.wave] && starts[0].t < 3.3)
+                case .shy: #expect(starts.count == 1 && starts[0].t >= plan.end && [.hair, .clasped].contains(starts[0].name))
+                default: #expect(starts.isEmpty, "a long line: too late for it")
+                }
+            }
+        }
+    }
+
+    @Test func inATalkACueDoesNotPlayTheSameMoveAgainWithinAMinute() {
+        let line = SpokenLine(systemVoice: "The boat is back at the river again, and the flag is new.").starting(at: 20)
+        for (cue, talks, times) in [(BodyCue.askBack, true, 1), (.askBack, false, 2), (.touched, true, 2)] {
+            var director = AliveDirector(seed: 9, start: 0)
+            director.clipLengths = [.chin: 2, .chest: 2]
+            var frames: [(t: Double, frame: AliveFrame)] = []
+            for i in 0..<3000 {
+                let t = Double(i) / 60
+                if talks, i == 1190 { director.speak(line, at: t) }
+                if i == 60 || i == 2640 { director.cue(cue, at: t) }   // 43 s apart
+                frames.append((t, director.frame(at: t, state: talks && line.start...line.end ~= t ? .talking : .idle, conditions: AliveConditions(hour: 15))))
+            }
+            #expect(BodyClipTests.starts(frames).count == times, "\(cue) \(talks)")
         }
     }
 
@@ -304,6 +408,10 @@ struct DrawnSpeechTests {
             }
             let end = p.plans[0].phrases.last!.end
             #expect(p.frames.contains { abs($0.t - end + 0.05) < 0.02 && $0.frame.brows == .focused }, "up at the question's end")
+            // Up or not: never more than 0.15 s half-way, where two pairs would show.
+            var half = 0, most = 0
+            for (_, f) in p.frames { half = f.brows == .focused && f.browMix < 0.9 ? half + 1 : 0; most = max(most, half) }
+            #expect(most <= 9, "seed \(seed): \(most) frames")
             // No raised brows drawn: her eyes widen at its end instead; neither drawn: neither.
             let eyes = play(["Do you want to share it with me tomorrow?"], seed: seed, face: SpeechFace(wideEyes: true))
             #expect(eyes.frames.contains { $0.frame.eyes == .surprised } && eyes.frames.allSatisfy { $0.frame.brows == .none })
@@ -348,7 +456,27 @@ struct DrawnSpeechTests {
             }
         }
         #expect(near / all > 1.5 * nearToday / allToday)
-        #expect((18...32).contains(all / seconds * 60), "\(all / seconds * 60) a minute")
+        #expect((20...30).contains(all / seconds * 60), "\(all / seconds * 60) a minute")
+    }
+
+    /// A blink pulled to a pause is one she was about to make: over a long time she blinks no more often for it.
+    @Test func pulledBlinksDoNotAddUp() {
+        func count(pull: Bool) -> Double {
+            var n = 0
+            for seed in 1...20 as ClosedRange<UInt64> {
+                var b = BlinkSchedule(seed: seed, start: 0), shut = false
+                for i in 0..<18_000 {
+                    let t = Double(i) / 60
+                    if pull, i % 150 == 149 { b.pull(to: t) }
+                    let now = b.openness(at: t, talking: true) < 0.5
+                    if now, !shut { n += 1 }
+                    shut = now
+                }
+            }
+            return Double(n) / 100
+        }
+        let pulled = count(pull: true), free = count(pull: false)
+        #expect(abs(pulled - free) < 1.2 && (24...27).contains(pulled), "\(pulled) and \(free) a minute")
     }
 
     @Test func sheLeansInOnceOnTheStrongestStress() {

@@ -223,8 +223,12 @@ public struct BlinkSchedule: Sendable, Equatable {
     /// blinks as before, at better moments.
     public mutating func pull(to t: TimeInterval, within soon: TimeInterval = 1.2) {
         plan(until: t, talking: true)
-        guard next - t < soon else { return }
+        let early = next - t
+        guard early < soon, early > 0 else { return }
+        let before = planned.count
         blink(at: t, talking: true)
+        // The time it came early is added to the wait after it: else every pull makes her blink more often.
+        if planned.count > before { next += early }
     }
 
     /// Eye openness 0...1 from blinking alone at time `t` (1 = not blinking). Time only moves forward here: an earlier
@@ -835,6 +839,8 @@ public struct AliveDirector: Sendable, Equatable {
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
         if let clip = speech.clipDue(at: t), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
+        body.inLine = inLine && t < (speech.plan?.end ?? t)
+        if let end = speech.plan?.end { body.lineEnd = end }
         frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
         let lean = speech.leaning(at: t)
