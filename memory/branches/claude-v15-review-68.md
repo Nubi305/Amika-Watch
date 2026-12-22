@@ -145,3 +145,18 @@ Mutation check (scratchpad mut5.py, 13 mutations, worktree at 818c3cbab, run wit
 `python3 .github/scripts/screens_from_log.py` with no arguments fails with `IndexError: list index out of range`. With <log> <out dir> (unverified) (for example apple24.log and a shots folder) it wrote 8 screenshots and printed 8 screenshots -> <out dir> (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L992 agent","c7113a4b:L994 tool"],"by":["claude-code"]} -->
+
+## D-52202 Review-68 round 4 verdict on one-look 818c3cbab as joined in batch67: NOT YET
+Decision: NOT YET. Why: no Apple job ran any test on the joined branch (apple cancelled before any step in 51049591556 and 51053969353), so the six fixed one-look UI tests (`OneLookUITests`, the `AliveBodyUITests` bait test, `HomeTouchUITests.testALongPressBringsHerCloseAndHome`, `AliveMemoryWarningTests`, the 8 `OneLookSurfacesTests`) have never passed on a simulator. The replaced-pack and Safe Mode proofs exist only as those UI tests, so they are the MUST. No code MUST was found by reading or by the Linux tests. Rejected: a YES on the Linux and lint evidence alone, because the Linux tests cannot show the simulator behaviour. Also not checked: the new commit 82af2a7af (KeptPack pack stamp) got only a read, and its two OneLookSurfacesTests assertions have not run on a simulator.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L1128 agent","c7113a4b:L1104 tool","c7113a4b:L1116 tool"],"by":["claude-code"]} -->
+
+## F-ci-52205 Batch67 full gate failed on the pin test on 39c4b4ae8 (300 s), but the focused run passes at 662e930bd
+Full gate on claude/v15-batch67 at d104cdb40 exited 1 on `AmikaCore` `LatestWinsTests.swift:170` (`stillThinkingOnATypedTurnPublishesNothingAndThePublishIsOffMain`), and the lead's fix c8b1be108 was taken as closing it. The full gate on the joined tip 39c4b4ae8 (Merge claude/v15-forget-fix into batch67) failed the same test again: 'failed after 300.097 seconds with 1 issue', 5117 tests in 865 suites, 2 issues (1 known). At the later tip 662e930bd the focused run `swift test --filter "LatestWins|ArtPack|DeleteAll|OneLook|HerLook"` passed 154 tests in 45 suites, but no full gate has run on 662e930bd. Treat the pin as not yet closed by a full gate; the 300 s failure looks like a timeout, not a logic failure (not confirmed).
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L1042 tool","c7113a4b:L1065 tool","c7113a4b:L1073 tool","c7113a4b:L1088 tool","c7113a4b:L1128 agent"],"by":["claude-code"]} -->
+
+## F-look-52208 The one-look stray-square test can pass with a square on both sides, and misses one above the message bar
+The one-look stray-square test compares the left margin with the right margin, so a square on both sides passes. Its rows start at min(bottom-48, field.minY-8), so a square above the message bar is outside what it checks. The Safe Mode guard test also expects the pack to show, while `CrashShieldRuns.swift:251` holds back `.artPack` (F-look-52204). Fix before one-look can pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["c7113a4b:L1128 agent"],"by":["claude-code"]} -->
