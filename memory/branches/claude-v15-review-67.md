@@ -92,3 +92,13 @@ OutsideWords.swift:10-12 replaces a fixed list of double quotation marks. Four l
 To check that a guard is tested, a scratch copy of the tree had each guard switched by an env variable (KO=1..15, script ko2.py in the scratchpad). `swift test --skip-build --package-path AmikaCore --filter` on the outside-words, leave-time, morning-day, recap, lock-visit, tomorrow-pack and speaks-first suites ran 229 tests in 48 suites: with no knock-out 0 issues; each of the 15 knock-outs gave 1 to 49 recorded issues. Not committed; the scratch worktrees were removed.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L996 agent","fa14f5f7:L1022 agent","fa14f5f7:L1027 tool","fa14f5f7:L1030 agent"],"by":["claude-code"]} -->
+
+## F-ci-45804 core-mac failed on her-morning cc7df36 with a timing-sensitive thread test
+Run 50986832529 on claude/v15-her-morning @ cc7df36: core-mac failed at the AmikaCore swift test step. aTaskBesideAnEndlessFillRunsOnTheSameThread failed after 462.060 seconds with 1 issue (suite 'Meaning vectors share a thread with the tasks beside them' failed after 465.855 seconds). The run was 4903 tests in 838 suites with 2 issues, including 1 known issue (aCasualAskWithNoSubjectIsAKnownGap at SpeaksFirstCheckInSpaceTests.swift:45:13). apple and release-probe passed. Not re-run on 3c321ef.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1162 tool"],"by":["claude-code"]} -->
+
+## F-review-45800 The Watch's nightly wind-down has no proactive gate, so it rings in a care episode
+The nightly wind-down (bedtime notice) on the Watch is planned by AmikaWatch/Services/MomentsWatch.swift with no gate ledger, so a care episode or a snooze does not hold it there (stated in commit 876f0d8's docs: 'The Watch plans its own and has no gate ledger'). The iPhone's wind-down goes through the proactive gate (BedtimePhone.plan, PhoneProactive.judge). Found while answering the lead's question on claude/v15-her-morning.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1128 tool","fa14f5f7:L1174 agent","fa14f5f7:L1180 agent"],"by":["claude-code"]} -->
