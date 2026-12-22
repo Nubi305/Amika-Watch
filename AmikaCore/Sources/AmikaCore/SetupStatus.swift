@@ -61,21 +61,35 @@ public enum MindMemory {
         case notMeasured
     }
 
+    /// Each mind's measured peak, by its GGUF's sha256, for the mind the person chose (mind-up's "Which mind"). Gemma 3
+    /// 4B: `needed` above (macOS runner). Gemma 4 12B QAT Q4_0: 7,816,986,624 B peak RSS on Linux CPU, llama-server
+    /// b13004 at this engine's shape (ctx 4096, batch 512, one sequence, no CPU repack, a 2,436-token turn and its
+    /// reply; gemma3 gave 2,926,223,360 B the same way), mind-up 2026-12-21. Not measured on a phone.
+    public static let measuredPeak: [String: UInt64] = [
+        "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": needed,
+        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": 7_816_986_624 as UInt64,
+    ]
+
+    /// The bar for the mind with this file: its measured peak, or `needed` for a file not measured here.
+    public static func needed(forMindSHA256 sha256: String?) -> UInt64 {
+        sha256.flatMap { measuredPeak[$0.lowercased()] } ?? needed
+    }
+
     public static let withoutHerMind = "Without her mind, Amika still answers as Lite: shorter replies, on this iPhone."
 
     /// `availableBytes`: os_proc_available_memory, what the app may still allocate; nil or 0 is unknown.
-    public static func verdict(availableBytes: UInt64?) -> Verdict {
+    public static func verdict(availableBytes: UInt64?, needed bar: UInt64 = needed) -> Verdict {
         guard let availableBytes, availableBytes > 0 else { return .notMeasured }
-        return availableBytes >= needed ? .enough : .tooLittle(available: availableBytes)
+        return availableBytes >= bar ? .enough : .tooLittle(available: availableBytes)
     }
 
     /// The line under her mind's ask, or nil when there is enough.
-    public static func line(_ verdict: Verdict) -> String? {
+    public static func line(_ verdict: Verdict, needed bar: UInt64 = needed) -> String? {
         switch verdict {
         case .enough:
             return nil
         case .tooLittle(let available):
-            return "Her mind needs about \(SetupBytes.text(Int64(needed))) of memory while she thinks, and this iPhone "
+            return "Her mind needs about \(SetupBytes.text(Int64(bar))) of memory while she thinks, and this iPhone "
                 + "gives Amika \(SetupBytes.text(Int64(available))) now. You can still download her mind, but it may not load. "
                 + withoutHerMind
         case .notMeasured:
@@ -206,6 +220,7 @@ public enum SetupMind: Sendable, Equatable {
         case .checksum: "The download failed its check. Nothing was kept."
         case .network: "The download stopped: no connection. Try again when this iPhone is online."
         case .notAllowed: "The download's address is not one Amika trusts, so nothing was fetched. Try again later."
+        case .refused: "The download stopped: this iPhone didn't start it. Try again."
         case .disk:
             shortBy.map { "This iPhone ran out of space. Free \(SetupBytes.text($0)), then tap Check again." }
                 ?? "This iPhone ran out of space. Free some space, then try again."

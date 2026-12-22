@@ -29,9 +29,10 @@ enum AnalyzerSpeech {
     static var isAvailable: Bool { SpeechTranscriber.isAvailable }
 
     /// Final transcripts of `pcm` (mono PCM16 little-endian at `sampleRate`), best first, alternatives after.
-    /// An empty array means nothing was said.
+    /// An empty array means nothing was said. `install: false` (her checkup) never asks iOS to download the assets.
     static func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String] = [],
-                            locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8) async throws -> [String] {
+                            locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8,
+                            install: Bool = true) async throws -> [String] {
         guard isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw AnalyzerSpeechError.unavailable
         }
@@ -43,7 +44,7 @@ enum AnalyzerSpeech {
         case .unsupported:
             throw AnalyzerSpeechError.unavailable
         default:
-            requestInstall(locale: supported)
+            if install { requestInstall(locale: supported) }
             throw AnalyzerSpeechError.assetsNotReady
         }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),

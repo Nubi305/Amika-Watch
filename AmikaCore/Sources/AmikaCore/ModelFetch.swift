@@ -30,8 +30,27 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
     public func model(_ id: String) -> PhoneModelEntry? { models.first { $0.id == id } }
 
+    /// The files her checkup reads for a role (review-63 MUST 3): for her mind, only the chosen mind's file (an
+    /// id not in this manifest, as a release probe's placed mind, reads her current one), never both minds as one
+    /// set, which read "checksum bad" for anyone without both; every file of any other role.
+    public func checkupFiles(role: String, chosenMindID: String?) -> [PhoneModelFile] {
+        var entries = models.filter { $0.role == role }
+        if role == "mind" {
+            let id = entries.contains { $0.id == chosenMindID } ? chosenMindID : "mind"
+            entries = entries.filter { $0.id == id }
+        }
+        return entries.flatMap(\.files).filter { $0.size > 0 }
+    }
+
     /// Her mind: nil until phone-bakeoff fills in its file (pending).
     public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
+
+    /// Her mind as the person chose it in Settings (mind-up): the new one when it is in this manifest and filled in,
+    /// else her current one, so a choice never leaves her without a mind a build can fetch.
+    public func mind(for choice: HerMindChoice) -> PhoneModelEntry? {
+        if choice == .new, let new = model(PhoneModelEntry.mindNewID), new.isReady, new.role == "mind" { return new }
+        return mind
+    }
 
     /// Only a filled, safe file on an allowed host over https is ever fetched.
     public func isFetchable(_ file: PhoneModelFile) -> Bool {
@@ -71,6 +90,8 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
 public struct PhoneModelEntry: Codable, Sendable, Equatable {
     public static let mindID = "mind"
+    /// The new mind offered beside her current one (mind-up, docs/MIND_UP.md); the person chooses (HerMindChoice).
+    public static let mindNewID = "mind_new"
 
     public enum Delivery: String, Codable, Sendable { case bundled, downloaded }
 
@@ -128,6 +149,40 @@ public struct PhoneModelFile: Codable, Sendable, Equatable {
         self.sha256 = sha256
         self.size = size
         self.builtBy = builtBy
+    }
+}
+
+// MARK: - which mind: the one she has, or the new one
+
+/// Settings > Her mind (mind-up): her current mind, or the new one the eval found smarter and slower. The default is
+/// the current one until the lead and a reviewer say otherwise. Each mind has its own file on the iPhone: choosing one
+/// does not delete the other's, and choosing back uses it again without a download.
+public enum HerMindChoice: String, Codable, Sendable, CaseIterable {
+    case current
+    case new
+
+    public static let key = "amika.mind.choice"
+    public static let defaultChoice: HerMindChoice = .current
+
+    /// The stored choice, or the default when none is stored or it is not one of these.
+    public static func stored(_ defaults: UserDefaults) -> HerMindChoice {
+        defaults.string(forKey: key).flatMap(HerMindChoice.init(rawValue:)) ?? defaultChoice
+    }
+
+    public func store(_ defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
+
+    /// Delete All (mind-up, the review's pin): the choice and the guard's note go with everything else, so a fresh
+    /// start is on her current mind, the default, and never asks to fetch the 12B again on its own.
+    public static func forget(_ defaults: UserDefaults) {
+        defaults.removeObject(forKey: key)
+        MindLoadGuard.storeNote(nil, defaults)
+    }
+
+    /// The choices Settings offers with this manifest: both when the new mind is in it and filled in, else none
+    /// (no picker is shown).
+    public static func offered(by manifest: PhoneModelManifest?) -> [HerMindChoice] {
+        guard let manifest, manifest.mind != nil, manifest.mind(for: .new)?.id == PhoneModelEntry.mindNewID else { return [] }
+        return allCases
     }
 }
 
@@ -320,16 +375,21 @@ public enum MindDownloadGate: Equatable, Sendable {
     case go(allowCellular: Bool)
 
     /// `voiceBytes`: her voice's files still missing (VoiceDownloadPlan): asked for with her mind, in the same size.
+    /// `ready`: her file is on this iPhone and checked (ModelFetcher.isReady). Then there is nothing to ask for, consent
+    /// or not: files kept through Delete All lose their consent (MindDownload.wipe), and first run asked for a 2.6 GB
+    /// download of a mind already here (bar-fix; every product bar run stopped there). Cellular stays off without a yes.
     public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind,
-                              voiceBytes: Int = 0) -> MindDownloadGate {
+                              voiceBytes: Int = 0, ready: Bool = false) -> MindDownloadGate {
         guard let mind, let file = mind.files.first else { return .notChosen }
-        guard let consent, consent.sha256 == file.sha256 else {
+        let agreed = consent?.sha256 == file.sha256 ? consent : nil
+        guard agreed != nil || ready else {
             return .ask(bytes: mind.bytes + max(voiceBytes, 0), licence: mind.licence)
         }
+        let cellular = agreed?.allowCellular ?? false
         switch network {
         case .offline: return .offline
-        case .cellular where !consent.allowCellular: return .waitForWiFi
-        default: return .go(allowCellular: consent.allowCellular)
+        case .cellular where !cellular: return .waitForWiFi
+        default: return .go(allowCellular: cellular)
         }
     }
 }
@@ -358,6 +418,19 @@ public struct ModelTransfer: Sendable {
         self.startsAt = startsAt
         self.finalURL = finalURL
     }
+
+    /// Where a finished file's bytes start. 200: at 0. 206: the answer's last byte tells, with the file's own size.
+    /// "Content-Range: bytes 1000-2499/2500" is what the last request brought; after a resume from resume data the
+    /// file also holds the bytes that came before the cut (2,500 here, so it starts at 0). Read as starting at 1000,
+    /// a whole file was thrown away and all 2.5 GB fetched again after every Resume (bar-fix, run 50983076882).
+    /// `asked`: the offset asked for, when the answer has no such header.
+    public static func start(status: Int, contentRange: String?, fileBytes: Int?, asked: Int) -> Int {
+        guard status == 206 else { return 0 }
+        guard let range = contentRange?.split(separator: " ").last?.split(separator: "/").first?.split(separator: "-"),
+              range.count == 2, let from = Int(range[0]), let to = Int(range[1]), from >= 0, to >= from else { return asked }
+        guard let fileBytes, fileBytes > 0, to - fileBytes + 1 >= 0 else { return from }
+        return to - fileBytes + 1
+    }
 }
 
 public enum ModelTransportError: Error, Equatable, Sendable {
@@ -365,16 +438,26 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     case interrupted(resumeData: Data?)
     /// The server would not resume (the file changed, the resume data is stale): start again.
     case resumeRejected
+    /// iOS would not run the transfer at all: its background transfer service was not there for this app.
+    case refused
     case http(Int)
     case network
 
     /// How a transfer that ended in error is read. iOS has no error code of its own for a refused resume (neither
     /// NSURLErrorCannotResumeDownload nor URLError.Code.cannotResumeDownload exists, F-build-72): a transfer started
     /// from resume data that fails without handing back new resume data, and wasn't cancelled, was refused, so the
-    /// fetcher starts over (once). Anything else was cut short, with whatever resume data came back.
-    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool) -> ModelTransportError {
-        resumed && resumeData == nil && !cancelled ? .resumeRejected : .interrupted(resumeData: resumeData)
+    /// fetcher starts over (once). One iOS never ran (`refusals`) says so: read as cut short, the card said
+    /// "Downloading her mind: 3%" for good and Resume did the same again (bar-fix, probe run 50947146163).
+    /// Anything else was cut short, with whatever resume data came back.
+    public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool, code: Int) -> ModelTransportError {
+        guard resumeData == nil, !cancelled else { return .interrupted(resumeData: resumeData) }
+        if resumed { return .resumeRejected }
+        return refusals.contains(code) ? .refused : .interrupted(resumeData: nil)
     }
+
+    /// NSURLErrorDomain: unknown (-1, what a background session without its service gives), and the background
+    /// session's own: no shared container (-995), in use by another process (-996), disconnected (-997).
+    static let refusals: Set<Int> = [-1, -995, -996, -997]
 }
 
 /// The URLSession side (the app's background session) or a fake server (tests).
@@ -414,6 +497,8 @@ public enum ModelFetchEvent: Equatable, Sendable {
 
 public enum ModelFetchFailure: String, Codable, Sendable {
     case checksum, network, notAllowed, disk
+    /// iOS did not run the transfer (ModelTransportError.refused): not a lost connection.
+    case refused
 }
 
 public enum ModelFetchOutcome: Equatable, Sendable {
@@ -524,6 +609,9 @@ public actor ModelFetcher {
                 if rejectedResume { return fail(.network) }
                 rejectedResume = true
                 continue
+            } catch ModelTransportError.refused {
+                save(record)
+                return fail(.refused)
             } catch {
                 save(record)
                 return fail(.network)
@@ -655,6 +743,81 @@ public enum ModelKeep {
 }
 
 // MARK: - words on screen
+
+/// Before her mind is made from its file (mind-up, the lead's memory guard): the new mind loads only when the app has
+/// its measured peak free (`MindMemory.needed(forMindSHA256:)`, read from os_proc_available_memory). Short, it is not
+/// loaded: she stays on her current mind and Settings says why. Her current mind is never held back here, and no
+/// reading (0, off a device) loads as before (D-1514: the check warns and never blocks the mind she has).
+public enum MindLoadGuard {
+    public enum Verdict: Sendable, Equatable {
+        case load
+        case stayOnCurrent(needed: UInt64, available: UInt64)
+    }
+
+    /// Asked before each load of a model file (MindGovernor's loadCheck: the first reply, after every idle unload or
+    /// memory warning, after a reload), with what this app may still use now (os_proc_available_memory). A mind whose
+    /// measured peak is above her current mind's (the 12B) loads only with that peak free; no reading, or a reading of
+    /// 0, does not load it. Her current mind, and any file no bigger, is never held back (D-1514: that check warns).
+    public static func verdict(sha256: String?, availableBytes: UInt64?) -> Verdict {
+        let needed = MindMemory.needed(forMindSHA256: sha256)
+        guard needed > MindMemory.needed else { return .load }
+        let available = availableBytes ?? 0
+        return available >= needed ? .load : .stayOnCurrent(needed: needed, available: available)
+    }
+
+    /// What Settings says after the guard kept her current mind.
+    public static func line(needed: UInt64, available: UInt64) -> String {
+        let gave = available == 0 ? "this iPhone didn't say how much memory Amika could use"
+            : "this iPhone gave Amika \(SetupBytes.text(Int64(available)))"
+        return "The new mind needs about \(SetupBytes.text(Int64(needed))) of memory, and \(gave) when she tried to "
+            + "load it, so she went back to her current mind. Closing other apps or restarting the iPhone can free "
+            + "memory; then choose the new mind again."
+    }
+
+    /// Why she stepped back, kept until the person chooses a mind again or Delete All runs, so Settings still says it
+    /// after a relaunch.
+    public static let noteKey = "amika.mind.memoryNote"
+    public static func storedNote(_ defaults: UserDefaults) -> String? { defaults.string(forKey: noteKey) }
+    public static func storeNote(_ note: String?, _ defaults: UserDefaults) {
+        if let note { defaults.set(note, forKey: noteKey) } else { defaults.removeObject(forKey: noteKey) }
+    }
+}
+
+/// A load MindLoadGuard refused: the model file was not loaded (no llama.cpp work began, so no crash marker is set).
+public struct MindLoadShort: Error, Equatable, Sendable {
+    public let needed: UInt64
+    public let available: UInt64
+    public init(needed: UInt64, available: UInt64) { self.needed = needed; self.available = available }
+}
+
+/// Settings > Her mind's choice (mind-up): each mind by name and its file's real size, and what the new one trades.
+public enum HerMindChoiceText {
+    public static let title = "Which mind"
+    /// The models the manifest pins, by their file's SHA-256; another file is named by the choice alone.
+    static let names = ["882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": "Gemma 3 4B",
+                        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": "Gemma 4 12B"]
+
+    /// "Current: Gemma 3 4B, 2.5 GB"; nil when the manifest has no file for it.
+    public static func line(_ choice: HerMindChoice, entry: PhoneModelEntry?) -> String? {
+        guard let entry, let file = entry.files.first else { return nil }
+        let which = choice == .current ? "Current" : "New"
+        let name = names[file.sha256].map { ": \($0)" } ?? ""
+        return "\(which)\(name), \(MindDownloadText.megabytes(entry.bytes))"
+    }
+
+    public static let footer = "The new mind did better than the current one in Amika's own tests of how she talks, "
+        + "and it is slower to answer and needs more space and memory. How fast it is on an iPhone has not been measured yet. "
+        + "Each mind keeps its own file: choosing one does not delete the other."
+
+    /// Under the picker: the memory warning for the chosen mind (its own measured bar, MindMemory.needed(forMindSHA256:)),
+    /// or nil when there is enough or no reading. It never blocks the choice, as the setup's check never blocks.
+    public static func memoryLine(entry: PhoneModelEntry?, availableBytes: UInt64?) -> String? {
+        let bar = MindMemory.needed(forMindSHA256: entry?.files.first?.sha256)
+        let verdict = MindMemory.verdict(availableBytes: availableBytes, needed: bar)
+        guard case .tooLittle = verdict else { return nil }
+        return MindMemory.line(verdict, needed: bar)
+    }
+}
 
 public enum MindDownloadText {
     public static let title = "Her mind on this iPhone"

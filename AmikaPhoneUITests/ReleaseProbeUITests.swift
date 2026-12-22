@@ -6,7 +6,8 @@ import XCTest
 /// mind on a real small GGUF when the job gives one (`AMIKA_PROBE_MIND`, `AMIKA_PROBE_MIND_SHA`), else no mind;
 /// the bundled crisis screen and voice as the job built them. Each case types a message right after launch, a long
 /// one, an emoji-only one and one while she is still answering, and checks after each that the app is still running.
-/// Every wait polls for its event, bounded at 600 s (R-97200). Each line it prints starts with "PROBE ".
+/// Every wait polls for its event, bounded at 600 s (R-97200). Each line it prints starts with "PROBE ". Her
+/// checkup runs here too, on the same GGUF (test2bCheckupWithHerMind).
 final class ReleaseProbeUITests: XCTestCase {
     override func setUpWithError() throws {
         // Only Compile's release-probe job runs these (it sets AMIKA_PROBE): ci.yml's UI shards run every class not
@@ -130,6 +131,39 @@ final class ReleaseProbeUITests: XCTestCase {
         return ["-AmikaProbeMind", path, sha]
     }
 
+    /// review-63 item 4: her checkup (Settings > About > Run her checkup) on the probe's real small GGUF, so her
+    /// mind's checkup path runs once in a Release build before anyone's iPhone. Each report line is printed as
+    /// "PROBE CHECKUP ..."; the mind lines must hold numbers (the bars are the iPhone's: a tiny model may miss them).
+    /// Named to run after the quick no-mind cases (test1, test2) and before the mind cases' 600 s waits (test3, test4).
+    func test2bCheckupWithHerMind() throws {
+        guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaProbeRealTurn"] + mind
+        app.launch()
+        guard alive(app, "checkup", "launch") else { return }
+        SettingsNav.open(.about, in: app)
+        let link = element(app, "checkupLink")
+        for _ in 0..<16 where !(link.exists && link.isHittable) { app.swipeUp() }
+        guard link.waitForExistence(timeout: 30) else { XCTFail("checkup: no Run her checkup in Settings > About"); return }
+        link.tap()
+        let run = element(app, "checkupRun")
+        guard run.waitForExistence(timeout: 30) else { XCTFail("checkup: the screen did not open"); return }
+        run.tap()
+        let report = element(app, "checkupReport")
+        let ended = poll(app) { report.exists && report.label.contains("summary:") }
+        guard alive(app, "checkup", "run") else { screenshot(app, "probe-checkup-dead"); return }
+        XCTAssertTrue(ended, "checkup: no report within 600 s")
+        let text = report.label
+        for line in text.split(separator: "\n") { print("PROBE CHECKUP \(line)") }
+        let lines = text.split(separator: "\n").map(String.init)
+        for check in ["mind load:", "mind first token #1:", "mind tokens per second #1:"] {
+            let line = lines.first { $0.hasPrefix(check) } ?? "(missing)"
+            XCTAssertFalse(line.contains(": -"), "checkup: her mind did not run on the probe's GGUF: \(line)")
+        }
+        XCTAssertTrue(text.contains("errors caught: 0"), text)
+        screenshot(app, "probe-checkup-end")
+    }
+
     // XCTest runs these in name order: the no-mind cases (about a minute each) first, so the job's 75 minutes
     // reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind).
     func test3TextWithHerMind() throws {
@@ -144,6 +178,93 @@ final class ReleaseProbeUITests: XCTestCase {
     func test4TextWithHerMindAndFullBodyPack() throws {
         guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
         run("mind-fullbody", mind + ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
+    }
+
+    /// bar-fix (docs/briefs/bar-fix.md, step 3): the product bar's stop, new-message and background journeys with her
+    /// mind. Her end of a turn is read from the last line on screen and Stop, never from a count of lines: Chat is a
+    /// lazy list, so the count stands still once the screen is full (the bar's turns 6 and 7 waited 600 s on it).
+    func test5StopANewMessageAndTheBackground() throws {
+        guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaProbeRealTurn", "-AmikaProbeCase", "stop-background"] + mind
+        app.launch()
+        guard alive(app, "stop-background", "launch") else { return }
+        app.tabBars.buttons["Chat"].tap()
+        let stop = element(app, "chatStop")
+        let draft = element(app, "streamingDraft")
+
+        // Stop while she thinks (before a word), then Stop once her words come; a new message after each.
+        for early in [true, false] {
+            let name = early ? "stop-before-a-word" : "stop-mid-reply"
+            var hadWords = false
+            var tapped: Date?
+            // Three tries: on a slow runner a reply can end between her first words and the tap (Compile 50963490338).
+            for _ in 0..<(early ? 1 : 3) where tapped == nil {
+                guard send(app, Self.messages[1].text) else { return XCTFail("\(name): could not send") }
+                guard poll(app, until: { stop.exists && stop.isHittable }) else {
+                    screenshot(app, "probe-\(name)-no-stop")
+                    return XCTFail("\(name): no Stop to tap within 600 s")
+                }
+                // Its place, read now: a tap on the element itself looks it up again, seconds late.
+                let frame = stop.frame
+                let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+                if !early {
+                    guard poll(app, until: { draft.exists || !stop.exists }) else {
+                        screenshot(app, "probe-\(name)-no-words")
+                        return XCTFail("\(name): no words from her within 600 s")
+                    }
+                    hadWords = draft.exists
+                    guard hadWords else { continue }  // the reply had ended already: ask again
+                }
+                place.tap()
+                tapped = Date()
+            }
+            guard let tapped else { return XCTFail("\(name): not measured, three replies ended before the tap") }
+            let ended = poll(app) { !stop.exists && !draft.exists }
+            print("PROBE \(name): ended=\(ended) after=\(Int(Date().timeIntervalSince(tapped)))s words-before-stop=\(hadWords)")
+            XCTAssertTrue(ended, "\(name): Stop did not end her reply")
+            let last = linesOnScreen(app).last
+            XCTAssertFalse(last?.id == "chatHerLine" && Self.fixedLine(last?.label), "\(name): a Stop is not a failure to answer")
+            answers(app, "\(name)-then-a-new-message", text: "What should I cook tonight?")
+        }
+
+        // Home and back while she answers: her reply goes on or ends honestly, never a turn with no end.
+        guard send(app, "How was your day?") else { return XCTFail("background: could not send") }
+        guard poll(app, until: { stop.exists }) else { return XCTFail("background: she never began within 600 s") }
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .notRunning, timeout: 10)  // ten seconds away; ends early only if she died there
+        XCTAssertNotEqual(app.state, .notRunning, "background: the app stopped there")
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 600))
+        settles(app, "background")
+        answers(app, "background-then-a-new-message", text: "And what should I read?")
+        screenshot(app, "probe-stop-background-end")
+    }
+
+    /// Her app's own line for a turn nothing answered (NoMacText.line), not words of her mind.
+    private static func fixedLine(_ label: String?) -> Bool {
+        ["I couldn't answer that", "I can't answer"].contains { (label ?? "").contains($0) }
+    }
+
+    /// The turn ends: no Stop, and the last line on screen is hers.
+    private func settles(_ app: XCUIApplication, _ name: String, herMind: Bool = false) {
+        let sent = Date()
+        let ended = poll(app) { !element(app, "chatStop").exists && !element(app, "queueSendNow").exists
+            && linesOnScreen(app).last?.id == "chatHerLine" }
+        let last = linesOnScreen(app).last?.label ?? "(none)"
+        print("PROBE \(name): answered=\(ended) after=\(Int(Date().timeIntervalSince(sent)))s last=\(last.prefix(160))")
+        if !ended || Self.fixedLine(last) { screenshot(app, "probe-\(name)-unanswered") }
+        XCTAssertTrue(ended, "\(name): no end of the turn within 600 s")
+        if herMind { XCTAssertFalse(Self.fixedLine(last), "\(name): not answered by her mind: \(last)") }
+        _ = alive(app, "stop-background", name)
+    }
+
+    private func answers(_ app: XCUIApplication, _ name: String, text: String) {
+        guard send(app, text) else { return XCTFail("\(name): could not send") }
+        // Their line first (a turn before it may still be closing): else her line before it reads as the answer.
+        let began = poll(app) { linesOnScreen(app).contains { $0.id == "chatHisLine" && $0.label.contains(text) } }
+        XCTAssertTrue(began, "\(name): the message never came into Chat")
+        settles(app, name, herMind: true)
     }
 
     func test2TextWithNoMindAndFullBodyPack() {
