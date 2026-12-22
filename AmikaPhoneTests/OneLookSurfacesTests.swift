@@ -190,6 +190,25 @@ final class OneLookSurfacesTests: XCTestCase {
         XCTAssertTrue(HerLookStamp.changedSinceLastLaunch(defaults))
     }
 
+    /// Publishing her state asks for the pack's stamp each time: from memory, never the disk, and always the pack that is
+    /// kept now.
+    func testPublishingReadsNoPackRecordAndEachChangeIsKnownAtOnce() throws {
+        let model = try XCTUnwrap(PhoneIntentDoor.model)
+        for kind in ["bust", "body"] {
+            importPack(kind)
+            XCTAssertNotNil(ArtPackFiles.kept.version, kind)
+            XCTAssertEqual(ArtPackFiles.kept.version, ArtPackFiles.store?.installed()?.version, kind)
+        }
+        let before = ArtPackFiles.kept.reads
+        for _ in 0..<100 { model.publishPet() }
+        XCTAssertEqual(ArtPackFiles.kept.reads, before, "a publish read pack.json")
+        ArtPackFiles.deleteAll()
+        XCTAssertTrue(ArtPackFiles.kept.isKnown)
+        XCTAssertNil(ArtPackFiles.kept.version)
+        ArtPackFiles.testRoot = folder  // set again: another folder may hold another pack
+        XCTAssertFalse(ArtPackFiles.kept.isKnown)
+    }
+
     /// Safe Mode (review-68, MUST 2): one small still of her pack, inside the guard's marker, the same at every state;
     /// with the pack's own guard tripped, the glow, which says why and never "not imported".
     func testInSafeModeOneStillPictureOfHerShows() throws {

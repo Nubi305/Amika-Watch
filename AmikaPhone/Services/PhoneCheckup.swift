@@ -209,7 +209,7 @@ struct PhoneCheckupProbes: CheckupProbes {
     func looks() async -> [CheckupLook] {
         let watch = await watch()
         return await MainActor.run {
-            let version = ArtPackFiles.store?.installed()?.version
+            let version = ArtPackFiles.installed?.version
             let shared = HerLookSharing.extensionsShare
             return HerSurface.allCases.compactMap { surface in
                 switch surface {

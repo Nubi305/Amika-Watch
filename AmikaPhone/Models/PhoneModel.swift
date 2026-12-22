@@ -201,6 +201,7 @@ final class PhoneModel {
         configureLab()
         ArtPackSync.shared.client = { [weak self] in try? self?.client() }
         ArtPackSync.shared.lookChanged = { [weak self] in self?.herLookChanged() }
+        ArtPackSync.shared.keptRead = { [weak self] in self?.publishPet() }
         wiring.attach(self)
         injectWatchRepliesForUITest()
         PhonePocket.shared.injectTalkForUITest()  // phone-pocket's simulator test (DEBUG, simulator only)

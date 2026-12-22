@@ -85,7 +85,7 @@ enum HerLookSource {
 
     /// Settings' "Her look": what Home shows, and why when it is not what was imported.
     static var settingsLine: String {
-        let look = now(on: .home).look, line = look.line(packVersion: ArtPackFiles.store?.installed()?.version)
+        let look = now(on: .home).look, line = look.line(packVersion: ArtPackFiles.installed?.version)
         switch note(for: look) {
         case .lookResting: return look == .placeholder ? "Resting after a crash" : "\(line), resting after a crash"
         case .lookDamaged: return "Damaged, import it again"
