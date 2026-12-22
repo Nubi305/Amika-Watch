@@ -87,3 +87,18 @@ Flipping 15 step 3 guards together with python3 mutate.py . mut3.json <G> (unver
 Reviewed 0fd132d6c against lead f5eca981d. Trial merge clean except docs/compile/REQUEST.md; full gate ALL PASSED (4,898 AmikaCore tests, 1 known issue; springcheck 19); crash lint 0. MUST: `startListening` sets `lastCare = nil` (AmikaWatch/ViewModels/WatchViewModel.swift:294) and after 5 min idle also clears late-flag and flagged-idea care (:286). With the iPhone away, a flagged reply's helplines disappear when Talk is tapped, and the screen says 'Not sent'; they cannot come back without the link. Fix: keep care until a reply to the new turn arrives, or restore it on linkLost. Read from code, not run on a Watch. Other behaviour (resend, not-sure, mic stop on lost link) held up in review.
 
 <!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1077 agent"],"by":["claude-code"]} -->
+
+## F-merge-78302 Merging claude/v15-watch-alive into claude/v15-batch52 would delete 18 brief files
+`docs/briefs/` on `claude/v15-batch52` (4bc24cf) has 18 brief files (bar-fix, care-after, freeze-root, her-3d, her-morning, her-sense, inject-guard, inject-redteam, motion-audit, motion-clips, one-look, release-gate, release-qa, review-68, voice-motion, watch-alone, watch-mind, week-sim). Branch `claude/v15-watch-alive` (9e1e9c6) no longer has them (its diff vs f5eca98 drops them). The 18 are absent from the lead `f5eca981d` and from the merge base, so a merge into the lead itself does not delete them; a merge into batch52 would. Found by the review-64 re-check of watch-alive.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1152 agent","8071e180:L1163 tool","8071e180:L1168 agent"],"by":["claude-code"]} -->
+
+## F-tools-78301 Swift toolchain is not on the default PATH; use /opt/swift/usr/bin
+`swift` on the default PATH fails with `/bin/bash: line 1: swift: command not found` (F-tools-55). Working form: `PATH=/opt/swift/usr/bin:$PATH swift test` (run inside AmikaCore/). Also /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks syntax of a single Swift file (0 errors counts as a parse pass only, not a compile). Full AmikaCore test takes about 530 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1200 agent","8071e180:L1268 tool","8071e180:L1287 agent"],"by":["claude-code"]} -->
+
+## F-watch-78302 Watch crisis card: app-side wiring never compiled on macOS at 9e1e9c6
+Review-64 (watch-alive step 3, `claude/v15-watch-alive` at `9e1e9c6`, lead f5eca981d) moved every Watch card clear into one rule, WristCard.after (AmikaCore/Sources/AmikaCore/WristCard.swift). AmikaCore tests pass (4,920 tests, exit 0, trial merge). Not yet proven: WristCardStore.swift, the Close button, the Talk layout with a card and the two new UI tests in WristTalkUITests have never compiled or run on macOS. Errand screen still has its own card with no Close (WristErrandWatch.swift:349); relaunch loses the harm-to-others category (WristCard.swift:36); a bare boolean is saved on disk (WristCard.swift:63). Verdict NOT YET until a green Compile with WristTalkUITests on that head.
+
+<!-- librarian {"since":"2026-12-22","evidence":["8071e180:L1337 agent","8071e180:L1287 agent","8071e180:L1293 agent"],"by":["claude-code"]} -->
