@@ -143,3 +143,20 @@ On her-morning `2b375c960` (review-69 probe, 20 hard facts, 20 ordinary plans, 5
 A probe's Swift source was recovered by grepping the session's .jsonl transcript for a unique string and reading the tool_use input. The first search also matched the agent's own search command, so match on the source's definition line (e.g. 'func fortyLines') and length. Works for finding lost scratch files; the transcript holds the exact text as written.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1647 agent","fa14f5f7:L1652 tool","fa14f5f7:L1656 agent","fa14f5f7:L1660 agent","fa14f5f7:L1661 tool"],"by":["claude-code"]} -->
+
+## D-45802 'Forget that' bug split to its own branch, reviewed before the rest of memory-max
+Decision: the 'Forget that' fix goes on a small branch `claude/v15-forget-fix` off the lead, and it is reviewed before the rest of memory-max.
+Why: memory-max's verdict found that 'Forget that' keeps the remark and deletes an earlier plan, which the lead called the find of the day.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1764 tool","fa14f5f7:L1821 agent"],"by":["claude-code"]} -->
+
+## F-memory-45803 Spoken 'Forget that' on claude/v15-forget-fix at 8603aa4f4 still deletes look-alikes and takes short confessions
+Branch `claude/v15-forget-fix` (steps 1-3, off the lead `f5eca981d`), probed in Python on the review worktree. Look-alikes ('Forget it, I'm tired.', 'Ugh, forget it.', 'He told me to forget about it.') that deleted or were taken as a forget: 3 of 20 on the branch, 5 of 20 on the lead; bar is 0. Short confessions ('I'm pregnant.', 'I'm 43.', 'I'm autistic.', with and without a following 'Mm.') followed by 'Forget that.': the store asks, and after 'Yes.' says 'Okay, I've forgotten what you just told me.' while the confession is still held and 'I can't stand beetroot.' (said earlier) is lost; 'bad 24 / 24'. Not yet checked: the Swift probe build.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1886 tool","fa14f5f7:L1893 tool","fa14f5f7:L1921 tool","fa14f5f7:L1925 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-45801 Her-morning at 2b375c960: crisis words and look-alike quote marks still reach outside titles on every path
+Gate on `2b375c960` exited 0 (ALL PASSED; Swift 4916 tests in 837 suites, 1 known issue; live3d springcheck 19 tests). No Compile run on that sha. Still open: 'You should kill yourself tonight' and 'Nobody would miss you if you were gone' reach the morning line, Lock Screen, leave nudge, recaps and the opening as event, reminder and routine (`MemoryRules.swift:1116` does not match 'yourself'). Look-alike quote marks (`Dentistʺ at 3.`, doubled single quote) get through `OutsideWords.swift:10-12`. Of 40 fresh lines: hard lines reach the morning line and event paths 20 of 20 and the kept-fact path 13 of 20; plain lines 11 of 20 on each. Heavy facts open through plan frames or 'looking forward to': 9 of 16. A dead person's birthday opens ('Today is Dad's birthday.', `TomorrowPack.swift:136`). Watch wind-down logic holds in the core; `CrisisLateUndoTests` not weakened; all 18 new guards fail when knocked out.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L1780 tool","fa14f5f7:L1789 agent"],"by":["claude-code"]} -->
