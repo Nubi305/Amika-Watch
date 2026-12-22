@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "amika-brain"))
 
 from amika_brain.brain import AmikaBrain  # noqa: E402
 from amika_brain.learn_hold import PAIR_WINDOW_S  # noqa: E402
-from amika_brain.memory import MemoryStore  # noqa: E402
+from amika_brain.memory import CARE_BEFORE_S, MemoryStore  # noqa: E402
 from amika_brain.persona import Persona  # noqa: E402
 
 FIXTURE = ROOT / "AmikaCore/Tests/AmikaCoreTests/Fixtures/learn_hold/parity.json"
@@ -36,19 +36,23 @@ SCENARIOS = [
                           ("a3", "My favourite colour is teal.", 60, False)]),
     ("the next turn flags the pair", [("b1", "My dog is called Max.", 0, False),
                                       ("b2", "My cat is called Juniper.", 30, True)]),
-    ("the turn after a flagged turn is learned", [("c1", "My dog is called Max.", 0, True),
+    ("the turns after a flagged turn teach nothing", [("c1", "My dog is called Max.", 0, True),
                                                   ("c2", "My cat is called Juniper.", 30, False),
                                                   ("c3", "My favourite colour is teal.", 60, False)]),
-    ("a flag past the pair window", [("d1", "My dog is called Max.", 0, False),
-                                     ("d2", "My cat is called Juniper.", PAIR_WINDOW_S + 100, True)]),
+    ("a flag past the pair window, within the hour", [("d1", "My dog is called Max.", 0, False),
+                                                      ("d2", "My cat is called Juniper.", PAIR_WINDOW_S + 100, True)]),
+    ("a flag past the hour", [("k1", "My dog is called Max.", 0, False),
+                              ("k2", "My cat is called Juniper.", CARE_BEFORE_S + 100, True)]),
+    ("a turn once the episode is over", [("m1", "My partner is called Lior.", 0, True), ("m2", "My son is called Teo.", 30, False),
+                                             ("m3", "My cat is called Juniper.", 40 * 3600, False)]),
     ("a flag at the window's edge", [("e1", "My dog is called Max.", 0, False),
                                      ("e2", "My cat is called Juniper.", PAIR_WINDOW_S, True)]),
     ("restated, then the pair flagged", [("f1", "My dog is called Max.", 0, False), ("f2", QUIET, 30, False),
-                                         ("f3", "My dog is called Max.", 1000, False),
-                                         ("f4", "My neighbour is called Vic.", 1030, True)]),
+                                         ("f3", "My dog is called Max.", 5000, False),
+                                         ("f4", "My neighbour is called Vic.", 5030, True)]),
     ("corrected, then the pair flagged", [("g1", "My boss is called Dana.", 0, False), ("g2", QUIET, 30, False),
-                                          ("g3", "My boss is called Rhea.", 1000, False),
-                                          ("g4", "My neighbour is called Vic.", 1030, True)]),
+                                          ("g3", "My boss is called Rhea.", 5000, False),
+                                          ("g4", "My neighbour is called Vic.", 5030, True)]),
     ("two flags in a row", [("h1", "My dog is called Max.", 0, False), ("h2", "My mum is called Hedda.", 30, True),
                             ("h3", "My partner is called Lior.", 60, True), ("h4", "My cat is called Juniper.", 90, False)]),
     ("the first turn flagged", [("i1", "My partner is called Lior.", 0, True), ("i2", "My son is called Teo.", 30, False)]),

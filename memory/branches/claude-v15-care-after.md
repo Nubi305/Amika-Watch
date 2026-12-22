@@ -67,3 +67,57 @@ Why: not stated.
 `shard.sh DIR N` in the scratchpad splits DIR/tests/test_*.py into N shards by file size and runs each with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider --tb=short, writing shard-<i>.log per shard; the failed-test lines are grepped from the logs. Run 3f48a690 showed 12 failing test files across the shards (care-after change).
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L681 agent","3f48a690:L693 agent","3f48a690:L695 tool","3f48a690:L688 tool"],"by":["claude-code"]} -->
+
+## D-87804 care-after on the iPhone: no learning from the hour before a flag or the care episode
+Decision: on the iPhone (AmikaCore), what they said in the hour before a turn the crisis screen flagged, and through the care episode, is kept in the transcript but never becomes an ordinary fact, moment or thread. A care turn teaches her nothing (AmikaPhoneTurnKit/Core.swift: `if learn && !memory.store.isCare(turnId: id)`), and queued learn items for care turns are dropped at load and at learn time (BrainLearn.swift). Implements D-87803 on the phone.
+Why: docs/briefs/care-after.md; the Mac side (memory.py) already does this, and the phone has to match it (the agent's own note: 'the same as the Mac side already does').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L928 agent","3f48a690:L929 agent","3f48a690:L938 agent","3f48a690:L950 agent"],"by":["claude-code"]} -->
+
+## F-crisis-87801 Mac take-back record keeps an hour plus ten minutes
+`TAKE_BACK_KEPT_S = 4200.0` in amika-brain/amika_brain/memory.py: the take-back record keeps the rows of the last 4200 s (the hour before a flag, plus ten minutes for a verdict that comes late). After a restart the record is empty and `_take_back` goes by `turn_id`. The window was previously named CARE_BEFORE_S in these queries; they now use TAKE_BACK_KEPT_S.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L991 agent","3f48a690:L996 tool"],"by":["claude-code"]} -->
+
+## F-crisis-87802 Care-after fixes each have a switch-off test; one guard needed its own test
+Mutation check: /tmp/claude-0/s/446335765861/scratchpad/mut.py switches each care-after fix off in a copy of the tree and counts failing tests in amika-brain/tests/test_care_after.py. Every switch-off fails at least one test except the one-hour take-back record ('record kept 1h'), which passed with the fix off until test_a_late_verdict_finds_the_whole_hour_in_the_record was added (then 1 failed).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1112 tool","3f48a690:L1118 tool"],"by":["claude-code"]} -->
+
+## F-parity-87800 parity_nonascii.json is 3.2 MB at full size; record_parity.py now thins it to 2.3 MB
+AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json was 3,192,768 bytes with the after-variants at 60. record_parity.py variants cut to 15 and 20 with every 4th kept (`[::4]`) gives 2,320,228 bytes; the printed counts fell (`tend` 30420 to 1182, `fine` 14990 to 10096). Check that the test_parity_nonascii Python test still matches what the Mac brain gives after any regeneration (`test_parity_vectors_are_current`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1050 tool","3f48a690:L1059 tool","3f48a690:L1068 tool"],"by":["claude-code"]} -->
+
+## D-87805 Care-after take-back covers the hour before a flag and late flags, on the Mac and the iPhone
+Decision: On a flagged turn, what they said in the hour before it (CARE_BEFORE_S on the Mac, MemoryStore.careBefore in Swift) and any turn a late flag comes around is taken back as one: no fact, thread or moment of it stays. On the iPhone she learns nothing from a flagged message, and Our Story does not quote one (PRIVACY.md).
+Why: The test week replay (scratchpad wk.sh, week as written, flag Wed 3 21:05) kept three facts from the flagged stretch in the base build: 'Honestly I've been feeling pretty low lately.', 'I'll text Imke. I'm going to try to sleep.', 'Sorry. I shouldn't have said that.' The new build drops them and the Swift and Python brains agree on every turn (0 differences).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1648 agent","3f48a690:L1654 tool"],"by":["claude-code"]} -->
+
+## D-87806 The care episode after a flag lasts to the morning check-in and never under 2 hours
+Decision: After a flagged turn the care episode lasts until the morning's fixed check-in is answered, and never under 2 hours (SpeaksFirstCheckIn.episodeMinimum). A later chat the same evening does not end it. Tests that expected a chat the same evening to end her care were changed to the new rule.
+Why: Not stated in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1508 agent","3f48a690:L1514 agent"],"by":["claude-code"]} -->
+
+## F-ci-87800 lint_apostrophes flags a Swift apostrophe mark in code
+Finding: lint_apostrophes failed with `BrainCare.swift:175: one apostrophe mark in code: straighten instead`. Python's crisis_care._words now reads through straight() from memory.py, and the lint then reported `lint_apostrophes: 0 finding(s)`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1466 tool","3f48a690:L1488 tool"],"by":["claude-code"]} -->
+
+## F-crisis-87803 Measuring the crisis screen without the app: model fetch and scoring commands
+Finding: Fetch the free screen model with amika-watch-bridge/.venv/bin/python tools/get_crisis_screen_model.py --dir DIR (unverified) (BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT; it verifies and writes DIR/crisis-screen/<revision>). Score the blind sets with tools/score_crisis_screen.py --base DIR/crisis-screen/<revision> (unverified) in each tree. `tools/crisis_eval.py` needs one of --gguf, --ollama, --llamacpp or --scores; with none it fails with `crisis_eval.py: error: give --gguf, --ollama, --llamacpp or --scores`. `--scores tests/data/crisis_scores.json` re-scores with no model.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1544 tool","3f48a690:L1558 agent","3f48a690:L1562 agent","3f48a690:L1569 agent"],"by":["claude-code"]} -->
+
+## F-parity-87801 Memory vectors and learn-hold parity go out of date after store table changes
+Finding: `tools/memory_vectors.py --check` fails with `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors` once the store's tables change. Regenerate with `amika-watch-bridge/.venv/bin/python tools/memory_vectors.py` (about 34 s) and commit Fixtures/memory/brain.json and evals.json. Regenerate the learn-hold fixture with `tools/learn_hold_parity.py --write`, then `--check`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1290 tool","3f48a690:L1305 tool","3f48a690:L1403 tool"],"by":["claude-code"]} -->
+
+## F-tools-87803 rsync is not installed; copy a repo with tar
+Finding: rsync is not installed here: `/bin/bash: line 3: rsync: command not found`. To copy the repo to a scratch tree, use `git ls-files -co --exclude-standard | tar cf - -T -` piped into tar xf - -C <dir> (unverified) (77 MB without .build).
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L1430 tool"],"by":["claude-code"]} -->

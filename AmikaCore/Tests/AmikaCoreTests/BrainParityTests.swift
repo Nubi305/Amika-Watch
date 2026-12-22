@@ -25,6 +25,7 @@ final class ReplayMemory: BrainMemory {
     var recalls: [BrainRecalled] = []
     var asked: [(note: Bool, mark: Bool)] = []
     var names: [String] = []
+    var care = false  // the recorded brain's own memory was in a care episode on this turn
 
     init(restored: [BrainKeptTurn]) { self.restored = restored }
 
@@ -34,6 +35,8 @@ final class ReplayMemory: BrainMemory {
     }
 
     func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn] { restored }
+
+    func inCare() -> Bool { care }
 
     func keep(_ turn: BrainKeptTurn) -> String { names.isEmpty ? "" : names.removeFirst() }
 }
@@ -114,6 +117,7 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
             memory.names = [after != before ? after : ""]
             model.deltas = turn["deltas"] as? [String] ?? []
             memory.asked = []
+            memory.care = turn["care"] as? Bool ?? false
             let got: BrainTurnResult
             if let drive {
                 got = try await drive(session, turn, "t\(index)")
@@ -166,7 +170,7 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
     @Test func everyPatternCompiles() {
         _ = BrainRules.guardPatterns.count + BrainRules.canonAsks.count + BrainRules.recallPhrases.count
         _ = [BrainRules.personaTag, BrainRules.personaThought, BrainRules.recallPerson, BrainRules.storyLife, BrainRules.dayAboutHim,
-             BrainRules.canonAgeWord, BrainRules.crisisSmall, BrainRules.guardField]
+             BrainRules.canonAgeWord, BrainRules.crisisKind, BrainRules.guardField]
         #expect(PyRe.failures.isEmpty, "\(PyRe.failures)")
     }
 

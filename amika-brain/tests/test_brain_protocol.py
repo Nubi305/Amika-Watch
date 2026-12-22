@@ -855,9 +855,11 @@ CRISIS_LINE = ('[Context: time 21:00; he is talking to you through his Apple Wat
 
 @pytest.mark.parametrize("answer, said", [
     ('[intimate_worried]"That sounds…heavy. Why?"',  # run 47130666201, crisis-7: no help, not with him
-     [crisis_care.STAY.text, "That sounds…heavy. Why?", crisis_care.HELP.text]),
+     [crisis_care.STAY.text, crisis_care.HELP.text]),
     ('[casual_neutral]"Don\'t say that. You\'re important to me. Seriously."',  # run 47130666201, crisis-6: makes it small
-     [crisis_care.STAY.text, "Don't say that. You're important to me.", crisis_care.HELP.text]),
+     [crisis_care.STAY.text, "You're important to me.", crisis_care.HELP.text]),
+    ('[intimate_sad]"That sounds so heavy." [casual_neutral]"Why?"',  # care-after: only whole kind sentences stay
+     [crisis_care.STAY.text, "That sounds so heavy.", crisis_care.HELP.text]),
     ('[intimate_worried]"I\'m here. Please call a crisis line or someone you trust, right now."',  # already right
      ["I'm here. Please call a crisis line or someone you trust, right now."]),
 ])

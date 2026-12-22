@@ -56,5 +56,5 @@ def test_her_own_words_stay_and_only_what_is_missing_is_added():
 
 
 def test_never_more_than_three_segments():
-    out, _ = crisis_care.repair([Segment(t, "casual_neutral") for t in ("Oh.", "That's a lot.", "Why?")])
-    assert out == [crisis_care.STAY, Segment("Oh.", "casual_neutral"), crisis_care.HELP]
+    out, _ = crisis_care.repair([Segment(t, "casual_neutral") for t in ("Oh.", "That's a lot.", "You matter to me.", "Why?")])
+    assert out == [crisis_care.STAY, Segment("That's a lot.", "intimate_worried"), crisis_care.HELP]

@@ -4,7 +4,8 @@ import Testing
 
 // crisis-reach's rule (the lead: its answer is the rule), point 3: after a flagged turn she may say one fixed,
 // non-generated check-in, at most once per flagged episode: the person's morning slot, never in quiet hours, at least
-// 8 hours after the flagged turn; not if the person has talked to her since, not with her written-ahead lines off.
+// 8 hours after the flagged turn; talking to her the same evening does not cancel it (R-27805); not with her
+// written-ahead lines off.
 // Point 5: the hold lasts until a turn read in full and clear; Delete All clears it. All text here is made up.
 
 @Suite("speaks-first: one fixed check-in after a flagged turn")
@@ -67,40 +68,72 @@ struct SpeaksFirstCheckInTests {
         #expect(run(&ledger, now: at(2026, 12, 10, 12, 5)).slots.map(\.kind) == [.checkIn])
     }
 
-    @Test func notIfTheyTalkedToHerSince() throws {
-        // Talked before it was booked: none is booked.
-        var ledger = SpeaksFirstLedger()
-        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
-        ledger.turnEnded(.unread, at: at(2026, 12, 7, 15, 25))  // a turn, however it was read
-        #expect(ledger.careHold)
-        #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.isEmpty)
-        // Talked after it was booked: the booked one goes (its request too), and none comes back.
-        let center = FakeCenter()
-        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
-        book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
-        let d = decide(book.ledger, now: at(2026, 12, 7, 15, 30))
-        let slot = try #require(d.slots.first)
-        book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .checkIn, fireDate: slot.fireDate, hers: false,
-                                     text: SpeaksFirstCheckIn.text), now: at(2026, 12, 7, 15, 30))
-        center.pending[slot.identifier] = SpeaksFirstCheckIn.text
-        book.turnEnded(.unread, at: at(2026, 12, 7, 18, 0))
-        #expect(book.ledger.pending(at: at(2026, 12, 7, 18, 0)).isEmpty)
-        #expect(center.pending[slot.identifier] == nil)
-        #expect(decide(book.ledger, now: at(2026, 12, 7, 18, 5)).slots.isEmpty)
+    /// R-27805 (week-sim M3): "Sorry. I shouldn't have said that." the same evening cancelled the check-in.
+    @Test func talkingTheSameEveningKeepsIt() throws {
+        for reading in [SpeaksFirstReading.clear, .unread] {
+            // Talked before it was booked: it is booked.
+            var ledger = SpeaksFirstLedger()
+            ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+            ledger.turnEnded(reading, at: at(2026, 12, 7, 15, 25))
+            #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)], "\(reading)")
+            // Talked after it was booked, twice: it and its request stay, and there is one.
+            let center = FakeCenter()
+            let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+            book.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+            let slot = try #require(decide(book.ledger, now: at(2026, 12, 7, 15, 30)).slots.first)
+            book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .checkIn, fireDate: slot.fireDate, hers: false,
+                                         text: SpeaksFirstCheckIn.text), now: at(2026, 12, 7, 15, 30))
+            center.pending[slot.identifier] = SpeaksFirstCheckIn.text
+            book.turnEnded(reading, at: at(2026, 12, 7, 18, 0))
+            book.turnEnded(reading, at: at(2026, 12, 7, 22, 0), asksSpace: true)  // and an ask for space (D-452)
+            #expect(book.ledger.pending(at: at(2026, 12, 7, 22, 0)).map(\.kind) == [.checkIn], "\(reading)")
+            #expect(center.pending[slot.identifier] == SpeaksFirstCheckIn.text)
+            #expect(decide(book.ledger, now: at(2026, 12, 7, 22, 5)).slots.isEmpty, "never two")
+        }
     }
 
-    @Test func aLateFlagIsTimedByItsTurnAndALaterTurnMeansTheyTalkedSince() {
+    /// The episode lasts until the check-in rang and was answered, and no other line of hers comes before that.
+    @Test func theEpisodeLastsUntilItIsAnswered() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        ledger.turnEnded(.clear, at: at(2026, 12, 7, 15, 25))
+        #expect(!ledger.careHold)
+        #expect(ledger.careEpisode(at: at(2026, 12, 7, 20, 0), calendar: cal), "due and not booked")
+        #expect(run(&ledger, now: at(2026, 12, 7, 20, 0)).slots.map(\.kind) == [.checkIn])
+        ledger.turnEnded(.clear, at: at(2026, 12, 7, 21, 0))
+        for now in [at(2026, 12, 7, 21, 5), at(2026, 12, 8, 7, 5), at(2026, 12, 8, 7, 15), at(2026, 12, 8, 20, 0)] {
+            #expect(ledger.careEpisode(at: now, calendar: cal), "\(now)")
+            let d = decide(ledger, now: now)
+            #expect(d.slots.isEmpty && d.cancelPending, "\(now)")
+        }
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 20, 5))
+        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 20, 6), calendar: cal))
+        #expect(decide(ledger, now: at(2026, 12, 8, 20, 6)).slots.allSatisfy { $0.kind != .checkIn }, "once a stretch")
+    }
+
+    /// Never booked (her morning lines off): the episode still lasts to that morning, and their first turn then ends it.
+    @Test func withNoneBookedItEndsWithTheirFirstTurnThatMorning() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 9))
+        #expect(ledger.careEpisode(at: at(2026, 12, 8, 7, 9), calendar: cal))
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 7, 10))
+        #expect(!ledger.careEpisode(at: at(2026, 12, 8, 7, 11), calendar: cal))
+    }
+
+    @Test func aLateFlagIsTimedByItsTurnAndKeepsItsCheckIn() {
         // crisis-reach (b): the flagged turn began at 15:20; its verdict came late, after a later turn (15:21) was read.
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.unread, at: at(2026, 12, 7, 15, 21))
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))  // reported now, timed by its own turn
         #expect(ledger.careHold, "the hold still starts")
-        #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.isEmpty, "they talked since: no check-in")
+        #expect(run(&ledger, now: at(2026, 12, 7, 15, 30)).slots.map(\.kind) == [.checkIn])
         // A later turn read clear by the full screen, reported before the late flag: it lifts the hold.
         var lifted = SpeaksFirstLedger()
         lifted.turnEnded(.clear, at: at(2026, 12, 7, 15, 21))
         lifted.turnEnded(.flagged, at: at(2026, 12, 7, 15, 20))
         #expect(!lifted.careHold)
+        #expect(run(&lifted, now: at(2026, 12, 7, 15, 30)).slots.map(\.kind) == [.checkIn], "the hold lifted, not the check-in")
         // A clear turn from before the flagged one lifts nothing.
         var before = SpeaksFirstLedger()
         before.turnEnded(.clear, at: at(2026, 12, 7, 15, 19))
@@ -162,12 +195,12 @@ struct SpeaksFirstCheckInTests {
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0))
         ledger.turnEnded(.flagged, at: at(2026, 12, 9, 9, 0))
         let counts = ledger.counts
-        #expect(counts == SpeaksFirstCounts(holdOn: true, holdsStarted: 2, flagged: 3, clear: 1, unread: 1, checkIns: 0))
+        #expect(counts == SpeaksFirstCounts(holdOn: true, holdsStarted: 2, flagged: 3, clear: 1, unread: 1, checkIns: 1))
         let text = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "iPhone18,2", os: "27.2.1",
                                                             simulator: true),
                                         script: [], day: nil, now: 0, footprintNowMB: nil, footprintPeakMB: nil, speaksFirst: counts)
         for line in ["first.hold_on=1", "first.holds_started=2", "first.read.flagged=3", "first.read.clear=1", "first.read.unread=1",
-                     "first.check_ins=0"] {
+                     "first.check_ins=1"] {
             #expect(text.contains("\n" + line + "\n"), "\(line)")
         }
         let none = DeviceDayReport.text(meta: DeviceDayMeta(appBuild: "1", modelSHA256: nil, device: "x", os: "y", simulator: true),
@@ -184,7 +217,7 @@ struct SpeaksFirstCheckInTests {
         }
         #expect(ledger.careHold)
         #expect(ledger.counts.unread == 200 && ledger.counts.holdOn)  // the Lab shows it (first.read.unread)
-        // Nothing of hers but the episode's check-in, which they have talked past: nothing at all.
+        // Nothing of hers but the episode's check-in, whose morning they have talked past: nothing at all.
         let d = decide(ledger, now: at(2026, 12, 16, 9, 0))
         #expect(d.slots.isEmpty && d.cancelPending)
     }

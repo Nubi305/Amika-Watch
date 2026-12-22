@@ -164,7 +164,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
   `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
   day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
-  change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
+  change). memory.py's `_low_lately` does the same since care-after.
+
+- **Care after a hard moment: what it does not do (care-after, 2026-12-22; docs/CRISIS.md).** Kind words of her mind's
+  that are on no form of the closed list are dropped, so during the episode she often says a fixed line; an ordinary
+  question (not a plain ask like the time) gets a gentle line and no answer until the next morning. "Forget that" said
+  in the episode is not run by the rules in talk on the Mac (the memory screen's Forget is). A flag on the iPhone's own
+  path is not known to a Mac that answers a later turn, and the other way round. With no check-in booked (her morning
+  lines off, a Mac that counts, the app not opened) the episode ends at their first turn from that morning on. A turn
+  whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
+  only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
+  stays settled. Not measured: how the fixed lines read over a whole evening to a real person.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
@@ -1034,10 +1044,10 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
   a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
-  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; it is not sent once
-  the person has talked to her since. A second flag before it rings moves it to the morning slot at least 8 hours after
+  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; talking to her
+  the same evening does not cancel it (R-27805), and nothing else of hers is booked until it rang and was answered. A second flag before it rings moves it to the morning slot at least 8 hours after
   the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
-  (crisis-reach), so any later turn of the person's means they talked since: no check-in. The hold reads each turn from
+  (crisis-reach) and keeps its check-in. The hold reads each turn from
   the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
   clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
   unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted

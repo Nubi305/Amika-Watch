@@ -542,13 +542,15 @@ public struct MemoryLimits: Sendable, Equatable {
 extension MemoryStore {
     /// memory-see's tables, outside `tables` (and the parity dump): ids and keys only, never the person's words. They
     /// travel in Keep her memory's file and come back with it (importForget).
-    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns"]
+    public static let forgetTables = ["fact_source", "flagged_turns", "forgotten_turns", "care_turns", "care_flags"]
 
     static let forgetSchema = """
         CREATE TABLE IF NOT EXISTS fact_source (key TEXT NOT NULL, turn_id TEXT NOT NULL, source TEXT NOT NULL,
             UNIQUE (key, turn_id));
         CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS forgotten_turns (turn_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);
         """
     /// After takeBackLog (it makes `recording`). A key that moves (MemoryStore.rekeyMarks) takes its sources along.
     static let forgetLog = """
@@ -666,7 +668,7 @@ extension MemoryStore {
     }
 
     /// What turn `turnId` newly kept or changed (its rules and her learn call), from the take-back record (so within
-    /// CrisisScreen.pairWindow of the write): the "She learned" card. A fact only said again is not in it.
+    /// `takeBackKept` of the write): the "She learned" card. A fact only said again is not in it.
     public func keptBy(turnId: String) throws -> [MemoryEntry] {
         lock.lock(); defer { lock.unlock() }
         // nothing from a flagged turn (either half of a flagged pair) is offered (MS-4)
@@ -1176,7 +1178,7 @@ extension MemoryStore {
     func fingerprint() throws -> String {
         var parts: [String] = []
         for (table, text) in [("facts", "text"), ("threads", "text"), ("fact_history", "text"), ("turns", "user_text"),
-                              ("fact_source", "turn_id"), ("flagged_turns", "turn_id")] {
+                              ("fact_source", "turn_id"), ("flagged_turns", "turn_id"), ("care_turns", "turn_id")] {
             let r = try read("SELECT count(*), coalesce(max(rowid), 0), total(length(\(text))) FROM \(table)").first ?? []
             parts.append(r.map { $0.int.map(String.init) ?? $0.real.map { String($0) } ?? "" }.joined(separator: ","))
         }
@@ -1359,6 +1361,14 @@ extension MemoryStore {
         }
         if present.contains("flagged_turns") {
             try write("INSERT OR IGNORE INTO main.flagged_turns (turn_id) SELECT turn_id FROM mac.flagged_turns")
+        }
+        // care-after: the file's, added to the ones here. A flag here is no older than the import: its episode stays on.
+        try write("DELETE FROM main.care_turns")
+        if present.contains("care_turns") {
+            try write("INSERT OR IGNORE INTO main.care_turns (turn_id) SELECT turn_id FROM mac.care_turns")
+        }
+        if present.contains("care_flags") {
+            try write("INSERT OR IGNORE INTO main.care_flags (turn_id, at) SELECT turn_id, at FROM mac.care_flags")
         }
         if present.contains("forgotten_turns") {
             try write("INSERT OR IGNORE INTO main.forgotten_turns (turn_id) SELECT turn_id FROM mac.forgotten_turns")

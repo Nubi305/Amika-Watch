@@ -306,9 +306,9 @@ public struct ClipFrameCache<Value> {
 
 extension AliveConditions {
     /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: from a turn the crisis
-    /// screen flagged until one read in full and clear (SpeaksFirstLedger.careHold). While it holds: no clips, no
-    /// cues, the calm idle only.
-    public static func care(ledger: SpeaksFirstLedger) -> Bool { ledger.careHold }
+    /// screen flagged until its care episode ends (SpeaksFirstLedger.careHold, careEpisode). While it holds: no clips,
+    /// no cues, the calm idle only.
+    public static func care(ledger: SpeaksFirstLedger, at now: Date) -> Bool { ledger.careHold || ledger.careEpisode(at: now) }
 }
 
 extension AliveManifest.BodyClip {

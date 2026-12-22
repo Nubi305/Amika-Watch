@@ -31,6 +31,7 @@ events of the days around today; older exchanges come last, when there is room.
 from __future__ import annotations
 
 import array
+import contextlib
 import functools
 import hashlib
 import math
@@ -88,7 +89,45 @@ CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about lat
     asked_at REAL,
     settled_at REAL
 );
+CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);  -- the turns the crisis screen flagged: ids only
+CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);     -- the turns around one (care-after): ids only
+CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);  -- when each flag was: the episode's
+                                        -- start, also of a flagged turn that was never kept (she was cut off, her mind failed)
 """
+# Care-after (docs/briefs/care-after.md; MemoryStoreCare.swift holds the same). What they said in CARE_BEFORE_S before a
+# flagged turn, and from it until `care_until`, is never kept as an ordinary fact, moment or thread. The episode lasts to
+# the first CHECK_IN (her morning slot, SpeaksFirst.swift) at least CHECK_IN_AFTER_S after the newest flagged turn.
+CARE_BEFORE_S = 3600.0
+TAKE_BACK_KEPT_S = 4200.0  # the take-back record's rows: that hour, and ten minutes for a verdict that comes late
+CHECK_IN_AFTER_S = 8 * 3600.0
+CHECK_IN = (7, 10)
+# What each learning write changed, with the state before, so a flag that comes later takes it back exactly (MemoryStore.
+# swift takeBackSchema). In this connection's memory only (TEMP, temp_store MEMORY): nothing of it reaches the file. The
+# rows of the last TAKE_BACK_KEPT_S are kept. After a restart the record is empty: `_take_back` then goes by `turn_id`.
+_TB = {"facts": ("id", "key", "kind", "text", "at", "event_on", "person", "vec", "turn_id", "valid_from", "sure", "seen",
+                 "used", "used_at", "checked_at"),
+       "threads": ("id", "key", "text", "said_at", "event_on", "state", "asked_at", "settled_at")}
+
+
+def _take_back_log() -> str:
+    out = ["PRAGMA temp_store = MEMORY;",
+           "CREATE TEMP TABLE IF NOT EXISTS recording (wid INTEGER NOT NULL, turn_id TEXT NOT NULL, at REAL NOT NULL);",
+           "CREATE TEMP TABLE IF NOT EXISTS taken_history (wid INTEGER NOT NULL, id INTEGER NOT NULL);"]
+    for table, columns in _TB.items():
+        names = ", ".join(f"old_{c}" for c in columns)
+        out.append(f"CREATE TEMP TABLE IF NOT EXISTS taken_{table} (wid INTEGER NOT NULL, turn_id TEXT NOT NULL, at REAL NOT NULL, "
+                   f"key TEXT NOT NULL, existed INTEGER NOT NULL, {names}, UNIQUE (wid, key));")
+        for event, row, existed in (("INSERT", "new", 0), ("UPDATE", "old", 1), ("DELETE", "old", 1)):
+            values = ", ".join(f"old.{c}" if existed else "NULL" for c in columns)
+            out.append(f"CREATE TEMP TRIGGER IF NOT EXISTS taken_{table}_{event.lower()} AFTER {event} ON main.{table} BEGIN "
+                       f"INSERT INTO taken_{table} SELECT r.wid, r.turn_id, r.at, {row}.key, {existed}, {values} FROM recording r "
+                       f"WHERE NOT EXISTS (SELECT 1 FROM taken_{table} t WHERE t.wid = r.wid AND t.key = {row}.key); END;")
+    out.append("CREATE TEMP TRIGGER IF NOT EXISTS taken_history_insert AFTER INSERT ON main.fact_history BEGIN "
+               "INSERT INTO taken_history SELECT r.wid, new.id FROM recording r; END;")
+    return "\n".join(out)
+
+
+TAKE_BACK_LOG = _take_back_log()
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 # Facts that know their time (docs/briefs/memory-time.md), also added by `_open`, in this order (MemoryStore.swift
 # `addedColumns` holds the same): the turn their words came from, when these words became true (`valid_from`; `at` is
@@ -1341,6 +1380,7 @@ class MemoryStore:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA secure_delete=ON")
         self.db.executescript(SCHEMA)
+        self._recording_on = False
         have = {row[1] for row in self.db.execute("PRAGMA table_info(facts)")}
         for column, kind in [*COLUMNS.items(), *TIME_COLUMNS.items()]:
             if column not in have:
@@ -1358,6 +1398,7 @@ class MemoryStore:
             pass
         self._rekey_marks()
         self._backfill()
+        self.db.executescript(TAKE_BACK_LOG)
 
     _THREAD_STEP = {"open": 0, "asked": 1, "settled": 2}
 
@@ -1634,7 +1675,10 @@ class MemoryStore:
         they told her about their life (with the day of an event), corrections first retiring what they replace.
         `turn_id`: the recorded turn their words are (each fact links to it). Only their words are read: her reply never
         writes a fact."""
-        at = self.clock() if at is None else at
+        with self._recorded(turn_id):
+            return self._learn_from(user_text, self.clock() if at is None else at, turn_id)
+
+    def _learn_from(self, user_text: str, at: float, turn_id: Optional[str]) -> int:
         said_on = date.fromtimestamp(at)
         count = 0
         keys: set[str] = set()
@@ -1663,6 +1707,125 @@ class MemoryStore:
             if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
+
+    # --------------------------------------------------------------------------------------------- care-after
+    def care_until(self, at: Optional[float] = None) -> Optional[float]:
+        """While a care episode is on at `at` (now): when it ends. None: no episode."""
+        now = self.clock() if at is None else at
+        with self.lock:
+            assert self.db is not None
+            row = self.db.execute("SELECT MAX(at) FROM care_flags WHERE at <= ?", (now,)).fetchone()
+        if row is None or row[0] is None:
+            return None
+        ready = row[0] + CHECK_IN_AFTER_S
+        slot = datetime.fromtimestamp(ready).replace(hour=CHECK_IN[0], minute=CHECK_IN[1], second=0, microsecond=0)
+        if slot.timestamp() < ready:
+            slot += timedelta(days=1)
+        return slot.timestamp() if now < slot.timestamp() else None
+
+    def mark_care(self, turn_id: str) -> None:
+        """A turn of the care episode: kept in the transcript, never learned from, never brought back as a moment."""
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("INSERT OR IGNORE INTO care_turns (turn_id) VALUES (?)", (turn_id[:80],))
+
+    def flag_turn(self, turn_id: str) -> list[str]:
+        """The crisis screen flagged this turn (kept already, or being answered): it is marked, and what they said in the
+        CARE_BEFORE_S before it and since (a late flag) is taken back: no fact, thread or moment of it stays. Returns
+        those turns' ids, this one's first, so the caller learns nothing of them later either."""
+        turn_id = turn_id[:80]
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("INSERT OR IGNORE INTO flagged_turns (turn_id) VALUES (?)", (turn_id,))
+            row = self.db.execute("SELECT at FROM turns WHERE turn_id = ? ORDER BY id DESC LIMIT 1", (turn_id,)).fetchone()
+            at = self.clock() if row is None else row[0]
+            self.db.execute("INSERT OR IGNORE INTO care_flags (turn_id, at) VALUES (?, ?)", (turn_id, at))
+            since = at - CARE_BEFORE_S
+            ids = [turn_id] + [t for (t,) in self.db.execute(
+                "SELECT DISTINCT turn_id FROM turns WHERE kind = 'talk' AND at >= ? AND turn_id != ?", (since, turn_id))]
+            self.db.executemany("INSERT OR IGNORE INTO care_turns (turn_id) VALUES (?)", [(t,) for t in ids[1:]])
+            self._take_back(ids, since)
+        return ids
+
+    @contextlib.contextmanager
+    def _recorded(self, turn_id: Optional[str]):
+        """What this write changes is recorded with its state before (TAKE_BACK_LOG), under its turn."""
+        with self.lock:
+            if turn_id is None or self._recording_on:
+                yield
+                return
+            assert self.db is not None
+            now = self.clock()
+            self.db.execute("DELETE FROM taken_history WHERE wid IN (SELECT wid FROM taken_facts WHERE at < ? UNION "
+                            "SELECT wid FROM taken_threads WHERE at < ?)", (now - TAKE_BACK_KEPT_S,) * 2)
+            for table in _TB:
+                self.db.execute(f"DELETE FROM taken_{table} WHERE at < ?", (now - TAKE_BACK_KEPT_S,))  # nosec B608: _TB's names
+            wid = self.db.execute("SELECT 1 + MAX((SELECT COALESCE(MAX(wid), 0) FROM taken_facts), "
+                                  "(SELECT COALESCE(MAX(wid), 0) FROM taken_threads), "
+                                  "(SELECT COALESCE(MAX(wid), 0) FROM taken_history))").fetchone()[0]
+            self.db.execute("INSERT INTO recording (wid, turn_id, at) VALUES (?, ?, ?)", (wid, turn_id[:80], now))
+            self._recording_on = True
+            try:
+                yield
+            finally:
+                self._recording_on = False
+                self.db.execute("DELETE FROM recording")
+
+    @contextlib.contextmanager
+    def _forgotten(self):
+        """A "forget that": its changes are not recorded, and what the record holds of the keys it changed goes too."""
+        assert self.db is not None
+        db = self.db
+
+        def rows() -> dict[str, set]:
+            return {t: set(db.execute(f"SELECT key, text FROM {t}")) for t in _TB}  # nosec B608: _TB's names
+        held, before = db.execute("SELECT wid, turn_id, at FROM recording").fetchall(), rows()
+        db.execute("DELETE FROM recording")
+        try:
+            yield
+        finally:
+            after = rows()
+            keys = {key for t in _TB for key, _text in before[t] ^ after[t]}
+            for table in _TB:
+                db.executemany(f"DELETE FROM taken_{table} WHERE key = ?", [(k,) for k in keys])  # nosec B608: as above
+            db.executemany("INSERT INTO recording (wid, turn_id, at) VALUES (?, ?, ?)", held)
+
+    def _take_back(self, ids: Sequence[str], since: float) -> None:
+        """Every fact and thread the turns' learning touched is as it was before (MemoryStore.swift takeBack), newest
+        write first; a key a later write of another turn touched is that write's, and stays. A fact with no record (her
+        brain was started again since) goes when one of these turns wrote it since `since`, and what it replaced comes
+        back. Caller holds the lock."""
+        assert self.db is not None
+        db, marks = self.db, ", ".join("?" * len(ids))
+        for table, columns in _TB.items():
+            names = ", ".join(f"old_{c}" for c in columns)
+            # nosec below: the tables and columns are _TB's, the marks are question marks
+            for row in db.execute(f"SELECT wid, key, existed, {names} FROM taken_{table} WHERE turn_id IN ({marks}) "  # nosec B608
+                                  "ORDER BY wid DESC", ids).fetchall():
+                wid, key, existed = row[:3]
+                if db.execute(f"SELECT 1 FROM taken_{table} WHERE key = ? AND wid > ? AND turn_id NOT IN ({marks}) LIMIT 1",  # nosec B608
+                              (key, wid, *ids)).fetchone():
+                    continue
+                db.execute(f"DELETE FROM {table} WHERE key = ?", (key,))  # nosec B608
+                if existed:
+                    db.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", row[3:])  # nosec B608
+        wids = [w for (w,) in db.execute(f"SELECT wid FROM taken_facts WHERE turn_id IN ({marks}) UNION "  # nosec B608
+                                         f"SELECT wid FROM taken_threads WHERE turn_id IN ({marks})", (*ids, *ids))]
+        for wid in wids:
+            db.execute("DELETE FROM fact_history WHERE id IN (SELECT id FROM taken_history WHERE wid = ?)", (wid,))
+            db.execute("DELETE FROM taken_history WHERE wid = ?", (wid,))
+        for table in _TB:
+            db.execute(f"DELETE FROM taken_{table} WHERE turn_id IN ({marks})", ids)  # nosec B608
+        for key, at in db.execute(f"SELECT key, valid_from FROM facts WHERE turn_id IN ({marks}) AND valid_from >= ?",  # nosec B608
+                                  (*ids, since)).fetchall():
+            db.execute("DELETE FROM facts WHERE key = ?", (key,))
+            old = db.execute("SELECT id, kind, text, at, valid_from, turn_id FROM fact_history WHERE key = ? AND replaced_at = ? "
+                             "ORDER BY id DESC LIMIT 1", (key, at)).fetchone()
+            if old is None:
+                db.execute("DELETE FROM threads WHERE key = ?", (key,))
+                continue
+            db.execute("DELETE FROM fact_history WHERE id = ?", (old[0],))
+            db.execute("INSERT INTO facts (key, kind, text, at, valid_from, turn_id) VALUES (?, ?, ?, ?, ?, ?)", (key, *old[1:]))
 
     # --------------------------------------------------------------------------------------------- open threads
     def threads(self) -> list[Thread]:
@@ -1722,7 +1885,7 @@ class MemoryStore:
         if not threads:
             return False
         last = max(threads, key=lambda t: max(t.said_at, t.asked_at or 0))
-        with self.lock:
+        with self.lock, self._forgotten():  # for good: no take-back brings it back
             assert self.db is not None
             words = [last.text] + [r[0] for r in self.db.execute("SELECT text FROM facts WHERE key = ? UNION ALL "
                                                                  "SELECT text FROM fact_history WHERE key = ?", (last.key, last.key))]
@@ -1806,6 +1969,9 @@ class MemoryStore:
         that (the Bridge's crisis card is not stored anywhere, D-31; his words are, here)."""
         with self.lock:
             assert self.db is not None
+            if self.db.execute("SELECT 1 FROM flagged_turns f JOIN turns t ON t.turn_id = f.turn_id WHERE t.at >= ? LIMIT 1",
+                               (now - 86400,)).fetchone():
+                return True  # flagged by the screen, with no phrase `_DISTRESS` knows (MemoryStoreForget.flaggedLately)
             rows = self.db.execute("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200",
                                    (now - 86400,)).fetchall()
         return any(_DISTRESS.search(text) for (text,) in rows)
@@ -1897,7 +2063,8 @@ class MemoryStore:
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
-            rows = self.db.execute("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? ORDER BY id",
+            rows = self.db.execute("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? AND turn_id NOT IN "
+                                   "(SELECT turn_id FROM flagged_turns UNION SELECT turn_id FROM care_turns) ORDER BY id",
                                    (now - PROMISE_DAYS * 86400,)).fetchall()
             marks = {(t, n): (state, when) for t, n, state, when in
                      self.db.execute("SELECT turn_id, n, state, at FROM promise_marks").fetchall()}
@@ -1935,7 +2102,10 @@ class MemoryStore:
         corrects an older fact retires it, one with a date is an event, one with a person and relation adds them.
         `said`: his words in that exchange. The learn call reads her reply too, so a name, number or day in an item
         that his words do not have came from her, and is not kept: what she said is never a fact of his."""
-        at = self.clock() if at is None else at
+        with self._recorded(turn_id):
+            return self._learn_inferred(sentences, self.clock() if at is None else at, said, turn_id)
+
+    def _learn_inferred(self, sentences: Iterable[object], at: float, said: Optional[str], turn_id: Optional[str]) -> int:
         count = 0
         for item in sentences:
             if isinstance(item, str):
@@ -2140,7 +2310,8 @@ class MemoryStore:
             with self.lock:
                 assert self.db is not None
                 rows = self.db.execute("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
-                                       "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
+                                       "(SELECT MAX(id) FROM turns) - ? AND turn_id NOT IN (SELECT turn_id FROM flagged_turns "
+                                       "UNION SELECT turn_id FROM care_turns) ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
             shown = [f.text for f in picked]
             scored = []
             for index, (user, reply) in enumerate(rows):

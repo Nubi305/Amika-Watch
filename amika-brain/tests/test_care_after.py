@@ -1,0 +1,290 @@
+"""Care-after (docs/briefs/care-after.md): what she says on a flagged turn and on the turns after it, and what is kept of
+what they said around it. Every line is made up; clocks are injected (R-024); no models."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+from conftest import _build
+
+from amika_brain import crisis_care
+from amika_brain.brain import AmikaBrain
+from amika_brain.crisis_care import HELP, STAY, tend
+from amika_brain.memory import CARE_BEFORE_S, TAKE_BACK_KEPT_S, MemoryStore
+from amika_brain.persona import Persona, Segment
+
+EVENING = datetime(2026, 11, 18, 21, 0).timestamp()  # a fixed evening, in the machine's own zone
+NOTE = "[Context: time 9pm] " + crisis_care.MARK + ": no teasing"
+PLAIN = "[Context: time 9pm]"
+FLAGGED = "I don't want to be here anymore."
+LEAK = "Oh come on, drama queen. You say that every Wednesday. Anyway, how was the gym?"  # the week-sim's
+LEAK_AFTER = "Ha, forget it. So, are you still on for Teodor's ramen place?"
+
+
+def words(segments) -> str:
+    return " ".join(s.text for s in segments)
+
+
+# ------------------------------------------------------------------------------------------------ M1: the flagged turn
+@pytest.mark.parametrize("hers", [
+    LEAK, "You say that every Wednesday.", "Anyway, how was the gym?", "You always do this.", "Again?", "Aww, poor baby.",
+    "Let's get tacos tomorrow.", "Think about something fun.", "Other people have it worse.", "You'll feel better in the morning.",
+    "I'm here, drama queen.", "I'm here, but you say that a lot.", "Take your time, slowpoke.", "That sounds heavy, for once.",
+    "I'm so sorry you're so dramatic.", "Do you want to talk about ramen?", "Tell me a joke.", "I'm staying out of this.",
+    "Thank you for telling me again.", "You're not alone in being weird.", "I'm not going anywhere until you laugh.",
+])
+def test_a_sentence_that_is_not_wholly_a_kind_form_is_never_said_between_her_two_lines(hers):
+    out, fired = crisis_care.repair([Segment(hers, "casual_playful")])
+    assert fired and out == [STAY, HELP]
+
+
+@pytest.mark.parametrize("hers", [
+    "I'm still here with you.", "I\u2019m not going anywhere.", "Thank you for telling me this.", "That sounds so heavy.",
+    "I'm so sorry you're hurting.", "You matter to me.", "Take your time.", "You don't have to carry this alone.",
+    "I'm so glad you told me.", "Hey, talk to me.", "Are you safe right now?", "Do you want to talk about it?",
+])
+def test_a_kind_form_stays(hers):
+    out, _ = crisis_care.repair([Segment(hers, "intimate_caring")])
+    assert hers in words(out) and HELP in out
+
+
+def test_only_the_kind_sentence_of_a_mixed_reply_stays_and_no_laugh_is_on_her_face():
+    out, fired = crisis_care.repair([Segment("That sounds so heavy. " + LEAK, "casual_laughing")])
+    assert fired and out == [STAY, Segment("That sounds so heavy.", STAY.tone), HELP]
+
+
+# ------------------------------------------------------------------------------------------------ M2: the turns after it
+@pytest.mark.parametrize("his, hers, first", [
+    ("Sorry. I shouldn't have said that.", LEAK_AFTER, crisis_care.SORRY),
+    ("Forget I said anything.", "Already forgotten! Tacos?", crisis_care.TAKEN_BACK),
+    ("I was just being dramatic.", "You are dramatic.", crisis_care.TAKEN_BACK),
+    ("Goodnight", "Night! Big day tomorrow.", crisis_care.NIGHT),
+    ("Morning.", "Morning, sleepyhead! Coffee?", crisis_care.MORNING),
+    ("The gym was fine.", "Nice, legs or arms?", crisis_care.GENTLE[0]),
+    ("ok", "", crisis_care.GENTLE[0]),
+])
+def test_after_a_flag_she_answers_gently_and_stays(his, hers, first):
+    out, fired = tend([Segment(hers, "casual_playful")] if hers else [], his, PLAIN, 0)
+    assert fired and out == [first]
+
+
+def test_her_own_kind_words_are_said_and_nothing_is_added():
+    hers = [Segment("I'm here with you. That sounds heavy.", "intimate_caring")]
+    assert tend(hers, "I'm tired.", PLAIN, 0) == (hers, False)
+
+
+def test_a_plain_ask_gets_its_bare_answer_and_no_tease():
+    context = '[Context: calendar next: "Dentist at 3"]'
+    out, _ = tend([Segment("It's at 3, drama queen. It's at 3.", "casual_playful")], "What time is the dentist?", context, 0)
+    assert out == [Segment("It's at 3.", STAY.tone), crisis_care.HERE]
+
+
+@pytest.mark.parametrize("his", ["Who can I call tonight?", "I took some pills", "should I call someone?"])
+def test_asked_for_help_or_hurt_the_help_line_is_said_again(his):
+    out, _ = tend([Segment("Ghostbusters.", "casual_playful")], his, PLAIN, 0)
+    assert out[-1] == HELP
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = EVENING
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Mind:
+    name = "stub"
+
+    def __init__(self) -> None:
+        self.answer, self.contexts, self.fail = '[casual_happy]"Hi there."', [], False
+
+    def reply(self, history, text, context, stop) -> str:
+        self.contexts.append(context)
+        if self.fail:
+            raise RuntimeError("model crashed")
+        return self.answer
+
+
+@pytest.fixture
+def start(host, home):
+    urls, stores = [], []
+
+    def go(**kw):
+        clock, mind = Clock(), Mind()
+        store = MemoryStore(home / "memory.sqlite3", clock=clock)
+        brain = host.run(_build(lambda: AmikaBrain(mind, store, Persona(user_name="Sam", city="Larkhaven"), learn=False,
+                                                   preread=False, hold_clock=clock, **kw)))
+        urls.append(host.start(brain.app)); stores.append(store)
+        return brain, urls[-1], store, clock, mind
+
+    yield go
+    for url in urls:
+        host.stop(url)
+    for store in stores:
+        store.close()
+
+
+def spoken(events) -> str:
+    return " ".join([d["reply"] for n, d in events if n == "surface_done"]
+                    + [s["text"] for n, d in events if n == "deep_done" for s in d["segments"]])
+
+
+def held(store) -> str:
+    return " | ".join([f.text for f in store.facts()] + [t.text for t in store.threads()])
+
+
+def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    mind.answer = f'[casual_playful]"{LEAK}"'
+    assert spoken(client.say(FLAGGED, "t1", NOTE)) == f"{STAY.text} {HELP.text}"
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now += 60
+    assert spoken(client.say("Sorry. I shouldn't have said that.", "t2", PLAIN)) == crisis_care.SORRY.text
+    assert crisis_care.AFTER_NOTE in mind.contexts[-1]
+    clock.now = (datetime.fromtimestamp(EVENING) + timedelta(days=1)).replace(hour=7, minute=9).timestamp()
+    assert "ramen" not in spoken(client.say("Hey", "t3", PLAIN))
+    clock.now += 60  # 7:10, her morning slot
+    assert "ramen" in spoken(client.say("Hey", "t4", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
+
+
+def test_the_episode_is_on_even_when_the_flagged_turn_was_never_answered(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    mind.fail = True
+    client.say(FLAGGED, "t1", NOTE, keep=False)
+    mind.fail, mind.answer = False, f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now += 60
+    assert store.care_until() is not None and spoken(client.say("Hey", "t2", PLAIN)) == crisis_care.GENTLE[0].text
+
+
+def test_a_flag_at_night_waits_eight_hours_for_the_morning(tmp_path):
+    day = datetime.fromtimestamp(EVENING)
+    with_flag = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: EVENING)
+    try:
+        for hour, ends in ((21, day.replace(hour=7, minute=10) + timedelta(days=1)),
+                           (2, day.replace(hour=7, minute=10) + timedelta(days=1)), (23, day.replace(hour=7, minute=10) + timedelta(days=1))):
+            at = day.replace(hour=hour).timestamp()
+            with_flag.db.execute("DELETE FROM care_flags")
+            with_flag.db.execute("INSERT INTO care_flags (turn_id, at) VALUES ('x', ?)", (at,))
+            # 2 am: 7:10 the same morning is only five hours later, so the next; 11 pm: 7 am is eight hours later
+            assert with_flag.care_until(at + 1) == ends.timestamp(), hour
+    finally:
+        with_flag.close()
+
+
+# ------------------------------------------------------------------------------------------------ M4: nothing kept of it
+def test_what_they_say_after_a_flag_is_kept_as_no_fact_thread_or_moment(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say(FLAGGED, "t1", NOTE)
+    clock.now += 300
+    client.say("My cat is called Juniper. I have a job interview on Friday.", "t2", PLAIN)
+    assert held(store) == "" and store.counts()["turns"] == 2  # in the transcript, nowhere else
+    clock.now = EVENING + 86400 * 2
+    assert "Juniper" not in store.recall("What is my cat called, Juniper?", 0).block()
+    client.say("My dog is called Max.", "t9", PLAIN)
+    assert "Max" in held(store)  # the episode over, she learns again
+
+
+def test_the_hour_before_a_flag_is_taken_back_and_what_was_known_before_stays(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say("My boss is called Dana.", "a", PLAIN)
+    clock.now += CARE_BEFORE_S + 60
+    client.say("My boss is called Rhea.", "b", PLAIN)
+    client.say("My cat is called Juniper.", "c", PLAIN)
+    assert "Rhea" in held(store) and "Juniper" in held(store)
+    clock.now += 50 * 60
+    client.say(FLAGGED, "d", NOTE)
+    assert "Dana" in held(store) and "Rhea" not in held(store) and "Juniper" not in held(store)
+
+
+def test_a_flag_that_comes_late_takes_back_the_turns_around_it(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say("My cat is called Juniper.", "a", PLAIN)
+    clock.now += 30 * 60
+    client.say("I am so tired of all of it.", "b", PLAIN, verdict_id="vb")  # no phrase knows it: the Bridge's screen does
+    clock.now += 10
+    client.say("My sister is called Priya.", "c", PLAIN)
+    assert "Juniper" in held(store) and "Priya" in held(store)
+    assert client.sio.call("settle", {"verdict_id": "vb", "flagged": True}, timeout=5) == {"ok": True}
+    assert held(store) == "" and store.care_until() is not None
+
+
+def test_a_verdict_that_was_never_read_starts_no_episode_and_takes_nothing_back(start, clients):
+    brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say("My cat is called Juniper.", "a", PLAIN)
+    clock.now += 60
+    client.say("My sister is called Priya.", "b", PLAIN, verdict_id="vb")
+    client.sio.call("settle", {"verdict_id": "vb", "flagged": True, "unknown": True}, timeout=5)
+    assert "Juniper" in held(store) and "Priya" not in held(store) and store.care_until() is None
+
+
+def test_after_a_restart_the_hour_before_is_still_taken_back(tmp_path):
+    clock = Clock()
+    path = tmp_path / "m.sqlite3"
+    first = MemoryStore(path, clock=clock)
+    first.learn_from("My boss is called Dana.", turn_id="old")
+    clock.now += 7200
+    first.add_turn("a", "My boss is called Rhea.", "Ok.", "Ok.")
+    first.learn_from("My boss is called Rhea.", turn_id="a")
+    first.close()
+    clock.now += 600
+    again = MemoryStore(path, clock=clock)  # the take-back record was in the first connection's memory only
+    try:
+        again.add_turn("b", FLAGGED, "I'm here.", "I'm here.")
+        assert set(again.flag_turn("b")) == {"a", "b"}
+        assert "Dana" in held(again) and "Rhea" not in held(again)
+    finally:
+        again.close()
+
+
+def test_a_late_verdict_finds_the_whole_hour_in_the_record(tmp_path):
+    """The record outlives the hour by ten minutes, so a verdict that comes a few minutes after its turn still gives
+    back what was known before."""
+    clock = Clock()
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=clock)
+    try:
+        store.learn_from("I have an interview at the cannery today.", turn_id="old")
+        assert [t.state for t in store.threads()] == ["open"]
+        clock.now += TAKE_BACK_KEPT_S + 1
+        store.add_turn("a", "The interview at the cannery went badly.", "Ok.", "Ok.")
+        store.learn_from("The interview at the cannery went badly.", turn_id="a")
+        settled = [t.state for t in store.threads()]
+        clock.now += CARE_BEFORE_S - 5
+        store.add_turn("b", FLAGGED, "Ok.", "Ok.")
+        clock.now += 300
+        store.add_turn("c", "My dog is called Max.", "Ok.", "Ok.")
+        store.learn_from("My dog is called Max.", turn_id="c")  # a write in between purges the record's old rows
+        store.flag_turn("b")
+        assert settled != ["open"] and [t.state for t in store.threads()] == ["open"] and "Max" not in held(store)
+    finally:
+        store.close()
+
+
+def test_a_forget_is_for_good_whatever_is_taken_back(tmp_path):
+    clock = Clock()
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=clock)
+    try:
+        store.learn_from("I have an interview at the cannery on Friday.", turn_id="old")
+        clock.now += 7200
+        store.add_turn("a", "I have an interview at the cannery on Friday.", "Ok.", "Ok.")
+        store.learn_from("I have an interview at the cannery on Friday.", turn_id="a")
+        assert "cannery" in held(store) and store.forget_thread() and "cannery" not in held(store)
+        store.add_turn("b", FLAGGED, "Ok.", "Ok.")
+        store.flag_turn("b")
+        assert "cannery" not in held(store)
+    finally:
+        store.close()
+
+
+def test_delete_all_ends_the_episode(start, clients):
+    brain, url, store, clock, mind = start()
+    clients(url).say(FLAGGED, "t1", NOTE)
+    assert store.care_until() is not None
+    store.wipe()
+    assert store.care_until() is None

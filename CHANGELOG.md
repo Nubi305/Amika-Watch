@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Care after a hard moment (docs/briefs/care-after.md, week-sim's M1 to M4; docs/CRISIS.md)
+- On a message the crisis screening flags, a sentence of her model's is said between her two fixed lines only when all
+  of it is one of a closed list of kind forms; anything else is dropped (it was the other way round: a list of bad ones).
+- Every turn after it is care too, until the morning check-in: a kind or plain answer, no jokes, plans or new topics.
+- Talking to her the same evening no longer cancels the morning check-in, and her other unprompted lines wait until it
+  has come and been answered.
+- What they say in the hour before a flagged message and until the next morning stays in the conversation and is never
+  a fact, moment, thread or promise of hers, on the iPhone and the Mac alike.
+- Not measured: a real evening with a real person, on a device.
+
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
   leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its

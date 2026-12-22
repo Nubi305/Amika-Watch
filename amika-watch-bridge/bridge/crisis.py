@@ -641,13 +641,14 @@ class LearnVerdict:
             try:
                 care = await learner.finish()
                 flagged = bool(care is not None and care.kind == "crisis" and care.sources)
+                unknown = False
             except Exception as exc:
-                flagged = True
+                flagged = unknown = True
                 log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING,
                           event="crisis_verdict", status="unknown", error_kind=type(exc).__name__)
             finally:
                 learner.cancel()
-            await self._tell(flagged)
+            await self._tell(flagged, unknown)
         self._background(screened())
 
     def failed(self, exc: Optional[BaseException] = None) -> None:
@@ -660,7 +661,7 @@ class LearnVerdict:
             if self.learner is not None:
                 self.learner.cancel()
                 self.learner = None
-            self._send(True)
+            self._send(True, unknown=True)
 
     def _unknown(self, exc: Optional[BaseException]) -> None:
         log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING, event="crisis_verdict",
@@ -668,18 +669,20 @@ class LearnVerdict:
         if self.learner is not None:
             self.learner.cancel()
             self.learner = None
-        self._send(True)
+        self._send(True, unknown=True)
 
-    def _send(self, flagged: bool) -> None:
+    def _send(self, flagged: bool, unknown: bool = False) -> None:
         if self.told:
             return
         self.told = True
-        self._background(self._tell(flagged))
+        self._background(self._tell(flagged, unknown))
 
-    async def _tell(self, flagged: bool) -> None:
+    async def _tell(self, flagged: bool, unknown: bool = False) -> None:
+        """`unknown`: told as flagged only because it was not read (care-after): her brain learns nothing from the turn
+        and starts no care episode for it."""
         self.screen.verdicts["flagged" if flagged else "clear"] += 1
         try:
-            await self.client.settle(self.id, flagged)
+            await self.client.settle(self.id, flagged, **({"unknown": True} if unknown else {}))
         except Exception as exc:  # her brain down or gone: it learns nothing from the turn when no settle comes
             log_event(self.screen.logger, "crisis verdict not told", logging.WARNING, event="crisis_verdict",
                       status="not_told", error_kind=type(exc).__name__)

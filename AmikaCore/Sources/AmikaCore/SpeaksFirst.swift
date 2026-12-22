@@ -122,7 +122,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// The newest turn the crisis screen flagged, and the newest turn it read in full and found clear.
     public var lastFlaggedAt: Date?
     public var lastClearAt: Date?
-    /// The newest turn of the person's, however it was read (the check-in is not sent once they have talked since).
+    /// The newest turn of the person's, however it was read (one after the check-in rang answers it).
     public var lastTurnAt: Date?
     /// The flag that began the current care hold (a flagged episode), and the episode a check-in was booked for: one
     /// check-in an episode, even when it was cancelled.
@@ -193,14 +193,15 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
 
     /// The care episode (the lead's re-review of errands MUST 1): from a flagged turn until the episode's fixed check-in
     /// has been answered, or `SpeaksFirstCheckIn.episodeMinimum` after the newest flag, whichever is later. Unlike the
-    /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear). Her hands
-    /// hold every place and fact lookup through it (HandsVet.episodeHeld); nothing else reads it.
+    /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear, and so does
+    /// "sorry, forget I said that": care-after, R-27805). Her hands hold every place and fact lookup through it
+    /// (HandsVet.episodeHeld), every other line of hers waits for its end, and her turns keep the care tone.
     /// The check-in, as this episode has it: not booked yet but still due (`checkInDue`), or booked and not rung, keeps
-    /// the episode on; one that rang is answered by any later turn of theirs. With none for the episode (they talked
-    /// since the flag, so none is sent, or her morning lines are off), the 2 hours decide.
-    public func careEpisode(at now: Date) -> Bool {
+    /// the episode on; one that rang is answered by any later turn of theirs. With none booked (her morning lines are
+    /// off, a Mac counts, the app was not opened), it ends with their first turn from the morning it was due.
+    public func careEpisode(at now: Date, calendar: Calendar = .current) -> Bool {
         guard let flagged = lastFlaggedAt else { return false }
-        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue { return true }
+        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue(calendar: calendar) { return true }
         let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }
         if checkIns.contains(where: { $0.fireDate > now }) { return true }
         guard let rang = checkIns.map(\.fireDate).max() else { return false }
@@ -210,10 +211,13 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// Booked and not yet due at `now`: what a cancel removes.
     public func pending(at now: Date) -> [SpeaksFirstBooking] { bookings.filter { $0.fireDate > now } }
 
-    /// Drops what is pending at `now` (it was cancelled: it never existed). Returns their identifiers.
+    /// Drops what is pending at `now` (it was cancelled: it never existed). A check-in that goes may be booked again
+    /// while its episode still has one due. Returns their identifiers.
     @discardableResult
     public mutating func cancelPending(at now: Date, keepingCheckIn: Bool = false) -> [String] {
-        let going = pending(at: now).filter { !(keepingCheckIn && $0.kind == .checkIn) }.map(\.identifier)
+        let lines = pending(at: now).filter { !(keepingCheckIn && $0.kind == .checkIn) }
+        if lines.contains(where: { $0.kind == .checkIn }) { checkInEpisode = nil }
+        let going = lines.map(\.identifier)
         bookings.removeAll { going.contains($0.identifier) }
         return going
     }
@@ -232,19 +236,12 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// The things asked about or booked to be asked (once each, ever: round 3).
     public var askedKeys: Set<String> { Set(askedThreads).union(bookings.compactMap(\.threadKey)) }
 
-    /// The person talked to her: a pending check-in goes (it never existed). Returns its identifiers.
-    @discardableResult
-    public mutating func cancelCheckIn(at now: Date) -> [String] {
-        let going = pending(at: now).filter { $0.kind == .checkIn }.map(\.identifier)
-        bookings.removeAll { going.contains($0.identifier) }
-        return going
-    }
-
-    /// The check-in this episode may still have: her morning lines on, none booked for the episode yet, and the person
-    /// has not talked to her since the flag.
-    public var checkInDue: Bool {
-        guard careHold, let flagged = lastFlaggedAt, let start = episodeStart, checkInEpisode != start else { return false }
-        return (lastTurnAt ?? flagged) <= flagged
+    /// The check-in this episode may still have: none booked for it yet, and no turn of theirs since the morning it was
+    /// due (MemoryStore.careEnds). Talking to her the same evening does not answer it (R-27805): an apology or small
+    /// talk after a hard moment is no reason to leave them alone the next morning.
+    public func checkInDue(calendar: Calendar = .current) -> Bool {
+        guard let flagged = lastFlaggedAt, let start = episodeStart, checkInEpisode != start else { return false }
+        return (lastTurnAt ?? flagged) < MemoryStore.careEnds(flaggedAt: flagged, calendar: calendar)
     }
 
     /// Books a line (old entries, older than 8 days, go). Asking is counted when it rings and is filed, not here.
@@ -474,7 +471,7 @@ public enum SpeaksFirstPlan {
     public static let eventLinesDefault = false
     /// Settings > Moments, after MomentText.limitFooter.
     public static let footer = "With no Mac, after a hard moment she sends one short check-in from this iPhone the next "
-        + "morning, never in quiet hours, until you talk to her again. She doesn't bring up things you told her on her own."
+        + "morning, never in quiet hours, even if you talked to her that evening. She doesn't bring up things you told her on her own."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -516,7 +513,8 @@ public enum SpeaksFirstPlan {
             guard let spent else { return plan.hersOn(date, calendar: calendar) }
             return spent(date) + plan.hersOn(date, calendar: calendar) - ledger.hersOn(date, calendar: calendar)
         }
-        if ledger.careHold {
+        // the hold, and the rest of the episode (care-after): a turn read clear the same evening ends neither
+        if ledger.careHold || ledger.careEpisode(at: now, calendar: calendar) {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
             case .checkIn:
@@ -644,11 +642,11 @@ public enum SpeaksFirstPlan {
     }
 
     /// The check-in for this episode (crisis-reach's rule 3): her morning slot, never in quiet hours, at least
-    /// `SpeaksFirstCheckIn.minimumGap` after the flagged turn; nil when the episode had one, the person talked since,
-    /// her morning lines are off or the slot is past the horizon (tried again later).
+    /// `SpeaksFirstCheckIn.minimumGap` after the flagged turn; nil when the episode had one, they talked since the
+    /// morning it was due, her morning lines are off or the slot is past the horizon (tried again later).
     static func checkInSlot(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                             used: ((Date) -> Int)? = nil) -> SpeaksFirstSlot? {
-        guard settings.momentMorning, ledger.checkInDue, let flagged = ledger.lastFlaggedAt else { return nil }
+        guard settings.momentMorning, ledger.checkInDue(calendar: calendar), let flagged = ledger.lastFlaggedAt else { return nil }
         let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
         guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
               date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap,
@@ -1226,11 +1224,11 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     }
 
     /// The episode a turn's lookups are held by: on if it was on when the turn began or is on now. The turn's own
-    /// verdict (a clear typed turn lifts the hold and cancels the pending check-in) never ends the episode for that
+    /// verdict (a clear typed turn lifts the hold, or answers the check-in) never ends the episode for that
     /// turn; only a later turn finds it ended. No turn id, or a turn not begun here: the episode as it is now.
-    public func careEpisode(turn turnId: String?, at now: Date) -> Bool {
+    public func careEpisode(turn turnId: String?, at now: Date, calendar: Calendar = .current) -> Bool {
         lock.withLock {
-            let live = readLocked().careEpisode(at: now)
+            let live = readLocked().careEpisode(at: now, calendar: calendar)
             guard let turnId, let start = episodeAtStart.last(where: { $0.turnId == turnId }) else { return live }
             return start.on || live
         }
@@ -1264,10 +1262,8 @@ public final class SpeaksFirstBook: @unchecked Sendable {
             for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)
         } else if asksSpace == true {
-            cancelPending(now: date)  // they asked for space: nothing of hers is left to ring (there is no check-in here)
-        } else {
-            notifier.removePending(update { $0.cancelCheckIn(at: date) })  // they talked to her: no check-in
-        }
+            cancelPending(now: date, keepingCheckIn: true)  // they asked for space: only a hard moment's check-in still rings (D-452)
+        }  // any other turn leaves the check-in as it is (R-27805)
     }
 
     /// Every pending line goes: its request and its words (it never existed). `keepingCheckIn`: the plan's cancel

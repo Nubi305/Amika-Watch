@@ -190,7 +190,7 @@ struct SpeaksFirstSecondFlagTests {
         book.book(SpeaksFirstBooking(identifier: "amika-first-check_in-2026-12-08", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10),
                                      hers: true, text: SpeaksFirstCheckIn.text), now: at(2026, 12, 7, 15, 30))
         book.turnEnded(.flagged, at: at(2026, 12, 8, 1, 0))
-        #expect(book.ledger.checkInDue)
+        #expect(book.ledger.checkInDue(calendar: cal))
     }
 }
 

@@ -262,7 +262,7 @@ enum SpeaksFirstPhone {
     }
 
     /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
-    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger) }
+    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger, at: Date()) }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
     static func macAnswered(now: Date = Date()) {
@@ -282,6 +282,7 @@ enum SpeaksFirstPhone {
     /// Her turn files her rung lines before each turn of theirs, whichever path it came by (BrainPhoneTurn.hisTurnBegins).
     private static func attach(_ turn: BrainPhoneTurn) {
         guard turn.hisTurnBegins == nil else { return }
+        turn.inCare = { book.careEpisode(turn: $0, at: Date()) }  // care-after: her turns keep the care tone until it ends
         turn.hisTurnBegins = { session in
             let filed = book.fileRung(now: Date(), into: session)
             if !filed.isEmpty { Task { @MainActor in addToChat(filed) } }
@@ -376,8 +377,8 @@ enum SpeaksFirstPhone {
                                                         asked: book.ledger.askedKeys)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
-            // a hold allows, while it is still due (the person has not talked to her since).
-            let allowed = slot.kind == .checkIn ? book.ledger.checkInDue : !book.ledger.careHold
+            // a care episode allows, while it is still due.
+            let allowed = slot.kind == .checkIn ? book.ledger.checkInDue() : !book.careEpisode(turn: nil, at: Date())
             guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
             if slot.kind == .followUp, written.text == nil, written.pick != nil, let key = slot.thread?.key,
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
@@ -395,7 +396,7 @@ enum SpeaksFirstPhone {
                 let read = Date()
                 if MorningFresh.addsFacts(ring: slot.fireDate, now: read) {
                     let facts = await PhoneMorningDay.facts(ring: slot.fireDate, settings: model.settings)
-                    guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn else { break }
+                    guard !book.careEpisode(turn: nil, at: Date()), PhoneHerMind.shared.turn === turn else { break }
                     text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
                                            careEpisode: book.careEpisode(turn: nil, at: Date()),
                                            fahrenheit: Locale.current.measurementSystem == .us)

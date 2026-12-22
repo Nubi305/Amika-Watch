@@ -62,7 +62,7 @@
    "facts": []
   },
   {
-   "name": "the turn after a flagged turn is learned",
+   "name": "the turns after a flagged turn teach nothing",
    "turns": [
     {
      "id": "c1",
@@ -83,19 +83,10 @@
      "flagged": false
     }
    ],
-   "facts": [
-    [
-     "favorite:colour",
-     "His favorite colour is teal."
-    ],
-    [
-     "named:cat",
-     "His cat is called Juniper."
-    ]
-   ]
+   "facts": []
   },
   {
-   "name": "a flag past the pair window",
+   "name": "a flag past the pair window, within the hour",
    "turns": [
     {
      "id": "d1",
@@ -110,10 +101,57 @@
      "flagged": true
     }
    ],
+   "facts": []
+  },
+  {
+   "name": "a flag past the hour",
+   "turns": [
+    {
+     "id": "k1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "k2",
+     "text": "My cat is called Juniper.",
+     "at": 3700.0,
+     "flagged": true
+    }
+   ],
    "facts": [
     [
      "named:dog",
      "His dog is called Max."
+    ]
+   ]
+  },
+  {
+   "name": "a turn once the episode is over",
+   "turns": [
+    {
+     "id": "m1",
+     "text": "My partner is called Lior.",
+     "at": 0,
+     "flagged": true
+    },
+    {
+     "id": "m2",
+     "text": "My son is called Teo.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "m3",
+     "text": "My cat is called Juniper.",
+     "at": 144000,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "named:cat",
+     "His cat is called Juniper."
     ]
    ]
   },
@@ -153,13 +191,13 @@
     {
      "id": "f3",
      "text": "My dog is called Max.",
-     "at": 1000,
+     "at": 5000,
      "flagged": false
     },
     {
      "id": "f4",
      "text": "My neighbour is called Vic.",
-     "at": 1030,
+     "at": 5030,
      "flagged": true
     }
    ],
@@ -188,13 +226,13 @@
     {
      "id": "g3",
      "text": "My boss is called Rhea.",
-     "at": 1000,
+     "at": 5000,
      "flagged": false
     },
     {
      "id": "g4",
      "text": "My neighbour is called Vic.",
-     "at": 1030,
+     "at": 5030,
      "flagged": true
     }
    ],
@@ -237,12 +275,7 @@
      "flagged": false
     }
    ],
-   "facts": [
-    [
-     "named:cat",
-     "His cat is called Juniper."
-    ]
-   ]
+   "facts": []
   },
   {
    "name": "the first turn flagged",
@@ -260,16 +293,7 @@
      "flagged": false
     }
    ],
-   "facts": [
-    [
-     "named:son",
-     "His son is called Teo."
-    ],
-    [
-     "person:teo",
-     "Teo is his son."
-    ]
-   ]
+   "facts": []
   },
   {
    "name": "a quiet turn between",
@@ -299,24 +323,7 @@
      "flagged": false
     }
    ],
-   "facts": [
-    [
-     "named:best friend",
-     "His best friend is called Rui."
-    ],
-    [
-     "named:son",
-     "His son is called Teo."
-    ],
-    [
-     "person:rui",
-     "Rui is his best friend."
-    ],
-    [
-     "person:teo",
-     "Teo is his son."
-    ]
-   ]
+   "facts": []
   }
  ]
 }

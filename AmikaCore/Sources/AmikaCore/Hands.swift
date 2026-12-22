@@ -40,7 +40,7 @@ public enum HandsVet {
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
 
     /// The lead's review of errands steps 3-7, MUST 1, as its re-review redesigned it: during a care episode (after a
-    /// flagged turn, until the fixed check-in is answered or 2 hours have passed, whichever is later:
+    /// flagged turn, until the next morning's fixed check-in is answered, and never under 2 hours:
     /// SpeaksFirstLedger.careEpisode) every place and fact lookup is held, whatever it names: nothing is looked up, and
     /// she says `heldLine`, fixed, never her model's (R-2200), with the card's own words. Weather, music, timers,
     /// reminders and lists work as always. Outside an episode nothing is held.

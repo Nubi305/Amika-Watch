@@ -41,6 +41,10 @@ public final class BrainPhoneTurn {
     /// files there the lines of hers that have rung: SpeaksFirstBook.fileRung). Set once, before her first turn.
     public var hisTurnBegins: (@Sendable (BrainSession) -> Void)?
 
+    /// care-after: whether turn `turnId` is in the care episode after a flagged one (SpeaksFirstBook.careEpisode(turn:at:)).
+    /// Her memory is asked too (BrainMemory.inCare). Set once, before her first turn.
+    public var inCare: (@Sendable (String) -> Bool)?
+
     public init(session: BrainSession, screen: BrainCrisisScreen) { (self.session, self.screen) = (session, screen) }
 
     /// What he heard of her reply `turnId`, when the app knows better than her stream did (the Watch played less):
@@ -106,7 +110,8 @@ public final class BrainPhoneTurn {
             let medical = medicalQuestion ?? MedicalRule.isMedical(text)
             let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
                                               crisis: care?.kind == "crisis")
-            let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
+            let turn = await session.turn(text, context: line, turnId: turnId, inCare: inCare?(turnId) ?? false,
+                                          listener: listener)
             return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
         }
     }

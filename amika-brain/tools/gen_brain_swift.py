@@ -172,8 +172,19 @@ def block() -> str:
     let("crisisStaySegment", f"({literal(crisis_care.STAY.text)}, {literal(crisis_care.STAY.tone)})")
     let("crisisHelpSegment", f"({literal(crisis_care.HELP.text)}, {literal(crisis_care.HELP.tone)})")
     let("crisisMaxSegments", str(crisis_care.MAX_SEGMENTS))
-    for name in ("_SENTENCE", "_SMALL", "_STAYS", "_HELP"):
+    for name in ("_SENTENCE", "_STAYS", "_HELP", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP", "_PLAIN_ASK",
+                 "_ANSWER_WORD", "_VALUE"):
         let("crisis" + _camel(name), pat(getattr(crisis_care, name)))
+    for name in ("_KIND", "_KIND_ASK"):  # read with fullmatch: here as search, from the first scalar to the last
+        p = getattr(crisis_care, name)
+        let("crisis" + _camel(name), pat(re.compile(rf"\A(?:{p.pattern})\Z", p.flags)))
+    for name in ("SORRY", "TAKEN_BACK", "NIGHT", "MORNING", "NOT_NOW", "HERE"):
+        line = getattr(crisis_care, name)
+        let("care" + _camel("_" + name), f"({literal(line.text)}, {literal(line.tone)})")
+    let("careGentle", pairs((x.text, x.tone) for x in crisis_care.GENTLE), "[(String, String)]")
+    let("careAfterNote", literal(crisis_care.AFTER_NOTE))
+    let("crisisTones", strings(crisis_care.TONES))
+    let("crisisPlainWords", words(crisis_care._PLAIN_WORDS))
     # memory.py (stems)
     let("memoryStop", words(memory._STOP))
     let("memoryIrregular", string_map(memory._IRREGULAR), "[String: String]")
