@@ -311,3 +311,8 @@ CheckInPathTests.swift:146 asserts that the list of uncounted ProactiveKind case
 The lead's branch adds `.github/scripts/lint_section_headers.py`. On the batch67 merge it reported 5 problems in AmikaPhone/Views/MemoryRoutinesSection.swift (lines 69, 91, 95, 107, 124): Section("Name") draws the system header grey, and a header closure's text had no palette colour. Fix: Section(amika: …) for titled sections, and .foregroundStyle(.amikaText) on the header text. After the fix the lint reports 0 problems. Reason in the lint's own message: the first Settings header ('Voice', 'Report', 'Gmail') and 'Watch Talk' failed Apple's contrast audit in every CI run from 50428334251 to 50477846239.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3822 tool","65d3f358:L3829 tool","65d3f358:L3837 agent","65d3f358:L3839 tool"],"by":["claude-code"]} -->
+
+## F-ci-97403 Gate exit 1 on 795ee53d8 (routines + batch67): PromptLeakTests aLongMessageCostsLittle over its 300 ms bar only under th
+check_all on 795ee53d8: exit 1, 5484 tests in 913 suites, one failure: aLongMessageCostsLittle, 356.7 ms of thread CPU against a 300 ms bar at 20,000 words. Every other step passed. Alone on the same build: 3 runs of 3 pass, slowest reading 161.7 ms; the PromptLeak suites (33 tests) pass. The bar counts the thread's own CPU time, which still grows when the whole suite shares the machine. The test and the code are bar-fix's (batch67), unchanged on claude/v15-routines; the bar was not changed there.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

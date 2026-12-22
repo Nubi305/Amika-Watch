@@ -8802,7 +8802,7 @@
 {"t":"block","branch":"claude/v15-routines","start":97400,"via":"handoff","at":"2026-12-21T15:09:19.712Z"}
 {"t":"block","branch":"claude/v15-memory-max","start":54300,"via":"handoff","at":"2026-12-21T15:09:20.414Z"}
 {"t":"block","branch":"claude/v15-memory-sweep","start":40700,"via":"handoff","at":"2026-12-21T15:09:21.113Z"}
-{"t":"block","branch":"claude/v15-routines","session":"65d3f358","start":97400,"via":"taken","at":"2026-12-21T16:07:42.363Z","top":{"D":97419,"F-build":97408,"F-ci":97402,"F-merge":97402,"F-proactive":97400,"F-recall":97400,"F-routines":97409,"F-tests":97402,"F-tools":97402,"F-ui-audit":97400}}
+{"t":"block","branch":"claude/v15-routines","session":"65d3f358","start":97400,"via":"taken","at":"2026-12-21T16:07:42.363Z","top":{"D":97419,"F-build":97408,"F-ci":97403,"F-merge":97402,"F-proactive":97400,"F-recall":97400,"F-routines":97409,"F-tests":97402,"F-tools":97402,"F-ui-audit":97400}}
 {"t":"block","branch":"claude/v15-review-62","start":82400,"via":"handoff","at":"2026-12-21T16:24:18.824Z"}
 {"t":"block","branch":"claude/v15-review-63","start":58800,"via":"handoff","at":"2026-12-21T16:24:19.677Z"}
 {"t":"block","branch":"claude/v15-review-64","start":78300,"via":"handoff","at":"2026-12-21T16:24:20.362Z"}
