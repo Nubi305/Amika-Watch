@@ -314,6 +314,22 @@ struct ModelFetchTests {
         #expect(MindDownloadGate.decide(mind: mind, consent: cellular, network: .cellular) == .go(allowCellular: true))
     }
 
+    /// bar-fix: her file here and checked with no consent on record (kept through Delete All) is not asked for again.
+    @Test func aMindAlreadyHereIsNeverAskedForAgain() {
+        let (manifest, file, _) = Self.setup(Self.body(100))
+        let mind = manifest.mind
+        func gate(_ consent: MindDownloadConsent?, _ network: NetworkKind) -> MindDownloadGate {
+            MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: 95, ready: true)
+        }
+        #expect(gate(nil, .wifi) == .go(allowCellular: false))
+        #expect(gate(MindDownloadConsent(sha256: "0", allowCellular: true), .wifi) == .go(allowCellular: false))
+        // No yes to cellular is still no cellular, for the voice that may be fetched on its own.
+        #expect(gate(nil, .cellular) == .waitForWiFi)
+        #expect(gate(nil, .offline) == .offline)
+        #expect(gate(MindDownloadConsent(sha256: file.sha256, allowCellular: true), .cellular) == .go(allowCellular: true))
+        #expect(MindDownloadGate.decide(mind: nil, consent: nil, network: .wifi, ready: true) == .notChosen)
+    }
+
     @Test func theWordsShowSizeLicenceAndTheLiteLabel() {
         let ask = MindDownloadText.ask(bytes: 2_500_000_000, licence: "Gemma")
         #expect(ask.contains("2.5 GB") && ask.contains("Gemma") && ask.contains("Wi-Fi") && ask.contains("\"lite\""))

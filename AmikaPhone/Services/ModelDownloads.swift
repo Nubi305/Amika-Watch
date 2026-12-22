@@ -339,7 +339,7 @@ final class MindDownload {
     var mind: PhoneModelEntry? { probeMind ?? (Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind) }
 
     #if DEBUG
-    /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
+    /// -AmikaUITest -AmikaSeedMindDownload ask|progress|kept: a made-up 2.5 GB mind and no network at all, so
     /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
     /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
@@ -359,7 +359,7 @@ final class MindDownload {
                                sha256: String(repeating: "0", count: 64), size: 2_500_000_000)])
     /// Her mind and the part of her voice still to come: what the one progress line counts to.
     var total: Int { (mind?.bytes ?? 0) + (mind == nil ? 0 : voiceBytes) }
-    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes) }
+    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes, ready: ready) }
     /// The file to load, once it is there and checked.
     var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
 
@@ -381,6 +381,7 @@ final class MindDownload {
                 consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
                 ready = true
             }
+            if seed == "kept" { ready = true }  // her files kept through Delete All: here, and no consent on record
             #endif
             return
         }

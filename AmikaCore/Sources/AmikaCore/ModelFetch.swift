@@ -320,16 +320,21 @@ public enum MindDownloadGate: Equatable, Sendable {
     case go(allowCellular: Bool)
 
     /// `voiceBytes`: her voice's files still missing (VoiceDownloadPlan): asked for with her mind, in the same size.
+    /// `ready`: her file is on this iPhone and checked (ModelFetcher.isReady). Then there is nothing to ask for, consent
+    /// or not: files kept through Delete All lose their consent (MindDownload.wipe), and first run asked for a 2.6 GB
+    /// download of a mind already here (bar-fix; every product bar run stopped there). Cellular stays off without a yes.
     public static func decide(mind: PhoneModelEntry?, consent: MindDownloadConsent?, network: NetworkKind,
-                              voiceBytes: Int = 0) -> MindDownloadGate {
+                              voiceBytes: Int = 0, ready: Bool = false) -> MindDownloadGate {
         guard let mind, let file = mind.files.first else { return .notChosen }
-        guard let consent, consent.sha256 == file.sha256 else {
+        let agreed = consent?.sha256 == file.sha256 ? consent : nil
+        guard agreed != nil || ready else {
             return .ask(bytes: mind.bytes + max(voiceBytes, 0), licence: mind.licence)
         }
+        let cellular = agreed?.allowCellular ?? false
         switch network {
         case .offline: return .offline
-        case .cellular where !consent.allowCellular: return .waitForWiFi
-        default: return .go(allowCellular: consent.allowCellular)
+        case .cellular where !cellular: return .waitForWiFi
+        default: return .go(allowCellular: cellular)
         }
     }
 }
