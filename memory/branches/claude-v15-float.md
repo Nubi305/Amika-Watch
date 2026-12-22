@@ -103,3 +103,14 @@ Apple allows Picture in Picture to begin only in response to user interaction ('
 Compile 50935606888's checkup report on the CI simulator read 'float: ... NOT MEASURED [no Picture in Picture on this phone]': AVPictureInPictureController.isPictureInPictureSupported() is false there. So on CI: 'come with me' answers cannotFloat, no PiP controller is made, and FloatSwitchTests.testLeavingTheAppIsRecordedForHerCheckup returns early. The record's logic is proven by AmikaCore's FloatCheckupTests; the window opening is only seen on a real iPhone, through her checkup's float lines.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-92706 Float checkup lines: three readings in her checkup; the battery bar is a target, not a measurement
+Decision: Her checkup (Settings > About > Run her checkup) reports three float lines from a FloatRecord the window keeps per build: window opened on leaving (bar at least 0.90 of 1, opened within 5 s of leaving with the switch on); frame draw time, average (bar at most 33 ms, the frame budget's own limit); battery per hour while floating (bar at most 10% an hour, a target the agent chose, not a measurement; whole phone's use; only after 10 minutes on battery). Delete All removes the record.
+Why: the lead asked for 'a Float line the person can read on their phone', because the device-only questions in KNOWN_ISSUES (window opens on leaving, battery) cannot be measured here.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2067 agent","383d3e74:L2147 agent","383d3e74:L2193 agent","383d3e74:L2269 agent"],"by":["claude-code"]} -->
+
+## F-build-92700 After merging a lead that adds AmikaCore files, swift test fails at link time; a clean rebuild fixes it
+Tried: `swift test --filter "Float|Checkup"` in AmikaCore/ right after merging fb84ea9c9. Error: `error: link command failed with exit code 1` with undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds...' (unverified) from AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. Worked: `rm -rf .build` then the same command (52 tests in 8 suites passed). Same stale-build cause as F-gate-92700, here in AmikaCore.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2159 tool","383d3e74:L2166 agent","383d3e74:L2229 tool"],"by":["claude-code"]} -->
