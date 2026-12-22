@@ -203,3 +203,9 @@ Why: the lead's five rules did not mention wrist errands, so the agent treated t
 SpeaksFirstEvalRoundTests.swift test aFlagAfterTheCheckInRangBooksNoSecond failed with Expectation failed: (plan(&ledger, now: at(2026, 12, 8, 7, 35)).slots ...).isEmpty → false (unverified) after the five rules were added. Rule 5 says a flag after the check-in rang starts a new episode, so the test was renamed aFlagAfterTheCheckInRangBeginsANewEpisode and now asserts the new check-in.
 
 <!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2427 tool","3f48a690:L2438 agent"],"by":["claude-code"]} -->
+
+## D-87813 M5: crisis card shows before her whole reply, and her voice holds on a flagged turn
+Decision: the crisis card must not wait for her whole reply. The card shows as soon as its care is known; on a flagged turn her voice holds until the card is up, then her fixed line follows.
+Why: the lead's top-priority crisis fix, sent cross-session: "Look at whether her voice should hold until the card is up on a flagged turn: I'd say yes, card first, then her fixed line." Tests to cover it: AmikaCore order tests, the Watch order, and a UI test with a slow seeded mind; each must fail with its guard off.
+
+<!-- librarian {"since":"2026-12-22","evidence":["3f48a690:L2481 tool","3f48a690:L2485 agent"],"by":["claude-code"]} -->
