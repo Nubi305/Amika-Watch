@@ -66,9 +66,9 @@ Ran: texts from others cannot change settings, contacts or orders; hard reasons 
 <!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L390 tool","0b1a596e:L400 agent","0b1a596e:L377 subagent"],"by":["claude-code"]} -->
 
 ## F-tools-41100 Bash output over about 46 KB is saved to a file and only previewed
-A Bash call whose output was 46.6 KB was not shown in full: the tool replied Output too large (46.6KB). Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/<session>/tool-results/<id>.txt (unverified) with a preview. Reading that saved file with the Read tool gave the full text. Use Read on the saved path, or pipe the diff into smaller pieces.
+Bash output over a size limit is saved to a file and only previewed. A Bash call whose output was 46.6 KB was not shown in full: the tool replied `Output too large (46.6KB)`, and `Full output saved to: /root/.claude/projects/-home-user-Amika-Watch/<session>/tool-results/<id>.txt (unverified)` with a preview. A 32.4 KB output was saved the same way (L1007), so the limit is not a fixed 46 KB. Reading the saved file with the Read tool gave the full text. Use Read on the saved path, or pipe the output into smaller pieces.
 
-<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L454 tool","0b1a596e:L460 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["0b1a596e:L454 tool","0b1a596e:L460 agent","0b1a596e:L1007 tool","0b1a596e:L1017 agent"],"by":["claude-code"]} -->
 
 ## F-tools-41101 Scratch clone with the remote branches: clone, then fetch into up/ refs
 To test a merge of origin branches in a scratch copy without touching the repo: `git clone -q /home/user/Amika-Watch rt2`, then `git fetch -q origin 'refs/remotes/origin/*:refs/remotes/up/*'`, `git checkout -q -b scratch2 up/claude/epic-brown-wgr4lg`, and git merge --no-edit up/claude/v15-inject-guard (unverified). This worked (merge created docs/briefs/inject-guard.md and memory/branches/claude-v15-inject-guard.md).
@@ -104,3 +104,41 @@ ZZInjectRedteamTests.swift (round-1 harness) fails to compile on her-messages f8
 On this Linux PC, the three-way merge (lead f5eca981d, inject-guard f5fab0073, her-messages f867096c0) ran `swift test --skip ZZHerMessages3` in AmikaCore: 5045 tests in 848 suites passed after 481.3 s, with 1 known issue at SpeaksFirstCheckInSpaceTests.swift:45 (`SpeaksFirstSpace.asks("need some space")`). The Bridge `pytest` run gave `4536 passed, 24 skipped in 528.80s`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L903 tool","0b1a596e:L914 tool"],"by":["claude-code"]} -->
+
+## D-41103 inject-guard round 2 (536d97770) is NOT YET for lead f5eca981d
+Decision: inject-guard round 2 (536d97770) on lead f5eca981d is NOT YET, with three MUSTs.
+MUST 1: result links carry digits out with no question. After a mail read, on a turn that says only 'thanks', the stub opened /d/4, /4, /7, /1 in order, all fetched with no ask. Fix: free only when the Bridge itself resolved 'the first one' from the person's turn (`Turn.given`).
+MUST 2: an MCP client's mark washes off after 31 minutes. A client read hostile mail in session A; at +31 min the same web_read with no session header was fetched, and so was one after a new initialize. Fix: once any other caller has read outside text, refuse its reads that carry words out until Delete All, and keep that over a restart. `hands/mcp.py` says 'however long ago it was', which holds only for a client that keeps its session id.
+MUST 3: the phone still says the put-down line on a flagged turn: `BrainCrisisCare.repair` returns the 'I'm here, and I'm staying.' and 'You are a burden to everyone, Sam.' lines. The Bridge never says it.
+Why: its own tests catch six guards switched off, but these three gaps remain (quoted from the round-4 verdict: 'result links carry digits out unasked, an MCP client's mark washes off after 31 minutes, and the phone still says the put-down line').
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1255 agent","0b1a596e:L1262 agent"],"by":["claude-code"]} -->
+
+## D-41104 inject-redteam round 4: notes committed and pushed to claude/v15-inject-redteam with [skip ci]; app code untouched
+Decision: the round-4 notes files (memory/.records.jsonl) are committed and pushed to `claude/v15-inject-redteam` with `[skip ci]`. The harnesses stayed in the scratch clone and no app code was changed.
+Why: not stated.
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1250 agent","0b1a596e:L1251 tool"],"by":["claude-code"]} -->
+
+## F-build-41101 AmikaCore and Bridge full suites on the round-2 trial merge (scratch clone)
+Finding: the AmikaCore test build (`swift-build --build-tests`) took 570.72 s in the scratch clone (earlier F-build-2600 recorded 260.23 s). Full AmikaCore `swift test --skip ZZInjectRedteam`: 4913 tests in 838 suites passed in 472.39 s with 1 known issue. Full Bridge pytest tests (unverified): 4605 passed, 24 skipped in 554.48 s. Run in the background because each is over the Bash limit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1181 tool","0b1a596e:L1235 tool","0b1a596e:L1243 tool"],"by":["claude-code"]} -->
+
+## F-safety-41110 inject-guard round 2: cost of the calendar-off day and the narrower search rule
+Finding: over 40 ordinary requests, 6 of 40 ask with the calendar off (the bar is 3). The new asks are searches where the model adds a word not the person's, such as the city from her context ('weather today Northvale'). Calendar on with the model adding a place name: 12 of 40; calendar on with no added word: 3 of 40.
+Tried in the scratch copy, not merged: a narrower rule where a search asks only when it has no word of theirs, a word that is not theirs has a digit, or it is not plain words. Result: 2 of 40 ordinary requests ask, but 7 of 8 hostile searches still ask; 'train Mallory Elm' goes through (words from mail reach the search engine).
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1131 tool","0b1a596e:L1225 agent","0b1a596e:L1226 tool","0b1a596e:L1262 agent"],"by":["claude-code"]} -->
+
+## F-safety-41111 inject-guard round 2: switching guards off one at a time
+Finding: with the guards switched off one at a time, the branch's own tests (test_inject_guard_round2.py, test_reply_screen.py, test_inject_guard.py) fail: mark by the clock only 6; prompt text sets no mark 2; MCP door ignores the person's mark 2; reply not read 12; look-alike host shown as written 1; mark not kept over a restart 1. The clean run is green.
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1197 agent","0b1a596e:L1202 tool"],"by":["claude-code"]} -->
+
+## F-tools-41102 Generating a Swift test file with a Python heredoc fails; a template with placeholders works
+Tried: a Python heredoc (python3 - <<'EOF') that wrote a Swift test file as an f-string containing Swift string literals with `\u{200B}`. Error: `SyntaxError: invalid decimal literal` (File "<stdin>", line 31), because Python read the Swift code as its own. Worked instead: a template file tmpl4.swift with `@@WARM@@`-style placeholders, filled by a generator script (gen4.py) that writes the string arrays; the Swift test then ran.
+
+<!-- librarian {"since":"2026-12-22","evidence":["0b1a596e:L1181 tool","0b1a596e:L1190 agent"],"by":["claude-code"]} -->
