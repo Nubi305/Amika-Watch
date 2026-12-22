@@ -357,3 +357,13 @@ eyes_half.png (made by a 50% blend) shows as grey lids for a frame or two in eve
 2026-12-22. The Stop check (run 51066359338 on ea0b53730, all three tests passed: her mind's download carried on from the same byte, five turns stopped and answered again) and the crash-storm product bar run the app with Qwen2.5 0.5B in place of her mind. Its answers are often nonsense and say nothing about her real mind (gemma3 4B). Her real mind was last scored by the Character workflow on 2026-12-21 (81cb9db52) and last run in the app's own engine on 2026-12-05 (Mind run 47581414656). So a release candidate also needs a Character run on its exact sha before its answers are called good.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27826 Her moves need a reason: nod, look left, look right, from what is happening
+The person approved the bent-drawing full-body motion (2026-12-22, "much better") and asked whether she knows how to move and why (nod, turn her head, look right and left). Decision: every move bigger than breathing carries a named reason a test can read. Sent to voice-motion as its third, separate push after its five changes and the head-turn step (D-27825): they speak -> faces them; a pause -> nod; thinking -> up and to one side; yes -> nod, no -> small shake; a new card -> looks at it, then back; idle -> left and right about equally every 6-14 s; care, crisis and Reduce Motion -> still and facing them. Rejected: random big moves without a cause.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27803 Pack v10 changes only the talking mouths and the half blink, and build 51's own importer takes it
+Pack v10 (private, 58.0 MB, 402 files, same names as v8) replaces mouth a/e/i/o/u and eyes_half in all nine sizes; 63 files differ from v8, manifests only in their byte totals. Checked 2026-12-22 on Linux with ArtPackImport compiled from fb84ea9c9 (build 51) and with the newer importer on 984c5df71: both keep all nine targets (phone-full 250 files). Not checked on a phone. Lesson: at small sizes paint the scaled face itself, not its difference from the base; the difference left ghost lines in the Watch blink.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
