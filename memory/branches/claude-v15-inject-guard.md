@@ -293,3 +293,13 @@ Swift test compile error: `cannot pass function of type '(AmikaLink, CareNotice?
 `InjectGuardTests.anErrandThroughAskReachesHerHands` sends the errand through Ask's run and her hands' gate on Linux and passes. Results: 'set a timer for 7 minutes' gives 'I ask before I do that. Ask me in Amika and say yes there.' with no timer set; 'what should I have for lunch' reaches her mind; 'what reminders do I have' is answered as before. It uses a stand-in for the app's own turn code, so the real app path is not measured; it needs the crisis screen bundled (ci.yml's apple job does, a probe does not).
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2351 tool","bab13026:L2365 agent"],"by":["claude-code"]} -->
+
+## F-general-66200 Round 2 over-asking count and narrower-rule trial (stand-in simulator, not a real model)
+Simulator with calendar on, 40 ordinary requests per day, two mails and a web page read. Day 1 with AGENT.md defaults: lead asks 8, round 1 asks 22, round 2 asks 22, so 14 new questions for each round (bar 3 of 40, set by the lead). Day 2 defaults: lead 5, round 1 24, round 2 26, so 19 and 21 new. With every AGENT.md line on, day 1 is still 14 new. A narrower rule in a scratch copy (plain web search up to 10 ordinary words with no addresses and at most two digits they did not say; the front page of a named site; files_open unchanged) gives 1 new on day 1 and 3 on day 2. In that scratch copy 490 pass and 4 fail, all four variants of test_a_search_that_is_more_than_reworded_asks, which expect a search with names or a street to ask. Tool results were stubbed, so these are not real-model behaviour. Not built into the branch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2467 tool","bab13026:L2476 tool","bab13026:L2479 agent"],"by":["claude-code"]} -->
+
+## F-general-66201 Tool in bridge/hands/__init__.py has ask_line, not confirm_line
+A scratch script that stubbed tools by setting confirm_line failed with `AttributeError: 'Tool' object has no attribute 'confirm_line'`. The Tool dataclass's ask line is `ask_line` (with `also_ask_line` for the also_uses door). Use `ask_line` when building a stub or a day simulation from the registry.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2440 agent","bab13026:L2442 tool"],"by":["claude-code"]} -->
