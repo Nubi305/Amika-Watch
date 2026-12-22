@@ -36,3 +36,28 @@ Turning off each guard in the crash-hunt bound, cut, thread cap and still-thinki
 In a scratch worktree `git rev-parse --verify -q origin/claude/epic-brown-wgr4lg` printed REF MISSING, so the gate's app-files-parse step checked nothing. Worked: run `/opt/swift/usr/bin/swiftc -parse` on each changed .swift file (git diff --name-only against the base) by hand.
 
 <!-- librarian {"since":"2026-12-21","evidence":["67315fa1:L272 agent","67315fa1:L278 agent"],"by":["claude-code"]} -->
+
+## F-crash-82401 Release-probe main-gap bar failed on Compile 50960220952 (crash-hunt head d02719901)
+Compile 50960220952 on claude/v15-crash-hunt head d02719901 ran release-probe red: `-[AmikaPhoneUITests.ReleaseProbeUITests test3TextWithHerMind]` failed at 57.956 s (ReleaseProbeUITests.swift:102). `main_gap_bar.py` (3 s bar while running) failed the running windows: mind-nopoll max 8.212 s, mind-novoice max 17.221 s, mind-nopet max 3.069 s. Apple job success; core-mac cancelled.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L514 tool","67315fa1:L520 tool"],"by":["claude-code"]} -->
+
+## F-crash-82402 Release-probe bar script: each rule has a test that fails when the rule is switched off
+Turning off, in a scratch copy, the 3 s bar while running, the worse-than-idle rule, the window-carry rule (a window belongs to the reply it fell in), the learner-not-idle-reference rule, or the mind-cut/error-ends-reply rule makes a test in `.github/scripts/test_main_gap_bar.py` fail. Baseline: 6 passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L525 agent","67315fa1:L530 tool"],"by":["claude-code"]} -->
+
+## F-merge-82400 care-after on top of crash-hunt conflicts in six files; BrainTurn.swift keep call clashes
+Trial merge of crash-hunt `0fb67f869` into lead `7704343e7` (after removing conflict markers in docs/compile/REQUEST.md) and then origin/claude/v15-care-after gives content conflicts in AmikaCore/Sources/AmikaCore/BodyClip.swift, AmikaCore/Sources/AmikaCore/BrainTurn.swift, AmikaCore/Tests/AmikaCoreTests/BodyClipTests.swift, AmikaPhone/AmikaPhoneApp.swift, AmikaPhone/Interaction/HeartRelay.swift and CHANGELOG.md. In BrainTurn.swift the lead side has `memory.keep(kept, flagged: crisis)` and care-after has `memory.keep(kept, flagged: crisis, care: care)`. Care-after against the lead alone conflicts in five of those files (not the docs).
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L437 tool","67315fa1:L446 tool"],"by":["claude-code"]} -->
+
+## F-tools-82401 The built-in removal check refuses rm on a shell variable path
+`rm -rf $S/wt $S/*.log` was refused: "Dangerous rm operation detected ... The target '$S/*.log' is a shell variable expansion". The check says a form like `"${S:?}"/*.log` is accepted; a literal absolute path also works. The agent used a new worktree path instead of running the removal.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L404 tool"],"by":["claude-code"]} -->
+
+## F-tools-82402 A failed git worktree add leaves the next cd and gate in the main checkout
+`git worktree add -f --detach $S/wt2 7704343e7` failed (`fatal: invalid reference: 7704343e7`), so the `cd $S/wt2` did not run. The chained `ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv` then made `amika-watch-bridge/.venv/.venv` inside the existing venv in the main checkout, and check_all.sh started in the main checkout (killed with pkill, the link removed). Check that `git worktree add` succeeded before cd and before starting the gate.
+
+<!-- librarian {"since":"2026-12-22","evidence":["67315fa1:L409 agent","67315fa1:L410 tool","67315fa1:L415 agent","67315fa1:L420 tool","67315fa1:L425 agent"],"by":["claude-code"]} -->
