@@ -145,7 +145,7 @@ struct HerMessagesScreen: View {
                         .font(.footnote)
                 }
                 Toggle("Sign Her Messages", isOn: binding(\.signature))
-                Text("She holds and asks you about money, codes and passwords, addresses and places, new times or plans, legal or medical questions, anything tense, anyone asking if they're talking to an AI, and anything she isn't sure of. At most \(HerMessages.maxPerHour) replies to one person an hour.")
+                Text("By herself she answers only greetings, small talk and good news, about \(Int(HerMessages.waitForMore)) seconds after they write, so a second text can still stop her. Questions wait for you with her draft, and while anything from someone waits, she sends them nothing alone. She also asks you about money, codes and passwords, addresses and places, new times or plans, legal or medical questions, anything tense, anyone asking if they're talking to an AI, and anything she isn't sure of. At most \(HerMessages.maxPerHour) replies to one person an hour.")
                     .font(.footnote)
             }
         }
