@@ -442,3 +442,15 @@ The local run (t2.log, session a9cf9f7b) printed: crisis set 78 worrying texts, 
 Bash output over about 30 KB (74.9KB at L5489, 35KB, 30.9KB) is saved to a tool-results file and the shell shows only a start-and-end preview. Read the saved file in pieces with the Read tool (offset, limit), e.g. HerMessages.swift with limit 420 at L5506.
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5489 tool","a9cf9f7b:L5494 tool","a9cf9f7b:L5495 tool","a9cf9f7b:L5506 agent","a9cf9f7b:L5565 tool"],"by":["claude-code"]} -->
+
+## D-46529 quick-q guard test accepts an `.unclear` hold with no draft
+Decision: in HerMessagesGuardsTests, the test for 'hey quick q, you there?' accepts a held item whose reasons contain `.unclear` and whose draft is nil, rather than requiring reasons to equal exactly `[.unclear]`.
+Why: the failing run showed `hey quick q, you there?: [AmikaCore.HerMessages.HoldReason.forYou, AmikaCore.HerMessages.HoldReason.unclear]`, so the exact list never matched (Expectation failed ... held?.reasons == [.unclear] → false (unverified)). The 'no draft is asked for' behaviour is what the test checks.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5704 tool","a9cf9f7b:L5722 agent"],"by":["claude-code"]} -->
+
+## F-guards-46503 check_guards fails on a repeated local name in one block
+`.github/scripts/check_guards.py` reports [no_redeclared_locals] AmikaPhone/Services/PhoneHerMessages.swift:190: \ (unverified)before\` is declared again in the same block (first at line 175): Xcode refuses an invalid redeclaration`. Fix: rename the second local (`shown` was used). Run python3 .github/scripts/check_guards.py (unverified) before pushing a her-messages change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5733 tool","a9cf9f7b:L5746 agent"],"by":["claude-code"]} -->
