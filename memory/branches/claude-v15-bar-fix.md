@@ -66,3 +66,37 @@ Status: Bar probe 50963490380 queued; result not measured.
 `AmikaCore` test `theAppKeepsTheFileOnDiskInsideTheCallbackNotInTmpOrMemory` (LandedTransferTests.swift:134) fails if the app source contains `temporaryDirectory`. The new refused-download test seed used `FileManager.default.temporaryDirectory`, which failed the Swift suite on the full gate. Fix: use `PhoneModels.directory.appendingPathComponent("refused-test", isDirectory: true)`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L653 agent","59bbbead:L661 agent"],"by":["claude-code"]} -->
+
+## D-56804 Merge the lead before running the bar's gate and Mac run
+Decision: merge the lead claude/epic-brown-wgr4lg (7704343, 134 commits ahead) into claude/v15-bar-fix before the full gate and the Mac run, so both cover the current code.
+Why: the lead had moved 134 commits ahead of the bar-fix branch.
+Rejected: running the gate and Mac run on the older base (not stated in the transcript).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L788 agent","59bbbead:L789 agent"],"by":["claude-code"]} -->
+
+## D-56805 Remove the release-probe line from docs/compile/REQUEST.md on the lead merge
+Decision: when merging the lead into bar-fix, the `release-probe` line added for this branch was dropped from docs/compile/REQUEST.md, keeping the other sides' entries.
+Why: the agent's stated reason: it would start the long release-probe job in other people's Compiles.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L798 agent","59bbbead:L799 agent"],"by":["claude-code"]} -->
+
+## D-56806 Split the bar-fix push: code with [skip ci] first, then docs-only request
+Decision: push the code change with [skip ci] first, then a docs-only change to docs/bar/REQUEST.md, so only the Bar probe starts.
+Why: the agent's stated reason at L840: 'push in two parts this time'; the earlier push had started nothing useful and would have restarted the queued macOS runs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L840 agent","59bbbead:L841 agent","59bbbead:L849 agent"],"by":["claude-code"]} -->
+
+## F-ci-56803 macOS runners can leave a queued job unassigned; the release-probe job hits a 1h15m limit
+Bar probe 50963490380 (signed download) queued at 03:29 UTC and had no Mac after 12 minutes; its download job ended cancelled at 04:23 UTC with the annotation 'The job was not acquired by Runner of type hosted even after multiple attempts'. Compile 50963490338's release-probe job was cancelled at 05:03 UTC with 'The job has exceeded the maximum execution time of 1h15m0s', after the probe's own stop at 42 min (sleep 2520 then pkill -INT xcodebuild). Read the Stop and download results with gh api jobs logs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L721 tool","59bbbead:L751 tool","59bbbead:L761 tool","59bbbead:L766 agent"],"by":["claude-code"]} -->
+
+## F-process-56800 A [skip ci] push that only changes notes starts no workflow
+Pushing the notes index as `bar-fix: notes index [skip ci]` left the queued runs queued and started none; the agent then saw the run list unchanged. Use it for intermediate pushes while macOS runs are queued.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L737 agent","59bbbead:L743 agent"],"by":["claude-code"]} -->
+
+## F-tests-56802 Release-probe Stop test fails if the reply has already ended
+chatStop exists only while the chat is busy (AmikaPhone/Views/ChatStatusBar.swift:49, inside `if status.isBusy`). In Compile 50963490338, test5StopANewMessageAndTheBackground failed with Failed to tap "chatStop" Button: No matches found for first query match sequence (unverified), because her reply had ended before the tap. The fix taps where Stop is and retries up to three times (commit 2653845).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L761 tool","59bbbead:L774 tool","59bbbead:L782 agent"],"by":["claude-code"]} -->
