@@ -318,3 +318,9 @@ Rejected: her-messages' own budget setting (0...8, default 4, Settings > Moments
 The gate's `DeleteAllDuringLearnTests` stem test failed on claude/v15-her-messages with `"No stem of his words is made off her turn's task: every place that leaves the task is known" recorded an issue at DeleteAllDuringLearnTests.swift:308:9`. Cause: the crisis screen's detached read of a contact's text (HerMessages.swift, CrisisScreen.fullRead) was not listed. Fix: add the file with its reason to the list in DeleteAllDuringLearnTests.swift (commit b5af8c8c). The gate rerun is on ed1b76d73.
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L4925 tool","a9cf9f7b:L4931 tool","a9cf9f7b:L4939 agent"],"by":["claude-code"]} -->
+
+## D-46519 Reply for Me sends alone only small talk, only with the crisis model's own reading
+A reply goes without the person only when every sentence of theirs is a known small-talk or good-news form and every piece of her draft is one of HerMessages.herForms; all else is held. Worried, unscreened, disguised or non-English texts set Contact.unlooked: her drafts for them are cancelled and their next texts held until the person dismisses or answers it. No reading by the crisis model (missing, loading, timed out, errored) means hold. The daily budget is the lead's ProactiveDial/ProactiveBudget; the her-messages duplicate was removed.
+Why: Inject red team and crisis-audit r10: block lists and safe-word lists leaked (3 of 110, 11 of 55, 7 of 42 fresh inputs),
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
