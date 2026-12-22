@@ -113,7 +113,8 @@ struct BodyClipTests {
         #expect(Set(BodyCue.shy.clips) == [.hair, .clasped] && Set(BodyCue.teased.clips) == [.hair, .hips])
         #expect(BodyCue.playful.clips == [.hips] && BodyCue.dontKnow.clips == [.shrug])
         #expect(BodyCue.thinking.clips == [.chin] && BodyCue.askBack.clips == [.chin])
-        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases))
+        // Every clip but the walk (Home's wander plays that one while she walks) answers some cue.
+        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk]))
     }
 
     // MARK: the director
@@ -182,14 +183,17 @@ struct BodyClipTests {
         var ledger = SpeaksFirstLedger()
         let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
         ledger.turnEnded(.flagged, at: t0)
-        #expect(AliveConditions.care(ledger: ledger))
-        let held = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger))
+        #expect(AliveConditions.care(ledger: ledger, at: t0))
+        let held = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: t0))
         let frames = Self.play(.idle, seconds: 8, cues: [(1, .greeting), (2, .thanked)], touches: [3],
                                states: [(4, .thinking)], conditions: held)
         #expect(frames.allSatisfy { $0.frame.body.clip == nil && $0.frame.body.fidget == nil })
         ledger.turnEnded(.clear, at: t0.addingTimeInterval(60))
-        #expect(!AliveConditions.care(ledger: ledger))
-        let clear = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger))
+        // One clear turn lifts the hold, not the episode: care holds through the check-in window (review-64 MUST 1).
+        #expect(AliveConditions.care(ledger: ledger, at: t0.addingTimeInterval(120)))
+        let after = t0.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum + 60)
+        #expect(!AliveConditions.care(ledger: ledger, at: after))
+        let clear = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger, at: after))
         #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .greeting)], conditions: clear)).map(\.name) == [.wave])
         // A cue given in care does not wait for care to lift.
         var director = AliveDirector(seed: 5, start: 0)

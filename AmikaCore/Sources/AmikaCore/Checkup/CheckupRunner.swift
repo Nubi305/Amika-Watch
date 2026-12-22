@@ -2,8 +2,8 @@ import Foundation
 
 // Her checkup's run (docs/briefs/checkup.md items 1, 3 and 5): each check in turn, each with its own bound, so a
 // step that never ends is reported as timed out and the checkup goes on. The whole run is sealed (CheckupSeal).
-// The device's side (her model, voice, the Watch, MetricKit) is behind `CheckupProbes`; the app gives the real one,
-// the tests fakes. Every number in the report is a number; nothing a probe says as text reaches it.
+// The device's side (her model, voice, the Watch, crash-shield's crashes and hangs) is behind `CheckupProbes`; the
+// app gives the real one, the tests fakes. Every number in the report is a number; nothing a probe says as text reaches it.
 
 /// One turn of her mind, as the model counted it.
 public struct CheckupTurnNumbers: Sendable, Equatable {
@@ -31,7 +31,12 @@ public struct CheckupSample: Sendable, Equatable {
 public struct CheckupLaunch: Sendable, Equatable {
     public var coldMs: Double?
     public var warmMs: Double?
-    public init(coldMs: Double?, warmMs: Double?) { (self.coldMs, self.warmMs) = (coldMs, warmMs) }
+    /// False when iOS started the process (prewarm, a background relaunch for a place reminder or the Watch): its
+    /// start-to-active time is minutes or hours, not a launch, so cold is not measured (review-63 item 1).
+    public var coldForeground: Bool
+    public init(coldMs: Double?, warmMs: Double?, coldForeground: Bool = true) {
+        (self.coldMs, self.warmMs, self.coldForeground) = (coldMs, warmMs, coldForeground)
+    }
 }
 
 public enum CheckupFileKind: String, Sendable, CaseIterable { case mind, voice, crisis }
@@ -176,7 +181,7 @@ public final class CheckupRunner: Sendable {
 
     /// The steps, in order: what the progress line counts.
     public static let steps = ["launch", "files", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
-                               "MetricKit", "device readings"]
+                               "crashes and hangs", "device readings"]
 
     /// Runs every check (about 5 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
     /// at the next step with what it has, marked cancelled.
@@ -215,7 +220,9 @@ public final class CheckupRunner: Sendable {
         // Launch.
         step("launch")
         if case .value(let launch) = await CheckupWait.bounded(limits.quick, { await probes.launch() }) {
-            results.append(CheckupResult(.launchCold, value: launch.coldMs, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs), note: .thisLaunch))
+            let cold = launch.coldForeground ? launch.coldMs : nil
+            results.append(CheckupResult(.launchCold, value: cold, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs),
+                                         note: launch.coldForeground ? .thisLaunch : .notForegroundLaunch))
             results.append(CheckupResult(.launchWarm, value: launch.warmMs, unit: .ms, bar: .atMost(CheckupBars.warmLaunchMs)))
         } else {
             results.append(.timedOut(.launchCold, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs)))

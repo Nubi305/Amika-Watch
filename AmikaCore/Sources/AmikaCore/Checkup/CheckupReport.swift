@@ -24,10 +24,27 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case notInThisBuild = "not in this build"
     case hangWatchOff = "hang watch off"
     case noAnswer = "no answer within the bar"
+    /// A number no device gives (a planted or broken reading): it is left out, not printed.
+    case outOfRange = "out of range"
+    /// The process was started by iOS (prewarm, a background relaunch), not by a tap: its start-to-active time is
+    /// not a cold launch.
+    case notForegroundLaunch = "not a foreground cold launch"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
     case ms, tokensPerSecond = "tok/s", mb = "MB", percent = "%", count = "", ratio = "of 1"
+
+    /// What a reading in this unit can be on an iPhone and its Watch. A value outside it is a broken or planted
+    /// reading (review-63: an epoch printed as `launch cold: 1797870240000 ms`): the line says "out of range".
+    public var plausible: ClosedRange<Double> {
+        switch self {
+        case .ms: 0...3_600_000  // an hour: every check is bounded well under it
+        case .tokensPerSecond: 0...100_000
+        case .mb: 0...1_048_576  // 1 TB
+        case .percent, .ratio: 0...1
+        case .count: 0...1_000_000
+        }
+    }
 }
 
 public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
@@ -81,7 +98,9 @@ public struct CheckupResult: Codable, Sendable, Equatable {
     public init(_ check: CheckupCheck, index: Int? = nil, value: Double?, unit: CheckupUnit, bar: CheckupBar?,
                 verdict: CheckupVerdict? = nil, note: CheckupNote? = nil) {
         (self.check, self.index, self.value, self.unit, self.bar, self.note) = (check, index, value, unit, bar, note)
-        if let verdict {
+        if let value, value.isFinite, !unit.plausible.contains(value) {
+            (self.value, self.verdict, self.note) = (nil, .notMeasured, .outOfRange)
+        } else if let verdict {
             self.verdict = verdict
         } else if let value, value.isFinite {
             self.verdict = bar.map { $0.passes(value) ? .pass : .fail } ?? .pass
@@ -139,6 +158,12 @@ public struct CheckupReport: Codable, Sendable, Equatable {
 
     public static let title = "Amika checkup"
 
+    /// What a run leaves on the iPhone, said in every report (review-63 item 2). Everything else it touches is made
+    /// side-effect free: no speech assets are asked for, her voice's Lab timings and the 3D mouth plan skip its lines,
+    /// and nothing reaches her memory, learning, chat, recaps or notifications (CheckupSeal).
+    public static let leavesBehind = "leaves behind: her mind's loads and replies in the Lab's mind counts; "
+        + "crash-shield's marks while her voice and mind run"
+
     /// The report as it is shown and shared: no date, no name, no place, no identifier.
     public var text: String { render(environment: Self.cleaned(environment)) }
 
@@ -153,14 +178,16 @@ public struct CheckupReport: Codable, Sendable, Equatable {
             + "\(count(.error)) error, \(count(.notMeasured)) not measured"
         if cancelled { summary += " (cancelled before the end)" }
         lines.append(summary)
+        lines.append(Self.leavesBehind)
         return lines.joined(separator: "\n")
     }
 
     /// Each header field kept only in the shape it must have: versions "27.2.1", a build "35", a model name that
-    /// starts with a known open model family. Anything else is "unknown" (nil).
+    /// starts with a known open model family. Anything else is "unknown": a version or build as nil, a mind that is
+    /// there but not named as one of hers as the word itself (the Release probe's small test model reads so).
     public static func cleaned(_ env: CheckupEnvironment) -> CheckupEnvironment {
         CheckupEnvironment(appVersion: version(env.appVersion), appBuild: build(env.appBuild), iosVersion: version(env.iosVersion),
-                           watchOSVersion: version(env.watchOSVersion), modelName: model(env.modelName), simulator: env.simulator)
+                           watchOSVersion: version(env.watchOSVersion), modelName: env.modelName.map { model($0) ?? "unknown" }, simulator: env.simulator)
     }
 
     static func version(_ s: String?) -> String? { dotted(s, parts: 1...4, digits: 3) }
@@ -179,7 +206,8 @@ public struct CheckupReport: Codable, Sendable, Equatable {
     /// The open model families her mind can be (phone_models.json, phone-bakeoff's candidates).
     public static let modelFamilies = ["gemma", "qwen", "llama", "phi", "smollm", "mistral", "granite", "ministral"]
     /// What may follow the family: version and size marks only.
-    static let modelMarks: Set<String> = ["it", "instruct", "chat", "gguf", "k", "m", "s", "l", "xl", "f16", "bf16", "mlx"]
+    /// "qat": quantization-aware trained (her new mind, gemma-4-12b-it-qat-q4_0; mind-up).
+    static let modelMarks: Set<String> = ["it", "instruct", "chat", "gguf", "k", "m", "s", "l", "xl", "f16", "bf16", "mlx", "qat"]
 
     static func model(_ s: String?) -> String? {
         guard let s, (1...64).contains(s.count),
