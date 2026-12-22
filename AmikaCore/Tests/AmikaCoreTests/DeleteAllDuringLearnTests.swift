@@ -303,6 +303,7 @@ struct DeleteAllDuringLearnTests {
             "PocketTurn.swift": "the crisis screen's model loaded off the main thread",
             "TurnVerdicts.swift": "the crisis screen run off main, before her turn is asked (no turn epoch then)",
             "CrashShieldBreadcrumbs.swift": "crash-shield's breadcrumb file written on its own queue; a crumb has no text field",
+            "HerMessages.swift": "the crisis screen (CrisisScreen.fullRead) on a contact's text, outside any turn of hers; no stem",
             "SoulTurnOrder.swift": "the crisis screen over the soul screen texts, off main, before her turn is asked; no stem",
         ]
         #expect(found == Set(known.keys), "a new place leaves the turn's task: read it for stems of his words, then list it")
