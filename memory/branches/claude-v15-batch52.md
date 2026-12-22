@@ -367,3 +367,14 @@ The person approved the bent-drawing full-body motion (2026-12-22, "much better"
 Pack v10 (private, 58.0 MB, 402 files, same names as v8) replaces mouth a/e/i/o/u and eyes_half in all nine sizes; 63 files differ from v8, manifests only in their byte totals. Checked 2026-12-22 on Linux with ArtPackImport compiled from fb84ea9c9 (build 51) and with the newer importer on 984c5df71: both keep all nine targets (phone-full 250 files). Not checked on a phone. Lesson: at small sizes paint the scaled face itself, not its difference from the base; the difference left ghost lines in the Watch blink.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27804 Why she stood still with her whole-body art on build 51: gestures and feelings never reached the screen
+2026-12-22, after the user imported pack v10: "she is not really moving or showing real emotions". Traced in code (the lead and a Fable 5.2 trace agree), all ours, none of it the import: (1) a body in one picture (`groups`) is drawn by a player that was handed no clips and could not draw one; (2) the tag her mind puts on each part was dropped in BrainOnIPhone and PhoneBrainTurn, so her face never got it on the phone; (3) idle moves turn body parts that picture does not have; (4) Low Power Mode paused every frame; (5) no listening look for the phone's own Talk and a thinking look only after 12 s; (6) after a spoken reply her mouth went on for as long as she had spoken; (7) batch67's wander would have slid that body without steps. Fixed on claude/v15-alive-now (415ecb9f6 and step 2), pixel tests AliveNowPicturesTests and AliveNowUITests. Lesson: an import check is not "it plays": follow a motion to the pixel before saying she does it (the lead had told the user build 51 waves; it did not).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27827 Her whole body bends live in the app, and her face gets more to say (live-bend, face-life)
+Two workers from claude/v15-batch67: live-bend (one displacement field over the finished picture, Swift and a Metal layer shader, driven by the director; takes over the 12-degree head turn of D-27825 from voice-motion) and face-life (gaze, brows, blush, softer and open-laughing states with fallbacks, feelings that arrive and linger, she comes closer on Home while they talk). The lead alone draws the new face pictures from her approved art and tries the field on it. They ship after the next TestFlight build, not in it.
+Why: The user, 2026-12-22: 'I need a real her to feel like a real person', then 'use as many agents as you need'. The approve
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
