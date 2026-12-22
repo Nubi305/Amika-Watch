@@ -38,3 +38,38 @@ tools/live3d/motion_judge.py Mannequin drew faces far-first with no depth buffer
 In tools/live3d/springcheck/Tests/SpringCheckTests/MotionDumpTests.swift, #expect(MotionBone.allCases.map(\.rawValue) == ["hips", ...]) (unverified) failed with `error: type of expression is ambiguous without a type annotation`. MotionBone is `enum MotionBone: Int`, so its raw values are Int, not strings. Fix: compare case names with MotionBone.allCases.map { "\($0)" } == [...] (unverified).
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L477 tool","27b22fcf:L486 agent","27b22fcf:L489 tool"],"by":["claude-code"]} -->
+
+## D-18201 The clips for Think, Talk and Laugh beat today's formulas on the numbers and go in (Talk cut into…
+Decision: the clips for Think, Talk and Laugh beat today's formulas on the numbers and go in (Talk cut into separate moves; Laugh about 3 s, once per laugh). Idle and Wave keep the formula.
+Why: Idle holds her arms out like a game character; the Wave clip is a big leaning hail and its toned-down version looks like pointing; the small one hardly shows. Jerk, bones moving and hand-in-skirt numbers are in docs/reports/motion-clips/README.md.
+Rejected: not stated.
+Status: the lead has not ruled; the remaining clips wait on it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L579 agent","27b22fcf:L617 agent"],"by":["claude-code"]} -->
+
+## D-18202 Use the clips for shape and arms only
+Decision: use the clips for shape and arms only. Build long idles from several bases with noise, weight shifts and no-repeat mixing on top. Author the missing conversational moves from key poses with spring timing and seeded variation, where a clip is thin. Step 3 report stays the same: idle, talk, wave, laugh, think against the formulas, with pictures.
+Why: 17 of 26 clips are hand-keyed over one 2.5 s Idle base and run 1.1 to 5 s long; a short idle loop would be the 'main tell' MOTION_SPEC warns about.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L589 agent","27b22fcf:L617 agent"],"by":["claude-code"]} -->
+
+## F-art-18203 Every motion row misses the 1 cm/s foot-slide bar (1.9 to 2.8 cm/s at p95, today's motion…
+Every motion row misses the 1 cm/s foot-slide bar (1.9 to 2.8 cm/s at p95, today's motion included); the clips' own feet do not move, the layers on top do. In WeightShiftLayer.pose the hips can jump 5.8 mm in one frame when weight changes sides. The formula wave bends the elbow 88 degrees off its hinge. Think's hands reach 0.99 self-repeat against the 0.95 limit. Measured on the Python stand-in, not the Swift director; ten-minute run, care, Reduce Motion, CPU per frame and the blind side-by-side are not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L579 agent"],"by":["claude-code"]} -->
+
+## F-art-18204 art/MOTIONSOURCES.md lists all 26 clips with made-from source, length and SHA-256; 17 are…
+art/MOTION_SOURCES.md lists all 26 clips with made-from source, length and SHA-256; 17 are hand-keyed over UAL1 Idle_Loop (Idle.glb is the Idle_Loop itself). The sources are as LICENSE.txt says; the original zips were not downloaded, so their hashes are unchecked, and no clip was matched frame by frame to its original. Blocked hosts: quaternius.com, opengameart.org, kaylousberg.itch.io.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L596 tool","27b22fcf:L601 tool","27b22fcf:L618 tool"],"by":["claude-code"]} -->
+
+## F-ci-18200 The 'app files parse' step compares app files against origin/claude/epic-brown-wgr4lg
+The 'app files parse' step compares app files against origin/claude/epic-brown-wgr4lg. In a worker clone where that ref was never fetched, the step printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` and still passed without checking anything. Fix: `git fetch -q --depth=1 origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`, then the step ran over 35 changed app files and passed (exit 0).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L535 agent","27b22fcf:L538 tool"],"by":["claude-code"]} -->
+
+## F-tools-18201 Running checkall's AmikaCore swift test inside a 30-minute part was cut off with [killed]
+Running check_all's AmikaCore swift test inside a 30-minute part was cut off with `[killed]`. Rerunning that step alone as a background run with timeout 5400000 finished: 4742 tests in 815 suites passed with 1 known issue (about 464 s per long suite).
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L546 agent","27b22fcf:L547 agent","27b22fcf:L561 tool"],"by":["claude-code"]} -->
