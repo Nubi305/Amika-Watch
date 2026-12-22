@@ -31,7 +31,7 @@ struct SpeaksFirstOffTests {
                                            macCounts: false, afterFlag: .checkIn, eventDays: days)
             states += 1
             booked += d.slots.count
-            for (_, slots) in Dictionary(grouping: d.slots, by: { cal.startOfDay(for: $0.fireDate) }) { #expect(slots.count <= settings.dailyBudget) }
+            for (_, slots) in Dictionary(grouping: d.slots, by: { cal.startOfDay(for: $0.fireDate) }) { #expect(slots.count <= SpeaksFirstPlan.dailyCap(settings)) }
             for slot in d.slots { #expect(!settings.quietHours.contains(slot.fireDate, calendar: cal), "\(slot.fireDate)") }
             off += SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: ledger, thread: thread,
                                           macCounts: false, eventLines: false, afterFlag: .checkIn, eventDays: days).slots.count

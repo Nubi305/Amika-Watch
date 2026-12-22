@@ -84,7 +84,7 @@ struct ProactiveReserveTests {
         // her morning tomorrow; the gate already has both of tomorrow's places (her ledger has none): nothing is planned
         let now = at(2027, 3, 1, 12, 0, ny)
         var settings = AmikaSettings()
-        settings.proactiveBudget = 2  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
+        settings.proactiveBudget = 2  // a cap of 2 a day (ProactiveBudget, as the Quiet preset sets it)
         let decide = { (spent: Int) in
             SpeaksFirstPlan.decide(now: now, calendar: self.ny, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
                                    macCounts: false, eventLines: true, spent: { _ in spent })

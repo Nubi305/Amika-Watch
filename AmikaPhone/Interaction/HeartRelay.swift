@@ -66,10 +66,30 @@ struct MomentsSettingsSection: View {
                        Task { await PhoneHands.shared.rewritePending() } })  // what is booked takes the new words
     }
 
+    /// The dial: choosing a preset also sets the day's count to the preset's (the Stepper then moves it, 0 to 12).
+    private var dialPreset: Binding<ProactiveDial> {
+        Binding(get: { model.settings.proactiveDial },
+                set: { model.settings.proactiveDial = $0; model.settings.proactiveBudget = $0.budget })
+    }
+
     var body: some View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            // steal #9: one dial for how forward she is; a preset sets the day's count, which they can set to any of
+            // 0 to 12 (D-27809's budget, default 4; review-64)
+            Picker("How forward she is", selection: dialPreset) {
+                ForEach(ProactiveDial.allCases, id: \.self) { dial in
+                    Text(dial.title).tag(dial)
+                }
+            }
+            .accessibilityIdentifier("proactiveDialPicker")
+            Stepper("Speaks first: \(ProactiveBudget.clamped(model.settings.proactiveBudget)) a day",
+                    value: $model.settings.proactiveBudget, in: ProactiveBudget.range)
+                .accessibilityIdentifier("proactiveBudgetStepper")
+            Text(ProactiveBudget.line(model.settings.proactiveBudget) + " " + model.settings.proactiveDial.waitLine)
+                .font(.footnote)
+                .foregroundStyle(.amikaText)
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle(HerReminder.switchTitle, isOn: showsReminderWords)
@@ -101,11 +121,6 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
                 .accessibilityIdentifier("momentBedtimeToggle")
-            // her-messages step 6 (D-27809): how many lines she may start a day on this iPhone, their choice
-            Stepper(value: $model.settings.proactiveBudget, in: ProactiveGate.budgetRange) {
-                Text(model.settings.dailyBudget == 0 ? "She starts no lines" : "Her lines a day: \(model.settings.dailyBudget)")
-            }
-            .accessibilityIdentifier("proactiveBudgetStepper")
         } header: {
             Text("Moments")
         } footer: {
@@ -267,8 +282,11 @@ enum SpeaksFirstPhone {
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 
-    /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
-    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger) }
+    /// Whether care holds now for all she starts on her own: her face and body (AliveCareSource: no clips, no cues, the
+    /// calm idle), the greeting on open, her wander, her wave and her call. The care EPISODE, not the hold: one clear
+    /// turn after a flag lifts the hold, but she stays calm through the check-in window (review-64 MUST 1;
+    /// AliveConditions.care(ledger:at:) is the same reading of the ledger).
+    static func careEpisode(at now: Date = Date()) -> Bool { book.careEpisode(turn: nil, at: now) }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
     static func macAnswered(now: Date = Date()) {

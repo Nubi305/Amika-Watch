@@ -991,7 +991,7 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   Since round 6 such a sentence is never read as an event of theirs either.
 - **She speaks first about their events by default (her-sense; it had been closed after round 7):** her lines about a
   thing the person told her (a word on its morning, how it went after) are on (SpeaksFirstPlan.eventLinesDefault, pinned
-  by SpeaksFirstOffTests), inside the person's daily number ("Her lines a day", 0 to 12, 4 at first; 0 turns them off)
+  by SpeaksFirstOffTests), inside the person's daily number ("Speaks first" in Settings > Moments, 0 to 12, 4 at first; 0 turns them off)
   and outside quiet hours. None during a care episode, none before the check-in's morning after a flagged turn (R-27805),
   none about anything a flagged turn holds, none after an ask for space. The ruling it replaces (F-rules-01) closed them
   because each fresh blind set found a new harm class (round 7 on blind7: a thing cut wrong 1 state of 18, a called-off
