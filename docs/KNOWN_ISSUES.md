@@ -920,6 +920,8 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **The freeze probe (PhoneFreezeProbe, iPhone):** stops of the main thread of 0.25 s or more, sampled at 0.25, 0.5, 1,
   2, 4, 8, 16 and 32 s, in the report the person can send. A stop of 2 s or more makes a report by itself; shorter
   ones only count, and ride in that run's report. A slow launch is said there too, and never makes one.
+  - **Checked on the iPhone simulator only** (Compile run 50933418564, Debug): a main thread stopped for 3 s on purpose
+    came back as "Stopped 3.00 s", four samples, each naming the function that did it.
   - **KSCrash's watchdog monitor is off on purpose:** from its 2.6.1 source, it suspends every thread and then calls
     `calloc`; if a suspended thread holds the allocator's lock the app never runs again. Read in the code, not seen
     happen. So KSCrash's own hang reports, and its "hang" termination reason, are not there.
