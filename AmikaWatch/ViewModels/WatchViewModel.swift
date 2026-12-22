@@ -107,6 +107,8 @@ final class WatchViewModel {
         // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
         didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
     }
+    /// A crisis card is up here (her reply's, a late flag's, a flagged idea's): her face is in care (AliveCareSource).
+    var showsCare: Bool { lastCare != nil || lateCare != nil || IdeaStore.shared.care != nil }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
     /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the

@@ -52,6 +52,14 @@ struct BreathLayer: Sendable, Equatable {
     private(set) var cycleStart: TimeInterval
     private var period: TimeInterval = 4
     private var inhale: Double = 0.4
+    /// Where this cycle started from (0: all the way out), and the pauses of her line she can breathe in at.
+    private var from = 0.0
+    private var pauses: [TimeInterval] = []
+    /// A breath in while she speaks is quick; one before she speaks is taken in this long at least.
+    static let quickInhale: ClosedRange<Double> = 0.45...0.7
+    static let readyInhale: ClosedRange<Double> = 0.35...0.8
+    /// No cycle is shorter or longer than the spec's 20 and 12 a minute, whatever the line's pauses.
+    static let cycle: ClosedRange<Double> = 3.05...4.95
 
     init(seed: UInt64, start: TimeInterval) {
         random = motionStream(seed, 1)
@@ -62,10 +70,35 @@ struct BreathLayer: Sendable, Equatable {
     private mutating func draw() {
         period = 60 / random.uniform(Self.rate)
         inhale = random.uniform(Self.inhaleShare)
+        from = 0
+        // Speaking, the cycle ends at the pause nearest its drawn length, and the next breath in is a quick one.
+        pauses.removeAll { $0 <= cycleStart }
+        guard !pauses.isEmpty else { return }
+        let drawn = cycleStart + period
+        if let at = pauses.filter({ Self.cycle.contains($0 - cycleStart) }).min(by: { abs($0 - drawn) < abs($1 - drawn) }) {
+            period = at - cycleStart
+        }
+        inhale = random.uniform(Self.quickInhale) / period
     }
+
+    /// She is about to speak: a breath in now, over by `start` if there is time, unless she has just taken one; then
+    /// the breaths come at the line's pauses. The value never jumps: the breath goes on from where it is.
+    mutating func speak(at t: TimeInterval, start: TimeInterval, pauses: [TimeInterval]) {
+        let now = value(at: t)
+        self.pauses = pauses
+        guard t - cycleStart >= Self.cycle.lowerBound - 0.4, start > t - 0.1 else { return }
+        cycleStart = t
+        draw()
+        from = now
+        inhale = min(Self.readyInhale.upperBound, max(Self.readyInhale.lowerBound, start - t)) / period
+    }
+
+    /// Back to breathing on her own time (she was interrupted, or care arrived).
+    mutating func rest() { pauses = [] }
 
     mutating func resync(at t: TimeInterval) {
         cycleStart = t
+        pauses = []
         draw()
     }
 
@@ -76,7 +109,7 @@ struct BreathLayer: Sendable, Equatable {
             draw()
         }
         let u = (t - cycleStart) / period
-        return u < inhale ? motionEase(u / inhale) : 1 - motionEase((u - inhale) / (1 - inhale))
+        return u < inhale ? from + (1 - from) * motionEase(u / inhale) : 1 - motionEase((u - inhale) / (1 - inhale))
     }
 
     /// The chest and shoulders rise, visibly at full-body size (the chest pitches about 2°, the shoulders lift about
@@ -553,6 +586,7 @@ struct BlinkLayer: Sendable, Equatable {
     }
     static let gazeBlinkOver = 15.0
     static let longBlink: TimeInterval = 0.45
+    static let pullWithin: TimeInterval = 1.8
     /// An uneven blink (Live2D's 0.10 s closing, 0.05 s shut, 0.15 s opening): shares of its length.
     static let closing = 1.0 / 3
     static let shut = 1.0 / 6
@@ -583,6 +617,12 @@ struct BlinkLayer: Sendable, Equatable {
     mutating func resync(at t: TimeInterval) {
         blinks.removeAll()
         next = t + gap()
+    }
+
+    /// A pause in her words at `s`: the blink she would soon make comes there instead. It is moved, not added, so her
+    /// rate stays the same.
+    mutating func pull(to s: TimeInterval) {
+        if next > s, next - s < Self.pullWithin { request(at: s) }
     }
 
     /// Asks for a blink at `s` (a big gaze shift, a nod's long blink); skipped when the eyes are still closing or

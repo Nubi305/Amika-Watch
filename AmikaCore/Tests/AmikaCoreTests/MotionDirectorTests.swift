@@ -467,21 +467,7 @@ struct MotionSpecTests {
         #expect(layer.gestures.isEmpty)
     }
 
-    @Test(arguments: seeds)
-    func beatsPeakOnStressedSyllables(seed: UInt64) {
-        let stresses = [6.3, 7.1, 7.9, 8.8]
-        let with = simulate(seed: seed, seconds: 10, hz: 1000, state: .talking,
-                            plan: SpeechPlan(start: 6, end: 9.5, stresses: stresses), planAt: 5)
-        let without = simulate(seed: seed, seconds: 10, hz: 1000, state: .talking,
-                               plan: SpeechPlan(start: 6, end: 9.5), planAt: 5)
-        let diff = zip(with, without).map { $0.frame.pose[.rightLowerArm].yaw - $1.frame.pose[.rightLowerArm].yaw }
-        for s in stresses {
-            let lo = Int((s - 0.25) * 1000), hi = Int((s + 0.25) * 1000)
-            let peak = (lo...hi).max { diff[$0] < diff[$1] }!
-            #expect(abs(Double(peak) / 1000 - s) <= 0.02, "a beat peaked at \(Double(peak) / 1000) for a stress at \(s)")
-            #expect(diff[peak] > 3)
-        }
-    }
+    // Her beats on stressed syllables: VoicePerformanceTests.
 
     @Test(arguments: seeds)
     func herHeadFollowsHerVoicesPitch(seed: UInt64) {

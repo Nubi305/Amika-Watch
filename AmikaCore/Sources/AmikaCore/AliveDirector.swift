@@ -64,6 +64,8 @@ public struct AliveFrame: Sendable, Equatable {
     /// 0 = closed, 1 = wide open.
     public var mouthOpen: Double
     public var brows: AliveBrows
+    /// How solid the brows are drawn, 0...1: raised brows come and go with her voice (DrawnSpeech); else 1.
+    public var browMix: Double = 1
     public var blush: Bool
     /// Breathing scale, 1.0 ... 1.03 (spec 19.1).
     public var scale: Double
@@ -217,6 +219,14 @@ public struct BlinkSchedule: Sendable, Equatable {
         next = t + gap(talking: talking)
     }
 
+    /// The next planned blink comes at `t` instead, when it was due within `soon` (a pause in her line): as many
+    /// blinks as before, at better moments.
+    public mutating func pull(to t: TimeInterval, within soon: TimeInterval = 1.2) {
+        plan(until: t, talking: true)
+        guard next - t < soon else { return }
+        blink(at: t, talking: true)
+    }
+
     /// Eye openness 0...1 from blinking alone at time `t` (1 = not blinking). Time only moves forward here: an earlier
     /// `t` than the last call is not replanned, and blinks up to 10 s before the latest call still count.
     public mutating func openness(at t: TimeInterval, talking: Bool = false) -> Double {
@@ -358,6 +368,8 @@ public struct BreathCycle: Sendable, Equatable {
     private var random: AliveRandom
     private var start: TimeInterval
     private var cycle: TimeInterval
+    /// How full she was when this breath began: a breath caught early goes on from there.
+    private var from = 0.0
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xB4EA7)
@@ -372,20 +384,23 @@ public struct BreathCycle: Sendable, Equatable {
 
     /// Breath 0...1 at `t` (0: breathed out, 1: full).
     public mutating func value(at t: TimeInterval, energy: Double = 1) -> Double {
-        if t - start > BlinkSchedule.catchUp { start = t }
-        if t < start { start = t }
+        if t - start > BlinkSchedule.catchUp { start = t; from = 0 }
+        if t < start { start = t; from = 0 }
         while t >= start + cycle {
             start += cycle
             cycle = draw(energy: energy)
+            from = 0
         }
         let p = (t - start) / cycle
-        if p < Self.inhale { return (1 - cos(.pi * p / Self.inhale)) / 2 }
+        if p < Self.inhale { return from + (1 - from) * (1 - cos(.pi * p / Self.inhale)) / 2 }
         return (1 + cos(.pi * (p - Self.inhale) / (1 - Self.inhale))) / 2
     }
 
     /// A breath in, now (she readies to answer): a new breath starts at `t`, unless she is already breathing in.
-    public mutating func catchBreath(at t: TimeInterval) {
-        guard t >= start, (t - start) / cycle >= Self.inhale else { return }
+    /// `after`: only once this breath has lasted that long (her pauses while she talks, so she never pants).
+    public mutating func catchBreath(at t: TimeInterval, after least: TimeInterval = 0) {
+        guard t >= start, (t - start) / cycle >= Self.inhale, t - start >= least else { return }
+        from = value(at: t)
         start = t
         cycle = random.uniform(Self.length)
     }
@@ -509,6 +524,14 @@ public struct AliveDirector: Sendable, Equatable {
     private var head: HeadMotion
     private var mouthBlend = MouthBlend()
     private var body: BodyLife
+    private var speech: DrawnSpeech
+    /// The last frame was a care turn's.
+    private var careNow = false
+
+    /// When each clip the pack draws has its stroke (AliveManifest.clipTimings); empty: no clip lands on her words.
+    public var clipTimings: [BodyClipName: ClipTiming] = [:]
+    /// What the pack's face can show as she speaks (AliveManifest.speechFace).
+    public var speechFace = SpeechFace()
 
     /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit); the drawn face keeps HeadMotion's.
     public var headTurnLimit: Double {
@@ -522,6 +545,7 @@ public struct AliveDirector: Sendable, Equatable {
         head = HeadMotion(seed: seed)
         body = BodyLife(seed: seed, start: start)
         breath = BreathCycle(seed: seed, start: start)
+        speech = DrawnSpeech(seed: seed)
         swaySeed = seed ^ 0x5A5A
     }
 
@@ -598,7 +622,47 @@ public struct AliveDirector: Sendable, Equatable {
     /// Something a gesture can answer (BodyCue: a greeting, thanks, shyness...): she plays a whole-figure clip for it
     /// if the pack draws one (`clipLengths`), at most one every 20–40 s, never in a care turn or as a calm still.
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
+        // Her line has the same gesture coming, on its own word: that one plays, once.
+        if speech.clips.contains(where: { cue.clips.contains($0.name) }) { return }
         body.cue(cue, at: t)
+    }
+
+    /// She says `plan` (SpokenLine.starting(at:)), told at `t`: her head, brows, blinks, breath, lean and clips follow it
+    /// (DrawnSpeech). Best told `SpokenLine.headStart` before the audio starts. Each sentence of a reply that plays in
+    /// parts is a line of its own; they are taken as one reply when they follow each other closely.
+    public mutating func speak(_ plan: SpeechPlan, at t: TimeInterval) {
+        guard !careNow else { return }
+        let playing = body.lastClip
+        speech.set(plan, now: t, timings: clipTimings, face: speechFace, last: playing?.name,
+                   free: (playing?.end ?? -.infinity) + DrawnSpeech.rest.lowerBound)
+    }
+
+    /// The line's audio started at `t`, not when `speak` was told: what is still to come moves with it.
+    public mutating func voiceStarted(at t: TimeInterval) {
+        guard let start = speech.plan?.start, abs(t - start) > 0.01 else { return }
+        speech.move(by: t - start)
+    }
+
+    /// Her voice stopped before the line's end (the person cut in, or she was silenced).
+    public mutating func hush(at t: TimeInterval) {
+        speech.stop(at: t)
+    }
+
+    /// The talking clips still to come in her line: which, when each starts, and the stressed word its stroke falls on.
+    public var clipsAhead: [(name: BodyClipName, start: TimeInterval, stroke: TimeInterval)] {
+        speech.clips.map { ($0.name, $0.start, $0.stroke) }
+    }
+
+    /// The cursor at (x, y), each -1...1 across her frame (desk life): her eyes and head follow it, within the head's
+    /// turn limit, with no gesture. Ignored while she is a calm still.
+    public mutating func look(x: Double, y: Double, at t: TimeInterval) {
+        body.look(x: x, y: y, at: t)
+    }
+
+    /// She is walking (HomeWander), so the pack's `walk` clip loops (BodyLife.walking).
+    public var walking: Bool {
+        get { body.walking }
+        set { body.walking = newValue }
     }
 
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: she plays none.
@@ -620,8 +684,10 @@ public struct AliveDirector: Sendable, Equatable {
 
     /// The frame at time `t` (seconds, any monotonic clock). `speech` is LipSync's mouth for her voice right now, nil
     /// when no audio is playing (a talking state without audio, e.g. the system voice, gets a gentle generated flap).
-    public mutating func frame(at t: TimeInterval, state: PetState, speech: MouthShape? = nil,
+    public mutating func frame(at t: TimeInterval, state: PetState, speech voice: MouthShape? = nil,
                                conditions: AliveConditions = AliveConditions()) -> AliveFrame {
+        careNow = conditions.care
+        if conditions.care { speech.drop(at: t) }
         if state != current {
             previous = current
             current = state
@@ -636,12 +702,12 @@ public struct AliveDirector: Sendable, Equatable {
             body.rest(state)
             mouthBlend = MouthBlend()
             var still = Self.still(state)
-            if let speech, state == .talking, !conditions.luminanceReduced {
+            if let voice, state == .talking, !conditions.luminanceReduced {
                 // Low Power and Reduce Motion keep her mouth following her voice (it is what tells you she is
                 // speaking; docs/briefs/mouth-everywhere.md) but nothing else: no nod, no sway.
-                still.mouth = speech.mouth
-                still.mouthOpen = speech.open
-                still.jaw = Self.jaw(speech.mouth, open: speech.open)
+                still.mouth = voice.mouth
+                still.mouthOpen = voice.open
+                still.jaw = Self.jaw(voice.mouth, open: voice.open)
                 still.still = false
             }
             if conditions.reduceMotion, !conditions.luminanceReduced, !conditions.lowPower, state != .sleeping {
@@ -673,6 +739,13 @@ public struct AliveDirector: Sendable, Equatable {
                 }
             }
         }
+
+        // Her line: a breath in before it and at her pauses, a blink at some of them.
+        // Her head and lean ease out of a line past its end, whatever state follows; her face is her state's at once.
+        let inLine = speech.plays(at: t) && !listeningNow
+        let speaking = inLine && state == .talking
+        if speech.breathDue(at: t) { breath.catchBreath(at: t, after: t < (speech.plan?.start ?? t) ? 0 : BreathCycle.length.lowerBound) }
+        for at in speech.blinksDue(at: t) where speaking { blinks.pull(to: at) }
 
         // Breath: 12-20 a minute, each a little different, slower when she is sleepy.
         let breathNow = breath.value(at: t, energy: DayEnergy.of(hour: conditions.hour))
@@ -730,11 +803,16 @@ public struct AliveDirector: Sendable, Equatable {
         }
 
         frame.eyeOpenness = min(frame.eyeOpenness, Self.sleepyLids(hour: conditions.hour, state: state))
+        if speaking {
+            if frame.eyes == .open, speech.wideEyes(at: t) { frame.eyes = .surprised }
+            let lift = speechFace.raisedBrows && frame.brows == .none ? speech.brow(at: t) : 0
+            if lift > 0 { (frame.brows, frame.browMix) = (.focused, lift) }
+        }
 
         // Mouth: her voice when it plays; otherwise a soft generated flap while talking, else the emotion's mouth.
-        if let speech {
-            frame.mouth = speech.mouth
-            frame.mouthOpen = speech.open
+        if let voice {
+            frame.mouth = voice.mouth
+            frame.mouthOpen = voice.open
         } else if state == .talking {
             let flap = (1 - cos(2 * .pi * t / 0.3)) / 2
             frame.mouth = flap > 0.5 ? .a : .closed
@@ -748,15 +826,20 @@ public struct AliveDirector: Sendable, Equatable {
 
         // Her head on her shoulders (grouped art, the drawn face): idle drift, the state's lean, her gaze, her voice.
         let pose = head.pose(at: t, state: state, gazeX: frame.gazeX, gazeY: frame.gazeY,
-                             speech: speech.map(\.open) ?? (state == .talking ? frame.mouthOpen : nil))
+                             speech: voice.map(\.open) ?? (state == .talking ? frame.mouthOpen : nil),
+                             line: inLine ? speech.head(at: t) : nil)
         frame.headRoll = pose.roll
         frame.headX = pose.x
         frame.headY = pose.y
         if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
+        if let clip = speech.clipDue(at: t), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
         frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
+        let lean = speech.leaning(at: t)
+        frame.body.leanIn += lean.leanIn
+        frame.body.torsoRoll += lean.roll
         return frame
     }
 
@@ -864,6 +947,8 @@ public struct HeadMotion: Sendable, Equatable {
     private var fromRest = false
     private var nodAt: TimeInterval = -.infinity
     private var nodDepth = 0.0
+    /// Where her line had her head in the last frame: cut off, the springs take her back from there.
+    private var said: (roll: Double, x: Double, y: Double) = (0, 0, 0)
     private var slowVoice = 0.0
     private var fastVoice = 0.0
     private var voiced: TimeInterval = 0
@@ -872,6 +957,12 @@ public struct HeadMotion: Sendable, Equatable {
     /// and nod together) is scaled by turnLimit / rollLimit, so it keeps its character and never passes this.
     public var turnLimit: Double = HeadMotion.rollLimit {
         didSet { turnLimit = min(Self.rollLimit, max(0, turnLimit.isFinite ? turnLimit : Self.rollLimit)) }
+    }
+
+    public static func == (a: HeadMotion, b: HeadMotion) -> Bool {
+        a.seed == b.seed && a.roll == b.roll && a.x == b.x && a.y == b.y && a.last == b.last && a.said == b.said
+            && a.fromRest == b.fromRest && a.nodAt == b.nodAt && a.nodDepth == b.nodDepth && a.slowVoice == b.slowVoice
+            && a.fastVoice == b.fastVoice && a.voiced == b.voiced && a.quiet == b.quiet && a.turnLimit == b.turnLimit
     }
 
     public init(seed: UInt64) {
@@ -903,6 +994,7 @@ public struct HeadMotion: Sendable, Equatable {
         x.snap(0)
         y.snap(0)
         last = nil
+        said = (0, 0, 0)
         fromRest = true
         nodAt = -.infinity
         slowVoice = 0
@@ -923,9 +1015,10 @@ public struct HeadMotion: Sendable, Equatable {
         return 0.3 * pow(sin(.pi * (p - 0.55) / 0.45), 2)
     }
 
-    /// The head at `t`. `speech` is her voice's openness now (nil when she is not speaking).
+    /// The head at `t`. `speech` is her voice's openness now (nil when she is not speaking). `line`: where her line has her
+    /// head (DrawnSpeech), exactly on its words; then her voice's loudness, always a little behind it, moves nothing.
     public mutating func pose(at t: TimeInterval, state: PetState, gazeX: Double, gazeY: Double,
-                              speech: Double?) -> (roll: Double, x: Double, y: Double) {
+                              speech: Double?, line: (roll: Double, x: Double, y: Double)? = nil) -> (roll: Double, x: Double, y: Double) {
         let dt = last.map { t - $0 } ?? -1
         last = t
 
@@ -940,13 +1033,14 @@ public struct HeadMotion: Sendable, Equatable {
             } else {
                 quiet += dt
                 if voiced >= Self.sentenceVoiced, quiet >= Self.sentenceQuiet {
-                    nod(at: t, depth: 0.45)   // the sentence has ended: a small settling nod
+                    if line == nil { nod(at: t, depth: 0.45) }   // the sentence has ended: a small settling nod
                     voiced = 0
                 }
                 if quiet > 1.5 { voiced = 0 }
             }
         }
-        let emphasis = max(0, fastVoice - slowVoice)
+        let emphasis = line == nil ? max(0, fastVoice - slowVoice) : 0
+        let loudness = line == nil ? slowVoice : 0
 
         // Where the state wants the head.
         var calmness = 1.0
@@ -969,10 +1063,16 @@ public struct HeadMotion: Sendable, Equatable {
         default:
             break
         }
-        tR += calmness * 2.2 * drift(t, 1) + 1.6 * slowVoice * drift(t, 4)
+        tR += calmness * 2.2 * drift(t, 1) + 1.6 * loudness * drift(t, 4)
         tX += calmness * 0.7 * drift(t, 2) + 1.1 * gazeX
-        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 1.0 * slowVoice + 2.2 * emphasis   // MOTION_SPEC: her head follows her voice
+        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 1.0 * loudness + 2.2 * emphasis   // MOTION_SPEC: her head follows her voice
 
+        if line == nil {
+            roll.value += said.roll
+            x.value += said.x
+            y.value += said.y
+        }
+        said = line ?? (0, 0, 0)
         if fromRest {
             fromRest = false   // from rest: the springs start at zero and ease toward the target from the next frame
         } else if dt > 0, dt < 1 {
@@ -987,7 +1087,7 @@ public struct HeadMotion: Sendable, Equatable {
         }
         let dip = Self.nodDepth * nodDepth * Self.nodShape((t - nodAt) / Self.nodTime)
         func clamp(_ v: Double, _ limit: Double) -> Double { min(limit, max(-limit, v)) }
-        let turn = clamp((roll.value + 0.8 * dip * side) * turnLimit / Self.rollLimit, turnLimit)
-        return (turn, clamp(x.value, Self.xLimit), clamp(y.value + dip, Self.yLimit))
+        let turn = clamp((roll.value + 0.8 * dip * side + said.roll) * turnLimit / Self.rollLimit, turnLimit)
+        return (turn, clamp(x.value + said.x, Self.xLimit), clamp(y.value + dip + said.y, Self.yLimit))
     }
 }

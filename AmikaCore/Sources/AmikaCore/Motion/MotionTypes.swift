@@ -220,6 +220,10 @@ public struct MotionTrace: Sendable, Equatable {
     public var lid: Double = 0
     /// Her head's pitch from her voice's loudness peaks (take 6), radians, + down; 0 when not talking.
     public var voiceHead: Double = 0
+    /// How far her brows are up with her words, and her cheeks, 0...1 (VoicePerformance). They show through small
+    /// `surprised` and `happy` weights; a model with brow or cheek shapes of its own can read these instead.
+    public var brow: Double = 0
+    public var cheek: Double = 0
 }
 
 /// One frame for the 3D stage.

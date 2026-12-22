@@ -281,10 +281,14 @@ public struct BodyLife: Sendable, Equatable {
     private var clipLength: TimeInterval = 0
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
+    private var lastPlayed: (name: BodyClipName, end: TimeInterval)?
     private var lastState: PetState?
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
     public var clipLengths: [BodyClipName: TimeInterval] = [:]
+    /// She is walking (Home's wander on the iPhone, HomeWander): the pack's `walk` clip loops while she does. Without
+    /// one the drawn body steps (BodyFigure) or her idle body glides.
+    public var walking = false
     private var started: TimeInterval?
     private var last: TimeInterval?
     private var attention: (x: Double, y: Double, at: TimeInterval)?
@@ -346,11 +350,34 @@ public struct BodyLife: Sendable, Equatable {
         cue(.touched, at: t)
     }
 
+    /// The cursor at (x, y), each -1...1 across her frame (desk life's look): her eyes and head go there for a moment,
+    /// like a touch, but no gesture answers it.
+    public mutating func look(x: Double, y: Double, at t: TimeInterval) {
+        attention = (min(1, max(-1, x)), min(1, max(-1, y)), t)
+    }
+
     /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
     /// and the last started 20–40 s ago or more. A cue not taken within `cueWait` is dropped.
     public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
         cued = (cue, t)
     }
+
+    /// A clip of her talking (DrawnSpeech), begun at `start` so its stroke lands on a word. Not while another plays or she
+    /// walks. A cue's own clip keeps its pace (`clipEvery`) and leaves her a rest after this one.
+    mutating func play(_ name: BodyClipName, length: TimeInterval, start: TimeInterval, at t: TimeInterval) {
+        guard !walking, clipNow(at: t) == nil, length > 0 else { return }
+        // A cue's clip came in between: she has her rest after it too, and not the same move again.
+        if let l = lastPlayed, l.name == name || start < l.end + DrawnSpeech.rest.lowerBound - 1e-6 { return }
+        clip = name
+        clipAt = start
+        clipLength = length
+        nextClipAllowed = max(nextClipAllowed, start + length + DrawnSpeech.rest.lowerBound)
+        nextWeightAt = max(nextWeightAt, start + length)
+        fidget = nil
+    }
+
+    /// The clip she played last, and when it was over (nil: none yet).
+    var lastClip: (name: BodyClipName, end: TimeInterval)? { lastPlayed }
 
     /// Where a recent touch draws her gaze, or nil (no touch, or it is over).
     public func attentionGaze(at t: TimeInterval) -> (x: Double, y: Double)? {
@@ -446,7 +473,8 @@ public struct BodyLife: Sendable, Equatable {
         }
         while t >= nextFidgetAt {
             let at = nextFidgetAt
-            let pool = BodyFidget.variants.filter { at - (variantAt[$0] ?? -.infinity) >= Self.variantRepeat }
+            let pool = DayPose.fidgets(hour: hour).filter {  // her day (DayPose)
+                at - (variantAt[$0] ?? -.infinity) >= Self.variantRepeat }
             if quiet, clipNow(at: at) == nil, !pool.isEmpty {
                 let f = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
                 fidget = f
@@ -472,6 +500,20 @@ public struct BodyLife: Sendable, Equatable {
         }
         lastState = state
         if clipNow(at: t) == nil { clip = nil }
+        // Walking: the walk clip loops, whole lengths at a time, and no cue cuts in while she walks.
+        if walking, !care, let length = clipLengths[.walk], length > 0 {
+            if clip != .walk {
+                clip = .walk
+                clipAt = t
+                fidget = nil
+                current = nil
+            }
+            if t - clipAt >= length { clipAt += ((t - clipAt) / length).rounded(.down) * length }
+            clipLength = length
+            nextWeightAt = max(nextWeightAt, t + 0.5)
+        } else if clip == .walk {
+            clip = nil
+        }
         if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }
         if let c = cued, clip == nil, t >= nextClipAllowed {
             let choices = c.cue.clips.filter { clipLengths[$0] != nil }
@@ -489,6 +531,7 @@ public struct BodyLife: Sendable, Equatable {
         }
         if care { clip = nil }
         let playing = clipNow(at: t)
+        if playing != nil, let c = clip { lastPlayed = (c, clipAt + clipLength) }
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)

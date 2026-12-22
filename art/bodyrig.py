@@ -469,9 +469,10 @@ def drawn_patches(layers: dict, look: dict) -> list[tuple[dict, float]]:
     eyes = _pick(layers, "eyes", [EYE_NAMES.get(look["eyes"], "open")] + EYE_FALLBACKS.get(look["eyes"], []))
     brow_name = BROW_NAMES.get(look["brows"])
     brows = layers.get("brows", {}).get("states", {}).get(brow_name) if brow_name else None
-    for patch in (eyes, brows if brows and brows.get("file") else None):
-        if patch:
-            out.append((patch, 1.0))
+    if eyes:
+        out.append((eyes, 1.0))
+    if brows and brows.get("file"):
+        out.append((brows, min(1.0, max(0.0, look.get("brow_mix", 1.0)))))
 
     def mouth(name):
         return _pick(layers, "mouth", [name] + MOUTH_FALLBACKS.get(name, []))
@@ -566,15 +567,18 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
         if shown is not None:
             playing = (clip, shown)
     idle_opacity = 1.0 if playing is None or playing[1][1] < 1 else 0.0
+    # `own_head`: the clip's frames carry her whole figure; her head and face stay with the idle body and go with it.
+    live_head = playing is not None and not playing[0].get("own_head", False)
     out, head = [], []
     for i, part in enumerate(rig["parts"]):
         t = part_transform(rig, part, posed, rest, skeleton_waist)
         is_head = part["bone"] == "head"
-        if playing and is_head:
+        on_clip = is_head and live_head
+        if on_clip:
             t = head_on_clip(t, rig, playing[0], playing[1], canvas)
         draw = {"file": part["file"], "x": part["x"], "y": part["y"], "width": part["width"],
-                "height": part["height"], "transform": list(t), "opacity": 1.0 if is_head and playing else idle_opacity}
-        if is_head and playing:
+                "height": part["height"], "transform": list(t), "opacity": 1.0 if on_clip else idle_opacity}
+        if on_clip:
             draw["feather"] = playing[0].get("feather", CLIP_FEATHER)
         arm = ArmSkin.of(rig, part)
         if arm is not None:
@@ -583,14 +587,20 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
             e_deg = min(SWAY_ELBOW[1], max(SWAY_ELBOW[0], e_deg))
             draw["skin"] = [list(b) for b in arm.bones(t, s_deg, e_deg)]
             draw["arm"] = arm
-        (head if is_head and playing else out).append(draw)
+        (head if on_clip else out).append(draw)
         if i != last_head:
             continue
         face = [{"file": patch["file"], "x": patch["x"], "y": patch["y"], "width": patch["width"],
-                 "height": patch["height"], "transform": list(t), "opacity": opacity}
+                 "height": patch["height"], "transform": list(t),
+                 "opacity": opacity * (1.0 if live_head or playing is None else idle_opacity)}
                 for patch, opacity in drawn_patches(layers, posed.get("look") or {"eyes": "open", "brows": "none",
                                                                                    "mouth": "closed", "blush": False})]
-        (head if playing else out).extend(face)
+        if live_head:
+            head.extend(face)
+        elif playing is None:
+            out.extend(face)
+        else:
+            out.extend(d for d in face if d["opacity"] > 0)
     if playing:
         frame = clip_frames(playing[0])[playing[1][0]]
         drawn = {"file": frame["file"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],

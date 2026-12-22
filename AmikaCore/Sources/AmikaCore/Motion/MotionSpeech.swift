@@ -144,9 +144,18 @@ public struct SpeechPlan: Sendable, Equatable {
     public var face: MotionExpression?
     /// Where her lips close for m, b or p: the mouth shut over the open shapes around them.
     public var lips: [ClosedRange<TimeInterval>]
+    /// Its phrases, in order; empty: read from the mouth shapes' gaps (VoicePerformance).
+    public var phrases: [SpeechPhrase]
+    /// Its sentences and what each does (LineMeaning), in order; empty: nothing known of its words.
+    public var sentences: [SpokenSentence]
+    /// How her voice moves over it, when its audio was measured (`voiced(by:)`); nil: from the words' timing alone.
+    public private(set) var voice: VoiceProsody?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
-                gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = []) {
+                gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = [],
+                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = []) {
+        self.sentences = sentences.sorted { $0.start < $1.start }
+        self.phrases = phrases.sorted { $0.start < $1.start }
         self.start = start
         self.end = end
         self.face = face
@@ -154,6 +163,26 @@ public struct SpeechPlan: Sendable, Equatable {
         self.stresses = stresses.sorted()
         self.visemes = visemes.sorted { $0.start < $1.start }
         self.gestures = gestures
+    }
+
+    /// The same plan with its audio's measure, moved to where the audio starts.
+    public func voiced(by voice: VoiceProsody?) -> SpeechPlan {
+        var plan = self
+        plan.voice = voice
+        plan.voice?.start = start
+        return plan
+    }
+
+    /// The same plan, its measured voice too, with its audio starting at `t`.
+    public func moved(to t: TimeInterval) -> SpeechPlan {
+        let d = t - start
+        return SpeechPlan(start: t, end: end + d, stresses: stresses.map { $0 + d },
+                          visemes: visemes.map { VisemeSpan(start: $0.start + d, end: $0.end + d, shape: $0.shape, weight: $0.weight) },
+                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: $0.wordTime + d, holdUntil: $0.holdUntil.map { $0 + d }) },
+                          face: face, lips: lips.map { $0.lowerBound + d...$0.upperBound + d },
+                          phrases: phrases.map { SpeechPhrase(start: $0.start + d, end: $0.end + d, asks: $0.asks) },
+                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) })
+            .voiced(by: voice)
     }
 }
 
@@ -171,9 +200,6 @@ struct SpeechLayer: Sendable, Equatable {
     static let tailMost: TimeInterval = 0.06
     /// A gesture starts this long before its word (Morrel-Samuels & Krauss 1992: median 0.75 s, never after).
     static let gestureLead: ClosedRange<Double> = 0.5...1.0
-    /// A beat rises over this long to its peak on the stressed syllable, then falls.
-    static let beatRise: TimeInterval = 0.2
-    static let beatFall: TimeInterval = 0.32
     /// A gesture's hands drop over this long.
     static let gestureRelease: TimeInterval = 0.55
     /// The longest a gesture's stroke is held to its phrase's end.
@@ -195,10 +221,12 @@ struct SpeechLayer: Sendable, Equatable {
     private var random: AliveRandom
     private(set) var plan: SpeechPlan?
     private(set) var gestures: [Playing] = []
-    private var beatSizes: [Double] = []
+    /// Her hands, head, brows, breath and blinks with the line.
+    private(set) var performance: VoicePerformance
 
     init(seed: UInt64) {
         random = motionStream(seed, 8)
+        performance = VoicePerformance(seed: seed)
     }
 
     /// Takes a new plan at `now`. A gesture whose word is less than a quarter second away could only start late, so
@@ -221,14 +249,17 @@ struct SpeechLayer: Sendable, Equatable {
                 .map { $0 + Self.gestureRelease - word } ?? own
             return Playing(clip: cue.gesture.clip, start: start, word: word, after: after)
         }
-        beatSizes = plan.stresses.map { _ in random.uniform(0.6...1) }
+        performance.set(plan, now: now, busy: gestures.map { $0.start - 0.2...max($0.end, $0.start) + 0.2 })
     }
 
-    mutating func clear() {
+    /// The turn stops at `t`: the mouth closes, her hands and head ease back.
+    mutating func clear(at t: TimeInterval) {
         plan = nil
         gestures = []
-        beatSizes = []
+        performance.stop(at: t)
     }
+
+    mutating func blinksDue(at t: TimeInterval) -> [TimeInterval] { performance.blinksDue(at: t) }
 
     func speaking(at t: TimeInterval) -> Bool {
         guard let plan else { return false }
@@ -278,26 +309,6 @@ struct SpeechLayer: Sendable, Equatable {
         }
         if shut > 0 { out = out.map { $0 * (1 - Self.lipsShut * shut) } }
         return MotionMouth.blend(out)
-    }
-
-    /// The beat gestures at `t`: the right forearm lifts and drops with the upper arm a little forward, the hand
-    /// flicks, the head dips a little, peaking on each stress (a beat moves the wrist about 5-8 cm).
-    func beats(at t: TimeInterval) -> MotionPose {
-        var p = MotionPose()
-        guard let plan else { return p }
-        var b = 0.0
-        for (i, s) in plan.stresses.enumerated() where t > s - Self.beatRise && t < s + Self.beatFall {
-            let shape = t <= s ? motionEase((t - (s - Self.beatRise)) / Self.beatRise)
-                               : 1 - motionEase((t - s) / Self.beatFall)
-            b = max(b, shape * beatSizes[i])
-        }
-        guard b > 0 else { return p }
-        p[.rightUpperArm] = BoneAngles(pitch: -5 * b)
-        p[.rightLowerArm] = BoneAngles(pitch: 3 * b, yaw: 18 * b)
-        p[.rightHand] = BoneAngles(pitch: 10 * b)
-        p[.leftLowerArm] = BoneAngles(yaw: -5 * b)
-        p[.head] = BoneAngles(pitch: 1.2 * b)
-        return p
     }
 
     /// The gesture in front at `t`: the newest one showing.

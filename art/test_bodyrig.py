@@ -171,6 +171,44 @@ def test_clips_play_as_amikacore_plays_them():
     assert len({name for name, _ in seen}) == 2 and len(seen) >= 6
 
 
+def _walk(own_head):
+    clip = {"name": "walk", "canvas": {"width": 600, "height": 1000}, "fade_in": 2, "fade_out": 2,
+            "frames": [{"file": f"w_{i}.png", "hold": 1} for i in range(1, 7)],
+            "neck_track": [{"x": 320, "y": 240, "angle": 0}] * 6}
+    if own_head is not None:
+        clip["own_head"] = own_head
+    return clip
+
+
+def test_a_clip_with_its_own_head_draws_no_live_head_or_face():
+    """`own_head` (AliveManifest.BodyClip.ownHead, OwnHeadClipTests): the frames carry her whole figure, so her head
+    and face stay with the idle body and go with it; nothing is drawn over the clip frame. Made-up art only."""
+    data = _swift_frames()
+    posed = dict(data["frames"][0])
+    posed["look"] = {"eyes": "open", "brows": "none", "mouth": "a", "blush": False}
+    face_files = {"mouth_a.png", "mouth_o.png", "eyes_closed.png", "eyes_half.png", "blush.png"}
+
+    def draws(own_head, elapsed):
+        posed["clip"] = {"name": "walk", "elapsed": elapsed}
+        return bodyrig.draw_list(data["rig"], data["layers"], posed, data["rest"], data["skeleton_waist"],
+                                 [_walk(own_head)], data["canvas"])
+
+    full = draws(True, 2.5 / 24)
+    assert full[-1]["file"] == "w_3.png" and full[-1]["opacity"] == 1
+    assert all(d["opacity"] == 0 for d in full[:-1])
+    assert not any(d["file"] in face_files for d in full)
+    assert all("feather" not in d for d in full if d["file"] == "head.png")
+    early = draws(True, 0.5 / 24)
+    assert early[-1]["file"] == "w_1.png" and 0 < early[-1]["opacity"] < 1
+    assert any(d["file"] == "head.png" and d["opacity"] == 1 for d in early[:-1])
+    assert any(d["file"] == "mouth_a.png" and d["opacity"] > 0 for d in early[:-1])
+    # Without the flag (absent or false) her live head and mouth ride on top, as before.
+    for flag in (None, False):
+        riding = draws(flag, 2.5 / 24)
+        at = [d["file"] for d in riding].index("w_3.png")
+        assert riding[at + 1]["file"] == "head.png" and any(d["file"] == "mouth_a.png" for d in riding[at + 1:])
+
+
 def test_a_clip_plays_once_fading_in_and_out():
     clip = {"name": "wave", "fade_in": 4, "fade_out": 4,
             "frames": [{"file": f"c{i}.png", "hold": h} for i, h in enumerate([2, 2, 3, 3, 2, 2])]}
@@ -214,6 +252,15 @@ def test_the_painted_arm_only_sways():
         sign = d["arm"].sign
         assert bodyrig.SWAY_SHOULDER[0] - 1e-9 <= sign * turn(upper, torso) <= bodyrig.SWAY_SHOULDER[1] + 1e-9
         assert bodyrig.SWAY_ELBOW[0] - 1e-9 <= sign * turn(fore, upper) <= bodyrig.SWAY_ELBOW[1] + 1e-9
+
+
+def test_brows_are_drawn_as_solid_as_the_frame_says():
+    raised = {"file": "brows_raised.png", "x": 0, "y": 0, "width": 4, "height": 2}
+    layers = {"brows": {"default": None, "states": {"raised": raised}}}
+    look = {"eyes": "open", "brows": "focused", "mouth": "closed", "blush": False}
+    assert bodyrig.drawn_patches(layers, look) == [(raised, 1.0)]
+    assert bodyrig.drawn_patches(layers, {**look, "brow_mix": 0.4}) == [(raised, 0.4)]
+    assert bodyrig.drawn_patches(layers, {**look, "brow_mix": 0.0}) == []
 
 
 def test_the_face_rides_the_head_part():

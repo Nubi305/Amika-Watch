@@ -156,3 +156,15 @@ Why: Countering the pelvis's roll in the legs kept the soles level but let the f
 `save_note` returned: "`WeightShiftLayer.stance().pop` isn't in this session's transcript or the project's files, so it may be mistyped. Correct them and save again." The note was resent with the same text and saved with that identifier marked (unverified). An empty call fails the schema check first (kind, title and body required). Check every identifier against the code before saving, or resend it knowing it is marked unverified.
 
 <!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1378 tool","27b22fcf:L1384 agent","27b22fcf:L1362 tool"],"by":["claude-code"]} -->
+
+## D-18207 MotionTypes.swift merge conflict: one copy of the mirrors table kept, HEAD side
+Decision: resolved the MotionTypes.swift conflict by keeping the HEAD side (one copy of the MotionBone.mirrors table) and finishing the merge without committing yet.
+Why: both sides had made the same table fix.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1443 agent","27b22fcf:L1444 agent"],"by":["claude-code"]} -->
+
+## F-build-18202 Merging voice-motion into motion-clips: AmikaCore swift test fails to link on MindGovernor
+Merging origin/claude/v15-voice-motion (94443f6) into claude/v15-motion-clips gave one conflict, in AmikaCore/Sources/AmikaCore/Motion/MotionTypes.swift. Then `swift test --filter 'Motion|Alive|Voice'` in AmikaCore/ (with PATH=/opt/swift/usr/bin:$PATH) failed at link: `undefined reference to '$s9AmikaCore12MindGovernorC6engine6policy9appActive5clockAcA0C6Engine_p_AA0C6PolicyVSb20FoundationEssentials4DateVyYbctcfC'` at AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32. Deleting the AmikaPhoneTurnTests.build folder and AmikaCorePackageTests.* under .build/x86_64-unknown-linux-gnu/debug then failed with `error: unable to load output file map`. Not yet resolved.
+
+<!-- librarian {"since":"2026-12-22","evidence":["27b22fcf:L1457 tool","27b22fcf:L1463 agent"],"by":["claude-code"]} -->

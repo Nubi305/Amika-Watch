@@ -305,11 +305,21 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   clockwise on screen, at most ±45). Her live head (the `body` head parts, with blinks, lip sync, expressions and
   head turn) is drawn on top with its neck there, so her face stays the pack's face and keeps talking. Its bottom
   `feather` pixels (0–64, default 12) fade into the clip's hair and neck.
+- `own_head` (optional, default false): the frames carry her whole figure, head and face included (her `walk` in
+  pack v9: a three-quarter view facing right, her head in profile). No live head, face or mouth is drawn over the
+  clip; her idle head and face fade out with the idle body as the clip fades in. `neck_track` is still one point per
+  frame. Home on the iPhone mirrors the walk for a walk to the left, and she stops walking before she speaks: nothing moves a
+  mouth on a clip with its own head.
 - `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
   underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `stroke_frame` (optional): the index in `frames` (for a video, its frame) where the move reaches its far point. As she
+  talks, the clip starts early enough that this frame falls on a stressed word. Absent: the middle frame. An index
+  outside the clip is refused.
 - `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
-  `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
+  `clasped` (hands clasped: shy). As she talks: `talk_both_hands`, `talk_left_lifts`, `talk_right_presses` (any
+  sentence), and `laugh` (good news). At most one clip every 20–40 s for what happens, and as she talks one every few
+  seconds, never the same twice running, none in a short, sad or soft reply; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.
 - `front` (optional, per frame): a plain PNG name, the clip's canvas size, mostly transparent, holding only what
   lies over her head in that frame (a hand at her hair, a hand at her chin). It is drawn after her live head and its
