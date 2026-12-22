@@ -121,7 +121,8 @@ def build(head: Head):
     uv = np.stack([v[:, 0] + 0.5, 1 - v[:, 1]], -1)
     out["Skin"] = dict(verts=v, tris=tri, normals=head.normal(v), uv=uv, xy=xy, bone="head", material="skin")
 
-    def flat(name, p2, tri, z, uv, material="paint", bone="head", lift=None):
+    def flat(name, p2, tri, z, uv, material="paint", bone="head"):
+        p2 = head.within(p2, 0.955)  # nothing drawn on the face hangs past its edge
         p = head.front(p2[:, 0], p2[:, 1])
         n = head.normal(p)
         zz = np.broadcast_to(np.asarray(z, float), len(p2))
@@ -140,7 +141,7 @@ def build(head: Head):
         gx, gy = np.meshgrid(np.linspace(u[0, 0] - 0.02, u[-1, 0] + 0.02, 13), np.linspace(l[:, 1].min() - 0.026, u[:, 1].max() + 0.030, 11))
         p2 = np.stack([gx.ravel(), gy.ravel()], -1)
         vv = (gy.ravel() - gy.min()) / (gy.max() - gy.min())
-        flat("White" + side, mir(p2), grid(13, 11), -0.015, np.stack([gx.ravel() * 0 + 0.5, 1 - vv], -1), "eyewhite")
+        flat("White" + side, mir(p2), grid(13, 11), -0.024, np.stack([gx.ravel() * 0 + 0.5, 1 - vv], -1), "eyewhite")
         out["White" + side]["xy"] = None
         # Iris: a disc just in front of it, on the eye bone.
         rr, aa = np.meshgrid(np.linspace(0, 1, 7)[1:], np.linspace(0, 2 * np.pi, 33)[:-1], indexing="ij")
@@ -196,7 +197,7 @@ def build(head: Head):
         flat("Brow" + side, mir(q), rt, 0.006, swatch_uv("brow", len(q)))
         # The lid's inner wall, so no gap shows between the lids and the eye.
         loop = np.r_[u, l[-2:0:-1]]
-        wall(out, head, "Wall" + side, mir(loop), [(0.0, 1.0), (0.020, 1.0)], "lid", False)
+        wall(out, head, "Wall" + side, mir(loop), [(0.0, 1.0), (0.029, 1.0)], "lid", False)
     mu, ml = head.mouth_lines(21)
     x = np.linspace(0, 1, 21)
     q, rt = ribbon(mu + [0, 0.0005], 0.0034 * np.interp(x, [0, 0.1, 0.5, 0.9, 1], [0.3, 1, 0.75, 1, 0.3]), 0.0014 * np.sin(np.pi * x) + 2e-4)
@@ -206,9 +207,9 @@ def build(head: Head):
     loop = np.r_[mu, ml[-2:0:-1]]
     wall(out, head, "Mouth", loop, [(0.0, 1.0), (0.03, 0.98), (0.09, 0.85), (0.12, 0.5)], "cavity", True)
     # Upper teeth and tongue, hidden behind the closed lips.
-    gx, gy = np.meshgrid(np.linspace(-0.9, 0.9, 11), [0.0, 1.0])
-    p2 = np.stack([gx.ravel() * m["half"] * 0.95, m["y"] + 0.018 - gy.ravel() * (0.028 - 0.008 * np.abs(gx.ravel()) ** 2)], -1)
-    flat("Teeth", p2, grid(11, 2), -0.022, swatch_uv("teeth", len(p2)))
+    gx, gy = np.meshgrid(np.linspace(-1, 1, 13), [0.0, 1.0])
+    p2 = np.stack([gx.ravel() * m["half"] * 1.12, m["y"] + 0.018 - gy.ravel() * (0.028 - 0.012 * np.abs(gx.ravel()) ** 2)], -1)
+    flat("Teeth", p2, grid(13, 2), -0.022, swatch_uv("teeth", len(p2)))
     out["Teeth"]["xy"] = None
     gx, gy = np.meshgrid(np.linspace(-1, 1, 9), np.linspace(-1, 1, 7))
     r = np.clip(np.hypot(gx, gy), 1, None)
@@ -226,7 +227,8 @@ def wall(out, head, name, loop, rings, swatch, cap):
     vs, xy = [], []
     for depth, k in rings:
         q = c + (loop - c) * k
-        vs.append(np.stack([q[:, 0], q[:, 1], base[:, 2] - depth], -1))
+        # A lid goes in square to the face, or its outer corner would come out through the temple.
+        vs.append(np.stack([q[:, 0], q[:, 1], base[:, 2] - depth], -1) if cap else base - head.normal(base) * depth)
         xy.append(loop)
     tri = []
     for r in range(len(rings) - 1):
@@ -288,7 +290,9 @@ def morphs(head: Head, parts: dict, names: dict) -> None:
                 d += inside_mouth(key, v, e)
             elif key.startswith("Iris") and "iris" in e and e.get("side", 1 if key.endswith("Left") else -1) == (1 if key.endswith("Left") else -1):
                 k, dx, dy = e["iris"]
+                q = v[:, :2] + [dx, dy]  # it slides over the face's own curve, or the eye white would cover it
                 d += (v - v[0]) * (k - 1) + [dx, dy, 0]
+                d[:, 2] += head.front(q[:, 0], q[:, 1])[:, 2] - head.front(v[:, 0], v[:, 1])[:, 2]
             elif xy is not None:
                 ok = np.isfinite(xy[:, 0])
                 q = warp(head, e, xy[ok])

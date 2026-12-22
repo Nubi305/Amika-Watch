@@ -49,7 +49,7 @@
   "outfit": {"waist": 0.965, "cuff": 0.525, "puff": 0.010, "bell": 0.020, "neckline": 1.195, "neckline_back": 1.31, "bust_blur": 0.032, "top_triangles": 5200, "hand_triangles": 1500},
   "skirt": {"hem": 0.215, "flare": 0.285, "pleats": 22, "pleat_depth": 0.011, "rows": 18, "chains": 10, "joints": 5},
   "springs": {
-    "back": {"stiffness": 0.6, "gravity": 0.3, "drag": 0.45, "radius": 0.02}, "side": {"stiffness": 1.0, "gravity": 0.08, "drag": 0.45, "radius": 0.01},
+    "back": {"stiffness": 0.6, "gravity": 0.3, "drag": 0.45, "radius": 0.01}, "side": {"stiffness": 1.0, "gravity": 0.08, "drag": 0.45, "radius": 0.01},
     "bangs": {"stiffness": 1.6, "gravity": 0.0, "drag": 0.5, "radius": 0.005}, "skirt": {"stiffness": 1.1, "gravity": 0.15, "drag": 0.5, "radius": 0.02}
   },
   "outline": 0.0009, "authors": ["Amika Watch"]

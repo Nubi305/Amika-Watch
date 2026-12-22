@@ -77,6 +77,44 @@ class Body:
         return W
 
 
+def fit(spec, J):
+    """Moves points of the base figure to a drawing's own heights, widths and arm length. Without one, nothing moves."""
+    f = spec.get("fit")
+    if not f:
+        return lambda p: np.array(p, float)
+    knots = np.array(f["y"], float)
+    knots = np.r_[knots, [knots[-1] + [0.3, 0.3]]]
+    up = PchipInterpolator(knots[:, 0], knots[:, 1])
+    sh = J["leftUpperArm"]
+    scale = PchipInterpolator([0, 0.80, spec["outfit"]["waist"], sh[1] - 0.10, sh[1] + 0.3], [1, 1, f["waist"], f["shoulder"], f["shoulder"]])
+
+    def move(p):
+        p = np.array(p, float)
+        x, y = np.abs(p[:, 0]), p[:, 1]
+        k = scale(y)
+        k = 1 + (k - 1) * np.maximum(smooth(0.05, 0.11, x), smooth(sh[1] + 0.06, sh[1] + 0.02, y))
+        a = smooth(sh[0] - 0.03, sh[0] + 0.05, x) * (y > 1.0)
+        p[:, 0] = np.sign(p[:, 0]) * np.where((x > sh[0]) & (y > 1.0), sh[0] * f["shoulder"] + (x - sh[0]) * f["arm"], x * k)
+        if "hand" in f:  # about the wrist
+            w = np.array([J["leftHand"][0], sh[1], J["leftHand"][2]])
+            k = 1 + (f["hand"] - 1) * smooth(w[0] - 0.02, w[0] + 0.02, x)[:, None]
+            q = np.stack([x, y, p[:, 2]], -1)
+            q = w + (q - w) * k
+            p[:, 0] += np.sign(p[:, 0]) * (q[:, 0] - x) * f["arm"]
+            y, p[:, 2] = q[:, 1], q[:, 2]
+        p[:, 1] = up(y) * (1 - a) + (y - sh[1] + up(sh[1])) * a
+        if "front" in f:
+            deep = 1 + (np.interp(y, *np.array(f["front"]).T) - 1) * smooth(0.90, 0.95, y) * smooth(1.29, 1.24, y) * (1 - a)
+            p[:, 2] = np.where(p[:, 2] > 0, p[:, 2] * deep, p[:, 2])
+        if "feet" in f:
+            foot, (apart, wide, long) = smooth(0.70, 0.30, y), f["feet"]
+            hip = J["leftUpperLeg"][0]
+            p[:, 0] = np.sign(p[:, 0]) * (np.abs(p[:, 0]) * (1 - foot) + (apart + (x - hip) * wide) * foot)
+            p[:, 2] *= 1 + (long - 1) * smooth(0.25, 0.05, y)
+        return p
+    return move
+
+
 def triangles(q):
     return np.r_[q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
 
@@ -186,6 +224,12 @@ def top(body: Body, spec):
     radial /= np.linalg.norm(radial, axis=1, keepdims=True) + 1e-9
     droop = 1 + 0.45 * (radial[:, 1] < 0) * -radial[:, 1]
     v = v + n * 0.007 + radial * (puff * droop)[:, None]
+    if o.get("sleeve"):  # as wide as the drawing's
+        along, wide = np.array(o["sleeve"]).T
+        want = np.interp((x - sh[0]) / (o["cuff"] + 0.046 - sh[0]), along, wide)
+        r = np.linalg.norm(v[:, 1:] - sh[1:], axis=1)
+        k = 1 + (want / np.maximum(r, 1e-6) - 1) * smooth(sh[0] - 0.01, sh[0] + 0.07, x)
+        v[:, 1:] = sh[1:] + (v[:, 1:] - sh[1:]) * k[:, None]
     v, tri = simplify(v, tri, o["top_triangles"])
     n = normals(v, tri)
     W = body.weigh(v)
@@ -235,15 +279,21 @@ def skirt(body: Body, spec):
     rows = s["rows"]
     k = np.linspace(0, 1, rows) ** 1.45
     rings, uv = [], []
+    drawn = np.array(s["outline"]).T if s.get("outline") else None
     for t in k:
         y = o["waist"] + (s["hem"] - o["waist"]) * t
         th = np.clip((o["waist"] - y) / (o["waist"] - 0.84), 0, 1)
         r = waist + (hip - waist) * np.sin(th * np.pi / 2) ** 0.9
         fl = np.clip((0.84 - y) / (0.84 - s["hem"]), 0, 1)
         r = r + (s["flare"] - hip.mean()) * (0.62 * fl + 0.38 * fl ** 2)
+        if drawn is not None:
+            y = s["top"] + (s["hem"] - s["top"]) * t
+            half, ahead, behind = (np.interp(t, drawn[0], q) for q in drawn[1:])
+            r = 1 / np.hypot(np.sin(a) / half, np.cos(a) / np.where(np.cos(a) > 0, ahead, -behind))
+            r = r - s["pleat_depth"] * 0.7 * smooth(0.02, 0.75, t)
         phase = np.arange(n) % 4
         fold = np.array([1.0, 0.75, -1.0, 0.1])[phase]
-        r = r + fold * s["pleat_depth"] * (0.12 + 0.88 * smooth(0.02, 0.75, t))
+        r = r + fold * s["pleat_depth"] * ((0.12 if drawn is None else 0.04) + 0.88 * smooth(0.02, 0.75, t))
         aa = a + np.array([0, 0.0, -0.35, -0.15])[phase] * (2 * np.pi / n) * smooth(0, 0.5, t)
         rings.append(np.stack([c[0] + np.sin(aa) * r, np.full(n, y) + 0.006 * fold * t, c[1] + np.cos(aa) * r], -1))
         uv.append(np.stack([np.arange(n) / 4.0, np.full(n, t)], -1))
@@ -275,15 +325,26 @@ def skirt_chains(spec):
         a = i / s["chains"] * 2 * np.pi
         y = o["waist"] + (s["hem"] - o["waist"]) * hs
         r = np.interp(y, [s["hem"], 0.84, o["waist"]], [s["flare"], 0.165, 0.12])
+        if s.get("outline"):
+            drawn = np.array(s["outline"]).T
+            y = s["top"] + (s["hem"] - s["top"]) * hs
+            half, ahead, behind = (np.interp(hs, drawn[0], q) for q in drawn[1:])
+            r = 1 / np.hypot(np.sin(a) / half, np.cos(a) / np.where(np.cos(a) > 0, ahead, -behind))
         out[f"Skirt{i + 1}"] = dict(az=a, t=hs, points=np.stack([np.sin(a) * r, y, 0.015 + np.cos(a) * r], -1))
     return out
 
 
-def skirt_texture(pal, w=64, h=1024):
+def skirt_texture(pal, rows=None, w=64, h=1024):
     x = (np.arange(w) + 0.5) / w
     t = (np.arange(h) + 0.5) / h
     T, X = np.meshgrid(t, x, indexing="ij")
     c = lambda n: np.array(rgb(pal[n]), float)
+    if rows:  # each row's own colour, from the drawing
+        row = np.array([rgb(r) for r in rows], float)
+        img = np.stack([np.interp(t, np.linspace(0, 1, len(row)), row[:, i]) for i in range(3)], -1)[:, None] * np.ones((1, w, 1))
+        fold = smooth(0.35, 0.55, X) * (1 - smooth(0.62, 0.85, X)) * (0.25 + 0.5 * smooth(0, 0.6, T)) + 0.35 * (1 - smooth(0.0, 0.22, T))
+        img *= 1 + (np.minimum(c("skirt_shade") / np.maximum(c("skirt"), 1), 1) - 1) * np.minimum(fold, 1)[..., None]
+        return Image.fromarray(img.clip(0, 255).astype(np.uint8))
     img = np.zeros((h, w, 3)) + c("skirt")
     img += (c("skirt_shade") - img) * (smooth(0.35, 0.55, X) * (1 - smooth(0.62, 0.85, X)) * (0.25 + 0.5 * smooth(0, 0.6, T)))[..., None]
     img += (c("skirt_shade") - img) * (0.35 * (1 - smooth(0.0, 0.22, T)))[..., None]
@@ -305,7 +366,7 @@ def bands(body: Body, spec):
     z = 0.0
     cz = body.J["neck"][2] - 0.006
     rings = []
-    for y, rx, rz, d in ((1.292, 0.068, 0.066, 0), (1.312, 0.060, 0.060, 0), (1.352, 0.053, 0.055, 0.006), (1.354, 0.049, 0.051, 0.006), (1.312, 0.050, 0.052, 0)):
+    for y, rx, rz, d in ((1.284, 0.092, 0.074, 0), (1.306, 0.064, 0.062, 0), (1.352, 0.053, 0.055, 0.006), (1.354, 0.049, 0.051, 0.006), (1.312, 0.050, 0.052, 0)):
         k = spec["body"]["neck_radius"] / 0.040
         k = k if y > 1.33 or rx < 0.055 else 0.6 + 0.4 * k
         rx, rz = rx * k, rz * k
@@ -389,7 +450,7 @@ def skin_parts(body: Body, spec):
         v = relax(v, tri, 2, amount=0.4)
         v, tri = simplify(v, tri, o["hand_triangles"])
         out["Hand" + side] = part(v, tri, normals(v, tri), np.tile([0.02, 0.05], (len(v), 1)), body.weigh(v, k=4), "skin")
-        v, q = body.region((v0[:, 0] * s > 0.0) & (v0[:, 1] < 0.76) & (v0[:, 1] > 0.24))
+        v, q = body.region((v0[:, 0] * s > 0.0) & (v0[:, 1] < 0.62) & (v0[:, 1] > spec["outfit"].get("boot_top", 0.262) - 0.022))
         tri = triangles(q)
         v, tri = simplify(relax(v, tri, 4), tri, 700)
         out["Leg" + side] = part(v, tri, normals(v, tri), np.tile([0.5, 0.5], (len(v), 1)), body.weigh(v), "stocking")
@@ -404,10 +465,11 @@ def boot(body: Body, s, spec):
     J = body.J["leftFoot"]
     v = body.v[body.v[:, 0] * s > 0]
     rings = []
-    for y in (0.262, 0.258, 0.225, 0.18, 0.14, 0.11):
+    top = spec["outfit"].get("boot_top", 0.262)
+    for y in (top, top - 0.004, *np.arange(top - 0.06, 0.27, -0.06), 0.225, 0.18, 0.14, 0.11):
         p = v[np.abs(v[:, 1] - y) < 0.012][:, [0, 2]]
         c = (p.max(axis=0) + p.min(axis=0)) / 2
-        r = (p.max(axis=0) - p.min(axis=0)) / 2 + (0.011 if y < 0.26 else 0.002)
+        r = (p.max(axis=0) - p.min(axis=0)) / 2 + (0.002 if y == top else 0.011 if top < 0.3 else 0.004)
         rings.append(np.stack([c[0] + np.sin(a) * r[0], np.full(n, y), c[1] + np.cos(a) * r[1]], -1))
     z0, z1 = v[v[:, 1] < 0.05][:, 2].min() - 0.008, v[v[:, 1] < 0.05][:, 2].max() + 0.012
     x0 = s * J[0] * 1.04

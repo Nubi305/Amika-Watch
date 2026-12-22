@@ -124,7 +124,7 @@ def write(path, name: str, skeleton: Skeleton, humanoid: list[str], parts: list[
     ibm[:, 3, :3] = -np.array(skeleton.heads, np.float32)  # column-major
     skin = {"joints": list(range(len(nodes))), "inverseBindMatrices": w.accessor(ibm.reshape(-1, 16), "MAT4"), "skeleton": 0}
 
-    images, textures, mats, order = [], [], [], {}
+    images, textures, mats, order, seen = [], [], [], {}, {}
     for m in materials.values():
         order[m.name] = len(mats)
         entry = {"name": m.name, "alphaMode": m.alpha, "doubleSided": m.double_sided,
@@ -134,9 +134,12 @@ def write(path, name: str, skeleton: Skeleton, humanoid: list[str], parts: list[
                  "giEqualizationFactor": 0.9, "parametricRimColorFactor": linear(m.rim), "parametricRimFresnelPowerFactor": 4.0,
                  "parametricRimLiftFactor": 0.0, "rimLightingMixFactor": 1.0, "outlineWidthMode": "none"}
         if m.texture is not None:
-            images.append({"bufferView": w.view(png(m.texture)), "mimeType": "image/png", "name": m.name})
-            textures.append({"source": len(images) - 1, "sampler": 0})
-            tex = {"index": len(textures) - 1}
+            data = png(m.texture)
+            if data not in seen:  # two materials with one picture share it
+                seen[data] = len(textures)
+                images.append({"bufferView": w.view(data), "mimeType": "image/png", "name": m.name})
+                textures.append({"source": len(images) - 1, "sampler": 0})
+            tex = {"index": seen[data]}
             entry["pbrMetallicRoughness"]["baseColorTexture"] = tex
             mtoon["shadeMultiplyTexture"] = tex
         if m.alpha == "MASK":

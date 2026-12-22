@@ -135,7 +135,8 @@ class Model:
             else:
                 self.R[i], self.P[i] = self.R[p] @ self.rot[i], self.P[p] + self.R[p] @ self.local[i]
 
-    def pose(self, rotations: dict, move=(0, 0, 0)):
+    def pose(self, rotations: dict, move=(0, 0, 0), keep=False):
+        """Sets the human bones; keep=True leaves the springs as they swing."""
         for b in self.bones.values():
             self.rot[b] = np.eye(3)
         for b, r in rotations.items():

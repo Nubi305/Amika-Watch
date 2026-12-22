@@ -30,7 +30,8 @@ class Head:
         self.spec = spec
         h = spec["head"]
         self.w, self.b = curve(h["width"]), curve(h["back"])
-        self.jaw = curve(h["jaw"])
+        jaw = curve(h["jaw"])
+        self.jaw = lambda x: jaw(np.abs(x) * (1 - np.exp(-np.abs(x) / 0.018)))  # a rounded chin, not a corner on the middle line
         self.nf = curve(h["squareness"])
         self.cz = h["middle"]
         self.nose = n = h["nose"]
@@ -69,6 +70,7 @@ class Head:
         n = np.where(c > 0, self.nf(t), 2.0)
         r = (np.abs(s) ** n + np.abs(c) ** n) ** (-1 / n)
         w = self.w(t) + grow
+        r = r * (1 - 0.38 * smooth(0, 0.6, -c) * (1 - smooth(0, 0.42, t)))  # behind the ears the head runs in to the nape
         x = w * s * r
         z = self.cz + np.where(c > 0, self.f(t) + grow - self.cz, self.cz - self.b(t) + grow) * c * r
         jx = np.where(c > 0, np.abs(x), w)
@@ -76,6 +78,16 @@ class Head:
         y = np.where(t < T1, j + (T1 - j) * t / T1, t)
         z = z + np.where(c > 0, self.bump(x, y, features), 0)
         return np.stack([x, y, z], -1)
+
+    def within(self, p, share):
+        """Front-view points kept inside the face's outline: no further out than a share of its half width there."""
+        side, p = np.where(p[:, 0] < 0, -1.0, 1.0), np.abs(p) * [1, 0] + p * [0, 1]
+        x = np.linspace(0, 0.45, 226)
+        j = self.jaw(x)
+        t = np.where(p[:, 1:] < T1, (p[:, 1:] - j) / (T1 - j) * T1, p[:, 1:])
+        out = (t < 0) | (x > self.w(np.maximum(t, 0)))
+        edge = np.where(out.any(axis=1), x[np.argmax(out, axis=1)], x[-1])
+        return np.stack([np.minimum(p[:, 0], edge * share) * side, p[:, 1]], -1)
 
     def params(self, x, y):
         """The (angle, t) of a front view point."""
@@ -211,8 +223,8 @@ def expressions() -> dict[str, dict]:
         "oh": {"mouth": dict(open_=0.050, up=0.022, round_=0.62), "push": (0.006, 0, "mouth", 0.05)},
         "happy": {"lid": (1, 1), "mouth": dict(open_=0.058, up=0.0, wide=0.28, corners=0.020), "brow": dict(up=0.014)},
         "sad": {"lid": (0.24, -1), "mouth": dict(corners=-0.026, wide=-0.12), "brow": dict(inner=0.034, outer=-0.018)},
-        "angry": {"lid": (0.16, -1), "mouth": dict(corners=-0.022, wide=-0.05), "brow": dict(inner=-0.030, outer=0.012, up=-0.008)},
-        "surprised": {"lid": (0, -1, 0.014, 0.007), "mouth": dict(open_=0.066, up=0.020, round_=0.60), "brow": dict(up=0.052, inner=0.006), "iris": (0.84, 0, 0)},
+        "angry": {"lid": (0.16, -1), "mouth": dict(corners=-0.024, wide=-0.08), "brow": dict(inner=-0.046, outer=0.022, up=-0.012)},
+        "surprised": {"lid": (0, -1, 0.014, 0.007), "mouth": dict(open_=0.062, up=0.026, round_=0.74), "brow": dict(up=0.052, inner=0.006), "iris": (0.84, 0, 0)},
         "relaxed": {"lid": (0.34, -1), "mouth": dict(corners=0.012, wide=0.14), "brow": dict(up=0.006, outer=-0.008)},
     }
 
@@ -281,18 +293,19 @@ def skin_mesh(head: Head):
     u, l = head.eye_lines(17)
     eye = np.r_[u, l[-2:0:-1]]
     ec = np.array([head.spec["eye"]["x"], head.spec["eye"]["y"]])
-    mu, ml = head.mouth_lines(17)
+    mu, ml = head.mouth_lines(25)
     right = mu[:, 0] >= -1e-9
     mhu, mhl = mu[right], ml[right]
     mloop = np.r_[mhu, mhl[-2::-1]]  # half: centre top, corner, centre bottom
     mc = np.array([0, head.spec["mouth"]["y"]])
-    pts = [eye] + [offset_loop(eye, k, ec) for k in (1.13, 1.32, 1.6)]
+    pts = [eye] + [head.within(offset_loop(eye, k, ec), edge) for k, edge in ((1.13, 0.86), (1.32, 0.90), (1.6, 0.94))]
     pts += [mloop]
     for d in (0.010, 0.024, 0.044):
         r = mloop.copy()
         half = head.spec["mouth"]["half"]
         a = np.linspace(np.pi / 2, -np.pi / 2, len(r))
         r = mc + np.stack([np.cos(a) * (half + d), np.sin(a) * d * 1.25], -1)
+        r[:, 1] += np.interp(r[:, 0], mhu[:, 0], (mhu[:, 1] + mhl[:, 1]) / 2) - mc[1]  # the rings follow the lips' own curve
         r[0, 0] = r[-1, 0] = 0
         pts.append(r)
     feature = np.concatenate(pts)
@@ -307,7 +320,7 @@ def skin_mesh(head: Head):
     d, _ = cKDTree(feat * m).query(g * m)
     xy = head.around(g[:, 0], g[:, 1])[:, :2]
     onfront = g[:, 0] < np.pi / 2
-    in_eye = onfront & inside(xy, offset_loop(eye, 1.6, ec))
+    in_eye = onfront & inside(xy, pts[3])
     in_mouth = onfront & (np.abs(xy[:, 0]) < head.spec["mouth"]["half"] + 0.044) & (np.abs(xy[:, 1] - mc[1]) < 0.05)
     g = g[(d > 0.013) & ~in_eye & ~in_mouth]
     all_ = np.r_[feat, g]

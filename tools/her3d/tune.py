@@ -1,18 +1,22 @@
 """Finds each long spring's stiffness, drag and gravity, by the bars tools/live3d/springcheck holds them to: turn what
 drives it 25 degrees in 0.4 s about each axis; the tip must follow 100 to 250 ms behind, swing past its rest one to three
-times, settle within 2 s and never stray more than 45% of its length. Many settings are simulated at once.
+times, settle within 2 s and never stray more than 45% of its length. One bar springcheck lacks: standing still, the tip
+stays within 5% of its length of where it was drawn, or a fringe tuned soft sinks into the forehead and still passes.
+Many settings are simulated at once.
 """
 from __future__ import annotations
 
 import json
 import struct
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 
 import numpy as np
 
 from render import Model, turn, unit
 
 DT, TURN, SECONDS, SETTLE, WATCH, NEAR = 1 / 60, 25.0, 0.4, 3.0, 3.0, 0.003
-SHORTEST = 0.12
+SHORTEST, SAG = 0.12, 0.05
 AXES = {"pitch": (1, 0, 0), "roll": (0, 0, 1), "yaw": (0, 1, 0)}
 
 
@@ -21,6 +25,12 @@ def chains(model: Model) -> dict[str, list[dict]]:
     for s in model.springs:
         out.setdefault(s["name"], []).append(s)
     return {k: v for k, v in out.items() if sum(s["length"] for s in v) >= SHORTEST}
+
+
+def tip(model: Model, chain: list[dict]):
+    """Where the tip rests when nothing bends the chain but the colliders."""
+    one = np.ones(1)
+    return simulate(model, chain, AXES["yaw"], np.full((1, len(chain)), 60.0), one * 0.5, one * 0)[0][0, 0]
 
 
 def simulate(model: Model, chain: list[dict], axis, stiff, drag, gravity):
@@ -81,8 +91,9 @@ def simulate(model: Model, chain: list[dict], axis, stiff, drag, gravity):
     return np.array(track), np.array(rigid)
 
 
-def check(track, rigid, length):
-    """(lag seconds or nan, overshoots, settle seconds, peak share) of one path, as springcheck measures them."""
+def check(track, rigid, length, drawn):
+    """(lag seconds or nan, overshoots, settle seconds, peak share) of one path, as springcheck measures them, and the
+    share of its length by which the resting tip hangs off the drawn one."""
     swing = track[-1] - track[0]
     size = np.linalg.norm(swing)
 
@@ -98,60 +109,72 @@ def check(track, rigid, length):
                 side, overs = -side, overs + 1
     off = np.flatnonzero(np.linalg.norm(track - track[-1], axis=1) > NEAR)
     settle = max(0.0, off[-1] * DT - SECONDS) if len(off) else 0.0
-    return lag, overs, settle, np.linalg.norm(track - rigid, axis=1).max() / length
+    return lag, overs, settle, np.linalg.norm(track - rigid, axis=1).max() / length, np.linalg.norm(track[0] - drawn) / length
 
 
 def passes(c):
-    return 0.1 <= c[0] <= 0.25 and 1 <= c[1] <= 3 and c[2] <= 2 and c[3] <= 0.45
+    return 0.1 <= c[0] <= 0.25 and 1 <= c[1] <= 3 and c[2] <= 2 and c[3] <= 0.45 and c[4] <= SAG
 
 
 def cost(c):
     """0 inside every bar with room to spare; a missed bar costs 1 and more by how much."""
-    lag, overs, settle, peak = c
+    lag, overs, settle, peak, sag = c
     if np.isnan(lag):
         return 4.0
     out = (1 + max(0.1 - lag, lag - 0.25) / 0.1 if not 0.1 <= lag <= 0.25 else 0) + (1 if overs < 1 else 1 + (overs - 3) * 0.2 if overs > 3 else 0)
-    out += (1 + settle - 2 if settle > 2 else 0) + (1 + (peak - 0.45) * 4 if peak > 0.45 else 0)
-    return out + 0.1 * abs(lag - 0.16) / 0.1 + 0.05 * settle + 0.05 * peak
+    out += (1 + settle - 2 if settle > 2 else 0) + (1 + (peak - 0.45) * 4 if peak > 0.45 else 0) + (1 + (sag - SAG) * 4 if sag > SAG else 0)
+    return out + 0.1 * abs(lag - 0.16) / 0.1 + 0.05 * settle + 0.2 * max(peak - 0.35, 0) + 0.4 * sag
+
+
+def measure_one(job) -> list[tuple]:
+    model, name, chain = job
+    length, drawn, out = sum(s["length"] for s in chain), tip(model, chain), []
+    for axis, a in AXES.items():
+        t, r = simulate(model, chain, a, np.array([[s["stiff"] for s in chain]]), np.array([chain[0]["drag"]]), np.array([np.linalg.norm(chain[0]["g"])]))
+        out.append((name, axis, check(t[:, 0], r[:, 0], length, drawn)))
+    return out
 
 
 def measure(model: Model) -> list[tuple]:
     """(spring, axis, check) for every long spring as the file has it."""
-    out = []
-    for name, chain in chains(model).items():
-        length = sum(s["length"] for s in chain)
-        for axis, a in AXES.items():
-            t, r = simulate(model, chain, a, np.array([[s["stiff"] for s in chain]]), np.array([chain[0]["drag"]]), np.array([np.linalg.norm(chain[0]["g"])]))
-            out.append((name, axis, check(t[:, 0], r[:, 0], length)))
-    return out
+    with ProcessPoolExecutor(mp_context=get_context("fork")) as pool:
+        return [x for some in pool.map(measure_one, [(model, n, c) for n, c in chains(model).items()]) for x in some]
+
+
+def best(model, chain, grid):
+    """grid: rows of (pull per metre of chain, the tip's share of it, drag, gravity's share of the tip's pull)."""
+    length = sum(s["length"] for s in chain)
+    k, fall, drag, weight = grid.T
+    stiff = k[:, None] * length * (1 + (fall[:, None] - 1) * np.linspace(0, 1, len(chain)))
+    gravity = weight * stiff[:, -1]
+    total, drawn = np.zeros(len(grid)), tip(model, chain)
+    for a in AXES.values():
+        t, r = simulate(model, chain, a, stiff, drag, gravity)
+        total += [cost(check(t[:, i], r[:, i], length, drawn)) for i in range(len(grid))]
+    i = int(np.argmin(total))
+    return grid[i], total[i], {"stiffness": [round(float(x), 4) for x in stiff[i]], "drag": round(float(drag[i]), 4), "gravity": round(float(gravity[i]), 4)}
+
+
+def search_one(job):
+    model, name, chain = job
+    at, low, found = best(model, chain, np.array([(k, f, d, g) for k in (0.4, 0.7, 1.1, 1.6, 2.3, 3.2, 4.5, 6.5) for f in (1.0, 0.5) for d in (0.05, 0.10, 0.16, 0.24, 0.34, 0.46)
+                                                  for g in (0.02, 0.10, 0.35)]))
+    rng = np.random.default_rng(1)
+    for wide in (0.22, 0.10):  # then closer round the best
+        near = at * np.exp(rng.normal(0, wide, (100, 4)) * [1, 1, 1, 3])
+        near[0] = at
+        near[:, 1:3] = near[:, 1:3].clip(0.05, [1.0, 0.6])
+        at2, low2, found2 = best(model, chain, near)
+        if low2 < low:
+            at, low, found = at2, low2, found2
+    return name, found | {"cost": round(float(low), 3)}
 
 
 def search(model: Model) -> dict[str, dict]:
-    """The best setting for each long spring: name -> stiffness per joint, drag, gravity. Left and right get the same."""
-    def best(name, chain, grid):
-        """grid: rows of (pull per metre of chain, the tip's share of it, drag, gravity)."""
-        length = sum(s["length"] for s in chain)
-        k, fall, drag, gravity = grid.T
-        stiff = k[:, None] * length * (1 + (fall[:, None] - 1) * np.linspace(0, 1, len(chain)))
-        total = np.zeros(len(grid))
-        for a in AXES.values():
-            t, r = simulate(model, chain, a, stiff, drag, gravity)
-            total += [cost(check(t[:, i], r[:, i], length)) for i in range(len(grid))]
-        i = int(np.argmin(total))
-        return grid[i], total[i], {"stiffness": [round(float(x), 4) for x in stiff[i]], "drag": round(float(drag[i]), 4), "gravity": round(float(gravity[i]), 4)}
-    coarse = np.array([(k, f, d, g) for k in (0.4, 0.7, 1.1, 1.6, 2.3, 3.2, 4.5, 6.5) for f in (1.0, 0.5) for d in (0.05, 0.10, 0.16, 0.24, 0.34, 0.46) for g in (0.0, 0.15, 0.4)])
-    rng, out = np.random.default_rng(1), {}
-    for name, chain in chains(model).items():
-        at, low, found = best(name, chain, coarse)
-        for wide in (0.22, 0.10):  # then closer round the best
-            near = at * np.exp(rng.normal(0, wide, (100, 4)))
-            near[0] = at
-            near[:, 1:3] = near[:, 1:3].clip(0.05, [1.0, 0.6])
-            at2, low2, found2 = best(name, chain, near)
-            if low2 < low:
-                at, low, found = at2, low2, found2
-        out[name] = found | {"cost": round(float(low), 3)}
-    return out
+    """The best setting for each long spring: name -> stiffness per joint, drag, gravity. One process a core."""
+    jobs = [(model, name, chain) for name, chain in chains(model).items()]
+    with ProcessPoolExecutor(mp_context=get_context("fork")) as pool:
+        return dict(pool.map(search_one, jobs))
 
 
 def rewrite(path, found: dict[str, dict]) -> None:

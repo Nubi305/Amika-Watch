@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import numpy as np
 from PIL import Image, ImageFilter
-from scipy.interpolate import PchipInterpolator, CubicSpline
+from scipy.interpolate import PchipInterpolator
+from scipy.spatial import cKDTree
 
 from face import Head, smooth
 from head_parts import rgb
 
-TOP, BOTTOM = 1.12, -3.4  # the heights the hair texture spans
+TOP, BOTTOM = 1.12, -4.4  # the heights the hair texture spans
 TONES = 8  # the texture's columns: each lock takes one, so neighbours differ
 
 
@@ -27,6 +28,19 @@ def at(head: Head, az, t, off):
     z = head.cz + c * r * (deep * ring + grow)
     y = np.where(t > 0.5, 0.5 + 0.5 * k + off * k, t)
     return np.stack([x, y, z], -1)
+
+
+def polar(head: Head, x, z):
+    """(azimuth, distance off the skull) of a place beside or below the head: at()'s inverse for heights under 0.5."""
+    x, z = np.asarray(x, float), np.asarray(z, float) - head.cz
+    wide = float(head.w(0.55))
+    deep = np.where(z > 0, float(head.f(0.55)) - head.cz, head.cz - float(head.b(0.55)))
+    lo, hi = np.full(np.shape(x), -0.3), np.full(np.shape(x), 3.0)
+    for _ in range(40):
+        off = (lo + hi) / 2
+        far = (np.abs(x) / (wide + off)) ** 2.1 + (np.abs(z) / (deep + off)) ** 2.1 > 1
+        lo, hi = np.where(far, off, lo), np.where(far, hi, off)
+    return np.arctan2(x / (wide + off), z / (deep + off)), off
 
 
 SECTION = np.array([[-1, 0], [-0.62, 0.7], [0, 1], [0.62, 0.7], [1, 0], [0, -0.35]])
@@ -89,7 +103,8 @@ def join(parts):
             out[k].append(p[k])
         tris.append(p["tris"] + base)
         base += len(p["verts"])
-    return {k: np.concatenate(v) for k, v in out.items()} | {"tris": np.concatenate(tris)}
+    starts = np.cumsum([0] + [len(p["verts"]) for p in parts[:-1]])
+    return {k: np.concatenate(v) for k, v in out.items()} | {"tris": np.concatenate(tris), "starts": starts}
 
 
 def cap(head: Head, spec):
@@ -99,7 +114,7 @@ def cap(head: Head, spec):
     A, K = np.meshgrid(az, k)
     base = line(np.abs(A))
     t = base + (0.995 - base) * K
-    v = at(head, A, t, 0.012 + 0.018 * np.minimum(K * 5, 1)).reshape(-1, 3)
+    v = at(head, A, t, 0.012 + 0.018 * np.minimum(K * 5, 1) + spec.get("dome", 0.0) * smooth(0.6, 0.95, K)).reshape(-1, 3)
     n = head.normal(v, 0.9)
     uv = np.stack([((np.abs(A * 7) % 1 * 0.8 + 0.1) / TONES).ravel(), ((TOP - t) / (TOP - BOTTOM)).ravel()], -1)
     tri = []
@@ -116,6 +131,7 @@ def build(head: Head, seed=7):
     rng = np.random.default_rng(seed)
     front, sides, back = [], [], []
     part, lift = s["parting"], s["bang_lift"]
+    dome = s.get("dome", 0.0)  # big hair is big over the crown too: without it the parting is a dent
     for i, b in enumerate(s["bangs"]):
         az, t, w = b[:3]
         lean = b[3] if len(b) > 3 else 0.0
@@ -124,23 +140,33 @@ def build(head: Head, seed=7):
         def bang(d, t, w, off, tone):
             """Falls from the parting, swells over the brow and hooks in at the tip."""
             sweep = lean * 0.9
-            return clump(head, [(root + d * 0.3, 0.970, 0.034), (part + (az + d - part) * 0.76, 0.875, lift + off), (az + d - sweep * 0.55, 0.76, lift + 0.016 + off),
-                                (az + d - sweep * 0.15, t + (0.76 - t) * 0.45, lift + 0.008 + off), (az + d + sweep, t, lift - 0.030 + off * 0.5)], w, 0.034, 12, tone, (0.55, 0.40, 1.55))
+            return clump(head, [(root + d * 0.3, 0.970, 0.034 + dome), (part + (az + d - part) * 0.76, 0.875, max(lift, 0.036 + dome) + off), (az + d - sweep * 0.55, 0.76, lift + 0.016 + off),
+                                (az + d - sweep * 0.15, t + (0.76 - t) * 0.45, lift + 0.008 + off), (az + d + sweep, t, lift - 0.030 + off * 0.5)], w, 0.034, 12, tone, (0.55, 0.40, 1.55),
+                         -0.7 * np.sign(az) * smooth(0.65, 1.15, abs(az)))  # by the temples it turns its width to the front
         front.append(bang(0.0, t, w * 1.12, 0.0, i * 3 + 1))
         front.append(bang(rng.choice([-1, 1]) * w * 0.75, t + rng.uniform(0.02, 0.07), w * 0.42, 0.018, i * 3 + 3))
     for side in (1, -1):
-        for i, (az, t, w, off) in enumerate(s["locks"]):
+        for i, lock in enumerate(s["locks"]):
+            az, t, w, off = lock[:4]
+            turned = -0.75 if len(lock) > 4 else 0.0  # a drawn lock shows its width to the front
+            swing = lock[4] - az if len(lock) > 4 else -0.15
             j, ph = rng.uniform(-0.02, 0.02), rng.uniform(0, 6)
             for d, k, drop, up in ((0.0, 1.05, 0.0, 0.0), (0.10, 0.45, rng.uniform(0.10, 0.25), 0.016)):
-                rows = [(side * 0.40 + part * 0.3, 0.93, 0.030), (side * (az + d) * 0.86, 0.80, off + 0.018 + up), (side * (az + d + 0.06), 0.55, off + 0.022 + up)]
+                rows = [(side * 0.40 + part * 0.3, 0.93, 0.030 + dome), (side * (az + d) * 0.86, 0.80, off + 0.018 + up), (side * (az + d + 0.06), 0.55, off + 0.022 + up)]
                 tip = t + drop
                 for q in (0.33, 0.66, 1.0):
                     y = 0.40 + (tip - 0.40) * q
-                    rows.append((side * (az + d + 0.05 - 0.20 * q + j + 0.05 * np.sin(ph + q * 4)), y, off + 0.014 - 0.016 * q + up * (1 + q)))
-                sides.append(clump(head, rows, w * k, 0.034, 15, i * 2 + (d > 0) + 2, (0.5, 0.35, 1.9)))
+                    rows.append((side * (az + d + 0.05 * (1 - q) + swing * q + j + 0.05 * np.sin(ph + q * 4)), y, off + 0.014 - 0.016 * q + up * (1 + q)))
+                sides.append(clump(head, rows, w * k, 0.034, 15, i * 2 + (d > 0) + 2, (0.5, 0.35, 1.9), side * turned))
     b = s["back"]
     volume = PchipInterpolator(*np.array(sorted(b["volume"])).T)
     out = lambda t: float(volume(np.clip(t, *np.sort(np.array(b["volume"])[:, 0])[[0, -1]])))
+    if b.get("shape"):
+        sh = np.array(sorted(b["shape"]))
+        curves = [PchipInterpolator(sh[:, 0], sh[:, i]) for i in (1, 2, 3)]
+        drawn = lambda t: [float(c(np.clip(t, sh[0, 0], sh[-1, 0]))) for c in curves]
+    lock_of = lambda layer, rows: clump(head, rows, layer["width"] * rng.uniform(0.72, 1.22), layer["thick"], layer.get("segments", 22), int(rng.integers(TONES)),
+                                        (0.45, 0.62, 2.8) if b.get("shape") else (0.45, 0.45, 2.2), rng.uniform(-0.38, 0.38))
     for layer in b["layers"]:
         n = layer["count"]
         for i in range(n):
@@ -151,23 +177,48 @@ def build(head: Head, seed=7):
             ph, o = rng.uniform(0, 6.3), layer["offset"] + rng.uniform(-0.010, 0.014)
             # The parting runs over the crown: the locks fall to either side of it.
             root = np.pi + (np.sign(k) or 1) * (0.10 + abs(k) * layer["spread"] * 0.78)
-            rows = [(root, rng.uniform(0.965, 0.988), 0.022 + o * 0.35), (az, 0.84, o + 0.016), (az, 0.60, o + 0.030 + out(0.6)), (az, 0.36, o + 0.022 + out(0.36))]
+            rows = [(root, rng.uniform(0.965, 0.988), 0.022 + o * 0.35 + dome), (az, 0.84, o + 0.016), (az, 0.60, o + 0.030 + out(0.6)), (az, 0.36, o + 0.022 + out(0.36))]
+            if b.get("shape"):  # drawn: the width and depth at each height are known
+                inside = max(l["offset"] for l in b["layers"]) - o
+                for t in np.linspace(0.08, tip, 7):
+                    g = smooth(0.30, -0.35, t)
+                    x, near, behind = drawn(t)
+                    u = np.clip(k + b["wave"] * 0.6 * smooth(0.25, -1.0, t) * np.sin(ph - t * b["waves"]), -1, 1) * np.pi / 2
+                    a, off = polar(head, -np.sin(u) * (x - inside * 0.8 - 0.05), near + (behind + inside + 0.02 - near) * np.cos(u))
+                    a = a % (2 * np.pi)
+                    rows.append((az + (a - az) * g, t, (o + 0.02) * (1 - g) + off * g))
+                back.append(lock_of(layer, rows))
+                continue
             for t in np.linspace(0.08, tip, 7):
                 g = smooth(0.30, -0.45, t)
                 sway = b["wave"] * smooth(0.25, -1.0, t) * np.sin(ph - t * b["waves"])
                 rows.append((az + (low - az) * g + sway, t, max(o + out(t) + 0.024 * np.sin(ph * 1.7 - t * 3) * g, 0.015)))
-            back.append(clump(head, rows, layer["width"] * rng.uniform(0.72, 1.22), layer["thick"], layer.get("segments", 22), int(rng.integers(TONES)),
-                              (0.45, 0.45, 2.2), rng.uniform(-0.38, 0.38)))
+            back.append(lock_of(layer, rows))
     # A few strands lift off the rest.
     for i in range(b["strays"]):
         k = (i + 0.5) / b["strays"] * 2 - 1
         az, tip, ph = np.pi + k * 1.7, b["layers"][-1]["length"] * rng.uniform(0.45, 1.02), rng.uniform(0, 6.3)
-        rows = [(np.pi + k * 1.2, 0.93, 0.05), (az, 0.72, 0.095), (az, 0.40, 0.10 + out(0.4))]
+        rows = [(np.pi + k * 1.2, 0.93, 0.05 + dome * 0.6), (az, 0.72, 0.095), (az, 0.40, 0.10 + out(0.4))]
         for q in (0.35, 0.6, 0.8, 1.0):
             t = 0.4 + (tip - 0.4) * q
+            if b.get("shape"):
+                x, near, behind = drawn(t)
+                a, off = polar(head, -np.sin(k * np.pi / 2 + 0.1 * np.sin(ph + q * 5)) * (x + 0.01), near + (behind - 0.02 - near) * np.cos(k * np.pi / 2))
+                rows.append((a % (2 * np.pi), t, off))
+                continue
             rows.append((np.pi + k * (1.7 + (b["gather"] * 1.12 - 1.7) * q) + 0.10 * np.sin(ph + q * 5), t, 0.085 + out(t) + 0.045 * q * q))
         back.append(clump(head, rows, 0.026, 0.016, 16, int(rng.integers(TONES)), (0.4, 0.3, 1.5)))
     return cap(head, s), join(back), join(front), join(sides)
+
+
+def drape(p, cloth, gap=0.016):
+    """Moves points (a lock's middle line, top to bottom, in metres) out in front of the cloth they would sink into."""
+    front = cloth[cloth[:, 2] > 0.0]
+    d, i = cKDTree(front[:, :2]).query(p[:, :2], k=6)
+    ahead = np.where(d < 0.03, front[i, 2], -1.0).max(axis=1)
+    dz = np.maximum(ahead + gap - p[:, 2], 0) * (d[:, 0] < 0.03)
+    dz = np.maximum.accumulate(dz)  # once pushed out, the rest hangs from there
+    return np.convolve(np.r_[dz[0], dz, dz[-1]], [0.25, 0.5, 0.25], "valid")
 
 
 def clip(head: Head, spec):
@@ -196,8 +247,14 @@ def chains(head: Head):
     out = {}
     hs = np.linspace(0.12, longest * 0.97, b["joints"] + 1)
     for i, k in enumerate(np.linspace(-1, 1, b["chains"])):
-        az = np.pi + k * b["gather"]
-        out[f"HairBack{i + 1}"] = dict(az=az, t=hs, points=at(head, np.full(len(hs), az), hs, np.full(len(hs), 0.10)))
+        az, off = np.full(len(hs), np.pi + k * b["gather"]), np.full(len(hs), 0.10)
+        if b.get("shape"):  # through the middle of the drawn hair
+            sh = np.array(sorted(b["shape"]))
+            x, front, behind = (np.interp(hs, sh[:, 0], sh[:, j]) for j in (1, 2, 3))
+            a, o = polar(head, -np.sin(k * 1.3) * (x - 0.08), front + (behind + 0.05 - front) * np.cos(k * 1.3))
+            g = smooth(0.30, -0.35, hs)
+            az, off = az + (a % (2 * np.pi) - az) * g, off + (o - off) * g
+        out[f"HairBack{i + 1}"] = dict(az=float(az[-1]), t=hs, points=at(head, az, hs, off))
     locks = head.spec["hair"]["locks"]
     low = min(l[1] for l in locks)
     az = np.mean([l[0] for l in locks])
@@ -210,7 +267,7 @@ def chains(head: Head):
     return out
 
 
-def texture(pal, w=1024, h=1024, seed=3) -> Image.Image:
+def texture(pal, w=1024, h=1280, seed=3) -> Image.Image:
     """One lock a column: dark edges, fine strands, and highlights that bend round the lock's own curve."""
     rng = np.random.default_rng(seed)
     t = TOP - (np.arange(h) + 0.5) / h * (TOP - BOTTOM)

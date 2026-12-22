@@ -40,10 +40,14 @@ def run(*args):
 
 @linux
 def test_the_whole_command_makes_no_network_call_even_from_native_code(tmp_path):
-    out = tmp_path / "a.vrm"
-    r = run("-c", KERNEL, sys.executable, HERE / "make.py", "--design", HERE / "standin", "--out", out)
+    """From the drawings to a tuned model, then its pictures and the likeness report: what a private design goes through."""
+    out, design = tmp_path / "a.vrm", HERE / "standin_drawn"
+    r = run("-c", KERNEL, sys.executable, HERE / "make.py", "--design", design, "--out", out)
     assert r.returncode == 0, r.stderr
-    assert out.read_bytes()[:4] == b"glTF"
+    assert out.read_bytes()[:4] == b"glTF" and '"springs"' in r.stdout
+    r = run("-c", KERNEL, sys.executable, HERE / "preview.py", out, "--out", tmp_path / "look", "--design", design, "--only", "likeness", "views")
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "look/likeness.png").exists() and (tmp_path / "look/body.png").exists()
 
 
 @linux
@@ -60,12 +64,26 @@ def test_the_kernel_filter_does_kill_a_native_socket_call():
     "import subprocess; subprocess.run(['true'])",
     "import os; os.system('true')",
     "import os; os.posix_spawn('/bin/true', ['true'], {})",
-    "import os; os.fork()",
+    "import os; os.forkpty()",
     "import os; os.execv('/bin/true', ['true'])",
 ])
 def test_the_lock_refuses(act):
     r = run("-c", LOCKED + act)
     assert r.returncode == 1 and "tools/her3d works offline and alone" in r.stderr, r.stderr
+
+
+@pytest.mark.parametrize("act", ["import socket; socket.socket()", "import subprocess; subprocess.run(['true'])", "os.execv('/bin/true', ['true'])"])
+def test_a_forked_worker_is_locked_too(act):
+    r = run("-c", LOCKED + f"""import os
+pid = os.fork()
+if pid == 0:
+    try:
+        {act}
+    except PermissionError as e:
+        os._exit(7 if 'offline and alone' in str(e) else 1)
+    os._exit(0)
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))""")
+    assert r.returncode == 7, r.stderr
 
 
 def test_make_locks_before_any_library_loads(tmp_path):
