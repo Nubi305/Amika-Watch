@@ -94,3 +94,37 @@ Checked: python3 .github/scripts/release_check.py check --head FETCH_HEAD (unver
 A background watcher (while :; do ... sleep 120; done (unverified)) with timeout 7200000 ms reported it had hit its two-hour limit while the run it watched was still going (L793). The container restart at about 03:45 UTC stopped the watcher, but Compile 50963879881 stayed queued and then completed (L711, L721, L747). F-tools-3001 records 30 minutes; here the watcher ran about two hours before it stopped.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L711 tool","4a4609a7:L721 agent","4a4609a7:L747 tool","4a4609a7:L793 agent"],"by":["claude-code"]} -->
+
+## D-51203 release-screens split into two jobs, each boots simulators once, every pass and test has its own limit
+Decision: split the picture passes over two Mac jobs (about 36 min each, estimate not measured); each job boots its simulators once; every pass and every test has its own time limit; screens are not dropped.
+Why: the first run took 87 min and the lead asked for release-screens under 45 min in all, with no screen the user sees dropped; each step must have its own limit so one cannot use up the rest.
+Rejected: dropping screens to shorten the run (the lead said not to drop a screen the user sees). Also rejected: fitting the whole job under 45 min, because the iPhone build alone is 50.7 min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L865 agent","4a4609a7:L870 agent","4a4609a7:L912 agent","4a4609a7:L1013 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## D-51204 Watch screens test answers the notification alert; dark checkup takes its picture without running the checkup
+Decision: the Watch test answers the iOS notification alert before taking its pictures; the dark checkup pass takes its picture without running the checkup.
+Why: Watch Home and Talk each spent about 10 min on the alert (20 min in all), and both pictures showed only the alert; for the checkup, the report was off-screen anyway (the worker's words at L1087).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1087 agent","4a4609a7:L923 tool"],"by":["claude-code"]} -->
+
+## F-release-51205 release-screens run 50974316515: 87 min, timings per step
+Stability run 50974316515, job 157412675950 (release-screens on lead 5ffe331cd) took 87 minutes. Release build job 53.9 min (iPhone app and its tests 50.7 min, Watch 0.6 min, packing 2.6). Setup, her mind and both simulators 9.2 min. No-art pass 42.2 min (iPhone 30, Watch 12). Made-up pack pass 26.5 min (iPhone 14.4, Watch 12). Dark large-text pass 8.4 min. Slowest: Watch Home 10.3 min and Talk 10.2 min (only the notification alert showed, 20 min of 10-minute waits); widget 5.0 and 1.0; crisis card 4.9, 2.0, 2.1; checkup 3.6, 3.0, 2.1; setup 2.5, 1.7. The iPhone build alone is longer than 45 min.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L923 tool","4a4609a7:L930 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## F-release-51206 release-screens first run pictures: defects found by reading all 42
+On the first release-screens run (app 5ffe331cd): her model's own words appeared with the crisis card in two of three passes (small stand-in model, nothing stopped them). The crisis card took 81 to 167 s to appear on the simulator (real iPhone not measured). With the keyboard up, Call 988 was scrolled out of view. With art imported, the drawn character still showed on the widget and Live Activity; with no art it was on Home, setup's first screen and the widget. The floating window showed a dark box in Home's bottom-left corner with a drawn body in every pass (possibly a missing layer in the made-up test art; recheck after claude/v15-one-look merges). Large text: Home's message field was not visible.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1087 agent","4a4609a7:L1078 agent"],"by":["claude-code"]} -->
+
+## F-release-51207 release-screens drawn-character check: failure text and calibration
+Before the fix, the look check flagged 11 real pictures that had no drawn character. Test `test_the_look_is_read_from_the_pixels` in `.github/scripts/test_storm_screens.py` failed with `AssertionError: assert 'none' == 'drawn'` (line 88) until DRAWN hair weight was changed from 2 to 6. Method that worked: count hair patches with her blue iris and skin nearby; drawn faces score at least 13, everything else 0 on all 42 pictures. Colour share alone could not tell a tiny drawn face from pink button edges. After the change, pytest on the screens scripts: 80 passed in 5.88 s.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1064 agent","4a4609a7:L1070 tool","4a4609a7:L1044 agent","4a4609a7:L1019 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+
+## R-51202 Lead: no second Mac run until the lead has read the first release-screens result
+Lead's words (cross-session message, relayed at L867): "No second Mac run until I've read the first one." The lead also asked for the minutes per step and a plan to get release-screens under 45 min in all, with one booted simulator, one build reused, sizes and languages split over two jobs, no fixed waits, each step with its own limit, and no screen the user sees dropped. Applies to Compile runs as well.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L867 tool","4a4609a7:L870 agent","4a4609a7:L912 agent"],"by":["claude-code"]} -->

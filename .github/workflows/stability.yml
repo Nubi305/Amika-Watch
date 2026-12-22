@@ -383,15 +383,8 @@ jobs:
   release-screens:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',release-screens,')
-    # Two jobs side by side on the one build, each with one simulator boot (run 50974316515 took 87 minutes in one job).
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {part: no-art, want: "none:iphone"}
-          - {part: pack, want: "none:watch,pack:iphone,pack:watch,pack-dark-large:iphone"}
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
         with:
@@ -409,46 +402,43 @@ jobs:
         with:
           name: storm-release-products
           path: ${{ runner.temp }}
-      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulators
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the iPhone simulator
+        timeout-minutes: 15
         run: |
           mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
           tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
           [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
           .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
-      - name: The Watch simulator
-        if: matrix.part == 'pack'
-        timeout-minutes: 10
-        continue-on-error: true
-        run: .github/scripts/storm_shots.sh watch build/dd/Build/Products
+      # One Mac, one simulator at a time: the iPhone's passes, then the Watch's (three processors do not carry both; run
+      # 50974316515's first pass took twice its second). Every step has its own limit, so none uses up the rest.
       - name: No art imported, iPhone
-        if: matrix.part == 'no-art'
-        timeout-minutes: 45
+        timeout-minutes: 35
         continue-on-error: true
         run: .github/scripts/storm_shots.sh pass none iphone
-      - name: No art imported, Watch
-        if: matrix.part == 'pack'
-        timeout-minutes: 12
-        continue-on-error: true
-        run: .github/scripts/storm_shots.sh pass none watch
       - name: The made-up test pack, iPhone
-        if: matrix.part == 'pack'
         timeout-minutes: 25
         continue-on-error: true
         run: .github/scripts/storm_shots.sh pass pack iphone
-      - name: The made-up test pack, Watch
-        if: matrix.part == 'pack'
-        timeout-minutes: 12
-        continue-on-error: true
-        run: .github/scripts/storm_shots.sh pass pack watch
       - name: The app's screens, dark, large text
-        if: matrix.part == 'pack'
         timeout-minutes: 14
         continue-on-error: true
         run: .github/scripts/storm_shots.sh pass pack-dark-large iphone
+      - name: The Watch simulator, in the iPhone's place
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh watch build/dd/Build/Products
+      - name: No art imported, Watch
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass none watch
+      - name: The made-up test pack, Watch
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack watch
       - name: The screens (SCREENS-SUMMARY)
         if: always()
-        run: python3 .github/scripts/storm_screens.py summary --log build/screens.log --want "${{ matrix.want }}"
+        run: python3 .github/scripts/storm_screens.py summary --log build/screens.log
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

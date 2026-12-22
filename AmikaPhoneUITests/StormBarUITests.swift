@@ -94,6 +94,8 @@ final class StormBarUITests: XCTestCase {
             print("STORM-BAR setup step=\"\(name)\" ms=\(ms())")
             if StormScreensUITests.pass(env) != nil {  // release-screens: setup as the person sees it, step by step
                 StormScreensUITests.keep(app.screenshot(), "setup-\(String(format: "%02d", steps.count))", in: self)
+                // With art imported only the first step shows her; the plain pass takes them all.
+                if StormScreensUITests.pass(env) == "pack" { return }
             }
             let tapped: Bool
             switch name {

@@ -53,6 +53,8 @@ final class StormWatchScreensUITests: XCTestCase {
     func testHomeAndTalk() {
         let app = XCUIApplication()
         app.launch()
+        // For the face, which the job takes next (storm_shots.sh), whether or not Talk was reached.
+        defer { if !carousel.alerts.firstMatch.exists { print("SCREENS-WATCH pass=\(pass) no-alert-left") } }
         let face = app.descendants(matching: .any)["amikaFace"].firstMatch
         let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         let talk = app.buttons["talkButton"].firstMatch

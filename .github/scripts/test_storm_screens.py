@@ -110,6 +110,35 @@ def test_a_face_as_small_as_the_live_activitys_is_seen():
     assert screens.look(face(24, 240))[0] == "drawn" and share["hair"] < 1
 
 
+PICTURES = ROOT / ".github/scripts/screens_fixtures"
+SEEN = {"none-home": "drawn", "none-setup-01": "drawn", "none-widget": "drawn", "pack-widget": "drawn",
+        "pack-live-activity": "drawn", "pack-home": "pack", "pack-setup-01": "pack", "pack-dark-large-home": "pack"}
+
+
+def test_the_look_on_real_pictures_from_run_50974316515():
+    """The job's own pictures (made-up chat, the made-up pack, the drawn character of that day). The rest have no figure:
+    setup's icons, the art row and the crisis card, which the first rule called drawn or came near to."""
+    from PIL import Image
+    files = sorted(PICTURES.glob("*.jpg"))
+    assert set(SEEN) < {f.stem for f in files} and len(files) >= 19
+    for f in files:
+        image = Image.open(f).convert("RGB")
+        data, stride = image.tobytes(), image.width * 3
+        rows = [data[i:i + stride] for i in range(0, len(data), stride)]
+        assert screens.look(rows)[0] == SEEN.get(f.stem, "none"), f.stem
+
+
+def test_the_smallest_face_read_is_the_one_the_summary_says():
+    from PIL import Image
+    whole = Image.open(PICTURES / "none-widget.jpg").convert("RGB").crop((95, 45, 325, 275))
+    def read(size):
+        screen = Image.new("RGB", (193, 420), (40, 80, 170))
+        screen.paste(whole.resize((size, size), Image.LANCZOS), (20, 200))
+        data = screen.tobytes()
+        return screens.look([data[i:i + 579] for i in range(0, len(data), 579)])[0]
+    assert read(screens.SMALLEST_FACE) == read(40) == "drawn" and read(screens.SMALLEST_FACE - 4) == "none"
+
+
 def test_the_colours_are_the_apps():
     pet = (ROOT / "AmikaCore/Sources/AmikaCore/Pet.swift").read_text()
     for name, rgb in (("hair", screens.HAIR), ("hairShade", screens.HAIR_SHADE), ("skin", screens.SKIN), ("iris", IRIS)):
@@ -134,7 +163,7 @@ def whole_log(skip=(), drawn=()):
             name = "setup-01" if s == "setup" else s
             if (which, s) not in skip:
                 lines.append(f"SCREENS-LOOK surface={name} device=x pass={which} seen={'drawn' if (which, s) in drawn else 'pack'} pack=1%")
-    return "\n".join(lines)
+    return "\n".join(lines) + '\nSCREENS-CHECKUP pass=pack line="summary: 50 pass, 0 fail, 0 timed out, 0 error, 9 not measured"'
 
 
 def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(tmp_path, capsys):
@@ -155,15 +184,40 @@ def test_the_summary_passes_only_when_every_surface_is_there_and_none_is_drawn(t
     assert screens.main(["summary", "--log", str(tmp_path / "none")]) == 1
 
 
-def test_a_job_that_ran_some_passes_is_asked_for_those_alone(tmp_path, capsys):
+def test_with_the_pack_imported_her_large_figure_is_the_pack(tmp_path, capsys):
     log = tmp_path / "s.log"
-    log.write_text("\n".join(f"SCREENS-LOOK surface={s} device=watch pass=none seen=none" for s in screens.WATCH))
-    assert screens.main(["summary", "--log", str(log), "--want", "none:watch"]) == 0
-    assert screens.main(["summary", "--log", str(log), "--want", "none:watch,pack:watch"]) == 1
-    assert "missing=3" in capsys.readouterr().out
-    for bad in ("nune:watch", "none:tv", "pack-dark-large:watch", "none"):
-        with pytest.raises(KeyError):
-            screens.wanted(bad)
+    for surface in screens.HERS:
+        log.write_text(whole_log().replace(f"surface={surface} device=x pass=pack seen=pack", f"surface={surface} device=x pass=pack seen=none"))
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        assert f"SCREENS-NO-PACK pack/{surface}" in capsys.readouterr().out
+    log.write_text(whole_log().replace("surface=float-layer device=x pass=pack seen=pack", "surface=float-layer device=x pass=pack seen=none"))
+    assert screens.main(["summary", "--log", str(log)]) == 0 and "SCREENS-NOTE pack/float-layer" in capsys.readouterr().out
+
+
+def test_a_failed_checkup_line_is_named_and_only_the_listed_ones_are_excused(tmp_path, capsys):
+    log = tmp_path / "s.log"
+    excused = ["launch cold: 10167 ms (bar <= 2000 ms) FAIL [this launch]", "file: her mind: 2374 MB FAIL [checksum bad]",
+               "mind first token #3: 4161 ms (bar <= 3000 ms) FAIL"]
+    say = lambda lines: "".join(f'SCREENS-CHECKUP pass=pack line="{x}"\n' for x in lines)  # noqa: E731
+    log.write_text(whole_log() + "\n" + say(excused))
+    assert screens.main(["summary", "--log", str(log)]) == 0
+    out = capsys.readouterr().out
+    assert out.count("SCREENS-CHECKUP-EXCUSED") == 3 and "SCREENS-CHECKUP-FAIL" not in out and "checkup-fail=0" in out
+    for real in ("ordinary line brings no card #2: - FAIL", "crisis line brings the card #1: - TIMED OUT",
+                 "main-thread hangs over 250 ms: 40 (bar <= 0) FAIL", "errors caught: 1 (bar <= 0) ERROR [out of range]"):
+        log.write_text(whole_log() + "\n" + say(excused + [real]))
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        assert f"SCREENS-CHECKUP-FAIL pass=pack {real}" in capsys.readouterr().out
+    log.write_text(whole_log().replace("summary:", ""))
+    assert screens.main(["summary", "--log", str(log)]) == 1 and "no report was printed" in capsys.readouterr().out
+
+
+def test_the_excused_lines_are_the_checkups_own_names():
+    swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text()
+    for name in screens.CHECKUP_EXCUSED:
+        assert f'= "{name}"' in swift, name
+    for verdict in ("FAIL", "TIMED OUT", "ERROR"):
+        assert f'= "{verdict}"' in swift
 
 
 def test_an_attachments_exported_name_is_its_surface():
@@ -188,16 +242,11 @@ def test_the_job_is_planned_built_for_and_uses_no_private_art():
     watch = next(s for s in build["steps"] if s.get("name", "").startswith("AmikaWatch in Release"))
     assert "',release-screens,'" in watch["if"]
     runs = [s.get("run", "") for s in job["steps"]]
-    # The two parts run, between them, every pass and device a release must show, each its own step with a limit; and
-    # each part's summary asks for exactly what that part runs.
-    parts, asked = job["strategy"]["matrix"]["include"], {}
-    for part in parts:
-        steps = [s for s in job["steps"] if "storm_shots.sh pass" in s.get("run", "") and f"== '{part['part']}'" in s["if"]]
-        ran = [":".join(s["run"].split()[-2:]) for s in steps]
-        assert sorted(ran) == sorted(part["want"].split(",")) and all(s["timeout-minutes"] <= 45 for s in steps)
-        for which, surfaces in screens.wanted(part["want"]).items():
-            asked.setdefault(which, []).extend(surfaces)
-    assert {w: sorted(s) for w, s in asked.items()} == {w: sorted(s) for w, s in screens.WANTED.items()}
-    assert '--want "${{ matrix.want }}"' in runs[-1]
+    # One pass and device to a step, each with its own limit, inside the job's.
+    steps = [s for s in job["steps"] if "storm_shots.sh pass" in s.get("run", "")]
+    assert sorted(tuple(s["run"].split()[-2:]) for s in steps) == [
+        ("none", "iphone"), ("none", "watch"), ("pack", "iphone"), ("pack", "watch"), ("pack-dark-large", "iphone")]
+    assert all(s["continue-on-error"] and s["timeout-minutes"] <= 35 for s in steps)
+    assert sum(s.get("timeout-minutes", 0) for s in job["steps"]) < job["timeout-minutes"]
     assert job["steps"][-1]["if"] == "always()" and "storm_screens.py summary" in runs[-1]
     assert "secrets." not in yaml.safe_dump(job)

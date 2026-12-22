@@ -27,8 +27,15 @@ final class StormScreensUITests: XCTestCase {
 
     // MARK: helpers
 
-    /// Keeps a picture under the name storm_screens.py reads.
+    /// Keeps a picture under the name storm_screens.py reads. With one of iOS's alerts up it is a picture of the alert:
+    /// kept under another name, and the surface is not counted.
     static func keep(_ shot: XCUIScreenshot, _ surface: String, in test: XCTestCase) {
+        var surface = surface
+        if XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.exists {
+            let which = pass(ProcessInfo.processInfo.environment) ?? "-"
+            print("SCREENS-NOT-MEASURED surface=\(surface) device=iphone pass=\(which) reason=an-alert-is-over-it")
+            surface = "alert-over-\(surface)"
+        }
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = "screen-\(surface)"
         attachment.lifetime = .keepAlways
@@ -91,18 +98,18 @@ final class StormScreensUITests: XCTestCase {
         link.tap()
         let run = element(app, "checkupRun")
         guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
-        // In large text the report is under the fold: the picture there is of the page, and the run (2 minutes) is the
-        // other passes'.
-        if Self.pass(env) == "pack-dark-large" {
+        // The report is under the fold, so a picture of the page is the same before and after the run (2 to 3 minutes):
+        // one pass runs it and prints its lines.
+        if Self.pass(env) != "pack" {
             settle(1)
             return Self.keep(app.screenshot(), "checkup", in: self)
         }
         run.tap()
         let report = element(app, "checkupReport")
         guard poll(until: { report.exists && report.label.contains("summary:") }) else { return missed("checkup", "no-report-in-time") }
-        // The look-source line, once the checkup has one (claude/v15-one-look, "Her look: ..."), and the summary.
-        let lines = report.label.split(separator: "\n").filter { $0.lowercased().contains("look") || $0.contains("summary:") }
-        for line in lines { print("SCREENS-SAYS surface=checkup pass=\(Self.pass(env) ?? "-") text=\"\(line)\"") }
+        // Every line: storm_screens.py names the ones that failed. "Her look: ..." is among them once the checkup has it
+        // (claude/v15-one-look). The report holds numbers, the model's name and versions only (CheckupReport).
+        for line in report.label.split(separator: "\n") { print("SCREENS-CHECKUP pass=\(Self.pass(env) ?? "-") line=\"\(line)\"") }
         settle(1)
         Self.keep(app.screenshot(), "checkup", in: self)
     }
@@ -111,7 +118,7 @@ final class StormScreensUITests: XCTestCase {
 
     /// Her floating window. iOS offers no Picture in Picture in CI's simulator, so the window over other apps is looked
     /// for but its absence fails nothing (storm_screens.py names it never seen here). What it would show is on Home:
-    /// the picture layer the system floats, 30 x 40 points in the bottom left corner, cut out with what is around it.
+    /// the picture layer the system floats, 30 x 40 points in the bottom left corner, cut out.
     func testFloat() {
         guard let app = launched() else { return missed("float", "app-did-not-open") }
         SettingsNav.open(.appearance, in: app)
@@ -123,7 +130,7 @@ final class StormScreensUITests: XCTestCase {
         guard poll(until: { element(app, "amikaFace").exists }) else { return missed("float", "no-home") }
         settle(6)  // the inline layer plays before the system can float it
         let screen = XCUIScreen.main.screenshot().image
-        if let cut = Self.corner(of: screen, points: CGSize(width: 90, height: 170)) {
+        if let cut = Self.corner(of: screen, points: CGRect(x: 0, y: 74, width: 34, height: 60)) {
             let attachment = XCTAttachment(image: cut)
             attachment.name = "screen-float-layer"
             attachment.lifetime = .keepAlways
@@ -152,11 +159,11 @@ final class StormScreensUITests: XCTestCase {
         settings.terminate()
     }
 
-    /// The bottom left corner of a screenshot, at its own scale.
-    private static func corner(of image: UIImage, points: CGSize) -> UIImage? {
+    /// A box near the bottom left corner of a screenshot, at its own scale; `y` is its distance from the bottom.
+    private static func corner(of image: UIImage, points: CGRect) -> UIImage? {
         guard let whole = image.cgImage else { return nil }
         let scale = CGFloat(whole.width) / image.size.width
-        let box = CGRect(x: 0, y: CGFloat(whole.height) - points.height * scale,
+        let box = CGRect(x: points.minX * scale, y: CGFloat(whole.height) - points.maxY * scale,
                          width: points.width * scale, height: points.height * scale)
         return whole.cropping(to: box).map { UIImage(cgImage: $0) }
     }

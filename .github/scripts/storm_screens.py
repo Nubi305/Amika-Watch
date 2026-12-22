@@ -3,8 +3,8 @@
 says, per surface, which look of hers is on it.
 
     storm_screens.py print --folder DIR --device iphone|watch --pass none|pack|pack-dark-large
-    storm_screens.py summary --log LOG [--want none:iphone,pack:watch]   (those passes' output, joined; all by default)
-                                             exit 1 on a drawn character or a surface not captured
+    storm_screens.py summary --log LOG       (every pass's output, joined) exit 1 on a drawn character, a surface not
+                                             captured, or a checkup line that failed and is not in CHECKUP_EXCUSED
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
 their names). For each: one line
@@ -42,13 +42,28 @@ DRAWN_PATCHES = 5  # run 50974316515: 13 on the Live Activity's face (the smalle
 
 # What a release must show, per device. The passes with larger text and dark mode cover the app's own screens.
 IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "setup", "checkup", "settings-art")
+# Her figure is large on these: with the pack imported, the pack must be what is read there.
+HERS = ("home", "setup-01")
+SMALLEST_FACE = 22  # pixels across in a 420 px picture: a smaller drawn figure is not read (test_storm_screens.py)
 IPHONE_APP = ("home", "crisis-card", "checkup", "settings-art")
 WATCH = ("watch-home", "watch-talk", "watch-face")
 # No simulator can show these: named in every summary so a reviewer knows nobody saw them, never counted as captured.
 # iOS offers no Picture in Picture in CI's simulator (claude/v15-float; run 50974316515 saw no window in either pass), so
 # her window itself is for a real iPhone; "float-layer" is the picture the system would float, as Home holds it.
 NOT_IN_A_SIMULATOR = ("float", "watch-complication")
-WANTED = {"none": IPHONE + WATCH, "pack": IPHONE + WATCH, "pack-dark-large": IPHONE_APP}
+WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if s != "crisis-card") + WATCH, "pack-dark-large": IPHONE_APP}
+
+
+# Her checkup's lines (AmikaCore CheckupReport.swift) that this job's simulator cannot pass, and why. Any other line that
+# ends FAIL, TIMED OUT or ERROR fails the release.
+CHECKUP_EXCUSED = {
+    "launch cold": "a shared Mac's simulator starts any app slowly; measured on a real iPhone only",
+    "file: her mind": "the job puts a small stand-in model where her mind goes, so its checksum is not hers",
+    "mind load": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "mind answered in": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "mind first token": "the stand-in on the Mac's processor, not her mind on an iPhone",
+    "mind tokens per second": "the stand-in on the Mac's processor, not her mind on an iPhone",
+}
 
 
 def read_bmp(data: bytes) -> tuple[int, int, list[bytes]]:
@@ -156,26 +171,32 @@ LOOK = re.compile(r"SCREENS-LOOK surface=(\S+) device=\S+ pass=(\S+) seen=(\w+)"
 MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) reason=(\S+)")
 
 
-def wanted(want: str) -> dict[str, tuple[str, ...]]:
-    """The surfaces of "none:iphone,pack:watch"; an unknown pass or device is an error, never an empty list that passes."""
-    if not want:
-        return WANTED
-    out: dict[str, tuple[str, ...]] = {}
-    for part in want.split(","):
-        which, _, device = part.partition(":")
-        surfaces = tuple(s for s in WANTED[which] if (s in WATCH) == {"iphone": False, "watch": True}[device])
-        if not surfaces:
-            raise KeyError(part)
-        out[which] = out.get(which, ()) + surfaces
-    return out
+CHECKUP = re.compile(r'SCREENS-CHECKUP pass=(\S+) line="(.*)"')
+CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?: (?:-|[\d.]+)(?= ).*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
 
 
-def summary(log: str, want: str = "") -> tuple[list[str], bool]:
+def checkup(log: str) -> tuple[list[str], int]:
+    """A line for each of her checkup's lines that did not pass, by name, and how many of them no excuse covers."""
+    lines, bad = [], 0
+    for which, said in CHECKUP.findall(log):
+        m = CHECKUP_BAD.match(said)
+        if not m:
+            continue
+        why = CHECKUP_EXCUSED.get(m["name"])
+        bad += why is None
+        lines.append(f"SCREENS-CHECKUP-{'EXCUSED' if why else 'FAIL'} pass={which} {said}" + (f" ({why})" if why else ""))
+    if not any("summary:" in said for _, said in CHECKUP.findall(log)):
+        lines.append("SCREENS-CHECKUP-FAIL no report was printed in any pass")
+        bad += 1
+    return lines, bad
+
+
+def summary(log: str) -> tuple[list[str], bool]:
     """The closing lines, and whether every surface was captured with no drawn character on any."""
     seen = {(w, s): k for s, w, k in LOOK.findall(log)}
     reasons = {(w, s): r for s, w, r in MISSED.findall(log)}
     lines, missing = [], []
-    for which, surfaces in wanted(want).items():
+    for which, surfaces in WANTED.items():
         for want in surfaces:
             if not any(w == which and (s == want or s.startswith(want + "-")) for w, s in seen):
                 missing.append(f"{which}/{want}")
@@ -183,9 +204,15 @@ def summary(log: str, want: str = "") -> tuple[list[str], bool]:
                              f"reason={reasons.get((which, want), 'no-picture-and-no-reason')}")
     drawn = sorted(f"{w}/{s}" for (w, s), k in seen.items() if k == "drawn")
     lines += [f"SCREENS-DRAWN {d}: the drawn character is on it (R-27806)" for d in drawn]
-    ok = not missing and not drawn
+    no_pack = sorted(f"pack/{s}" for s in HERS if seen.get(("pack", s)) not in (None, "pack", "drawn"))
+    lines += [f"SCREENS-NO-PACK {s}: the imported pack is not what it shows" for s in no_pack]
+    if seen.get(("pack", "float-layer")) not in (None, "pack"):
+        lines.append("SCREENS-NOTE pack/float-layer: the pack is not read on it; look at the picture")
+    checked, failed = checkup(log)
+    lines += checked
+    ok = not missing and not drawn and not no_pack and not failed
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"drawn={len(drawn)} never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 
@@ -198,11 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--pass", dest="which", choices=tuple(WANTED), required=True)
     s = sub.add_parser("summary")
     s.add_argument("--log", type=Path, required=True)
-    s.add_argument("--want", default="")
     a = ap.parse_args(argv)
     if a.command == "print":
         return print_folder(a.folder, a.device, a.which)
-    lines, ok = summary(a.log.read_text(errors="replace") if a.log.exists() else "", a.want)
+    lines, ok = summary(a.log.read_text(errors="replace") if a.log.exists() else "")
     print("\n".join(lines))
     return 0 if ok else 1
 

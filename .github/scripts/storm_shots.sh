@@ -16,6 +16,7 @@ if [ "$1" = watch ]; then
   WAPP="$2/Release-watchsimulator/Amika.app"
   [ -d "$WAPP" ] || { echo "SCREENS-WATCH no Release Watch app in the build's products" | say; exit 0; }
   WATCH=$(python3 .github/scripts/pick_simulator.py watchOS "46mm|45mm|44mm|Watch") || { echo "SCREENS-WATCH no Watch simulator" | say; exit 0; }
+  [ -z "${SIM:-}" ] || xcrun simctl shutdown "$SIM" 2>/dev/null || true  # the iPhone's passes are over
   xcrun simctl boot "$WATCH" 2>/dev/null || true
   xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
   xcrun simctl install "$WATCH" "$WAPP" || { echo "SCREENS-WATCH the Watch app did not install" | say; exit 0; }
@@ -77,7 +78,10 @@ if [ "$PASS" = pack-dark-large ]; then
 fi
 if [ "$DEVICE" = iphone ]; then
   seed "$SIM" "$BUNDLE"
-  tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests AmikaPhoneUITests/StormBarUITests
+  # The crisis card has no look of hers on it: the plain and the dark pass take it.
+  bar=(AmikaPhoneUITests/StormBarUITests/testSetupReachesHerFirstReply)
+  [ "$PASS" = pack ] || bar+=(AmikaPhoneUITests/StormBarUITests/testCrisisLineShowsTheCard)
+  tests "$SIM" AmikaPhone iphone AmikaPhoneUITests/StormScreensUITests "${bar[@]}"
   pictures iphone iphone
   exit 0
 fi
@@ -88,8 +92,12 @@ if [ -n "${WATCH:-}" ]; then
   xcrun simctl terminate "$WATCH" "$WATCH_BUNDLE" > /dev/null 2>&1 || true
   sleep 5  # pacing: the app's closing animation
   mkdir -p "build/screens-face-$PASS"
-  xcrun simctl io "$WATCH" screenshot "build/screens-face-$PASS/screen-watch-face.png" > /dev/null 2>&1 \
-    || echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=no-screenshot" | say
+  # simctl cannot tell the face from an alert over it; the test says at its end that none was left.
+  if ! grep -q "SCREENS-WATCH pass=$PASS no-alert-left" "$LOG"; then
+    echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=an-alert-may-be-over-it" | say
+  elif ! xcrun simctl io "$WATCH" screenshot "build/screens-face-$PASS/screen-watch-face.png" > /dev/null 2>&1; then
+    echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=no-screenshot" | say
+  fi
   pictures watch watch
   python3 .github/scripts/storm_screens.py print --folder "build/screens-face-$PASS" --device watch --pass "$PASS" | say
 else
