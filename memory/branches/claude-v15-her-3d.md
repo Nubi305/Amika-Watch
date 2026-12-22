@@ -65,3 +65,40 @@ Rejected: route C, `vroid-studio-mcp` under Wine.
 tools/her3d builds a VRM 1.0 stand-in from a design file: 30,248 triangles, 1.7 MB, 20 spring chains; `VRMModelCheck` accepts it. Hair and skirt turn checks: 0 of 60 before tuning, 44 of 60 after (all skirt checks pass; the 16 failures are in the bangs, side locks and outer back hair). The tuning is not in make.py yet. Weak spots: back hair reads as one flat sheet; the 'ou' mouth is not round and shows teeth; boots and the hair clip are crude. The her3d tests (python -m pytest -q tools/her3d (unverified), 8 passed) are not in check_all.sh or CI yet. Not measured: likeness, walking and turning, anything on an iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L391 tool","6ad6c1b4:L536 agent"],"by":["claude-code"]} -->
+
+## D-85602 Her-3d factory locks itself offline before any library loads
+Decision: `tools/her3d/make.py` calls `offline.lock()` (in `tools/her3d/offline.py`) before numpy or any other library loads. After the lock, opening a socket, looking up a host or starting another program is refused. `tools/her3d/test_offline.py` also runs the whole command under a Linux kernel filter that kills it at the first socket call.
+Why: the lead's instruction: "Whatever you build must be provably offline, because the lead runs it on the private design: add a test that the factory opens no network connection."
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L581 tool","6ad6c1b4:L568 agent","6ad6c1b4:L575 agent"],"by":["claude-code"]} -->
+
+## D-85603 Her-3d renderer and spring tuner are numpy-only
+Decision: `tools/her3d/render.py` draws the VRM file and tools/her3d/tune.py (unverified) searches the long springs, both with numpy alone: no browser, no Blender, no graphics card, no network.
+Why: the lead: "Keep it numpy-only if you can: I like that it needs no Blender."
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L581 tool","6ad6c1b4:L638 agent"],"by":["claude-code"]} -->
+
+## F-art-85605 A Python-level lock alone misses native code in numpy, scipy and Pillow
+The Python lock cannot see socket calls made by compiled code inside numpy, scipy and Pillow, so the kernel-filter test in `tools/her3d/test_offline.py` is needed. Check: with the `offline.lock()` call removed from `tools/her3d/make.py`, `tools/her3d/test_offline.py::test_make_locks_before_any_library_loads` failed ("1 failed, 10 deselected"). The kernel test runs on Linux only and is skipped on a Mac, where only the Python lock applies.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L560 tool","6ad6c1b4:L575 agent"],"by":["claude-code"]} -->
+
+## F-art-85606 numpy spring checks match the Swift springcheck within one frame
+tools/her3d/tune.py (unverified) checks agree with `tools/live3d/springcheck` to within one 17 ms frame on the same file; the search was trusted only after this comparison.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L713 agent"],"by":["claude-code"]} -->
+
+## F-art-85607 Spring search on the stand-in takes about two minutes
+The tools/her3d/tune.py (unverified) search on the stand-in `t2.vrm` took 82 s, 1 min 55 s in all, and 44 of 60 checks passed before the hair and skirt retune.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L722 tool","6ad6c1b4:L714 agent"],"by":["claude-code"]} -->
+
+## F-tools-85601 her-3d span-fill raster is about twice as fast with identical output
+The span-fill raster in `tools/her3d/render.py` cut one 620x620 frame from 4.6 s to 2.1 s; the output matched the old raster with max pixel difference 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L651 tool","6ad6c1b4:L659 tool"],"by":["claude-code"]} -->
+
+## R-85600 Her-3d stays out of the phone app until the lead says it landed
+From the her-3d brief: stay out of AmikaPhone/ and Shared/ until the lead says it landed (AmikaPhone/Live3D/Live3DStage.swift is the phone-side file in question).
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L593 agent"],"by":["claude-code"]} -->

@@ -25,7 +25,7 @@ import hair  # noqa: E402
 import head_parts  # noqa: E402
 import outfit  # noqa: E402
 import vrm  # noqa: E402
-from face import Head, expressions  # noqa: E402
+from face import Head, arkit, expressions  # noqa: E402
 
 
 def four(W):
@@ -92,7 +92,7 @@ def build(design: dict, out: Path) -> dict:
                 up = joint
 
     parts: list[vrm.Part] = []
-    faces = expressions()
+    faces = expressions() | arkit()
     hp = head_parts.build(head)
     head_parts.morphs(head, hp, faces)
     for name, p in hp.items():
@@ -168,7 +168,8 @@ def build(design: dict, out: Path) -> dict:
             joints.append({"node": node, "hitRadius": cfg["radius"], "stiffness": cfg["stiffness"] * (1 - 0.45 * k), "gravityPower": cfg["gravity"],
                            "gravityDir": [0, -1, 0], "dragForce": cfg["drag"]})
         springs.append({"name": name, "joints": joints, "colliderGroups": [0] if name.startswith("Skirt") else [] if "Bang" in name else [1]})
-    exp = {k: {"overrideBlink": "block"} if k == "happy" else {} for k in faces}
+    presets = expressions()
+    exp = {k: {"preset": k in presets} | ({"overrideBlink": "block"} if k == "happy" else {}) for k in faces}
     exp |= {k: {} for k in ("neutral", "lookUp", "lookDown", "lookLeft", "lookRight")}
     info = vrm.write(out, design["name"], sk, humanoid, parts, materials, exp, springs, colliders, groups, design["authors"])
     info["parts"] = {p.name: len(p.tris) for p in parts}

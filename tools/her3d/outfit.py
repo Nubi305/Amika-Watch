@@ -47,6 +47,10 @@ class Body:
             x = np.abs(p[:, 0])
             p[:, 0] = np.sign(p[:, 0]) * (x - cut * smooth(0.05, 0.15, x) * smooth(1.0, 1.15, p[:, 1]))
         pull(v), pull(j)
+        # Level shoulders: the arms and the slope up to the neck rise together.
+        def lift(p):
+            p[:, 1] += s["shoulder_lift"] * smooth(0.035, 0.12, np.abs(p[:, 0])) * smooth(1.05, 1.22, p[:, 1])
+        lift(v), lift(j)
         self.v, self.j = v, j
         self.skin, self.weights = d["skin"].astype(int), d["weights"].astype(float)
         self.tree = cKDTree(v)
@@ -302,6 +306,9 @@ def bands(body: Body, spec):
     cz = body.J["neck"][2] - 0.006
     rings = []
     for y, rx, rz, d in ((1.292, 0.068, 0.066, 0), (1.312, 0.060, 0.060, 0), (1.352, 0.053, 0.055, 0.006), (1.354, 0.049, 0.051, 0.006), (1.312, 0.050, 0.052, 0)):
+        k = spec["body"]["neck_radius"] / 0.040
+        k = k if y > 1.33 or rx < 0.055 else 0.6 + 0.4 * k
+        rx, rz = rx * k, rz * k
         rings.append(np.stack([np.sin(a) * rx, y - 0.016 * np.maximum(np.cos(a), 0) ** 2 + 0.004 * (np.cos(a) < 0), cz + d + np.cos(a) * rz], -1))
     v, tri = ring_mesh(rings[::-1])
     nn = np.stack([np.sin(a), 0 * a + 0.1, np.cos(a)], -1)[np.tile(np.arange(n), 5)]
@@ -340,14 +347,15 @@ def blob(path, widths, thick, facing, material, W, n=8):
 def bow(body: Body, spec, cloth):
     W = np.zeros(len(body.bones))
     W[body.bones.index("upperChest")] = 1
-    near = cloth[(np.abs(cloth[:, 0]) < 0.03) & (cloth[:, 2] > 0)]
-    zf = lambda y: near[np.abs(near[:, 1] - y) < 0.02, 2].max() + 0.002
+    near = cloth[(np.abs(cloth[:, 0]) < 0.035) & (cloth[:, 2] > 0) & (cloth[:, 1] > 1.10) & (cloth[:, 1] < 1.31)]
+    line = np.polynomial.Polynomial.fit(near[:, 1], near[:, 2], 4)  # the chest's own line down the middle
+    zf = lambda y: float(line(y))
     y = 1.292
     z = zf(y) + 0.010
     out = {}
     for name, s in (("Left", 1), ("Right", -1)):
         out["BowLoop" + name] = blob([(0, y, z), (s * 0.020, y + 0.010, z + 0.006), (s * 0.046, y + 0.013, z + 0.002), (s * 0.058, y + 0.006, z - 0.006)], [0.005, 0.013, 0.020, 0.014], 0.0065, (0, 0, 1), "ribbon", W)
-        out["BowTail" + name] = blob([(s * 0.003, y, z), (s * 0.012, y - 0.035, zf(y - 0.035) + 0.008), (s * 0.018, y - 0.078, zf(y - 0.078) + 0.009), (s * 0.024, y - 0.108, zf(y - 0.108) + 0.010)], [0.005, 0.009, 0.012, 0.014], 0.0028, (0, 0, 1), "ribbon", W)
+        out["BowTail" + name] = blob([(s * 0.003, y, z), (s * 0.012, y - 0.035, zf(y - 0.035) + 0.007), (s * 0.018, y - 0.078, zf(y - 0.078) + 0.006), (s * 0.024, y - 0.108, zf(y - 0.108) + 0.006)], [0.005, 0.009, 0.012, 0.014], 0.0028, (0, 0, 1), "ribbon", W)
     out["BowKnot"] = blob([(0, y + 0.010, z + 0.005), (0, y + 0.004, z + 0.009), (0, y - 0.004, z + 0.009), (0, y - 0.010, z + 0.005)], [0.004, 0.009, 0.009, 0.004], 0.006, (0, 0, 1), "ribbon", W)
     return out
 

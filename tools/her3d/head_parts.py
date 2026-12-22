@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from face import Head, expressions, ribbon, skin_mesh, warp, smooth
+from face import Head, push, ribbon, skin_mesh, warp, smooth
 
 SWATCHES = ["lash", "brow", "crease", "mouth_line", "cavity", "tongue", "teeth", "lid", "lash_soft"]
 
@@ -92,8 +92,7 @@ def iris_texture(pal, size=512) -> Image.Image:
 
     def spot(cx, cy, rx, ry, fill=(255, 255, 255)):
         d.ellipse([(cx - rx + 1) / 2 * ss, (cy - ry + 1) / 2 * ss, (cx + rx + 1) / 2 * ss, (cy + ry + 1) / 2 * ss], fill=fill)
-    spot(-0.34, -0.36, 0.215, 0.225)
-    spot(0.36, 0.44, 0.095, 0.10)
+    spot(-0.10, 0.62, 0.05, 0.035, rgb(pal["iris_glow"]))
     return im.resize((size, size), Image.LANCZOS)
 
 
@@ -138,7 +137,7 @@ def build(head: Head):
     for side, sx in (("Left", 1), ("Right", -1)):
         mir = lambda p: p * [sx, 1]
         # Eye white: a patch behind the opening.
-        gx, gy = np.meshgrid(np.linspace(u[0, 0] - 0.02, u[-1, 0] + 0.02, 13), np.linspace(l[:, 1].min() - 0.02, u[:, 1].max() + 0.02, 11))
+        gx, gy = np.meshgrid(np.linspace(u[0, 0] - 0.02, u[-1, 0] + 0.02, 13), np.linspace(l[:, 1].min() - 0.026, u[:, 1].max() + 0.030, 11))
         p2 = np.stack([gx.ravel(), gy.ravel()], -1)
         vv = (gy.ravel() - gy.min()) / (gy.max() - gy.min())
         flat("White" + side, mir(p2), grid(13, 11), -0.015, np.stack([gx.ravel() * 0 + 0.5, 1 - vv], -1), "eyewhite")
@@ -155,6 +154,15 @@ def build(head: Head):
         # The highlight sits on the same side in both eyes, so the texture is never mirrored.
         flat("Iris" + side, c2 + d2 * e["iris"], np.array(tr), -0.007, np.stack([d2[:, 0] / 2 + 0.5, 0.5 - d2[:, 1] / 2], -1), "iris", side.lower() + "Eye")
         out["Iris" + side]["xy"] = None
+        # The catchlights sit on the head, a little before the iris: when she looks away they stay with the light, and
+        # when she turns they slide over the eye.
+        sv, st = [], []
+        for cx, cy, r in ((-0.34, 0.36, 0.22), (0.36, -0.42, 0.10)):
+            o = len(sv)
+            sv += [c2 + np.array([cx, cy]) * e["iris"]] + [c2 + (np.array([cx, cy]) + r * np.array([np.cos(w), np.sin(w)])) * e["iris"] for w in np.linspace(0, 2 * np.pi, 15)[:-1]]
+            st += [[o, o + 1 + i, o + 1 + (i + 1) % 14] for i in range(14)]
+        flat("Shine" + side, np.array(sv), np.array(st), -0.0022, swatch_uv("teeth", len(sv)))
+        out["Shine" + side]["xy"] = None
         # Upper lashes: thin at the inner corner, thick past the middle, one wing past the outer corner.
         wing = np.array(L["wing"]) + u[-1]
         line = np.r_[u, [(u[-1] * 0.45 + wing * 0.55) + [0.0, -0.002], wing]]
@@ -207,7 +215,6 @@ def build(head: Head):
     p2 = np.stack([(gx / r).ravel() * 0.042, m["y"] - 0.066 + (gy / r).ravel() * 0.030], -1)
     flat("Tongue", p2, grid(9, 7), -0.034 + 0.008 * (1 - (gy / r).ravel() ** 2), swatch_uv("tongue", len(p2)))
     out["Tongue"]["xy"] = None
-    out["Tongue"]["open"] = True
     ears(out, head)
     return out
 
@@ -272,22 +279,40 @@ def morphs(head: Head, parts: dict, names: dict) -> None:
     """Adds each part's morph targets: the expression's warp of the drawing, lifted back onto the head."""
     for key, part in parts.items():
         part["morphs"] = {}
-        name_is_skin = key == "Skin"
-        if part.get("open"):
-            continue
         xy = part["xy"]
-        if xy is None:
-            continue
-        ok = np.isfinite(xy[:, 0])
-        base = head.front(xy[ok, 0], xy[ok, 1])
         for name, e in names.items():
-            q = warp(head, e, xy[ok])
-            d = np.zeros_like(part["verts"])
-            d[ok] = head.front(q[:, 0], q[:, 1]) - base
-            if name_is_skin and "mouth" in e:
+            v = part["verts"]
+            d = np.zeros_like(v)
+            m = e.get("mouth", {})
+            if key in ("Teeth", "Tongue"):
+                d += inside_mouth(key, v, e)
+            elif key.startswith("Iris") and "iris" in e and e.get("side", 1 if key.endswith("Left") else -1) == (1 if key.endswith("Left") else -1):
+                k, dx, dy = e["iris"]
+                d += (v - v[0]) * (k - 1) + [dx, dy, 0]
+            elif xy is not None:
+                ok = np.isfinite(xy[:, 0])
+                q = warp(head, e, xy[ok])
+                d[ok] = head.front(q[:, 0], q[:, 1]) - head.front(xy[ok, 0], xy[ok, 1])
+                d[ok, 2] += push(head, e, xy[ok, 0], xy[ok, 1])
+            if key == "Skin" and m and not e.get("still_jaw"):
                 # The jaw follows an open mouth: the chin and the skin under it drop together.
-                v = part["verts"]
-                drop = 0.34 * e["mouth"].get("open_", 0) * np.exp(-(v[:, 0] / 0.34) ** 2)
-                d[:, 1] -= drop * (1 - smooth(0.02, 0.15, v[:, 1])) * smooth(-0.05, 0.22, v[:, 2])
+                jaw = (1 - smooth(0.02, 0.15, v[:, 1])) * smooth(-0.05, 0.22, v[:, 2])
+                d[:, 1] -= 0.34 * m.get("open_", 0) * np.exp(-(v[:, 0] / 0.34) ** 2) * jaw
+                low = ~np.isfinite(xy[:, 0]) & (v[:, 1] < 0.15)
+                d[low, 0] += m.get("jaw", 0) * smooth(0.0, 0.22, v[low, 2])
             if np.abs(d).max() > 2e-4:
                 part["morphs"][name] = d
+
+
+def inside_mouth(key, v, e):
+    """Teeth and tongue: a round mouth hides them, a dropped jaw takes the tongue along, tongueOut brings it out."""
+    m, d = e.get("mouth", {}), np.zeros_like(v)
+    hide = smooth(0.2, 0.55, m.get("round_", 0))
+    if key == "Teeth":
+        d[:, 1] += 0.030 * hide
+    else:
+        d[:, 1] -= 0.030 * hide
+        if e.get("tongue"):
+            k = smooth(v[:, 1].min(), v[:, 1].max(), v[:, 1])
+            d += np.stack([-0.35 * v[:, 0], 0.028 - 0.012 * k, 0.075 - 0.03 * k], -1)
+    return d

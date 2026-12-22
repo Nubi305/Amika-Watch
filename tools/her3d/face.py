@@ -29,28 +29,27 @@ class Head:
     def __init__(self, spec: dict):
         self.spec = spec
         h = spec["head"]
-        self.w, self.f, self.b = curve(h["width"]), curve(h["front"]), curve(h["back"])
+        self.w, self.b = curve(h["width"]), curve(h["back"])
         self.jaw = curve(h["jaw"])
         self.nf = curve(h["squareness"])
         self.cz = h["middle"]
-        self.nose = h["nose"]
+        self.nose = n = h["nose"]
+        # The profile is the face's own midline, as a side drawing shows it. The broad face passes under the nose and
+        # the lips; what the profile adds to it fades out sideways, quickly at the nose and slowly at the chin.
+        self.profile = curve(sorted(h["profile"]))
+        my = spec["mouth"]["y"]
+        ys = np.r_[0.0, 0.03, 0.07, n["y"] - 0.045, n["y"] + 0.20, [y for y in (0.55, 0.62, 0.70, 0.78, 0.86, 0.93, 0.97, 1.0) if y > n["y"] + 0.23]]
+        self.f = curve(np.stack([ys, self.profile(ys)], -1))
+        self.fade = curve([[0, 0.12], [my - 0.05, 0.075], [my, 0.052], [n["y"] - 0.032, 0.040], [n["y"], n["wide"]], [n["y"] + 0.14, n["wide"] * 1.3], [n["y"] + 0.2, 0.1]])
 
     # --- the surface -------------------------------------------------------------------------------------------
     def bump(self, x, y, features=True):
         """Forward relief: nose, lips, the eyes' shallow sockets."""
         if not features:
             return 0 * x
-        n = self.nose
-        up = np.where(y > n["y"], n["bridge"], n["under"])
-        r = np.sqrt((x / n["wide"]) ** 2 + 1e-9)
-        z = n["out"] * np.exp(-((y - n["y"]) / up) ** 2) * np.exp(-r ** 1.7)
-        my = self.spec["mouth"]["y"]
-        z = z + 0.010 * np.exp(-((y - my - 0.016) / 0.016) ** 2 - (x / 0.055) ** 2)
-        z = z + 0.011 * np.exp(-((y - my + 0.02) / 0.018) ** 2 - (x / 0.045) ** 2)
-        z = z - 0.005 * np.exp(-((y - my + 0.058) / 0.02) ** 2 - (x / 0.07) ** 2)
         e = self.spec["eye"]
-        z = z - e["socket"] * np.exp(-((np.abs(x) - e["x"]) / 0.12) ** 2 - ((y - e["y"]) / 0.09) ** 2)
-        return z
+        z = (self.profile(y) - self.f(y)) * np.exp(-np.abs(x / self.fade(y)) ** 1.8)
+        return z - e["socket"] * np.exp(-((np.abs(x) - e["x"]) / 0.12) ** 2 - ((y - e["y"]) / 0.09) ** 2)
 
     def front(self, x, y, features=True):
         """(x, y) in the front view to a point on the face."""
@@ -121,7 +120,7 @@ class Head:
 
     def mouth_lines(self, n=13):
         m = self.spec["mouth"]
-        x = np.linspace(-1, 1, n)
+        x = -np.cos(np.linspace(0, np.pi, n))  # closer together at the corners, so a round mouth is round
         y = m["y"] + m["curve"] * x ** 2 * m["half"] - 0.004 * np.exp(-(x / 0.22) ** 2)
         gap = 0.0012 * (1 - x ** 2)
         return np.stack([x * m["half"], y + gap], -1), np.stack([x * m["half"], y - gap], -1)
@@ -152,8 +151,10 @@ class Head:
         out[:, 1] += d * near
         return out
 
-    def mouth_warp(self, p, open_=0.0, wide=0.0, up=0.0, corners=0.0, round_=0.0):
-        """open_: how far the lower lip drops. wide: corners outward. corners: corners up. round_: pucker."""
+    def mouth_warp(self, p, open_=0.0, wide=0.0, up=0.0, corners=0.0, round_=0.0, shift=0.0, jaw=0.0, lift=0.0, roll_up=0.0, roll_low=0.0):
+        """open_: how far the lower lip drops. up: how far the upper one rises. wide: corners outward. corners: corners
+        up. round_: pucker. shift: the mouth sideways. jaw: everything below it sideways. lift: both lips up.
+        roll_up, roll_low: a lip turned in."""
         p = np.array(p, float)
         m = self.spec["mouth"]
         x, y = p[:, 0], p[:, 1]
@@ -161,15 +162,32 @@ class Head:
         up_, lo_ = self.mouth_lines(41)
         line = np.interp(x, up_[:, 0], (up_[:, 1] + lo_[:, 1]) / 2)  # between the lips: each lip knows its side
         s = np.clip(np.abs(x) / hw, 0, 1)
-        lens = np.sqrt(np.maximum(1 - s ** 2, 0)) if round_ > 0.3 else (1 - s ** 2) ** 0.62
+        k = smooth(0.2, 0.5, round_)
+        lens = np.sqrt(np.maximum(1 - s ** 2, 0)) * k + (1 - s ** 2) ** 0.62 * (1 - k)
         low = y < line
-        fall = np.where(low, np.exp(-(np.maximum(line - y, 0) / 0.13) ** 2), np.exp(-(np.maximum(y - line, 0) / 0.045) ** 2))
+        below, over = np.maximum(line - y, 0), np.maximum(y - line, 0)
+        fall = np.where(low, np.exp(-(below / 0.13) ** 2), np.exp(-(over / 0.045) ** 2))
         out = p.copy()
         out[:, 1] += np.where(low, -open_ * lens, up * lens) * fall
         ring = np.exp(-((y - line) / 0.05) ** 2 - (np.maximum(np.abs(x) - hw, 0) / 0.05) ** 2)
-        out[:, 0] += x * (wide - 0.55 * round_) * ring
-        out[:, 1] += corners * s ** 2 * ring
+        # A round mouth is level: its corners give up the resting smile.
+        level = m["y"] - np.interp(np.abs(x), up_[20:, 0], (up_[20:, 1] + lo_[20:, 1]) / 2)
+        out[:, 0] += x * (wide - 0.55 * round_) * ring + shift * ring + jaw * smooth(m["y"] + 0.03, m["y"] - 0.05, y)
+        out[:, 1] += (corners * s ** 2 + lift + level * k) * ring
+        out[:, 1] += roll_low * below / 0.02 * np.exp(-(below / 0.02) ** 2) * ring - roll_up * over / 0.015 * np.exp(-(over / 0.015) ** 2) * ring
         return out
+
+    def nose_warp(self, p, up=0.0):
+        p = np.array(p, float)
+        n = self.nose
+        p[:, 1] += up * np.exp(-((np.abs(p[:, 0]) - 0.03) / 0.03) ** 2 - ((p[:, 1] - n["y"]) / 0.04) ** 2)
+        return p
+
+    def cheek_warp(self, p, up=0.0):
+        p = np.array(p, float)
+        e = self.spec["eye"]
+        p[:, 1] += up * np.exp(-((np.abs(p[:, 0]) - e["x"]) / 0.09) ** 2 - ((p[:, 1] - e["y"] + 0.13) / 0.05) ** 2)
+        return p
 
     def brow_warp(self, p, up=0.0, inner=0.0, outer=0.0):
         p = np.array(p, float)
@@ -181,35 +199,77 @@ class Head:
         return p
 
 
-# The expressions. Each entry: lid close/shape/raise/lower, mouth settings, brows. ARKit's 52 are added in arkit().
+# The expressions. Each entry: lid close/shape/raise/lower, mouth settings, brows; "iris" scales it and moves it;
+# "push" is (how far forward, x, y, how wide): cheeks and lips that leave the drawing's plane.
 def expressions() -> dict[str, dict]:
     return {
         "blink": {"lid": (1, -1)}, "blinkLeft": {"lid": (1, -1), "side": 1}, "blinkRight": {"lid": (1, -1), "side": -1},
         "aa": {"mouth": dict(open_=0.078, up=0.010, wide=0.10)},
         "ih": {"mouth": dict(open_=0.034, up=0.008, wide=0.24)},
-        "ou": {"mouth": dict(open_=0.034, up=0.014, round_=0.85)},
-        "ee": {"mouth": dict(open_=0.048, up=0.010, wide=0.12)},
-        "oh": {"mouth": dict(open_=0.062, up=0.018, round_=0.55)},
-        "happy": {"lid": (1, 1), "mouth": dict(open_=0.058, up=0.0, wide=0.28, corners=0.022), "brow": dict(up=0.014)},
-        "sad": {"lid": (0.24, -1), "mouth": dict(corners=-0.018, wide=-0.12), "brow": dict(inner=0.034, outer=-0.018)},
-        "angry": {"lid": (0.16, -1), "mouth": dict(corners=-0.014, wide=-0.05), "brow": dict(inner=-0.030, outer=0.012, up=-0.008)},
-        "surprised": {"lid": (0, -1, 0.009, 0.004), "mouth": dict(open_=0.045, up=0.012, round_=0.42), "brow": dict(up=0.038)},
-        "relaxed": {"lid": (0.34, -1), "mouth": dict(corners=0.016, wide=0.12), "brow": dict(up=0.006, outer=-0.008)},
+        "ou": {"mouth": dict(open_=0.026, up=0.018, round_=0.95), "push": (0.012, 0, "mouth", 0.05)},
+        "ee": {"mouth": dict(open_=0.046, up=0.010, wide=0.14)},
+        "oh": {"mouth": dict(open_=0.050, up=0.022, round_=0.62), "push": (0.006, 0, "mouth", 0.05)},
+        "happy": {"lid": (1, 1), "mouth": dict(open_=0.058, up=0.0, wide=0.28, corners=0.020), "brow": dict(up=0.014)},
+        "sad": {"lid": (0.24, -1), "mouth": dict(corners=-0.026, wide=-0.12), "brow": dict(inner=0.034, outer=-0.018)},
+        "angry": {"lid": (0.16, -1), "mouth": dict(corners=-0.022, wide=-0.05), "brow": dict(inner=-0.030, outer=0.012, up=-0.008)},
+        "surprised": {"lid": (0, -1, 0.014, 0.007), "mouth": dict(open_=0.066, up=0.020, round_=0.60), "brow": dict(up=0.052, inner=0.006), "iris": (0.84, 0, 0)},
+        "relaxed": {"lid": (0.34, -1), "mouth": dict(corners=0.012, wide=0.14), "brow": dict(up=0.006, outer=-0.008)},
     }
 
 
+def arkit() -> dict[str, dict]:
+    """ARKit's 52 blend shapes, by Apple's names. Left is her left. jawOpen with mouthClose shuts the lips again."""
+    out = {
+        "jawOpen": {"mouth": dict(open_=0.078)}, "jawForward": {"push": (0.022, 0, 0.05, 0.13)},
+        "jawLeft": {"mouth": dict(jaw=0.026, shift=0.010)}, "jawRight": {"mouth": dict(jaw=-0.026, shift=-0.010)},
+        "mouthClose": {"mouth": dict(open_=-0.078), "still_jaw": True},
+        "mouthFunnel": {"mouth": dict(open_=0.026, up=0.018, round_=0.62), "still_jaw": True, "push": (0.014, 0, "mouth", 0.05)},
+        "mouthPucker": {"mouth": dict(open_=0.006, up=0.006, round_=1.0), "still_jaw": True, "push": (0.018, 0, "mouth", 0.045)},
+        "mouthLeft": {"mouth": dict(shift=0.022)}, "mouthRight": {"mouth": dict(shift=-0.022)},
+        "mouthRollLower": {"mouth": dict(roll_low=0.010)}, "mouthRollUpper": {"mouth": dict(roll_up=0.008)},
+        "mouthShrugLower": {"mouth": dict(lift=0.010), "push": (0.004, 0, "mouth", 0.04)}, "mouthShrugUpper": {"mouth": dict(lift=0.007, up=0.002)},
+        "browInnerUp": {"brow": dict(inner=0.036, up=0.006)},
+        "cheekPuff": {"push": (0.022, 0.17, "mouth", 0.09)}, "tongueOut": {"tongue": True},
+    }
+    for name, s in (("Left", 1), ("Right", -1)):
+        out |= {k + name: e | {"side": s} for k, e in {
+            "eyeBlink": {"lid": (1, -1)}, "eyeSquint": {"lid": (0, -1, -0.008, -0.026)}, "eyeWide": {"lid": (0, -1, 0.014, 0.007)},
+            "eyeLookUp": {"lid": (0, -1, 0.010, -0.004), "iris": (1, 0, 0.016)}, "eyeLookDown": {"lid": (0, -1, -0.030, 0.004), "iris": (1, 0, -0.020)},
+            "eyeLookIn": {"iris": (1, -0.022 * s, 0)}, "eyeLookOut": {"iris": (1, 0.022 * s, 0)},
+            "browDown": {"brow": dict(up=-0.014, inner=-0.022)}, "browOuterUp": {"brow": dict(outer=0.034, up=0.004)},
+            "cheekSquint": {"lid": (0, -1, 0, -0.018), "cheek": 0.014}, "noseSneer": {"nose": 0.010, "brow": dict(inner=-0.010)},
+            "mouthSmile": {"mouth": dict(corners=0.026, wide=0.24)}, "mouthFrown": {"mouth": dict(corners=-0.026)},
+            "mouthDimple": {"mouth": dict(corners=0.006, wide=0.16)}, "mouthStretch": {"mouth": dict(corners=-0.008, wide=0.30)},
+            "mouthPress": {"mouth": dict(roll_low=0.006, roll_up=0.005, corners=0.003)},
+            "mouthLowerDown": {"mouth": dict(open_=0.028), "still_jaw": True}, "mouthUpperUp": {"mouth": dict(up=0.020)}}.items()}
+    return out
+
+
 def warp(head: Head, e: dict, p: np.ndarray) -> np.ndarray:
-    out = np.array(p, float)
+    p = np.array(p, float)
+    out = p.copy()
     if "lid" in e:
         out = head.lid_warp(out, *e["lid"])
     if "brow" in e:
         out = head.brow_warp(out, **e["brow"])
+    if "cheek" in e:
+        out = head.cheek_warp(out, e["cheek"])
+    if "nose" in e:
+        out = head.nose_warp(out, e["nose"])
     if "mouth" in e:
         out = head.mouth_warp(out, **e["mouth"])
-    if e.get("side"):
-        keep = np.sign(p[:, 0]) != e["side"]
-        out[keep] = p[keep]
+    if e.get("side"):  # one side only, handed over across the middle
+        out = p + (out - p) * smooth(-0.014, 0.014, p[:, 0] * e["side"])[:, None]
     return out
+
+
+def push(head: Head, e: dict, x, y):
+    """How far forward an expression moves a front-view point."""
+    if "push" not in e:
+        return 0 * x
+    far, cx, cy, wide = e["push"]
+    cy = head.spec["mouth"]["y"] if cy == "mouth" else cy
+    return far * np.exp(-((np.abs(x) - cx) / wide) ** 2 - ((y - cy) / wide) ** 2)
 
 
 def offset_loop(loop, k, centre):
@@ -221,7 +281,7 @@ def skin_mesh(head: Head):
     u, l = head.eye_lines(17)
     eye = np.r_[u, l[-2:0:-1]]
     ec = np.array([head.spec["eye"]["x"], head.spec["eye"]["y"]])
-    mu, ml = head.mouth_lines(13)
+    mu, ml = head.mouth_lines(17)
     right = mu[:, 0] >= -1e-9
     mhu, mhl = mu[right], ml[right]
     mloop = np.r_[mhu, mhl[-2::-1]]  # half: centre top, corner, centre bottom
