@@ -263,3 +263,24 @@ Tried: M.thread_of("I've got a big presentation on Wednesday.", date(2026,11,30)
 What worked: `cd AmikaCore && PATH=/opt/swift/usr/bin:$PATH swift build` ran in the worker's shell. A plain `swift` call is not on the default PATH in this shell (see F-tools-55).
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5110 agent"],"by":["claude-code"]} -->
+
+## D-54316 Forget that also deletes the transcript turns holding its words, on the iPhone as well as the Mac
+Decision: `turnsOnly` is removed from AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift, so the Swift forget always deletes the turns (and the sources pointing at them) that hold the thread's words, and the Mac is told which turn ids went.
+Why: the bridge test's docstring cites review 67 A: "her brain is told which turns went on the iPhone, and never works out 'that' again by itself."
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5270 agent","87e2473a:L5281 agent"],"by":["claude-code"]} -->
+
+## F-ci-54303 Gate lint: lint_core_access fails when an app file uses an AmikaCore type with no public init; check_guards flags 1 << 6
+`lint_core_access` reported `AmikaPhone/Models/PhoneModel.swift:2448: AmikaCore's ForgetSaid has no public init (its implicit one is internal)`. Fix: add a public init to ForgetSaid in AmikaCore/Sources/AmikaCore/MemoryForgetSaid.swift. The same gate's check_guards reported `[no_int_that_overflows_on_the_watch] AmikaCore/Sources/AmikaCore/MemoryForgetSaid.swift:128: 1 << 62` (the Watch's Int is 32 bits; see F-build-2707).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5364 tool"],"by":["claude-code"]} -->
+
+## F-tests-54305 Spoken-Forget line text is pinned by ForgetSpokenTests; the name must match exactly
+ForgetSpokenTests.whatIsKeptIsTheLineSheSaidNotTheReplySheDidNot compares the line with ForgetSaid(state: .gone, name: ...).line (unverified). With the name `your interview` it failed: said was "Okay, I've forgotten what you said about the interview." against an expected line with "your interview". Worked: name `the interview`, which gives "Okay, I've forgotten what you said about the interview."
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5325 tool","87e2473a:L5328 agent"],"by":["claude-code"]} -->
+
+## F-tests-54306 Full AmikaCore swift test is about 423 s per test under load; a --filter run is about 27 s
+After the forget step 3 change, the full `swift test` in AmikaCore ran about 423 s per test and recorded many failures (FableRound14Tests, TakeBackAfterAForgottenJobTests and others). A filtered run `swift test --filter "Forget|FableRound|ShareLearn|MindBound|TurnDoor|MemoryExport|TakeBack|BrainChoice|HandsRound30b|MemoryStore"` ran 314 tests in 83 suites in about 27 s and showed the remaining single failure. Use the filter for the first pass, then the full run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L5299 tool","87e2473a:L5325 tool"],"by":["claude-code"]} -->
