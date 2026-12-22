@@ -167,3 +167,19 @@ A background `until` loop polling `gh api` for a Compile's status was lost when 
 On the 40 mm Watch simulator (Compile 50968298111), a failed Talk turn stacked the words, the face, the button row and a Retry button too tall: Retry sat under the clock. 'I'm not sure it went through' also offered Retry, which invites the person to say it again while the iPhone may still answer. The UI tests had passed before the screenshots were read.
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1971 tool","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## D-32910 watch-alive step 3 merges the real lead before its push; Compile 50992992223 stays queued on the pre-merge sha
+Decision: merge the lead 7704343e7 into claude/v15-watch-alive, run the whole gate, then push with [skip ci]. Leave Compile 50992992223 on 78d0a5c28 queued, unchanged.
+Why: the lead's message: 'Merge 7704343e7 now, resolve, whole gate, push with [skip ci]. Leave Compile 50992992223 queued as it is: its 40 mm measurements and screenshots are what we need from it, and the batch's Compile covers the merge.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2083 tool","065c717f:L2092 agent","065c717f:L2109 agent"],"by":["claude-code"]} -->
+
+## F-merge-32900 The lead for claude/v15-watch-alive is claude/epic-brown-wgr4lg at 7704343e7; 4bc24cf83 is the notes branch claude/v15-b
+Merging `4bc24cf83` as the lead was wrong: it is only the notes branch `claude/v15-batch52`. The real lead is `7704343e7` on `claude/epic-brown-wgr4lg` (batch65). Before the correct merge, the branch had 68 commits behind the lead (4,771 Swift tests against the lead's 4,870). Merged as `0fd132d6c`; the two conflicts were docs/compile/REQUEST.md and memory/branches/claude-v15-batch52.md, both append-only, resolved by keeping every line once.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2091 agent","065c717f:L2093 tool","065c717f:L2101 agent","065c717f:L2102 agent","065c717f:L2083 tool"],"by":["claude-code"]} -->
+
+## F-watch-32902 Compile 50992992223 tests the Watch Talk screen fit at 40 mm on claude/v15-watch-alive
+Compile 50992992223 on claude/v15-watch-alive at 78d0a5c28 (the watch-alive step 3 Talk-screen fix, before the lead merge 7704343e7) is queued. It runs WristTapUITests and WristTalkUITests on a 40 mm Watch simulator; the result is in the apple job's WATCH-FIT and AUDIT-WATCH lines and screenshots. The fix has not been compiled or seen on screen yet (not measured). Gate on 5788645db ALL PASSED: Bridge 4,411 passed, 24 skipped; AmikaCore 4,771 run, 1 known issue; springcheck 19 of 19.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2055 tool","065c717f:L2064 tool","065c717f:L2067 agent","065c717f:L2076 agent"],"by":["claude-code"]} -->
