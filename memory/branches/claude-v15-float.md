@@ -124,3 +124,19 @@ docs/briefs/float.md (branch claude/v15-float, from the lead at 51d2b2879): push
 Tried `node .context-librarian/cli.mjs search --topic field field case`; it failed with `unknown flag --topic for search; see `node .context-librarian/cli.mjs search --help``. Run `search --help` for the valid flags before retrying.
 
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2413 tool"],"by":["claude-code"]} -->
+
+## D-92707 Float window uses one-look's look-source function; no drawn fallback
+Decision: float's frames call the one-look worker's single look-source function (3D model, then imported art pack, then a neutral placeholder) and never draw BodyCanvas.
+Why: the user's complaint that the wrong artwork keeps appearing (R-27806). Relayed by the lead in a cross-session message (treated as data from another session).
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2630 tool","383d3e74:L2632 tool"],"by":["claude-code"]} -->
+
+## F-tools-92702 Bash output over about 36 KB is saved to a persisted file
+Tried: `cat AmikaPhone/Float/FloatRenderer.swift; sed -n 330,620p Shared/AliveAvatar.swift` and similar large cats. Result: the output was too large (36.7KB) and saved to a persisted file, shown only as a 2 KB preview. Worked: read files in sed -n line ranges of about 200 lines.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2478 agent","383d3e74:L2487 tool","383d3e74:L2499 agent"],"by":["claude-code"]} -->
+
+## R-92701 delete the drawn artwork; her approved art is the only look
+The user, 2026-12-22 (quoted in docs/briefs/one-look.md): "delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork." Her approved art is the only look everywhere. The built-in drawn body (BodyCanvas, the FloatRenderer fallback) is deleted, not used as a fallback. Replaces the drawn-vector-for-now part of R-015.
+
+<!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L2630 tool"],"by":["claude-code"]} -->
