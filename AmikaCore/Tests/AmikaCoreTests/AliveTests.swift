@@ -203,7 +203,7 @@ struct AliveDirectorTests {
         var director = AliveDirector(seed: 11, start: 0)
         for t in times where t < blink { _ = director.frame(at: t, state: .idle) }
         let f = director.frame(at: blink + 0.07, state: .listening)
-        #expect(f.eyeOpenness == 1 && f.eyes == .surprised)
+        #expect(f.eyeOpenness == 1 && f.eyes == .open)
     }
 
     @Test func calmConditionsGiveStills() {

@@ -17,3 +17,20 @@ Why: A look mixed per instant from two timelines showed half lids where build 51
 PackStates.swift uses AliveEyes.happyClosed.rawValue ('happyClosed') as the manifest state name, and PackStatesTests' fixture names its state the same way, so the test passes while a real pack (eyes.happy_closed, art/MANIFEST.md) reads as missing 'happy eyes' in Settings' line under the kept pack. Seen by reading on claude/v15-face-life 2026-12-22; not run against a real pack and not fixed there (a UI test may hold the line's text). Fix: AliveManifest.eyeNames[.happyClosed].
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-31401 face-life: her resting mouth is small_smile whenever she is not low
+Decision: her resting mouth is `small_smile` whenever she is not low, and closed when she is low or has just said something sad. Packs without `small_smile` keep `smile`.
+Why: her idle mouth today is already the full `smile`, so a glad feeling with the brief's `small_smile` would show less smile than neutral.
+Rejected: keep `smile` as the resting mouth. The user can reverse it; asked in the report.
+
+<!-- librarian {"since":"2026-12-22","evidence":["dfdc02bd:L401 agent"],"by":["claude-code"]} -->
+
+## F-build-31400 Linux AmikaCore build and test times after an edit
+On this Linux PC, `swift build --build-tests` in AmikaCore after source edits took `Build complete! (135.69s)` to `Build complete! (172.52s)`. The focused filter of 523 tests ran as `Test run with 523 tests in 102 suites passed after 97.446 seconds.`. The 292 art tests took `292 passed in 381.87s (0:06:21)`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["dfdc02bd:L302 tool","dfdc02bd:L350 tool","dfdc02bd:L376 agent"],"by":["claude-code"]} -->
+
+## F-tools-31400 context-librarian show misses entries kept in memory/branches files
+`node .context-librarian/cli.mjs show D-27826 D-27825 R-27808 R-27805 F-art-27804 R-28900 R-2800 R-003` printed `no entry` for D-27826, D-27825, R-27808, R-27805 and F-art-27804. R-27805 does exist: `grep -rn` finds ## R-27805 After a flagged turn... (unverified) in memory/branches/claude-v15-batch52.md. `show` did find R-28900 and R-2800 (in memory/rules.md). For entries not found by `show`, use grep over memory/ and docs/.
+
+<!-- librarian {"since":"2026-12-22","evidence":["dfdc02bd:L47 agent","dfdc02bd:L49 tool","dfdc02bd:L53 tool"],"by":["claude-code"]} -->

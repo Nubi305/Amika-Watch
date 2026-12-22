@@ -85,6 +85,26 @@ final class AliveNowPicturesTests: XCTestCase {
         XCTAssertLessThan(try share(HerLookTestPack.violet, waving, "waving-square", square: true), 0.001)
     }
 
+    /// With "Let her float" on, the float window's player also draws on Home, unseen: it must not empty the one clip
+    /// cache under the gesture Home is playing, nor play its own.
+    func testTheFloatWindowDrawnOnHomeLeavesHomesGestureAlone() throws {
+        let start = Date()
+        let box = AliveDirectorBox()
+        _ = try run(box, from: start, seconds: 0.2)
+        AliveCue.gesture(.greeting, at: start.addingTimeInterval(0.25))
+        let waving = try run(box, from: start.addingTimeInterval(0.3), seconds: 6) { ($0.body.clip?.elapsed ?? 0) > 1 }
+        XCTAssertGreaterThan(try share(HerLookTestPack.violet, waving, "home-waves"), 0.05)
+        XCTAssertTrue(AliveClipCache.holdsFrames)
+        let float = FloatRenderer(seed: 1, start: start)
+        for i in 0..<5 {
+            _ = float.image(at: start.addingTimeInterval(Double(i) / 5), state: .idle, conditions: FloatConditions(hour: 14), floating: false)
+        }
+        XCTAssertTrue(AliveClipCache.holdsFrames, "the unseen window emptied Home's clip")
+        // Shut: her window up and no gesture playing, the frames of an ended one are let go.
+        _ = float.image(at: start.addingTimeInterval(2), state: .idle, conditions: FloatConditions(hour: 14))
+        XCTAssertFalse(AliveClipCache.holdsFrames)
+    }
+
     func testWhatSheFeelsShowsAndNotInCare() throws {
         let start = Date()
         AliveCue.feel(nil, at: start)

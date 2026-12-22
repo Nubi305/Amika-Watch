@@ -19,6 +19,7 @@ struct FloatFrameView: View {
     let size: CGSize
     /// Her line while she wants their attention (step 3), else nil.
     var bubble: String? = nil
+    var ownsClipCache = true
 
     static let framing = BodyFraming.full
 
@@ -26,7 +27,7 @@ struct FloatFrameView: View {
         ZStack(alignment: .bottom) {
             LinearGradient(colors: [Color(amikaHex: "#2A2140"), Color(amikaHex: "#4A2F55")], startPoint: .top,
                            endPoint: .bottom)
-            HerFigureView(figure: figure, box: CGSize(width: size.width, height: size.height * 0.9))
+            HerFigureView(figure: figure, box: CGSize(width: size.width, height: size.height * 0.9), ownsClipCache: ownsClipCache)
                 .offset(x: x, y: -lift - size.height * 0.03)
         }
         .overlay(alignment: .top) {
@@ -85,7 +86,10 @@ final class FloatRenderer {
 
     /// Her frame at `date` as an image, `pixels` big.
     /// Nil when it would show the same as the last frame (still, nothing changed), or when drawing fails.
-    func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil) -> CGImage? {
+    /// `floating`: her window is up. Inline on Home (only so the system can float her) nobody sees this picture: it
+    /// plays no gestures and leaves the clip cache to the Amika on Home.
+    func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil,
+               floating: Bool = true) -> CGImage? {
         let t = date.timeIntervalSinceReferenceDate
         let look = HerLookSource.now(on: .floatWindow)
         let art = look.square
@@ -98,8 +102,10 @@ final class FloatRenderer {
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              turnLimit: drawn?.headTurnLimit, clips: still ? nil : drawn?.playerClips(square: false))
-        if resting { alive = AliveDirector.still(shown) }
+                              turnLimit: drawn?.headTurnLimit,
+                              clips: still || !floating ? nil : drawn?.playerClips(square: false))
+        // A hot phone gets one still picture: an equal frame is not drawn again (`lastShown`).
+        if resting || conditions.heat >= .serious { alive = AliveDirector.still(shown, care: conditions.care) }
         if walk.walking {
             alive.body.weight = walk.weight
             alive.body.hipDrop = abs(walk.weight) * 1.5
@@ -116,12 +122,12 @@ final class FloatRenderer {
         let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying,
                         look: art.map { "\($0.version ?? "")\(resting ? " still" : "")" })
         if let lastShown, lastShown == now { return nil }
-        let figure = HerLookSource.figure(on: .floatWindow, frame: alive, framing: FloatFrameView.framing)
+        let figure = HerLookSource.figure(on: .floatWindow, frame: alive, framing: FloatFrameView.framing, ownsClipCache: floating)
         let size = Self.pixels
         // The bubble's words: withheld in care (R-2200), whatever the caller passed.
         let words = conditions.care ? nil : bubble?.text
         let view = FloatFrameView(figure: figure, x: CGFloat(walk.x) * size.width,
-                                  lift: CGFloat(walk.lift), size: size, bubble: words)
+                                  lift: CGFloat(walk.lift), size: size, bubble: words, ownsClipCache: floating)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(size)
@@ -138,8 +144,8 @@ final class FloatRenderer {
 
     /// Her frame at `date` as a sample buffer the display layer shows at once.
     func sampleBuffer(at date: Date, state: PetState, conditions: FloatConditions,
-                      bubble: FloatBubble? = nil) -> CMSampleBuffer? {
-        guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble),
+                      bubble: FloatBubble? = nil, floating: Bool = true) -> CMSampleBuffer? {
+        guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble, floating: floating),
               let pixels = pixelBuffer(image) else { return nil }
         return Self.sample(pixels, format: &format)
     }

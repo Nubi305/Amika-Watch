@@ -93,7 +93,7 @@ struct Build51Felt {
         case .smile: return smiling(t - saidBy + 0.15, first: 0, length: 0.9, every: nil)
         case .tender: return window(u, first: 0.2, length: 2.2, every: 5) == nil ? nil : .half
         case .shy: return window(u, first: 0.1, length: 1.7, every: 5) == nil ? nil : .half
-        case .sad: return u >= 0.2 && t < end - 0.3 ? .half : nil
+        case .sad: return nil
         case .surprised: return u < 1.1 ? .surprised : nil
         case .cross: return nil
         default: return nil
@@ -135,6 +135,11 @@ struct Build51Felt {
             }
             out.mouthFrom = nil
             out.mouthMix = 1
+            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
+        }
+        if feeling == .sad, frame.state == .talking {
+            out.mouth = FeltFace.saidSadly(frame.mouth)
+            out.mouthFrom = frame.mouthFrom.map(FeltFace.saidSadly)
             out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
         }
         if e >= 0.3 {
@@ -196,12 +201,37 @@ struct FaceStatesTests {
         #expect(m.blush(true)?.file == "blush_on.png")
     }
 
+    /// The packs out on 2026-12-22: no brows or blush layer's pictures, and `frown` with no picture (her resting small
+    /// smile shows). Sad must not read smug over that smile: her eyes stay open, never half shut but in a blink.
+    @Test func overThePacksOutTodaySadKeepsHerEyesOpen() throws {
+        let drawn = "\"frown\": {\"file\": \"mouth_frown.png\", \"x\": 10, \"y\": 10, \"width\": 20, \"height\": 10}"
+        let json = FacePack.json(eyes: FacePack.classicEyes, mouths: FacePack.classicMouths, brows: [], blush: false)
+        #expect(json.contains(drawn))
+        let m = try AliveManifest.decode(Data(json.replacingOccurrences(of: drawn, with: "\"frown\": {\"file\": null}").utf8))
+        let face = m.faceSet
+        #expect(!face.mouths.contains(.frown) && face.brows.isEmpty && !face.blush)
+        #expect(m.mouth(.frown) == nil && m.brows(.sad) == nil && m.eyes(.tears) == nil)
+        for feeling in [Feeling.sad, .tearful] {
+            for state in [PetState.idle, .talking] {
+                var d = AliveDirector(seed: 4, start: 0)
+                let felt = FeltFace(feeling, at: 5, for: 3)
+                for i in 0...Int(20 * 60) {
+                    let t = Double(i) / 60
+                    let plain = d.frame(at: t, state: state, conditions: AliveConditions(hour: 14))
+                    let shown = felt.apply(to: plain, at: t, face: face)
+                    #expect(shown.eyes == plain.eyes, "\(feeling) \(state) at \(t): \(shown.eyes)")
+                    #expect(!shown.mouth.smiles || shown.mouth == plain.mouth, "\(feeling) \(state) at \(t): \(shown.mouth)")
+                }
+            }
+        }
+    }
+
     @Test func todaysPacksFallBackToWhatTheyHave() throws {
         let m = try FacePack.today()
         #expect(m.faceSet == .classic)
-        // Looking aside or down, and a smile of the eyes: her open eyes (the base). Delight: surprised. Tears: half.
+        // Looking aside or down, and a smile of the eyes: her open eyes (the base). Delight: surprised. Tears: open, never half shut.
         for eyes in [AliveEyes.lookLeft, .lookRight, .lookDown, .soft] { #expect(m.eyes(eyes) == nil, "\(eyes)") }
-        #expect(m.eyes(.wide)?.file == "eyes_surprised.png" && m.eyes(.tears)?.file == "eyes_half.png")
+        #expect(m.eyes(.wide)?.file == "eyes_surprised.png" && m.eyes(.tears) == nil)
         for mouth in [AliveMouth.laugh, .smirk, .smallSmile] { #expect(m.mouth(mouth)?.file == "mouth_smile.png", "\(mouth)") }
         #expect(m.mouth(.pout) == nil)                       // her closed mouth (the base)
         #expect(m.brows(.raised)?.file == "brows_raised.png" && m.brows(.sad)?.file == "brows_sad.png")

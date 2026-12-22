@@ -270,7 +270,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     static let eyeFallbacks: [AliveEyes: [String]] = [
         .half: ["closed"], .happyClosed: ["closed"],
         .lookLeft: ["open"], .lookRight: ["open"], .lookDown: ["open"], .soft: ["open"],
-        .wide: ["surprised", "open"], .tears: ["half", "open"],
+        .wide: ["surprised", "open"], .tears: ["open"],
     ]
     static let mouthFallbacks: [AliveMouth: [String]] = [
         .i: ["e", "a"], .e: ["i", "a"], .u: ["o", "a"], .o: ["u", "a"],
@@ -317,7 +317,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     /// The face states this pack draws by their own names (FaceSet): what a feeling may ask of it.
     public var faceSet: FaceSet {
-        func has(_ layer: String, _ name: String) -> Bool { layers[layer]?.states[name] != nil }
+        // A state with no picture (`"file": null`) shows the base: it is not a drawing of its own.
+        func has(_ layer: String, _ name: String) -> Bool { layers[layer]?.states[name]?.file != nil }
         var eyes = Set(AliveEyes.allCases.filter { has("eyes", Self.name($0)) })
         eyes.insert(.open)   // the base shows them
         var mouths = Set(AliveMouth.allCases.filter { has("mouth", Self.name($0)) })
@@ -430,6 +431,12 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         guard isFullBody, !frame.still else { return 0 }
         let lean = Self.leanPerSway * frame.swayDegrees + Self.leanPerHip * frame.body.hipX
         return min(Self.leanLimit, max(-Self.leanLimit, lean))
+    }
+
+    /// The point she leans about (unit coordinates): her feet on the ground, wherever the pack put its breathing pivot.
+    public var leanAnchor: Point {
+        guard let fullBody else { return anchor }
+        return Point(x: anchor.x, y: fullBody.feetY / max(canvas.height, 1))
     }
 
     public static let leanPerSway = 0.3

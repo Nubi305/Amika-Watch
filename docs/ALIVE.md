@@ -158,7 +158,7 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
   at most 1.2 degrees), since it has no hips to move.
 - With nothing asked of her she settles now and then (`BodyLife.idleClips`: hair, clasped hands, hands on hips): the
   first 10–18 s after she comes on screen, then every 25–50 s, never the same one twice running.
-- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+- At most one every 9–16 s (20–40 until 2026-12-22); a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
   Thinking cues the chin only once she has thought for 1.5 s, once per think.
 - Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
   (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and
@@ -472,7 +472,7 @@ picture for picture: `withTodaysPacksEveryFeelingAtItsPeakIsBuild51s`):
 | teasing (`playful`) | `soft`; brows `one_up`; `smirk`; blush | as laughing |
 | tender (`caring`, `very_caring`, `protective`) | `soft`; `small_smile`; blush | `half` lids 2.2 s every 5 s; `smile`; blush |
 | shy (`shy`, `very_shy`, `embarrassed`) | `look_right` 1.7 s every 5 s; `small_smile`; blush | `half` 1.7 s every 5 s; `smile`; blush |
-| sad (`sad`, `disappointed`, `tired`, `sleepy`, `worried`, `fear`, `anxious`, and any words sorry for them) | `look_down`; brows `sad`; `frown` | `half`; brows `sad`; `frown` |
+| sad (`sad`, `disappointed`, `tired`, `sleepy`, `worried`, `fear`, `anxious`, and any words sorry for them) | `look_down`; brows `sad`; `frown` | open eyes (half shut read smug); brows `sad`; `frown`; her words said with the small round mouths (`FeltFace.saidSadly`) |
 | tearful (`tearful`, `very_sad`) | `tears`; brows `sad`; `frown` | as sad |
 | surprised (`surprise`) | `surprised`, brows `raised`, mouth `o` for 1.1 s; then `small_smile` | `surprised`, `o`; then `smile` |
 | cross (`angry`, `very_angry`, `frustrated`, `cold`) | brows `cross`; mouth closed | brows `raised` (the old `focused`); closed |

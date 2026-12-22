@@ -1115,16 +1115,14 @@ public enum PhoneBrainTurn {
         var stream = PhoneReplyStream(holdWhole: holdWhole)
         var latest = ""
         var sent = false
-        var felt = ""  // the last sentence that was not neutral: how the reply ends
+        var felt = ReplyFeeling()
         func send(_ pieces: [PhoneReplyStream.Piece]) async {
             for piece in pieces {
                 sent = true
                 switch piece {
                 case .text(let delta): await emit(.text(delta))
                 case .sentence(let index, let text):
-                    let said = tone(text) ?? BrainReply.guessTone(text)
-                    let how = said == BrainRules.defaultEmotion ? "" : said
-                    if !how.isEmpty { felt = how }
+                    let how = felt.takes(text, tone: tone(text) ?? BrainReply.guessTone(text))
                     await emit(.sentence(StreamSentence(index: index, text: text, emotion: how,
                                                         avatarState: Feeling.avatarState(tone: how), audioBase64: await voice(text))))
                 }
@@ -1152,7 +1150,7 @@ public enum PhoneBrainTurn {
         var done = StreamDone(text: end.text)
         done.care = await care()
         TurnStages.mark("cared")
-        if done.care == nil { (done.emotion, done.avatarState) = (felt, Feeling.avatarState(tone: felt)) }
+        if done.care == nil { (done.emotion, done.avatarState) = (felt.last, felt.ending) }
         await emit(.done(done))
         return .answered(text: end.text, honestyFired: end.fired)
     }

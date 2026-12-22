@@ -2121,8 +2121,7 @@ extension WatchViewModel {
     private func herWordsStop(for line: String) {
         voice = ReplyVoiceQueue()
         guard voiceWanted else { return event(.wholeTextShown(text: line)) }  // ended, or given up on: shown, not said
-        player.reset()  // no callback: the turn ends below, once
-        LipSyncClock.shared.stop()
+        player.reset()  // no callback: the turn ends below, once; her mouth closes with it (VoiceMouth)
         event(.takenBack(text: line, spoken: replyVoice.speaks))
         if replyVoice.speaks { player.speak(line, speed: settings.voiceSpeed) }
     }

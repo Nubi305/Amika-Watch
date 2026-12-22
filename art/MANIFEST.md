@@ -125,7 +125,7 @@ feels (`FeltFace`, docs/ALIVE.md "Feelings that breathe"). What a pack lacks:
 |---|---|
 | `look_left`, `look_right`, `look_down`, `soft` | her open eyes (the layer default) |
 | `wide` | `surprised`, else open |
-| `tears` | `half`, else open |
+| `tears` | open (never half shut: over her resting smile that reads smug) |
 | `laugh`, `smirk`, `small_smile` | `smile`, else the closed mouth |
 | `pout` | the closed mouth |
 | a brows state | nothing |

@@ -12,7 +12,7 @@ public enum StillThinking {
 
     /// She thinks as soon as she has something to think about: her face shows it after this long with no words (an
     /// answer that comes at once needs no thinking look). It was `after`, so she stood idle while she thought.
-    public static let faceAfter: Double = 0.6
+    public static let faceAfter: Double = 1
 
     /// Set once her first words are on screen. Read from the waiting task, set from the main actor.
     public final class Words: @unchecked Sendable {

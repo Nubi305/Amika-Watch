@@ -26,7 +26,9 @@ public struct FaceSet: Sendable, Equatable {
         self.blush = blush
     }
 
-    /// The first schema's states (art/MANIFEST.md before face-life): what packs made until 2026-12-22 can have.
+    /// The first schema's states (art/MANIFEST.md before face-life): the most a pack made until 2026-12-22 can have.
+    /// The packs out that day have less (no brows or blush layer, `frown` with no picture): AliveManifest.faceSet says
+    /// what one pack draws.
     public static let classic = FaceSet(eyes: [.open, .half, .closed, .happyClosed, .surprised, .lookUp],
                                         mouths: [.closed, .a, .i, .u, .e, .o, .smile, .frown],
                                         brows: [.worried, .focused, .sad, .raised], blush: true)
@@ -167,7 +169,8 @@ public struct FeltFace: Sendable, Equatable {
         case .smile: look.eyes = smiling(t - saidBy + 0.15, first: 0, length: 0.9, every: nil)
         case .tender: look.eyes = window(u, first: 0.2, length: 2.2, every: 5) == nil ? nil : .half
         case .shy: look.eyes = window(u, first: 0.1, length: 1.7, every: 5) == nil ? nil : .half
-        case .sad: look.eyes = u >= 0.2 && t < traceFrom - 0.3 ? .half : nil
+        // Open: her brows, mouth and lowered head are sad. Half shut she looked smug on a person's own art.
+        case .sad: look.eyes = nil
         case .surprised: look.eyes = u < 1.1 ? .surprised : nil
         default: break
         }
@@ -312,6 +315,13 @@ public struct FeltFace: Sendable, Equatable {
             (out.mouthFrom, out.mouthMix) = mix < 1 && before != mouth ? (before, mix) : (nil, 1)
             out.jaw = AliveDirector.jaw(mouth, open: open)
         }
+        if feeling == .sad || feeling == .tearful, frame.state == .talking, t < traceFrom {
+            // Her open mouths are drawn as smiles: sad words are said small from the first, and her mouth rests turned
+            // down.
+            out.mouth = Self.saidSadly(frame.mouth)
+            out.mouthFrom = frame.mouthFrom.map(Self.saidSadly)
+            out.jaw = AliveDirector.jaw(out.mouth, open: out.mouthOpen)
+        }
         guard !calm, !frame.still else { return out }
         // Her head goes with it, last: tilted as she is tender, down as she is sad, aside as she is shy, up in surprise.
         let e = level(at: t, offset: Self.offsets.body)
@@ -345,6 +355,15 @@ public struct FeltFace: Sendable, Equatable {
             out.bobY -= abs(sin(2 * .pi * 2.1 * u)) * 1.6 * exp(-u / 1.1) * e
         }
         return out
+    }
+
+    /// The mouth for a sound said sadly: the round shapes in place of the wide ones.
+    static func saidSadly(_ mouth: AliveMouth) -> AliveMouth {
+        switch mouth {
+        case .a, .o, .laugh: .o
+        case .i, .e, .u: .u
+        case .closed, .smile, .frown, .pout, .smirk, .smallSmile: .frown
+        }
     }
 
     private static func clamp(_ x: Double, _ limit: Double) -> Double { min(limit, max(-limit, x)) }
