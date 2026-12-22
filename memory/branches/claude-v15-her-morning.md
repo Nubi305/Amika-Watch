@@ -344,3 +344,13 @@ Test ordersAreNotReadOut() in HandsCalendarTitleTests.swift failed: a title with
 `node .context-librarian/cli.mjs search R-27805` on claude/v15-her-morning answered: 'Not in the notes: no note or line of STATE.md uses "R-27805"'. `show R-27805` on claude/v15-care-after printed `no entry R-27805`. The rule text is in origin/claude/v15-batch52, memory/branches/claude-v15-batch52.md (around line 249), found with `git grep -n "R-27805" MERGE_HEAD -- ':!memory/.records.jsonl'`. When a handle is missing, grep the other origin branches' memory/ before concluding it does not exist. Unverified whether this is the same rule as R-2200 (the fixed check-in after a flagged turn).
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3104 agent","7e5dfe6a:L3115 tool","7e5dfe6a:L3128 agent","7e5dfe6a:L3135 tool"],"by":["claude-code"]} -->
+
+## D-34723 On a locked screen and the Watch face only everyday words stand, theirs included
+Adds to D-34721 (lead, after review-67). Their own list items, routines and reminders are named in the morning line, the recaps, the Lock Screen visit and 'Did you ...?' only when PlainPlan's table holds them; any other is a count, 'something' or the ask without its words (OutsideWords.own). The next event on the Watch face and in the Smart Stack shows 'an event' for a title outside the table, on screen and to VoiceOver (OutsideWords.glance). In chat and in the app's day list the words stay as they are. Cost: 'buy milk' is not in the table, so it is only counted.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-34707 Guard mutation harness pitfalls (her-morning, mut8.py)
+Running the guard-mutation script failed with `SyntaxError: unterminated string literal` because exec(open(...).read().split('M=[')[0]) (unverified) also matched the text `M=[` inside its own exec line; the fix was to split on `'\nM=['`. A mutation that writes `event.title = event.title` fails to compile with `error: assigning a property to itself`, so the harness uses `String(event.title)` for that case.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L3420 tool","7e5dfe6a:L3426 agent","7e5dfe6a:L3427 tool","7e5dfe6a:L3436 tool"],"by":["claude-code"]} -->
