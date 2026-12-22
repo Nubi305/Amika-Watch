@@ -87,12 +87,25 @@ public enum AgentHands {
     /// `notTheirs`: an App Intent's turn (Siri, Shortcuts, an automation). The lead's review of hands-more 5-6, SHOULD:
     /// such a turn never creates a hold (a background automation must not leave "Run your X shortcut?" waiting for the
     /// person's next bare "yes"); she says `askInAmikaLine` and nothing waits.
-    public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy,
-                            notTheirs: Bool = false) -> (now: HandsReply, held: HandsReply?) {
+    /// `freeWords` (inject-guard): that turn's words are any text at all (Ask Amika, Tell Amika: IntentWords), so a
+    /// reply that would act does nothing and she says `askInAmikaLine`, whatever AGENT.md lets run.
+    public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy, notTheirs: Bool = false,
+                            freeWords: Bool = IntentWords.shared.running) -> (now: HandsReply, held: HandsReply?) {
         let gates = tools(reply, intent: intent).map { gate(tool: $0, policy: policy) }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
+        if notTheirs, freeWords, reply.actions.contains(where: acts) { return (HandsReply(text: askInAmikaLine), nil) }
         if gates.contains(.ask) { return notTheirs ? (HandsReply(text: askInAmikaLine), nil) : (HandsReply(text: askLine(for: reply)), reply) }
         return (reply, nil)
+    }
+
+    /// The action changes, opens, starts or takes away something; the rest only read (and pausing music stays theirs).
+    /// Exhaustive: a new action does not compile until it is placed here.
+    static func acts(_ action: HandsReply.Action) -> Bool {
+        switch action {
+        case .book, .cancel, .addEvent, .listAdd, .listRemove, .listClear, .compose, .shortcut, .placeLookup, .placeRemind: true
+        case .music(let order): order != .pause
+        case .askCalendar, .weather, .places, .facts, .health: false
+        }
     }
 
     /// The re-review of c61a7a5, SHOULD: an App Intent's reply that would leave something waiting for their next turn

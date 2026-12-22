@@ -55,14 +55,16 @@ def _despaced(folded: str) -> str:
 
 
 def looks_like_orders(text: str) -> bool:
-    if sanitize.looks_like_orders(text):
+    if sanitize.steers(text):
         return True
     folded = sanitize.fold(text)
     return any(p.search(variant) for variant in (folded, _despaced(folded)) for p in _WEB_ORDERS)
 
 
 def clean(text: str | None, limit: int) -> str:
-    cleaned = sanitize.clean_untrusted(text, limit)
+    # A double quote would close the quotes her context puts around it (UNTRUSTED "..."), and let what follows pass
+    # for a line of ours: single quotes only.
+    cleaned = sanitize.DOUBLE_QUOTES.sub("'", sanitize.clean_untrusted(text, limit))
     if cleaned and (looks_like_orders(text or "") or looks_like_orders(cleaned)):
         return WITHHELD
     return cleaned
@@ -70,7 +72,7 @@ def clean(text: str | None, limit: int) -> str:
 
 def item(title: str | None, url: str = "", snippet: str | None = "", source: str = "", when: str = "") -> Item:
     return Item(title=clean(title, TITLE_MAX), url=safe_url(url), snippet=clean(snippet, SNIPPET_MAX), source=source,
-                when=sanitize.clean_untrusted(when, 40))
+                when=sanitize.DOUBLE_QUOTES.sub("'", sanitize.clean_untrusted(when, 40)))
 
 
 def page_text(paragraphs: list[str], limit: int = PAGE_MAX) -> str:

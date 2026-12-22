@@ -24,7 +24,9 @@ public enum BrainSanitize {
                                  withheld: String? = nil) -> String {
         let withheld = withheld ?? BrainRules.sanitizeWithheld
         var cleaned = cleanUntrusted(text, limit: limit).replacingOccurrences(of: "\"", with: "'", options: .literal)
-        if !cleaned.isEmpty && withhold && looksLikeOrders(text ?? "", cleaned) { cleaned = withheld }
+        if !cleaned.isEmpty && withhold && (looksLikeOrders(text ?? "", cleaned) || OutsideOrders.aimsAtHer(text, cleaned)) {
+            cleaned = withheld
+        }
         return cleaned.isEmpty ? "" : "\(label): UNTRUSTED \"\(cleaned)\""
     }
 

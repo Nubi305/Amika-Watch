@@ -49,8 +49,11 @@ def harness(tmp_path_factory):
 
 
 def _reply(h, thread: str, text: str, confirmed: bool = True) -> httpx.Response:
-    return httpx.post(f"{h['bridge']}/reply", headers={"X-API-Key": wr.API_KEY}, timeout=20,
-                      json={"thread_id": thread, "source": "gmail", "text": text, "confirmed": confirmed})
+    def post(**more) -> httpx.Response:
+        return httpx.post(f"{h['bridge']}/reply", headers={"X-API-Key": wr.API_KEY}, timeout=20,
+                          json={"thread_id": thread, "source": "gmail", "text": text, "confirmed": confirmed, **more})
+    asked = post()  # the Bridge sends nothing on this one: it asks, with a token for exactly this reply
+    return post(confirm=asked.json()["confirm"]) if confirmed else asked
 
 
 def _tell_watch(h, ask_id: str, success: bool, error: str = "") -> None:

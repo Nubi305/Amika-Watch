@@ -261,7 +261,7 @@ def test_new_approvals_and_finished_jobs_ring_once_and_old_ones_never(tmp_path):
     assert len(made) == 3 and asyncio.run(watcher.poll()) == []  # each once
     sent = {a["category"] + ":" + a["title"]: a for a in alerts(client)}
     approval = sent["amika-approval:Let Amika run gmail send_email?"]
-    assert approval["requested_kind"] == "call" and approval["data"] == {"approval_id": "oc-new01"}
+    assert approval["requested_kind"] == "call" and approval["data"]["approval_id"].startswith("oc-new01.")
     done = sent["amika-job:hermes is done"]
     assert done["body"] == "Cafe Lumen, Bean There, Quiet Cup." and done["data"] == {"server": "hermes", "job": "j-run"}
     assert sent["amika-job:hermes has a question"]["body"] == "Which city?"

@@ -20,7 +20,7 @@ enum PhoneIntentDoor {
 
     static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
-        return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
+        return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0, freeWords: kind.freeWords) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) },
                                     screen: { await model.intentScreen($0) },  // crisis-late: uncut, before any ask back
                                     flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
@@ -39,7 +39,8 @@ enum PhoneIntentDoor {
             let opened = await SiriToolRun.open(answer, show: show) { try await front(foreground) }
             return IntentDoor.afterOpening(answer, opened: opened)
         }
-        return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
+        return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items,
+                                         door: { await model.intentTurn($0, freeWords: tool.kind.freeWords) },
                                          card: { CrisisCard.forReply($0, settings: model.settings) },
                                          screen: { await model.intentScreen($0) },
                                          flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
@@ -119,13 +120,21 @@ extension PhoneModel {
     /// says so once and never retries. The intent's cancellation reaches the turn's task.
     /// `carried` (crisis-late, the lead's ruling): the intent's own pre-check flagged these words: the turn is flagged
     /// from the start with that verdict (TurnDoor.Reports.beforeQueue, TurnVerdicts.carry).
-    func intentTurn(_ text: String, carried: CareNotice? = nil) async -> IntentTurnStart? {
+    /// `freeWords` (inject-guard): Ask's or Tell's, any text a Shortcut may fill with someone else's (IntentWords): while
+    /// it runs her hands do nothing that acts, and once it has ended nothing of it is learned as theirs. A flagged
+    /// turn (`carried`) is the care rules' alone.
+    func intentTurn(_ text: String, carried: CareNotice? = nil, freeWords: Bool = false) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
+        if freeWords { IntentWords.shared.begin() }
         let task = Task { @MainActor [weak self] in
+            defer { if freeWords { IntentWords.shared.end() } }
             // onLate (review-53): the screen's own late verdict, as the trailing closure.
             let done = await self?.turn(text: words, pcm: nil, source: .intent, carried: carried, onScreened: { box.screened($0) }) {
                 box.late($0)
+            }
+            if freeWords, let id = done?.line.turnId {
+                await IntentWords.unlearn(id, store: PhoneHerMind.shared.memory(), learner: PhoneHerMind.shared.learner)
             }
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })

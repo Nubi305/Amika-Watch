@@ -18,8 +18,8 @@ names no origin is "unknown", which is not theirs: it runs reads AGENT.md has on
 the turn's words and every string argument itself (crisis.held_for_care): a flagged turn runs nothing and starts a
 care episode on every device, whatever the app said; so does any turn the crisis screen flags elsewhere (/talk and the
 rest, through crisis.CrisisScreen's hooks). Flagged arguments on a turn that is not the person's run nothing and start
-no episode. The app sends `turn_id` with each turn; without it, what a turn read marks the whole session as not
-theirs for two minutes. Arguments, results and turn text are never logged. Delete All
+no episode. The app sends `turn_id` with each turn; a session that sends none and has read outside
+text acts on nothing until Delete All. Arguments, results and turn text are never logged. Delete All
 (DELETE /data) calls `forget` (bridge/data_lifecycle.py).
 """
 from __future__ import annotations

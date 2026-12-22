@@ -108,7 +108,8 @@ def test_a_model_that_cannot_see_has_the_describer_look_for_her(oa, log_dir, wip
     assert events[0] == ("look", {"route": "describer"}) and names(events)[-1] == "done"
     message = [data for event, data in oa.brain.events if event == "message"][-1]
     assert "image" not in message and oa.brain.images == []
-    assert message["text"] == TOLD_WHAT_IS_THERE.format(description="a sign that says MEETING MOVED")
+    assert message["text"] == TOLD_WHAT_IS_THERE
+    assert 'what your eyes see in his photo: UNTRUSTED "a sign that says MEETING MOVED"' in message["context"]
     assert eyes.seen and all(len(b) == 0 for b in wiped)
 
 
@@ -119,7 +120,8 @@ def test_cannot_see_mid_look_falls_back_to_the_describer(oa, log_dir, wiped):  #
         events = look(client)
     messages = [data for event, data in oa.brain.events if event == "message"]
     assert "image" in messages[-2] and "image" not in messages[-1]
-    assert messages[-1]["text"].startswith("(He points his iPhone camera") and "a kitchen table" in messages[-1]["text"]
+    assert messages[-1]["text"].startswith("(He points his iPhone camera")
+    assert "a kitchen table" in messages[-1]["context"] and "a kitchen table" not in messages[-1]["text"]
     assert names(events)[-1] == "done" and not events[-1][1]["fallback"] and eyes.seen
     assert "error" not in names(events)
 
@@ -206,7 +208,8 @@ def test_look_eyes_describer_has_the_describer_look_even_when_she_could(oa, log_
     assert events[0] == ("look", {"route": "describer"}) and names(events)[-1] == "done"
     message = [data for event, data in oa.brain.events if event == "message"][-1]
     assert "image" not in message and oa.brain.images == [] and eyes.seen
-    assert message["text"] == TOLD_WHAT_IS_THERE.format(description="a sign that says MEETING MOVED TO 3 PM")
+    assert message["text"] == TOLD_WHAT_IS_THERE
+    assert 'UNTRUSTED "a sign that says MEETING MOVED TO 3 PM"' in message["context"]
     assert all(len(b) == 0 for b in wiped)
 
 

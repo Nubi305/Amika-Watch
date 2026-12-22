@@ -5,6 +5,8 @@ either side fails one of the two suites. Regenerate after an intended change:  U
 """
 from __future__ import annotations
 
+from conftest import reply_yes, shown
+
 import base64
 import json
 import os
@@ -124,7 +126,7 @@ def test_response_fixtures_match_the_bridge(client, auth, make_client):
     check("talk_response_fallback.json", down.json())
     check("digest_watch.json", client.get("/hourly-digest?device=watch", headers=auth).json())
     check("look_response.json", client.post("/look", json={"photo_base64": JPEG_B64}, headers=auth).json())
-    check("reply_response.json", client.post("/reply", json=REQUESTS["reply_request.json"][1], headers=auth).json())
+    check("reply_response.json", reply_yes(client, json=REQUESTS["reply_request.json"][1], headers=auth).json())
     check("error_unauthorized.json", client.get("/hourly-digest").json())
     check("audio_response.json", normalize("audio", client.post("/audio", json=REQUESTS["audio_request.json"][1], headers=auth).json()))
 
@@ -132,7 +134,7 @@ def test_response_fixtures_match_the_bridge(client, auth, make_client):
 @pytest.mark.parametrize("name", sorted(REQUESTS))
 def test_request_fixtures_are_what_the_bridge_accepts(name):
     model, example = REQUESTS[name]
-    assert model.model_validate(example).model_dump() == example
+    assert model.model_validate(example).model_dump(exclude_unset=True) == example
     check(name, example)
 
 
@@ -184,7 +186,7 @@ def test_mail_triage_fixtures(client, auth, settings, log_dir):
     unknown.storage.close()
     check("sources_live.json", live.client.get("/digest/sources", headers=auth).json())
     live.feed.tokens.set_status("gmail", "disconnected")
-    gone = live.client.post("/reply", json={"thread_id": "g-sarah", "source": "gmail", "text": "Yes", "confirmed": True}, headers=auth)
+    gone = reply_yes(live.client, json={"thread_id": "g-sarah", "source": "gmail", "text": "Yes", "confirmed": True}, headers=auth)
     assert gone.status_code == 409
     check("reply_response_disconnected.json", gone.json())
     check("digest_live_disconnected.json", live.digest("watch", force_refresh="true"))
@@ -303,8 +305,9 @@ def test_approvals_and_jobs_fixtures_match_the_bridge(settings, log_dir, auth):
     check("approval_decision_request.json", decision)
     check("job_answer_request.json", JobAnswer(text="Rome").model_dump())
     check("job_action_request.json", JobAction(server="hermes", job="j-q", text="Rome").model_dump())
-    check("action_result.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
-    check("action_result_unknown.json", client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).json())
+    card = shown(client, auth, "oc-mock01")
+    check("action_result.json", client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).json())
+    check("action_result_unknown.json", client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).json())
 
 
 # Lite Amika (docs/LITE.md): the persona summary the iPhone caches, decoded by AmikaCore's LiteModeTests.

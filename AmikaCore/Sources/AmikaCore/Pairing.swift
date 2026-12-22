@@ -228,6 +228,32 @@ public enum PairingStep: Equatable, Sendable {
     }
 }
 
+/// Pairing by a code when a Bridge is already paired (inject-guard): the code replaces it, so the screen says which one
+/// goes and what the new one will be sent, and asks again. A code can be anyone's: a sticker, a picture in a chat.
+public struct PairingReplace: Equatable, Sendable {
+    /// The paired Bridge's host, as the screen names it.
+    public let current: String
+    public let new: String
+
+    /// nil when no Bridge is paired (no address or no key), or the code is for the very Bridge paired now
+    /// (BonjourBridge.keepsKey: the same scheme, host and port): then one tap pairs, as before.
+    public init?(savedURL: String, hasKey: Bool, link: PairingLink) {
+        let saved = savedURL.trimmingCharacters(in: .whitespaces)
+        guard hasKey, let host = URL(string: saved)?.host() else { return nil }
+        if link.urls.allSatisfy({ BonjourBridge.keepsKey(saved: saved, picked: $0) }) { return nil }
+        current = host
+        // the name in the code is whoever made it's words: the address is what is true of it
+        new = link.urls.first { !BonjourBridge.keepsKey(saved: saved, picked: $0) }?.host() ?? link.bridgeName
+    }
+
+    public static let title = "Replace the paired Bridge?"
+    public static let button = "Replace It"
+    public var warning: String {
+        "This iPhone is already paired with \(current). This code replaces it: what you say to Amika and what she reads for "
+            + "you will go to \(new) instead. Only go on if you made this code yourself on your Mac."
+    }
+}
+
 // MARK: - Bonjour (spec 17.5: Bonjour first, QR second, manual third)
 
 /// A Bridge found on the Wi-Fi as `_amika._tcp` (bridge/discovery.py). Its TXT record holds `api` (contract version),

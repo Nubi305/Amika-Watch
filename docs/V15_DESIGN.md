@@ -180,8 +180,10 @@ Approval = {id, source: "bridge"|"openamika_call"|"openamika_job", title, detail
 ```
 
 - `openamika_call`: a `pending` entry. Approve is brain `/api/build_f/tools/approve {id}`; deny is
-  `/api/build_f/tools/dismiss {id}`. Title "Let Amika run {server} {tool}?"; detail is the arguments, sanitized and
-  cut to 160 characters.
+  `/api/build_f/tools/dismiss {id}`. Title "Let Amika run {server} {tool}?"; detail is every argument whole, who it
+  goes to first, each value quoted. One over 4,000 characters says so and can only be denied (409
+  `too_long_to_show`). The id ends in a digest of the server, tool and arguments, so an Approve for words that changed
+  since decides nothing (409 `card_changed`).
 - `openamika_job`: a job whose `pending` is an approval. Approve or deny is `/api/build_f/tools/approve {server, job,
   approved}`.
 - `bridge`: Bridge-made actions (e.g. sending a reply that started on the iPhone without a confirmation, or a soul

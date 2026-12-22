@@ -10,7 +10,10 @@
    honour the charger rule as for a Talk). Too dark (spec 16.5): she is told, and says so in her words.
 3. When her model cannot see (her brain answers "cannot see", or says `sees: false`; OpenAmika on a PC; the mock),
    or LOOK_EYES=describer (a setting; docs/PERF.md has the Intel runner's numbers for small vision models), the
-   describer looks within VISION_TIMEOUT_S and she is told what it saw (TOLD_WHAT_IS_THERE).
+   describer looks within VISION_TIMEOUT_S and she is told what it saw (TOLD_WHAT_IS_THERE). Its words, writing in
+   the photo included, are outside text: an UNTRUSTED field of her context line, never the turn's text, so nothing
+   in a photo is learned as the person's own words. A Look also counts as outside text for her hands (bridge/hands):
+   what a photo says can't have her act, or send anything out, without their yes.
 4. VISION_TIMEOUT_S bounds the wait for her first sentence. Past LOOK_NOTICE_S without one, a `status` event says
    STILL_LOOKING (instead of "Amika is thinking..."); past VISION_TIMEOUT_S, an `error` event `look_timeout` with
    LOOK_TOO_SLOW as its fallback text. The Watch waits longer than VISION_TIMEOUT_S (AmikaCore LookTiming).
@@ -34,10 +37,11 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from . import agent_gate
 from .features import AppContext
 from .logging_setup import log_event
-from .look_words import SEE_FOR_YOURSELF, STILL_LOOKING, TOLD_WHAT_IS_THERE, TOO_DARK_FOR_HER
+from .look_words import SEE_FOR_YOURSELF, STILL_LOOKING, TOLD_WHAT_IS_THERE, TOO_DARK_FOR_HER, WHAT_YOUR_EYES_SAW
 from .openamika import THINKING_TEXT, CannotSee
+from .sanitize import UNTRUSTED_RULE, untrusted
 from .schemas import LookStreamRequest, TalkContext
-from .vision import COULD_NOT_SEE, DARK_THRESHOLD, PhotoError, photo_in_memory, prepare, wipe
+from .vision import COULD_NOT_SEE, DARK_THRESHOLD, DESCRIPTION_LIMIT, PhotoError, photo_in_memory, prepare, wipe
 
 LOOK_NOTICE_S = 5.0  # no first sentence yet: "still looking" (the Watch shows and says it)
 LOOK_TOO_SLOW = "I couldn't get a good look in time. Try again?"
@@ -45,6 +49,15 @@ COULD_NOT_SEE_FOR_HER = ("(He points his iPhone camera at something and asks you
                          "photo clearly. Tell him, as yourself, in one short sentence.)")
 USER_LINE = "[Look]"  # what his chat history keeps for the turn (never the photo, never the instruction)
 SSE_HEADERS = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+
+
+def with_photo_words(line: str, description: str) -> str:
+    """Her context line with what the describer saw, as outside text (withheld when it reads like orders to an AI)."""
+    field = untrusted(WHAT_YOUR_EYES_SAW, description, DESCRIPTION_LIMIT)
+    if not field:
+        return line
+    line = f"{line} [{field}]".strip()
+    return line if UNTRUSTED_RULE in line else f"{line} {UNTRUSTED_RULE}"
 
 
 _END = object()
@@ -71,14 +84,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         return
     unknown_user = ctx.state["talk_unknown_user"]
 
-    async def told(photo: bytearray) -> tuple[str, str]:
-        """The describer looks (VISION_TIMEOUT_S); she is told what it saw, or that she could not see clearly."""
+    async def told(photo: bytearray, line: str) -> tuple[str, str, str]:
+        """The describer looks (VISION_TIMEOUT_S); she is told what it saw (on her context line), or that she could
+        not see clearly. (the turn's text, her context line, the route)."""
         try:
             description = await asyncio.wait_for(ctx.describer.describe(photo), settings.vision_timeout_s)
-            return TOLD_WHAT_IS_THERE.format(description=description.replace('"', "'")), "describer"
+            return TOLD_WHAT_IS_THERE, with_photo_words(line, description), "describer"
         except Exception as exc:
             log_event(logger, "look describer failed", logging.WARNING, event="look", error_kind=type(exc).__name__)
-            return COULD_NOT_SEE_FOR_HER, "describer_failed"
+            return COULD_NOT_SEE_FOR_HER, line, "describer_failed"
 
     def her_turn(text: str, line: str, session_id: str, image: Optional[str]) -> AsyncIterator[tuple[str, dict]]:
         if hasattr(client, "talk_stream"):
@@ -113,7 +127,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 elif settings.look_eyes == "her" and hasattr(client, "talk_stream") and await _sees() is not False:
                     text, route, image = SEE_FOR_YOURSELF, "her_eyes", base64.b64encode(photo).decode()
                 else:
-                    text, route = await told(photo)
+                    text, line, route = await told(photo, line)
+                if route != "too_dark" and (hands := ctx.state.get("hands")) is not None:
+                    hands.saw_outside(ctx.now())
                 yield "look", {"route": "describer" if route.startswith("describer") else route}
                 spoken = False
                 while True:
@@ -147,7 +163,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                         if spoken or route != "her_eyes":
                             raise
                         # Her model cannot take the photo: the describer looks, and she says what it saw
-                        text, route = await told(photo)
+                        text, line, route = await told(photo, line)
                         log_event(logger, "look via describer", event="look", error_kind="cannot_see")
                     finally:
                         if not pump.done():

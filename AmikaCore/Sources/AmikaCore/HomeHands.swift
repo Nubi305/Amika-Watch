@@ -48,9 +48,12 @@ public struct HomeTurnContext: Sendable, Equatable {
     public var known: Set<String>
     /// This build has the HomeKit entitlement (PhoneHome.built).
     public var built: Bool
+    /// A `.siri` turn whose words are any text at all (Ask Amika, Tell Amika: IntentWords), so nothing changes on it.
+    public var freeWords: Bool
 
     public init(policy: AgentPolicy, allowlist: Set<String>, source: HomeTurnSource, phoneUnlocked: Bool,
-                careEpisode: Bool = false, flagged: Bool = false, known: Set<String> = [], built: Bool = true) {
+                careEpisode: Bool = false, flagged: Bool = false, known: Set<String> = [], built: Bool = true,
+                freeWords: Bool = IntentWords.shared.running) {
         self.policy = policy
         self.allowlist = allowlist
         self.source = source
@@ -59,6 +62,7 @@ public struct HomeTurnContext: Sendable, Equatable {
         self.flagged = flagged
         self.known = known
         self.built = built
+        self.freeWords = freeWords
     }
 }
 
@@ -289,7 +293,7 @@ public enum HomeHands {
         if context.careEpisode { return HomeTurnResult(line: plan.unsecures ? Lines.careHeld : Lines.careHeldAny, outcome: .refused) }
         if plan.isSecurity, let refused = securityRefusal(context) { return refused }
         let needsYes = plan.isSecurity || gate == .ask
-        if needsYes, !approved, context.source == .siri {
+        if needsYes || context.freeWords, !approved, context.source == .siri {
             return HomeTurnResult(line: AgentHands.askInAmikaLine, outcome: .refused)
         }
         // The dry run: each device read fresh; only what would change is written.

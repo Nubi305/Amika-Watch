@@ -63,7 +63,7 @@ def test_r2_n1_bridge_approvals_ring_while_brain_is_down(tmp_path):
     come_back()
     asyncio.run(watcher.poll())
     rings = _rings(client)
-    assert sorted(r["data"]["approval_id"] for r in rings) == sorted(["oc-old01", made.id])
+    assert sorted(r["data"]["approval_id"].partition(".")[0] for r in rings) == sorted(["oc-old01", made.id])
 
 
 def test_r2_n1_brain_down_at_startup_does_not_ring_its_old_ones(tmp_path):
@@ -79,4 +79,4 @@ def test_r2_n1_brain_down_at_startup_does_not_ring_its_old_ones(tmp_path):
     assert _rings(client) == []
     brain.pending.append({"id": "new01", "ts": 1_764_619_400.0, "server": "gmail", "tool": "send_email", "arguments": {}})
     asyncio.run(watcher.poll())
-    assert [r["data"]["approval_id"] for r in _rings(client)] == ["oc-new01"]
+    assert [r["data"]["approval_id"].partition(".")[0] for r in _rings(client)] == ["oc-new01"]

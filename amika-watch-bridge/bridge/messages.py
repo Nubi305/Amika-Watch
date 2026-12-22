@@ -39,6 +39,7 @@ from .known_senders import RETRY_AFTER, KnownSenders
 from .logging_setup import log_event
 from .ollama_options import OllamaCalls
 from .mail_sources import GmailSource, MailSource, MailThread, OutlookSource, SourceDisconnected, SourceError, SourceNotConnected, SourceThrottled
+from .sanitize import steers
 from .schemas import (DigestActionResponse, DigestItem, DigestResponse, DisconnectRequest, DoneRequest, MailSourceStatus,
                       MailSourcesResponse, MuteRequest, SnoozeRequest)
 from .storage import Storage, StoreSpec
@@ -221,6 +222,9 @@ class NoMailFeed:
     def cached(self, device: str) -> DigestResponse:
         return build_digest([], self.now(), device, self.health_status(), NOTHING_CONNECTED)
 
+    def replies_to(self, source: str, thread_id: str) -> str:
+        return ""
+
     async def reply(self, thread_id: str, source: str, text: str) -> ReplyOutcome:
         return 404, "unknown_thread"
 
@@ -258,6 +262,9 @@ class MockFeed:
         now = self.now()
         items = apply_marks(self.inbox.items(), self.marks.marks(), self.marks.muted(), now)
         return build_digest(items, now, device, summary=f"{SAMPLE} {summary_line(order_items(items))}")
+
+    def replies_to(self, source: str, thread_id: str) -> str:
+        return next((i.sender_email or "" for i in self.inbox.items() if i.id == thread_id), "")
 
     async def reply(self, thread_id: str, source: str, text: str) -> ReplyOutcome:
         return (200, "") if self.inbox.reply(thread_id) else (404, "unknown_thread")
@@ -347,7 +354,10 @@ class LiveFeed:
         every digest, so it follows the set as it is now."""
         item = triaged.item()
         if self._trusted(triaged.thread):
-            return item.model_copy(update={"sender_known": True})
+            # Their account may be broken into, or they forwarded a stranger's words: a mail that reads like orders to
+            # an AI still reaches the person, with no reply drafted from it (triage.spoken_name leaves its subject out).
+            planted = steers(item.sender_name, item.subject, item.snippet)
+            return item.model_copy(update={"sender_known": True, **({"suggested_reply": None} if planted else {})})
         # The lead's addition to D-59 (b): a stranger's mail may still need a reply (a real new contact), but never
         # at high priority, so a fooled model cannot give it the alert or the top of the spoken line.
         priority = "medium" if item.priority == "high" else item.priority
@@ -472,6 +482,11 @@ class LiveFeed:
 
     def _find(self, source: str, thread_id: str) -> MailThread | None:
         return next((t.thread for t in self._triaged.get(source, []) if t.thread.thread_id == thread_id), None)
+
+    def replies_to(self, source: str, thread_id: str) -> str:
+        """The address a thread's reply goes to as the digest shows it ("" when it is not listed)."""
+        thread = self._find(source, thread_id)
+        return thread.sender_email if thread is not None else ""
 
     async def reply(self, thread_id: str, source: str, text: str) -> ReplyOutcome:
         mail = self.sources.get(source)

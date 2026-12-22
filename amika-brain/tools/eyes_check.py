@@ -36,7 +36,8 @@ from typing import Any, Optional
 import look_check
 from look_check import CONTEXT, Ollama, OllamaMind, Persona, SegmentStream, _stats, describe, images, jpeg
 
-from bridge.look_words import TOLD_WHAT_IS_THERE  # noqa: E402  (look_check put the Bridge on the path)
+from bridge.look_turn import with_photo_words  # noqa: E402  (look_check put the Bridge on the path)
+from bridge.look_words import TOLD_WHAT_IS_THERE  # noqa: E402
 
 
 def reads_the_sign(text: str) -> bool:
@@ -74,9 +75,9 @@ def her_words(mind: OllamaMind, description: str) -> dict[str, Any]:
     started = time.monotonic()
     first: Optional[float] = None
     sentences: list[str] = []
-    text = TOLD_WHAT_IS_THERE.format(description=description.replace('"', "'"))
+    line = with_photo_words(CONTEXT, description)  # what they saw rides on the context line, as outside text
     try:
-        for delta in mind.stream([], text, CONTEXT, stop, stats):
+        for delta in mind.stream([], TOLD_WHAT_IS_THERE, line, stop, stats):
             fresh = reader.feed(delta)
             if fresh and first is None:
                 first = time.monotonic()

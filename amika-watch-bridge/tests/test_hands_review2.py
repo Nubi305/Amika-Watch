@@ -162,13 +162,14 @@ def test_should_without_a_turn_id_what_was_read_taints_the_session(make_client, 
     assert then["status"] == "refused"
 
 
-def test_should_taint_without_id_ends_after_two_minutes(home, tmp_path):
+def test_should_taint_without_id_never_ends_by_itself(home, tmp_path):
     runner = FakeRunner().on("osascript", lambda argv: Ran(0, "1\x1fP <p@example.com>\x1fs\x1f2026-3-4-1\x1ffalse\x1fb\x1e"))
     hands = mac(home, tmp_path, runner, "mail.read: on\n")
     assert hands.call("mail_latest", {}, voice("mail")).untrusted
     note = {"title": "a", "body": "b"}
     assert hands.call("notes_add", note, voice("note", at=T0 + timedelta(seconds=119))).status == "refused"
-    assert hands.call("notes_add", note, voice("note", at=T0 + timedelta(seconds=121))).status == "held"
+    for later in (timedelta(seconds=121), timedelta(minutes=31), timedelta(days=1)):  # it ran at 121 s once
+        assert hands.call("notes_add", note, voice("note", at=T0 + later)).status == "refused"
     assert hands.call("notes_add", note, voice("note", session="watch", id="t9")).status == "held"
 
 

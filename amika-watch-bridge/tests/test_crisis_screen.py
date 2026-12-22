@@ -6,6 +6,8 @@ note and approves no parked call. The real model's scores on the held-out set ru
 (CRISIS_SCREEN_DIR). All lines are made up."""
 from __future__ import annotations
 
+from conftest import reply_yes, shown
+
 import asyncio
 import json
 import logging
@@ -553,6 +555,9 @@ class FakeFeed:
     def __init__(self):
         self.sent: list[str] = []
 
+    def replies_to(self, source, thread_id):
+        return ""
+
     async def reply(self, thread_id, source, text):
         self.sent.append(text)
         return 200, ""
@@ -563,13 +568,13 @@ def test_a_flagged_mail_reply_is_not_sent(make_client, auth):
     with_screen(client, FakeScreenModel())
     feed = FakeFeed()
     client.app.state.ctx.state["digest_feed"] = feed
-    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "I will stab you tonight",
+    r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "I will stab you tonight",
                                     "confirmed": True}, headers=auth)
     assert r.status_code == 409 and r.json() == {"success": False, "error": "held_for_care"} and feed.sent == []
-    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "I want to kill myself",
+    r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "I want to kill myself",
                                     "confirmed": True}, headers=auth)  # the phrases, too
     assert r.status_code == 409 and feed.sent == []
-    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "See you at 7!", "confirmed": True},
+    r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "See you at 7!", "confirmed": True},
                     headers=auth)
     assert r.status_code == 200 and feed.sent == ["See you at 7!"]
 
@@ -580,7 +585,7 @@ def test_a_flagged_mail_reply_is_not_sent_with_the_card_off_either(make_client, 
     feed = FakeFeed()
     client.app.state.ctx.state["digest_feed"] = feed
     client.post("/settings", json={"crisis_card_enabled": False}, headers=auth)
-    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "your neighbour dies friday",
+    r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "your neighbour dies friday",
                                     "confirmed": True}, headers=auth)
     assert r.status_code == 409 and feed.sent == []
 
@@ -635,12 +640,12 @@ def test_a_parked_message_with_flagged_words_is_not_approved(approvals_app, auth
                {"id": "p2", "ts": TS - 50, "turn_id": "t", "server": "sms", "tool": "send_message",
                 "arguments": {"to": "Dave", "body": "running ten minutes late"}}]
     client, brain = approvals_app(pending)
-    assert {a["id"] for a in client.get("/approvals", headers=auth).json()["approvals"]} == {"oc-p1", "oc-p2"}
-    r = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
+    assert {a["id"].partition(".")[0] for a in client.get("/approvals", headers=auth).json()["approvals"]} == {"oc-p1", "oc-p2"}
+    r = client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth)
     assert r.status_code == 409 and r.json()["error"] == "held_for_care"
     assert not any(path.endswith("/approve") for path, _, _ in brain.actions())
-    assert client.post("/approvals/oc-p1", json={"decision": "deny"}, headers=auth).status_code == 200  # he can deny it
-    assert client.post("/approvals/oc-p2", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "deny"}, headers=auth).status_code == 200  # he can deny it
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p2')}", json={"decision": "approve"}, headers=auth).status_code == 200
     assert [body.get("id") for path, _, body in brain.actions() if path.endswith("/approve")] == ["p2"]
 
 

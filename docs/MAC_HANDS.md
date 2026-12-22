@@ -63,8 +63,17 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
 - **Only the person's own turn acts.** A turn from a message, a mail, a web page, an App Intent, listen-ahead,
   another tool, an MCP client, or one naming no origin runs only a read that is on: no action, no hold, and it can't
   give the yes. Once a turn of theirs has read untrusted content (mail, messages), its later calls are untrusted too.
-  The app sends `turn_id` with each turn; a request without one taints the whole session for two minutes
-  (`TAINT_NO_ID`), so a read and an action in two requests of one turn can't slip through.
+  The app sends `turn_id` with each turn; a session whose app sends none can't show that a later call is a new turn,
+  so once it has read outside text its actions are refused until Delete All.
+- **After outside text, ask first** (docs/briefs/inject-guard.md). For 30 minutes after the last read of anything
+  other people wrote (`TAINT_WINDOW`, one mark for all the person's devices, a photo she looked at included), an
+  action asks even when AGENT.md has it on, and so does a read that sends words out (`Tool.reaches_out`: a web
+  address, a search), with exactly what goes out in the question; one longer than 300 characters is refused, never
+  cut. No question when every word of it is in the turn they just said. A caller that is not them (an MCP client) has
+  no yes to give: its outward reads with free text are refused for those 30 minutes.
+- **What others wrote can't pass for her question.** A subject or body inside an ask is one line, capped, between
+  curly quotes that nothing in it can close (`quoted`); hidden and bidi characters are out of every read
+  (`clean_read`).
 - **A flagged turn starts a care episode.** A flagged turn on any device runs nothing and drops every hold on every
   session; for the next 60 minutes (renewed by each flag, ended by Delete All) no act, send, capture or launch runs
   or is held; reads still run; a voice memo that is recording stops. The crisis path answers, with its fixed

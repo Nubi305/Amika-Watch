@@ -22,7 +22,7 @@ from bridge.home import (READ_TOOLS, SERVER_NAME, TOKEN_PLACEHOLDER, check_tools
 from bridge.logging_setup import setup_logging
 from bridge.openamika import MockOpenAmika
 from bridge.storage import Storage
-from conftest import NOW
+from conftest import NOW, shown
 from test_approvals import TS, FakeBrain, brain_status
 
 HA_URL = "http://homeassistant.local:8123"
@@ -146,11 +146,11 @@ def test_a_home_action_waits_for_the_users_yes(make_home, auth):
     approvals = client.get("/approvals", headers=auth).json()["approvals"]
     assert len(approvals) == 1
     card = approvals[0]
-    assert card["id"] == "oc-h1" and card["source"] == "openamika_call" and card["server"] == SERVER_NAME
+    assert card["id"].startswith("oc-h1.") and card["source"] == "openamika_call" and card["server"] == SERVER_NAME
     assert card["title"] == f"Let Amika run {SERVER_NAME} HassTurnOn?" and card["risk"] == "high"
     assert "Kitchen light" in card["detail"]
     assert brain.actions() == []  # listed, not run: no decision, no action
-    r = client.post("/approvals/oc-h1", json={"decision": "approve"}, headers=auth)
+    r = client.post(f"/approvals/{shown(client, auth, 'oc-h1')}", json={"decision": "approve"}, headers=auth)
     assert r.status_code == 200 and r.json()["ok"] is True
     assert brain.actions() == [("/api/build_f/tools/approve", "tools-approve", {"id": "h1"})]
 
@@ -158,7 +158,7 @@ def test_a_home_action_waits_for_the_users_yes(make_home, auth):
 def test_a_denied_home_action_is_dismissed_in_the_brain(make_home, auth):
     brain = FakeBrain(status=ha_status(pending=[dict(TURN_ON_KITCHEN)]))
     client = make_home(brain)
-    assert client.post("/approvals/oc-h1", json={"decision": "deny"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-h1')}", json={"decision": "deny"}, headers=auth).status_code == 200
     assert brain.actions() == [("/api/build_f/tools/dismiss", "tools-dismiss", {"id": "h1"})]
 
 
@@ -169,7 +169,7 @@ def test_the_bridge_never_calls_home_assistant(make_home, auth):
     client.get("/home", headers=auth)
     client.post("/talk", json={"session_id": "s", "text": "lights?", "context": {"time": "x"}}, headers=auth)
     client.get("/approvals", headers=auth)
-    client.post("/approvals/oc-h1", json={"decision": "approve"}, headers=auth)
+    client.post(f"/approvals/{shown(client, auth, 'oc-h1')}", json={"decision": "approve"}, headers=auth)
     hosts = {r.url.host for r in brain.requests}
     assert hosts == {"brain.test"}  # every request went to the brain; none to homeassistant.local
     # And no code path could: the module that knows Home Assistant has no HTTP client at all.

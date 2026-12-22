@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from conftest import API_KEY
+from conftest import API_KEY, reply_yes
 from bridge.app import create_app
 from bridge.config import load_settings
 from bridge.logging_setup import setup_logging
@@ -50,7 +50,7 @@ def test_the_env_setup_writes_reads_no_made_up_mail_and_says_to_connect(log_dir)
     assert sources["mode"] == "none" and {s["status"] for s in sources["sources"]} == {"not_connected"}
     health = client.get("/health").json()
     assert health["gmail"] == health["outlook"] == "not_connected"
-    reply = client.post("/reply", json={"thread_id": "mock-g-1", "source": "gmail", "text": "Yes", "confirmed": True}, headers=AUTH)
+    reply = reply_yes(client, json={"thread_id": "mock-g-1", "source": "gmail", "text": "Yes", "confirmed": True}, headers=AUTH)
     assert reply.status_code == 404  # a made-up thread cannot be answered either
 
 

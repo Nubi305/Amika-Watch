@@ -250,7 +250,10 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// Whether every tool the order uses runs without asking (the review of hands-more 007cc07, MUST 2): the intent's
     /// tool and, for a message or a call to a name, contacts.read (the Bridge looks the name up in the Mac's Contacts).
     /// Any one off or ask first keeps the order on the iPhone, where AgentHands.gate holds or refuses it.
-    static func macRuns(_ text: String, intent: HandsIntent, policy: AgentPolicy) -> Bool {
+    /// `freeWords` (inject-guard): so does a turn of any text from Siri or Shortcuts (IntentWords).
+    static func macRuns(_ text: String, intent: HandsIntent, policy: AgentPolicy,
+                        freeWords: Bool = IntentWords.shared.running) -> Bool {
+        if freeWords { return false }
         var tools = AgentHands.tool(intent).map { [$0] } ?? []
         if intent == .compose, HandsCompose.order(text).map({ HandsCompose.number($0.to) == nil }) ?? true {
             tools.append("contacts.read")
@@ -1066,12 +1069,16 @@ public enum PhoneBrainTurn {
     /// - `voice`: her voice for one sentence (base64 PCM16, 24 kHz mono), nil when there is none.
     /// - `care`: the Bridge's verdict on his words (POST /brain/screen), nil when it has none or cannot be asked. It is
     ///   awaited only after her last sentence went out: her words never wait for it.
+    /// - `shared`: her context carries text shared from another app (SharedReply): her reply waits until it is whole and
+    ///   is read before any of it goes out.
     public static func run(snapshots: AsyncThrowingStream<String, Error>, holdWhole: Bool = false,
                            repair: (@Sendable (String) -> (text: String, fired: Bool))? = nil,
                            voice: @Sendable (String) async -> String?,
                            care: @Sendable () async -> StreamCare?,
+                           shared: Bool = SharedReply.shared.carried,
                            emit: @Sendable (StreamEvent) async -> Void) async -> Ending {
-        var stream = PhoneReplyStream(holdWhole: holdWhole)
+        var stream = PhoneReplyStream(holdWhole: holdWhole || shared)
+        let repair = shared ? SharedReply.repair(after: repair) : repair
         var latest = ""
         var sent = false
         func send(_ pieces: [PhoneReplyStream.Piece]) async {

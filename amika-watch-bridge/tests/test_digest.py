@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from conftest import NOW
+from conftest import NOW, reply_yes
 from bridge.schemas import SNIPPET_MAX, DigestItem
 from bridge.triage import PHONE_MAX, WATCH_MAX, WATCH_SNIPPET, build_digest, order_items, summary_line
 
@@ -70,7 +70,7 @@ def test_reply_needs_confirmation_then_moves_thread_to_waiting(client, auth):
     body = {"thread_id": "mock-g-1", "source": "gmail", "text": "Yes, 7 works."}
     refused = client.post("/reply", json=body, headers=auth)
     assert refused.status_code == 400 and refused.json()["error"] == "confirmation_required"
-    sent = client.post("/reply", json={**body, "confirmed": True}, headers=auth)
+    sent = reply_yes(client, json={**body, "confirmed": True}, headers=auth)
     assert sent.status_code == 200 and sent.json() == {"success": True, "error": ""}
     d = client.get("/hourly-digest", headers=auth).json()
     sarah = next(i for i in d["items"] if i["id"] == "mock-g-1")
@@ -78,7 +78,7 @@ def test_reply_needs_confirmation_then_moves_thread_to_waiting(client, auth):
 
 
 def test_reply_to_unknown_thread_is_404(client, auth):
-    r = client.post("/reply", json={"thread_id": "nope", "source": "outlook", "text": "hi", "confirmed": True}, headers=auth)
+    r = reply_yes(client, json={"thread_id": "nope", "source": "outlook", "text": "hi", "confirmed": True}, headers=auth)
     assert r.status_code == 404 and r.json()["success"] is False
 
 
@@ -86,7 +86,7 @@ def test_digest_log_has_ids_not_snippets(client, auth, log_dir):
     from conftest import read_log
 
     client.get("/hourly-digest", headers=auth)
-    client.post("/reply", json={"thread_id": "mock-g-1", "source": "gmail", "text": "SECRET-REPLY-TEXT", "confirmed": True}, headers=auth)
+    reply_yes(client, json={"thread_id": "mock-g-1", "source": "gmail", "text": "SECRET-REPLY-TEXT", "confirmed": True}, headers=auth)
     log = read_log(log_dir)
     assert "digest_id" in log and "mock-g-1" in log
     assert "Are we still on" not in log and "SECRET-REPLY-TEXT" not in log

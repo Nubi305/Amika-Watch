@@ -2,9 +2,9 @@
   "approvals": [
     {
       "created_at": "2026-12-01T14:58:00-05:00",
-      "detail": "to: sam@example.com, subject: Dinner, body: 7 works for me.",
+      "detail": "to: \u201csam@example.com\u201d, subject: \u201cDinner\u201d, body: \u201c7 works for me.\u201d",
       "expires_at": null,
-      "id": "oc-mock01",
+      "id": "oc-mock01.f0575fe7b8e8e804",
       "job": null,
       "risk": "high",
       "server": "gmail",
@@ -15,7 +15,7 @@
       "created_at": "2026-12-01T14:59:30-05:00",
       "detail": "Book Luigi's, 7pm, 2 people?",
       "expires_at": null,
-      "id": "oj-hermes-j-ok-ap1",
+      "id": "oj-hermes-j-ok-ap1.9a409496909c99a7",
       "job": "j-ok",
       "risk": "high",
       "server": "hermes",

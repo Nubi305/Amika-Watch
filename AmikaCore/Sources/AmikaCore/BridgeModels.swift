@@ -376,9 +376,11 @@ public struct ReplyRequest: Codable, Sendable, Equatable {
     public var text: String
     /// The user's Yes on the Watch (spec 18.3). The Bridge refuses a reply without it.
     public var confirmed: Bool
+    /// The token the Bridge gave for exactly this reply (`BridgeClient.reply` fills it in); absent until then.
+    public var confirm: String?
 
     enum CodingKeys: String, CodingKey {
-        case threadId = "thread_id", source, text, confirmed
+        case threadId = "thread_id", source, text, confirmed, confirm
     }
 
     public init(threadId: String, source: MessageSource, text: String, confirmed: Bool) {

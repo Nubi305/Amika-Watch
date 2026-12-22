@@ -13,7 +13,7 @@ import pytest
 from bridge import agent_gate
 from bridge.hands import imessage
 from bridge.hands.catalog import MAC_TOOLS
-from conftest import NOW
+from conftest import NOW, reply_yes, shown
 from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
 from test_look_turn import BRIGHT
 from test_reminders import body, parse
@@ -108,7 +108,7 @@ def test_a_held_reminder_expires():
 
 def test_mail_off_reads_and_sends_nothing(client, auth):
     agent(mail__send="off", mail__digest="off")
-    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
+    r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
     assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
     r = client.get("/hourly-digest", headers=auth)
     assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
@@ -150,12 +150,12 @@ def test_an_openamika_approval_for_a_tool_that_is_off_is_never_approved(make_app
     _app, client = make_app(fake.tools())
     agent(home="off", openamika__jobs="off")
     for pid in ("oc-p1", "oc-p2"):
-        r = client.post(f"/approvals/{pid}", json={"decision": "approve"}, headers=auth)
+        r = client.post(f"/approvals/{shown(client, auth, pid)}", json={"decision": "approve"}, headers=auth)
         assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
     assert fake.actions() == []  # nothing reached her brain's approve
-    assert client.post("/approvals/oc-p1", json={"decision": "deny"}, headers=auth).status_code == 200  # a no still goes
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "deny"}, headers=auth).status_code == 200  # a no still goes
     agent(home="off", openamika__jobs="on")
-    assert client.post("/approvals/oc-p2", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p2')}", json={"decision": "approve"}, headers=auth).status_code == 200
     r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
     assert r.status_code != 403
     agent(openamika__jobs="off")
@@ -224,7 +224,7 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "mail.digest":
         assert client.get("/hourly-digest", headers=auth).status_code == 403
     elif tool == "mail.send":
-        r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
+        r = reply_yes(client, json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
         assert r.status_code == 403
     elif tool == "look":
         assert client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth).status_code == 403
@@ -235,7 +235,7 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
         fake = FakeBrain(brain_status(pending=[{"id": "p1", "ts": TS, "server": "home-assistant", "tool": "HassTurnOn", "arguments": {}}]))
         _app, other = make_app(fake.tools())
         agent(home="off")
-        assert other.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 403
+        assert other.post(f"/approvals/{shown(other, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth).status_code == 403
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403

@@ -27,6 +27,7 @@ from .tool import ask_line
 
 Lookup = Callable[[], Mapping[str, EyesTool]]
 Remember = Callable[[Result], None]
+STAYS_HERE = ("history.recent",)  # read off this Mac's own disk; every other read asks a site something
 _STATUS = re.compile(r"^[0-9]{1,25}$")
 
 
@@ -87,6 +88,7 @@ def adapt(tool: EyesTool, lookup: Optional[Lookup] = None, remember: Optional[Re
     return hands.Tool(name=mcp_name(tool.name), policy=tool.agent_id, description=tool.description, run=run,
                       input_schema=tool.schema, kind="send" if tool.writes else "read", confirm=tool.writes,
                       ask_line=asks, title=tool.name,
+                      reaches_out=not tool.writes and tool.name not in STAYS_HERE,
                       prepare=_prepare_post if tool.name == "social.post" else None)
 
 

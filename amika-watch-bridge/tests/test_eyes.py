@@ -471,7 +471,7 @@ def test_history_is_ask_first_by_default_and_never_saved_by_her(tmp_path):
     held = h.call("history_recent", {}, said(text="what have I been looking for"))
     assert held.status == "held" and "stays on your Mac" in held.text
     assert h.answer(said(text="yes"), held.data["hold"]).status == "done"
-    h.call("web_search", {"query": "night trains"}, said())
+    h.call("web_search", {"query": "night trains"}, said(text="search for night trains"))
     assert [r.tool for r in remembered] == ["web.search"]
 
 

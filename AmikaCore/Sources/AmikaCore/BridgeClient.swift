@@ -140,11 +140,23 @@ public final class BridgeClient: Sendable {
     /// A refused send comes back as `success == false` with the Bridge's error word: "confirmation_required" (400),
     /// "unknown_thread" (404), "source_disconnected" / "source_not_connected" (409), "send_failed" (502),
     /// "source_throttled" (503). Keep the draft and offer Retry (spec 4.9).
+    /// The Bridge sends nothing on the first request: it answers with a token for exactly this reply
+    /// (bridge/reply_confirm.py), and the same reply goes again with it, once, only after the user's Yes. A Bridge
+    /// from before that sends on the first request, as it did.
     public func reply(_ request: ReplyRequest) async throws -> ReplyResponse {
         let response = try await send("POST", "reply", body: try Self.encode(request))
         try Self.check(response, allow: [200, 400, 404, 409, 502, 503])
-        return try Self.decode(ReplyResponse.self, response.body)
+        let first = try Self.decode(ReplyResponse.self, response.body)
+        guard request.confirmed, request.confirm == nil, response.status == 400, first.error == "confirmation_required",
+              let token = try? Self.decode(ReplyConfirmToken.self, response.body).confirm, !token.isEmpty else { return first }
+        var again = request
+        again.confirm = token
+        let sent = try await send("POST", "reply", body: try Self.encode(again))
+        try Self.check(sent, allow: [200, 400, 404, 409, 502, 503])
+        return try Self.decode(ReplyResponse.self, sent.body)
     }
+
+    private struct ReplyConfirmToken: Decodable { var confirm: String }
 
     // MARK: - message triage actions (M5, local to the Bridge)
 

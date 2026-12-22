@@ -45,7 +45,7 @@ from one IP within 60 s block that IP for 10 minutes (429).
 | POST | `/talk` | `TalkRequest` → `TalkResponse` (mock text + 0.4 s 24 kHz tone). OpenAmika down or slower than `TALK_TIMEOUT_S` → 503 with `fallback: true` and `fallbackText`. |
 | POST | `/audio` | `{session_id, audio_base64, audio_format, context}` → `TalkResponse` + `transcript`. `audio_format`: `pcm16_16k_mono` (current apps, D-47) or `pcm16_24k_mono` (older apps; also when left out). The PCM goes to speech to text at that rate; more than 16 s at that rate is 413 `audio_too_long`. Her reply audio stays 24 kHz. |
 | GET | `/hourly-digest?device=watch\|phone&force_refresh=` | `DigestResponse`: Watch 10 items / 120-char snippets, Phone 50 / 200. Sends an `ETag`; `If-None-Match` gives 304. |
-| POST | `/reply` | `{thread_id, source, text, confirmed}`. Refused without `confirmed: true`. Mock: moves the thread to WAITING. |
+| POST | `/reply` | `{thread_id, source, text, confirmed, confirm}`. Refused without `confirmed: true`; the first try gets 400 `confirmation_required` with a one-use `confirm` token for exactly that reply, and the same reply sent again with it goes. Mock: moves the thread to WAITING. |
 | POST | `/look` | `{photo_base64}` → `LookResponse`. The photo stays in RAM and is wiped after vision; nothing is written to disk. |
 | POST | `/digest/mute` | `{sender_email, muted, updated_at?}` → `DigestActionResponse`. See "Messages" below. |
 | POST | `/digest/snooze` | `{thread_id, source, minutes=60, updated_at?}` (0 = unsnooze) |
@@ -157,7 +157,7 @@ NEEDS_REPLY with priority low (spec 4.9). The model may not say WAITING, and a s
 link or an address is dropped. The model's answer for a message is reused until a newer message arrives in the thread.
 Live mode refuses to start when `OLLAMA_MODEL` is an Ollama cloud model (a `-cloud` tag) or `OLLAMA_BASE_URL` is not
 this PC or your home network (localhost, a LAN or Tailscale address, a bare or `.local` / `.lan` / `.ts.net` name).
-Nothing in triage can send mail: only `POST /reply` with `confirmed: true` does, and the reply goes to the From
+Nothing in triage can send mail: only `POST /reply` with `confirmed: true` and the token for exactly that reply does, and the reply goes to the From
 address the Watch showed, never to a `Reply-To` header (In-Reply-To / References keep it in the thread).
 `priority` (high / medium / low) orders NEEDS_REPLY items; spec 25.4's `urgency` keeps the status.
 

@@ -38,7 +38,7 @@ def test_a_run_against_ollama(fake_ollama, tmp_path, monkeypatch):
     assert her["her_first_sentence_s"] is not None and her["first_real_sentence_s"] >= her["eyes_whole_s"]
     told = [c for c in fake_ollama.chats if c["messages"][-1]["content"].find("He points his iPhone") >= 0]
     assert told and not told[-1]["messages"][-1].get("images")  # her brain gets words, never the photo
-    assert TOLD_WHAT_IS_THERE.split("{")[0][:40] in told[-1]["messages"][-1]["content"]
+    assert TOLD_WHAT_IS_THERE in told[-1]["messages"][-1]["content"]
     assert qwen["not_measured"].startswith("not pulled") and qwen["rows"] == []
     text = summary.read_text()
     assert "| moondream | 5200 |" in text and "not measured: not pulled" in text

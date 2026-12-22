@@ -174,22 +174,32 @@ public enum HandsCompose {
         "dad": ["dad", "father", "daddy", "papa"],
     ]
 
-    /// Their contact for the name: exact full name, then nickname, then first name; "my mom" finds a "Mom" contact.
+    /// Their contact for the name: exact full name or nickname, then first name; "my mom" finds a "Mom" contact.
+    /// inject-guard: a contact named "Mom" and another nicknamed "Mom" both fit, and either may be the one an outsider
+    /// got saved, so she asks which (`several`) and picks neither; the same number twice is one person.
     public static func match(_ said: String, contacts: [ComposeContact]) -> Match {
         if let n = number(said) { return .number(n) }
         var want = said.lowercased().trimmingCharacters(in: .whitespaces)
         if want.hasPrefix("my ") { want = String(want.dropFirst(3)) }
         let usable = contacts.filter { !$0.numbers.isEmpty }
         func pick(_ found: [ComposeContact]) -> Match? {
-            if found.count == 1, let c = found.first, let n = c.numbers.first { return .one(name: c.name, number: n) }
+            if let c = found.first, let n = c.numbers.first, found.count == 1 || samePerson(found) { return .one(name: c.name, number: n) }
             if found.count > 1 { return .several(found.map(\.name)) }
             return nil
         }
         let aliases = family[want] ?? [want]
-        if let m = pick(usable.filter { aliases.contains($0.name.lowercased()) }) { return m }
-        if let m = pick(usable.filter { aliases.contains($0.nickname.lowercased()) }) { return m }
+        let named = usable.filter { aliases.contains($0.name.lowercased()) }
+        let nicknamed = usable.filter { !aliases.contains($0.name.lowercased()) && aliases.contains($0.nickname.lowercased()) }
+        if let m = pick(named + nicknamed) { return m }
         if let m = pick(usable.filter { $0.name.lowercased().split(separator: " ").first.map(String.init) == want }) { return m }
         return .none
+    }
+
+    /// Two cards of one person: every card's numbers are the same ones, by their last ten digits (a country code or
+    /// none).
+    static func samePerson(_ cards: [ComposeContact]) -> Bool {
+        let sets = cards.map { Set($0.numbers.map { String($0.filter(\.isNumber).suffix(10)) }) }
+        return sets.allSatisfy { $0 == sets.first && !$0.contains("") }
     }
 
     // MARK: her lines
@@ -208,7 +218,11 @@ public enum HandsCompose {
     public static func several(_ said: String, _ names: [String]) -> String {
         let named = Array(Set(names.map(shown).filter { !$0.isEmpty })).sorted().prefix(3)
         let list = named.count == 2 ? named.joined(separator: " or ") : named.joined(separator: ", ")
-        return named.count < 2 ? several(said) : "Which \(said) do you mean: \(list)? Say their first and last name."
+        // inject-guard: a card named just what they said ("Mom") beside another's nickname: that name can't tell them apart
+        let bare = said.lowercased().hasPrefix("my ") ? String(said.lowercased().dropFirst(3)) : said.lowercased()
+        let sameWord = names.contains { (family[bare] ?? [bare]).contains($0.lowercased()) }
+        let how = sameWord ? "Say the other one's full name, or the number." : "Say their first and last name."
+        return named.count < 2 ? several(said) : "Which \(said) do you mean: \(list)? \(how)"
     }
     /// What her history keeps of `several`: no contact's name.
     public static func severalHistory(_ said: String) -> String { "I asked which \(said) in their contacts they meant." }

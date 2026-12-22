@@ -198,6 +198,8 @@ class ReplyRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TEXT)
     # Spec 18.3 / 20.1: a write action needs the user's Yes on the Watch. The Bridge refuses one without it.
     confirmed: bool = False
+    # The token the Bridge gave for exactly this reply (400 confirmation_required, bridge/reply_confirm.py).
+    confirm: Optional[str] = Field(default=None, max_length=64)
 
 
 class ReplyResponse(BaseModel):

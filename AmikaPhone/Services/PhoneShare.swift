@@ -38,8 +38,10 @@ final class PhoneShare {
 
     /// Her context line's notes for this turn (empty when nothing fresh was shared, or sharing is off now).
     func notes(now: Date = Date()) -> [String] {
-        guard !recent.isEmpty, ShareInbox.allowed(PhoneSoul.policy()) else { return [] }
-        return ShareInbox.contextNote(recent, now: now, flagged: flagged)
+        let notes = recent.isEmpty || !ShareInbox.allowed(PhoneSoul.policy()) ? []
+            : ShareInbox.contextNote(recent, now: now, flagged: flagged)
+        SharedReply.shared.carried = !notes.isEmpty  // inject-guard: her reply to this turn is read before it goes out
+        return notes
     }
 
     /// crisis-late (audit hole 12): shared items the turn's full screen flagged, kept out of her context.
@@ -50,6 +52,7 @@ final class PhoneShare {
     func wipe() {
         recent = []
         flagged = []
+        SharedReply.shared.carried = false
         if let folder = Self.folder() { ShareInbox.wipe(folder) }
     }
 }

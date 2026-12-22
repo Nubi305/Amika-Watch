@@ -252,3 +252,17 @@ def _ollama_refuses_a_duration_without_a_unit(monkeypatch):
 
     monkeypatch.setattr(httpx.MockTransport, "handle_request", handle)
     monkeypatch.setattr(httpx.MockTransport, "handle_async_request", handle_async)
+
+
+def reply_yes(client, json, headers):
+    """POST /reply as the apps do after the person's Yes: the Bridge asks with a token for exactly this reply, and the
+    same reply goes again with it (bridge/reply_confirm.py)."""
+    first = client.post("/reply", json=json, headers=headers)
+    token = first.json().get("confirm") if first.status_code == 400 else None
+    return client.post("/reply", json={**json, "confirm": token}, headers=headers) if token else first
+
+
+def shown(client, headers, ident: str) -> str:
+    """The whole id of the card on the list for "oc-<id>" or "oj-<...>": it ends in a digest of what the card covers."""
+    ids = [a["id"] for a in client.get("/approvals", headers=headers).json()["approvals"]]
+    return next(i for i in ids if i.rpartition(".")[0] == ident)

@@ -27,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
@@ -166,6 +167,7 @@ async def answer_turn(state: dict, session: str, text: str, screening, now: date
         return None
     hands = host(state)
     shown = _shown(state)
+    turn_id = f"talk-{uuid.uuid4().hex[:12]}"  # each call here is one turn of theirs: the host tells them apart by it
     held = hands.holding(session)
     if held is None:
         shown.pop(session, None)
@@ -174,7 +176,7 @@ async def answer_turn(state: dict, session: str, text: str, screening, now: date
     parsed = None if yes_or_no else grammar.parse(text, last_links(state, session))
     if held is not None and not yes_or_no:
         # any other turn ends the hold, as AGENT.md's PendingAsk does (the host drops it without a word)
-        await asyncio.to_thread(hands.answer, Turn(session=session, text=text, origin=origin, at=now))
+        await asyncio.to_thread(hands.answer, Turn(session=session, text=text, origin=origin, at=now, id=turn_id))
         shown.pop(session, None)
     if not yes_or_no and parsed is None:
         return None
@@ -183,11 +185,13 @@ async def answer_turn(state: dict, session: str, text: str, screening, now: date
         hands.flag(now)  # every hold on every device dropped, a care episode started
         shown.clear()
         return None, care
-    turn = Turn(session=session, text=text, origin=origin, at=now)
+    # the arguments come from their words by the grammar, no model in between ("open the second one": that link)
+    turn = Turn(session=session, text=text, origin=origin, at=now, id=turn_id,
+                given=tuple(strings(parsed[1])) if parsed else ())
     if yes_or_no:
         hold, digest = shown.pop(session, (None, None))
         if hold is None:  # held by another caller, never shown here: a yes on /talk is not for it
-            await asyncio.to_thread(hands.answer, Turn(session=session, text="", origin=origin, at=now))
+            await asyncio.to_thread(hands.answer, Turn(session=session, text="", origin=origin, at=now, id=turn_id))
             return Seen(NOTHING_WAITING, "eyes", "none"), care
         out = await asyncio.to_thread(hands.answer, turn, hold, digest)
         if out is None:

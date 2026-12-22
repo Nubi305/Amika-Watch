@@ -8,7 +8,7 @@ from datetime import timedelta
 
 import pytest
 
-from conftest import NOW, read_log
+from conftest import NOW, read_log, shown
 from test_approvals import SECRET_ARG, SECRET_KEY, FakeBrain, brain_status, make_app  # noqa: F401 (fixture)
 
 
@@ -102,8 +102,9 @@ def test_a_question_is_not_an_approval(make_app, auth):
 def test_a_stale_call_approval_runs_once_only(make_app, auth):
     brain = FakeBrain()
     _, client = make_app(brain.tools())
-    first = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
-    again = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
+    card = shown(client, auth, "oc-p1")
+    first = client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth)
+    again = client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth)
     assert first.status_code == 200 and again.status_code == 404
     assert [a[0] for a in brain.actions()] == ["/api/build_f/tools/approve"]
 

@@ -8,7 +8,7 @@ import httpx
 
 from test_approvals import FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
 from bridge.approvals import HandlerError, unique_job_id
-from conftest import NOW, read_log
+from conftest import NOW, read_log, shown
 
 TS = NOW.timestamp()
 
@@ -87,11 +87,11 @@ def test_colliding_job_approval_ids_get_unique_ids_and_reach_the_right_job(make_
     _app, client = make_app(fake.tools())
     ids = [a["id"] for a in client.get("/approvals", headers=auth).json()["approvals"]]
     assert len(set(ids)) == 3
-    assert "oj-hermes-j-ok-ap1" in ids  # an id that does not collide stays readable
-    assert "oj-a-b-c-p" not in ids
+    assert any(i.startswith("oj-hermes-j-ok-ap1.") for i in ids)  # an id that does not collide stays readable
+    assert not any(i.startswith("oj-a-b-c-p.") for i in ids)
     second = unique_job_id("a", "b-c", "p")
-    assert second in ids and unique_job_id("a-b", "c", "p") in ids
-    assert client.post(f"/approvals/{second}", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert {second, unique_job_id("a-b", "c", "p")} <= {i.partition(".")[0] for i in ids}
+    assert client.post(f"/approvals/{shown(client, auth, second)}", json={"decision": "approve"}, headers=auth).status_code == 200
     assert fake.actions()[-1][2] == {"server": "a", "job": "b-c", "approved": True, "text": ""}
 
 
@@ -171,7 +171,7 @@ def test_tool_error_after_approve_is_tool_failed(make_app, auth):
             return super().handler(request)
 
     _app, client = make_app(Failing().tools())
-    response = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
+    response = client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth)
     assert response.status_code == 200
     assert response.json() == {"ok": False, "result": "SMTP said no", "error": "tool_failed"}
 

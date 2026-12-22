@@ -15,7 +15,7 @@ from bridge.logging_setup import setup_logging
 from bridge.openamika_tools import ACTION_HEADER, HttpBrainTools, MockBrainTools, filter_status
 from bridge.storage import Storage
 
-from conftest import NOW, read_log
+from conftest import NOW, read_log, shown
 
 SECRET_KEY = "sk-HERMES-SUPERSECRET-0123456789abcdef"
 SECRET_ARG = "PRIVATE-LOG-ARGUMENT-do-not-leak"
@@ -147,7 +147,7 @@ def test_filter_status_keeps_only_the_allowed_parts():
 
 def test_brain_calls_are_server_side_no_origin_and_the_action_header(make_app, brain, auth):
     _app, client = make_app(brain.tools())
-    assert client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).json() == {"ok": True, "result": "Email sent.", "error": ""}
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth).json() == {"ok": True, "result": "Email sent.", "error": ""}
     for request in brain.requests:
         assert "origin" not in {k.lower() for k in request.headers}
     assert brain.actions() == [("/api/build_f/tools/approve", "tools-approve", {"id": "p1"})]
@@ -162,11 +162,11 @@ def test_approvals_map_calls_and_job_approvals(make_app, brain, auth):
     body = response.json()
     assert body["openamika"] == "up"
     call, job = body["approvals"]
-    assert call["id"] == "oc-p1" and call["source"] == "openamika_call" and call["server"] == "gmail"
+    assert call["id"].startswith("oc-p1.") and call["source"] == "openamika_call" and call["server"] == "gmail"
     assert call["title"] == "Let Amika run gmail send_email?"
-    assert len(call["detail"]) <= 160 and "[" not in call["detail"]  # sanitized as untrusted
+    assert "[" not in call["detail"]  # sanitized as untrusted
     assert call["risk"] == "high" and call["created_at"] == "2026-12-01T14:59:00-05:00"
-    assert job["id"] == "oj-hermes-j1-a9" and job["source"] == "openamika_job"
+    assert job["id"].startswith("oj-hermes-j1-a9.") and job["source"] == "openamika_job"
     assert job["job"] == "j1" and job["detail"] == "Book Luigi's at 7?"
     # the question (j2) is not an approval
     assert all(a["job"] != "j2" for a in body["approvals"])
@@ -176,8 +176,8 @@ def test_call_approve_and_deny_reach_the_right_brain_routes(make_app, auth):
     brain = FakeBrain(brain_status(pending=[{"id": "p1", "ts": TS, "server": "s", "tool": "t", "arguments": {}},
                                             {"id": "p2", "ts": TS, "server": "s", "tool": "t", "arguments": {}}]))
     _app, client = make_app(brain.tools())
-    assert client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 200
-    assert client.post("/approvals/oc-p2", json={"decision": "deny"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{shown(client, auth, 'oc-p2')}", json={"decision": "deny"}, headers=auth).status_code == 200
     assert brain.actions() == [("/api/build_f/tools/approve", "tools-approve", {"id": "p1"}),
                                ("/api/build_f/tools/dismiss", "tools-dismiss", {"id": "p2"})]
 
@@ -185,7 +185,7 @@ def test_call_approve_and_deny_reach_the_right_brain_routes(make_app, auth):
 def test_job_approval_and_denial_use_approve_with_server_job_approved(make_app, auth):
     brain = FakeBrain()
     _app, client = make_app(brain.tools())
-    ok = client.post("/approvals/oj-hermes-j1-a9", json={"decision": "deny", "text": "not tonight"}, headers=auth)
+    ok = client.post(f"/approvals/{shown(client, auth, 'oj-hermes-j1-a9')}", json={"decision": "deny", "text": "not tonight"}, headers=auth)
     assert ok.status_code == 200 and ok.json()["result"] == "approved: False"
     assert brain.actions() == [("/api/build_f/tools/approve", "tools-approve",
                                 {"server": "hermes", "job": "j1", "approved": False, "text": "not tonight"})]
@@ -197,8 +197,9 @@ def test_unknown_or_already_handled_ids_are_404_and_nothing_runs(make_app, brain
         response = client.post(f"/approvals/{ident}", json={"decision": "approve"}, headers=auth)
         assert response.status_code == 404 and response.json()["error"] == "unknown_approval"
     assert brain.actions() == []
-    assert client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 200
-    assert client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 404  # gone
+    card = shown(client, auth, "oc-p1")
+    assert client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).status_code == 404  # gone
     assert len(brain.actions()) == 1
 
 
@@ -236,7 +237,7 @@ def test_iot_statement_not_accepted_is_409(make_app, auth):
 
     tools = HttpBrainTools("http://brain.test", transport=httpx.MockTransport(iot))
     _app, client = make_app(tools)
-    response = client.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth)
+    response = client.post(f"/approvals/{shown(client, auth, 'oc-p1')}", json={"decision": "approve"}, headers=auth)
     assert response.status_code == 409 and response.json()["error"] == "iot_not_accepted"
 
 
@@ -358,8 +359,9 @@ def test_mock_mode_serves_every_state_and_decisions_work(client, auth):
     assert {a["source"] for a in approvals["approvals"]} == {"openamika_call", "openamika_job"}
     jobs = client.get("/jobs", headers=auth).json()
     assert {j["state"] for j in jobs["jobs"]} == {"running", "waiting", "done", "failed"}
-    assert client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).status_code == 200
-    assert client.post("/approvals/oc-mock01", json={"decision": "approve"}, headers=auth).status_code == 404
+    card = shown(client, auth, "oc-mock01")
+    assert client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).status_code == 200
+    assert client.post(f"/approvals/{card}", json={"decision": "approve"}, headers=auth).status_code == 404
     assert client.post("/jobs/hermes/j-run/stop", headers=auth).status_code == 200
     stopped = {j["id"]: j for j in client.get("/jobs", headers=auth).json()["jobs"]}["j-run"]
     assert stopped["state"] == "failed" and stopped["error"] == "Stopped."

@@ -24,6 +24,7 @@ from .storage import Storage
 from .logging_setup import hash_ip, log_event, setup_logging
 from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
+from .reply_confirm import ReplyConfirms
 from .reply_rules import with_english_note
 from . import agent_gate, reminders
 from .eyes import routes as eyes_routes
@@ -283,18 +284,25 @@ def create_app(
             return Response(status_code=304, headers={"ETag": etag})
         return JSONResponse(digest.model_dump(), headers={"ETag": etag})
 
+    reply_confirms = ReplyConfirms()
+
     @app.post("/reply", response_model=ReplyResponse, dependencies=authed)
     async def reply(body: ReplyRequest):
         if agent_gate.gate(ctx.state, "mail.send") == "refuse":  # AGENT.md: mail.send off, nothing is sent
             return JSONResponse(ReplyResponse(success=False, error=agent_gate.TOOL_OFF).model_dump(), status_code=403)
-        if not body.confirmed:
-            return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
         # A reply whose words the crisis screening flags is not sent (crisis-reach brief): 409, the draft is kept.
         from .crisis import HELD_FOR_CARE, held_for_care
         if await held_for_care(ctx.state, body.text):
             log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status=HELD_FOR_CARE)
             return JSONResponse(ReplyResponse(success=False, error=HELD_FOR_CARE).model_dump(), status_code=409)
         feed = ctx.state.get("digest_feed")
+        # The client's `confirmed` alone sends nothing: this exact reply was asked about first (bridge/reply_confirm.py)
+        to = feed.replies_to(body.source, body.thread_id) if feed is not None else ""
+        reply_is, at = (body.source, body.thread_id, to, body.text), now()
+        if not (reply_confirms.take(body.confirm, at, *reply_is) and body.confirmed):
+            log_event(logger, "reply", event="reply", thread_id=body.thread_id, source=body.source, status="confirmation_required")
+            return JSONResponse({**ReplyResponse(success=False, error="confirmation_required").model_dump(),
+                                 "confirm": reply_confirms.ask(at, *reply_is), "to": to}, status_code=400)
         if feed is not None:  # live: Gmail send in the thread / Graph reply; moves the thread to WAITING
             code, error = await feed.reply(body.thread_id, body.source, body.text)
         else:

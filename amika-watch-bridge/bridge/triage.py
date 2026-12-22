@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Iterable
 
+from .sanitize import steers
 from .schemas import SNIPPET_MAX, DigestItem, DigestResponse, DigestSection
 
 WATCH_MAX, PHONE_MAX = 10, 50
@@ -47,11 +48,12 @@ def order_items(items: Iterable[DigestItem]) -> list[DigestItem]:
 def spoken_name(item: DigestItem, whole_name: bool = False) -> str:
     """How she names one message aloud or to the model: "Sarah about dinner". From a sender the user has never
     written to (D-59 b) the subject is left out, whatever it says: "a message from Sarah" (first word of the name,
-    24 characters at most: the name is the stranger's own text too)."""
+    24 characters at most: the name is the stranger's own text too). The same for a known sender whose message gives
+    her orders (sanitize.steers)."""
     words = item.sender_name.split()
     first = cut(words[0], 24) if words else "someone"
-    if not item.sender_known:
-        return f"a message from {first}"
+    if not item.sender_known or steers(item.subject, item.snippet):
+        return f"a message from {'someone' if steers(item.sender_name) else first}"
     return f"{item.sender_name if whole_name else first} about {cut(item.subject, 40)}"
 
 

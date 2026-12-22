@@ -10,6 +10,13 @@ Three sources, one list:
 
 Never auto-approve: nothing here acts without a POST carrying the user's decision. A decision on an unknown or
 expired id is 404. Titles and details come from tool arguments and helper text, so they are cleaned as untrusted.
+
+What is approved is what was shown (docs/briefs/inject-guard.md):
+- The card names who it goes to first and shows every argument whole. One too long to show (over DETAIL_MAX) says so
+  and can only be denied: nothing is approved that the card left out.
+- An OpenAmika approval's id ends in a digest of everything in it. The id is what every Approve carries (the apps, a
+  notification's button), so a call whose words changed since has another id, and the old Approve decides nothing
+  (409 card_changed).
 """
 from __future__ import annotations
 
@@ -28,11 +35,14 @@ from .features import AppContext
 from .logging_setup import log_event
 from .crisis import HELD_FOR_CARE
 from .openamika_tools import BrainRejected, BrainTools, BrainUnavailable
-from .sanitize import clean_untrusted
+from .sanitize import DOUBLE_QUOTES, clean_untrusted
 from .schemas import ActionResult, Approval, ApprovalDecision, ApprovalsResponse
 from .storage import StoreSpec
 
-DETAIL_MAX = 160
+DETAIL_MAX = 4000  # a whole mail or message; longer: TOO_LONG, and no Approve
+TOO_LONG = "… (too long to show it all, so it can't be approved from here: deny it, or open it on your Mac)"
+CARD_CHANGED = "card_changed"  # AmikaCore's ApprovalSeal.cardChanged
+TOO_LONG_ERROR = "too_long_to_show"
 RESULT_MAX = 500
 BRIDGE_TTL_S = 3600
 KEEP_DECIDED = timedelta(hours=24)  # payloads may hold a reply's text: never past 24 h (spec 16.8, 20.2)
@@ -102,18 +112,54 @@ def _iso(ts, tz) -> str | None:
         return None
 
 
+# Arguments that say who or where it goes, shown first: words of the key's name ("to", "reply_to", "chatId").
+_WHO = {"to", "cc", "bcc", "recipient", "recipients", "email", "emails", "address", "phone", "number", "contact",
+        "contacts", "channel", "chat", "user", "url", "uri", "host", "domain", "account", "payee", "attendees"}
+_KEY_WORDS = re.compile(r"[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+
+
+def _whole(text: str) -> str:
+    """The card's detail: all of it, or its start and TOO_LONG."""
+    cleaned = clean_untrusted(text, len(text) + 1)
+    return cleaned if len(cleaned) <= DETAIL_MAX else cleaned[: DETAIL_MAX - len(TOO_LONG)].rstrip() + TOO_LONG
+
+
+def shown_whole(approval: Approval) -> bool:
+    return not approval.detail.endswith(TOO_LONG)
+
+
 def _arguments_line(arguments) -> str:
-    if isinstance(arguments, dict):
-        text = ", ".join(f"{k}: {v}" for k, v in arguments.items())
-    else:
-        text = json.dumps(arguments, ensure_ascii=False) if arguments is not None else ""
-    return clean_untrusted(text, DETAIL_MAX)
+    """Every argument, who it goes to first, each value between quotes that nothing in it can close: a body that says
+    "to: someone else" reads as the body it is."""
+    if not isinstance(arguments, dict):
+        return _whole(json.dumps(arguments, ensure_ascii=False) if arguments is not None else "")
+
+    def who(key: str) -> bool:
+        return any(word.lower() in _WHO for word in _KEY_WORDS.findall(str(key)))
+
+    def line(key, value) -> str:
+        text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+        return f"{DOUBLE_QUOTES.sub(chr(39), str(key))}: \u201c{DOUBLE_QUOTES.sub(chr(39), text)}\u201d"
+    ordered = sorted(arguments.items(), key=lambda kv: not who(kv[0]))  # stable: their own order otherwise
+    return _whole(", ".join(line(k, v) for k, v in ordered))
+
+
+def _bound(ident: str, *parts) -> str:
+    """The id with a digest of everything the approval covers: other words are another approval."""
+    text = json.dumps(parts, sort_keys=True, ensure_ascii=True, default=str)
+    return f"{ident}.{hashlib.sha256(text.encode()).hexdigest()[:16]}"
+
+
+def _changed(wanted: str, now: str) -> bool:
+    """The id asked about is this approval's, with other words in it."""
+    return wanted != now and "." in wanted and wanted.rpartition(".")[0] == now.rpartition(".")[0]
 
 
 def call_approval(entry: dict, tz, fallback_created: str) -> Approval:
     server = clean_untrusted(str(entry.get("server") or ""), 40)
     tool = clean_untrusted(str(entry.get("tool") or ""), 60)
-    return Approval(id="oc-" + safe_id(str(entry["id"])), source="openamika_call", title=f"Let Amika run {server} {tool}?",
+    ident = _bound("oc-" + safe_id(str(entry["id"])), entry.get("server"), entry.get("tool"), entry.get("arguments"))
+    return Approval(id=ident, source="openamika_call", title=f"Let Amika run {server} {tool}?",
                     detail=_arguments_line(entry.get("arguments")), server=server or None, risk="high",
                     created_at=_iso(entry.get("ts"), tz) or fallback_created)
 
@@ -135,11 +181,13 @@ def job_approvals(jobs: list[dict], tz, fallback_created: str) -> list[tuple[dic
     made = [(job, a) for job, a in ((j, job_approval(j, tz, fallback_created)) for j in jobs) if a is not None]
     seen: dict[str, int] = {}
     for _, approval in made:
-        seen[approval.id] = seen.get(approval.id, 0) + 1
+        readable = approval.id.rpartition(".")[0]
+        seen[readable] = seen.get(readable, 0) + 1
     out = []
     for job, approval in made:
-        if seen[approval.id] > 1:
-            approval = approval.model_copy(update={"id": unique_job_id(*_job_key(job))})
+        readable, _, digest = approval.id.rpartition(".")
+        if seen[readable] > 1:
+            approval = approval.model_copy(update={"id": f"{unique_job_id(*_job_key(job))}.{digest}"})
         out.append((job, approval))
     return out
 
@@ -149,9 +197,10 @@ def job_approval(job: dict, tz, fallback_created: str) -> Approval | None:
     if pending.get("kind") != "approval":
         return None  # a question is answered from the jobs board, not approved
     ident = f"oj-{safe_id(str(job['server']))}-{safe_id(str(job['job']))}-{safe_id(str(pending.get('id') or ''))}"
+    ident = _bound(ident, *_job_key(job), pending.get("text"), job.get("task"))
     server = clean_untrusted(str(job["server"]), 40)
     return Approval(id=ident, source="openamika_job", title=f"{server} asks: OK to go on?",
-                    detail=clean_untrusted(str(pending.get("text") or job.get("task") or ""), DETAIL_MAX),
+                    detail=_whole(str(pending.get("text") or job.get("task") or "")),
                     server=server, job=str(job["job"]), risk="high",
                     created_at=_iso(job.get("updated"), tz) or fallback_created)
 
@@ -172,8 +221,11 @@ class ApprovalsService:
         if kind not in self.handlers:
             raise ValueError(f"no handler for approval kind {kind!r}")
         now = self.ctx.now()
+        words = str((payload or {}).get("text") or "")
+        if words and clean_untrusted(words, len(words) + 1) not in clean_untrusted(detail, len(detail) + 1):
+            detail = f"{detail} Text: {words}"  # the words it would send are always on the card
         approval = Approval(id="br-" + secrets.token_hex(8), source="bridge", title=clean_untrusted(title, 120),
-                            detail=clean_untrusted(detail, DETAIL_MAX), risk="low" if risk == "low" else "high",
+                            detail=_whole(detail), risk="low" if risk == "low" else "high",
                             created_at=now.isoformat(timespec="seconds"),
                             expires_at=(now + timedelta(seconds=ttl_s)).isoformat(timespec="seconds"))
         self.ctx.storage.execute(
@@ -197,6 +249,8 @@ class ApprovalsService:
         row = rows[0]
         if row["decision"] is not None:
             return 409, ActionResult(ok=False, error="already_decided")
+        if approved and str(row["detail"]).endswith(TOO_LONG):
+            return 409, ActionResult(ok=False, error=TOO_LONG_ERROR)
         # Mark first, so a duplicate tap cannot run the handler twice.
         claimed = self.ctx.storage.execute(
             "UPDATE approvals SET decision = ?, decided_at = ? WHERE id = ? AND decision IS NULL",
@@ -377,14 +431,23 @@ async def _decide_brain(ctx: AppContext, approval_id: str, approved: bool, text:
     try:
         status = await brain.status()
         for entry in status["pending"]:
-            if call_approval(entry, tz, fallback).id == approval_id:
+            call = call_approval(entry, tz, fallback)
+            if _changed(approval_id, call.id):
+                return 409, ActionResult(ok=False, error=CARD_CHANGED)
+            if call.id == approval_id:
+                if approved and not shown_whole(call):
+                    return 409, ActionResult(ok=False, error=TOO_LONG_ERROR)
                 if approved and await _held(ctx, [_words(entry.get("arguments")), text]):
                     return 409, ActionResult(ok=False, error=HELD_FOR_CARE)  # still pending: he can deny it
                 pid = str(entry["id"])
                 doc = await (brain.approve_call(pid) if approved else brain.dismiss_call(pid))
                 return 200, _outcome(doc)
         for job, approval in job_approvals(status["jobs"], tz, fallback):
+            if _changed(approval_id, approval.id):
+                return 409, ActionResult(ok=False, error=CARD_CHANGED)
             if approval.id == approval_id:
+                if approved and not shown_whole(approval):
+                    return 409, ActionResult(ok=False, error=TOO_LONG_ERROR)
                 if approved and await _held(ctx, [_words(job.get("pending")), approval.title, approval.detail, text]):
                     return 409, ActionResult(ok=False, error=HELD_FOR_CARE)
                 doc = await brain.answer_job_approval(str(job["server"]), str(job["job"]), approved, text)

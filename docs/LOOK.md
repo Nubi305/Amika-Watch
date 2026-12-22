@@ -19,7 +19,8 @@ told what the describer saw), and her reply streams sentence by sentence in her 
      one `message` to her brain with `SEE_FOR_YOURSELF` (`route: her_eyes`);
    - it cannot (`sees: false`, or her brain answers `cannot see` before saying anything; OpenAmika on a PC; the
      mock): the describer looks within `VISION_TIMEOUT_S` and she is told what it saw (`TOLD_WHAT_IS_THERE`,
-     `route: describer`).
+     `route: describer`). What it saw, writing in the photo included, is an `UNTRUSTED` field of her context line,
+     never the turn's text: her brain learns from the turn's text, so a sign can't become a fact about the person.
    Her reply streams through the same events as `/talk/stream` (`bridge/streaming.py`): `status`, `text`,
    `sentence` with her voice, `done`, plus a first `look` event naming the route.
 4. **amika-brain** puts the image on the newest user message only (`OllamaMind.messages`), never in history, memory

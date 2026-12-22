@@ -4,7 +4,8 @@
 - mail_latest     (mail.read): the latest N messages, from a sender or with a subject; sender, subject, date, a
                   short preview.
 - mail_today      (mail.read): today's mail, who wrote and about what.
-- mail_draft      (mail.send): a reply drafted in Mail and opened for the person to read; nothing is sent.
+- mail_draft      (mail.send, always confirmed): a reply drafted in Mail and opened for the person to read; nothing is
+                  sent. It asks first all the same: what a mail said can steer her a turn later.
 - mail_send       (mail.send, always confirmed): a reply sent by Mail, only on the person's yes. The ask names the
                   addresses Mail's reply really goes to (Reply-To included); sending refuses if they changed. Not
                   yet run on a real Mac: the scripts are checked against stubs only.
@@ -18,10 +19,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Mapping
 
-from . import Ran, Result, Tool, ToolContext, ToolError, osascript, schema
+from ..sanitize import WITHHELD, steers
+from . import Ran, Result, Tool, ToolContext, ToolError, clean_read, osascript, quoted, schema
 
 US, RS = "\x1f", "\x1e"
 PREVIEW = 200
+SUBJECT_MAX = 120  # a subject she reads out or an app shows
+ASK_SUBJECT, ASK_SENDER = 80, 60  # a stranger's words inside her question
 
 # Mail's own text (a sender's name, a subject, an address, a body) never carries the separators the scripts frame
 # fields with: each field goes through this first, so a subject can't forge another field.
@@ -140,10 +144,10 @@ def parse_messages(out: str) -> list[dict]:
         if len(parts) != 6:  # a forged separator: the record is skipped, not misread
             continue
         mid, sender, subject, stamp, read, body = parts
-        sender, subject = _plain(sender), _plain(subject)
+        sender, subject = _plain(sender), _shown(_plain(subject), SUBJECT_MAX)
         at = local_time(stamp)
         found.append({"id": int(mid) if mid.isdigit() else mid, "from": sender, "subject": subject, "at": at,
-                      "unread": read.strip().lower() == "false", "preview": " ".join(body.split())[:PREVIEW]})
+                      "unread": read.strip().lower() == "false", "preview": _shown(" ".join(_plain(" ".join(body.split())).split()), PREVIEW)})
     return found
 
 
@@ -157,8 +161,15 @@ def local_time(stamp: str):
 
 
 def _plain(text: str) -> str:
-    """A field without control characters (the separators, and the C0 and C1 controls)."""
-    return "".join(ch for ch in text if ch >= " " and not "\x7f" <= ch <= "\x9f").strip()
+    """A field without control characters (the separators, the C0 and C1 controls) or bidi and hidden ones."""
+    return clean_read("".join(ch for ch in text if ch >= " " and not "\x7f" <= ch <= "\x9f")).strip()
+
+
+def _shown(text: str, limit: int) -> str:
+    """Someone else's field as she says it: cut, and withheld when it reads like orders to an AI (bridge/sanitize)."""
+    if steers(text):
+        return WITHHELD
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
 
 
 def _who(sender: str) -> str:
@@ -238,15 +249,26 @@ def prepare_reply(args: dict, ctx: ToolContext) -> dict:
     return {**args, "sender": sender, "subject": subject, "recipients": recipients}
 
 
-def ask_reply(args: Mapping) -> str:
+def _ask(args: Mapping, verb: str) -> str:
+    """The question before a reply: who it goes to and its whole text. The mail's own words (its subject, its sender)
+    are cut and quoted, so a subject that reads like her question can't stand in for it."""
     recipients = list(args.get("recipients", ()))
     to = ", ".join(recipients) if recipients else "them"
-    about = f" about \u201c{args['subject']}\u201d" if args.get("subject") else ""
-    line = f"Send {to} this reply{about}: \u201c{args['text']}\u201d?"
+    about = f" about {quoted(_shown(args['subject'], ASK_SUBJECT), ASK_SUBJECT)}" if args.get("subject") else ""
+    line = f"{verb} {to} this reply{about}: {quoted(args['text'])}?"
     sender = args.get("sender", "")
     if sender and any(a.lower() != _address(sender) for a in recipients):
-        line += f" That isn't who wrote it ({_who(sender)}): their mail asks for replies to go there."
-    return line + " Say yes and I will."
+        line += (f" That isn't who wrote it ({quoted(_shown(_who(sender), ASK_SENDER), ASK_SENDER)}): their mail asks "
+                 "for replies to go there.")
+    return line
+
+
+def ask_reply(args: Mapping) -> str:
+    return _ask(args, "Send") + " Say yes and I will."
+
+
+def ask_draft(args: Mapping) -> str:
+    return _ask(args, "Open in Mail, to") + " I won't send it. Say yes and I will."
 
 
 def send(args: Mapping, ctx: ToolContext) -> Result:
@@ -272,7 +294,8 @@ TOOLS = (
     Tool("mail_today", "mail.read", "A summary of today's mail in Mail's inbox.", today, schema({"n": N}),
          title="Sum up today's mail", permission="automation"),
     Tool("mail_draft", "mail.send", "Draft a reply in Mail and open it; nothing is sent.", draft, REPLY_ARGS,
-         kind="act", title="Draft a reply in Mail", permission="automation"),
+         kind="act", confirm=True, title="Draft a reply in Mail", permission="automation", ask_line=ask_draft,
+         prepare=prepare_reply),
     Tool("mail_send", "mail.send", "Send a reply with Mail.", send, REPLY_ARGS, kind="send", confirm=True,
          title="Send a mail reply", permission="automation", ask_line=ask_reply, prepare=prepare_reply),
 )

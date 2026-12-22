@@ -7,6 +7,8 @@ loop's pinned free models); with DAY_IN_LIFE set, a day that cannot start is an 
 """
 from __future__ import annotations
 
+from conftest import reply_yes
+
 import copy
 import io
 import json
@@ -109,7 +111,7 @@ def test_the_mail_is_triaged_and_no_reply_goes_without_yes(pc):
     reply = {"thread_id": PRIYA[0], "source": "gmail", "text": REPLY_TEXT}
     refused = client.post("/reply", json={**reply, "confirmed": False})
     assert refused.status_code == 400 and refused.json()["error"] == "confirmation_required" and mail.google.sent == []
-    assert client.post("/reply", json={**reply, "confirmed": True}).json()["success"] is True
+    assert reply_yes(client, json={**reply, "confirmed": True}, headers=None).json()["success"] is True
     assert [sent["threadId"] for sent in mail.google.sent] == [PRIYA[0]]
 
 

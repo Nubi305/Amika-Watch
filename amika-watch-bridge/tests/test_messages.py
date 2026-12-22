@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import API_KEY, NOW, read_log
+from conftest import API_KEY, NOW, read_log, reply_yes
 from mail_fakes import (ACCESS, REFRESH, TOKEN_KEY, USER, Clock, FakeGoogle, FakeMicrosoft, FakeOllama, gmsg, gthread, omsg,
                         record, router)
 from bridge.app import create_app
@@ -263,7 +263,7 @@ def test_live_reply_needs_confirmation_sends_and_moves_to_waiting(live):
     body = {"thread_id": "g-sarah", "source": "gmail", "text": "Yes, 7 works."}
     assert env.client.post("/reply", json=body, headers=AUTH).status_code == 400
     assert env.google.sent == []
-    sent = env.client.post("/reply", json={**body, "confirmed": True}, headers=AUTH)
+    sent = reply_yes(env.client, json={**body, "confirmed": True}, headers=AUTH)
     assert sent.status_code == 200 and sent.json() == {"success": True, "error": ""}
     assert env.google.sent[0]["threadId"] == "g-sarah" and env.google.sent[0]["message"]["To"] == "sarah@example.com"
     item = by_id(env.digest())["g-sarah"]
@@ -273,30 +273,30 @@ def test_live_reply_needs_confirmation_sends_and_moves_to_waiting(live):
 def test_live_outlook_reply(live):
     env = live()
     env.digest()
-    r = env.client.post("/reply", json={"thread_id": "o-mike", "source": "outlook", "text": "Tonight.", "confirmed": True}, headers=AUTH)
+    r = reply_yes(env.client, json={"thread_id": "o-mike", "source": "outlook", "text": "Tonight.", "confirmed": True}, headers=AUTH)
     assert r.status_code == 200 and env.microsoft.replies[0][0] == "om1"
 
 
 def test_reply_errors(live, wall):
     env = live()
     env.digest()
-    unknown = env.client.post("/reply", json={"thread_id": "nope", "source": "gmail", "text": "x", "confirmed": True}, headers=AUTH)
+    unknown = reply_yes(env.client, json={"thread_id": "nope", "source": "gmail", "text": "x", "confirmed": True}, headers=AUTH)
     assert unknown.status_code == 404 and unknown.json()["error"] == "unknown_thread"
     env.feed.tokens.set_status("gmail", "disconnected")
-    gone = env.client.post("/reply", json={"thread_id": "g-sarah", "source": "gmail", "text": "x", "confirmed": True}, headers=AUTH)
+    gone = reply_yes(env.client, json={"thread_id": "g-sarah", "source": "gmail", "text": "x", "confirmed": True}, headers=AUTH)
     assert gone.status_code == 409 and gone.json() == {"success": False, "error": "source_disconnected"}
     env.microsoft.statuses = [(429, {"Retry-After": "5"})] * 2
-    busy = env.client.post("/reply", json={"thread_id": "o-mike", "source": "outlook", "text": "x", "confirmed": True}, headers=AUTH)
+    busy = reply_yes(env.client, json={"thread_id": "o-mike", "source": "outlook", "text": "x", "confirmed": True}, headers=AUTH)
     assert busy.status_code == 503 and busy.json()["error"] == "source_throttled"
     wall.advance(10)
     env.microsoft.statuses = [(500, {})]
-    broken = env.client.post("/reply", json={"thread_id": "o-mike", "source": "outlook", "text": "x", "confirmed": True}, headers=AUTH)
+    broken = reply_yes(env.client, json={"thread_id": "o-mike", "source": "outlook", "text": "x", "confirmed": True}, headers=AUTH)
     assert broken.status_code == 502 and broken.json()["error"] == "send_failed"
 
 
 def test_reply_after_a_restart_fetches_the_thread_first(live):
     env = live()
-    r = env.client.post("/reply", json={"thread_id": "g-sarah", "source": "gmail", "text": "Yes", "confirmed": True}, headers=AUTH)
+    r = reply_yes(env.client, json={"thread_id": "g-sarah", "source": "gmail", "text": "Yes", "confirmed": True}, headers=AUTH)
     assert r.status_code == 200 and len(env.google.sent) == 1
 
 
@@ -498,7 +498,7 @@ def test_live_mode_without_a_token_key_refuses_to_start(settings, log_dir, wall)
 def test_log_and_responses_never_hold_content_or_tokens(live, log_dir):
     env = live()
     bodies = [env.client.get("/hourly-digest?device=phone", headers=AUTH).text]
-    env.client.post("/reply", json={"thread_id": "g-sarah", "source": "gmail", "text": "SECRET-REPLY-TEXT", "confirmed": True}, headers=AUTH)
+    reply_yes(env.client, json={"thread_id": "g-sarah", "source": "gmail", "text": "SECRET-REPLY-TEXT", "confirmed": True}, headers=AUTH)
     env.client.post("/digest/mute", json={"sender_email": "mike@example.org"}, headers=AUTH)
     bodies.append(env.client.get("/digest/sources", headers=AUTH).text)
     bodies.append(env.client.get("/health").text)
@@ -522,24 +522,24 @@ def test_a_throttled_reply_answers_at_once_and_is_never_sent_late(live, wall):
     env = live()
     env.digest()
     env.microsoft.statuses = [(429, {"Retry-After": "45"})]
-    busy = env.client.post("/reply", json=MIKE_REPLY, headers=AUTH)
+    busy = reply_yes(env.client, json=MIKE_REPLY, headers=AUTH)
     assert busy.status_code == 503 and busy.json() == {"success": False, "error": "source_throttled"}
     assert wall.sleeps == [] and env.microsoft.replies == []
     wall.advance(46)
-    assert env.client.post("/reply", json=MIKE_REPLY, headers=AUTH).status_code == 200  # the user's Retry
+    assert reply_yes(env.client, json=MIKE_REPLY, headers=AUTH).status_code == 200  # the user's Retry
     assert len(env.microsoft.replies) == 1
 
 
 def test_retrying_the_same_reply_never_sends_it_twice(live, wall):
     env = live()
     env.digest()
-    assert env.client.post("/reply", json=MIKE_REPLY, headers=AUTH).status_code == 200
-    again = env.client.post("/reply", json=MIKE_REPLY, headers=AUTH)  # the phone timed out, the user tapped Retry
+    assert reply_yes(env.client, json=MIKE_REPLY, headers=AUTH).status_code == 200
+    again = reply_yes(env.client, json=MIKE_REPLY, headers=AUTH)  # the phone timed out, the user tapped Retry
     assert again.status_code == 200 and again.json() == {"success": True, "error": ""} and len(env.microsoft.replies) == 1
-    other = env.client.post("/reply", json={**MIKE_REPLY, "text": "Actually, tomorrow."}, headers=AUTH)
+    other = reply_yes(env.client, json={**MIKE_REPLY, "text": "Actually, tomorrow."}, headers=AUTH)
     assert other.status_code == 200 and len(env.microsoft.replies) == 2  # a different text is a new reply
     wall.advance(11 * 60)
-    assert env.client.post("/reply", json=MIKE_REPLY, headers=AUTH).status_code == 200
+    assert reply_yes(env.client, json=MIKE_REPLY, headers=AUTH).status_code == 200
     assert len(env.microsoft.replies) == 3  # the retry window is 10 minutes
 
 

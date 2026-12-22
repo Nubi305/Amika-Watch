@@ -13,6 +13,8 @@ struct PairingView: View {
     @State private var scannerID = UUID()
     @State private var browser = BridgeBrowser()
     @State private var picked: String?
+    /// inject-guard: a Bridge is paired already and Pair was tapped on another one's code: asked once more.
+    @State private var replacing = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -156,6 +158,18 @@ struct PairingView: View {
     }
 
     @ViewBuilder private func confirm(_ link: PairingLink) -> some View {
+        let replaces = PairingReplace(savedURL: model.bridgeURL, hasKey: !model.apiKey.isEmpty, link: link)
+        if let replaces {
+            Section {
+                Label {
+                    Text(verbatim: replaces.warning).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+                }
+                .foregroundStyle(.amikaText)
+                .accessibilityIdentifier("pairingReplaceWarning")
+            }
+        }
         Section("Pair with this Bridge?") {
             LabeledContent("Bridge", value: link.bridgeName)
             ForEach(link.urls, id: \.self) { Text($0.absoluteString).font(.footnote.monospaced()) }
@@ -163,7 +177,14 @@ struct PairingView: View {
                 Text("Skipped \(link.skipped.count) address(es) this iPhone may not use (plain HTTP outside your home network).")
                     .font(.footnote)
             }
-            Button("Pair") { connect(link) }.accessibilityIdentifier("pairingConfirmButton")
+            Button("Pair") { if replaces == nil { connect(link) } else { replacing = true } }
+                .accessibilityIdentifier("pairingConfirmButton")
+                .confirmationDialog(PairingReplace.title, isPresented: $replacing, titleVisibility: .visible) {
+                    Button(PairingReplace.button, role: .destructive) { connect(link) }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(verbatim: replaces?.warning ?? "")
+                }
             Button("Cancel", role: .cancel) { rescan() }
         }
     }

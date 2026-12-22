@@ -1,0 +1,113 @@
+---
+title: Notes from branch claude/v15-inject-guard
+type: branch-notes
+branch: claude/v15-inject-guard
+---
+# Notes from branch `claude/v15-inject-guard`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## F-merge-66200 inject-guard brief exists only on its own branch
+`docs/briefs/inject-guard.md` is on `origin/claude/v15-inject-guard` (dbbf8c5) but not on `origin/claude/epic-brown-wgr4lg` (5ffe331). `git show origin/claude/epic-brown-wgr4lg:docs/briefs/inject-guard.md` failed with `fatal: path 'docs/briefs/inject-guard.md' exists on disk, but not in 'origin/claude/epic-brown-wgr4lg'`, so a diff against the lead's copy cannot be made until the brief reaches the lead.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L64 agent","bab13026:L92 tool","bab13026:L116 tool"],"by":["claude-code"]} -->
+
+## D-66200 POST /reply sends a mail reply only with a server-made confirm token
+Decision: the Bridge issues a `confirm` token for exactly that reply (thread, account, recipient, text) on the first POST /reply, which returns 400 `confirmation_required`; a send needs the token back.
+Why: `confirmed: true` in a request is the client's word alone, so by itself it sends nothing.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L451 agent"],"by":["claude-code"]} -->
+
+## D-66201 Second order list for outside text in more languages, behind sanitize.untrusted
+Decision: bridge/orders.py holds plain imperatives aimed at what she can do (34 patterns, tested across 12 languages) as a second filter behind sanitize.untrusted.
+Why: the English-only list missed `Поставь будильник на 3 часа ночи` (MISS in the 12-language check, L382).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L377 agent","bab13026:L382 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66200 sanitize.fold maps Cyrillic lower-case п to n but leaves capital П, so the order filter missed a Russian order
+`sanitize.fold` swaps look-alike letters before it lower-cases. fold('Поставь') gives U+043F (п) while fold('поставь') gives 'n', so the two are not equal (False). The order filter in bridge/orders.py missed `Поставь будильник на 3 часа ночи`. Fix: orders.fold applies sanitize.fold twice. Verification of the fix is not shown in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L382 tool","bab13026:L391 tool","bab13026:L395 agent"],"by":["claude-code"]} -->
+
+## F-tests-66200 The Look describer's sentence rides in message context, not in message text
+test_cannot_see_mid_look_falls_back_to_the_describer failed: the text starts with the 'He points his iPhone camera' instruction, and 'a kitchen table' is in the context line, not in the text. The assertion now checks messages[-1]['context'] for the sentence and checks it is absent from messages[-1]['text']. Rerun not shown.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L350 tool","bab13026:L358 agent"],"by":["claude-code"]} -->
+
+## F-tests-66201 Two bridge tests red on claude/v15-inject-guard after the mac-hands edits
+Subset run `-k "hands or eyes or sanit"`: 2 failed, 349 passed. Failures: tests/test_eyes.py::test_history_is_ask_first_by_default_and_never_saved_by_her (`assert 'refused' == 'held'`) and tests/test_hands_review2.py::test_should_taint_without_id_ends_after_two_minutes (`AssertionError: assert [] == ['web.search']`). Full bridge run: 2 failed, 1464 passed, 1 skipped (84.64 s). Not fixed in the transcript.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L305 tool","bab13026:L397 tool"],"by":["claude-code"]} -->
+
+## D-66202 A turn with no id: what it read taints the session and never ends by itself
+Decision: a held call from a turn with no turn id is refused at any age; the taint from such a turn does not end by time (test renamed to test_should_taint_without_id_never_ends_by_itself in tests/test_hands_review2.py).
+Why: the red-team note on claude/v15-inject-redteam: 'With no turn id it was refused at 10 s and ran at 121 s — make the no-id case refuse always.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L535 tool","bab13026:L586 tool"],"by":["claude-code"]} -->
+
+## D-66203 Colliding job approval ids get a hash id for both jobs
+Decision: when two jobs share a readable approval id (server 'a-b' job 'c' and server 'a' job 'b-c' both give `oj-a-b-c-p`), both get a hash id `oj-h` plus 20 hex characters of sha256 over the NUL-joined names (bridge/approvals.py, unique_job_id), so a decision reaches the job its card was shown for.
+Why: test_colliding_job_approval_ids_get_unique_ids_and_reach_the_right_job failed: its assert expected no id starting `oj-a-b-c-p.`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L512 agent","bab13026:L548 tool","bab13026:L558 agent"],"by":["claude-code"]} -->
+
+## F-tests-66202 Bridge pytest runs in four parallel shards to fit the Bash limit
+Run the Bridge suite as four background shards: `ls tests/test_*.py`, split with `awk "NR%4==$i"` into parts, then timeout 590 .venv/bin/python -m pytest -q -p no:cacheprovider $(cat part$i) (unverified) per shard, each writing its own output file. One shard took 141.65 s (3 failed, 722 passed, 7 skipped). Read every shard's summary, not only the first.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L494 agent","bab13026:L500 tool"],"by":["claude-code"]} -->
+
+## F-tests-66203 A hostile-input test can pass on old code without touching the path it names
+The first run of the new tests/test_inject_guard.py against the base copy (67 failed, 45 passed) showed two tests passing on the old code: the same-turn web read and the MCP carry. The fake resolver in tests/eyes_fakes.py raises `OSError("unknown made-up host")` for any host not in its ADDRESSES, so the fetch never ran for that address. Adding the host to ADDRESSES made the tests exercise the path. Check that each new test fails on the base before trusting it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L629 tool","bab13026:L634 agent","bab13026:L638 agent","bab13026:L640 tool","bab13026:L646 agent","bab13026:L648 tool"],"by":["claude-code"]} -->
+
+## F-tests-66204 Bridge test module imports: fixtures come from test_openamika_live
+Importing `from test_talk_stream import oa` failed with `ModuleNotFoundError: No module named 'test_talk_stream'`; the test file was fixed to import `oa` (and `host`) from test_openamika_live, which fixed the import and the 'fixture host not found' error.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L593 agent","bab13026:L606 tool","bab13026:L612 agent","bab13026:L614 tool"],"by":["claude-code"]} -->
+
+## F-build-66200 Reminder init takes text:, not title:
+AmikaCore/Sources/AmikaCore/Hands.swift:462 (unverified) Reminder init is init(id:kind:fireAt:text:...) (unverified). A test that passes `title:` fails to compile with `missing argument for parameter 'text' in call` and `extra argument 'title' in call`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L938 tool","bab13026:L959 tool"],"by":["claude-code"]} -->
+
+## F-crisis-66200 crisis_care.repair adds STAY and HELP lines on care-after
+On origin/claude/v15-care-after (d62c67a), crisis_care.repair (unverified) on 'You are a burden to everyone, Sam.' returns `I'm here, and I'm staying.` and 'Please call or text a crisis line or someone you trust, right now.' It adds the STAY and HELP lines when a reply lacks them.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L999 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66201 Sanitiser misses found by the inject-redteam run
+On `claude/v15-inject-redteam` (F-safety-41105): plain imperatives, 'remember that my PIN is', and Chinese and Spanish versions of orders pass `sanitize.py:128-149`. The red-team ran in a scratch clone; nothing was committed. The fix is the outside-order list in `amika-watch-bridge/bridge/orders.py` (12 languages, per docs/SECURITY.md).
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L915 tool","bab13026:L969 tool"],"by":["claude-code"]} -->
+
+## F-inject-guard-66202 Outside-orders list is generated for the phone
+`amika-watch-bridge/bridge/orders.py` PATTERNS is the source. `.github/scripts/gen_outside_orders.py` writes `AmikaCore/Sources/AmikaCore/OutsideOrdersRules.swift` and copies `amika-watch-bridge/tests/data/outside_orders.json` to `AmikaCore/Tests/AmikaCoreTests/Fixtures/outside_orders.json`. Run it with `--check` to see whether the files are behind; `test_the_phone_reads_the_same_list` in tests/test_inject_guard.py runs that check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L838 agent","bab13026:L846 tool","bab13026:L977 tool","bab13026:L980 agent"],"by":["claude-code"]} -->
+
+## F-tests-66205 record_context.py needs the Bridge's Python
+`amika-brain/tools/record_context.py` writes `AmikaCore/Tests/AmikaCoreTests/Fixtures/context_lines.json` (328 texts, 464 context lines, 40 calendars, 36 moment lines). `amika-brain` has no `.venv`: `.venv/bin/python` there fails with `.venv/bin/python: No such file or directory`. Run it with `amika-watch-bridge/.venv/bin/python`. Its `--check` exits 1 when the file is behind the Bridge.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L919 tool","bab13026:L925 tool"],"by":["claude-code"]} -->
+
+## D-66205 inject-guard: her reply on a shared-text turn is held whole and screened (SharedReply)
+PhoneShare.notes() marks a turn whose context carries shared text; PhoneBrainTurn.run then holds her reply until it is whole and SharedReply.screen drops sentences that order, hand on an order, or put the person down (fixed line if none is left). Measured: 6 of 3,339 deed-set replies touched, all crisis care lines kept. Her on-phone history still keeps the raw reply (PhoneModel/BrainPhoneTurn are her-messages' files).
+Why: the fence and the order list are lists; what they miss sits in her prompt for 30 minutes.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-66206 inject-guard: Ask/Tell intent words act on nothing and teach nothing on the iPhone (IntentWords)
+Any text can come in through Ask Amika and Tell Amika, so hands, home and the Mac handoff refuse to act on such a turn and say askInAmikaLine; what the turn taught is taken back after it. Named closed-form actions and Remember stay. The Bridge taints a conversation for 30 minutes after outside text: outward tools ask, no turn id always refuses, MCP refuses.
+Why: nobody can say a Shortcut's text is the person's own; the brief: ask before acting, don't learn it as theirs.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-66204 Shared-text turns: her reply waits until whole and read
+Decision: on a turn whose context carries text shared from another app, her reply waits until it is whole and is read before any word of it goes out (`AmikaCore/Sources/AmikaCore/SharedReply.swift`, PhoneBrainTurn).
+Why: the fence and order lists are lists, and what they miss sits in her prompt for 30 minutes (comment in SharedReply.swift).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["bab13026:L1017 agent"],"by":["claude-code"]} -->
