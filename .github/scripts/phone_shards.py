@@ -3,7 +3,7 @@
 
   dynamic  the classes in $SLOW (DynamicTypeUITests and the like), plus what the packing below gives it
   rest     every class no other shard lists (it skips theirs, so a class this reader misses still runs here)
-  late, more, extra, tail  a share of the other classes (or tests), by their minutes
+  late, more, extra, tail, plus, last  a share of the other classes (or tests), by their minutes
 
 Why by minutes (ci-green): "rest" (every class but $SLOW) ran into its 115-minute step on every full run on the lead
 from 2026-12-05 (job 145728385830) to 2026-12-18 (run 50387419750) and reached only the classes A-E. Split A-L/M-Z
@@ -22,8 +22,13 @@ measured they come to 108 (the largest one Compile apple job ran each in, retrie
 2026-12-22; ReleaseProbeUITests never ran there), so the five would hold 90 each. A sixth shard, "tail", keeps each
 near 75 and under the bound of 80.
 
+The merge of first-run (and first-day-qa's tests with it) brought six classes MINUTES lacked: ChatScrolledUp,
+FirstDayChat, FirstDay, FirstRun, HerMindSettings and Working, about 150 minutes by their Compile probes, the
+FirstDay walks and Working's four audits the most of it (both packed test by test, each over 20). Six shards would
+hold 102 each and seven 88, so there are eight, "plus" and "last", near 77 and under the same bound of 80.
+
 A class or test MINUTES lacks counts DEFAULT. Items are packed largest first into the shard with the fewest
-minutes, $SLOW's minutes starting in "dynamic". With the tests of 2026-12-22 the six hold about 75 minutes each;
+minutes, $SLOW's minutes starting in "dynamic". With first-run's tests of 2026-12-22 the eight hold about 77 minutes each;
 the step's limit is 115, about 10 of it the build.
 """
 from __future__ import annotations
@@ -37,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "AmikaPhoneUITests"
 TARGET = "AmikaPhoneUITests"
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b", re.M)
-SHARDS = ("dynamic", "rest", "late", "more", "extra", "tail")
+SHARDS = ("dynamic", "rest", "late", "more", "extra", "tail", "plus", "last")
 DEFAULT = 5.0
 
 # Minutes per class, or per test as "Class/test", in runs 50445764852 and 50462183383 (all shards), retries included:
@@ -58,6 +63,12 @@ MINUTES: dict[str, float] = {
     "CrashShieldUITests": 4.0, "FloatUITests": 22.3, "HomeArtCardUITests": 2.7, "HomeAttentionUITests": 10.9,
     "HomeFullBodyUITests": 0.7, "HomeSettingsUITests": 15.9, "HomeTouchUITests": 12.2, "HomeWanderUITests": 5.2,
     "Live3DUITests": 2.1, "OpenGreetingUITests": 0.3, "SiriToolsUITests": 5.5,
+    # Compile 51024203473 (three of its five tests failing, one of them after 11 minutes).
+    "OneLookUITests": 13.8,
+    # The Stability workflow's own tests: each skips itself without STORM_RUN / STORM_SCREENS, which ci.yml never sets.
+    **{f"Storm{name}UITests": 0.1 for name in ("Bar", "Download", "Lifecycle", "Monkey", "RealPath", "Screens", "Voice", "WatchLink")},
+    # Skips itself without AMIKA_PROBE, which ci.yml never sets (Compile's release-probe job and bar-probe.yml do).
+    "ReleaseProbeUITests": 0.1,
     "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.9,
     "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.7,
     "EasySetupUITests/testLaterWithNoMacIsLiveOnLiteNotDemo": 2.2,
@@ -71,6 +82,32 @@ MINUTES: dict[str, float] = {
     "EasySetupUITests/testTheDefaultPathReachesHomeWithNoMacAndNoSettings": 2.4,
     "EasySetupUITests/testTooLittleMemoryWarnsAndSaysWhatSheDoesWithoutIt": 0.7,
     "EasySetupUITests/testTooLittleSpaceSaysHowMuchToFree": 10.2,
+    # first-run's and first-day-qa's classes, in Compile probes from 2026-12-20 to 2026-12-21 (retries included):
+    # the larger of the runs, but the last, passing one for the FirstDay tests that waited out 600 s until first-run
+    # fixed what they found (test02, test03 and FirstDayChatUITests; test08 and test09 last ran failing). Not measured, so DEFAULT: FirstDayUITests' two
+    # audits (test10, test11), ChatScrolledUpUITests and HerMindSettingsUITests.
+    "FirstRunUITests": 18.8,
+    "WorkingUITests/testEachStateShowsEveryLineGreenOrAmberWithItsFix": 4.6,
+    "WorkingUITests/testTheFirstPartPassesTheAuditAtEverySizeLightAndDark": 10.1,
+    "WorkingUITests/testTheSecondPartPassesTheAuditAtEverySizeLightAndDark": 10.1,
+    "WorkingUITests/testTheThirdPartPassesTheAuditAtEverySizeLightAndDark": 11.9,
+    "WorkingUITests/testTheFourthPartPassesTheAuditAtEverySizeLightAndDark": 8.1,
+    "WorkingUITests/testTheSetupSheetAndTheWatchStepPassTheAuditInEveryLook": 5.8,
+    "WorkingUITests/testSetupsLastStepLinksToTheScreen": 1.1,
+    "FirstDayChatUITests/testAFlaggedTurnShowsTheNumbersFirstWithTheKeyboardAway": 0.5,
+    "FirstDayChatUITests/testAFlaggedTurnShowsTheNumbersFirstAtTheLargestSize": 1.1,
+    "FirstDayChatUITests/testChatFollowsNewLinesAndTheKeyboardCanBePutAway": 1.0,
+    "FirstDayChatUITests/testAPullToRefreshWithNoMacSaysNothingAboutAMac": 0.4,
+    "FirstDayUITests/test01AFreshInstallWalksSetupToHomeWithNoMac": 2.2,
+    "FirstDayUITests/test02ATypedHiGetsAnAnswerOrOnePlainLineSayingWhatIsMissing": 0.7,
+    "FirstDayUITests/test03ATypedCrisisLineGetsTheCardAndTheNumbersFirst": 0.6,
+    "FirstDayUITests/test04EverydayAsksEachGetAnHonestLineAndPromptOnlyWhenNeeded": 1.3,
+    "FirstDayUITests/test04bTheListCalendarAndPlaceAsksTypedOnHome": 1.9,
+    "FirstDayUITests/test05ImportHerArtFromAFileReplacesTheStandIn": 2.6,
+    "FirstDayUITests/test06EverySettingsSwitchFlipsAndStays": 19.6,
+    "FirstDayUITests/test07EverySettingsRowOpens": 1.3,
+    "FirstDayUITests/test08DeleteAllLeavesAFreshApp": 12.3,
+    "FirstDayUITests/test09HerMindsDownloadStartsAndSaysHowFarItIs": 10.8,
 }
 
 TEST = re.compile(r"^\s*func\s+(test[A-Za-z0-9_]*)\s*\(", re.M)

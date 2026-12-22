@@ -42,7 +42,7 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
         assert "refs/heads/claude/epic-brown-wgr4lg" in gate and "refs/heads/main" in gate and "github.event_name != 'push'" in gate
 
 
-def test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once():
+def test_the_iphone_suite_runs_in_shards_that_cover_every_class_once():
     """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The classes are packed into shards by
     their measured minutes, "dynamic" holding the SLOW classes (ci-green: "rest" alone never finished from 2026-12-05
     to run 50387419750, a split by name left A-L over its limit in run 50428334251, and EasySetupUITests alone ran
@@ -78,10 +78,46 @@ def test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once():
     assert rest and sorted(rest + listed) == sorted(whole)
     assert {c.split("/")[0] for c in whole} == set(every)
     split = [c for c in whole if "/" in c]
-    assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests"}
+    assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests", "FirstDayChatUITests", "FirstDayUITests", "WorkingUITests"}
     assert len(split) == len(phone_shards.tests("EasySetupUITests")) >= 13
+    # Every class or test timed by name is still there: a renamed one would fall back to DEFAULT unseen.
+    for key in phone_shards.MINUTES:
+        name, _, test = key.partition("/")
+        assert name in every and (not test or test in phone_shards.tests(name)), key
     for s, names in phone_shards.pack(slow, every).items():
         assert sum(map(phone_shards.minutes, names)) <= 80, (s, names)
+
+
+def test_the_stability_workflows_ui_tests_skip_themselves_in_ci():
+    """phone_shards counts them 0.1 minutes: true only while each test skips itself without the switch that only
+    stability.yml and the release-screens job set."""
+    import re
+
+    import phone_shards
+
+    found = [c for c in phone_shards.classes() if c.startswith("Storm")]
+    assert found and all(phone_shards.minutes(c) == 0.1 for c in found), found
+    guard = re.compile(r"try (StormRealPathUITests|Self)\.onlyInStability\(env\)|guard Self\.pass\(env\) != nil else \{ throw XCTSkip\(")
+    for name in found:
+        text = (phone_shards.UI / f"{name}.swift").read_text(encoding="utf-8")
+        setup = re.search(r"override func setUpWithError\(\) throws \{\n(.*?)\n    \}\n", text, re.S)
+        if setup and guard.search(setup.group(1)):
+            continue
+        for test in phone_shards.tests(name):  # else each test's first line is the guard
+            assert re.search(rf"func {test}\(\) throws \{{\n\s*(?:{guard.pattern})", text), f"{name}/{test}"
+    ci = (phone_shards.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "STORM_RUN" not in ci and "STORM_SCREENS" not in ci
+
+
+def test_the_release_probe_skips_itself_in_ci():
+    """phone_shards counts it 0.1 minutes: true only while its setup skips without AMIKA_PROBE and ci.yml sets none."""
+    import phone_shards
+
+    assert phone_shards.minutes("ReleaseProbeUITests") == 0.1
+    text = (phone_shards.UI / "ReleaseProbeUITests.swift").read_text(encoding="utf-8")
+    setup = text.split("override func setUpWithError() throws {", 1)[1].split("\n    }\n", 1)[0]
+    assert 'environment["AMIKA_PROBE"] == "1" else { throw XCTSkip(' in setup
+    assert "AMIKA_PROBE" not in (phone_shards.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
 
 def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
