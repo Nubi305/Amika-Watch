@@ -138,3 +138,23 @@ Decision: .github/scripts/download_judge.py judges one pause and resume of her m
 Why: run 50983076882's test passed while the app kept no count and fetched the whole file twice (L1153).
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1153 agent"],"by":["claude-code"]} -->
+
+## D-56811 Keep both sides of the docs/compile/REQUEST.md merge conflict
+Decision: when merging the lead's batch into claude/v15-bar-fix, the conflict in `docs/compile/REQUEST.md` keeps both sides' lines and the conflict markers are removed. Why: "Both lines are just log entries, so I'm keeping both."
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1315 agent","59bbbead:L1316 agent"],"by":["claude-code"]} -->
+
+## F-brain-56800 Stand-in mind leaks the prompt's example numbering
+In the bar probe the stand-in mind replied "2 need a reply 3 need a reply 4 need a reply", imitating the prompt's example rather than quoting an exact line. The leak filter does not catch it. Not yet seen with her real mind.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1343 agent"],"by":["claude-code"]} -->
+
+## F-install-56800 Bar probe: her mind's download fetched once after the fix; app log still says 0 bytes kept at the pause
+Bar probe `50999910098` on `4cb0028` (iOS simulator) passed: her mind's download started once (was 2 in run `50983076882`), paused at 24% and resumed from 29%, finished in 166 s. Still wrong in that build: the app's log says 0 bytes kept at the pause, though the row shows they were kept (fix is in unpushed `0cb41f0`). Stop before a word took 19 s (was 5 s in the previous run); cause not looked into.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1337 tool","59bbbead:L1343 agent"],"by":["claude-code"]} -->
+
+## F-tests-56803 lint_test_waits fails any test wait bounded under 600 s
+`.github/scripts/lint_test_waits.py` failed the gate with `1 short test wait(s)` on `AmikaCore/Tests/AmikaCoreTests/ReplyStopTests.swift:139`, a poll of `for _ in 0..<600 where !model.stopped { try await Task.sleep(nanoseconds: 10_000_000) }` (6 s). The gate exited 1 while all 4,890 Swift tests passed. Fix: for _ in 0..<60_000 ... (unverified) (10 ms steps = 600 s), which passes the lint.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1280 tool","59bbbead:L1288 agent","59bbbead:L1289 agent"],"by":["claude-code"]} -->
