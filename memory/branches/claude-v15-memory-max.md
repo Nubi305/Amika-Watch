@@ -42,7 +42,7 @@ python -m pytest -n 8 (unverified) fails in amika-watch-bridge/.venv with `No mo
 ## F-tools-54300 Bash calls move to background at 120 s even with a longer timeout in the command
 A timeout 900 ... (unverified) inside a Bash call did not stop the tool moving the call to background at about 120 s: "Command did not complete within its 120s timeout and was moved to the background". This conflicts with the 600 s figure in F-tools-26804. Read the output file instead of starting a second copy.
 
-<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L532 tool","87e2473a:L639 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L532 tool","87e2473a:L639 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-memory-max-54300 memory-max eval: lead vs steps 2-4 (held-out scored once)
 Memory eval testkit/evals/amika_evals/character/memory_max.py (cases memory-max-dev/heldout, 100 messages + 60 questions each, no model). Lead be10843: held-out correct 0.755, false 0.050, don't-know 0.909. claude/v15-memory-max steps 2-4: held-out correct 0.898, false 0.033, don't-know 0.909, crisis notes 0 (scored once; do not re-score for steps 2-4). Remaining held-out misses: 'pushed' not a change word, Kiln Row move gives no before-window, 'Hi, I'm Callum' not kept as name, meaning questions need embeddings. Details in docs/MEMORY_MAX.md.
@@ -383,3 +383,13 @@ Decision: the spoken "Forget that." removes the last thing told and only that me
 Commit ca3064365's compile fix changed `let store` to `let (store, asked)` in ForgetSaidTests.theAppPassesItOn, so that test fails on claude/v15-forget-fix. The lead fixed it on claude/v15-batch67; do not fix it on forget-fix. Also: a lints-only rerun after a fix did not catch it, so a full gate is needed after a fix.
 
 <!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L6687 tool","87e2473a:L6690 agent"],"by":["claude-code"]} -->
+
+## F-build-54302 Splicing a block out of MemoryStore.swift breaks the build: 'scrub' not in scope
+Tried: an edit script removed the MemoryStore.swift block from the marker "    /// Deleted words gone from the disk too" up to the marker "    /// memory.py `_CHANGED_LIFE`" for the spoken-Forget change. Failed: the Swift build reported `error: cannot find 'scrub' in scope` at MemoryStore.swift:1106 and :2083. Worked: splicing the HEAD text of that block back in (L7188), which keeps `scrub` in scope. The result of the next swift test run was not read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7180 tool","87e2473a:L7188 agent"],"by":["claude-code"]} -->
+
+## F-memory-54307 Parity replay turns off forgetsTranscript
+The Swift parity tests set `store.forgetsTranscript = false` (MemoryParityTests.swift:381 and tools/parity-fuzz/swift/MemoryDiffTests.swift) with the comment "memory.py leaves other turns that say it in other words (docs/KNOWN_ISSUES.md)". So the parity replay does not take transcript turns that say a forgotten thing in other words; only the iPhone does when the flag is on.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L7099 agent","87e2473a:L7070 tool"],"by":["claude-code"]} -->
