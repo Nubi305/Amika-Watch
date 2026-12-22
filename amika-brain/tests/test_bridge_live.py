@@ -310,8 +310,9 @@ class FlagsWords:
 
 def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac):
     """The Bridge's live client and her brain (D-469): the screen's model alone flags their words (no phrase, so no
-    mark in her context line); she still answers, keeps the turn, and learns nothing from it. The id rides in the
-    socket message, never in her context. An ordinary turn is learned from once the turn after it settles clear."""
+    mark in her context line); she still answers, keeps the turn, and learns nothing from it, nor from the turns of
+    the care episode after it. The id rides in the socket message, never in her context. Once the episode is over, an
+    ordinary turn is learned from when the turn after it settles clear."""
     import asyncio
     import time
 
@@ -337,8 +338,17 @@ def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac
         assert poll(lambda: env.brain.hold.counts["flagged"] == 1)
         assert env.store.counts()["facts"] == 0
 
+        # care-after: the turns after it are of the care episode, and teach her nothing though they settle clear
         talk(client, "My dog is called Max.")
         assert poll(lambda: env.brain.hold.counts["clear"] == 1)
+        talk(client, "What a lovely evening.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 2)
+        assert env.store.counts()["facts"] == 0 and env.brain.hold.counts["learned"] == 0
+
+        began = env.store.clock()
+        env.store.clock = lambda: began + 40 * 3600  # past the morning check-in's time, whatever the hour: it is over
+        talk(client, "My dog is called Max.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 3)
         assert env.store.counts()["facts"] == 0  # held: the turn after it may still flag the pair
         talk(client, "What a lovely afternoon.")
         assert poll(lambda: any("Max" in f.text for f in env.store.facts()))  # learned once the next settled clear
