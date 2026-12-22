@@ -835,6 +835,34 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
+## Web-act (her browser clicks, types and fills a form; docs/WEB_EYES.md, docs/WEB_ACT_CARD.md)
+
+- **Not switched on:** the tools exist and are tested, but the Bridge does not register them yet, AGENT.md has no
+  lines for them (`web.open`, `web.look`, `web.step`, `web.submit`: they need AmikaCore's AgentPolicy.swift, the
+  brain's agent_policy.py and the shared fixtures, which is app code and a Compile), and the Mac's Settings has no
+  list of sites to turn on. Nothing Amika does today changes.
+- **Her model has not planned a job:** the 20 made-up tasks ran with a scripted planner only (20 of 20). The run
+  with her free model, and its bar of 14 of 20 to turn web-act on by default, is not done.
+- **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);
+  the iPhone and Watch do not draw a card yet (`docs/briefs/web-act-card.md`).
+- **Real browser run only in a cloud session:** Playwright 1.66.0 with a headless Chromium on Linux, against
+  made-up sites on 127.0.0.1. Never run on a Mac, with a visible window, or on a real site. CI has no Playwright and
+  runs the made-up browser only.
+- **She types only what you said:** a message she would write herself cannot be typed yet; say the words and she
+  types those.
+- **Every button asks:** a plain "Search" or "Find order" button asks for your yes like "Buy" does. A link that
+  changes something and is not named like a deed (buy, delete, log out ...) is followed without asking: a site that
+  deletes on a plain link would not be caught by its name.
+- **Redirects inside frames and workers:** each hop of a redirect is checked for the page's own requests; a
+  cross-site frame's or a worker's later hops are not. The browser looks names up itself, so the pinned address
+  `web.read` has (no second lookup) is not there for her browser.
+- **Sites that need WebSockets or a service worker will not work:** both are closed, since what they send could
+  not be asked about first.
+- **A page with a password box anywhere stops her:** a site that shows a sign-in box on every page is a login wall
+  to her, signed in or not.
+- **Site rules:** acting on a site through her browser is automation, which a site's terms may not allow. She acts
+  only on sites you turned on, only when you ask, at most eight steps a request.
+
 ## She floats over the screen (Picture in Picture; docs/briefs/float.md)
 
 - **App Review:** she floats over other apps and the Home Screen through Picture in Picture, the only way iOS lets an

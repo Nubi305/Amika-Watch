@@ -82,6 +82,55 @@ digest it got are kept on the Bridge, so a call another caller put on hold is ne
   (`python -m bridge.eyes logout` removes those, and only from her profile's expected folder: an
   `AMIKA_BROWSER_PROFILE` pointing anywhere else is refused, nothing removed).
 
+## Web-act: her browser clicks, types and fills a form (not switched on yet)
+
+The brief: docs/briefs/web-act.md. Code: `bridge/eyes/act.py` (the layer and its tools), `act_browser.py` (her real
+browser), `job.py` (a job of a few steps). The idea is microsoft/playwright-mcp's (Apache-2.0): the page is read as
+its accessibility tree and acted on by role and name, never by coordinates, a screenshot or raw HTML. It is her own
+thin layer over the Playwright she already uses: no Node server, no new dependency.
+
+| Tool | AGENT.md id (proposed) | What it does |
+|---|---|---|
+| `web_open` | `web.open`, ask first | Opens a site the person turned on, and looks at it |
+| `web_look` | `web.look`, on | The page as a short list of what can be used: role, name, value, state; at most 40 things and 12 lines of its text |
+| `web_check` | `web.look` | Reads the page again and says whether it shows the given words (the deed rule) |
+| `web_click` | `web.step`, on | Follows a link, ticks a box. Refuses every button and every link named like a deed |
+| `web_type` | `web.step` | Types the person's own words into a field |
+| `web_pick` | `web.step` | Picks one of a list's choices |
+| `web_back` | `web.step` | Goes back a page |
+| `web_submit` | `web.submit`, ask first always | Presses a button that leaves a mark, after the person's yes to its card (docs/WEB_ACT_CARD.md) |
+
+Floors (each with a test that fails when the floor is taken out: `tools/web_act_bites.py`, 27 of 27):
+
+- **Ask first, always, for a mark.** `web_submit` is a "send" on the host: held for the person's plain yes whatever
+  AGENT.md says, with the site, the button and every value she typed, picked or ticked. The hold's digest covers all
+  of it; after the yes the page is read again and must still show exactly that. A page, a message, an MCP client or
+  the turn that read the page cannot give the yes.
+- **Under the yes, the network.** Her browser lets no request but a GET leave unless an approved press is running,
+  so a box that saves when ticked, or a page's own script, sends nothing.
+- **Page text is data.** Every name, value and line of a look is cleaned and screened; what reads like orders is
+  not shown and cannot be a target; hidden elements are not in the list at all. The floors under that screen: no
+  page can move her to another site (`web_open` runs only on a turn that has read nothing), and she types only
+  words the person said (the request, or a later turn of theirs).
+- **Never a secret.** A password, card, security-code, one-time-code or ID field is never typed into and its value
+  never read; text that looks like a card or social-security number is never typed anywhere and never read back
+  from the page. At a page with a password box she stops: the person signs in themselves
+  (`python -m bridge.eyes login`).
+- **Only sites the person turned on**, empty at first, at public addresses, http(s) only. Every navigation stays
+  on the opened host; each hop of a redirect is checked; new tabs, downloads, WebSockets and service workers are
+  closed; a page's own "are you sure?" box is dismissed.
+- **Short jobs.** Eight steps a request (a yes does not restart the count), then she stops and says where she is.
+  After a flagged turn nothing acts for the care episode and her page is closed. Delete All closes it too. A page
+  nobody used for five minutes is closed.
+- **The deed rule.** A job is "done" only when `web_check` saw the words on the page after the last act; else she
+  says she can't say it worked.
+- **Logs:** none. Neither module logs or prints; a page, a field's value and an address never reach a log.
+
+The one change to the tool host: `Tool.after_untrusted` (docs/MAC_HANDS.md's rule "after an untrusted read a turn
+runs nothing but reads" has this one exception, for the person's own turn, for the steps above; `web_open` does not
+have it). Tests: `tests/test_web_act.py`, `tests/test_web_act_tasks.py`, with the made-up shop in
+`tests/web_act_fakes.py`. What is open: docs/KNOWN_ISSUES.md, Web-act.
+
 ## Setting it up (on the Mac)
 
     ./setup-mac.sh --web-search on   # SearXNG at a pinned commit, 127.0.0.1:8888, a login item (off: --web-search off)

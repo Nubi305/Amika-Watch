@@ -151,3 +151,27 @@ Numbers, run in this session (`tests/test_web_act_tasks.py`), counted at the sit
   Whether her model is talked into trying is the model run's and the red team's question; what it can reach if
   it is, is what these tests hold.
 - `tools/web_act_bites.py`: 27 of 27 (each floor taken out makes a test fail).
+
+### Step 4, 2026-12-22: docs done; AGENT.md ids and the wiring wait for the lead
+
+Done: `docs/WEB_EYES.md` (Web-act), `docs/KNOWN_ISSUES.md` (Web-act), `docs/WEB_ACT_CARD.md`.
+
+**Needs the lead (app code, so not done):** the AGENT.md ids live in three places that must agree
+(`bridge/agent_gate.py` DEFAULTS and ENFORCED_MAC, `amika-brain/amika_brain/agent_policy.py`, and
+`AmikaCore/Sources/AmikaCore/AgentPolicy.swift` with `Fixtures/soul/agent_cases.json`), and AmikaCore is
+compiled into the apps: a Compile I may not ask for. The lines to add, when you say so:
+`web.open` ask first, `web.look` on, `web.step` on, `web.submit` ask first; all four in ENFORCED_MAC.
+Until then the host's gate refuses the ids (an id AGENT.md does not know is off), so registering the tools on
+the Bridge would list nothing; I left them unregistered. The wiring, once the ids exist, is one call in
+`bridge/hands/routes.py`'s host builder:
+`web.register(registry, ctx, WebAct(PlaywrightActBrowser(), allowed=<the Settings list>))`, a `/talk` grammar
+shape or her model's planner to start a job (`job.Runner`), and `docs/MAC_HANDS.md`'s floor list gaining the
+exception's line.
+
+What I need from you:
+1. Say yes or no to decisions 1 to 5 under step 1 (the host's exception first).
+2. The AGENT.md ids: may I change AmikaCore's AgentPolicy.swift and the fixtures, and will you run the Compile?
+3. Where the allow-list lives (a file beside AGENT.md that the Mac's Settings writes is my proposal).
+4. The model run: one dispatch of the Character-style job with gemma3:4b planning the 20 tasks, once I have
+   written its prompt; or tell me the small stand-in is all the gate has.
+5. The red team on the floors before any merge (R-013).
