@@ -15,7 +15,11 @@ extension PhoneModel {
                                quietHours: settings.quietHours.contains(now, calendar: .current), lastOutcome: petOutcome, now: now)
     }
 
-    var petTalk: PetTalkPhase { petPhone.phase }
+    /// Her turn's phase; while the iPhone's own Talk records, she listens (it was the Watch's audio only, so she stood
+    /// idle while they spoke to her).
+    var petTalk: PetTalkPhase {
+        petPhone.phase == .none && wiring.talk.state == .listening ? .listening : petPhone.phase
+    }
 
     /// Watch audio arrived (a new turn, or a barge-in while she speaks).
     func petAudioArrived() {
@@ -48,11 +52,13 @@ extension PhoneModel {
 
     /// Her reply went out. The Watch plays it; the iPhone knows only its length, so the turn ends on a timer that a
     /// newer turn or a cancel voids. `mood`: the reply's avatar_state (the Bridge's mapping of her emotion, M4).
+    /// 0 `seconds`: nobody is still hearing it (this iPhone said it, and that has ended, or it was only written), so
+    /// the turn ends now. Held as talking for as long as she had spoken, she mouthed the whole reply again in silence.
     func petReplied(mood: AvatarState, speakingFor seconds: TimeInterval) {
         let token = petPhone.replied(mood: mood)
-        publishPet()
+        if seconds > 0 { publishPet() }
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(1.5, seconds)))
+            if seconds > 0 { try? await Task.sleep(for: .seconds(max(1.5, seconds))) }
             guard let self else { return }
             let end = self.petPhone.finish(token: token, at: Date())
             guard end.ended else { return }

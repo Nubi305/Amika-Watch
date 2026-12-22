@@ -48,7 +48,7 @@ struct WatchAliveTests {
         }
     }
 
-    /// Low Power: still while idle; only her mouth redraws while her voice plays, at 15 fps, with no sway or breath.
+    /// Low Power: still while idle; only her mouth redraws while her voice plays, at 15 fps, with no sway.
     @Test func lowPowerPauses() {
         let low = WatchAlive.conditions(reduceMotion: false, luminanceReduced: false, lowPower: true, hour: 14)
         #expect(WatchAlive.frameInterval(state: .idle, speaking: false, conditions: low, wristDown: false) == nil)
@@ -57,7 +57,7 @@ struct WatchAliveTests {
         let talk = Self.frames(.talking, seconds: 3, conditions: low, speech: speech)
         #expect(talk.count == 45)
         #expect(Set(talk.map(\.mouth)).count >= 2)
-        #expect(talk.allSatisfy { $0.scale == 1 && $0.swayDegrees == 0 })
+        #expect(talk.allSatisfy { $0.swayDegrees == 0 && $0.headRoll == 0 })
         // Always On (the wrist lowered with the display on): still, her mouth too.
         let dim = WatchAlive.conditions(reduceMotion: false, luminanceReduced: true, lowPower: false, hour: 14)
         #expect(WatchAlive.frameInterval(state: .talking, speaking: true, conditions: dim, wristDown: false) == nil)

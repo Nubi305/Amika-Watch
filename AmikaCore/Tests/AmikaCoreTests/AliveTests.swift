@@ -129,8 +129,11 @@ struct AliveDirectorTests {
     @Test func neverBlinksWhileAnEmotionHoldsTheEyesClosed() {
         for state in [PetState.happy, .sleeping] {
             var director = AliveDirector(seed: 5, start: 0)
+            // Happy, her eyes smile shut and open again (AliveDirector.smileLength): she blinks only while they are open.
             for i in 0..<(30 * 30) {
-                let f = director.frame(at: Double(i) / 30, state: state)
+                let t = Double(i) / 30
+                let f = director.frame(at: t, state: state)
+                guard state == .sleeping || t.truncatingRemainder(dividingBy: AliveDirector.smileEvery) < AliveDirector.smileLength else { continue }
                 #expect(f.eyes == (state == .happy ? .happyClosed : .closed))
                 #expect(f.eyeOpenness == 0)
             }
@@ -204,20 +207,23 @@ struct AliveDirectorTests {
     }
 
     @Test func calmConditionsGiveStills() {
-        for conditions in [AliveConditions(luminanceReduced: true), AliveConditions(lowPower: true)] {
+        for conditions in [AliveConditions(luminanceReduced: true)] {
             var director = AliveDirector(seed: 4, start: 0)
             let frames = (0..<200).map { director.frame(at: Double($0) / 20, state: .idle, conditions: conditions) }
             #expect(Set(frames.map { "\($0)" }).count == 1, "\(conditions) is a still")
             #expect(frames[0].still && frames[0].scale == 1 && frames[0].swayDegrees == 0 && frames[0].eyeOpenness == 1)
         }
-        // Reduce Motion keeps her breath and blinks only (MOTION_SPEC): no sway, no glance, no head or body motion.
-        var reduced = AliveDirector(seed: 4, start: 0)
-        let frames = (0..<(60 * 15)).map { reduced.frame(at: Double($0) / 15, state: .idle, conditions: AliveConditions(reduceMotion: true)) }
-        #expect(frames.allSatisfy { $0.still && $0.swayDegrees == 0 && $0.gazeX == 0 && $0.gazeY == 0 && $0.headRoll == 0
-            && $0.headX == 0 && $0.headY == 0 && $0.bobY == 0 })
-        #expect(frames.allSatisfy { var b = $0.body; b.breath = 0; return b == .rest })
-        #expect(frames.contains { $0.scale > 1.025 } && frames.contains { $0.scale < 1.005 }, "she breathes")
-        #expect(frames.contains { $0.eyes == .closed }, "she blinks")
+        // Reduce Motion and Low Power keep her breath and blinks only (MOTION_SPEC): no sway, no glance, no head or body
+        // motion. (Low Power was a still until 2026-12-22: on a phone she looked like a frozen picture.)
+        for calm in [AliveConditions(reduceMotion: true), AliveConditions(lowPower: true)] {
+            var reduced = AliveDirector(seed: 4, start: 0)
+            let frames = (0..<(60 * 15)).map { reduced.frame(at: Double($0) / 15, state: .idle, conditions: calm) }
+            #expect(frames.allSatisfy { $0.still && $0.swayDegrees == 0 && $0.gazeX == 0 && $0.gazeY == 0 && $0.headRoll == 0
+                && $0.headX == 0 && $0.headY == 0 && $0.bobY == 0 })
+            #expect(frames.allSatisfy { var b = $0.body; b.breath = 0; return b == .rest })
+            #expect(frames.contains { $0.scale > 1.025 } && frames.contains { $0.scale < 1.005 }, "she breathes")
+            #expect(frames.contains { $0.eyes == .closed }, "she blinks")
+        }
         // Sleeping never moves (quiet hours), even with full motion allowed.
         var director = AliveDirector(seed: 4, start: 0)
         let sleeping = (0..<100).map { director.frame(at: Double($0) / 10, state: .sleeping) }
@@ -230,7 +236,7 @@ struct AliveDirectorTests {
         var director = AliveDirector(seed: 4, start: 0)
         let speech = MouthShape(mouth: .o, open: 0.7)
         let low = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(lowPower: true))
-        #expect(low.mouth == .o && low.mouthOpen == 0.7 && low.scale == 1)
+        #expect(low.mouth == .o && low.mouthOpen == 0.7 && low.swayDegrees == 0 && low.headRoll == 0)
         let reduce = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(reduceMotion: true))
         #expect(reduce.mouth == .o && reduce.mouthOpen == 0.7 && reduce.swayDegrees == 0 && reduce.headRoll == 0)
         let dim = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(luminanceReduced: true))
@@ -255,7 +261,7 @@ struct AliveDirectorTests {
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(reduceMotion: true)) == 1.0 / 15)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(luminanceReduced: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)
-        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true)) == 1.0 / 15)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(lowPower: true)) == 1.0 / 15)
         #expect(AliveDirector.frameInterval(state: .sleeping, speaking: false, conditions: AliveConditions()) == nil)
     }
@@ -268,7 +274,7 @@ struct AliveDirectorTests {
         }
         #expect(AliveDirector.still(.thinking).eyes == .lookUp)
         #expect(AliveDirector.still(.sad).mouth == .frown)
-        #expect(AliveDirector.still(.listening).mouth == .o)
+        #expect(AliveDirector.still(.listening).mouth == .closed)
     }
 }
 

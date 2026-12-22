@@ -87,7 +87,10 @@ final class FloatRenderer {
     /// Nil when it would show the same as the last frame (still, nothing changed), or when drawing fails.
     func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil) -> CGImage? {
         let t = date.timeIntervalSinceReferenceDate
-        let art = HerLookSource.now(on: .floatWindow).square
+        let look = HerLookSource.now(on: .floatWindow)
+        let art = look.square
+        // The figure drawn is her whole body when the pack has one: its gestures and how far its head turns.
+        let drawn = (look.wholeBody ?? art)?.manifest
         // Safe Mode's one still picture of her does not move.
         let resting = art?.resting != nil
         let still = conditions.still || resting
@@ -95,7 +98,7 @@ final class FloatRenderer {
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
         let shown: PetState = FloatSleep.asleep(hour: conditions.hour) && state == .idle ? .sleeping : state
         var alive = box.frame(at: date, state: shown, conditions: conditions.alive,
-                              clips: still ? nil : art?.manifest.clipLengths)
+                              turnLimit: drawn?.headTurnLimit, clips: still ? nil : drawn?.playerClips(square: false))
         if resting { alive = AliveDirector.still(shown) }
         if walk.walking {
             alive.body.weight = walk.weight
