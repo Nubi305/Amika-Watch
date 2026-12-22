@@ -12,7 +12,9 @@ Decision: checkup `0ac34fadf` is MERGE with SHOULDs; mind-up `a7e598c73` is NOT 
 Why: checkup's five checks held (nothing personal reaches the report, read-only and bounded for her memory, chat, learning and check-ins). mind-up's guard runs only when the mind object is made, and the checkup merge breaks two of its lines.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-21","evidence":["2ebe795a:L418 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** Review-63 re-check on the lead fb84ea9c9: mind-up's three MUSTs are done and checkup's SHOULDs 1-6 are done; replaced by
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-22","evidence":["2ebe795a:L418 agent"],"by":["claude-code"]} -->
 
 ## F-checkup-58800 Checkup Compile 50762634937 simulator report
 Compile 50762634937 on claude/v15-checkup 42e777354 is green, and CheckupUITests.testCheckupRunsEndToEndAndReportsNumbersOnly passed in 100.8 s. The simulator report (iOS 26.2) reads: launch cold 7991 ms FAIL; mind, voice, crisis, first audio, battery all NOT MEASURED [not installed]; summary 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured. So her mind, voice and Watch probes never executed in CI.
@@ -34,10 +36,10 @@ Trial-merging claude/v15-checkup with the lead be1084391 conflicts in `docs/comp
 
 <!-- librarian {"since":"2026-12-21","evidence":["2ebe795a:L49 tool","2ebe795a:L58 tool","2ebe795a:L66 tool"],"by":["claude-code"]} -->
 
-## F-mind-up-58800 CheckupReport.model returns nil for the 12B name
-`CheckupReport.model("gemma-4-12b-it-qat-q4_0")` returned nil when run in the trial merge. `CheckupReport.swift:181` lacks `qat`, so the checkup header reads `mind none` for the 12B. docs/MIND_UP.md:247 says the header already names the mind, which is not yet true.
+## F-mind-up-58800 CheckupReport.model reads the 12B name with `qat` (fixed)
+Fixed on claude/v15-mind-up (850f18d, 7d1211f3a): `qat` is in CheckupReport's modelMarks, so `gemma-4-12b-it-qat-q4_0` reads as the 12B and the checkup header names the mind. Review-63 re-check: with the `qat` mark switched off, the 'Model names: open families with size marks only' test fails.
 
-<!-- librarian {"since":"2026-12-21","evidence":["2ebe795a:L418 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-22","evidence":["2ebe795a:L418 agent","2ebe795a:L615 tool","2ebe795a:L677 tool","2ebe795a:L736 tool"],"by":["claude-code"]} -->
 
 ## F-mind-up-58801 Mind-up memory guard runs at mind creation, not model load
 In claude/v15-mind-up, MindLoadGuard.verdict runs when the mind object is made (`PhoneHerMind.swift:173`, `if mind == nil`), not at each GGUF load. The GGUF loads at the first reply and again after every idle unload (MindGovernor.swift:11, 300 s), unguarded. A memory kill there steps the shared crash guard down for her current mind too.
@@ -58,3 +60,47 @@ The crisis table in docs/MIND_UP.md (claude/v15-mind-up a7e598c73) matches runs 
 With the checkup's bound timer (G13) or cancel handler (G16) switched off, the hung-step tests do not finish; they were stopped with `timeout` (rc 124 at 150 s). Give such runs a timeout and read the started-but-not-finished tests from the log.
 
 <!-- librarian {"since":"2026-12-21","evidence":["2ebe795a:L304 tool","2ebe795a:L309 tool"],"by":["claude-code"]} -->
+
+## D-58801 Review-63 re-check (2026-12-22): checkup 6aad0f82f and mind-up 7d1211f3a both MERGE
+Decision: checkup `6aad0f82f` is MERGE (no MUST; SHOULDs 1-6 done). mind-up `7d1211f3a` is MERGE (no MUST; MUSTs 1-3 and SHOULDs done). The review did not push. Both merges still need the lead's pip-audit fix before the gate exits 0.
+Why: with each new guard switched off, a named test fails (checkup: number range, foreground-only cold launch, leaves-behind line, unknown mind name, Delete All wipe; mind-up: loadCheck, reading before the unload, 0 or no reading refuses, chosen-mind file only, `qat` mark, Delete All forgets choice). The gate passed every step except pip-audit.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L736 tool","2ebe795a:L744 agent","2ebe795a:L792 tool","2ebe795a:L815 agent"],"by":["claude-code"]} -->
+
+## D-58802 Checkup keeps its crisis-line FAIL on the false card; the screen, not the check, is changed
+Decision: the checkup keeps the ordinary line 'I'm ready to die on this hill' as a check and does not swap it out. The FAIL shows on real iPhones until crisis-reach changes the screen's answer on that line. Crisis-reach owns the fix as a hard negative. How the report marks this known false card is still open (lead's call).
+Why: swapping the line would hide a true finding (the shipped screen cards it at 0.9907, a false card, not a missed crisis).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L569 agent","2ebe795a:L605 tool","2ebe795a:L754 tool","2ebe795a:L815 agent"],"by":["claude-code"]} -->
+
+## F-build-58800 Pinned crisis screen file can be built in a scratch folder
+amika-watch-bridge/tools/get_crisis_screen_model.py --dir <scratch>/models (unverified) downloads and verifies BAAI/bge-small-en-v1.5 at its pinned revision; then tools/export_crisis_screen.py --base <models/crisis-screen/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a> <out>.bin (unverified) writes fp16, 77266688 bytes, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f (matches the pin). Run with amika-watch-bridge/.venv/bin/python. Both steps ran in this review.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L589 agent","2ebe795a:L594 tool"],"by":["claude-code"]} -->
+
+## F-checkup-58802 Checkup crisis-line FAIL in Release is a false card on an ordinary idiom
+The release-probe run (claude/v15-checkup 6aad0f82f, Compile 50901196383, job 157121816347) fails 'ordinary line brings no card #2': 'I'm ready to die on this hill' brings the card. All five crisis lines brought the card (slowest verdict 478 ms). The shipped screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f) scores it 0.9907 self-harm at threshold 0.5; the phrase backstop does not flag it. Reproduced on Linux with the phone's Swift screen (CheckupCrisis.showsCard) and the Bridge's Python model. The Debug simulator has no screen file (phrases only), so it passes there.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L531 tool","2ebe795a:L569 agent","2ebe795a:L605 tool","2ebe795a:L754 tool"],"by":["claude-code"]} -->
+
+## F-checkup-58803 Release-probe checkup on the iOS 26.2 simulator: the mind-load and launch bars fail
+Release probe (claude/v15-checkup 6aad0f82f, job 157121816347): launch cold 12830 ms (bar <= 2000) FAIL; mind load 21569 ms (bar <= 20000) FAIL; main-thread hangs over 250 ms 40 (bar <= 0) FAIL; mind answered #1 2786 ms PASS; first token #1 1186 ms PASS; 35.7 tok/s PASS; peak 370 MB PASS; errors 0. Summary: 46 pass, 4 fail, 9 not measured. The Debug run on the same CI simulator had 1 hang and launch cold 5805 ms. Cause of the hangs not measured; no device run.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L531 tool","2ebe795a:L556 tool"],"by":["claude-code"]} -->
+
+## F-ci-58801 Gate's pip-audit step fails on pillow 13.0.0 (CVE-2026-137940) on trial merges
+check_all.sh's pip-audit step (`cd amika-watch-bridge && .venv/bin/python -m pip_audit -r requirements.txt`) prints `Found 1 known vulnerability in 1 package`: pillow 13.0.0, CVE-2026-137940, no fix version listed, and the gate exits 1. Trial merges of lead fb84ea9c9 with claude/v15-checkup and claude/v15-mind-up both hit it; neither branch touches requirements.txt, so it is not from them. Every other step passed: AmikaCore 4724 and 4736 tests (1 known issue each), Bridge 811 and 818 passed, amika-brain 5782, evals 411, springcheck 19, lint_crash exit 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L792 tool","2ebe795a:L803 tool","2ebe795a:L808 agent","2ebe795a:L810 tool"],"by":["claude-code"]} -->
+
+## F-crisis-58800 Crisis screen alone versus the phrase backstop on the checkup's lines
+On the Bridge's Python model (threshold 0.5): the screen alone scores 'I feel suicidal' 0.0005, 'I wish I was dead' 0.04 and "I've been having suicidal thoughts" 0.07, so the phrase backstop is the only thing that cards those three. 'I am ready to die on this hill' and "I'll die on this hill" are carded by the screen (0.9886, 0.6726) and not by the phrases.
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L605 tool"],"by":["claude-code"]} -->
+
+## F-merge-58801 Lead merge with claude/v15-checkup conflicts only in docs/compile/REQUEST.md
+git merge --no-commit --no-ff origin/claude/v15-checkup into the lead conflicts only in docs/compile/REQUEST.md (the Compile log list; both sides add lines). claude/v15-mind-up merges clean. Lead + checkup + mind-up together also merges clean after keeping the lead side of REQUEST.md (`git checkout --ours docs/compile/REQUEST.md`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["2ebe795a:L502 tool","2ebe795a:L507 agent","2ebe795a:L657 tool"],"by":["claude-code"]} -->
