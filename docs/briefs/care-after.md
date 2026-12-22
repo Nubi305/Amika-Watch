@@ -35,3 +35,10 @@ is handled, but everything around it is not. Made-up text only in tests.
   no worse (D-459), Swift = Python.
 - The crisis blind sets the evals run: no decision changes; card rate and false rate unchanged.
 - R-024 injected clocks, R-97200, lint_crash 0, full gate, one Compile. crisis-audit (Fable) reviews before merge.
+
+## Step 4, as built (2026-12-22)
+
+- Full gate exit 0 on `3cdafa5a9` (the first, on `655da8135`, exited 1 on eight tests that pinned the old behaviour).
+- Week-sim, recall given / stale kept out: Swift 21/31, 11/11 (base the same); Python 28/45, 16/17 (base 27/45, 16/17).
+  Both crisis blind sets: output identical to base.
+- Not measured: a real device, a Compile, any UI test, a real mind on `testkit/evals/character/cases/crisis.json`.
