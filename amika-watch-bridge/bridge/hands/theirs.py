@@ -5,8 +5,10 @@ A call is theirs, and needs no question, when every free word of it is
 - in the turn they just said, or worked out from it by the Bridge (`Turn.given`);
 - for a search: theirs but for the wording. At least one of its own words is theirs in this turn; the rest are words
   of searching ("timetable", "near", "best") or went out in an earlier search of this conversation, and none has a digit;
-- for a web address: a link her own search (or the news) gave, letter for letter, with no number or mail address of
-  theirs in it; or one that went out already.
+- for a search, too: plain words only (_plain_search), none of them from their private context (hands/private.py: mail,
+  messages, calendar titles, her memory of them, contact cards) unless they said it in this turn or it went out already;
+- for a web address: the front page of a site they named (_front_page); a link her own search (or the news) gave, letter
+  for letter, with no number or mail address of theirs in it; or one that went out already.
 Anything else asks, with the whole of what goes out in the question. A caller that is not them has only the links.
 """
 from __future__ import annotations
@@ -19,6 +21,7 @@ from urllib.parse import unquote, urlsplit
 from .. import lookalike
 from ..sanitize import fold
 from . import Tool, Turn, clean, quoted, strings
+from .private import YEAR, PrivateWords
 
 _WORD = re.compile(r"\w+")
 _PLAIN_WORDS = re.compile(r"[\w\s'\u2019-]+")  # a search that is words only: no address, no marks
@@ -119,7 +122,64 @@ def _only_reworded(value: str, said: set[str], sent: set[str]) -> bool:
     return bool(core) and len(other) <= REWORDED_MAX and all(not _digits(w) and (w in SEARCH_WORDS or w in sent) for w in other)
 
 
-def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[SentOut] = None, who: str = "") -> bool:
+_STREET = re.compile(r"\b\d+\w?\s+(?:\w+\s+){1,3}(?:st|street|rd|road|ave|avenue|lane|ln|drive|dr|blvd|court|ct|way|place|pl)\b")
+_NUMBER_WORDS = frozenset("zero oh one two three four five six seven eight nine".split())
+_NAMED = re.compile(r"[\w-]+(?:\.[\w-]+)+")
+SEARCH_LONGEST = 10
+DIGITS_UNSAID = 2
+
+
+def _plain_search(value: str, said: str, sent: set[str], private: PrivateWords) -> bool:
+    """A short search of plain words: no address or mark, no street address, at most DIGITS_UNSAID digits they did not say
+    (one year aside), and nothing of their private context."""
+    low = value.strip().casefold()
+    words, theirs = _WORD.findall(low), set(_WORD.findall(said))
+    if not words or len(words) > SEARCH_LONGEST or not _PLAIN_WORDS.fullmatch(low) or _STREET.search(low):
+        return False
+    left = [w for w in words if w not in theirs]
+    year = next((w for w in left if YEAR.fullmatch(w)), None)
+    if year is not None:
+        left.remove(year)
+    if sum(_digits(ch) for w in left for ch in w) + sum(w in _NUMBER_WORDS for w in left) > DIGITS_UNSAID:
+        return False
+    return not private.carried(low, theirs | sent | SEARCH_WORDS)
+
+
+def _named(name: str, said: list[str]) -> bool:
+    """Whether a site's name is one they said: "bbc", or words in a row with the first ones whole or by their first letter
+    ("the New York Times": newyorktimes, nytimes). One whole word at least."""
+    for start in range(len(said)):
+        forms = {""}
+        for word in said[start:start + 5]:
+            if any(form + word == name for form in forms) and len(word) > 1:
+                return True
+            forms = {form + part for form in forms for part in (word, word[0])}
+    return False
+
+
+def _front_page(value: str, said: str) -> bool:
+    """The front page of a site they named in this turn: https, no path, query or name before the site's own, in plain
+    letters. When they said the whole name ("bbc.com"), it is that one."""
+    if lookalike.plain(value) != (value, []) or not value.isascii():
+        return False
+    try:
+        parts = urlsplit(value.strip())
+        port = parts.port
+    except ValueError:
+        return False
+    host = (parts.hostname or "").removeprefix("www.")
+    name, dot, ending = host.partition(".")
+    if parts.scheme != "https" or parts.path not in ("", "/") or parts.query or parts.fragment or parts.username is not None \
+            or port or not dot or "." in ending or name.startswith("xn--"):
+        return False
+    whole = {h.removeprefix("www.") for h in _NAMED.findall(said)}
+    if any(h.split(".")[0] == name for h in whole):
+        return host in whole
+    return _named(name, _WORD.findall(said))
+
+
+def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[SentOut] = None, who: str = "",
+                private: Optional[PrivateWords] = None) -> bool:
     """Whether the call is theirs (above). `out`: for a read; an action needs its words in this turn. An action needs at
     least one free argument too: with none, nothing in the call shows that they asked for it."""
     values = [s for s in free(tool, args) if s.strip()]
@@ -135,6 +195,11 @@ def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[S
             continue
         address = "://" in low
         if out is not None and (out.went_out(who, value) or address and out.is_result(who, value, said)):
+            continue
+        if out is not None and said and private is not None and not address and \
+                _plain_search(value, said, out.words(who), private):
+            continue
+        if address and out is not None and said and _front_page(value, said):
             continue
         if address or not said:
             return False

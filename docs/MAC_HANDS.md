@@ -75,7 +75,18 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
     turn carries titles, so it is always on. With OpenAmika it stays until Delete All (how much that keeps isn't known).
   - *No question* (`bridge/hands/theirs.py`) when every word is in the turn they just said, when a search of theirs is
     only worded another way, when the address is a link her own search gave (none of their numbers or mail addresses in
-    it), or when the same address went out already.
+    it), or when the same address went out already. On the person's own turn also:
+    - *a plain search*, on the web or on a site of `social_search`'s own list: 10 plain words at most, no address, no
+      street address, at most 2 digits they didn't say (one year aside), and no word from their private context unless
+      they said it in this turn (`bridge/hands/private.py`: mail, messages, calendar titles, her memory's facts, their
+      name and city, contact cards). When that context can't be known the search asks: no memory file, OpenAmika, and
+      the 12 turns after a restart with the mark on.
+    - *the front page of a site they named*: https, nothing after the name or before it, plain letters.
+    - *opening a file on this Mac* that a search found (`files_open`).
+  - *What this gives up.* Text from others can make her run a search of ordinary words nobody asked for; the search
+    service or that site sees it, never an address the text chose. Ordinary words can still hint at something. Not
+    counted private: what the person said in earlier turns, a photo's content, names of one or two letters.
+  - She says what she looked up ("I looked up …") in the result of every search.
   - *A caller that is not them* (an MCP client) has no yes to give. Its outward reads with free text are refused while
     the person's mark is on, and for good in an MCP session that read outside text itself (`Mcp-Session-Id`; a client
     that sends none shares one session, and an id from before a restart counts as marked).

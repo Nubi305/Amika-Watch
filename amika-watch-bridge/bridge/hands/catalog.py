@@ -26,4 +26,4 @@ def build(state: dict, ctx: Optional[ToolContext] = None, extra: Iterable[Tool] 
     ctx.state.setdefault("on_flag", []).append(capture.stop_memo)  # a flagged turn: a recording stops
     whereabouts.keeper(ctx)
     return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx,
-                 mark=state.get("outside_mark"))  # bridge/outside_turns.py: the one her turns set too
+                 mark=state.get("outside_mark"), private=state.get("private_words"))  # bridge/outside_turns.py: the one her turns set too

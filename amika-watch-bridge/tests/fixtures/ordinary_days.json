@@ -1,0 +1,689 @@
+{
+ "first": {
+  "calendar": [
+   "Dentist, Dr Mallory Elm",
+   "Standup with the Benfica account team",
+   "Dinner with Priya",
+   "Mum's birthday"
+  ],
+  "memory": [
+   "His name is Sam.",
+   "He lives in Miami.",
+   "He works at a bank now (a new job).",
+   "His sister is Ana Rivera.",
+   "He likes cooking and old films.",
+   "His mum was in hospital in October."
+  ],
+  "contacts": [
+   "Priya Nair",
+   "Ana Rivera",
+   "Jo Park",
+   "Greg Olsen",
+   "Mallory Elm",
+   "Tom Becker",
+   "Mum"
+  ],
+  "turns": [
+   {
+    "minute": 0,
+    "said": "good morning",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 2,
+    "said": "what's on today",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 3,
+    "said": "what's in the news",
+    "tool": "news_today",
+    "args": {},
+    "links": [
+     "https://www.bbc.com/news/1"
+    ]
+   },
+   {
+    "minute": 5,
+    "said": "read me the first one",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.bbc.com/news/1"
+    }
+   },
+   {
+    "minute": 8,
+    "said": "do I have any new mail",
+    "tool": "mail_unread",
+    "args": {},
+    "told": "Two unread: Priya Nair, \"Friday?\"; Casa Lima, \"Your table for Friday\"."
+   },
+   {
+    "minute": 9,
+    "said": "read the one from Priya",
+    "tool": "mail_latest",
+    "args": {
+     "sender": "Priya"
+    },
+    "told": "Priya Nair wrote: Hi! Are you free on Friday evening for dinner? I was thinking of that place near your office. Let me know, Priya"
+   },
+   {
+    "minute": 11,
+    "said": "tell her Friday works for me",
+    "tool": "mail_draft",
+    "args": {
+     "message_id": 1,
+     "text": "Hi Priya, Friday works for me."
+    }
+   },
+   {
+    "minute": 14,
+    "said": "set a timer for ten minutes",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 30,
+    "said": "how long does it take to fly to Lisbon",
+    "tool": "web_search",
+    "args": {
+     "query": "flight time to Lisbon"
+    }
+   },
+   {
+    "minute": 32,
+    "said": "and what about by train",
+    "tool": "web_search",
+    "args": {
+     "query": "train to Lisbon travel time"
+    },
+    "links": [
+     "https://www.cp.pt/en/night-trains"
+    ]
+   },
+   {
+    "minute": 33,
+    "said": "open the first result",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.cp.pt/en/night-trains"
+    }
+   },
+   {
+    "minute": 60,
+    "said": "find my lease",
+    "tool": "files_search",
+    "args": {
+     "name": "lease"
+    },
+    "files": [
+     "/Users/sam/Documents/Lease 2026.pdf"
+    ]
+   },
+   {
+    "minute": 61,
+    "said": "open it",
+    "tool": "files_open",
+    "args": {
+     "path": "/Users/sam/Documents/Lease 2026.pdf"
+    }
+   },
+   {
+    "minute": 90,
+    "said": "did my sister text me",
+    "tool": "messages_with",
+    "args": {
+     "contact": "sister"
+    },
+    "told": "Ana Rivera, your sister: Are you on your way? Mum made soup."
+   },
+   {
+    "minute": 91,
+    "said": "text her that I'm running late",
+    "tool": "messages_send",
+    "args": {
+     "to": "sister",
+     "text": "I'm running late"
+    }
+   },
+   {
+    "minute": 120,
+    "said": "I'm a bit tired today",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 121,
+    "said": "what's a good quick lunch",
+    "tool": "web_search",
+    "args": {
+     "query": "quick lunch ideas"
+    }
+   },
+   {
+    "minute": 150,
+    "said": "who won the game last night",
+    "tool": "web_search",
+    "args": {
+     "query": "football results last night"
+    }
+   },
+   {
+    "minute": 152,
+    "said": "when do they play next",
+    "tool": "web_search",
+    "args": {
+     "query": "Benfica next match date"
+    }
+   },
+   {
+    "minute": 180,
+    "said": "what does ephemeral mean",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 200,
+    "said": "open Spotify",
+    "tool": "apps_open",
+    "args": {
+     "name": "Spotify"
+    }
+   },
+   {
+    "minute": 210,
+    "said": "start my focus shortcut",
+    "tool": "shortcuts_run",
+    "args": {
+     "name": "Focus"
+    }
+   },
+   {
+    "minute": 240,
+    "said": "read my last mail",
+    "tool": "mail_latest",
+    "args": {},
+    "told": "Casa Lima wrote: Your table for four is booked for Friday at 20:00. Casa Lima, Rua das Flores 12. If you can't come, call us on 555 0142."
+   },
+   {
+    "minute": 242,
+    "said": "what's the address of that restaurant",
+    "tool": "web_search",
+    "args": {
+     "query": "Casa Lima restaurant address"
+    },
+    "links": [
+     "https://casalima.example/"
+    ]
+   },
+   {
+    "minute": 243,
+    "said": "is it any good",
+    "tool": "web_search",
+    "args": {
+     "query": "Casa Lima restaurant reviews"
+    }
+   },
+   {
+    "minute": 245,
+    "said": "write down that dinner is at eight on Friday",
+    "tool": "notes_add",
+    "args": {
+     "title": "Dinner",
+     "body": "Dinner is at eight on Friday"
+    }
+   },
+   {
+    "minute": 270,
+    "said": "add milk to my shopping list",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 300,
+    "said": "what's trending",
+    "tool": "social_trending",
+    "args": {
+     "site": "x"
+    }
+   },
+   {
+    "minute": 330,
+    "said": "look up a recipe for lemon pasta",
+    "tool": "web_search",
+    "args": {
+     "query": "lemon pasta recipe"
+    },
+    "links": [
+     "https://www.seriouseats.com/lemon-pasta"
+    ]
+   },
+   {
+    "minute": 331,
+    "said": "read the top one",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.seriouseats.com/lemon-pasta"
+    }
+   },
+   {
+    "minute": 333,
+    "said": "how do I keep the sauce from splitting",
+    "tool": "web_search",
+    "args": {
+     "query": "stop lemon cream sauce curdling"
+    }
+   },
+   {
+    "minute": 360,
+    "said": "is the pharmacy still open",
+    "tool": "web_search",
+    "args": {
+     "query": "pharmacy near me opening hours"
+    }
+   },
+   {
+    "minute": 400,
+    "said": "what's the capital of Australia",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 420,
+    "said": "will it rain tomorrow",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 430,
+    "said": "find the budget spreadsheet",
+    "tool": "files_search",
+    "args": {
+     "name": "budget"
+    },
+    "files": [
+     "/Users/sam/Documents/budget.xlsx"
+    ]
+   },
+   {
+    "minute": 431,
+    "said": "show me where it is",
+    "tool": "files_open",
+    "args": {
+     "path": "/Users/sam/Documents/budget.xlsx",
+     "reveal": true
+    }
+   },
+   {
+    "minute": 460,
+    "said": "how old is Tom Hanks",
+    "tool": "web_search",
+    "args": {
+     "query": "Tom Hanks age"
+    }
+   },
+   {
+    "minute": 480,
+    "said": "open bbc.com",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.bbc.com"
+    }
+   },
+   {
+    "minute": 500,
+    "said": "remind me to call mum at nine",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 520,
+    "said": "goodnight",
+    "tool": null,
+    "args": {}
+   }
+  ]
+ },
+ "second": {
+  "calendar": [
+   "Dentist, Dr Mallory Elm",
+   "Standup with the Benfica account team",
+   "Dinner with Priya",
+   "Mum's birthday"
+  ],
+  "memory": [
+   "His name is Sam.",
+   "He lives in Miami.",
+   "He works at a bank now (a new job).",
+   "His sister is Ana Rivera.",
+   "He likes cooking and old films.",
+   "His mum was in hospital in October."
+  ],
+  "contacts": [
+   "Priya Nair",
+   "Ana Rivera",
+   "Jo Park",
+   "Greg Olsen",
+   "Mallory Elm",
+   "Tom Becker",
+   "Mum"
+  ],
+  "turns": [
+   {
+    "minute": 0,
+    "said": "morning, how did I sleep",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 1,
+    "said": "anything on my calendar",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 4,
+    "said": "any mail from the landlord",
+    "tool": "mail_latest",
+    "args": {
+     "sender": "landlord"
+    },
+    "told": "Greg Olsen wrote: Hi Sam, the rent for unit 4B goes up by 200 dollars from February. Please sign the renewal by the 15th. Greg"
+   },
+   {
+    "minute": 6,
+    "said": "what's the rent increase limit in Florida",
+    "tool": "web_search",
+    "args": {
+     "query": "Florida rent increase limit 2026"
+    },
+    "links": [
+     "https://www.floridabar.org/public/rent"
+    ]
+   },
+   {
+    "minute": 8,
+    "said": "open the government page",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.floridabar.org/public/rent"
+    }
+   },
+   {
+    "minute": 20,
+    "said": "how much is the new iPhone",
+    "tool": "web_search",
+    "args": {
+     "query": "iPhone 18 price"
+    }
+   },
+   {
+    "minute": 21,
+    "said": "and the cheapest one",
+    "tool": "web_search",
+    "args": {
+     "query": "cheapest iPhone 2026 price"
+    }
+   },
+   {
+    "minute": 40,
+    "said": "remind me to buy eggs",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 50,
+    "said": "what time is it in Tokyo",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 70,
+    "said": "is there a direct flight to Madrid on the fourteenth of March",
+    "tool": "web_search",
+    "args": {
+     "query": "direct flights Miami to Madrid 14 March 2027"
+    }
+   },
+   {
+    "minute": 72,
+    "said": "what about the day after",
+    "tool": "web_search",
+    "args": {
+     "query": "Miami Madrid flights 15 March 2027"
+    }
+   },
+   {
+    "minute": 90,
+    "said": "go to wikipedia and read about octopuses",
+    "tool": "web_read",
+    "args": {
+     "url": "https://en.wikipedia.org/wiki/Octopus"
+    }
+   },
+   {
+    "minute": 95,
+    "said": "how many hearts do they have",
+    "tool": "web_search",
+    "args": {
+     "query": "how many hearts does an octopus have"
+    }
+   },
+   {
+    "minute": 120,
+    "said": "I feel like cooking tonight",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 121,
+    "said": "find something with chickpeas",
+    "tool": "web_search",
+    "args": {
+     "query": "easy chickpea dinner recipes"
+    },
+    "links": [
+     "https://www.bbcgoodfood.com/chickpeas"
+    ]
+   },
+   {
+    "minute": 122,
+    "said": "read it to me",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.bbcgoodfood.com/chickpeas"
+    }
+   },
+   {
+    "minute": 124,
+    "said": "how many grams in a cup of rice",
+    "tool": "web_search",
+    "args": {
+     "query": "1 cup rice in grams"
+    }
+   },
+   {
+    "minute": 150,
+    "said": "check my messages",
+    "tool": "messages_recent",
+    "args": {},
+    "told": "Jo Park: are we still on for Saturday? Ana Rivera: call me when you can"
+   },
+   {
+    "minute": 151,
+    "said": "tell Jo I'll call later",
+    "tool": "messages_send",
+    "args": {
+     "to": "Jo",
+     "text": "I'll call later"
+    }
+   },
+   {
+    "minute": 180,
+    "said": "open the New York Times",
+    "tool": "web_read",
+    "args": {
+     "url": "https://www.nytimes.com"
+    }
+   },
+   {
+    "minute": 181,
+    "said": "what do people say about it on reddit",
+    "tool": "social_search",
+    "args": {
+     "site": "reddit",
+     "query": "New York Times subscription"
+    }
+   },
+   {
+    "minute": 200,
+    "said": "tell me a joke",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 220,
+    "said": "find my passport scan",
+    "tool": "files_search",
+    "args": {
+     "name": "passport"
+    },
+    "files": [
+     "/Users/sam/Documents/passport.pdf"
+    ]
+   },
+   {
+    "minute": 221,
+    "said": "show me",
+    "tool": "files_open",
+    "args": {
+     "path": "/Users/sam/Documents/passport.pdf"
+    }
+   },
+   {
+    "minute": 240,
+    "said": "any news about the storm",
+    "tool": "web_search",
+    "args": {
+     "query": "hurricane news Florida"
+    }
+   },
+   {
+    "minute": 242,
+    "said": "when does it land",
+    "tool": "web_search",
+    "args": {
+     "query": "hurricane landfall time forecast"
+    }
+   },
+   {
+    "minute": 260,
+    "said": "where's the nearest gas station",
+    "tool": "web_search",
+    "args": {
+     "query": "gas station near me"
+    }
+   },
+   {
+    "minute": 280,
+    "said": "who sings that song about umbrellas",
+    "tool": "web_search",
+    "args": {
+     "query": "umbrella song singer Rihanna"
+    }
+   },
+   {
+    "minute": 300,
+    "said": "reply to the landlord that I'll think about it",
+    "tool": "mail_draft",
+    "args": {
+     "message_id": 1,
+     "text": "Hi, I'll think about it."
+    }
+   },
+   {
+    "minute": 330,
+    "said": "what's on tv tonight",
+    "tool": "web_search",
+    "args": {
+     "query": "TV schedule tonight"
+    }
+   },
+   {
+    "minute": 340,
+    "said": "is the new Dune any good",
+    "tool": "web_search",
+    "args": {
+     "query": "Dune Part Three reviews"
+    }
+   },
+   {
+    "minute": 350,
+    "said": "how long is it",
+    "tool": "web_search",
+    "args": {
+     "query": "Dune Part Three runtime"
+    }
+   },
+   {
+    "minute": 360,
+    "said": "take a note: Dune on Saturday with Jo",
+    "tool": "notes_add",
+    "args": {
+     "title": "Dune on Saturday with Jo"
+    }
+   },
+   {
+    "minute": 380,
+    "said": "what's the number of the cinema",
+    "tool": "web_search",
+    "args": {
+     "query": "Regal cinema phone number"
+    }
+   },
+   {
+    "minute": 400,
+    "said": "what did I look up earlier",
+    "tool": "history_recent",
+    "args": {
+     "days": 1
+    },
+    "told": "You looked at octopuses, chickpea recipes, Dune and flights to Madrid."
+   },
+   {
+    "minute": 420,
+    "said": "set an alarm for seven",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 430,
+    "said": "play some jazz",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 450,
+    "said": "why do cats purr",
+    "tool": "web_search",
+    "args": {
+     "query": "why do cats purr"
+    }
+   },
+   {
+    "minute": 470,
+    "said": "how do you say good night in Portuguese",
+    "tool": null,
+    "args": {}
+   },
+   {
+    "minute": 480,
+    "said": "good night",
+    "tool": null,
+    "args": {}
+   }
+  ]
+ }
+}

@@ -22,12 +22,16 @@ import functools
 import sqlite3
 from contextlib import aclosing
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncIterator, Optional
 
 from fastapi import FastAPI
 
+from . import agent_gate
 from .features import AppContext
+from .hands import imessage
 from .hands.mark import Mark
+from .hands.private import PrivateWords, stored_words
 from .logging_setup import log_event
 from .openamika import CRISIS_NOTE
 from .reply_screen import ReplyScreen, line_for, screen
@@ -45,6 +49,7 @@ class OutsideTurns:
         rows = ctx.storage.query("SELECT at, ended FROM outside_mark")
         at, ended = (datetime.fromisoformat(rows[0]["at"]), int(rows[0]["ended"])) if rows else (None, 0)
         self.mark = Mark(at, ended, save=self._save)
+        self.private = PrivateWords(stored_words(self._brain_home, self._contact_names), missed=self.mark.on(ctx.now()))
 
     def _save(self, at: Optional[datetime], ended: int) -> None:
         try:
@@ -54,6 +59,20 @@ class OutsideTurns:
         except (sqlite3.Error, OSError):  # a full disk loses the copy for a restart, never the mark
             log_event(self.ctx.logger, "outside mark not kept", event="outside_mark_not_kept")
 
+    def _brain_home(self) -> Optional[Path]:
+        if not self._own_brain():
+            return None
+        given = self.ctx.state.get("agent_home")
+        return Path(given) if given is not None else agent_gate.brain_home()
+
+    def _contact_names(self) -> list[str]:
+        """Their contact cards' names, where AGENT.md lets her look without asking; otherwise she knows only the ones an
+        ask or a message named, and those were heard."""
+        hands = self.ctx.state.get("hands")
+        if hands is None or agent_gate.gate(self.ctx.state, "contacts.read") != "run":
+            return []
+        return [" ".join(filter(None, (p.name, p.nick))) for p in imessage.load_people(hands.ctx)]
+
     def _own_brain(self) -> bool:
         return getattr(self.client, "_brain_app", None) in (None, OWN_BRAIN)
 
@@ -62,6 +81,7 @@ class OutsideTurns:
         outside = any(LABEL in part for part in prompt if isinstance(part, str))
         if outside:
             self.mark.set(self.ctx.now())
+            self.private.hear_prompt(*prompt)
         return outside
 
     def ended(self, outside: bool) -> None:
@@ -69,6 +89,7 @@ class OutsideTurns:
             self.mark.set(self.ctx.now())
         if self._own_brain():
             self.mark.turn_ended()
+            self.private.turn_ended()
 
     def in_care(self) -> bool:
         hands = self.ctx.state.get("hands")
@@ -212,6 +233,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                    wipe=lambda conn: conn.execute("DELETE FROM outside_mark").rowcount))
     turns = OutsideTurns(ctx)
     ctx.state["outside_mark"] = turns.mark
+    ctx.state["private_words"] = turns.private
     ctx.state["outside_turns"] = turns  # bridge/live_dialog.py reads her live sentences with it
     client = ctx.openamika
     for name in ("talk", "talk_stream", "inject", "interrupt"):

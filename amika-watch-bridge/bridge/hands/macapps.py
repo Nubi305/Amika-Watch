@@ -266,7 +266,7 @@ TOOLS = (
          title="Find a file"),
     Tool("files_open", "files.open", "Open a file found by files_search, or show it in Finder.", open_file,
          schema({"path": {"type": "string", "minLength": 1, "maxLength": 1024}, "reveal": {"type": "boolean"}},
-                ["path"]), kind="act", title="Open a file"),
+                ["path"]), kind="act", title="Open a file", opens_found=True),
     Tool("notes_read", "notes.read", "Read notes in Notes whose title has these words.", read_notes,
          schema({"title": NAME}, ["title"]), title="Read your notes", permission="automation",
          ask_line=lambda a: f"Read your notes about {a['title']}? Say yes and I will."),

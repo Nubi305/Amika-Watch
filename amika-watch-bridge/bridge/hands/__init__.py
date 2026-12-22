@@ -65,6 +65,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 from ..agent_gate import ASK_TTL, NO, OFF_REPLY, YES, normalise
 from ..sanitize import DOUBLE_QUOTES
 from .mark import MARK_FOR, Mark
+from .private import PrivateWords
 
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 TRUSTED_ORIGINS = frozenset({"voice", "typed"})
@@ -299,6 +300,7 @@ class Tool:
     permission: Optional[str] = None
     title: Optional[str] = None
     reaches_out: bool = False  # a read that sends its arguments off the Mac (a web address, a search)
+    opens_found: bool = False  # an act on this Mac only, on something a read of theirs just found (files_open)
     gives_links: bool = False  # its result's `links` are ones she may open next (a search's results, the news)
     stops: bool = False  # ends something running (a recording): runs whatever the gate, the origin or a flag
     # Another AGENT.md door this call also goes through, by its arguments (messages_with by a name: contacts.read),
@@ -450,7 +452,8 @@ class Hands:
     `screen(text) -> bool` flags crisis words in arguments (default: the crisis phrase backstop)."""
 
     def __init__(self, registry: Registry, gate: Callable[[str], str], ctx: Optional[ToolContext] = None,
-                 ttl: timedelta = ASK_TTL, screen: Optional[Callable[[str], bool]] = None, mark: Optional[Mark] = None):
+                 ttl: timedelta = ASK_TTL, screen: Optional[Callable[[str], bool]] = None, mark: Optional[Mark] = None,
+                 private: Optional[PrivateWords] = None):
         self.registry = registry
         self.gate = gate
         self.ctx = ctx or ToolContext()
@@ -463,6 +466,7 @@ class Hands:
         self._tainted: dict[tuple, datetime] = {}  # turns (session, id) that read outside text
         self._tainted_no_id: set[str] = set()  # sessions that did without a turn id: until Delete All
         self.mark = mark if mark is not None else Mark()  # outside text is in the person's conversation with her
+        self.private = private  # the words of their private context; None: not known, so no search is let through by them
         self._others: dict[str, Optional[datetime]] = {}  # other callers' sessions that read outside text, and when
         self._out = SentOut()  # what already went out to the web, and the links her searches gave
 
@@ -577,8 +581,8 @@ class Hands:
         if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
         who = _caller(turn)
-        steered = (not tool.read_only or tool.reaches_out) and self.outside_in_context(turn, now) \
-            and not their_words(tool, args, turn, self._out if tool.read_only else None, who)
+        steered = (not tool.read_only and not tool.opens_found or tool.reaches_out) and self.outside_in_context(turn, now) \
+            and not their_words(tool, args, turn, self._out if tool.read_only else None, who, self.private)
         if steered and tool.read_only:
             if not turn.trusted or (not turn.id and not trusted):  # no yes of theirs can follow: nothing goes out
                 return Outcome("refused", NOT_FROM_THEM, name)
@@ -613,6 +617,8 @@ class Hands:
             asked = tool.also_ask_line(args) if also_asks and not tool.confirm and tool.also_ask_line else tool.asks(args)
             if steered and not tool.confirm:
                 asked = ask_after_outside(tool, args)
+            if self.private is not None and turn.trusted and not tool.read_only:
+                self.private.hear(asked)  # it may name a contact
             return Outcome("held", asked, name, data={"hold": held.id, "digest": held.digest})
         return self._run(tool, args, turn, now)
 
@@ -665,6 +671,8 @@ class Hands:
         self.mark.clear()
         self._others.clear()
         self._out.clear()
+        if self.private is not None:
+            self.private.clear()
         failed: list[str] = []
         for hook in list(self.ctx.state.get("on_forget", [])):
             try:
@@ -691,6 +699,10 @@ class Hands:
         if got.untrusted:
             self._taint(turn, now)
             got = Result(clean_read(got.text), clean_read(got.data), True)
+        if tool.reaches_out and "query" in args and turn.trusted and args["query"].strip() not in got.text:
+            got = Result(f"I looked up {quoted(args['query'])}. {got.text}", got.data, got.untrusted)
+        if self.private is not None and turn.trusted and (not tool.reaches_out or tool.policy == "social.feed"):
+            self.private.hear(got.text, *strings(got.data))
         if tool.gives_links and isinstance(got.data, dict):
             self._out.links(_caller(turn), got.data.get("links") or [])
         return Outcome("done", got.text, tool.name, got.data, got.untrusted)
