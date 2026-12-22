@@ -454,3 +454,8 @@ Rejected: not stated.
 `.github/scripts/check_guards.py` reports [no_redeclared_locals] AmikaPhone/Services/PhoneHerMessages.swift:190: \ (unverified)before\` is declared again in the same block (first at line 175): Xcode refuses an invalid redeclaration`. Fix: rename the second local (`shown` was used). Run python3 .github/scripts/check_guards.py (unverified) before pushing a her-messages change.
 
 <!-- librarian {"since":"2026-12-22","evidence":["a9cf9f7b:L5733 tool","a9cf9f7b:L5746 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46511 her-messages round 3: pushed, gate not run, what is still open
+review-65 round 3's eight points are pushed (code at d4ad60a04) but NOT cleared: 190 related tests pass on Linux; the full gate has not run (the lead said on 2026-12-22 not to start one until they write), and the iPhone and Watch code of this round has not been compiled. Open: 4 of 54 mutants are caught by no test: finish() returning nothing when the person wrote during the wait (HerMessagesWait), the per-sender check of the twice drop in decide (HerMessages), the question-mark guard of the send order (HerMessagesOutbox line 105), a thumbs-up draft offered (offerable, englishWords(mine).isEmpty). Then: gate, cleared push, review-65 and inject-redteam look once more, one Compile. Not measured: whether Shortcuts gives a recipient count, and whether it is 1 for a one-to-one text.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
