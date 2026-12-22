@@ -313,6 +313,8 @@ final class StreamingRelay {
     /// The running turn is spoken on this iPhone (`run`'s speakHere): only then does a Stop record what played here.
     @ObservationIgnored private var speakingHere = false
     static let stopGrace: TimeInterval = 2
+    /// The running turn is written on this iPhone: no Bridge will close it, so a Stop closes it at once.
+    @ObservationIgnored private var madeHere = false
     /// Ends the running turn's event stream from outside (the Stop grace ran out; keep-alive lines are not events).
     @ObservationIgnored private var endStream: (() -> Void)?
     @ObservationIgnored private var turnSerial = 0
@@ -408,7 +410,7 @@ final class StreamingRelay {
     func run(_ events: AsyncThrowingStream<StreamEvent, Error>, id: String, sessionId: String, speakHere: Bool,
              spokenOnPhone: Bool = false, fromWatch: Bool = false, speed: VoiceSpeed = .normal, userText: String? = nil,
              crisisCard: Bool = true, screened: CareNotice? = nil, mode: ReplyMode = .full,
-             rescreen: (@MainActor () async -> CareNotice?)? = nil,
+             rescreen: (@MainActor () async -> CareNotice?)? = nil, madeHere: Bool = false,
              divert: ((String) -> Bool)? = nil, toWatch: (TalkReplyChunk) -> Void) async -> (relay: StreamRelay, diverted: Bool) {
         var relay = StreamRelay(id: id, sessionId: sessionId)
         relay.mode = mode  // a reply made on the iPhone stays marked on every message (docs/PHONE_BRAIN.md)
@@ -431,6 +433,7 @@ final class StreamingRelay {
         currentFromWatch = fromWatch
         voice.speed = speed
         stopped = false
+        self.madeHere = madeHere
         heardAtStop = nil
         voice.newTurn()           // fable-review-app round 5: every turn starts from no words, spoken here or not
         speakingHere = speakHere
@@ -572,8 +575,12 @@ final class StreamingRelay {
         // turn the Watch speaks records nothing here: the Watch says how far it played (round 10).
         if !stopped, let current, speakingHere { heardAtStop = (current.id, voice.startedWords) }
         stopped = true
+        // bar-fix (run 50999910098): Stop, "thinking" and her words stood until the grace below ran out, then through
+        // the end of the turn. What Chat shows changes with the tap, whatever her mind is still doing.
+        status.phase = .idle
         stopDeadline = Date().addingTimeInterval(Self.stopGrace)
         let turn = turnSerial
+        if madeHere { endStream?() }
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(Self.stopGrace))
             guard let self, self.turnSerial == turn, self.stopped else { return }

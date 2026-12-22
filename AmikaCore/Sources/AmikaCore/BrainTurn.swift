@@ -443,7 +443,8 @@ public final class BrainSession {
                 if didFire { fired.honesty += 1 }
             }
             if crisis {
-                let (out, didFire) = BrainCrisisCare.repair(said)
+                // bar-fix: lines of her prompt go first; the care lines are put in after, so none can be lost.
+                let (out, didFire) = BrainCrisisCare.repair(PromptLeak.cleaned(said, prompt: prompt, stop: ReplyStop(persona: persona)))
                 said = out
                 if didFire { fired.crisis += 1 }
             }

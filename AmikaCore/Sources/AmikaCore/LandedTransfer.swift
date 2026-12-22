@@ -18,6 +18,8 @@ public struct LandedTransferStore: Sendable {
         var startsAt: Int
         var finalURL: URL?
         var resumeData: Data?
+        /// Bytes the resume data stands for.
+        var bytes: Int?
     }
 
     public init(directory: URL, seal: @escaping @Sendable (URL) throws -> Void = { _ in }) {
@@ -42,11 +44,20 @@ public struct LandedTransferStore: Sendable {
     }
 
     /// A transfer cut short while no one waited: its resume data, for the next start.
-    public func keepInterrupted(resumeData: Data) throws {
+    public func keepInterrupted(resumeData: Data, bytes: Int? = nil) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         discard()
         sweep(keeping: nil)
-        try write(Record(file: nil, startsAt: 0, finalURL: nil, resumeData: resumeData))
+        try write(Record(file: nil, startsAt: 0, finalURL: nil, resumeData: resumeData, bytes: bytes))
+    }
+
+    /// Bytes the kept transfer holds (0 when not known), without taking it; nil when there is none.
+    public func held() -> Int? {
+        guard let data = try? Data(contentsOf: recordURL),
+              let record = try? JSONDecoder().decode(Record.self, from: data) else { return nil }
+        guard let name = record.file else { return record.resumeData == nil ? nil : record.bytes ?? 0 }
+        let path = directory.appendingPathComponent(name).path
+        return (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)?.intValue
     }
 
     /// The kept transfer, once; the record goes. Nil when there is none, or its file is gone (already used, or removed
