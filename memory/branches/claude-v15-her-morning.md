@@ -245,7 +245,9 @@ Running a temporary ZZProbe test (`swift test --filter ZZProbe` in AmikaCore) on
 Her first-turn part takes events, reminders, routines and birthdays with nothing heavy in them, plus facts that are a dated plan of theirs or something they look forward to (SpeaksFirstOpening.opensWith); any other fact waits until their words that turn raise it (raised). Titles are still judged by a word list (sore). The Watch books one night at a time, only the ring in WindDownWord from the iPhone's gate; no word, quiet. Not measured on a device.
 Why: Asked by the lead session: a list of sad words lets a loss told in other words through ('we lost her dad'), and the Watc
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-22:** The lead's ruling after review-67: 20 of 20 fresh hard titles got past the word list and 9 of 20 ordinary plans were blo; replaced by D-34721
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":[],"by":["agent"]} -->
 
 ## F-build-34703 AmikaCore full swift test on this Linux PC
 Replaces F-build-23601.
@@ -301,3 +303,23 @@ A full `swift test` in AmikaCore on this Linux PC ran 4934 tests in 839 suites i
 After the allow-list, 'How's your court case going?' is no longer asked on her own for an undated open thread ('I have a court case'). Failing tests at the time: SpeaksFirstRound4Tests.swift:271 (anUndatedThreadBesideADatedOneIsOpen) and :287 (aOneOffIsNeverAskedHowItIsGoing), with `Expectation failed: (open("I have a court case")?.line → nil)`. The pins were changed to the new behaviour (L2746). The worker flags this to the lead for review; the lead decides whether it stays.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2657 tool","7e5dfe6a:L2745 agent","7e5dfe6a:L2746 agent"],"by":["claude-code"]} -->
+
+## D-34721 She names only everyday plans from a closed table; anything else is "something at 10"
+Outside titles (calendar, invitations, shared lists) are quoted in any line she starts only when every word is in PlainPlan's tables with an activity among them. Their own reminders and routines keep their words unless of death or touching CareSubjects (dead, gravely ill, estranged or hurt, read from her memory by patterns); birthdays are filtered by it too. "My X tomorrow" opens only when X fits the same table. A title written to hurt its reader (AimedWords: patterns, and one that says "you" and isn't plain) is "an event" where it is read (CalendarEvent.init), day list included. Memory unreadable, or the Watch: a plan with a person in it is "something". The Watch's wind-down still needs the iPhone gate's word (WindDownWord), and its own care window ends after 24 h at most. Pattern checks miss some fresh cruel wordings on the day list (6 of 60 on the last blind set); she never said one. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-her-morning-34707 Blind title sets for the outside-title screen are written by a subagent that reads no files
+Why: a set the filter has not seen keeps the measurement honest. A general-purpose subagent writes one JSON file with 60 crisis titles and 60 fine titles, and is told not to read the repo or scratchpad. Files: blind5.json and blind6.json in /tmp/claude-0/s/676248862701/scratchpad. The test ZBlind.swift prints 'BLIND crisis shown', 'BLIND crisis said' and 'BLIND fine hidden'. On blind6, before the last pattern patch, 6 of 60 crisis titles were shown and 0 of 60 fine titles were hidden. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2834 agent","7e5dfe6a:L2849 subagent","7e5dfe6a:L2901 agent","7e5dfe6a:L2924 subagent","7e5dfe6a:L2931 tool"],"by":["claude-code"]} -->
+
+## F-tests-34705 Outside-title guards: a mutation script breaks each guard in turn; all 32 breaks are caught after three tests were added
+mut6.py breaks each guard in the outside-title screens and runs the filtered swift test. The first pass caught 27 of 30 breaks. The survivors ('link', 'old pack', 'opens care') got their own tests. mut7.py then caught the Moments breaks ('watch window', 'watch flag'). check_guards.py reports 18 guards, no problems.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2966 tool","7e5dfe6a:L2973 tool","7e5dfe6a:L2985 agent","7e5dfe6a:L2996 tool","7e5dfe6a:L3001 agent"],"by":["claude-code"]} -->
+
+## F-tests-34706 aCasualAskWithNoSubjectIsAKnownGap() is a known-issue test that shows in failure lists but does not fail the run
+In the filtered her-morning run, the test aCasualAskWithNoSubjectIsAKnownGap() appears in every mutation run's failure list, and the run still ends 'passed with 1 known issue'. It is a known gap, not a regression. Do not count it as a failure when checking a break.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L2907 tool","7e5dfe6a:L2966 tool","7e5dfe6a:L2979 tool"],"by":["claude-code"]} -->
