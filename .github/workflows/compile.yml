@@ -195,6 +195,8 @@ jobs:
         id: ask
         run: |
           if grep -qx "release-probe" docs/compile/REQUEST.md; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; echo "no release probe asked"; fi
+          # crash-hunt freeze-root proof D: case mind and its three switches (no pet, no voice, no poll) in place of the rest
+          if grep -qx "release-probe switches" docs/compile/REQUEST.md; then echo "switches=yes" >> "$GITHUB_OUTPUT"; echo "release probe: switches run"; fi
           echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Toolchain (as ci.yml's apple job)
         if: steps.ask.outputs.run == 'yes'
@@ -286,7 +288,21 @@ jobs:
                 || sudo -n sample "$P" 2 -mayDie -file "$F" >> build/samples.log 2>&1 || echo "sample $P failed: $?" >> build/samples.log; else echo "$(date +%H%M%S) no Amika process" >> build/samples.log; fi
             done ) &
           SAMPLER=$!
-          trap 'kill $SAMPLER 2>/dev/null || true; pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
+          # Proof A (the lead's freeze-root plan): the app logs `STAGE main-late age=1` once its main thread has missed
+          # its heartbeat for 1 s; this samples the app for 1 s right then (one every 5 s at most), so the stall itself
+          # names what holds the main thread. Files are build/samples/late-HHMMSS.txt (main_stacks.py prints them).
+          ( set +e; xcrun simctl spawn "$IPHONE" log stream --style compact \
+              --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>>build/samples.log \
+              | grep --line-buffered "STAGE main-late age=1 " | while read -r _; do
+                  NOW=$(date +%s); [ $((NOW - ${LAST:-0})) -ge 5 ] || continue; LAST=$NOW
+                  P=$(pgrep -x Amika | head -1); [ -n "$P" ] || continue
+                  F="build/samples/late-$(date +%H%M%S).txt"
+                  sample "$P" 1 -mayDie -file "$F" >> build/samples.log 2>&1 || sudo -n sample "$P" 1 -mayDie -file "$F" >> build/samples.log 2>&1 \
+                    || echo "late sample $P failed: $?" >> build/samples.log
+                done ) &
+          LATE=$!
+          trap 'kill $SAMPLER 2>/dev/null || true; kill $LATE 2>/dev/null || true; pkill -f "log stream --style compact" 2>/dev/null || true; pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
+          TEST_RUNNER_AMIKA_PROBE_SWITCHES="${{ steps.ask.outputs.switches == 'yes' && '1' || '0' }}" \
           TEST_RUNNER_AMIKA_PROBE=1 TEST_RUNNER_AMIKA_PROBE_MIND="$PROBE_MIND" TEST_RUNNER_AMIKA_PROBE_MIND_SHA="$PROBE_MIND_SHA" \
           xcodebuild test-without-building -scheme AmikaPhone -configuration Release -destination "id=$IPHONE" \
             -derivedDataPath build/dd -resultBundlePath build/probe.xcresult -only-testing:AmikaPhoneUITests/ReleaseProbeUITests \
@@ -304,7 +320,7 @@ jobs:
             --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>/dev/null \
             | grep "STAGE " > build/stage.log || true
           head -4000 build/stage.log | sed 's/^/STAGE-LOG /' || true
-          # review-62 SHOULD 1: the main thread's 1 s bar, PASS or FAIL per case, her mind running and not
+          # The main thread's bar per case (the lead's ruling E: while her mind runs, no window >= 3 s, none worse than idle)
           python3 .github/scripts/main_gap_bar.py < build/stage.log || true
           exit 0
       - name: Release probe main-thread stacks

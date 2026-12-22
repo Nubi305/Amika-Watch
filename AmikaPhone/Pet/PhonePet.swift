@@ -68,6 +68,9 @@ extension PhoneModel {
     /// The snapshot is made here (it reads the model); writing it to the app group's defaults and reloading the
     /// widgets run on `petWriter`, off the main thread, newest snapshot first (crash-hunt freeze-root cause 1).
     func publishPet() {
+        guard !ReleaseProbe.noPet else { return }  // the probe's no-pet run (simulator only)
+        let started = TurnStages.started()
+        defer { TurnStages.markSlow("pet-publish", from: started) }
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },

@@ -67,6 +67,8 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     func newTurn() { startedWords = 0 }
 
     func begin() {
+        let started = TurnStages.started()
+        defer { TurnStages.markSlow("voice-begin", from: started) }
         stop()
         finishedSeconds = 0
         startedWords = 0
@@ -440,6 +442,7 @@ final class StreamingRelay {
                 case .done, .error: await readAgain()  // the closing message carries the card
                 default: break
                 }
+                let handling = TurnStages.started()  // proof C: one event's work on main, from here to the loop's end
                 let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
                 // A crisis care event: her care hold now, so her face and body stay calm through the rest of the reply
                 // (it was set only at the stream's end; crisis audit 2026-12-20, hole 13).
@@ -461,6 +464,7 @@ final class StreamingRelay {
                 if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
                 draftChanged()
                 if !draft.text.isEmpty { status.stillThinking = false }  // her first words: no longer "still thinking"
+                TurnStages.markSlow("event-slow", from: handling, "kind=\(event.probeKind)")
             }
         } catch {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.

@@ -64,7 +64,7 @@ struct LatestWinsTests {
         }
         #expect(within { worker.ran == 0 })
         worker.submit { gate.lock.withLock { gate.log.append(2) } }  // written before the wipe: must never land after it
-        DispatchQueue.global().async { gate.lock.withLock { gate.open = true } }
+        Thread { gate.lock.withLock { gate.open = true } }.start()
         worker.discardAndWait()
         #expect(gate.lock.withLock { gate.log } == [1])  // the running one finished first; the waiting one never ran
         worker.flush()

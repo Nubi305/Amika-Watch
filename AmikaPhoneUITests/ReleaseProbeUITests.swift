@@ -63,8 +63,11 @@ final class ReleaseProbeUITests: XCTestCase {
         return out
     }
 
-    /// Seconds between two looks at the app while she answers (each look is work on her main thread).
+    /// Seconds between two looks at the app while she answers (each look is work on her main thread); the no-poll
+    /// run (the lead's proof D) looks every `rarePollEvery` seconds instead.
     private static let pollEvery: TimeInterval = 3
+    private static let rarePollEvery: TimeInterval = 30
+    private var every = ReleaseProbeUITests.pollEvery
 
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         guard app.state == .runningForeground else { return }
@@ -80,7 +83,7 @@ final class ReleaseProbeUITests: XCTestCase {
         while Date().timeIntervalSince(started) < 600 {
             if app.state != .runningForeground { return false }
             if done() { return true }
-            Thread.sleep(forTimeInterval: Self.pollEvery)
+            Thread.sleep(forTimeInterval: every)
         }
         return false
     }
@@ -153,21 +156,48 @@ final class ReleaseProbeUITests: XCTestCase {
 
     // XCTest runs these in name order: the no-mind cases (about a minute each) first, so the job's 75 minutes
     // reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind).
+    /// The lead's freeze-root proof D (`release-probe switches` in docs/compile/REQUEST.md): case `mind`, then case
+    /// `mind` once with each switch, in place of the other cases (the job's minutes hold four mind runs, not eight).
+    private var switches: Bool { ProcessInfo.processInfo.environment["AMIKA_PROBE_SWITCHES"] == "1" }
+
+    private func notInSwitches() throws {
+        if switches { throw XCTSkip("the switches run: case mind and its three switches only") }
+    }
+
+    private func switchRun(_ name: String, _ extra: [String], rarePoll: Bool = false) throws {
+        guard switches else { throw XCTSkip("only in the switches run (release-probe switches)") }
+        guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
+        if rarePoll { every = Self.rarePollEvery }
+        run(name, mind + extra)
+    }
+
     func test3TextWithHerMind() throws {
         guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
         run("mind", mind)
     }
 
-    func test1TextWithNoMind() {
+    func test1TextWithNoMind() throws {
+        try notInSwitches()
         run("no-mind", [])
     }
 
     func test4TextWithHerMindAndFullBodyPack() throws {
+        try notInSwitches()
         guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
         run("mind-fullbody", mind + ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
     }
 
-    func test2TextWithNoMindAndFullBodyPack() {
+    func test2TextWithNoMindAndFullBodyPack() throws {
+        try notInSwitches()
         run("no-mind-fullbody", ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
     }
+
+    /// Her pet never published (her widgets, its file and the Live Activity).
+    func test5TextWithHerMindNoPet() throws { try switchRun("mind-nopet", ["-AmikaProbeNoPet"]) }
+
+    /// She never speaks (no audio session, no voice, no system voice).
+    func test6TextWithHerMindNoVoice() throws { try switchRun("mind-novoice", ["-AmikaProbeNoVoice"]) }
+
+    /// The test looks at the app every 30 s, not 3 s, while she answers (XCTest's queries run on her main thread).
+    func test7TextWithHerMindNoPoll() throws { try switchRun("mind-nopoll", [], rarePoll: true) }
 }

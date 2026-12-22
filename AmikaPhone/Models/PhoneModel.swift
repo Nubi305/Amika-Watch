@@ -2478,6 +2478,7 @@ extension PhoneModel {
         // Who says it: D-57 for a Watch turn; the iPhone (Voice on, not quiet hours) for its own (AmikaCore TurnOrigin).
         let speaks = fromWatch ? PhoneTalkVoice.shared.phoneSpeaks(turnId: id, settings: settings)
             : settings.voice && !settings.quietHours.contains(Date(), calendar: .current) && appSpeaks(id)  // 38-5
+                && !ReleaseProbe.noVoice  // the probe's no-voice run (simulator only)
         let label = BrainChoice.label(iPhoneWasChosen: true)
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it

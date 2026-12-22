@@ -46,6 +46,8 @@ final class MouthSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked Senda
         let box = UtteranceBox(utterance)
         Self.audio.async { [self] in  // self is Sendable (above); the synthesizer is reached through it
             let utterance = box.utterance
+            let started = TurnStages.started()
+            defer { TurnStages.markSlow("speech-speak", from: started) }  // proof C, on this queue
             if !synthesizer.isSpeaking {
                 let text = utterance.speechString
                 let rate = Double(utterance.rate)

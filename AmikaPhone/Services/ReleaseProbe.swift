@@ -7,6 +7,7 @@
 // Written on Linux; compiled and run by Compile's release-probe job (macOS).
 import AmikaCore
 import CryptoKit
+import Darwin
 import Foundation
 import os
 
@@ -20,10 +21,26 @@ enum ReleaseProbe {
         guard let i = args.firstIndex(of: "-AmikaProbeMind"), i + 2 < args.count else { return nil }
         return (args[i + 1], args[i + 2].lowercased())
     }()
+
+    /// The lead's freeze-root proof D, one per run of case `mind`: her pet is never published (`-AmikaProbeNoPet`), or
+    /// she never speaks (`-AmikaProbeNoVoice`). (`-AmikaProbeNoPoll` is the UI test's own: it looks at the app rarely.)
+    static let noPet: Bool = active && ProcessInfo.processInfo.arguments.contains("-AmikaProbeNoPet")
+    static let noVoice: Bool = active && ProcessInfo.processInfo.arguments.contains("-AmikaProbeNoVoice")
     #else
     static let active = false
     static let mind: (path: String, sha256: String)? = nil
+    static let noPet = false
+    static let noVoice = false
     #endif
+
+    /// Proof C: ChatView's body counts itself here (each main-gap window logs how many times it ran). One read on a
+    /// device build.
+    static func chatBody() {
+        #if targetEnvironment(simulator)
+        guard active else { return }
+        bodies.add()
+        #endif
+    }
 
     /// crash-hunt stall step 1: with the probe on, her turn's stages (TurnStages: a stage, seconds, a count; never
     /// words) go to the unified log under amika.phone / stage, which Compile's release-probe job prints. A device build
@@ -35,9 +52,11 @@ enum ReleaseProbe {
         TurnStages.sink = { line in log.notice("\(line, privacy: .public)") }
         let args = ProcessInfo.processInfo.arguments
         let name = args.firstIndex(of: "-AmikaProbeCase").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "?"
-        log.notice("STAGE launch case=\(name, privacy: .public) mind=\(mind != nil)")
+        log.notice("STAGE launch case=\(name, privacy: .public) mind=\(mind != nil) nopet=\(noPet) novoice=\(noVoice)")
+        mainPort = mach_thread_self()  // startStageLog runs on the main thread, at launch
         mainBeat(log)
         mainGap(log)
+        mainLate(log)
         #endif
     }
 
@@ -72,8 +91,11 @@ enum ReleaseProbe {
         let gaps = Gaps(now: ProcessInfo.processInfo.systemUptime)
         timer.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(5))
         timer.setEventHandler {
-            if let window = gaps.beat(now: ProcessInfo.processInfo.systemUptime) {
-                log.notice("STAGE main-gap max=\(String(format: "%.3f", window.max), privacy: .public) beats=\(window.beats)")
+            let now = ProcessInfo.processInfo.systemUptime
+            let cpu = threadStat(mainPort)?.cpu ?? 0
+            lastBeat.set(now: now, cpu: cpu)
+            if let window = gaps.beat(now: now, cpu: cpu) {
+                log.notice("STAGE main-gap max=\(String(format: "%.3f", window.max), privacy: .public) beats=\(window.beats) cpu=\(String(format: "%.3f", window.cpu), privacy: .public) body=\(bodies.take())")
             }
         }
         timer.resume()
@@ -86,18 +108,133 @@ enum ReleaseProbe {
     private final class Gaps: @unchecked Sendable {
         private var last: Double
         private var windowStart: Double
+        private var windowCPU: Double?
         private var max = 0.0
         private var beats = 0
         init(now: Double) { (last, windowStart) = (now, now) }
-        /// Notes one beat; every 5 s, the window that ended (its longest gap and beats), and a new one begins.
-        func beat(now: Double) -> (max: Double, beats: Int)? {
+        /// Notes one beat; every 5 s, the window that ended (its longest gap, beats, and the main thread's CPU
+        /// seconds in it), and a new one begins.
+        func beat(now: Double, cpu: Double) -> (max: Double, beats: Int, cpu: Double)? {
+            if windowCPU == nil { windowCPU = cpu }
             max = Swift.max(max, now - last)
             last = now
             beats += 1
             guard now - windowStart >= 5 else { return nil }
-            defer { (windowStart, max, beats) = (now, 0, 0) }
-            return (max, beats)
+            let used = cpu - (windowCPU ?? cpu)
+            defer { (windowStart, max, beats, windowCPU) = (now, 0, 0, cpu) }
+            return (max, beats, used)
         }
+    }
+
+    // MARK: - the lead's freeze-root proofs A and B
+
+    /// The main thread's Mach port, taken on it at launch; read off main by `mainLate`.
+    nonisolated(unsafe) private static var mainPort: thread_act_t = 0
+    private static let lastBeat = Beat()
+    private static let bodies = Tally()
+
+    /// A: while the main thread has not beaten for 1, 2, 4, 8, 16, 32 s, a thread of its own logs
+    /// `STAGE main-late age=<n> cpu=<s> state=<s>` (compile.yml samples the app on `age=1`). B: every 250 ms of a stall
+    /// it reads the main thread's run state; when the main thread beats again it logs
+    /// `STAGE main-stall s=<s> cpu=<s> running=<n> waiting=<n> other=<n>`: CPU used and mostly running is starved or
+    /// busy; little CPU and mostly waiting is blocked (a lock, a semaphore, a synchronous call).
+    private static func mainLate(_ log: Logger) {
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "amika.probe.late", qos: .userInteractive))
+        let stall = Stall()
+        timer.schedule(deadline: .now() + 1, repeating: 0.25, leeway: .milliseconds(20))
+        timer.setEventHandler {
+            let (beatAt, beatCPU) = lastBeat.read()
+            let age = ProcessInfo.processInfo.systemUptime - beatAt
+            let stat = threadStat(mainPort)
+            if let ended = stall.tick(beatAt: beatAt, age: age, state: stat?.state) {
+                let cpu = (stat?.cpu ?? beatCPU) - ended.cpuAtStart
+                log.notice("STAGE main-stall s=\(String(format: "%.2f", ended.seconds), privacy: .public) cpu=\(String(format: "%.2f", cpu), privacy: .public) running=\(ended.running) waiting=\(ended.waiting) other=\(ended.other)")
+            }
+            if let level = stall.crossed(age: age, cpu: beatCPU) {
+                let used = (stat?.cpu ?? beatCPU) - beatCPU
+                log.notice("STAGE main-late age=\(level) cpu=\(String(format: "%.2f", used), privacy: .public) state=\(stateName(stat?.state), privacy: .public)")
+            }
+        }
+        timer.resume()
+        lateTimer = timer
+    }
+
+    nonisolated(unsafe) private static var lateTimer: DispatchSourceTimer?
+
+    /// The main thread's CPU seconds so far and its run state (TH_STATE_*), or nil.
+    private static func threadStat(_ port: thread_act_t) -> (cpu: Double, state: Int32)? {
+        guard port != 0 else { return nil }
+        var info = thread_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { thread_info(port, thread_flavor_t(THREAD_BASIC_INFO), $0, &count) }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        let cpu = Double(info.user_time.seconds) + Double(info.user_time.microseconds) / 1e6
+            + Double(info.system_time.seconds) + Double(info.system_time.microseconds) / 1e6
+        return (cpu, info.run_state)
+    }
+
+    private static func stateName(_ state: Int32?) -> String {
+        switch state {
+        case .some(TH_STATE_RUNNING): "running"
+        case .some(TH_STATE_WAITING): "waiting"
+        case .some(TH_STATE_UNINTERRUPTIBLE): "uninterruptible"
+        case .some(TH_STATE_STOPPED): "stopped"
+        case .some(TH_STATE_HALTED): "halted"
+        default: "unknown"
+        }
+    }
+
+    /// The main thread's last beat: its time and its CPU seconds then (written on main, read by `mainLate`).
+    private final class Beat: @unchecked Sendable {
+        private let lock = NSLock()
+        private var at = ProcessInfo.processInfo.systemUptime
+        private var cpu = 0.0
+        func set(now: Double, cpu: Double) { lock.withLock { (at, self.cpu) = (now, cpu) } }
+        func read() -> (at: Double, cpu: Double) { lock.withLock { (at, cpu) } }
+    }
+
+    /// One stall at a time, on `mainLate`'s queue only: the levels logged and the run states seen.
+    private final class Stall: @unchecked Sendable {
+        private var beatAt = -1.0
+        private var level = 0
+        private var startCPU = 0.0
+        private var seen = (running: 0, waiting: 0, other: 0)
+        private static let levels = [1, 2, 4, 8, 16, 32]
+
+        /// The stall that ended (the main thread beat again after one of 1 s or more), if any; counts `state` while late.
+        func tick(beatAt now: Double, age: Double, state: Int32?) -> (seconds: Double, cpuAtStart: Double, running: Int, waiting: Int, other: Int)? {
+            var ended: (Double, Double, Int, Int, Int)?
+            if now != beatAt {
+                if level > 0 { ended = (now - beatAt, startCPU, seen.running, seen.waiting, seen.other) }
+                (beatAt, level, seen) = (now, 0, (0, 0, 0))
+            }
+            if age >= 1 {
+                switch state {
+                case .some(TH_STATE_RUNNING): seen.running += 1
+                case .some(TH_STATE_WAITING): seen.waiting += 1
+                default: seen.other += 1
+                }
+            }
+            return ended.map { (seconds: $0.0, cpuAtStart: $0.1, running: $0.2, waiting: $0.3, other: $0.4) }
+        }
+
+        /// The next level this stall crossed, once each.
+        func crossed(age: Double, cpu: Double) -> Int? {
+            guard level < Self.levels.count, age >= Double(Self.levels[level]) else { return nil }
+            if level == 0 { startCPU = cpu }
+            level += 1
+            return Self.levels[level - 1]
+        }
+    }
+
+    /// ChatView's bodies since the last main-gap window (proof C).
+    private final class Tally: @unchecked Sendable {
+        private let lock = NSLock()
+        private var n = 0
+        func add() { lock.withLock { n += 1 } }
+        func take() -> Int { lock.withLock { defer { n = 0 }; return n } }
     }
 
     /// Kept for the life of the app (a released timer source stops).
