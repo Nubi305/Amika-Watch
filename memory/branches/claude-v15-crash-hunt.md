@@ -428,3 +428,9 @@ Compile 50884777287 (fce8156af) failed to build both apple and release-probe on 
 Why: The Linux gate compiles only AmikaCore, so this reached the Mac build and cost a release-probe run.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56417 The release probe's main-gap bar measured XCTest's own queries (Compile 50923883147)
+Compile 50923883147 (d1ed90c5c, all jobs green, 16/16 probe turns answered): MAIN-GAP-BAR FAIL 6 of 6 (no-mind 15.8 s, mind running 26.0 s). All 7 main-thread samples (main_stacks.py) have XCTest's XCTElementQuery/__XCTPerformOnMainRunLoop (predicate evaluation by valueForKey over the snapshot tree) as the heavy path, with no frame of Amika, SwiftUI, audio or image code. The probe polled every 0.5 s with two descendants(.any) queries plus app.snapshot(). Changed to one snapshot walk every 3 s (ReleaseProbeUITests.screen). Same run: prompt-read prefill 4-25 s per turn on the runner CPU (first token 42.6 s cold); scaffold-cut fired in 6 turns.
+Why: The 1 s main-thread bar failed on every case, with and without her mind; the samples say the waiting test, not her code,
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

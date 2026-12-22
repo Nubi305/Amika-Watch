@@ -29,22 +29,42 @@ final class ReleaseProbeUITests: XCTestCase {
     /// The chat lines on screen, top to bottom, from one snapshot of the app (a query then an index raced the list:
     /// probe 50703768283, "No matches found for Element at index 8"). Chat is a lazy list: a bubble scrolled off is
     /// not in the tree, so the last line on screen is read, not a count (probe 50685594947: 1 -> 1 after "long").
-    private func linesOnScreen(_ app: XCUIApplication) -> [(id: String, label: String)] {
+    private func linesOnScreen(_ app: XCUIApplication) -> [(id: String, label: String)] { screen(app).lines }
+
+    /// What the probe waits on, from ONE snapshot of the app: the chat lines, and whether Stop and the queue's Send
+    /// now show. Compile 50923883147's main-thread samples: XCTest answers a query on the app's own main thread
+    /// (XCTElementQuery walking the tree with valueForKey), so three queries every 0.5 s held her main thread for
+    /// seconds and the main-gap bar measured the probe. One walk every `pollEvery` seconds keeps the probe off it.
+    private func screen(_ app: XCUIApplication) -> Screen {
         // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (SettingsNav's shape).
-        MainActor.assumeIsolated { Self.linesOnMain(app) }
+        MainActor.assumeIsolated { Self.screenOnMain(app) }
+    }
+
+    private struct Screen {
+        var lines: [(id: String, label: String)] = []
+        var stop = false
+        var queued = false
     }
 
     @MainActor
-    private static func linesOnMain(_ app: XCUIApplication) -> [(id: String, label: String)] {
-        guard let root = try? app.snapshot() else { return [] }
-        var out: [(id: String, label: String)] = []
+    private static func screenOnMain(_ app: XCUIApplication) -> Screen {
+        guard let root = try? app.snapshot() else { return Screen() }
+        var out = Screen()
         var stack: [XCUIElementSnapshot] = [root]
         while let node = stack.popLast() {
-            if node.identifier == "chatHerLine" || node.identifier == "chatHisLine" { out.append((node.identifier, node.label)) }
+            switch node.identifier {
+            case "chatHerLine", "chatHisLine": out.lines.append((node.identifier, node.label))
+            case "chatStop": out.stop = true
+            case "queueSendNow": out.queued = true
+            default: break
+            }
             stack.append(contentsOf: node.children.reversed())
         }
         return out
     }
+
+    /// Seconds between two looks at the app while she answers (each look is work on her main thread).
+    private static let pollEvery: TimeInterval = 3
 
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         guard app.state == .runningForeground else { return }
@@ -60,7 +80,7 @@ final class ReleaseProbeUITests: XCTestCase {
         while Date().timeIntervalSince(started) < 600 {
             if app.state != .runningForeground { return false }
             if done() { return true }
-            Thread.sleep(forTimeInterval: 0.5)
+            Thread.sleep(forTimeInterval: Self.pollEvery)
         }
         return false
     }
@@ -101,7 +121,7 @@ final class ReleaseProbeUITests: XCTestCase {
                 guard send(app, "And one more thing while you answer.") else { XCTFail("\(case_): second send"); return }
             }
             let sent = Date()
-            let answered = poll(app) { !element(app, "chatStop").exists && linesOnScreen(app).last?.id == "chatHerLine" }
+            let answered = poll(app) { let now = screen(app); return !now.stop && now.lines.last?.id == "chatHerLine" }
             guard alive(app, case_, message.name) else {
                 screenshot(app, "probe-\(case_)-\(message.name)-dead")
                 return
@@ -112,14 +132,15 @@ final class ReleaseProbeUITests: XCTestCase {
             guard answered else {
                 // What was still going: a Stop button is a turn still running (a spin), none is a turn that ended
                 // with no line of hers.
-                print("PROBE \(case_) \(message.name): NOT ANSWERED in 600 s; stop shown=\(element(app, "chatStop").exists) queued=\(element(app, "queueSendNow").exists)")
+                let now = screen(app)
+                print("PROBE \(case_) \(message.name): NOT ANSWERED in 600 s; stop shown=\(now.stop) queued=\(now.queued)")
                 screenshot(app, "probe-\(case_)-\(message.name)-unanswered")
                 XCTFail("\(case_): no line from her for \(message.name) and no end of the turn within 600 s")
                 return  // the next messages would only queue behind it; the job's time goes to the next case
             }
         }
         // The queued message is answered too.
-        _ = poll(app) { !element(app, "chatStop").exists && !element(app, "queueSendNow").exists }
+        _ = poll(app) { let now = screen(app); return !now.stop && !now.queued }
         _ = alive(app, case_, "queue drained")
         screenshot(app, "probe-\(case_)-end")
     }
