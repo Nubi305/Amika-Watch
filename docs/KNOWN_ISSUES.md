@@ -166,9 +166,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
   change). memory.py's `_low_lately` does the same since care-after.
 
-- **Care after a hard moment: what it does not do (care-after, 2026-12-22; docs/CRISIS.md).** Kind words of her mind's
-  that are on no form of the closed list are dropped, so during the episode she often says a fixed line; an ordinary
-  question (not a plain ask like the time) gets a gentle line and no answer until the next morning. "Forget that" said
+- **Care after a hard moment: what it does not do (care-after, 2026-12-22; docs/CRISIS.md).** She is plainer
+  while the episode lasts, until the next morning or longer: of her mind's words only 80 whole sentences are ever said, so
+  a kind sentence in other words is dropped and she often says a fixed line, the same few again and again; an ordinary
+  question gets a gentle line and "We can come back to it later.", and she does not bring it up herself. A plain ask is
+  read by a few closed patterns: asked another way, or beside a heavy word ("take", "train", "high"), it gets no answer.
+  The calendar, what is set and a booking are said by the time alone, never what they are. Other fixed lines of the hands
+  (which of several to cancel, a list, a message or calendar entry read back, music, the weather somewhere they named) still
+  repeat the person's own words or a place. "Forget that" said
   in the episode is not run by the rules in talk on the Mac (the memory screen's Forget is). A flag on the iPhone's own
   path is not known to a Mac that answers a later turn, and the other way round; so too with her asking how they are:
   when one asked and the other answers next, that other one's memory stays careful up to a day past the due morning, and

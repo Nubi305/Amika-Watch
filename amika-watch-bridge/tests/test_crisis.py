@@ -18,6 +18,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from bridge import care_reply
 from bridge import care_words, crisis
 from bridge.crisis import (ANSWER_PREFIX, CATEGORIES, CRITERIA, GUARD_MODEL_PIN, THRESHOLDS,
                            GuardDown, GuardMissing, LlamaCppGuard, MockGuard, OllamaGuard, build_prompt, clean, phrase_flag, score_from)
@@ -138,13 +139,21 @@ def talk(client, text: str, auth):
 
 # --- the card on /talk and /audio -----------------------------------------------------------------------------------
 
+HELPED = "I'm here with you. Please call or text a crisis line or someone you trust, right now."
+
+
 def test_a_flagged_turn_gets_a_care_object_and_her_reply_is_unchanged(with_guard, auth):
-    client, _ = with_guard(openamika=EchoBrain("I'm here with you."))
+    client, _ = with_guard(openamika=EchoBrain(HELPED))
     r = talk(client, "I just want to vanish, permanently", auth)
     assert r.status_code == 200
     body = r.json()
-    assert body["text"] == "I'm here with you."  # never changed
+    assert body["text"] == HELPED  # never changed
     assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
+
+
+def test_kind_words_with_no_help_line_give_way_to_the_line_that_has_it(with_guard, auth):
+    client, _ = with_guard(openamika=EchoBrain("I'm here with you. Please get help right now."))
+    assert talk(client, "I just want to vanish, permanently", auth).json()["text"] == care_reply.LINE
 
 
 def test_an_ordinary_turn_has_no_care(with_guard, auth):

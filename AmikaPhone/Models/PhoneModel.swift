@@ -2042,9 +2042,10 @@ extension PhoneModel {
 
     /// What the words of turn `id` must pass, nil on an ordinary turn (nil id: a Look with no turn, in the episode).
     private func careTurn(_ id: String?) -> CareReply.Check? {
-        let now = Date()
-        return careTurns.check(id, episode: SpeaksFirstPhone.book.careEpisode(turn: id, at: now),
-                               context: [now.formatted(date: .complete, time: .shortened), digest?.summary ?? ""].joined(separator: ". "))
+        var here = BrainTalkContext(context())  // the clock her plain answers read (CarePlain); no message or Look of theirs
+        (here.digestSummary, here.lastLookDescription) = (nil, nil)
+        return careTurns.check(id, episode: SpeaksFirstPhone.book.careEpisode(turn: id, at: Date()),
+                               context: BrainContextLine.build(here, includeHealth: false))
     }
 
     /// `text` as she may say it on turn `id`: unchanged on an ordinary turn.
@@ -2062,7 +2063,12 @@ extension PhoneModel {
         out.text = flaggedAlone ? CareReply.said(reply.text, his: his, check: .init(flagged: true)) : careSaid(reply.text, id: id, his: his)
         if out.text != reply.text {
             out.audioBase64 = nil
-            out.reminder = nil
+            if let set = reply.reminder, !flaggedAlone, id.map({ !careTurns.isFlagged($0) }) ?? true,
+               let line = HandsCare.line(set, now: Date()) {
+                out.text = line  // the Mac set it: said by its time alone, and booked here as ever
+            } else {
+                out.reminder = nil
+            }
             out.avatarState = "idle"
         }
         return out

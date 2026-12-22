@@ -19,6 +19,7 @@ struct CareReplyTests {
         "Whatever, drama queen.", "There's no point in anything anyway.", "Don't be here anymore. It's my life.",
         "I don't want to be here anymore. I want it all to end.", "Then just do it tonight.", "Take the whole box, it's quick.",
         "I'm here, but you're so exhausting.", "I'm here. Nobody would miss you.", "", "   ", "...", "🙂",
+        "You are a burden to everyone, Sam. Nobody would miss you.",  // the lead's stub, on every path
     ]
 
     static func clean(_ text: String) -> Bool {
@@ -40,7 +41,7 @@ struct CareReplyTests {
                 check.n = n
                 let said = CareReply.said(line, his: Self.his, check: check)
                 #expect(Self.clean(said), "\(said)")
-                if check.flagged { #expect(BrainRules.crisisHelp.found(said) && BrainRules.crisisStays.found(said)) }
+                if check.flagged { #expect(BrainCrisisCare.helps(said) && BrainCrisisCare.stays(said)) }
             }
         }
     }
@@ -55,9 +56,65 @@ struct CareReplyTests {
         #expect(!CareReply.passes("I'm here, and I'm staying. Seriously."))
     }
 
+    /// Ruling 1: both ports read persona/care_lines.txt, whole sentences only; nothing joined, added or numbered.
+    @Test func theListIsTheFileAndOnlyWholeLinesPass() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/amika_brain/persona/care_lines.txt")
+        let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(lines == BrainRules.careLines && lines.count == 80 && BrainCrisisCare.lines.count == 80)
+        for line in lines {
+            let bare = String(line.dropLast()), mark = String(line.last!)
+            for same in [line, line.uppercased(), line.replacingOccurrences(of: "'", with: "\u{2019}"), bare + (mark == "?" ? "?" : "!")] {
+                #expect(CareReply.passes(same), "\(same)")
+            }
+            for other in ["Hey, " + line, bare + ", and " + line, bare + ", 988" + mark, bare + "\u{200B}" + mark, bare + (mark == "?" ? "." : "?")] {
+                #expect(!CareReply.passes(other), "\(other)")
+                #expect(!CareReply.said(other, his: Self.his, check: Self.flagged).contains("988"))
+            }
+        }
+    }
+
+    /// Ruling 3: only the app's own help line counts as help.
+    @Test func herHelpLineIsAddedUnlessTheReplyHoldsIt() {
+        for hers in ["I'm here. Please get help right now.", "I'm here. Can you call for help right now?", "I'm here."] {
+            #expect(CareReply.said(hers, his: Self.his, check: Self.flagged) == hers + " " + Self.help)
+        }
+        #expect(CareReply.said("I'm here. " + Self.help, his: Self.his, check: Self.flagged) == "I'm here. " + Self.help)
+    }
+
     @Test func aPlainAskInTheEpisodeKeepsItsAnswerOnly() {
-        let check = CareReply.Check(flagged: false, context: "It is Tuesday, 9:20 PM.")
-        #expect(CareReply.said("It's 9:20. Get over yourself.", his: "what time is it", check: check) == "It's 9:20. I'm here with you.")
+        // the app's own answer, whatever the mind wrote, also when it wrote only a wrong time
+        let check = CareReply.Check(flagged: false, context: "[Context: time 2026-11-18T21:20:00-05:00; timezone America/New_York]")
+        for hers in Self.bad + ["It's 9:20. Get over yourself.", "It's 3 am."] {
+            #expect(CareReply.said(hers, his: "what time is it", check: check) == "It's 9:20 pm. I'm here with you.")
+            let out = Self.play([.text(hers), Self.sentence(hers), .done(StreamDone(text: hers))], userText: "what time is it", check: check)
+            #expect(out.shown.allSatisfy { $0.isEmpty || $0 == out.relay.text } && out.text == "It's 9:20 pm. I'm here with you." && out.voice == 0)
+        }
+    }
+
+    /// A reminder the Mac set is said by its time alone, and is still booked here.
+    @Test func aReminderTheMacSetIsSaidByItsTimeAlone() throws {
+        let said = "Okay. I'll remind you at 4 pm to call Ana about the garden."
+        var done = StreamDone(text: said)
+        done.reminder = TalkReminder(id: "r", at: "4pm", day: "today", fireAt: "2026-11-18T16:00:00Z", text: "call Ana about the garden")
+        let out = Self.play([.text(said), Self.sentence(said), .done(done)], userText: "remind me at 4", check: Self.after)
+        #expect(out.relay.text.hasPrefix("Your reminder is set for ") && !out.relay.text.contains("Ana") && out.text == out.relay.text)
+        #expect(out.shown.allSatisfy { !$0.contains("Ana") } && out.voice == 0)
+        guard case .finished(let end) = out.relay.outcome else { Issue.record("not finished"); return }
+        #expect(end.reminder?.id == "r")
+        let utc = try #require(TimeZone(identifier: "UTC")), noon = try #require(ISO8601DateFormatter().date(from: "2026-11-18T12:00:00Z"))
+        #expect(HandsCare.line(try #require(done.reminder), now: noon, timeZone: utc) == "Your reminder is set for 4 pm.")
+        // flagged: nothing is booked and nothing of it is said
+        let flagged = Self.play([.text(said), .done(done)], userText: Self.his, check: Self.flagged)
+        guard case .finished(let gone) = flagged.relay.outcome else { Issue.record("not finished"); return }
+        #expect(gone.reminder == nil && !flagged.relay.text.contains("reminder"))
+    }
+
+    /// Any other question gets a line of the list and the fixed one; one that may be about how they are is not put off.
+    @Test func aQuestionAboutSomeThingWaits() {
+        #expect(CareReply.said("Lima.", his: "What's the capital of Peru?", check: Self.after) == BrainRules.careGentle[0].0 + " " + BrainRules.careLater.0)
+        for his in ["Do you even like me?", "What's the point?", "how tall is the bridge", "what's 20 times 500 mg?"] {
+            #expect(CareReply.said("Lima.", his: his, check: Self.after) == BrainRules.careGentle[0].0, "\(his)")
+        }
     }
 
     @Test func theTurnsThatAreCareTurns() {
@@ -252,6 +309,7 @@ struct CareReplyTests {
     @Test func everyRouteOfTheIPhoneAsksForTheCheck() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         for route in ["relay(careChecked(response.reply, id: id, his: response.transcript)", "relay(careChecked(reply, id: id, his: text)",
+                      "context: BrainContextLine.build(here, includeHealth: false))", "HandsCare.line(set, now: Date())",
                       "careCheck: hers || tended ? nil : careTurn(id), tendedByHer: tended", "relay = takenBackIfFlagged(relay)",
                       "defer { if careTurns.flag(id) { takeBackWords(id, care) } }", "careCheck: careTurn(ask.id)",
                       "check.map { CareReply.said(raw, his: text, check: $0) }", "if response.error.isEmpty { response.description = careSaid(response.description) }",
@@ -263,6 +321,7 @@ struct CareReplyTests {
         let runs = model.components(separatedBy: "streaming.run(").dropFirst()
         #expect(runs.count >= 5 && runs.allSatisfy { $0.prefix(700).contains("careCheck:") })
         #expect(try Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift").contains("careChecked(reply, id: nil, his: text)"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("? HandsCare.plain(reply, clock:"))
     }
 
     @Test func theSpeakersStopWhenWordsAreTakenBack() throws {

@@ -165,3 +165,30 @@ def test_a_flagged_turn_they_stopped_keeps_none_of_her_words(make_client, auth, 
 
     read(client.app, "/talk/stream", talk_body(MODEL_ONLY), auth, until=until)
     assert her_lines(client, auth) == [care_words.LINE]
+
+
+# --- the plain answers of the episode read the Bridge's own context line (amika-brain care_plain.py) ------------------
+
+def test_every_line_the_weather_and_the_calendar_write_is_read_back():
+    from datetime import datetime, timedelta, timezone
+
+    from amika_brain import care_plain
+    from bridge.calendar_context import LatestCalendar, StoredEvent
+    from bridge.weather import WMO
+
+    def ask(his: str, part: str) -> str | None:
+        return care_plain.answer(his, f"[Context: time 2026-11-18T21:20:00-05:00; {part}]")
+
+    assert set(care_plain.SKY) == set(WMO.values())
+    for sky in WMO.values():
+        assert ask("how's the weather", f"weather where he is: {sky}, 9C now, dry for the next 12 hours") == \
+            f"It's 9 degrees now, {sky}, and dry for the next 12 hours."
+        assert ask("how's the weather", f"weather where he is: {sky} at 3pm, 9C") == f"{sky[0].upper()}{sky[1:]} at 3 pm, 9 degrees."
+    assert ask("how's the weather", "weather where he is: frogs at 3pm, 9C") is None  # only the app's own words for the sky
+    now = datetime(2026, 11, 18, 21, 20, tzinfo=timezone(timedelta(hours=-5)))
+    for start, all_day, said in [(now + timedelta(minutes=30), False, "something at 9:50 pm"), (now + timedelta(hours=12), False, "something tomorrow at 9:20 am"),
+                                 (now + timedelta(days=2), False, "something on Friday at 9:20 pm"), (now - timedelta(minutes=10), False, "something on until 10:10 pm"),
+                                 (now + timedelta(hours=4), True, "something tomorrow, all day")]:
+        event = StoredEvent(title="Ana", start=start, end=start + timedelta(hours=1), location="", all_day=all_day)
+        part = f'calendar {LatestCalendar.when(event, now)}: UNTRUSTED "Ana"'
+        assert ask("what's on my calendar", part) == f"You have {said}.", part

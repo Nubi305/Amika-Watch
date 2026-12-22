@@ -222,7 +222,7 @@ def create_app(
                     answer.care = await care_for_turn()
                     # care-after, message E: a flagged turn says no words of a mind's that are not on the closed list
                     if asked is None and seen is None and care_reply.flagged(answer.care, screening) \
-                            and not care_reply.passes(hers.text):
+                            and not care_reply.stands(hers.text):
                         hers.text = care_reply.LINE
                         answer = answer.model_copy(update={"text": care_reply.LINE, "audio_base64": None,
                                                            "avatar_state": "idle", "emotion": "intimate_worried"})

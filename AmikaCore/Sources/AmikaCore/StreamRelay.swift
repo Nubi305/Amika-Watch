@@ -143,8 +143,9 @@ public struct StreamRelay: Sendable {
             return [last(fallback: done.fallback, error: done.error, now: now)]
         }
         let raw = (done.text.isEmpty ? text + heldText : done.text).trimmingCharacters(in: .whitespacesAndNewlines)
-        // the Bridge's own fixed line for a reminder it set: only where the turn itself is not flagged
-        let said = !check.flagged && done.reminder != nil ? raw : CareReply.said(raw, his: his, check: check)
+        // a reminder the Bridge set (never on a flagged turn): the app says when, not the words it was given
+        let set = check.flagged ? nil : done.reminder.flatMap { HandsCare.line($0, now: Date(timeIntervalSince1970: now)) }
+        let said = set ?? CareReply.said(raw, his: his, check: check)
         guard said.hasPrefix(text) else { return replace(with: said, now: now) }
         var out: [TalkReplyChunk] = []
         let rest = String(said.dropFirst(text.count))
@@ -157,7 +158,7 @@ public struct StreamRelay: Sendable {
         if careReplaced {
             speech.append(StreamSentence(index: 0, text: rest.trimmingCharacters(in: .whitespaces), avatarState: "idle"))
             done.avatarState = "idle"
-            done.reminder = nil
+            if set == nil { done.reminder = nil }
         } else {
             for sentence in heldSentences { out += voiced(sentence, now: now) }
         }

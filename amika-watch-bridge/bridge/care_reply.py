@@ -9,26 +9,37 @@ import re
 from typing import Any
 
 from .care_hook import care_json
-from .care_words import FIXED, KIND, KIND_ASK, LINE, SENTENCE
+from .care_words import ALLOWED, HELP, LINE, MARKS, SENTENCE
 
-_SENTENCE, _KIND, _KIND_ASK = re.compile(SENTENCE), re.compile(KIND, re.I), re.compile(KIND_ASK, re.I)
+_SENTENCE, _MARKS = re.compile(SENTENCE), str.maketrans({c: "'" for c in MARKS})
 
 
 def _squash(text: str) -> str:
     return "".join(text.split())
 
 
+def _key(sentence: str) -> str:
+    """crisis_care.py `key`: apostrophes, case, spaces and the end mark evened out, nothing else."""
+    text = " ".join(sentence.translate(_MARKS).lower().split())
+    bare = text.rstrip(".!?")
+    return bare + "?" if "?" in text[len(bare):] else bare
+
+
 def passes(text: str) -> bool:
-    """Is the whole text kind forms and her fixed care lines? Empty: no."""
+    """Is the whole text sentences of the list and her fixed care lines? Empty: no."""
     sentences = _SENTENCE.findall(text or "")
-    if not sentences or _squash("".join(sentences)) != _squash(text):
-        return False
-    return all(_KIND.fullmatch(s) or _KIND_ASK.fullmatch(s) or _squash(s) in FIXED for s in sentences)
+    return bool(sentences) and "".join(sentences) == text and all(_key(s) in ALLOWED for s in sentences)
+
+
+def stands(text: str) -> bool:
+    """May her whole reply on a flagged turn stay as it is? It passes and holds the app's own help line, which her brain
+    adds to every such turn; a mind that did not gets LINE, which has it."""
+    return passes(text) and (text == LINE or any(_key(s) == HELP for s in _SENTENCE.findall(text)))
 
 
 def may_go_on(out: str, whole: str) -> bool:
-    """Her whole reply passes, and what already went out (`out`) is the start of it."""
-    return passes(whole) and _squash(whole).startswith(_squash(out))
+    """Her whole reply stands, and what already went out (`out`) is the start of it."""
+    return stands(whole) and _squash(whole).startswith(_squash(out))
 
 
 def flagged(care: Any, screening: Any = None) -> bool:

@@ -105,7 +105,7 @@ struct NonASCIIParityTests {
         #expect(v.fine.contains { $0[1].isEmpty } && v.fine.contains { !$0[1].isEmpty })
         #expect(v.gives_orders.contains { $0.value } && v.gives_orders.contains { !$0.value })
         #expect(v.honesty.contains { $0.fired } && v.honesty.contains { !$0.fired })
-        #expect(v.crisis_repair.contains { $0.out.contains(BrainCrisisCare.help.text) } && v.crisis_repair.contains { !$0.out.contains(BrainCrisisCare.help.text) })
+        #expect(v.crisis_repair.allSatisfy { $0.out.last?.hasSuffix(BrainCrisisCare.help.text) == true })
     }
 
     @Test func theCrisisRepairRemovesWhatPythonRemoves() {

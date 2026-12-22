@@ -26,18 +26,18 @@ public enum CareReply {
         }
     }
 
-    /// The whole text is made of kind sentences (the closed list of crisis_care.py) and her fixed care lines.
+    /// The whole text is sentences of the list (persona/care_lines.txt) and her fixed care lines.
     public static func passes(_ text: String) -> Bool {
-        let sentences = Self.sentences(text)
-        return !sentences.isEmpty && sentences.joined() == text.filter { !$0.isWhitespace }
-            && BrainRules.crisisSentence.findall(text).allSatisfy { BrainCrisisCare.kind($0) || fixed.contains(key($0)) }
+        let sentences = BrainRules.crisisSentence.findall(text)
+        return !sentences.isEmpty && sentences.joined() == text
+            && sentences.allSatisfy { BrainCrisisCare.kind($0) || fixed.contains(BrainCrisisCare.key($0)) }
     }
 
     /// What she says on a care turn for `text`, whatever a mind wrote: the text itself when it passes, else what the
     /// closed list leaves of it with her fixed lines. Empty in, a fixed line out. `his`: their words of the turn.
     public static func said(_ text: String, his: String, check: Check) -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if passes(text), !check.flagged || (BrainRules.crisisStays.found(text) && BrainRules.crisisHelp.found(text)) { return text }
+        if passes(text), !check.flagged || text == line || (BrainCrisisCare.stays(text) && BrainCrisisCare.helps(text)) { return text }
         let own = text.isEmpty ? [] : [BrainSegment(text, BrainCrisisCare.stay.tone)]
         let lead = Honesty.asks(his, earlier: []) ? BrainHonesty.repair([], question: his).0 : []
         let (out, _) = check.flagged ? BrainCrisisCare.repair(own, lead: lead)
@@ -47,14 +47,11 @@ public enum CareReply {
 
     private static let fixed: Set<String> = {
         let lines = [BrainRules.crisisStaySegment, BrainRules.crisisHelpSegment, BrainRules.careSorry, BrainRules.careTakenBack,
-                     BrainRules.careNight, BrainRules.careMorning, BrainRules.careNotNow, BrainRules.careHere, BrainRules.careAsk]
+                     BrainRules.careNight, BrainRules.careMorning, BrainRules.careNotNow, BrainRules.careLater, BrainRules.careHere, BrainRules.careAsk]
             + BrainRules.careGentle
         let texts = lines.map(\.0) + [line, Honesty.honestLine, Honesty.honestNoLine, Honesty.honestPlainLine]
-        return Set(texts.flatMap { BrainRules.crisisSentence.findall($0).map(key) })
+        return Set(texts.flatMap { BrainRules.crisisSentence.findall($0).map(BrainCrisisCare.key) })
     }()
-
-    private static func key(_ sentence: String) -> String { sentence.filter { !$0.isWhitespace } }
-    private static func sentences(_ text: String) -> [String] { BrainRules.crisisSentence.findall(text).map(key) }
 }
 
 /// Which turns are care turns, as the iPhone asks for its check: the flagged ones by id, and the episode's.

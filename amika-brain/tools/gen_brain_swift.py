@@ -20,7 +20,7 @@ REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(REPO / "amika-watch-bridge"))
 
-from amika_brain import canon_care, context_guard, crisis_care, day_care, emotion, memory, persona, recall_care, story_care  # noqa: E402
+from amika_brain import canon_care, care_plain, context_guard, crisis_care, day_care, emotion, memory, persona, recall_care, story_care  # noqa: E402
 
 SWIFT = REPO / "AmikaCore" / "Sources" / "AmikaCore" / "BrainRules.swift"
 
@@ -172,19 +172,23 @@ def block() -> str:
     let("crisisStaySegment", f"({literal(crisis_care.STAY.text)}, {literal(crisis_care.STAY.tone)})")
     let("crisisHelpSegment", f"({literal(crisis_care.HELP.text)}, {literal(crisis_care.HELP.tone)})")
     let("crisisMaxSegments", str(crisis_care.MAX_SEGMENTS))
-    for name in ("_SENTENCE", "_STAYS", "_HELP", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP", "_PLAIN_ASK",
-                 "_ANSWER_WORD", "_VALUE"):
+    for name in ("_SENTENCE", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP"):
         let("crisis" + _camel(name), pat(getattr(crisis_care, name)))
-    for name in ("_KIND", "_KIND_ASK"):  # read with fullmatch: here as search, from the first scalar to the last
-        p = getattr(crisis_care, name)
-        let("crisis" + _camel(name), pat(re.compile(rf"\A(?:{p.pattern})\Z", p.flags)))
-    for name in ("SORRY", "TAKEN_BACK", "NIGHT", "MORNING", "NOT_NOW", "HERE", "ASK"):
+    let("careLines", strings(crisis_care.LINES))  # persona/care_lines.txt
+    let("careStaying", strings(crisis_care.STAYING))
+    for name in ("SORRY", "TAKEN_BACK", "NIGHT", "MORNING", "NOT_NOW", "LATER", "HERE", "ASK"):
         line = getattr(crisis_care, name)
         let("care" + _camel("_" + name), f"({literal(line.text)}, {literal(line.tone)})")
     let("careGentle", pairs((x.text, x.tone) for x in crisis_care.GENTLE), "[(String, String)]")
     let("careAfterNote", literal(crisis_care.AFTER_NOTE))
     let("crisisTones", strings(crisis_care.TONES))
-    let("crisisPlainWords", words(crisis_care._PLAIN_WORDS))
+    # care_plain.py
+    for name in ("_TIME", "_DATE", "_WEATHER", "_CALENDAR", "_NAMED", "_SUM", "_HEAVY", "_ASKS", "_POLITE", "_ABOUT_US", "_LINE", "_ISO",
+                 "_CLOCK_24", "_SAID", "_QUOTED", "_OUTSIDE", "_WORD"):
+        let("plain" + _camel(name), pat(getattr(care_plain, name)))
+    let("plainNothing", literal(care_plain.NOTHING))
+    let("plainSmall", words(care_plain._SMALL))
+    let("plainMonths", strings(care_plain.MONTHS))
     # memory.py (stems)
     let("memoryStop", words(memory._STOP))
     let("memoryIrregular", string_map(memory._IRREGULAR), "[String: String]")

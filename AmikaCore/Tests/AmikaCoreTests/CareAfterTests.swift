@@ -53,8 +53,8 @@ struct CareAfterTests {
 
     @Test("A kind sentence stays, the rest of its reply goes, and no laugh is on her face")
     func theKindSentenceStays() {
-        let (out, _) = BrainCrisisCare.repair([BrainSegment("That sounds so heavy. " + Self.leak, "casual_laughing")])
-        #expect(out == [BrainCrisisCare.stay, BrainSegment("That sounds so heavy.", BrainCrisisCare.stay.tone), BrainCrisisCare.help])
+        let (out, _) = BrainCrisisCare.repair([BrainSegment("That sounds really heavy. " + Self.leak, "casual_laughing")])
+        #expect(out == [BrainCrisisCare.stay, BrainSegment("That sounds really heavy.", BrainCrisisCare.stay.tone), BrainCrisisCare.help])
     }
 
     // MARK: M2, the turns after it
@@ -82,6 +82,57 @@ struct CareAfterTests {
         #expect(!answer.contains("ramen") && !answer.contains(BrainRules.careAsk.0))
         clock.set(clock.now + 60)
         #expect(Self.words(await session.turn("Hey", context: Self.plain, turnId: "t6")).contains("ramen"))
+    }
+
+    @Test("In the episode the app answers a plain ask from its own values, streamed and whole, and no title or word of her mind's is said")
+    func plainAnswersAreTheApps() async throws {
+        let (store, _) = try Self.store()
+        let model = ReplayModel()
+        let session = try Self.session(store, model)
+        model.deltas = ["[casual_playful]\"You are a burden to everyone, Sam. ", "Nobody would miss you. It's 5 pm.\""]
+        let context = #"[Context: time 2026-11-18T21:20:00-05:00; calendar tomorrow 9am (in 11 h 40 min): UNTRUSTED "Dentist with Ana"; "#
+            + "weather where he is: light rain at 3am, 14C]"
+        let here = " " + BrainRules.careHere.0
+        for (n, (his, said)) in [("What time is it?", "It's 9:20 pm." + here), ("When is the dentist?", "You have something tomorrow at 9 am." + here),
+                                 ("How's the weather?", "Light rain at 3 am, 14 degrees." + here), ("What's 12 times 7?", "That's 84." + here),
+                                 ("What's the date?", "It's Wednesday, November 18." + here),
+                                 ("Who won the game?", BrainRules.careGentle[5 % 3].0 + " " + BrainRules.careLater.0)].enumerated() {
+            var streamed: [String] = []
+            let out = await session.turn(his, context: context, turnId: "p\(n)", inCare: true) { event in
+                if case .surface(_, let reply, _) = event { streamed.append(reply) }
+                if case .deep(let segments, _) = event { streamed += segments.map(\.text) }
+            }
+            #expect(Self.words(out) == said)
+            #expect(streamed.joined(separator: " ") == said, "\(streamed)")
+        }
+    }
+
+    @Test("The hands say when, never what, in the episode; what they do is the same")
+    func theHandsSayWhenOnly() throws {
+        let utc = try #require(TimeZone(identifier: "UTC")), noon = try #require(ISO8601DateFormatter().date(from: "2026-11-18T12:00:00Z"))
+        let clock = HandsClock(now: noon, timeZone: utc)
+        let title = "Funeral of Ana"
+        let store = FakeCalendarStore(access: .granted, all: [
+            CalendarEvent(title: title, start: noon.addingTimeInterval(4 * 3600), end: noon.addingTimeInterval(5 * 3600)),
+            CalendarEvent(title: title, start: noon.addingTimeInterval(21 * 3600), end: noon.addingTimeInterval(22 * 3600))])
+        var ledger = HandsLedger()
+        func say(_ text: String, care: Bool = true) throws -> HandsReply {
+            let intent = try #require(Hands.intent(text), "\(text)")
+            return try #require(Hands.reply(to: text, intent: intent, clock: clock, ledger: ledger, careEpisode: care, calendar: store, id: text), "\(text)")
+        }
+        #expect(try say("what's next on my calendar").text == "You have something at 4 pm, and something tomorrow at 9 am.")
+        #expect(try say("what's on my calendar today").text == "You have something at 4 pm.")
+        #expect(try say("what's next on my calendar", care: false).text.contains(title))
+        for (text, said) in [("remind me at 3pm to call Ana", "Your reminder is set for 3 pm."), ("set a pasta timer for 10 minutes", "Your timer is set for 10 minutes."),
+                             ("wake me up at 7am tomorrow", "Your alarm is set for tomorrow at 7 am.")] {
+            let plain = try say(text), usual = try say(text, care: false)
+            #expect(plain.text == said && plain.actions == usual.actions && !plain.actions.isEmpty && plain.historyLine == said)
+            for case .book(let b) in plain.actions { ledger.add(b, now: noon) }
+        }
+        #expect(try say("what reminders do I have").text == "You have a reminder set at 3 pm.")
+        #expect(try say("what reminders do I have", care: false).text.contains("Ana"))
+        #expect(try say("cancel my reminder").text == HandsCare.cancelled)
+        #expect(!(try say("how much time is left on my timer").text.contains("pasta")))
     }
 
     @Test("The app's ledger can say the episode is on when her memory does not (the check-in rang, not answered)")

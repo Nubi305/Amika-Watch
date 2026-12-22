@@ -170,7 +170,7 @@ func replayBrainVectors(sets: Set<String>? = nil, drive: TurnDriver? = nil) asyn
     @Test func everyPatternCompiles() {
         _ = BrainRules.guardPatterns.count + BrainRules.canonAsks.count + BrainRules.recallPhrases.count
         _ = [BrainRules.personaTag, BrainRules.personaThought, BrainRules.recallPerson, BrainRules.storyLife, BrainRules.dayAboutHim,
-             BrainRules.canonAgeWord, BrainRules.crisisKind, BrainRules.guardField]
+             BrainRules.canonAgeWord, BrainRules.crisisSentence, BrainRules.guardField]
         #expect(PyRe.failures.isEmpty, "\(PyRe.failures)")
     }
 

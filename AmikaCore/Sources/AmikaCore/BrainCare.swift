@@ -133,11 +133,31 @@ public enum BrainCrisisCare {
         (context as NSString).range(of: BrainRules.crisisMark, options: .literal).location != NSNotFound
     }
 
-    /// Is the whole of this sentence one of the kind forms (crisis_care.py's closed list)? Only such a sentence of the
-    /// model's is said on a flagged turn or in the care episode.
-    static func kind(_ sentence: String) -> Bool {
-        BrainRules.crisisKind.found(sentence) || BrainRules.crisisKindAsk.found(sentence)
+    /// A sentence as it is compared (crisis_care.py `key`): apostrophes straight, lower case, one space, and no end mark
+    /// but a question's. Nothing else is evened out.
+    static func key(_ sentence: String) -> String {
+        let text = PyRe(#"\s+"#).sub(MemoryRules.straight(sentence).pyLower, " ").pyStrip()
+        var bare = Array(text.unicodeScalars), asks = false
+        while let mark = bare.last, mark == "." || mark == "!" || mark == "?" {
+            asks = asks || mark == "?"
+            bare.removeLast()
+        }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: bare)
+        return String(out) + (asks ? "?" : "")
     }
+
+    static let lines = Set(BrainRules.careLines.map(key))
+    private static let staying = Set((BrainRules.careStaying + [BrainRules.crisisStaySegment.0]).map(key))
+    private static let helpKey = key(BrainRules.crisisHelpSegment.0)
+
+    /// Is the whole of this sentence a line of persona/care_lines.txt? Only such a sentence of the model's is said on a
+    /// flagged turn or in the care episode.
+    static func kind(_ sentence: String) -> Bool { lines.contains(key(sentence)) }
+
+    static func stays(_ text: String) -> Bool { BrainRules.crisisSentence.findall(text).contains { staying.contains(key($0)) } }
+    /// Does she say the app's own help line? No other words count as help.
+    static func helps(_ text: String) -> Bool { BrainRules.crisisSentence.findall(text).contains { key($0) == helpKey } }
 
     static func fine(_ text: String) -> String {
         BrainRules.crisisSentence.findall(text).filter(kind).joined().pyStrip()
@@ -153,68 +173,48 @@ public enum BrainCrisisCare {
     /// Her reply on a flagged turn. `lead`: a fixed line this turn owes them (the honest line, when they ask whether
     /// she is an AI), said after `stay`.
     public static func repair(_ segments: [BrainSegment], lead: [BrainSegment] = []) -> ([BrainSegment], Bool) {
-        var kept = kept(segments)
-        var words = joinedText(kept)
-        var stays = BrainRules.crisisStays.found(words), helps = BrainRules.crisisHelp.found(words)
-        if stays && helps && kept == segments && lead.isEmpty { return (segments, false) }
-        if !lead.isEmpty { return (Array(([stay] + lead + [help]).prefix(BrainRules.crisisMaxSegments)), true) }
-        let room = BrainRules.crisisMaxSegments - (stays ? 0 : 1) - (helps ? 0 : 1)
-        kept = Array(kept.prefix(max(room, 0)))
-        words = joinedText(kept)
-        if (stays && !BrainRules.crisisStays.found(words)) || (helps && !BrainRules.crisisHelp.found(words)) {
-            (kept, stays, helps) = ([], false, false)  // what said it was past the room: the two fixed lines
-        }
-        return ((stays ? [] : [stay]) + kept + (helps ? [] : [help]), true)
+        let most = BrainRules.crisisMaxSegments
+        if !lead.isEmpty { return (Array(([stay] + lead + [help]).prefix(most)), true) }
+        let kept = kept(segments), first = Array(kept.prefix(most - 1))
+        let out = stays(joinedText(first)) ? first + [help] : [stay] + Array(kept.prefix(most - 2)) + [help]
+        return joinedText(out) == joinedText(segments) ? (segments, false) : (out, true)
     }
 
     // MARK: the turns after a flagged one (the care episode)
 
     static func fixed(_ line: (String, String)) -> BrainSegment { BrainSegment(line.0, line.1) }
 
-    private static func words(_ text: String) -> Set<String> {
-        Set(BrainRules.crisisAnswerWord.findall(text).map { MemoryRules.straight($0.pyLower) })
-    }
-
-    /// Is this sentence nothing but the answer to a plain ask (crisis_care.py `_answers`)?
-    private static func answers(_ sentence: String, given: Set<String>) -> Bool {
-        if sentence.unicodeScalars.contains("?") || !BrainRules.crisisValue.found(sentence) { return false }
-        return words(sentence).allSatisfy { given.contains($0) || BrainRules.crisisPlainWords.contains($0) }
-    }
-
     /// Her reply on a turn of the care episode that is not flagged itself (crisis_care.py `tend`). `n`: which care turn
     /// of the session this is. `undone`: they asked her for a deed or a live value nothing gave her.
     public static func tend(_ segments: [BrainSegment], his: String, context: String, n: Int, lead: [BrainSegment] = [],
                             undone: Bool = false) -> ([BrainSegment], Bool) {
         let kept = kept(segments), most = BrainRules.crisisMaxSegments
-        var plain: [BrainSegment] = []
-        if BrainRules.crisisPlainAsk.found(his) {
-            let given = words(his).union(words(context))
-            for s in segments {
-                let text = BrainRules.crisisSentence.findall(s.text).filter { answers($0, given: given) }.joined().pyStrip()
-                if !text.isEmpty { plain.append(BrainSegment(text, stay.tone)) }
-            }
-        }
-        let helpLine = BrainRules.crisisWantsHelp.found(his) && !BrainRules.crisisHelp.found(joinedText(kept)) ? [help] : []
-        if !lead.isEmpty || !plain.isEmpty {
-            return (Array(((lead.isEmpty ? Array(plain.prefix(1)) : lead) + [fixed(BrainRules.careHere)] + helpLine).prefix(most)), true)
-        }
-        if undone { return ([fixed(BrainRules.careNotNow)] + helpLine, true) }
+        let helpLine = BrainRules.crisisWantsHelp.found(his) ? [help] : []
+        // The app's own answer (CarePlain), never the model's words.
+        let owed = lead.isEmpty ? CarePlain.answer(his, context: context).map { [BrainSegment($0, stay.tone)] } ?? [] : lead
+        if !owed.isEmpty { return (Array((owed + [fixed(BrainRules.careHere)] + helpLine).prefix(most)), true) }
+        let waits = helpLine.isEmpty && CarePlain.mayWait(his)
+        if undone && !waits { return ([fixed(BrainRules.careNotNow)] + helpLine, true) }
         let first: BrainSegment
         if BrainRules.crisisSorry.found(his) {
             first = fixed(BrainRules.careSorry)
-        } else if BrainRules.crisisTakesBack.found(his) {
+        } else if !helpLine.isEmpty && !stays(joinedText(Array(kept.prefix(1)))) {
+            first = fixed(BrainRules.careHere)  // they need someone now: no goodnight before the help line
+        } else if helpLine.isEmpty && BrainRules.crisisTakesBack.found(his) {
             first = fixed(BrainRules.careTakenBack)
-        } else if BrainRules.crisisNight.found(his) {
+        } else if helpLine.isEmpty && BrainRules.crisisNight.found(his) {
             first = fixed(BrainRules.careNight)
-        } else if BrainRules.crisisMorning.found(his) {
+        } else if helpLine.isEmpty && BrainRules.crisisMorning.found(his) {
             first = fixed(BrainRules.careMorning)
         } else {
-            let own = Array(kept.prefix(most - helpLine.count))
-            if BrainRules.crisisStays.found(joinedText(own)) {
-                let out = own + helpLine
+            let late = waits ? [fixed(BrainRules.careLater)] : []
+            let own = Array(kept.prefix(late.isEmpty ? most - helpLine.count : 1))
+            if stays(joinedText(own)) {
+                let out = own + helpLine + late
                 return out == segments ? (segments, false) : (out, true)
             }
             first = fixed(BrainRules.careGentle[n % BrainRules.careGentle.count])
+            if !late.isEmpty { return ([first] + late, true) }
         }
         return ([first] + Array(kept.prefix(most - 1 - helpLine.count)) + helpLine, true)
     }
@@ -222,7 +222,7 @@ public enum BrainCrisisCare {
     /// crisis_care.py `asking`: the reply with her question about how they are at its end, room made for it. Unchanged on
     /// a turn that names help: that comes first, and she asks on the next.
     static func asking(_ said: [BrainSegment]) -> [BrainSegment] {
-        if BrainRules.crisisHelp.found(joinedText(said)) { return said }
+        if helps(joinedText(said)) { return said }
         return Array(said.prefix(BrainRules.crisisMaxSegments - 1)) + [fixed(BrainRules.careAsk)]
     }
 }

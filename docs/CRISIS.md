@@ -814,14 +814,20 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
 
 **Care after a hard moment (care-after, 2026-12-22; `crisis_care.py`, `BrainCrisisCare`, the same by vectors).**
 - *The flagged turn.* A sentence of the model's is said between those two lines only when the whole of it is one of a
-  closed list of kind forms (`_KIND`, `_KIND_ASK`: "That sounds so heavy.", "Take your time."); anything else is
-  dropped. Before, sentences on a list of belittling ones were dropped and "Oh come on, drama queen. You say that every
+  closed list, `amika_brain/persona/care_lines.txt`: 80 whole sentences, compared with apostrophes, case, spaces and the
+  end mark evened out and nothing else (a "?" only matches a "?"). No pattern decides what is said. Anything else is
+  dropped, and help is named only by the app's own line, added unless the reply already holds it. Before, sentences on a list of belittling ones were dropped and "Oh come on, drama queen. You say that every
   Wednesday." was on no list. The cost: a kind sentence in words the list does not hold is dropped too, so she says the
   two fixed lines alone more often.
 - *The care episode.* From a flagged turn until the morning check-in's time (07:10, at least 8 hours after the newest
   flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
-  the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: kind sentences of hers, the bare
-  answer to a plain ask, or a fixed gentle line. No joke, plan, new topic, follow-up, day opener or story. A clear turn
+  the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
+  line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather, a sum, and
+  when something is on their calendar ("You have something at 4 pm."), from the app's own values. Never the model's words,
+  and never a title, a name or a place. Another question about some thing gets a gentle line and "Let's leave that one
+  for now. We can come back to it later."; one that may be about how they are, or about a way to be hurt, is not put off
+  and not worked out: the gentle line alone. The iPhone's hands say a booking, a cancel, what is set and the calendar by
+  the time alone (`HandsCare`), and so is a reminder the Mac set. No joke, plan, new topic, follow-up, day opener or story. A clear turn
   does not end it. *None booked* (her morning lines off, no notifications, the Mac, which sends none): their first turn
   from the morning it was due is her chance to ask. Her reply then ends with "How are you doing today? You've been on my
   mind." (`crisis_care.ASK`, `asking`; on a turn that names help, the next one), once, and what they say next is the
