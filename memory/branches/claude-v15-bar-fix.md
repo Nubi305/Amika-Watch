@@ -304,3 +304,8 @@ The wider AmikaCore run (813 tests in 209 suites) passes with one known issue: `
 `Locked<Value>` in AmikaCore/Tests/AmikaCoreTests/BrainOnIPhoneTests.swift has only get, set and update. Calling `withLock` on it fails with "value of type 'Locked<[String]>' has no member 'withLock'" (and 'Locked<Int>'). Fix used: ReplyStopTests.swift defines its own lock class around NSLock with an `add` method.
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L2339 tool","59bbbead:L2347 agent","59bbbead:L2348 tool"],"by":["claude-code"]} -->
+
+## F-bar-fix-56802 Leak gate: how long a looping or leaking mind is read on
+PromptLeakReader.spent stops her mind after 3 repeats in a row, or 60 tokens with nothing new after a repeat or a leak (80 when a new sentence has begun: it may be the help line), or 40 tokens after a leak before any word of hers, then the rewrite. A sentence of up to 5 words may be said twice in one quote on purpose. A token is one piece of the model's stream. A looping text with no sentence end is not caught before any repeat or leak is known. Flagged and care turns never pass here: the app's rules give their lines.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

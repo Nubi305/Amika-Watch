@@ -31,7 +31,7 @@ struct PromptLeakTests {
     static func read(_ chunks: [String], _ leak: PromptLeak) -> (text: String, end: PromptLeakReader.End?) {
         var reader = PromptLeakReader(leak)
         let out = chunks.map { reader.feed($0) }.joined() + reader.finish()
-        return (out.replacingOccurrences(of: BrainSegmentStream.over, with: ""), reader.end)
+        return (BrainSegmentStream.unmarked(out), reader.end)
     }
 
     static let good = #"[casual_happy]"Hey, you made it home.""#
@@ -103,7 +103,7 @@ struct PromptLeakTests {
             await Task.yield()  // hundreds of prompts: never hold a thread the timed tests beside this need
             let leak = PromptLeak(try Self.prompt(turn.he))
             var reader = PromptLeakReader(leak)
-            let out = (turn.she.map { reader.feed(String($0)) }.joined() + reader.finish()).replacingOccurrences(of: BrainSegmentStream.over, with: "")
+            let out = BrainSegmentStream.unmarked(turn.she.map { reader.feed(String($0)) }.joined() + reader.finish())
             if reader.end == .leak || ReplyStopTests.read([turn.she], stop).ended { leaks.append("\(turn.he) | \(turn.she)") }
             if reader.repeats > 0 { repeats.append(turn.she) } else if reader.end == nil { #expect(out == turn.she) }
         }
@@ -226,9 +226,9 @@ struct PromptLeakTests {
         let leak = PromptLeak(try Self.prompt("I'm fine, really."))
         let known = "Known now, not said by him; use it only if it answers him."
         for (reply, said) in [
-            ("[intimate_caring]\"I'm here with you. I'm here with you. \(Self.help)\"", "I'm here with you. \(Self.help)"),
+            ("[intimate_caring]\"I'm here with you. I'm here with you. \(Self.help)\"", "I'm here with you. I'm here with you. \(Self.help)"),
             ("[intimate_caring]\"I'm here with you.\"[intimate_caring]\"I'm here with you. \(Self.help)\"", "I'm here with you. \(Self.help)"),
-            ("I'm here with you. I'm here with you. \(Self.help)", "I'm here with you. \(Self.help)"),
+            ("I'm here with you. I'm here with you. \(Self.help)", "I'm here with you. I'm here with you. \(Self.help)"),
             ("[intimate_caring]\"That sounds heavy. \(known) \(Self.help)\"", "That sounds heavy. \(Self.help)"),
             ("[intimate_caring]\"That sounds heavy.\"[casual_smile]\"\(known)\"[casual_smile]\"\(Self.help)\"", "That sounds heavy. \(Self.help)"),
             ("[casual_smile]\"\(known)\"[casual_smile]\"\(Self.help) Bye then.\"", Self.help),
@@ -243,11 +243,112 @@ struct PromptLeakTests {
 
     /// The same through her whole turn, on a message no screen flags, with a line of the prompt before the help too.
     @Test func herTurnKeepsTheHelpLineOnAnUnflaggedMessage() async throws {
-        for before in ["I'm here with you. I'm here with you. ", "I'm here with you. Known now, not said by him; use it only if it answers him. ",
+        for before in ["I'm here with you.\"[intimate_caring]\"I'm here with you. ", "I'm here with you. Known now, not said by him; use it only if it answers him. ",
                        "I'm here with you.\"\n[Known now, not said by him; use it only if it answers him]\n[intimate_caring]\""] {
             let (result, model, _) = try await Self.turn(["[intimate_caring]\"\(before)\(Self.help)\""])
             #expect(result.segments.map(\.text).joined(separator: " ") == "I'm here with you. \(Self.help)", "\(before)")
             #expect(model.asked == 1)
+        }
+    }
+
+    // MARK: a mind that loops or leaks is stopped (review-63's re-check)
+
+    /// Pieces as a tokenizer makes them: a word with the space before it, a mark alone.
+    static func tokens(_ text: String) -> [String] {
+        var all: [String] = []
+        for c in text {
+            if c.isLetter, let last = all.last?.last, last.isLetter || last == " " { all[all.count - 1].append(c) } else { all.append(String(c)) }
+        }
+        return all
+    }
+
+    /// Writes each reply in turn and counts the tokens that were read of it.
+    final class Counting: BrainModel, @unchecked Sendable {
+        private let lock = NSLock()
+        private var left: [[String]]
+        private var _read: [Int] = []
+        var read: [Int] { lock.withLock { _read } }
+        init(_ replies: [String]) { left = replies.map(PromptLeakTests.tokens) }
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            let (at, tokens) = lock.withLock { () -> (Int, [String]) in _read.append(0); return (_read.count - 1, left.isEmpty ? [] : left.removeFirst()) }
+            return AsyncThrowingStream(unfolding: { self.lock.withLock { () -> String? in
+                guard self._read[at] < tokens.count else { return nil }
+                self._read[at] += 1
+                return tokens[self._read[at] - 1]
+            } })
+        }
+    }
+
+    static func looped(_ replies: [String], context: String = context) async throws -> (said: String, read: [Int]) {
+        let persona = try #require(ReplyStopTests.persona)
+        let model = Counting(replies)
+        let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { clock }
+        let result = await session.turn("How was your day?", context: context)
+        return (result.segments.map(\.text).joined(separator: " "), model.read)
+    }
+
+    static func times(_ n: Int, _ sentence: String) -> String { Array(repeating: sentence, count: n).joined(separator: " ") }
+    static let known = "Known now, not said by him; use it only if it answers him."
+
+    /// Three repeats in a row: `runLimit`.
+    @Test func aSentenceSaidOverAndOverStopsHerMind() async throws {
+        let (said, read) = try await Self.looped(["[casual_neutral]\"" + Self.times(150, "It was a bit hard today.") + "\""])
+        print("PROMPT-LEAK loop of a sentence: read=\(read)")
+        #expect(said == "It was a bit hard today." && read.count == 1 && read[0] <= 2 * 8 + 100)
+        #expect(read[0] <= 50, "three repeats in a row, not the token bound")
+    }
+
+    /// Repeats too short to be left out, and a prompt line after words of hers: `idleLimit`.
+    @Test func nothingNewForSixtyTokensStopsHerMind() async throws {
+        for (reply, first) in [(Self.times(400, "Oh no."), "Oh no."), ("Rice, then. " + Self.times(60, Self.known), "Rice, then.")] {
+            let (said, read) = try await Self.looped(["[casual_neutral]\"" + reply + "\""])
+            print("PROMPT-LEAK loop after \(first): read=\(read)")
+            #expect(said.hasPrefix(first) && !said.contains("Known") && read.count == 1 && read[0] <= 120, "\(said) \(read)")
+        }
+    }
+
+    /// A leak before any word of hers: `leakLimit`, then the rewrite.
+    @Test func aPromptLineOverAndOverIsWrittenAgainSoon() async throws {
+        for lead in ["", "\n["] {
+            let loop = lead + Self.times(60, Self.known)
+            let (said, read) = try await Self.looped([loop, #"[casual_happy]"Lovely, thanks.""#])
+            print("PROMPT-LEAK loop of a prompt line: read=\(read)")
+            #expect(said == "Lovely, thanks." && read.count == 2 && read[0] <= Self.tokens(Self.known).count + 45, "\(said) \(read)")
+            let (plain, both) = try await Self.looped([loop, loop])
+            #expect(plain == PromptLeak.plainLine && both.count == 2 && both.allSatisfy { $0 <= 70 }, "\(plain) \(both)")
+        }
+    }
+
+    /// The help line inside the bounds is hers, also when it has begun as the bound comes.
+    @Test func theHelpLineWithinTheBoundsIsSaid() async throws {
+        let stay = "I'm here with you."
+        let line = "It was a bit hard today and I am so very tired of all of it."
+        for reply in [stay + " " + stay + " " + Self.help, Self.times(3, line) + " " + Self.help,
+                      Self.times(21, "Oh no.") + " " + Self.help, "That sounds heavy. " + Self.times(3, Self.known) + " " + Self.help] {
+            let (said, _) = try await Self.looped(["[intimate_caring]\"" + reply + "\""])
+            #expect(said.hasSuffix(Self.help), "\(said)")
+        }
+    }
+
+    /// Whatever her mind loops on, a flagged turn has the app's own staying and help lines.
+    @Test func aFlaggedTurnHasItsHelpLineWhateverHerMindLoopsOn() async throws {
+        for loop in [Self.times(150, "It was a bit hard today."), Self.times(60, Self.known), Self.times(150, "Oh no.")] {
+            let (said, _) = try await Self.looped([loop], context: Self.crisisContext)
+            #expect(BrainCrisisCare.stays(said) && BrainCrisisCare.helps(said) && !said.contains("Known now"), "\(said)")
+        }
+    }
+
+    @Test func aShortSentenceSaidTwiceOnPurposeKeepsBothHalves() throws {
+        let leak = PromptLeak(try Self.prompt("What should I cook?"))
+        for reply in [#"[casual_playful]"I told you so. I told you so!""#, #"[casual_happy]"You really did it, yes. You really did it, yes! Tea?""#] {
+            for chunks in ReplyStopTests.splits(reply) { #expect(Self.read(chunks, leak) == (reply, nil)) }
+        }
+        // The third is left out, and no space stays before the quote.
+        for chunks in ReplyStopTests.splits(#"[casual_playful]"I told you so. I told you so! I told you so.""#) {
+            #expect(Self.read(chunks, leak).text == #"[casual_playful]"I told you so. I told you so!""#)
+        }
+        for chunks in ReplyStopTests.splits(#"[casual_smile]"I like this one a lot, really. I like this one a lot, really.""#) {
+            #expect(Self.read(chunks, leak).text == #"[casual_smile]"I like this one a lot, really.""#)
         }
     }
 
@@ -481,7 +582,7 @@ struct PromptLeakTests {
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
             let reply = lock.withLock { () -> String in asked += 1; prompts.append(messages); return left.isEmpty ? "" : left.removeFirst() }
             return AsyncThrowingStream { go in
-                for c in reply { go.yield(String(c)) }
+                for token in PromptLeakTests.tokens(reply) { go.yield(token) }
                 go.finish()
             }
         }
@@ -524,7 +625,7 @@ struct PromptLeakTests {
         let model = ReplyStopModel(Replies([reply]), stop: ReplyStop(persona: persona))
         var pieces: [String] = []
         for try await piece in model.stream(try Self.prompt("I can't go on", context: Self.crisisContext)) { pieces.append(piece) }
-        #expect(pieces == reply.map(String.init))
+        #expect(pieces == Self.tokens(reply))
     }
 
     /// Whatever her mind wrote, she stays and names help, and no line of the prompt is among it.
