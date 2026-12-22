@@ -264,3 +264,9 @@ bar-fix (session_01E2FzvmzUyA2KVcopkdy7o7): setup not seeing a present model fil
 Why: The user asked again for maximum ambition. The product bar fails setup, download, texting, Stop and background (build 47
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-field-27800 Field report (build 51): the floating window shows the wrong drawing, looks like a video, and tells them nothing
+The person: 'You're using the bad wrong drawing for her floating around, and she looks more like a video, not like a 3-D model or an actual assistant, and she doesn't do anything she needs to be able to tell you what's going on.' Code read: FloatFrameView (AmikaPhone/Float/FloatRenderer.swift) draws BodySprites when a pack is loaded, else BodyCanvas (the drawn vector body) on a flat purple gradient; a bubble shows only when she wants attention. Routed to float: same look source as Home (3D model, else art pack, else default) chosen by one function; full-bleed framing and her scene behind her; an always-on status line (what she's doing, next thing, new messages, due reminders, her last reply's first line) through the proactive gate; honest KNOWN_ISSUES line that PiP is always an opaque video window.
+Why: The person's own words on 2026-12-22 after using build 51's Picture in Picture float.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
