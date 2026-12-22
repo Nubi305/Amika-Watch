@@ -601,6 +601,18 @@ public struct AliveDirector: Sendable, Equatable {
         body.cue(cue, at: t)
     }
 
+    /// The cursor at (x, y), each -1...1 across her frame (desk life): her eyes and head follow it, within the head's
+    /// turn limit, with no gesture. Ignored while she is a calm still.
+    public mutating func look(x: Double, y: Double, at t: TimeInterval) {
+        body.look(x: x, y: y, at: t)
+    }
+
+    /// She is walking (HomeWander), so the pack's `walk` clip loops (BodyLife.walking).
+    public var walking: Bool {
+        get { body.walking }
+        set { body.walking = newValue }
+    }
+
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: she plays none.
     public var clipLengths: [BodyClipName: TimeInterval] {
         get { body.clipLengths }
