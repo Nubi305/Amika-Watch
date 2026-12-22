@@ -100,3 +100,8 @@ Pushing the notes index as `bar-fix: notes index [skip ci]` left the queued runs
 chatStop exists only while the chat is busy (AmikaPhone/Views/ChatStatusBar.swift:49, inside `if status.isBusy`). In Compile 50963490338, test5StopANewMessageAndTheBackground failed with Failed to tap "chatStop" Button: No matches found for first query match sequence (unverified), because her reply had ended before the tap. The fix taps where Stop is and retries up to three times (commit 2653845).
 
 <!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L761 tool","59bbbead:L774 tool","59bbbead:L782 agent"],"by":["claude-code"]} -->
+
+## F-phone-56800 A resumed URLSession download answers 206 for the rest, but its file holds every byte
+Bar probe 50983076882 (Amika signed by xcodebuild, simulator): paused at 49%, resumed at 73%, reached 100%, then the fetcher logged started from 0 and the line fell to 53%: all 2.5 GB fetched again before "ready". ModelDownloads.swift read the file's start from Content-Range, so AmikaCore's assemble() threw the whole file away without a word. Now ModelTransfer.start works it out from the file's own size (last byte - size + 1). Unit test aResumedDownloadIsNotFetchedAgain fails with the old reading. In the same run, built with CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES, nsurlsessiond took Amika's sessions: the unsigned build was the 3% stall. Not measured: a real iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
