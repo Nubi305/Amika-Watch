@@ -172,6 +172,67 @@ enum AliveCue {
         gestureDate = date
     }
 
+    /// A touch on her (TouchReply: a tap smiles or waves, a long press brings her close, care gets calm). Every face
+    /// on screen answers it; `letGo()` ends a long press. A touch older than a second is not acted on later.
+    private(set) static var touchSerial = 0
+    private(set) static var touchKind: TouchKind = .tap
+    private(set) static var touchDate = Date.distantPast
+    private(set) static var letGoSerial = 0
+    private(set) static var letGoDate = Date.distantPast
+    /// Taps before this touch, so they take turns (smile, wave, smile...).
+    private(set) static var tapsBefore = 0
+    private static var taps = 0
+
+    /// Where the last tap landed (TouchArea, steal #17; nil: not known), and whether she knew them then.
+    private(set) static var touchArea: TouchArea?
+    private(set) static var touchKnows = false
+
+    static func touch(_ kind: TouchKind, area: TouchArea? = nil, at date: Date = Date()) {
+        touchSerial += 1
+        touchKind = kind
+        touchDate = date
+        tapsBefore = taps
+        touchArea = kind == .tap ? area : nil
+        if kind == .tap { taps += 1 }
+        if kind != .call { touchKnows = familiar(at: date) }
+        #if DEBUG
+        // In care her face is a calm still (its frames pause), so no frame answers: nothing changes, which is the calm
+        // answer. The probe hears it here; a face does not count it again (answerTouch).
+        if AliveCareSource.now { AliveTouchProbe.answered(.calm) }
+        #endif
+    }
+
+    /// Counts a touch toward her familiarity with them (TouchFamiliarity) and says whether she knew them before it.
+    /// UI tests start from none and keep nothing.
+    private static func familiar(at date: Date) -> Bool {
+        let defaults = UserDefaults.standard
+        let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        var kept = uiTest ? TouchFamiliarity()
+            : defaults.data(forKey: TouchFamiliarity.key).flatMap { try? JSONDecoder().decode(TouchFamiliarity.self, from: $0) }
+                ?? TouchFamiliarity()
+        let knew = kept.knows
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        kept.touched(dayKey: String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+        if !uiTest, let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: TouchFamiliarity.key) }
+        return knew
+    }
+
+    /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
+    private(set) static var fingerSerial = 0
+    private(set) static var finger: (x: Double, y: Double) = (0, 0)
+    private(set) static var fingerDate = Date.distantPast
+
+    static func follow(x: Double, y: Double, at date: Date = Date()) {
+        finger = (x, y)
+        fingerDate = date
+        fingerSerial += 1
+    }
+
+    static func letGo(at date: Date = Date()) {
+        letGoSerial += 1
+        letGoDate = date
+    }
+
     /// The person's loudness while she listens (VoiceActivity's level, 0...1, one reading a mic buffer): every face
     /// on screen hears it, nods after their pauses and readies to answer when they stop (AmikaCore ListenCues). Only
     /// the last second is kept; a face reads each reading once.
@@ -193,6 +254,20 @@ enum AliveCue {
     }
 }
 
+#if DEBUG
+/// DEBUG, UI tests only: her last answer to a touch (TouchReply) and how many she has made, for HomeTouchUITests.
+@MainActor
+enum AliveTouchProbe {
+    private(set) static var last = "none"
+    private(set) static var count = 0
+
+    static func answered(_ answer: TouchAnswer) {
+        last = answer.rawValue
+        count += 1
+    }
+}
+#endif
+
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
 @MainActor
 final class AliveDirectorBox {
@@ -203,12 +278,35 @@ final class AliveDirectorBox {
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
     private var heardSeen = AliveCue.heardSerial
+    private var touchSeen = AliveCue.touchSerial
+    private var letGoSeen = AliveCue.letGoSerial
+    private var fingerSeen = AliveCue.fingerSerial
+    /// The touch she is answering (TouchReply), until it is over.
+    private(set) var touch: TouchReply?
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else the drawn
+    /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+        // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
+        // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
+        var conditions = conditions
+        if !conditions.care, AliveCareSource.now { conditions.care = true }
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        let walking = walk?.walking ?? false
+        if director.walking != walking { director.walking = walking }
+        if let look = walk?.look, !conditions.care {   // the way she goes; back in at them on a peek (#20)
+            director.look(x: look.x, y: look.y, at: date.timeIntervalSinceReferenceDate)
+        }
+        // A finger moved on her (FingerLook, steal #20): her eyes follow it. Not in care (only her calm).
+        if fingerSeen != AliveCue.fingerSerial {
+            fingerSeen = AliveCue.fingerSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.fingerDate) < 1 {
+                director.look(x: AliveCue.finger.x, y: AliveCue.finger.y, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
@@ -239,8 +337,42 @@ final class AliveDirectorBox {
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
+        // No walk clip in the pack: the drawn body (or the pack's idle body) steps as she goes.
+        if let walk, walk.walking, frame.body.clip == nil, !frame.still, !conditions.care {
+            frame.body = frame.body.stepping(phase: walk.stepPhase)
+        }
+        frame = answerTouch(frame, at: date, conditions: conditions)
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
+    }
+
+    /// A touch on her (AliveCue.touch): her answer laid over the frame while it lasts (TouchReply).
+    private func answerTouch(_ frame: AliveFrame, at date: Date, conditions: AliveConditions) -> AliveFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if touchSeen != AliveCue.touchSerial {
+            touchSeen = AliveCue.touchSerial
+            if date.timeIntervalSince(AliveCue.touchDate) < 1 {
+                let kind = AliveCue.touchKind
+                let reply = TouchReply(kind: kind, at: t, care: conditions.care, still: frame.still,
+                                       taps: AliveCue.tapsBefore, area: AliveCue.touchArea, knows: AliveCue.touchKnows)
+                touch = reply
+                #if DEBUG
+                if !conditions.care { AliveTouchProbe.answered(reply.answer) }   // care: AliveCue.touch counted it
+                #endif
+            }
+        }
+        if letGoSeen != AliveCue.letGoSerial {
+            letGoSeen = AliveCue.letGoSerial
+            touch?.letGo(at: t)
+        }
+        // A touch or call begun before care: a late flag clears what is showing (review-64 MUST 2; TouchReply.kept).
+        if let reply = touch, !reply.kept(care: conditions.care) { touch = nil }
+        guard let reply = touch else { return frame }
+        if reply.done(at: t) {
+            touch = nil
+            return frame
+        }
+        return reply.apply(to: frame, at: t, calm: conditions.calm)
     }
 }
 
@@ -340,8 +472,8 @@ final class AlivePower {
 }
 
 /// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
-/// idle). Each app gives its reading: the iPhone its speaks-first ledger's care hold (set as a turn is screened, at
-/// its start), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
+/// idle). Each app gives its reading: the iPhone its speaks-first care episode (from a flag through the check-in
+/// window, not only the hold: SpeaksFirstPhone.careEpisode), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
 /// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
 @MainActor
 enum AliveCareSource {
