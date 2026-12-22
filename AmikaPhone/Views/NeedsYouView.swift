@@ -45,7 +45,7 @@ struct NeedsYouView: View {
                             NeedsYouRowView(item: item) { choice in self.answer(item, choice) }
                         }
                     } header: {
-                        if let kind = group.kind { Text(kind.heading) }
+                        if let kind = group.kind { Text(kind.heading).foregroundStyle(.amikaText) }
                     }
                 }
             }

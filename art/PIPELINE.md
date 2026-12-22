@@ -57,7 +57,7 @@ Passes when every file is a 240x240 RGBA PNG with transparent pixels and all fil
 (spec 4.5). Seven files fit at under about 28 KB each. How large these PNGs come out before quantising is not
 measured; quantise if the checker reports the budget.
 
-The code-drawn vector Amika stays for complications, widgets and as the fallback (D-008).
+There is no code-drawn Amika any more (docs/briefs/one-look.md): without this art the apps show a soft glow.
 
 ## 2. Idle video loop for the iPhone home (user's NVIDIA PC)
 

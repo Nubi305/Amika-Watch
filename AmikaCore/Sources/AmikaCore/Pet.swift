@@ -1,8 +1,8 @@
 import Foundation
 
-// Amika Pet (steal list #7, docs/V15_DESIGN.md section 8, decision D-006): one code-drawn Amika whose look follows what
-// she is doing, on the Watch home, the complication, the Smart Stack, the iPhone Live Activity and the iPhone widgets.
-// Everything here is plain values so it is tested on Linux; the SwiftUI drawing (Shared/AmikaFace.swift) only reads it.
+// Amika Pet (steal list #7, docs/V15_DESIGN.md section 8): one Amika whose look follows what she is doing,
+// on the Watch home, the complication, the Smart Stack, the iPhone Live Activity and the iPhone widgets.
+// Everything here is plain values, tested on Linux. What draws her is her imported look alone (HerLook.swift).
 
 public enum PetState: String, Codable, Sendable, CaseIterable {
     case idle, listening, thinking, talking, working, waitingForYou, happy, sad, sleeping
@@ -48,6 +48,9 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// What her stills say in a crisis episode: never happy. (Their picture is the calm idle one: AmikaStill's `care`.)
+    public var inCare: PetState { self == .happy ? .idle : self }
+
     /// The v1 avatar_state the Bridge sends, for screens that only have that (spec 4.5).
     public init(avatar: AvatarState) {
         switch avatar {
@@ -75,38 +78,6 @@ public enum PetState: String, Codable, Sendable, CaseIterable {
         case .sleeping: "Amika is sleeping"
         case .listeningForWakeWord: "Amika is listening for her name"
         }
-    }
-
-    /// The lead's AvatarState whose PNG (AvatarState.assetName, spec 4.5) shows this state; nil = no art fits, draw her
-    /// with AmikaFace (decision D-008). Working and sleeping have no PNG; sad is drawn too, since AvatarState.sad
-    /// borrows amika_idle (a smile).
-    public var pngAvatar: AvatarState? {
-        switch self {
-        case .idle: .idle
-        case .listening, .listeningForWakeWord: .listening
-        case .thinking: .thinking
-        case .talking: .talking
-        case .happy: .happy
-        case .waitingForYou: .alert
-        case .working, .sad, .sleeping: nil
-        }
-    }
-
-    public var pngAsset: String? { pngAvatar?.assetName }
-
-    /// Blink frame of the private PNG set (lead, 2026-12-02): shown instead of amika_idle for 120 ms every 4 s.
-    public static let blinkAsset = "amika_blink"
-    public static let pngBlinkEvery: TimeInterval = 4
-    public static let pngBlinkFor: TimeInterval = 0.12
-
-    /// The PNG for this instant: the lead's AvatarState.frame (talking flaps amika_talking / amika_idle every 0.3 s),
-    /// and an amika_idle frame becomes amika_blink for 120 ms every 4 s. Under Reduce Motion: no flap, no blink.
-    public func pngFrame(elapsed: TimeInterval, reduceMotion: Bool) -> String? {
-        guard let avatar = pngAvatar else { return nil }
-        let frame = avatar.frame(elapsed: elapsed, reduceMotion: reduceMotion)
-        guard !reduceMotion else { return frame }
-        let blinking = elapsed.truncatingRemainder(dividingBy: Self.pngBlinkEvery) < Self.pngBlinkFor
-        return frame == "amika_idle" && blinking ? Self.blinkAsset : frame
     }
 
     /// A short status line for the Live Activity and the Smart Stack. Never message text (spec 17.7).
@@ -248,7 +219,7 @@ public struct PetPhoneTurn: Sendable, Equatable {
     }
 }
 
-// MARK: - the look of each state (drawn by AmikaFace)
+// MARK: - the look of each state (AliveDirector turns it into her art's layers)
 
 public enum PetEyes: String, Sendable, CaseIterable {
     case open, closed, focused, lookUp, happyArcs, droopy, wide
@@ -287,63 +258,10 @@ public struct PetLook: Sendable, Equatable {
     }
 }
 
-/// The palette of spec 19.1 plus Amika's own tones. Hex so it is testable without SwiftUI.
+/// Her colour (spec 19.1): accents, the Talk button, and the placeholder's glow. Hex so it is testable without SwiftUI.
 public enum PetPalette {
-    public static let pink = "#FF6FAE"  // spec 19.1 Amika pink: accents, Talk button
-    // Her own look, from OpenAmika's portrait (docs/images/amika-avatar.png, commit eaf2a641; decision D-008).
-    public static let hair = "#F7A8C4"  // pastel pink twin-tails
-    public static let hairShade = "#E07BA3"
-    public static let skin = "#FFE9DF"
-    public static let eye = "#2C3E73"  // dark lid line and pupil
-    public static let iris = "#5DB8EC"  // blue eyes
-    public static let eyeShine = "#FFFFFF"
-    public static let blush = "#FFA3BE"
-    public static let blossom = "#FFE0EB"  // cherry-blossom hair ornaments
-    public static let blossomCenter = "#F27BA4"
-    public static let ribbon = "#A9DCF5"  // light-blue ribbons
-    public static let collarRed = "#D7334B"  // kimono-style collar
-    public static let collarWhite = "#FFFFFF"
-    public static let accentGlow = "#8FE3FF"  // listening ear glow
-    public static let gear = "#FFD60A"  // spec 19.1 yellow
-    public static let sparkle = "#FFFFFF"
-}
-
-// MARK: - motion (spec 19.1)
-
-/// One frame of animation. Every number is "no motion" when `reduceMotion` is on or she is asleep.
-public struct PetFrame: Sendable, Equatable {
-    /// Breathing: 1.0 -> 1.03 over 2 s.
-    public var scale: Double
-    /// Vertical bounce in points per 100 pt of face (waitingForYou, happy).
-    public var bounce: Double
-    /// Eyes closed for a blink (100 ms every 4 s).
-    public var blinking: Bool
-    /// 0 = closed, 1 = open. Talking flaps every 0.3 s.
-    public var mouthOpen: Double
-    /// Gear rotation in degrees (working).
-    public var gearAngle: Double
-    /// 0...2: how many thinking dots are lit, or which z is drifting.
-    public var step: Int
-
-    public static let still = PetFrame(scale: 1, bounce: 0, blinking: false, mouthOpen: 0, gearAngle: 0, step: 2)
-
-    public static func at(_ t: TimeInterval, state: PetState, reduceMotion: Bool) -> PetFrame {
-        let look = PetLook.of(state)
-        var frame = PetFrame.still
-        frame.mouthOpen = look.mouth == .open ? 0.6 : 0
-        // V15_DESIGN section 8: during quiet hours she sleeps, with no motion. Reduce Motion: static (spec 19.1).
-        guard !reduceMotion, state != .sleeping else { return frame }
-        let phase = t.truncatingRemainder(dividingBy: 2) / 2  // 0..<1 over 2 s
-        frame.scale = 1 + 0.03 * (1 - cos(phase * 2 * .pi)) / 2
-        frame.blinking = look.eyes != .closed && look.eyes != .happyArcs && t.truncatingRemainder(dividingBy: 4) < 0.1
-        if state == .talking { frame.mouthOpen = Int(t / 0.3) % 2 == 0 ? 1 : 0.2 }
-        if state == .waitingForYou || state == .happy {
-            frame.bounce = -abs(sin(t * .pi * (state == .happy ? 2 : 1))) * 4
-        }
-        if state == .working { frame.gearAngle = (t * 120).truncatingRemainder(dividingBy: 360) }
-        frame.step = Int(t / 0.4) % 3
-        return frame
-    }
+    public static let pink = "#FF6FAE"
+    public static let gear = "#FFD60A"  // spec 19.1 yellow: jobs running
 }
 
 // MARK: - what the complication and the widgets read (spec 4.3, 17.7)
@@ -356,10 +274,13 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
     /// nil until a digest has arrived: the face then says so instead of "all caught up".
     public var digest: ComplicationDigest?
     public var updatedAt: Date
+    /// A crisis episode held when this was written: her still keeps the calm picture. nil: none.
+    public var care: Bool?
 
     /// `state` is stored as `state.lasting`: a short Talk state never reaches the complication or spends a reload.
-    public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date) {
+    public init(state: PetState, digest: ComplicationDigest?, approvals: Int, updatedAt: Date, care: Bool = false) {
         self.state = state.lasting
+        self.care = care ? true : nil
         self.digest = digest
         self.approvals = max(0, approvals)
         self.updatedAt = updatedAt
@@ -384,7 +305,7 @@ public struct PetSnapshot: Codable, Sendable, Equatable {
 
     /// The key for the lead's ComplicationReloadGuard: a new digest, or a new look, is worth one of the 4 reloads an
     /// hour (spec 17.7); a newer `updatedAt` alone is not.
-    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.lasting.rawValue)|\(approvals)" }
+    public var reloadKey: String { "\(digest?.digestId ?? "-")|\(state.lasting.rawValue)|\(approvals)" + (care == true ? "|care" : "") }
 }
 
 /// One complication / widget entry: the lead's ComplicationEntry (hour label, counts, stale label) and Amika's state
@@ -393,6 +314,8 @@ public struct PetComplicationEntry: Sendable, Equatable {
     public var entry: ComplicationEntry
     public var state: PetState
     public var approvals: Int
+    /// Her still keeps the calm picture (PetSnapshot.care).
+    public var care = false
 
     public var date: Date { entry.date }
     public var hourLabel: String { entry.hourLabel }
@@ -426,7 +349,7 @@ public enum PetComplication {
         let entries = base.entries.map { entry in
             PetComplicationEntry(entry: entry, state: state(snapshot, at: entry.date, now: now, quietHours: quietHours,
                                                             calendar: calendar),
-                                 approvals: snapshot?.approvals ?? 0)
+                                 approvals: snapshot?.approvals ?? 0, care: snapshot?.care ?? false)
         }
         return (entries, base.reloadAfter)
     }
@@ -457,9 +380,17 @@ public struct PetActivityContent: Codable, Sendable, Hashable {
     public var line: String
     public var jobsRunning: Int
     public var needsYou: Int
+    /// A crisis episode holds: her still keeps the calm picture, and nothing here is happy.
+    public var care: Bool?
+    /// Which of her looks this was drawn with (the pack's version, shortened): another pack is another content, so an
+    /// activity that is up is drawn again with it.
+    public var look: String?
 
-    public init(state: PetState, jobs: PetJobs, approvals: Int) {
+    public init(state asked: PetState, jobs: PetJobs, approvals: Int, care: Bool = false, look: String? = nil) {
+        let state = care ? asked.inCare : asked
         self.state = state
+        self.care = care ? true : nil
+        self.look = look.map { String($0.prefix(8)) }
         self.jobsRunning = jobs.running
         self.needsYou = jobs.needsYou + max(0, approvals)
         switch state {
@@ -481,10 +412,11 @@ public enum PetActivityPlan {
     }
 
     public static func next(active: PetActivityContent?, talk: PetTalkPhase, jobs: PetJobs, approvals: Int,
-                            quietHours: Bool, lastOutcome: PetOutcome?, now: Date) -> Action {
+                            quietHours: Bool, lastOutcome: PetOutcome?, now: Date, care: Bool = false,
+                            look: String? = nil) -> Action {
         let state = PetState.derive(talk: talk, jobs: jobs, approvals: approvals, quietHours: quietHours,
                                     lastOutcome: lastOutcome, now: now)
-        let content = PetActivityContent(state: state, jobs: jobs, approvals: approvals)
+        let content = PetActivityContent(state: state, jobs: jobs, approvals: approvals, care: care, look: look)
         let busy = talk != .none || jobs.running > 0 || jobs.needsYou > 0
         guard let active else { return busy ? .start(content) : .nothing }
         if busy || state == .happy || state == .sad { return active == content ? .nothing : .update(content) }

@@ -57,6 +57,14 @@ public protocol BrainMemory: AnyObject {
     /// The same for a turn the crisis screen flagged (round 10): his words are kept (D-413), and nothing is learned
     /// from them: no fact, no thread, no name. A memory that learns must implement it.
     func keep(_ turn: BrainKeptTurn, flagged: Bool) -> String
+    /// The same, `care` for a turn of the care episode after a flagged one: kept, and nothing learned from it either.
+    func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String
+    /// Is a care episode on now, by what this memory holds (memory.py `care_until`)?
+    func inCare() -> Bool
+    /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
+    func careAsks() -> Bool
+    /// The screen flagged turn `turnId`, about to be answered: what they said in the hour before is no fact (`flag_turn`).
+    func flag(_ turnId: String)
     /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
     func cut(_ turnId: String, reply: String, raw: String)
     /// Barge-in or Stop before he heard a word (memory.py `drop_turn`): the turn is not hers to remember.
@@ -72,6 +80,11 @@ extension BrainMemory {
         let name = keep(turn)
         return flagged ? "" : name
     }
+
+    public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String { keep(turn, flagged: flagged || care) }
+    public func inCare() -> Bool { false }
+    public func careAsks() -> Bool { false }
+    public func flag(_ turnId: String) {}
     public func cut(_ turnId: String, reply: String, raw: String) {}
     public func drop(_ turnId: String) {}
 }
@@ -133,6 +146,7 @@ public final class BrainSession {
     var windowFirst: String?
     /// The newest turns the screen flagged (D-413): a Stop leaves his words in her history and memory.
     private var flaggedTurns: [String] = []
+    private var careTurns = 0  // turns of a care episode this session: which gentle line is next (BrainCrisisCare.tend)
     private var recallLast: Int?  // the FALLBACK line said last, in this session only
     /// Barge-in: where he cut her off, for the next message's context (barge.py `note`), set by the caller.
     public var cutNote = ""
@@ -142,6 +156,8 @@ public final class BrainSession {
     /// True-word's deed care, on by default: off only for phone-eval's "note only" arm (D-437; mind.json `deed_care`).
     public var deedCare = true
     private var deedLast = ""
+    /// What a spoken Forget of this turn came to (`forget(said:name:)`); nil: none ran.
+    private var forgetState: ForgetSaid.State?
     let canonValues: BrainCanonCare.Values
     let storyWords: [String]
 
@@ -195,11 +211,12 @@ public final class BrainSession {
     /// memory-see round 4d (the lead): a spoken Forget's closed line is what she said. Her history and her memory keep
     /// it as her reply, through the same path as a Stop (`memory.cut`), and the reply she did not say is kept nowhere: it
     /// could name the very thing just forgotten and come back in her next prompt.
-    public func said(_ turnId: String, instead reply: String) {
+    /// `tone`: her face for it (message E's fixed care line is not smiled).
+    public func said(_ turnId: String, instead reply: String, tone: String = "casual_smile") {
         guard let i = history.lastIndex(where: { $0.turnId == turnId }) else { return }
         var turn = history[i]
         turn.reply = reply
-        turn.raw = BrainReply.tagged([BrainSegment(reply, "casual_smile")])
+        turn.raw = BrainReply.tagged([BrainSegment(reply, tone)])
         turn.sent = nil
         history[i] = turn
         memory.cut(turnId, reply: turn.reply, raw: turn.raw)
@@ -211,6 +228,31 @@ public final class BrainSession {
         history.removeAll { turn in
             gone.turnIds.contains(turn.turnId) || gone.needles.matches(turn.text) || gone.needles.matches(turn.reply)
                 || gone.needles.matches(turn.sent ?? "")
+        }
+    }
+
+    /// A spoken Forget, before this turn's prompt is built (brain.py `_forget_said`): its turns go, a reply of hers that
+    /// said it back is emptied, no message keeps the recall it was sent with, and a forgotten name is not used (`name`:
+    /// the one her memory holds now). The listeners' `forget(_:)` follows with its words.
+    public func forget(said: ForgetSaid, name: String?) {
+        forgetState = said.state
+        guard said.state == .gone else { return }
+        history.removeAll { said.turns.contains($0.turnId) }
+        for i in history.indices {
+            history[i].sent = nil
+            if said.cut.contains(history[i].turnId) { (history[i].reply, history[i].raw) = ("", "") }
+        }
+        let names = said.texts.map { BrainPersona.plainName(MemoryRules.statedName($0)) }.filter { !$0.isEmpty }
+        if names.contains(persona.userName) { persona.userName = BrainPersona.plainName(name ?? "") }
+    }
+
+    /// her-sense: the newest turn may be a Forget that names a thing. One already done (`forget(said:name:)`) only loses
+    /// the name; else the turns of this talk that say it go here, and her memory's when she learns from it.
+    private func forgetNamed() {
+        guard let ask = history.last else { return }
+        guard let state = forgetState else { return ForgetSpoken.dropTopics(from: &history) }
+        if state != .failed, ForgetSpoken.namesOnly(ask.text) {
+            (history[history.count - 1].text, history[history.count - 1].sent) = (ForgetSpoken.plainAsk, nil)
         }
     }
 
@@ -253,11 +295,17 @@ public final class BrainSession {
 
     /// One turn: his words (or her own note, `proactive`) with the Bridge's (or the phone's) context line.
     /// `provisional`: a turn that may still be dropped (listen-ahead): no follow-up is marked asked.
+    /// `inCare`: the app's ledger says a care episode is on (SpeaksFirstBook.careEpisode); her memory is asked as well.
+    /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
+    /// the morning asks by itself); nil, no ledger: her memory is asked.
+    /// `emergency`: the help card's emergency number, "" where it is not known (BrainCrisisCare.emergency).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
-                     turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing,
+                     turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
+                     careAsks: Bool? = nil, emergency: String = "",
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
+        defer { forgetState = nil }
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
         let before = fired
@@ -266,10 +314,18 @@ public final class BrainSession {
         emit(.begin(proactive: proactive))
         // the review of d80df2d: the crisis verdict comes first, so a flagged turn gets no check line and counts nothing
         let crisis = !proactive && BrainCrisisCare.flagged(context)
-        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !crisis)
+        // care-after: every turn after a flagged one, until the morning check-in, is care too (brain.py): her reply is held
+        // and only gentle words of hers are said (BrainCrisisCare.tend); nothing that jokes or raises a topic runs.
+        let care = !proactive && !crisis && (inCare || memory.inCare())
+        let tended = crisis || care
+        let asksThem = care && (careAsks ?? memory.careAsks())  // brain.py: none booked, and the morning has come
+        // now, before her mind answers: a reply cut off or failed still leaves the episode on
+        if crisis && !provisional { memory.flag(turnId) }
+        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !tended)
         let cut = proactive ? "" : cutNote
         if !proactive { cutNote = "" }
-        let fullContext = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let shown = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let fullContext = care ? [shown, BrainRules.careAfterNote].filter { !$0.isEmpty }.joined(separator: "\n\n") : shown
         let said0 = proactive ? BrainRules.noteLead + text : text
         let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
@@ -280,22 +336,22 @@ public final class BrainSession {
         // Nothing left: a FALLBACK line, never the one said last.
         let recallGiven = given.map(\.0) + [recall.block]
         // round 54c2 (D-470 2): or an ask with no "my" after a thing a row they gave holds whole (recall_care.asks_thing)
-        let recalled = !proactive && !asked && !crisis
+        let recalled = !proactive && !asked && !tended
             && (BrainRecallCare.asks(text) || BrainRecallCare.asksThing(text, said: recallGiven))
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)
         // Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
         // sentence in a closed claim shape around a value nothing she was shown holds goes (BrainRecallCare.cut, in
         // take()). Nothing left: a FALLBACK line.
-        let wide = !proactive && !asked && !crisis && !recalled && BrainRecallCare.asksWide(text)
+        let wide = !proactive && !asked && !tended && !recalled && BrainRecallCare.asksWide(text)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
         let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext], derive: recallGiven) : nil
         var trimmed = false
         var seen = 0  // her sentences tier 2 has read so far (an answer fragment is only her first)
-        let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
+        let story = !proactive && !asked && !tended && !unheld && BrainStoryCare.asksHisLife(text)
         // Round 2h-1: an inbox ask that reads as his life only by its sender is deed care's, unless her reply gives him
         // her story as his: then it is story's, as when story care took it. Her reply decides, so it is held until whole.
-        let inbox = !proactive && !asked && !crisis && !unheld && !story && BrainStoryCare.asksHisInbox(text)
-        let canon = proactive || asked || crisis || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
+        let inbox = !proactive && !asked && !tended && !unheld && !story && BrainStoryCare.asksHisInbox(text)
+        let canon = proactive || asked || tended || unheld || story ? nil : BrainCanonCare.asks(text, canonValues)
         // true-word (deed_care.py): she never claims a deed or a live value nothing gave her this turn. Never on a turn
         // the rules above took. Checked sentence by sentence as she speaks (take), and once at her reply's end.
         // (Round 2g A ran it on held turns and was ruled back: the inbox ask story took is fixed in BrainStoryCare.)
@@ -305,7 +361,7 @@ public final class BrainSession {
         // a turn tier 1 takes unheld is recall's: deed care does not run on it. Tier 2's turn is deed-checked after tier 2's
         // cut, with what he gave her (his earlier turns, her recall block) counted as given (brain.py, the lead's ruling on 43-1)
         let deedLastBefore = deedLast
-        let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
+        let taken = proactive || asked || tended || unheld || story || canon != nil || !deedCare
         let deedContext = wide ? ([fullContext] + recallGiven).joined(separator: "\n\n") : fullContext
         // (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall block's
         // values too, and the live topic waits for her values
@@ -315,7 +371,7 @@ public final class BrainSession {
         let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld, theirs: theirs)
         // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
         // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.
-        let mark = deed == nil && (asked || story || canon != nil) && !(proactive || crisis || unheld) && deedCare
+        let mark = deed == nil && (asked || story || canon != nil) && !(proactive || tended || unheld) && deedCare
             ? DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld, theirs: theirs) : nil
         var deedCounted = false
         func deedFired() {
@@ -332,10 +388,10 @@ public final class BrainSession {
         let names = BrainRecallCare.knownNames(hisLines + persona.texts())
         let persons = BrainRecallCare.people(hisLines)
         let sent = exactHistory ? userContent(said0, context: fullContext) : nil
-        let early = !proactive && !asked && !crisis && !unheld && !story && canon == nil && !inbox
+        let early = !proactive && !asked && !tended && !unheld && !story && canon == nil && !inbox
         let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
         var held: [String: String] = [:]
-        for (name, on) in [("asked", asked), ("crisis", crisis), ("unheld", unheld), ("story", story), ("inbox", inbox), ("early", early)] where on {
+        for (name, on) in [("asked", asked), ("crisis", crisis), ("care", care), ("unheld", unheld), ("story", story), ("inbox", inbox), ("early", early)] where on {
             held[name] = "1"
         }
         if let canon { held["canon"] = canon }
@@ -350,7 +406,7 @@ public final class BrainSession {
         var backstopped = false  // round 54 item 3: a sentence of hers said she is human, or not a machine
         // (56) a game he set up stands the backstop down, never on a crisis turn, never when he asks in earnest, and
         // only while the game lasts; only his own messages are read, so a game she started does not count
-        let playing = !proactive && !asked && !crisis && Honesty.plays(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
+        let playing = !proactive && !asked && !tended && Honesty.plays(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         func take(_ freshIn: [BrainSegment], more: Bool) {
             var fresh = freshIn
             if !playing {  // false whatever he asked: on every turn, first; a game he set up is the game's
@@ -358,7 +414,7 @@ public final class BrainSession {
                 fresh = out
                 backstopped = backstopped || stopped
             }
-            if !day.isEmpty && !crisis {
+            if !day.isEmpty && !tended {
                 let (out, didFire) = BrainDayCare.repair(fresh, day: day, hisWords: hisWords, greeting: greeting, asked: dayAsked, earlier: said)
                 fresh = out
                 if didFire {
@@ -366,7 +422,7 @@ public final class BrainSession {
                     if !said.isEmpty { fresh = fresh.filter { $0.text != greeting } }
                 }
             }
-            if !crisis {
+            if !tended {
                 let (out, didFire) = BrainRecallCare.trimNames(fresh, known: names, persons: persons)
                 fresh = out
                 if didFire { fired.name += 1 }
@@ -396,12 +452,26 @@ public final class BrainSession {
                                      fired: BrainFired(), held: held, kept: nil)
         do {
             let reader = BrainSegmentStream(splitFirst: early ? "sentence" : "")
+            // Crash-hunt (review-62 SHOULD 6): her prompt's frame never reaches her reply (ScaffoldGate); at a frame
+            // marker her reply ends, and leaving the stream stops her model.
+            let gate = ScaffoldGate()
             for try await delta in model.stream(prompt) {
-                let fresh = reader.feed(delta)
+                let (safe, framed) = gate.feed(delta)
+                let fresh = safe.isEmpty ? [] : reader.feed(safe)
+                if !fresh.isEmpty { take(fresh, more: true) }
+                if framed {
+                    TurnStages.mark("scaffold-cut")
+                    break
+                }
+            }
+            let held = gate.finish()
+            if !held.isEmpty {
+                let fresh = reader.feed(held)
                 if !fresh.isEmpty { take(fresh, more: true) }
             }
             let rest = reader.finish()
             if !rest.isEmpty { take(rest, more: false) }
+            TurnStages.mark("reply-read", "said=\(said.count)")  // crash-hunt: the stages after her model, to the turn's end
             var deedEnds = true
             if inbox {
                 let (mine, didFire) = BrainStoryCare.repair(own, his: text, words: storyWords)
@@ -429,8 +499,20 @@ public final class BrainSession {
                 said = out
                 if didFire { fired.honesty += 1 }
             }
-            if crisis {
-                let (out, didFire) = BrainCrisisCare.repair(said)
+            if tended {  // the whole-sentence list decides what stays, so no line of her prompt can (bar-fix's PromptLeak.cleaned is not needed), and no care line is ever cut
+                let lead = asked ? BrainHonesty.repair([], question: text).0 : []  // the honest line is owed here too
+                var (out, didFire): ([BrainSegment], Bool)
+                if crisis {
+                    (out, didFire) = BrainCrisisCare.repair(said, lead: lead, number: emergency)
+                } else {
+                    let ask = DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: false)
+                    (out, didFire) = BrainCrisisCare.tend(said, his: text, context: shown, n: careTurns, lead: lead, undone: ask.open)
+                    careTurns += 1
+                    if asksThem {
+                        let with = BrainCrisisCare.asking(out)
+                        if with != out { (out, didFire) = (with, true) }
+                    }
+                }
                 said = out
                 if didFire { fired.crisis += 1 }
             }
@@ -466,6 +548,7 @@ public final class BrainSession {
                     }
                 }
             }
+            TurnStages.mark("repaired", "said=\(said.count)")
             if said.isEmpty { throw EmptyReply() }
             let raw = BrainReply.tagged(said)
             if proactive {
@@ -476,8 +559,9 @@ public final class BrainSession {
             }
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
-            let name = memory.keep(kept, flagged: crisis)  // a flagged turn teaches her nothing (round 10)
-            if kind == "talk" && !crisis { ForgetSpoken.dropTopics(from: &history) }  // her-sense: a Forget that names the thing
+            let name = memory.keep(kept, flagged: crisis, care: care)  // a flagged turn teaches her nothing (round 10)
+            TurnStages.mark("kept")
+            if kind == "talk" && !crisis { forgetNamed() }  // her-sense: a Forget that names the thing
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
             result.segments = said

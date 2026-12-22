@@ -179,9 +179,11 @@ public final class CoreTurn: EvalTurn {
         }
         switch routed.route.path {
         case .her:
-            // A spoken Forget's closed line, worked out before it is filed, as PhoneModel.answerOnIPhone gives it.
-            let forgot = CrisisBackstop.matches(text) ? nil : try memory.store.spokenForgetLine(text, at: storeNow)
-            var got = try herTurn(text: text, context: noted(context), note: false, closed: forgot)
+            // A spoken Forget is done before her turn, and its closed line said, as PhoneModel.answerOnIPhone has it.
+            let turnId = UUID().uuidString
+            let forgot = CrisisBackstop.matches(text) ? nil : try memory.store.forgetSpoken(text, at: storeNow, turnId: turnId)
+            if let forgot { session.forget(said: forgot, name: memory.store.statedNameFact()) }
+            var got = try herTurn(text: text, context: noted(context), note: false, closed: forgot, turnId: turnId)
             got.routed = routed
             return got
         case .mac:
@@ -295,11 +297,10 @@ public final class CoreTurn: EvalTurn {
 
     /// Her own mind's turn (BrainSession), as before the route.
     /// `closed`: a spoken Forget's line, said and kept in place of her reply (BrainOnIPhone's snapshots do the same).
-    func herTurn(text: String, context: String, note: Bool, closed: String? = nil) throws -> TurnResult {
+    func herTurn(text: String, context: String, note: Bool, closed: ForgetSaid? = nil, turnId: String = UUID().uuidString) throws -> TurnResult {
         // the channel is one line at a time: her turn runs to its end on another thread while this one waits
         let box = ResultBox(session: session)
         let done = DispatchSemaphore(value: 0)
-        let turnId = UUID().uuidString
         Task.detached { @Sendable in
             box.value = await box.session.turn(text, context: context, proactive: note, turnId: turnId)
             done.signal()
@@ -308,8 +309,8 @@ public final class CoreTurn: EvalTurn {
         guard let got = box.value else { throw MindError("her turn did not finish") }
         let prompt = got.messages.map { Message(role: $0.role, content: $0.content) }
         if let closed, got.kept != nil {
-            session.said(turnId, instead: closed)
-            return TurnResult(segments: [(text: closed, tone: "casual_smile")], raw: RouteMirror.raw(closed), prompt: prompt, stats: model.stats)
+            session.said(turnId, instead: closed.keptLine)
+            return TurnResult(segments: [(text: closed.line, tone: "casual_smile")], raw: RouteMirror.raw(closed.line), prompt: prompt, stats: model.stats)
         }
         let error = got.events.compactMap { if case .error(let e) = $0 { return e } else { return nil } }.first
         let errorText = error.map { e in model.error.map { "\(e): \($0)" } ?? e } ?? ""
@@ -322,7 +323,7 @@ public final class CoreTurn: EvalTurn {
         memory.at(storeNow)
         let name = try keeper.keepOrThrow(BrainKeptTurn(turnId: id, text: user, reply: reply, raw: raw))
         if !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
-        if learn {
+        if learn && !memory.store.isCare(turnId: id) {  // care-after: a turn of the episode teaches her nothing
             toLearn.append((user, reply, storeNow))
             if toLearn.count > 5 { toLearn.removeFirst() }
         }

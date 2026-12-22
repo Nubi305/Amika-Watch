@@ -28,6 +28,8 @@ public struct BrainPhoneTurnResult: Sendable {
     public var turn: BrainTurnResult
     public var contextLine: String
     public var care: CareNotice?
+    /// What came of a spoken Forget (`snapshots(closing:)`); nil: an ordinary turn.
+    public var forgot: ForgetSaid?
 }
 
 public final class BrainPhoneTurn {
@@ -40,6 +42,20 @@ public final class BrainPhoneTurn {
     /// speaks-first: run on her turn chain as each turn of theirs begins, before their words reach her session (the app
     /// files there the lines of hers that have rung: SpeaksFirstBook.fileRung). Set once, before her first turn.
     public var hisTurnBegins: (@Sendable (BrainSession) -> Void)?
+
+    /// care-after: whether turn `turnId` is in the care episode after a flagged one (SpeaksFirstBook.careEpisode(turn:at:)).
+    /// Her memory is asked too (BrainMemory.inCare). Set once, before her first turn.
+    public var inCare: (@Sendable (String) -> Bool)?
+
+    /// care-after: the emergency number the help card shows ("" where it has none), said after the help line on a flagged
+    /// turn (CareReply.emergency). nil: the card's own words with no number. Set once, before her first turn.
+    public var emergency: (@Sendable () -> String)?
+
+    /// care-after: whether she asks how they are on this turn (SpeaksFirstBook's ledger, `askDue`). nil: her memory
+    /// says (BrainMemory.careAsks). Set once, before her first turn.
+    public var careAsks: (@Sendable (String) -> Bool)?
+    /// care-after: her reply to a turn of theirs, as she said it (SpeaksFirstBook.herReply). Set once.
+    public var herReply: (@Sendable (String) -> Void)?
 
     public init(session: BrainSession, screen: BrainCrisisScreen) { (self.session, self.screen) = (session, screen) }
 
@@ -66,6 +82,13 @@ public final class BrainPhoneTurn {
             kept.set(what == .dropped ? nil : box.value.session.kept(turnId))
         }.value
         return kept.value
+    }
+
+    /// Message E: her words of turn `turnId` were taken back by a flag: her history and her memory keep the care line she
+    /// said instead, so the mind's own words cannot come back in her next prompt.
+    public func saidInstead(_ turnId: String, _ line: String) {
+        let box = UncheckedBox(self)
+        chain.then { box.value.session.said(turnId, instead: line, tone: BrainCrisisCare.stay.tone) }
     }
 
     /// memory-see: a Forget (the screen's or "Forget that") took these turns: her history loses them after the turn
@@ -106,7 +129,9 @@ public final class BrainPhoneTurn {
             let medical = medicalQuestion ?? MedicalRule.isMedical(text)
             let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
                                               crisis: care?.kind == "crisis")
-            let turn = await session.turn(text, context: line, turnId: turnId, listener: listener)
+            let turn = await session.turn(text, context: line, turnId: turnId, inCare: inCare?(turnId) ?? false,
+                                          careAsks: careAsks?(turnId), emergency: emergency?() ?? "", listener: listener)
+            if let said = turn.kept?.reply { herReply?(said) }
             return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
         }
     }

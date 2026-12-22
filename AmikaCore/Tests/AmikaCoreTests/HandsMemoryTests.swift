@@ -112,8 +112,7 @@ struct ForgetTopicTests {
         for ask in ["Forget that I told you about my flight.", "Forget I said anything about the flight", "Please forget everything I said about the flight.",
                     "Can you forget what I told you about my flight?"] {
             let s = try store(["I have a flight on Saturday at 6am.", "My sister Wren lives in Galway."])
-            #expect(try s.spokenForgetLine(ask) != nil, "\(ask)")
-            _ = try s.learnFrom(ask, at: noon.timeIntervalSince1970, turnId: "ask")
+            #expect(try s.forgetSpoken(ask, at: noon.timeIntervalSince1970, turnId: "ask")?.line == "Okay, I've forgotten what you said about that.", "\(ask)")
             let left = try texts(s)
             #expect(!left.contains("flight") && left.contains("galway"), "\(ask): \(left)")
         }
@@ -122,7 +121,7 @@ struct ForgetTopicTests {
     @Test func whatIsNotThereChangesNothing() throws {
         let s = try store(["My sister Wren lives in Galway."])
         let before = try texts(s)
-        #expect(try s.spokenForgetLine("Forget what I said about the sailing lessons.") == ForgetSpoken.notFound)
+        #expect(try s.closeForget("Forget what I said about the sailing lessons.", turnId: "ask", before: nil)?.line == ForgetSpoken.notFound)
         _ = try s.learnFrom("Forget what I said about the sailing lessons.", at: noon.timeIntervalSince1970, turnId: "ask")
         #expect(try texts(s) == before)
     }

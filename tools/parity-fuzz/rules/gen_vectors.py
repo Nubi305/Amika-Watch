@@ -103,6 +103,19 @@ CRISIS = ["seriously", "calm down", "relax", "chill", "don't be dramatic", "dont
           "talk to someone", "why", "don't say that", "that sounds so heavy", "talk to me", "please", "hahaha", "lolly",
           "relaxing", "chilly", "serious", "it’ll be fine", "you’re being dramatic", "don’t be silly", "I’m here",
           "you’ll be okay", "it’s not that bad"]
+KIND = ["I'm here", "I’m still here with you", "I'm not leaving you tonight", "I've got you", "thank you for telling me", "thank you so much for trusting me with this",
+        "I'm so glad you told me", "that sounds so heavy", "it must be a lot to carry", "I'm so sorry you're hurting", "you matter to me",
+        "you're not alone in this", "I care about you so much", "take your time", "there's no rush", "talk to me", "tell me what's wrong",
+        "you don't have to carry this alone", "you don’t have to be sorry", "please call 988 or text someone you trust right now",
+        "call the crisis lifeline", "will you call someone you trust?", "are you safe right now?", "do you want to talk about it?",
+        "drama queen", "how was the gym", "and", "please", "hey", "oh", "listen", "you matter, whatever"]
+CRISIS += KIND
+HIS_AFTER = ["sorry", "I'm so sorry", "forget it", "never mind", "I shouldn’t have said that", "I was just being dramatic", "just kidding",
+             "goodnight", "night", "going to bed", "morning", "good morning", "what time is the dentist", "what's the time", "when is my flight",
+             "do I have anything tomorrow", "who can I call", "I need help", "988", "can't breathe", "ok", "I'm tired", "the gym was fine",
+             "Dentist", "tell me a joke"]
+HERS_AFTER = KIND + ["it's at 3", "9:20", "Dentist at 3 pm", "nothing today", "you have the dentist on Monday", "it's at 3, silly", "ha, forget it",
+                     "are you still on for ramen", "3 pm then"]
 for _ in range(N * 3):
     t = text_of(CRISIS)
     add("crisis_fine", [t], crisis_care._fine(t))
@@ -110,6 +123,11 @@ for _ in range(N * 3):
     s = segments_of(CRISIS, (0, 5))
     got, fired = crisis_care.repair(s)
     add("crisis_repair", [J(s)], [J(got), fired])
+for n in range(N * 3):
+    s, his, ctx = segments_of(HERS_AFTER, (0, 4)), text_of(HIS_AFTER), rng.choice(["", "[Context: time 9 PM; calendar next: Dentist at 3]"])
+    lead = [[], [], [], [crisis_care.HERE]][n % 4]
+    got, fired = crisis_care.tend(s, his, ctx, n % 5, lead, undone=n % 7 == 0)
+    add("crisis_tend", [J(s), his, ctx, n % 5, J(lead), n % 7 == 0], [J(got), fired])
 MARK = crisis_care.MARK
 NOTE = "His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
 for ctx in ["", MARK, "x " + MARK, NOTE, "[Context: time 1] " + NOTE, MARK + "́", "؀" + MARK, "‍" + MARK,

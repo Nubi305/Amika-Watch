@@ -98,6 +98,10 @@ public final class CrashShield: @unchecked Sendable {
         return SafeMode.allows(subsystem, safeMode: ledger.safeMode) && guards.allows(subsystem)
     }
 
+    /// Whether one still picture from her art pack may load where the pack itself may not: in Safe Mode, while the pack's
+    /// own guard has not set it aside (no crash was in it on this build).
+    public var allowsStill: Bool { ledger.safeMode && guards.allows(.artPack) }
+
     /// Risky work in `subsystem` begins: the guard's marker (written now) and a breadcrumb.
     public func begin(_ subsystem: ShieldSubsystem, at level: GuardLevel? = nil) {
         if subsystem.stepsDown { guards.begin(subsystem, at: level) }

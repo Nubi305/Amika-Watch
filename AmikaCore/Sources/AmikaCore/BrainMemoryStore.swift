@@ -56,6 +56,20 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         (try? keepOrThrow(turn, flagged: flagged, learns: learnsAtKeep)) ?? ""
     }
 
+    /// care-after: a turn of the care episode is kept too, and teaches her nothing.
+    public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String {
+        (try? keepOrThrow(turn, flagged: flagged, care: care, learns: learnsAtKeep)) ?? ""
+    }
+
+    /// memory.py `care_until`: is a care episode on now?
+    public func inCare() -> Bool { store.careUntil() != nil }
+
+    /// memory.py `care_asks`: is this the turn on which she asks how they are?
+    public func careAsks() -> Bool { store.careAsks() }
+
+    /// memory.py `flag_turn`, before her mind answers: a reply cut off or failed still leaves the episode on.
+    public func flag(_ turnId: String) { _ = try? store.flagTurn(turnId: turnId) }
+
     /// memory.py `cut_turn` (barge-in, Stop): a failed write keeps the whole reply, as brain.py logs and goes on.
     public func cut(_ turnId: String, reply: String, raw: String) { try? store.cutTurn(turnId: turnId, replyText: reply, replyRaw: raw) }
 
@@ -65,15 +79,21 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// brain.py `_archive`'s writes, their failure thrown: `add_turn`; for a Talk, `learn_from` their words; the name they
     /// stated (`stated_name`, "" when none). `at`: the store's time for the turn (its clock's now when nil).
     /// `flagged`: the crisis screen flagged the turn: it is kept, and nothing is learned from it, no name either.
+    /// `care`: a turn of the care episode; asked of the store too (a flag that came while she answered).
     /// `learns` false: `learn_from` waits for the verdict (the app's learner runs it); the name is still given.
     @discardableResult
-    public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil, flagged: Bool = false, learns: Bool = true) throws -> String {
+    public func keepOrThrow(_ turn: BrainKeptTurn, at: Double? = nil, flagged: Bool = false, care: Bool = false, learns: Bool = true) throws -> String {
         // One time for the turn and what his words taught her: a crisis pair takes them back by it (MemoryStore.takeBack).
         let at = at ?? store.clock()
         // Learned later (`learns` false): owed, in the keep's own transaction (fable-review-core round 8).
-        try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at,
-                          owed: turn.kind == "talk" && !flagged && !learns)
-        guard turn.kind == "talk", !flagged else { return "" }
+        let care = turn.kind == "talk" && !flagged && (care || store.careUntil(at: at) != nil)
+        // her-sense: a Forget that named a thing, and is done, is kept without the name (memory.py `forget_kept`).
+        let words = try turn.kind == "talk" && ForgetSpoken.namesOnly(turn.text) && store.forgetDone(turn.turnId) ? ForgetSpoken.plainAsk : turn.text
+        try store.addTurn(turnId: turn.turnId, userText: words, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at,
+                          owed: turn.kind == "talk" && !flagged && !care && !learns)
+        if turn.kind == "talk", flagged { try store.flagTurn(turnId: turn.turnId) }
+        if care { try store.markCare(turnId: turn.turnId) }
+        guard turn.kind == "talk", !flagged, !care else { return "" }
         if learns { _ = try store.learnFrom(turn.text, at: at, turnId: turn.turnId) }
         return MemoryRules.statedName(turn.text)
     }

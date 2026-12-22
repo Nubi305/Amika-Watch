@@ -8,10 +8,11 @@ Bridge only (brain.py's `guard` already refuses a web page and another host), ne
   message, max_turns)`, the call a turn of her own makes (brain.py `_run`). `core` is the part worth keeping on the
   iPhone for when this Mac is away (his name, home, birthday, work). `asks_ai`: her honesty rule (honesty.py `asks`,
   D-65) calls the message a sincere "are you an AI?", as her own turn would: the iPhone then leaves the turn to her.
-- `POST /api/build_f/turns` {turns: [{turn_id, user, reply}]} -> {ok, filed, skipped}: each turn is filed as her own
+- `POST /api/build_f/turns` {turns: [{turn_id, user, reply, forgot?}]} -> {ok, filed, skipped}: each turn is filed as her own
   turns are (brain.py `_archive`: the transcript, the facts his words plainly state, the quiet-moment learning) and
   joins the conversation she gives her model. A `turn_id` she already has is skipped (a retried upload). 409 while a
-  memory wipe runs: nothing may be written into a memory that is being deleted.
+  memory wipe runs: nothing may be written into a memory that is being deleted. `forgot` (a spoken "Forget that."): the
+  ids of the turns that went on the iPhone; they go here too, and the words are not read as a Forget again.
 - `POST /api/build_f/probe` {} -> {ok, first_word_ms}: how long her model takes to its first token for a fixed short
   prompt (PROBE_TEXT), with no history, no memory and nothing filed. The iPhone asks it at most every 30 minutes, so
   Auto can tell when a slow Mac got fast again without making him wait through a slow turn. 409 while she answers a
@@ -32,7 +33,7 @@ from aiohttp import web
 from openamika_protocol.brain import Turn
 
 from . import honesty
-from .memory import CORE_KEYS, one_line
+from .memory import CORE_KEYS, FORGET_PLAIN, forget_names_only, one_line
 from .persona import Segment, tagged
 
 RECALL_PATH = "/api/build_f/recall"
@@ -82,7 +83,13 @@ def register(brain) -> None:
         with brain.store.lock:
             return brain.store.db.execute("SELECT 1 FROM turns WHERE turn_id = ? LIMIT 1", (turn_id[:80],)).fetchone() is not None
 
-    def file(turn_id: str, user: str, reply: str) -> None:
+    def file(turn_id: str, user: str, reply: str, forgot: Any = None) -> None:
+        if isinstance(forgot, list):  # "Forget that." on the iPhone: exactly what went there goes here (review 67 A)
+            if forget_names_only(user):  # one that named the thing: the same rule finds it here
+                brain._forget_apply(brain.store.forget_spoken(user, turn_id=turn_id))
+                user = FORGET_PLAIN
+            else:
+                brain._forget_apply(brain.store.forget_turns([one_line(t, 80) for t in forgot if isinstance(t, str)], turn_id))
         turn = Turn(turn_id, user, reply=reply, protected=True, complete=True, speech_done=True)
         turn.raw, turn.kind = tagged([Segment(reply.replace('"', "'"), PHONE_TONE)]), "talk"  # type: ignore[attr-defined]
         # Before a turn of her own that is still being answered: `protect` marks the LAST turn of her history.
@@ -110,7 +117,7 @@ def register(brain) -> None:
             if not turn_id or not user or not reply or known(turn_id):
                 skipped += 1
                 continue
-            file(turn_id, user, reply)
+            file(turn_id, user, reply, item.get("forgot"))
             filed += 1
         log.info("turns from the iPhone: %s filed, %s skipped", filed, skipped)
         return web.json_response({"ok": True, "filed": filed, "skipped": skipped})

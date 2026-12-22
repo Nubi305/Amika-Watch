@@ -66,7 +66,8 @@ struct ProactiveReserveTests {
     @Test func oneBudgetWhatTheyAskedForIsNotCounted() {
         #expect(!ProactiveKind.recap.counted && !ProactiveKind.leave.counted)
         // round 3 (the lead): a date she marks is hers, unprompted: counted in the 2
-        for kind in [ProactiveKind.morning, .followUp, .asked, .howItWent, .birthday, .checkIn] { #expect(kind.counted) }
+        for kind in [ProactiveKind.morning, .followUp, .asked, .howItWent, .birthday] { #expect(kind.counted) }
+        #expect(!ProactiveKind.checkIn.counted, "the check-in is outside the budget (the lead, 2026-12-22)")
         #expect(SpeaksFirstPlan.dailyCap == ProactiveGate.dailyBudget)
         let now = at(2027, 3, 1, 6, 0, ny)
         var ledger = ProactiveLedger()

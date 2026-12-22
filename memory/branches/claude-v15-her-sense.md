@@ -122,3 +122,15 @@ SpeaksFirstPlan.checkInSlot returns nil when used(date) is not below dailyCap(se
 Merging lead 7704343e7: git joined two proactiveBudget declarations and two steppers with one id without a conflict. Kept the lead's (ProactiveBudget, ProactiveDial, SpeaksFirstPlan.dailyCap(settings), ProactiveGate(settings:)); removed AmikaSettings.dailyBudget, ProactiveGate.budgetRange, SpeaksFirstPlan.cap and the second stepper. ProactiveGate.dailyBudget is ProactiveBudget.standard, 4.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-28707 Small pushes and no Compile while the week's usage is nearly spent
+Decision: push as soon as the merge parses and the lints pass; run the full gate after and push it with its true exit in the subject; do not request a Compile. The lead dispatches one joint build.
+Why: the lead: "The week's usage is nearly spent: small pushes, no Compile (I dispatch one for the joint build)."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1562 tool","d044ffb1:L1565 agent"],"by":["claude-code"]} -->
+
+## F-merge-28700 A git merge of the lead can pass silently with duplicate declarations
+Merging the lead's `7704343e7` into `claude/v15-her-sense` gave no conflict, but two results were wrong: `Settings.swift` declared `proactiveBudget` twice, and `HeartRelay.swift` had two steppers with the same ID. The fix kept the lead's side. Check for duplicate declarations and IDs after any merge, not only for conflict markers.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1529 agent"],"by":["claude-code"]} -->

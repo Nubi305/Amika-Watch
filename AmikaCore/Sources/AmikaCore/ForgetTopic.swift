@@ -23,7 +23,7 @@ extension ForgetSpoken {
     /// Nothing they told her matches: nothing goes, and she never says it did.
     public static let notFound = "I couldn't find that in what you've told me, so nothing is forgotten. You can check in Memory on your iPhone."
 
-    static let topicLead = "^" + opener + #"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)forget "#
+    static let topicLead = "^" + #"(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*"# + #"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)forget "#
     /// Group 1: "everything", "anything" or "all"; group 2: the thing. `patterns[1]`: "forget (that) I said I want …".
     static let topicRules: [HandsPattern] = [
         HandsPattern(topicLead + #"(?:(everything|anything|all|all of it)|what|the things?|the part|that|ever|(?=i ))(?: that)? ?(?:i|i've|i have)(?: just| ever)? (?:said|told you|mentioned|say)(?: to you)?(?: anything| something)? about (.{2,90})$"#),
@@ -61,6 +61,21 @@ extension ForgetSpoken {
         return found.isEmpty ? nil : (found, rest.joined(separator: " "))
     }
 
+    /// What is kept of a message that only names a thing to forget: never the name (memory.py `FORGET_PLAIN`).
+    static let plainAsk = "Forget that."
+    /// The name in her line for it: they named it themselves, and she does not say it back (memory.py `FORGET_NAMED`).
+    static let named = "that"
+
+    /// Whether the whole message is a Forget: the closed grammar, or one that only names a thing.
+    public static func isWhole(_ text: String) -> Bool { isStrict(text) || namesOnly(text) }
+    static func namesOnly(_ text: String) -> Bool { topics(in: text)?.rest.isEmpty ?? false }
+
+    /// memory.py `forget_kept`: what may be kept of a message.
+    static func kept(_ text: String) -> String {
+        guard let named = topics(in: text) else { return text }
+        return named.rest.isEmpty ? plainAsk : named.rest
+    }
+
     /// The newest turn is a Forget that names the thing: the turns of this talk that say it leave the history her next
     /// prompt reads, and the ask itself no longer names it (brain.py `_drop_forgotten`). For one plain word only the
     /// last of them (`reachesAll`).
@@ -71,7 +86,7 @@ extension ForgetSpoken {
             let gone = Set(topic.reachesAll ? said : Array(said.suffix(1)))
             history.removeAll { gone.contains($0.turnId) && $0.turnId != ask.turnId }
         }
-        history[history.count - 1].text = MemoryRules.oneLine("Forget what I said about that. " + named.rest)
+        history[history.count - 1].text = kept(ask.text)
         history[history.count - 1].sent = nil
     }
 
@@ -95,64 +110,76 @@ extension MemoryStore {
     }
 
     /// "Forget what I said about …": every row that says it goes, with its history and the talk it was said in, and
-    /// the ask's own turn; what else those rows held stays. Returns how many of her facts and threads it took.
-    @discardableResult
-    func forgetTopic(_ topic: ForgetTopic, ask: String, rest: String = "", at: Double, turnId: String? = nil) throws -> Int {
-        lock.lock(); defer { lock.unlock() }
+    /// the ask's own turn; what else those rows held stays. Returns the sentences that went and the turns that did.
+    /// Only `forgetNamed` calls it, inside its transaction.
+    private func forgetTopic(_ topic: ForgetTopic, ask: String, rest: String, at: Double, turnId: String?) throws -> (gone: [String], ids: Set<String>, keys: [String]) {
         let keys = try topicKeys(topic, before: at)
-        try unrecorded {
-            let before = try facts().filter { $0.kind == "said" }
-            let open = Set(try threads().filter { $0.state == "open" }.map(\.key))
-            for key in keys { _ = try forget(key: key) }
-            if topic.reachesAll, !topic.want.isEmpty {
-                for row in try read("SELECT id, text FROM fact_history") where MemoryRules.sentences(row[1].text ?? "").contains(where: topic.says) {
-                    try dropHistory("id = ?", [row[0]])
-                }
-            }
-            // The other sentences of a row that went, and a row that went only with the talk it shared, stay hers.
-            let left = Set(try facts().map(\.key))
-            for f in before where !left.contains(f.key) {
-                let rest = MemoryRules.oneLine(MemoryRules.sentences(f.text).filter { !topic.says($0) }.joined(separator: " "))
-                guard !rest.isEmpty else { continue }
-                let on = day(f.at), key = rest == f.text ? f.key : MemoryRules.keyFor(rest, "life")
-                _ = try learn(key: key, kind: f.kind, text: rest, at: f.at, eventOn: rest == f.text ? f.eventOn : MemoryRules.eventDay(rest, said: on)?.iso)
-                if open.contains(f.key), let found = MemoryRules.threadOf(rest, saidOn: on) { try openThread(key: key, text: rest, at: f.at, day: found.day) }
-            }
-            // The talk that says it, whichever turn: hers too ("You wanted to bake bread."), and the ask itself.
-            for row in try read("SELECT id, turn_id, user_text, reply_text FROM turns WHERE at <= ?", [.real(at)]) {
-                let said = row[2].text ?? "", hers = row[3].text ?? ""
-                let asks = said == Py.prefix(ask, 4000) || (turnId.map { Py.prefix($0, 80) } == row[1].text && row[1].text != nil)
-                if asks, !rest.isEmpty {  // the ask came with other words of theirs: those stay their turn
-                    try write("UPDATE turns SET user_text = ? WHERE id = ?", [.text(rest), row[0]])
-                    continue
-                }
-                guard asks || (topic.reachesAll && MemoryRules.sentences(said + "\n" + hers).contains(where: topic.says)) else { continue }
-                try write("DELETE FROM turns WHERE id = ?", [row[0]])
-                if let id = row[1].text { try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)]) }
+        let before = try facts().filter { $0.kind == "said" }
+        let open = Set(try threads().filter { $0.state == "open" }.map(\.key))
+        var gone = try (facts().filter { keys.contains($0.key) }.map(\.text) + threads().filter { keys.contains($0.key) }.map(\.text))
+            .flatMap(MemoryRules.sentences).filter(topic.says)
+        var ids = Set<String>()
+        for key in keys { ids.formUnion(try forget(key: key)?.turnIds ?? []) }
+        if topic.reachesAll, !topic.want.isEmpty {
+            for row in try read("SELECT id, text FROM fact_history") where MemoryRules.sentences(row[1].text ?? "").contains(where: topic.says) {
+                try dropHistory("id = ?", [row[0]])
             }
         }
-        forgetOwed = true
-        return keys.count
+        // The other sentences of a row that went, and a row that went only with the talk it shared, stay hers.
+        let left = Set(try facts().map(\.key))
+        for f in before where !left.contains(f.key) {
+            let rest = MemoryRules.oneLine(MemoryRules.sentences(f.text).filter { !topic.says($0) }.joined(separator: " "))
+            guard !rest.isEmpty else { continue }
+            let on = day(f.at), key = rest == f.text ? f.key : MemoryRules.keyFor(rest, "life")
+            _ = try learn(key: key, kind: f.kind, text: rest, at: f.at, eventOn: rest == f.text ? f.eventOn : MemoryRules.eventDay(rest, said: on)?.iso)
+            if open.contains(f.key), let found = MemoryRules.threadOf(rest, saidOn: on) { try openThread(key: key, text: rest, at: f.at, day: found.day) }
+        }
+        // The talk that says it, whichever turn: hers too ("You wanted to bake bread."), and the ask itself.
+        for row in try read("SELECT id, turn_id, user_text, reply_text FROM turns WHERE at <= ?", [.real(at)]) {
+            let said = row[2].text ?? "", hers = row[3].text ?? ""
+            if said == Py.prefix(ask, 4000) || (turnId != nil && turnId == row[1].text) {
+                if !rest.isEmpty {  // the ask came with other words of theirs: those stay their turn
+                    try write("UPDATE turns SET user_text = ? WHERE id = ?", [.text(rest), row[0]])
+                } else {
+                    try write("DELETE FROM turns WHERE id = ?", [row[0]])
+                    if let id = row[1].text { try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)]) }
+                }
+            } else if topic.reachesAll, let id = row[1].text, MemoryRules.sentences(said + "\n" + hers).contains(where: topic.says) {
+                ids.insert(id)
+                gone += MemoryRules.sentences(said).filter(topic.says)
+            }
+        }
+        return (gone, ids, keys)
     }
 
-    /// Her closed line for a message that is wholly a spoken Forget, worked out before it is filed; nil: it is none, and
-    /// her own reply stands. "Forget that" as `spokenForgetOffered` has it; a Forget that names a thing says honestly
-    /// when nothing matched, and how many rows may still mention it.
-    public func spokenForgetLine(_ text: String, at: Double? = nil) throws -> String? {
-        if let named = ForgetSpoken.topics(in: text) {
-            guard named.rest.isEmpty else { return nil }
-            lock.lock(); defer { lock.unlock() }
-            let at = at ?? clock()
-            let want = named.topics.reduce(into: Set<String>()) { $0.formUnion($1.want) }
-            var keys: [String] = [], still = Set<String>()
-            for t in named.topics { keys += try topicKeys(t, before: at) }
-            guard !keys.isEmpty else { return ForgetSpoken.notFound }
-            let going = Set(try facts().filter { keys.contains($0.key) }.map(\.text))
-            for key in Set(keys) {
-                for row in try forgetPlan(key: key)?.maybe ?? [] where !going.contains(row.text ?? "") && !want.isDisjoint(with: MemoryRules.stems(row.text ?? "")) { still.insert(row.id) }
+    /// memory.py `_forget_named`: a Forget that names what goes, in one transaction and read back: `gone`, or `missing`
+    /// when nothing they told her says it. The listeners (Chat, the Watch, the outbox) hear of the turns once it commits.
+    func forgetNamed(_ topics: [ForgetTopic], ask: String, rest: String, at: Double, turnId: String?) throws -> ForgetSaid {
+        try atomically { try unrecorded {
+            var gone: [String] = [], ids = Set<String>(), keys: [String] = []
+            for topic in topics {
+                let took = try forgetTopic(topic, ask: ask, rest: rest, at: at, turnId: turnId)
+                gone += took.gone
+                ids.formUnion(took.ids)
+                keys += took.keys
             }
-            return ForgetSpoken.line(offered: still.count)
-        }
-        return try spokenForgetOffered(text, at: at).map(ForgetSpoken.line(offered:))
+            if let turnId { ids.remove(turnId) }
+            let held = Set(try read("SELECT key FROM facts UNION SELECT key FROM threads").compactMap { $0[0].text })
+            if !gone.isEmpty || !ids.isEmpty {
+                try forgetTurnsSaid(keys: keys.filter { !held.contains($0) }, words: gone, turnIds: ids, but: turnId)
+                for id in ids.sorted() { try write("DELETE FROM promise_marks WHERE turn_id = ?", [.text(id)]) }
+            }
+            for topic in topics where topic.reachesAll {
+                if try !topicKeys(topic, before: at).isEmpty { throw ForgetStillThere() }
+            }
+            if rest.isEmpty { try forgetMark([], at, turnId) }
+            forgetOwed = true
+            guard !gone.isEmpty || !ids.isEmpty else { return ForgetSaid(state: .missing) }
+            try setForgetMeta("forgot_at", "\(at)")
+            let want = topics.reduce(into: Set<String>()) { $0.formUnion($1.want) }
+            let left = Set(try (facts().filter { $0.kind != "list" }.map(\.text) + threads().map(\.text))
+                .filter { !want.isDisjoint(with: MemoryRules.stems($0)) }.map(ForgetSpoken.sameWords))
+            return ForgetSaid(state: .gone, name: ForgetSpoken.named, left: left.count, turns: ids.sorted(), texts: gone)
+        } }
     }
 }

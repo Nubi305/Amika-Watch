@@ -118,6 +118,11 @@ public struct ReplyLedger: Sendable {
     /// memory only, for the Watch's resend, and `kept` is nil, so nothing of it is written to the iPhone's disk.
     public private(set) var memoryOnly = false
 
+    /// Message E (care-after): a late flag took this turn's words back: its fixed line is all that is kept of it, and
+    /// anything of the reply that still comes goes out as that line again, so the mind's words are never sent, resent,
+    /// put in the whole text or kept on disk after it.
+    private var late: TalkReplyChunk?
+
     public init() {}
 
     /// Takes the reply's marks from a part.
@@ -151,10 +156,15 @@ public struct ReplyLedger: Sendable {
     /// `onDisk: false` makes the whole turn memory-only (`memoryOnly`) until the next turn.
     public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970,
                                onDisk: Bool = true) -> Stamped {
+        if chunk.lateFlag, let turnId, chunk.id != turnId, !confirmed, !parts.isEmpty {
+            return Stamped(chunk: chunk, resend: false)  // an older turn's: the running turn's parts stay kept
+        }
         if chunk.id != turnId { start(chunk.id) }
         if !onDisk { memoryOnly = true }
         prune(at: now)
         note(chunk)
+        if chunk.lateFlag { return Stamped(chunk: takenBack(chunk, at: now), resend: false) }
+        if late != nil, let line = parts.last { return Stamped(chunk: dressed(line), resend: true) }
         if chunk.audioChunk != nil, let part = audioParts[chunk.audioChunkIndex], part < parts.count {
             var again = chunk
             again.part = part
@@ -179,6 +189,22 @@ public struct ReplyLedger: Sendable {
         }
         boundVoice()
         return Stamped(chunk: dressed(numbered), resend: false)
+    }
+
+    /// The one part that stands for the turn from now on: the fixed line, last and whole.
+    private mutating func takenBack(_ chunk: TalkReplyChunk, at now: TimeInterval) -> TalkReplyChunk {
+        var line = chunk
+        line.part = max(parts.last?.part ?? -1, wholePart ?? -1) + 1
+        line.lastPart = true
+        line.wholeText = false
+        late = line
+        parts = [line]
+        stampedAt = [now]
+        audioParts = [:]
+        voiceBytes = 0
+        (text, textFinal) = (line.textChunk, true)
+        (wholeTextSent, wholePart, confirmed) = (false, nil, false)
+        return dressed(line)
     }
 
     /// A part of turn `id` could not be sent. `reachable`: whether the Watch counted as reachable then. Returns the
@@ -210,6 +236,7 @@ public struct ReplyLedger: Sendable {
         wholePart = finalPart.part
         whole.lastPart = false
         whole.wholeText = true
+        whole.lateFlag = late != nil  // taken after her text was final too
         return whole
     }
 
@@ -277,6 +304,8 @@ public struct ReplyLedger: Sendable {
         public var error: String?
         /// The stop phrase's raw value (StopPhrase.Outcome), when a stop phrase took the turn. Absent before 38-9.
         public var stopPhrase: String?
+        /// Message E: the text is the fixed line that took her words back. Absent before it.
+        public var late: Bool?
     }
 
     /// The turn to keep across a relaunch; nil when there is none (confirmed, or nothing sent).
@@ -286,7 +315,7 @@ public struct ReplyLedger: Sendable {
                     entries: parts.map {
                         Kept.Entry(text: $0.textChunk, textIsFinal: $0.textIsFinal, audioIndex: $0.audioChunk == nil ? nil : $0.audioChunkIndex,
                                    audioIsFinal: $0.audioIsFinal, lastPart: $0.lastPart)
-                    }, care: care, mode: mode, fallback: fallback, error: error, stopPhrase: stopPhrase?.rawValue)
+                    }, care: care, mode: mode, fallback: fallback, error: error, stopPhrase: stopPhrase?.rawValue, late: late == nil ? nil : true)
     }
 
     /// The iPhone app was relaunched inside a turn: her text as it was kept, every voice only holding its place, and,
@@ -309,6 +338,10 @@ public struct ReplyLedger: Sendable {
             part.part = i
             part.lastPart = entry.lastPart
             part.voiceDropped = entry.audioIndex != nil
+            if kept.late == true {
+                part.lateFlag = true
+                late = part
+            }
             // A stopped turn's end, resent as it went: "interrupted" and its phrase (a copy kept before 38-9 has no
             // phrase: the Watch takes it as a Stop tap).
             if stopPhrase != nil || error == "interrupted", entry.textIsFinal {
@@ -351,6 +384,7 @@ public struct ReplyLedger: Sendable {
         whole.stopPhrase = stopPhrase
         whole.part = final.part
         whole.wholeText = true
+        whole.lateFlag = late != nil
         return whole
     }
 
@@ -490,8 +524,12 @@ public struct ReplyReceiver: Sendable, Equatable {
     public private(set) var recentTurns: [String] = []
     public static let recentKept = 8
 
+    /// Message E: a late flag took this turn's words back: nothing of the reply counts after its line.
+    private var takenBack: TalkReplyChunk?
+
     /// crisis-late (D-67001): a late flag's message, taken whatever state the turn is in (its text final, settled,
-    /// or another turn begun), for this turn or a recent one. Never a part: nothing is asked for or confirmed.
+    /// or another turn begun), for this turn or a recent one. Nothing more is asked for: the turn ends with its line,
+    /// once (the same line again changes nothing), and is confirmed when it came numbered.
     private mutating func receiveLate(_ chunk: TalkReplyChunk) -> Step {
         var step = Step()
         let current = !turnId.isEmpty && chunk.id == turnId
@@ -500,6 +538,17 @@ public struct ReplyReceiver: Sendable, Equatable {
             return step
         }
         if current {
+            let again = takenBack.map { $0.textChunk == chunk.textChunk && $0.care == chunk.care } ?? false
+            takenBack = chunk
+            settled = true
+            if let part = chunk.part {
+                confirmedThrough = part
+                step.confirm = .confirm(id: turnId, through: part, timestamp: chunk.timestamp)
+            }
+            guard !again else {
+                step.duplicate = true
+                return step
+            }
             step.careArrived = note(chunk)
             shownText = chunk.textChunk
             textDone = true
@@ -546,6 +595,10 @@ public struct ReplyReceiver: Sendable, Equatable {
             return step
         }
         step.careArrived = note(chunk)
+        if takenBack != nil {
+            step.duplicate = true
+            return step
+        }
         guard let part = chunk.part else { return receiveUnnumbered(chunk, step) }
         if settled || complete {
             step.duplicate = true

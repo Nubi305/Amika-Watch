@@ -6,8 +6,8 @@
 // (1/30 s a frame, VRMKit's automatic update off), so the clip is not bound by how fast the simulator draws or how
 // fast a UI test can take screenshots. Each frame is one PNG: her whole body on the left, her face on the right at 2x
 // the pixels (a 0.3 m close-up), so the mouth can be seen moving. Files go to Documents/live3d-clip, named with no "."
-// but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of the
-// placeholder or the test rig, never her imported model: the recorder loads Live3DModel.bundled() by name. Delete All removes
+// but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of a made-up
+// test model, never her imported one: the recorder loads Live3DModel.test() by name. Delete All removes
 // the folder with her model's (DeleteAll.Store.her3DModel).
 //
 // Round 4: the recorder also measures the pose stream (Live3DMotionMeasure, Live3DTune: her upper arms against the
@@ -71,7 +71,7 @@ final class Live3DClip {
         let runtime = Live3DRuntime()
         runtime.reseed(7)
         // A bundled model, named here: never her imported one, even if one is kept (review-52).
-        guard let model = Live3DModel.bundled() else { throw Failure.noScene }
+        guard let model = Live3DModel.test() else { throw Failure.noScene }
         guard let scene = await runtime.prepare(model: model), let vrm = runtime.model,
               let bodyCamera = scene.first(where: { $0 is PerspectiveCamera }) else { throw Failure.noScene }
         vrm.isAutomaticUpdateEnabled = false

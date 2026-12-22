@@ -133,7 +133,7 @@ struct WatchFirstRunView: View {
             VStack(spacing: AmikaSpacing.s) {
                 switch run.step {
                 case .welcome:
-                    Stage(art: nil) {
+                    Stage {
                         AmikaAvatar(state: spoke ? .talking : .happy, size: 96)
                     }
                     line(WatchFirstRun.greeting, AmikaType.watchTitle).accessibilityAddTraits(.isHeader)

@@ -14,6 +14,30 @@ struct ProactiveBudgetRangeTests {
         #expect(d.slots.isEmpty)
     }
 
+    /// R-27805: the check-in after a hard moment is outside the daily number: it comes with the number at 0, and on a
+    /// day already full, and it takes no place of that day.
+    @Test func theCheckInComesAtZeroAndOnAFullDay() throws {
+        let cal = newYork(), flagged = at(2026, 12, 7, 20, 0), now = at(2026, 12, 7, 21, 0)
+        for budget in [0, 1] {
+            var s = AmikaSettings()
+            s.proactiveBudget = budget
+            var ledger = SpeaksFirstLedger()
+            ledger.turnEnded(.flagged, at: flagged, calendar: cal)
+            let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: s, ledger: ledger, thread: nil, macCounts: false,
+                                           afterFlag: .checkIn, spent: { _ in 12 })
+            let slot = try #require(d.slots.first, "budget \(budget): the check-in is planned")
+            #expect(d.slots.count == 1 && slot.kind == .checkIn && cal.isDate(slot.fireDate, inSameDayAs: at(2026, 12, 8, 9, 0)))
+            ledger.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .checkIn, fireDate: slot.fireDate, hers: true), now: now, calendar: cal)
+            #expect(ledger.hersOn(slot.fireDate, calendar: cal) == 0)
+            let gate = ProactiveGate(quiet: s.quietHours, calendar: cal, settings: s)
+            let item = ProactiveItem.speaksFirst(slot, text: "Thinking of you.")
+            guard case .pass = gate.check(item, ledger: ProactiveLedger(), now: now, careEpisode: true).decision else {
+                Issue.record("the gate held the check-in at budget \(budget)"); return
+            }
+        }
+        #expect(!ProactiveKind.checkIn.counted)
+    }
+
     /// Her own lines are on by default, and each still passes the one gate: nothing in a care episode, nothing in quiet
     /// hours, her voice waits on a call and in the car (the card only), and each uses one of the day's places.
     @Test func herDefaultLinesPassTheOneGate() throws {

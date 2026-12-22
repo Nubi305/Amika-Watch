@@ -367,3 +367,57 @@ def test_the_repository_lint_runs_the_kept_closure_check(tmp_path):
     app.mkdir()
     (app / "Box.swift").write_text("final class Box: @unchecked Sendable {\n    let call: () -> Void\n}\n", encoding="utf-8")
     assert any(p.startswith("AmikaPhone/Box.swift:2:") for p in lint_isolation.lint(tmp_path))
+
+
+OLD_WATCH_VOICE = """
+@MainActor
+final class VoicePlayer: NSObject {
+    private let speech = MouthSpeech()
+    private let watch = VoiceWatch { seconds, fire in
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(max(0, seconds)))
+            fire()
+        }
+    }
+    override init() { super.init() }
+}
+"""
+
+
+def defaults(source):
+    return [int(p.split(":")[1]) for p in lint_isolation.lint_defaults("V.swift", source, {"VoiceWatch", "MouthSpeech"})]
+
+
+def test_a_default_that_makes_a_main_actor_object_and_awaits_is_refused():
+    # crash-hunt, Compiles 50884777287 and 51038705817: "default argument cannot be both main actor-isolated and
+    # nonisolated". Each case below was given to swiftc 6.2.4 (-emit-sil, Swift 6 mode): it refuses the first six
+    # and takes the rest.
+    assert defaults(OLD_WATCH_VOICE) == [5]
+    assert defaults(OLD_WATCH_VOICE.replace("private let", "private lazy var")) == [5]
+    assert defaults(OLD_WATCH_VOICE.replace("private let", "static let")) == [5]
+    assert defaults(OLD_WATCH_VOICE.replace("VoiceWatch { seconds", "VoiceWatch(schedule: { seconds").replace(
+        "        }\n    }\n", "        }\n    })\n", 1)) == [5]
+    assert defaults(OLD_WATCH_VOICE.replace("{ seconds, fire in", "{ @Sendable seconds, fire in")) == [5]
+    assert defaults("""@MainActor final class P {
+    func g(w: VoiceWatch = VoiceWatch { s, f in Task { @MainActor in await Task.yield() } }) {}
+}""") == [2]
+    # no await on the main actor inside, a type that is not on the main actor, and made in init: all compile
+    assert defaults(OLD_WATCH_VOICE.replace("try? await Task.sleep(for: .seconds(max(0, seconds)))", "")) == []
+    assert defaults(OLD_WATCH_VOICE.replace("Task { @MainActor in", "Task {").replace("            fire()\n", "")) == []
+    assert defaults(OLD_WATCH_VOICE.replace("VoiceWatch {", "PlainWatch {")) == []
+    body = OLD_WATCH_VOICE[OLD_WATCH_VOICE.index("VoiceWatch {"):OLD_WATCH_VOICE.index("    override init")]
+    made = OLD_WATCH_VOICE.replace(" = " + body, ": VoiceWatch\n").replace("{ super.init() }", "{\n watch = " + body + " super.init()\n }")
+    assert "watch = VoiceWatch" in made and defaults(made) == []
+    local = OLD_WATCH_VOICE.replace("    private let watch", "    func make() {\n    let watch").replace("    override", "    }\n    override")
+    assert defaults(local) == []
+
+
+def test_the_repository_lint_knows_amika_cores_main_actor_types(tmp_path):
+    # VoiceWatch is AmikaCore's, the default is the Watch's: lint() must read both.
+    core = tmp_path / "AmikaCore/Sources/AmikaCore"
+    core.mkdir(parents=True)
+    (core / "VoiceBound.swift").write_text("@MainActor\npublic final class VoiceWatch {\n}\n", encoding="utf-8")
+    app = tmp_path / "AmikaWatch"
+    app.mkdir()
+    (app / "AudioManager.swift").write_text(OLD_WATCH_VOICE, encoding="utf-8")
+    assert any(p.startswith("AmikaWatch/AudioManager.swift:5:") and "VoiceWatch" in p for p in lint_isolation.lint(tmp_path))

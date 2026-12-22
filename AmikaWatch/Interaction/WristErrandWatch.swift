@@ -206,6 +206,7 @@ final class ErrandStore {
         let arrived = Date().timeIntervalSince1970  // re-review SHOULD 6: timed from when the iPhone asked
         choicesAt = push.choices.isEmpty ? nil : Date(timeIntervalSince1970: ErrandChoices.askedAt(pushed: push.timestamp, arrived: arrived))
         careNotice = push.careNotice
+        if let notice = push.careNotice { WristCardStore.shared.after(.flagged(notice)) }  // Home and Talk keep its card
         Haptics.play(push.care ? .alert : (push.outcome ?? .failed).haptic.kind)
     }
 
@@ -344,9 +345,12 @@ struct ErrandView: View {
                             .accessibilityLabel(stage.title)
                             .accessibilityIdentifier("errandStage")
                     }
-                    if store.care, let card = model.errandCrisisCard {
-                        CrisisCardView(card: card, announceKey: store.current ?? "errand")
-                    } else if !store.line.isEmpty {
+                    // The one card (WristCard): another errand does not take it down, and Close is here too (review-64).
+                    if let card = model.crisisCard {
+                        CrisisCardView(card: card, announceKey: store.care ? store.current ?? "errand" : model.crisisCardKey,
+                                       onClose: { model.closeCrisisCard() })
+                    }
+                    if !store.care, !store.line.isEmpty {
                         Text(store.line).font(.footnote).multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("errandLine")

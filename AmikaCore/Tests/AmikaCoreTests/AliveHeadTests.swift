@@ -131,9 +131,9 @@ struct AliveHeadTests {
                 var director = AliveDirector(seed: 3, start: 0)
                 let frames = Self.run(&director, from: 0, seconds: 5, state: state,
                                       speech: { t in MouthShape(mouth: .o, open: sin(t * 7) > 0 ? 0.8 : 0) }, conditions: conditions)
-                // Reduce Motion keeps her breath (scale), nothing else.
+                // Reduce Motion and Low Power keep her breath (scale), nothing else.
                 #expect(frames.allSatisfy { $0.headRoll == 0 && $0.headX == 0 && $0.headY == 0
-                    && ($0.scale == 1 || (conditions.reduceMotion && state != .sleeping)) })
+                    && ($0.scale == 1 || (!conditions.luminanceReduced && state != .sleeping)) })
             }
         }
         // Coming back from a calm still eases out of rest; it does not jump.

@@ -1,7 +1,7 @@
 // No art pack? (docs/briefs/alive-phone.md, step 5; AmikaCore ArtCard.) Home shows a gentle card once, "Bring her to
 // life: import her art", with the steps and the import itself (the same as Settings' Import Her Art). Not Now, or a
-// pack kept, ends it for good. Nothing shows in a care episode. She wanders, greets and answers touch with the drawn
-// body either way.
+// pack kept, ends it for good. Nothing shows in a care episode. She wanders, greets and answers touch as a soft
+// glow without one.
 import SwiftUI
 import UniformTypeIdentifiers
 import AmikaCore

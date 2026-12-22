@@ -31,7 +31,7 @@ final class AliveMemoryWarningTests: XCTestCase {
     }
 
     func testAMemoryWarningEmptiesBothCaches() throws {
-        XCTAssertNotNil(AliveImageCache.image(at: folder.appendingPathComponent("a.png")))
+        XCTAssertNotNil(AliveImageCache.image(at: folder.appendingPathComponent("a.png"), version: nil))
         let frames = [AliveManifest.BodyClip.Frame(file: "f0.png", hold: 1, front: "a.png"),
                       AliveManifest.BodyClip.Frame(file: "f1.png", hold: 1)]
         let images = try XCTUnwrap(AliveClipCache.frame(clip: "wave", index: 0, frames: frames, folder: folder))
@@ -49,7 +49,7 @@ final class AliveMemoryWarningTests: XCTestCase {
         XCTAssertFalse(AliveClipCache.holdsFrames)
 
         // The next draw decodes what it needs again.
-        XCTAssertNotNil(AliveImageCache.image(at: folder.appendingPathComponent("a.png")))
+        XCTAssertNotNil(AliveImageCache.image(at: folder.appendingPathComponent("a.png"), version: nil))
         XCTAssertEqual(AliveImageCache.count, 1)
     }
 }

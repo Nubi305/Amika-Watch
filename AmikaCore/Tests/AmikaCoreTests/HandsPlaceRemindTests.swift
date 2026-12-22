@@ -661,8 +661,9 @@ struct PlaceRemindersTests {
             try String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8)
         }
         let hands = try source("AmikaPhone/Services/PhoneHands.swift")
-        for line in ["places: PhonePlaceReminders.shared.anchors,",
-                     "placeAskFirst: PhoneSoul.policy().gate(\"places.remind\") != .run,",
+        for line in ["places = PhonePlaceReminders.shared.anchors",
+                     "placeAskFirst = PhoneSoul.policy().gate(\"places.remind\") != .run",
+                     "places: places, placeAskFirst: placeAskFirst, memory: memory)",
                      "if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }",
                      "let flagged = HandsVet.care(bridge: nil, screened: screened) != nil",
                      "let gated = AgentHands.gate(answered, intent: .placeReminder, policy: PhoneSoul.policy())",

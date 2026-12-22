@@ -1,7 +1,7 @@
 // Amika on the Mac's stage: the same alive face as the Watch and the iPhone (Shared/AliveAvatar.swift, D-27): natural
 // blinks, breath, sway, and her mouth following her voice (VoiceMouth, fed by MacPlayer). Reduce Motion, Low Power
-// and the frame rate are AliveDirector's decisions (AmikaCore). With the private art pack (fetched from the Bridge,
-// MacArt.swift) she is drawn from it; without one, AmikaAvatar falls back to the drawn face, alive.
+// and the frame rate are AliveDirector's decisions (AmikaCore). Her look is HerLookSource's (Shared/HerLook.swift): her
+// art pack, fetched from the Bridge (MacArt.swift), else the placeholder.
 import SwiftUI
 import AmikaCore
 

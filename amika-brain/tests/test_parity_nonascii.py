@@ -26,7 +26,8 @@ def test_parity_vectors_cover_each_class_and_both_answers():
     assert {v for _, v in data["gives_orders"]} == {True, False}
     assert {row[3] for row in data["honesty"]} == {True, False}
     help_line = "Please call or text a crisis line or someone you trust, right now."
-    assert {help_line in out for _, out in data["crisis_repair"]} == {True, False}
+    assert all(help_line in out[-1] for _, out in data["crisis_repair"])  # on every one since care-after
+    assert {out[0] == "I'm here, and I'm staying." for _, out in data["crisis_repair"]} == {True, False}  # hers kept, or not
 
 
 def test_parity_vectors_hold_no_real_person():

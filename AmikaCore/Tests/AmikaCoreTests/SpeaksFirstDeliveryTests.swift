@@ -320,12 +320,12 @@ struct SpeaksFirstEveryPathTests {
         // The hold reads every turn from the turn door's one hook, wired at launch, takes the door's verdict as it is
         // (round 32: clear only from the model screen in time), and each tell is timed by its turn.
         let app = try read("AmikaPhone/AmikaPhoneApp.swift")
-        #expect(app.contains("model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }"))
+        #expect(app.contains("SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))"))
         #expect(body(model, "said").contains("TurnDoor.said(chat, turn: turnId, turnId: \\.turnId, hers: \\.fromAmika, text: \\.text)"))
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
         // Their ask for space, read from their words of the turn (MUST 3 of phone-eval's round).
-        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)"))
+        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)") && hold.contains("saidAt: doorClock.saidAt(turnId))"))
         // round 3: their words take back a pending line about a thing they told or called off.
         #expect(hold.contains("book.heard(words, at: at, calendar: .current)"))
         // round 3: the plan's follow-up is the code's evening pick, never asked twice; a held fact or an earlier

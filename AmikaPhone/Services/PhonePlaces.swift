@@ -33,9 +33,14 @@ enum PhonePlaces {
         request.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
         if ask.kind == .route { request.resultTypes = [.pointOfInterest, .address] }
         let items: [MKMapItem]
-        do {
-            items = try await MKLocalSearch(request: request).start().mapItems
-        } catch {
+        let asked = Handed(request)
+        let answer = await Deadline.value(within: AwaitBound.maps) { @MainActor () async -> Handed<Result<[MKMapItem], any Error>>? in
+            do { return Handed(.success(try await MKLocalSearch(request: asked.value).start().mapItems)) } catch { return Handed(.failure(error)) }
+        }
+        switch answer?.value {
+        case nil: return HandsPlaces.unavailable  // review-62: no answer in time
+        case .success(let found)?: items = found
+        case .failure(let error)?:
             // MapKit's "no results" is an error too: say nothing was found rather than that Maps failed.
             if (error as? MKError)?.code == .placemarkNotFound {
                 return ask.kind == .near ? HandsPlaces.nearLine(ask, found: [], metric: metric)
@@ -59,7 +64,10 @@ enum PhonePlaces {
             directions.source = MKMapItem(location: here, address: nil)  // the same reduced fix
             directions.destination = target
             directions.transportType = ask.walking ? .walking : .automobile
-            let eta = try? await MKDirections(request: directions).calculateETA()
+            let route = Handed(directions)
+            let eta = await Deadline.value(within: AwaitBound.travelTime) { @MainActor () async -> Handed<MKDirections.ETAResponse>? in
+                (try? await MKDirections(request: route.value).calculateETA()).map { Handed($0) }
+            }?.value
             return HandsPlaces.routeLine(ask, place: target.name ?? ask.what, seconds: eta?.expectedTravelTime,
                                          meters: eta?.distance, metric: metric)
         }

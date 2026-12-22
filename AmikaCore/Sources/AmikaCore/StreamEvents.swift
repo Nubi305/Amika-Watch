@@ -210,8 +210,8 @@ public enum StreamEvent: Sendable, Equatable {
     case done(StreamDone)
     case error(StreamFailure)
     /// Crisis care for the turn without ending it: the iPhone's own turn sends it when her reply broke off after a
-    /// sentence (PhoneBrainTurn.run), so the closing message still carries the card. Made on the iPhone only; the
-    /// Bridge's stream never sends one.
+    /// sentence (PhoneBrainTurn.run), so the closing message still carries the card; the Bridge as soon as its
+    /// screening flags the words, while she is still answering (care-after M5; an older build skips the event).
     case care(StreamCare)
 
     /// `done` and `error` end a stream.
@@ -283,6 +283,7 @@ public struct StreamEventParser: Sendable {
             case "sentence": return .sentence(try decoder.decode(StreamSentence.self, from: payload))
             case "tool": return .tool(try decoder.decode(StreamTool.self, from: payload))
             case "approval": return .approval(try decoder.decode(Approval.self, from: payload))
+            case "care": return .care(try decoder.decode(StreamCare.self, from: payload))
             case "done": return .done(try decoder.decode(StreamDone.self, from: payload))
             case "error": return .error(try decoder.decode(StreamFailure.self, from: payload))
             default: return nil  // a newer Bridge's event
@@ -400,4 +401,21 @@ public final class HeldTalk: @unchecked Sendable {
 
     /// He went on, or the turn is answered another way: the provisional stream closes.
     public func cancel() { task.cancel() }
+}
+
+extension StreamEvent {
+    /// The event's kind for the release probe's stage log (a word, never what was said).
+    public var probeKind: String {
+        switch self {
+        case .transcript: "transcript"
+        case .status: "status"
+        case .text: "text"
+        case .sentence: "sentence"
+        case .tool: "tool"
+        case .approval: "approval"
+        case .done: "done"
+        case .error: "error"
+        case .care: "care"
+        }
+    }
 }
