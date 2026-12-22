@@ -346,7 +346,7 @@ def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac
         assert env.store.counts()["facts"] == 0 and env.brain.hold.counts["learned"] == 0
 
         began = env.store.clock()
-        env.store.clock = lambda: began + 40 * 3600  # past the morning check-in's time, whatever the hour: it is over
+        env.store.clock = lambda: began + 60 * 3600  # 24 h past the due morning (56 h at most), whatever the hour: it is over
         talk(client, "My dog is called Max.")
         assert poll(lambda: env.brain.hold.counts["clear"] == 3)
         assert env.store.counts()["facts"] == 0  # held: the turn after it may still flag the pair
