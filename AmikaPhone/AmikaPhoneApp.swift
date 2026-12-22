@@ -43,7 +43,7 @@ struct AmikaPhoneApp: App {
         AliveCareSource.reading = { SpeaksFirstPhone.careEpisode() }
         #endif
         AliveCareSource.refreshed = { [weak model] in model?.publishPet() }  // the Lock Screen's still keeps care too
-        Task { ArtPackSync.shared.launched() }  // an app update or another pack: widgets and Live Activity drawn again
+        Task { await ArtPackSync.shared.launched() }  // an app update or another pack: widgets and Live Activity drawn again
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
@@ -104,6 +104,7 @@ struct AmikaPhoneApp: App {
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         AliveArtLibrary.shared.recheck()  // art that could not be read before (the first unlock)
+                        Task { await ArtPackSync.shared.learnKept() }  // and its stamp, if it is still not known
                         model.publishPet()
                         AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button

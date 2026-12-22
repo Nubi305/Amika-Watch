@@ -23,8 +23,21 @@ enum ArtPackReceiver {
     static func hello() {
         // A transfer the iPhone cancelled half way (a delete, a newer pack) leaves staged files nobody will finish.
         ArtPackFiles.store?.discardStaging(olderThan: 3600)
+        guard ArtPackFiles.kept.isKnown else {
+            // Read off the main thread first: "none" would have the iPhone send the whole pack again.
+            Task {
+                _ = await ArtPackFiles.learnKept()
+                sendHello()
+            }
+            return
+        }
+        sendHello()
+    }
+
+    @MainActor
+    private static func sendHello() {
         guard WCSession.default.activationState == .activated else { return }
-        let wire = ArtPackWire.hello(targets: AliveArt.targets, version: ArtPackFiles.store?.installed()?.version)
+        let wire = ArtPackWire.hello(targets: AliveArt.targets, version: ArtPackFiles.kept.version)
         WCSession.default.transferUserInfo(wire.dictionary())
     }
 
@@ -62,8 +75,18 @@ enum ArtPackReceiver {
     /// At launch: another build, or another pack than the last launch showed.
     @MainActor
     static func launched() {
-        if ArtPackFiles.hasLeftInApp { Task { await moveToGroup() } }
-        guard HerLookStamp.changedSinceLastLaunch() else { return }
+        Task {
+            await learnKept()
+            if ArtPackFiles.hasLeftInApp { await moveToGroup() }
+        }
+    }
+
+    /// The kept pack's record, read off the main thread at launch, and again in front while it can't be read (before the
+    /// first unlock).
+    @MainActor
+    static func learnKept() async {
+        _ = await ArtPackFiles.learnKept()
+        guard ArtPackFiles.kept.isKnown, HerLookStamp.changedSinceLastLaunch() else { return }
         HerLookStamp.keep()
         WidgetCenter.shared.reloadAllTimelines()
     }

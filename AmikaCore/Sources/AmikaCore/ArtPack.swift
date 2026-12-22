@@ -157,9 +157,14 @@ public struct ArtPackStore: Sendable {
     /// file is private art too, so nothing waits for a commit.
     public let protect: @Sendable (URL) -> Void
 
-    public init(root: URL, protect: @escaping @Sendable (URL) -> Void = { _ in }) {
+    /// Called with what is kept now, right after a commit, a finished switch or a delete here (KeptPack.set).
+    let changed: @Sendable (ArtPackInstalled?) -> Void
+
+    public init(root: URL, protect: @escaping @Sendable (URL) -> Void = { _ in },
+                changed: @escaping @Sendable (ArtPackInstalled?) -> Void = { _ in }) {
         self.root = root
         self.protect = protect
+        self.changed = changed
     }
 
     public enum Problem: Error, Equatable {
@@ -345,7 +350,8 @@ public struct ArtPackStore: Sendable {
                 protect(copy)
             }
         }
-        let record = try JSONEncoder().encode(ArtPackInstalled(version: version, targets: targets, source: source))
+        let pack = ArtPackInstalled(version: version, targets: targets, source: source)
+        let record = try JSONEncoder().encode(pack)
         try record.write(to: next.appendingPathComponent("pack.json"), options: .atomic)
         protect(next.appendingPathComponent("pack.json"))
         // Two renames, and the old pack is deleted only after them: stopped anywhere, one whole pack is on disk and
@@ -357,6 +363,7 @@ public struct ArtPackStore: Sendable {
             try? fm.moveItem(at: previous, to: current)
             throw error
         }
+        changed(pack)
         protectKept()
         try? fm.removeItem(at: previous)
         try? fm.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
@@ -373,6 +380,7 @@ public struct ArtPackStore: Sendable {
         guard let whole = [next, previous].first(where: Self.isWholePack) else { return }
         try? fm.removeItem(at: current)
         guard (try? fm.moveItem(at: whole, to: current)) != nil else { return }
+        changed(installed())
         protectKept()
         try? fm.removeItem(at: previous)
     }
@@ -401,6 +409,7 @@ public struct ArtPackStore: Sendable {
     /// Delete All: the whole downloaded pack, staged files included.
     public func deleteAll() {
         try? FileManager.default.removeItem(at: root)
+        changed(nil)
     }
 }
 
