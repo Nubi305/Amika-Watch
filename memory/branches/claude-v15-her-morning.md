@@ -105,3 +105,13 @@ Compile 50949198229 on claude/v15-her-morning at 3c105eec: release-probe succeed
 A Compile watcher keyed to one head sha stops matching once the branch moves. On claude/v15-her-morning the librarian's own notes commits c7d2216 and 3c105ee (`Notes filed by context-librarian after the last turn of session 7e5dfe6a [skip ci]`) moved the head after the steps 2-3 Compile was started. Match any Compile newer than the starting run id (for example `.id>50941307661`), not one sha.
 
 <!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1048 agent","7e5dfe6a:L1080 tool"],"by":["claude-code"]} -->
+
+## F-ci-34703 pip-audit passes again on the lead's RT-12 fix (supersedes the Pillow failure in F-ci-34700 on claude/v15-her-morning)
+The full gate on `claude/v15-her-morning` at 590da81, with the lead's 5ffe331 merged in, passed `pip-audit` (exit 0, 26 of 26 steps). The lead's 8d784bf (pip-audit RT-12 fix) makes one script read the ignore list for both the gate and CI, and a test runs it. The earlier failure on every branch from Pillow 13.0.0 / CVE-2026-137940 is no longer seen on this branch.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1150 tool","7e5dfe6a:L1166 tool","7e5dfe6a:L1175 tool","7e5dfe6a:L1190 agent"],"by":["claude-code"]} -->
+
+## F-tools-34702 A foreground gate wait was killed at container restart; the gate was rerun in the background
+A foreground Bash wait of about 580 s (loop polling `gate.done` with sleep 10, timeout 600000) returned `Exit code 137` with a note that the command was killed while Claude Code was shutting down. The merged tree, the working tree and AmikaCore/.build survived. The gate was rerun from the start with run_in_background: true and finished with GATE EXIT 0.
+
+<!-- librarian {"since":"2026-12-22","evidence":["7e5dfe6a:L1124 agent","7e5dfe6a:L1130 tool","7e5dfe6a:L1149 agent","7e5dfe6a:L1161 agent","7e5dfe6a:L1175 tool"],"by":["claude-code"]} -->
