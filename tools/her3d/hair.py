@@ -43,6 +43,27 @@ def polar(head: Head, x, z):
     return np.arctan2(x / (wide + off), z / (deep + off)), off
 
 
+def beside(head: Head, rows, x_of=None, fringe=False):
+    """A strand beside the face hangs where the side view has it, before the ear: rows of (azimuth, height, offset) under the
+    brow that would stand before that line go back to it, at the same place in the front view. The fringe's last lock, or
+    any strand without a side drawing, only goes back far enough to clear the eye's outer corner."""
+    limit = head.spec["hair"].get("beside")
+    if limit is None or fringe:
+        e = head.spec["eye"]
+        u = np.array(e["upper"][-1]) * e["scale"] + [e["x"], e["y"]]
+        clear = float(head.front(u[0], u[1])[2] - head.lift(u[0], u[1])) + (0.010 if fringe else -0.042)  # behind the round face there
+        limit = [[-9.0, clear], [9.0, clear]]
+    ts, zs = np.array(sorted(limit)).T
+    out = []
+    for az, t, off in rows:
+        g = 1 - smooth(0.44, 0.62, t)
+        x, y, z = at(head, az, min(t, 0.5), off)
+        x = np.sign(x) * x_of(t) if x_of else x
+        a, o = polar(head, x, min(z, np.interp(t, ts, zs)) if x_of is None else np.interp(t, ts, zs))
+        out.append((az + (float(a) - az) * g, t, off + (float(o) - off) * g))
+    return out
+
+
 CORNER = 14.0  # degrees between two rows of a lock over the crown before it gets another row
 SECTION = np.array([[-1, 0], [-0.62, 0.7], [0, 1], [0.62, 0.7], [1, 0], [0, -0.35]])
 
@@ -139,6 +160,7 @@ def build(head: Head, seed=7):
     rng = np.random.default_rng(seed)
     front, sides, back = [], [], []
     part, lift = s["parting"], s["bang_lift"]
+    s_eye = head.spec["eye"]["y"] + 0.03
     dome = s.get("dome", 0.0)  # big hair is big over the crown too: without it the parting is a dent
     for i, b in enumerate(s["bangs"]):
         az, t, w = b[:3]
@@ -148,8 +170,11 @@ def build(head: Head, seed=7):
         def bang(d, t, w, off, tone):
             """Falls from the parting, swells over the brow and hooks in at the tip."""
             sweep = lean * 0.9
-            return clump(head, [(root + d * 0.3, 0.970, 0.034 + dome), (part + (az + d - part) * 0.76, 0.875, max(lift, 0.036 + dome) + off), (az + d - sweep * 0.55, 0.76, lift + 0.016 + off),
-                                (az + d - sweep * 0.15, t + (0.76 - t) * 0.45, lift + 0.008 + off), (az + d + sweep, t, lift - 0.030 + off * 0.5)], w, 0.034, 12, tone, (0.55, 0.40, 1.55),
+            rows = [(root + d * 0.3, 0.970, 0.034 + dome), (part + (az + d - part) * 0.76, 0.875, max(lift, 0.036 + dome) + off), (az + d - sweep * 0.55, 0.76, lift + 0.016 + off),
+                                (az + d - sweep * 0.15, t + (0.76 - t) * 0.45, lift + 0.008 + off), (az + d + sweep, t, lift - 0.030 + off * 0.5)]
+            if abs(az) > 0.85 and t < s_eye:
+                rows = beside(head, rows, fringe=True)
+            return clump(head, rows, w, 0.034, 12, tone, (0.55, 0.40, 1.55),
                          -0.7 * np.sign(az) * smooth(0.65, 1.15, abs(az)))  # by the temples it turns its width to the front
         front.append(bang(0.0, t, w * 1.12, 0.0, i * 3 + 1))
         front.append(bang(rng.choice([-1, 1]) * w * 0.75, t + rng.uniform(0.02, 0.07), w * 0.42, 0.018, i * 3 + 3))
@@ -165,6 +190,10 @@ def build(head: Head, seed=7):
                 for q in (0.33, 0.66, 1.0):
                     y = 0.40 + (tip - 0.40) * q
                     rows.append((side * (az + d + 0.05 * (1 - q) + swing * q + j + 0.05 * np.sin(ph + q * 4)), y, off + 0.014 - 0.016 * q + up * (1 + q)))
+                if len(lock) > 5:  # drawn from the front and the side: both say where it hangs
+                    rows = [rows[0], *beside(head, rows[1:], lambda y: np.interp(y, [lock[1], 0.4], lock[6:4:-1]) - 0.02 * up / 0.016)]
+                else:
+                    rows = [rows[0], *beside(head, rows[1:])]
                 sides.append(clump(head, rows, w * k, 0.034, 15, i * 2 + (d > 0) + 2, (0.5, 0.35, 1.9), side * turned))
     b = s["back"]
     volume = PchipInterpolator(*np.array(sorted(b["volume"])).T)

@@ -41,7 +41,28 @@ class Head:
         my = spec["mouth"]["y"]
         ys = np.r_[0.0, 0.03, 0.07, n["y"] - 0.045, n["y"] + 0.20, [y for y in (0.55, 0.62, 0.70, 0.78, 0.86, 0.93, 0.97, 1.0) if y > n["y"] + 0.23]]
         self.f = curve(np.stack([ys, self.profile(ys)], -1))
+        self.plate = self.eye_plate()
         self.fade = curve([[0, 0.12], [my - 0.05, 0.075], [my, 0.052], [n["y"] - 0.032, 0.040], [n["y"], n["wide"]], [n["y"] + 0.14, n["wide"] * 1.3], [n["y"] + 0.2, 0.1]])
+
+    def eye_plate(self):
+        """How far each eye's outer part stands before the round head, by x. On a round head the far eye of a three-quarter
+        view runs over the edge and is cut there; a drawing narrows it whole. So from its inner corner the eye lies on a
+        flatter plane. Only z changes: seen from the front nothing moves."""
+        e = self.spec["eye"]
+        y = e["y"]
+        xs = e["x"] + np.array([e["upper"][0][0], e["upper"][-1][0]]) * e["scale"]
+        x = np.linspace(0, float(self.w(y)), 200)
+        z = self.cz + (self.f(y) - self.cz) * np.maximum(1 - (x / x[-1]) ** self.nf(y), 0) ** (1 / self.nf(y))
+        slope = -np.gradient(z, x)
+        first = float(np.interp(xs[0], x, slope))
+        last = max(np.tan(np.radians(e.get("plane", 24.0))), first)
+        s = np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, 1)
+        flat = np.interp(xs[0], x, z) - (xs[1] - xs[0]) * (first * s + (last - first) * s ** 2 / 2)
+        gain = np.where(x < xs[0], 0, np.maximum(flat - z, 0))
+        end = np.interp(xs[1], x, gain)
+        out = x > xs[1]
+        gain[out] = end * (1 - smooth(0, 1, (x[out] - xs[1]) / (0.4 * (x[-1] - xs[1]))))
+        return lambda q: np.interp(np.abs(q), x, gain)
 
     # --- the surface -------------------------------------------------------------------------------------------
     def bump(self, x, y, features=True):
@@ -50,7 +71,12 @@ class Head:
             return 0 * x
         e = self.spec["eye"]
         z = (self.profile(y) - self.f(y)) * np.exp(-np.abs(x / self.fade(y)) ** 1.8)
-        return z - e["socket"] * np.exp(-((np.abs(x) - e["x"]) / 0.12) ** 2 - ((y - e["y"]) / 0.09) ** 2)
+        return z + self.lift(x, y) - e["socket"] * np.exp(-((np.abs(x) - e["x"]) / 0.12) ** 2 - ((y - e["y"]) / 0.09) ** 2)
+
+    def lift(self, x, y):
+        """What the eyes' flatter plane adds to the round face; nothing by the time the brows begin, or they would come out through the fringe."""
+        y0 = self.spec["eye"]["y"]
+        return self.plate(x) * smooth(y0 - 0.27, y0 - 0.05, y) * (1 - smooth(y0 + 0.02, y0 + 0.13, y))
 
     def front(self, x, y, features=True):
         """(x, y) in the front view to a point on the face."""
@@ -100,7 +126,8 @@ class Head:
 
     def normal(self, p, soft=0.55):
         """Clean anime shading: the smooth head's own normal, blended with a sphere's, features left out."""
-        p = np.asarray(p, float)
+        p = np.array(p, float)
+        p[..., 2] -= np.where(p[..., 2] > self.cz, self.lift(p[..., 0], p[..., 1]), 0)  # the eyes' plane is not shaded
         c = np.array([0, 0.48, self.cz - 0.02])
         ball = (p - c) * [1.0, 0.55, 1.0]
         ball /= np.linalg.norm(ball, axis=-1, keepdims=True)
@@ -232,7 +259,7 @@ def expressions() -> dict[str, dict]:
         "ou": {"mouth": dict(open_=0.026, up=0.018, round_=0.95), "push": (0.012, 0, "mouth", 0.05)},
         "ee": {"mouth": dict(open_=0.046, up=0.010, wide=0.14)},
         "oh": {"mouth": dict(open_=0.050, up=0.022, round_=0.62), "push": (0.006, 0, "mouth", 0.05)},
-        "happy": {"lid": (1, 1), "mouth": dict(open_=0.058, up=0.0, wide=0.28, corners=0.020), "brow": dict(up=0.014)},
+        "happy": {"lid": (1, 1), "cheek": 0.014, "mouth": dict(open_=0.058, up=0.0, wide=0.28, corners=0.020), "brow": dict(up=0.014)},
         "sad": {"lid": (0.24, -1), "mouth": dict(corners=-0.026, wide=-0.12), "brow": dict(inner=0.034, outer=-0.018)},
         "angry": {"lid": (0.16, -1), "mouth": dict(corners=-0.024, wide=-0.08), "brow": dict(inner=-0.046, outer=0.022, up=-0.012)},
         "surprised": {"lid": (0, -1, 0.014, 0.007), "mouth": dict(open_=0.062, up=0.026, round_=0.74), "brow": dict(up=0.052, inner=0.006), "iris": (0.84, 0, 0)},

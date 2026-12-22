@@ -303,6 +303,10 @@ class Reader:
         gap = np.gradient(az) if len(az) > 1 else np.array([0.4])
         lean = [0.08 * np.sign(a - h["parting"]) for a in az]
         h["bangs"] = [[a - b * 0.9, float(y), float(np.clip(g * 0.34, 0.045, 0.115)), b] for a, (x, y), g, b in zip(az, tips, gap, lean)]
+        # Two tips far apart round the head look close from the front; from the side bare temple would show between them.
+        for (a, t, *_), (b, u, *_) in list(zip(h["bangs"], h["bangs"][1:])):
+            if b - a > 0.6 and max(abs(a), abs(b)) > 0.85:
+                h["bangs"].append([float((a + b) / 2), max(t, u) + 0.06, 0.115, 0.0])
         half = lambda im, y, cx: (lambda r: (r[-1] - r[0]) / 2 if len(r) else 0)(np.flatnonzero(im.of("hair")[y]))
         back, unit = self.back, self.back.px * self.head
         chin = back.top + (self.s["front"]["chin"][1] - self.front.top) * back.px / self.front.px
@@ -315,8 +319,8 @@ class Reader:
             for a, b, tip in ((flat(a), flat(b), flat(t)) for a, b, t in locks):
                 off = 0.055 + full * 0.5
                 x = (abs(a[0]) + abs(b[0])) / 2
-                h["locks"].append([azimuth(x, 0.4, off), float(tip[1]), float(np.clip(abs(a[0] - b[0]) * 0.62, 0.03, 0.15)), off, azimuth(abs(tip[0]), 0.4, off)])
-            h["locks"].append([1.02, 0.22, 0.055, 0.045 + full * 0.4, 0.96])  # fills the temple behind them
+                h["locks"].append([azimuth(x, 0.4, off), float(tip[1]), float(np.clip(abs(a[0] - b[0]) * 0.62, 0.03, 0.15)), off, azimuth(abs(tip[0]), 0.4, off), x, float(abs(tip[0]))])
+            h["locks"].append([1.08, 0.22, 0.085, 0.045 + full * 0.4, 0.96])  # fills the temple behind them
         hair = back.of("hair")
         ys = np.flatnonzero(hair.sum(axis=1) > 3)
         tip = (chin - ys[-1]) / unit
@@ -338,6 +342,17 @@ class Reader:
             z1 = (z[0][1] - self.bridge) / su + 0.372
             shape.append([round(float(t), 3), round(half(back, y, back.cx) / unit, 4), round(float(min(z1, 0.02) if t < 0 else 0.0), 4), round(float(z0), 4)])
         b["shape"] = shape
+        # Where the strand before the ear hangs, seen from the side: the middle of the front-most hair, from the eye down.
+        ends, low = [], min((l[1] for l in h["locks"]), default=0.2)
+        for t in np.linspace(d["eye"]["y"] - 0.06, max(low, tip) + 0.06, 24):
+            z = runs(ndimage.binary_closing(side.of("hair")[int(round(chin2 - t * su))], iterations=2))
+            if len(z):
+                ends.append([float(t), *((np.array(z[-1]) - self.bridge) / su + 0.372)])
+        alone = [q for q in ends if q[2] - q[1] < 0.25]  # higher up it runs into the hair behind it
+        if len(alone) > 5:
+            half_ = np.median([q[2] - q[1] for q in alone[:6]]) / 2
+            alone = [[t, max((z0 + z1) / 2, z1 - half_)] for t, z0, z1 in ends if ends.index([t, z0, z1]) <= ends.index(alone[-1])]
+            h["beside"] = [[round(float(t), 3), round(float(z), 4)] for t, z in alone]
         b["strays"] = 7
         # No lock reaches the full length it is given (each is shortened by chance and by its place): measured, then made up.
         for _ in range(3):

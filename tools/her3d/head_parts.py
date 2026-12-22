@@ -131,23 +131,30 @@ def build(head: Head):
         p = head.front(p2[:, 0], p2[:, 1])
         n = head.normal(p)
         zz = np.broadcast_to(np.asarray(z, float), len(p2))
+        if name.startswith("Lash"):  # past the eye's corner the lashes go straight on, off the face: in a three-quarter view they cross its outline
+            over = np.maximum(np.abs(p2[:, 0]) - corner[0], 0)
+            p[:, 2] = np.maximum(p[:, 2], np.where(over > 0, corner[2] - over * corner[3], -9))
         a, b, c = p[tri[:, 0]], p[tri[:, 1]], p[tri[:, 2]]
         nn = np.cross(b - a, c - a)
         tri = np.where((nn[:, 2] < 0)[:, None], tri[:, ::-1], tri)
         out[name] = dict(verts=p + n * zz[:, None], tris=tri, normals=n, uv=uv, xy=p2, bone=bone, material=material)
 
     u, l = head.eye_lines(25)
+    q = head.front(u[-1, 0] - np.array([0, 0.02]), np.full(2, u[-1, 1]))
+    corner = [u[-1, 0], u[-1, 1], q[0, 2], (q[1, 2] - q[0, 2]) / 0.02]
     # Ribbon offsets point up when the line runs from the inner to the outer corner.
     t = np.linspace(0, 1, 25)
     L = e["lash"]
     for side, sx in (("Left", 1), ("Right", -1)):
         mir = lambda p: p * [sx, 1]
         # Eye white: a patch behind the opening.
-        gx, gy = np.meshgrid(np.linspace(u[0, 0] - 0.02, u[-1, 0] + 0.02, 13), np.linspace(l[:, 1].min() - 0.026, u[:, 1].max() + 0.030, 11))
+        c0 = e["x"] + e["iris_in"]
+        gx, gy = np.meshgrid(u[0, 0] - 0.02 + (u[-1, 0] - u[0, 0] + 0.04) * np.linspace(0, 1, 15) ** 0.6, np.linspace(l[:, 1].min() - 0.026, u[:, 1].max() + 0.030, 11))
         p2 = np.stack([gx.ravel(), gy.ravel()], -1)
         vv = (gy.ravel() - gy.min()) / (gy.max() - gy.min())
-        flat("White" + side, mir(p2), grid(13, 11), -0.024, np.stack([gx.ravel() * 0 + 0.5, 1 - vv], -1), "eyewhite")
+        flat("White" + side, mir(p2), grid(15, 11), -0.024, np.stack([gx.ravel() * 0 + 0.5, 1 - vv], -1), "eyewhite")
         out["White" + side]["xy"] = None
+        shallow(out["White" + side]["verts"], c0, 0.024)
         # Iris: a disc just in front of it, on the eye bone.
         rr, aa = np.meshgrid(np.linspace(0, 1, 7)[1:], np.linspace(0, 2 * np.pi, 33)[:-1], indexing="ij")
         d2 = np.r_[[[0, 0]], np.stack([(rr * np.cos(aa)).ravel(), (rr * np.sin(aa)).ravel()], -1)]
@@ -203,6 +210,7 @@ def build(head: Head):
         # The lid's inner wall, so no gap shows between the lids and the eye.
         loop = np.r_[u, l[-2:0:-1]]
         wall(out, head, "Wall" + side, mir(loop), [(0.0, 1.0), (0.029, 1.0)], "lid", False)
+        shallow(out["Wall" + side]["verts"][len(loop):], c0, 0.029)
     mu, ml = head.mouth_lines(21)
     x = np.linspace(0, 1, 21)
     q, rt = ribbon(mu + [0, 0.0005], 0.0034 * np.interp(x, [0, 0.1, 0.5, 0.9, 1], [0.3, 1, 0.75, 1, 0.3]), 0.0014 * np.sin(np.pi * x) + 2e-4)
@@ -223,6 +231,13 @@ def build(head: Head):
     out["Tongue"]["xy"] = None
     ears(out, head)
     return out
+
+
+def shallow(v, x, depth):
+    """Brings what lies `depth` behind an eye forward on its outer side (past x): from the far side the lid's wall would
+    hide the white of the eye. Each by the same share of its depth and straight toward the front view, so there the two
+    still meet on the same line."""
+    v[:, 2] += 0.54 * depth * smooth(x - 0.02, x + 0.02, np.abs(v[:, 0]))
 
 
 def wall(out, head, name, loop, rings, swatch, cap):

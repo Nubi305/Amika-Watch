@@ -54,7 +54,8 @@ def turning(t):
     return ARMS_DOWN | {"head": euler(0, look * 0.6, 0), "upperChest": euler(0, look * 0.4, 0), "hips": euler(0, 2 * np.pi * ease(1.7, 2.7), 0)}, (0, 0, 0)
 
 
-ON_CHIN = {"think"}  # pose sheets whose hand rests on her chin (contact.py)
+HAND = {"think": contact.touch, "laugh": contact.cover}  # pose sheets whose hand goes to her face, and the rule for it (contact.py)
+FACE = {"laugh": "happy"}  # and those with a face of their own
 
 
 def clip_pose(keys, t):
@@ -71,19 +72,25 @@ def clip_pose(keys, t):
     return pose, mix(lambda k: k["hips_offset_m"])
 
 
+def feeling(keys, t):
+    """How much of a clip's own face shows: in by the second key, before the hand arrives; from the last but one it eases to a third."""
+    ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
+    return float(ease(keys[0]["seconds"], keys[1]["seconds"]) * (1 - 0.65 * ease(keys[-2]["seconds"], keys[-1]["seconds"])))
+
+
 def play(job):
     """Every frame of one movement, simulated once: the bones' turns and places at frame k / fps."""
     kind, times = job
     m, frames, step = MODEL[0], [], 0
     keys = json.loads(kind.read_text())["keys"] if isinstance(kind, Path) else None
-    on_chin = isinstance(kind, Path) and kind.stem in ON_CHIN
+    rule = HAND.get(kind.stem) if keys else None
     move = (lambda t: clip_pose(keys, t)) if keys else {"walk": walk, "turn": turning, "still": lambda t: (ARMS_DOWN, (0, 0, 0))}[kind]
     hand = "right"
-    if on_chin:  # the hand that comes nearest her chin
+    if rule:  # the hand that comes nearest her chin
         for k in keys:
             m.pose(*move(k["seconds"]), keep=True)
             hand = contact.nearest(m)
-            if k["label"] == "held":
+            if k["label"] in ("held", "bob, low"):
                 break
     m.pose(*move(0.0))
     m.settle(1.5)
@@ -91,8 +98,8 @@ def play(job):
         while step < int(t * 60):
             step += 1
             m.pose(*move(step / 60), keep=True)
-            if on_chin:
-                contact.touch(m, hand)
+            if rule:
+                rule(m, hand)
             m.step()
         frames.append((m.R.copy(), m.P.copy()))
     return frames
@@ -107,6 +114,8 @@ def one(job):
     if kind in ("walk", "turn"):
         return draw(m, whole(0.55 if kind == "walk" else 0.0), *size)
     if isinstance(kind, Path):
+        if kind.stem in FACE:
+            m.weights = {FACE[kind.stem]: feeling(json.loads(kind.read_text())["keys"], arg)}
         return draw(m, camera([0, tall * 0.74, 0], 0.3, tall * 1.7), *size)
     head = P[m.bones["head"]]
     if kind == "body":

@@ -101,6 +101,9 @@ def build(design: dict, out: Path) -> dict:
     # Where a hand rests on her chin (contact.py): a point on the skin and half a finger out from it, along its normal.
     sk.add(contact.POINT, "head", place(head.chin()[0]))
     sk.add(contact.FINGER, contact.POINT, place(head.chin()[0]))
+    lips, cover = contact.before_mouth(head)
+    sk.add(contact.MOUTH, "head", place(lips))
+    sk.add(contact.COVER, contact.MOUTH, place(cover))
     hair_chains, skirt_chains = hair.chains(head), outfit.skirt_chains(design)
     for chains, parent, f in ((hair_chains, "head", place), (skirt_chains, "hips", lambda p: p)):
         for name, c in chains.items():

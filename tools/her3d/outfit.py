@@ -460,6 +460,24 @@ def skin_parts(body: Body, spec):
     return out
 
 
+SOLE, HEEL = 0.0135, 0.0105  # how thick a sole is, and how much more there is under the heel
+
+
+def shoe(v, z0, z1, rim=0.0025):
+    """Makes the foot of a leg a shoe's: a sole that stands out a little all round, a heel, and daylight under the arch.
+    v: points in order of rings; heights up to SOLE are the sole's. Heights change, so its painted line goes along."""
+    y, out = v[:, 1].copy(), v.copy()
+    k = (v[:, 2] - z0) / (z1 - z0)  # 0 at the heel's back, 1 at the toe
+    sole = y <= SOLE + 1e-6
+    c = np.array([v[sole, 0].mean(), (z0 + z1) / 2])
+    d = v[:, [0, 2]] - c
+    out[:, [0, 2]] += (d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)) * rim * (sole & (y > 1e-6))[:, None]
+    heel = 1 - smooth(0.34, 0.52, k)
+    under = HEEL * smooth(0.30, 0.36, k) * (1 - smooth(0.40, 0.66, k))
+    out[:, 1] += np.where(sole, HEEL * heel * smooth(0, SOLE, y) + under * (1 - smooth(0, SOLE, y)) + under * smooth(0, SOLE, y) * 0.6, HEEL * heel * (1 - smooth(SOLE, 0.09, y)))
+    return out
+
+
 def drawn_legs(spec, J, names):
     """Legs and shoes with the drawings' own outline, front and side, up past the knee. Drawn space: fit() is not for them."""
     o, n = spec["outfit"], 24
@@ -470,6 +488,8 @@ def drawn_legs(spec, J, names):
         middle, long = (sole[3] + sole[4]) / 2, (sole[3] - sole[4]) / 2 * k
         rows[i, 1:] = sole[1], max(rows[i, 2], sole[2] * k), max(rows[i, 3], middle + long), min(rows[i, 4], middle - long)
     rows = np.r_[[[0.0, *rows[0, 1:]]], rows]
+    at_ = lambda y: [y, *(np.interp(y, rows[:, 0], rows[:, i]) for i in range(1, 5))]
+    rows = np.r_[[at_(0.0), at_(SOLE - 0.0008), at_(SOLE + 0.0008)], rows[rows[:, 0] > SOLE + 0.004]]
     last = rows[-1]
     for y in np.arange(last[0] + 0.04, top, 0.05):  # under the skirt: on up to the thigh
         k = (y - last[0]) / (top - last[0])
@@ -487,18 +507,19 @@ def drawn_legs(spec, J, names):
             waisted = 1 - 0.14 * foot * np.exp(-((w + 0.15) / 0.35) ** 2) - 0.10 * foot * smooth(-0.3, -0.9, w)
             rings.append(np.stack([s * (x + u * half * waisted), np.full(n, y), (ahead + behind) / 2 + w * (ahead - behind) / 2], -1))
         rings = [np.tile(rings[0].mean(axis=0), (n, 1)), rings[0], *rings]  # a flat sole with its own edge
-        v, tri = ring_mesh(rings)
+        flat, tri = ring_mesh(rings)
+        v = shoe(flat, rows[0, 4], rows[0, 3])
         nn = normals(v, tri)
         if np.einsum("ij,ij->i", nn, v - np.repeat([r.mean(axis=0) for r in rings], n, axis=0)).mean() < 0:
             tri, nn = tri[:, ::-1], -nn
-        nn[:2 * n] = [0, -1, 0]
+        nn[:n] = [0, -1, 0]
         W = np.zeros((len(v), len(names)))
         low, foot, toes = J["leftLowerLeg"], J["leftFoot"], J["leftToes"]
         knee, ankle = smooth(low[1] + 0.05, low[1] - 0.05, v[:, 1]), smooth(foot[1] + 0.05, foot[1] - 0.02, v[:, 1])
         toe = smooth(toes[2] - 0.02, toes[2] + 0.02, v[:, 2]) * ankle
         for b, k in (("UpperLeg", 1 - knee), ("LowerLeg", knee * (1 - ankle)), ("Foot", ankle * (1 - toe)), ("Toes", ankle * toe)):
             W[:, names.index(side.lower() + b)] = k
-        uv = np.stack([np.tile(np.abs(np.where(a > np.pi, a - 2 * np.pi, a)) / np.pi, len(rings)), 1 - v[:, 1] / top], -1)
+        uv = np.stack([np.tile(np.abs(np.where(a > np.pi, a - 2 * np.pi, a)) / np.pi, len(rings)), 1 - flat[:, 1] / top], -1)
         above = v[tri].mean(axis=1)[:, 1] > split
         for name, keep, material in (("Leg", above, "stocking"), ("Boot", ~above, "boot")):
             used, at = np.unique(tri[keep], return_inverse=True)
@@ -517,6 +538,11 @@ def boot_texture(pal, shoe=None, top=0.62, w=128, h=1024):
         u = np.linspace(0, 1, 33)
         y = shoe[0] + (shoe[1] - shoe[0]) * np.cos(u * np.pi) ** 2  # lowest in the middle, front and back
         ImageDraw.Draw(im).line([(float(a) * w * 2, (1 - float(b) / top) * h * 2) for a, b in zip(u, y)], fill=rgb(ink), width=int(0.0045 / top * h * 2))
+    # The sole: its own tone, and a line where the upper ends.
+    d, at = ImageDraw.Draw(im), lambda y: (1 - y / top) * h * 2
+    tone = pal.get("sole") or "#%02x%02x%02x" % tuple(int(a + (b - a) * 0.42) for a, b in zip(rgb(pal["boot"]), rgb("#b9a08c") if sum(rgb(pal["boot"])) < 300 else rgb(pal["boot_shade"])))
+    d.rectangle([0, at(SOLE), w * 2, h * 2], fill=rgb(tone))
+    d.rectangle([0, at(SOLE + 0.0022), w * 2, at(SOLE - 0.0010)], fill=rgb(pal["boot_shade"]))
     return im.resize((w, h), Image.LANCZOS)
 
 
@@ -575,11 +601,12 @@ def boot(body: Body, s, spec):
     # Straight from the ankle to the shoe leaves a corner: one curve runs through them all.
     k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(keys, axis=0), axis=2).mean(axis=1))]
     rings = rings[:2] + list(PchipInterpolator(k, keys)(np.linspace(0, k[-1], 2 * len(keys))))
-    rings += [sole(0.012, 0.037, z0, z1, 0.018), sole(0.011, 0.039, z0 - 0.001, z1 + 0.003, 0.018), sole(0.0, 0.037, z0 + 0.003, z1 + 0.001, 0.0, 0.020), sole(0.0, 0.004, -0.002 + (z0 + z1) / 2, (z0 + z1) / 2, 0.0)]
+    rings += [sole(0.0145, 0.037, z0, z1, 0.018), sole(0.0120, 0.0395, z0 - 0.002, z1 + 0.003, 0.018), sole(0.0, 0.037, z0 + 0.003, z1 + 0.001, 0.0, 0.020), sole(0.0, 0.004, -0.002 + (z0 + z1) / 2, (z0 + z1) / 2, 0.0)]
     v, tri = ring_mesh(rings[::-1])
     nn = normals(v, tri)
     side = np.concatenate([r - r.mean(axis=0) for r in rings[::-1]])
     if np.einsum("ij,ij->i", nn, side).mean() < 0:
         tri, nn = tri[:, ::-1], -nn
     names = {"leftLowerLeg", "leftFoot", "leftToes"} if s > 0 else {"rightLowerLeg", "rightFoot", "rightToes"}
-    return part(v, tri, nn, np.tile([0.5, 0.5], (len(v), 1)), body.weigh(v, names), "boot")
+    flat = np.repeat([0.0, 0.0, 0.0120, 0.0145, *[0.05] * (len(rings) - 4)], n)  # which height of the texture: its sole, or the boot
+    return part(v, tri, nn, np.stack([np.full(len(v), 0.5), 1 - flat / 0.62], -1), body.weigh(v, names), "boot")
