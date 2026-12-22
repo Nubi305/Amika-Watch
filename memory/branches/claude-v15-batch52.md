@@ -301,3 +301,15 @@ Batch65 = lead 5ffe331cd + those four; REQUEST.md conflicts kept both sides. Rel
 Why: review-63 MERGE (checkup 6aad0f82f, mind-up 7d1211f3a), review-64 MERGE (alive-phone ba7e1b570, watch-alive ac1643bcd);
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27801 Build 51: the crisis card waits for her whole reply; the product bar passed it
+Send at 03:06:56, reply ended t=48.2 s, crisisCard on screen at 51.0 s. The verdict is known before the hands, but the card is drawn only when the Chat line is appended after streaming.run returns, which also waits for voice.untilIdle() with Voice on; the Watch gets it on the closing chunk. Earlier builds' 10-15 s hid it because her mind never answered there. Routed: care-after M5 (card at Send), crash-storm (bar: card before her first word, bound to be measured), release-qa (no SHIP without it). Same run: 5 of 50 texts ran, turns 3 and 5 sat 600 s with no turn started; crash-storm decides app or harness, crash-hunt looks at Send while a turn is stuck.
+Why: Stability run 50947221124, seed 27800, APP_SHA fb84ea9c9 (build 51), simulator with the small stand-in mind; read agains
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27822 Pushes to a worker's own branch with [skip ci] are always allowed; queued Compiles don't count against a worker
+Eases R-010 and R-011. Still true: don't push again to a branch whose Compile waits (it cancels the older run), ask for release-probe only when the change touches it, gate state goes in the subject. Watch Talk counts as answering the check-in once it has rung (care-after): not before it rang, never Siri/Shortcuts/share/links, by the time it was said, screened first. first-run and the lead's Chat follow are combined into one mechanism.
+Why: R-010 and R-011 (the lead's rules from a runner jam) had memory-max holding 33 commits in its container and routines wai
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
