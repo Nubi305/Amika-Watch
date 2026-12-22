@@ -233,3 +233,9 @@ Merging the lead's batch65 (134 commits) into watch-alone conflicts in `AmikaCor
 Expected clash: both care-after and batch65 change `careHolds` in `AmikaPhone/Interaction/HeartRelay.swift`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1931 tool","64a08754:L1944 tool","64a08754:L1977 tool","64a08754:L1982 tool","64a08754:L1990 agent","64a08754:L1991 agent","64a08754:L1998 tool"],"by":["claude-code"]} -->
+
+## D-63617 watch-alone: a turn done on the Watch alone never answers the check-in
+Skip SpeaksFirstPhone.watchSaid for a text_request with doneOnWatch, with a test that the check-in still stands afterwards. Their own typed or spoken words on the Watch, screened by the iPhone, still count once it rang. To do in the merge that brings claude/v15-care-after in through the lead. The Compile of steps 2 to 4 is held until the lead writes.
+Why: The lead's ruling, 2026-12-22: it is a job for her hands, as wrist errands and the Quick Idea are (R-27805)
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
