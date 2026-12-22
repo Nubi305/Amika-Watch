@@ -69,10 +69,11 @@ enum PhoneLeaveTime {
             if let fix = await finder.fix() { here = CLLocation(latitude: fix.0, longitude: fix.1) }
             guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races (after every await)
             if here != nil {
-                // no answer in time: the nudges booked stay as they are, never withdrawn for a slow calendar
-                guard let read = await calendar.read(from: now, to: now.addingTimeInterval(LeaveTime.window + 60)) else { return }
+                let read = await calendar.read(from: now, to: now.addingTimeInterval(LeaveTime.window + 60))
                 guard !PhoneIntentDoor.deleting else { return }
-                events = read
+                // no answer in time: the nudges booked stay as they are, never withdrawn for a slow calendar (only for care)
+                guard read != nil || SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
+                events = read ?? []
             }
         }
         // Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked,

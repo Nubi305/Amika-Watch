@@ -59,6 +59,8 @@ final class PhoneHands {
     var stopped: @MainActor (String) -> Bool = { _ in false }
     /// The turns `line` is at work on, and what each did.
     private var working: Set<String> = []
+    /// The newest turn that came to `line`: what waits for an answer is its, not an older stopped turn's.
+    private var lastWorked: String?
     private var done = HandsDone()
     /// The turn the slot last read (the Fable re-audit, item 7): an order it composes on the next turn is that turn's too.
     private var lastReadTurn: String?
@@ -205,6 +207,7 @@ final class PhoneHands {
               fullScreen: @escaping HandsFullScreen.Screen, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
         if let turnId { working.insert(turnId) }
+        lastWorked = turnId
         defer { if let turnId { working.remove(turnId) } }
         if isStopped(turnId) { return nil }
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
@@ -466,7 +469,9 @@ final class PhoneHands {
         var addFailed: String?  // errands steps 1 and 2: her own line, when iOS did not save the event or the list
         var errand: HandsErrandResult?  // errands steps 3 to 7: what the errand gave (SHOULD 2: an answer is not a failure)
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
-        defer { didSome = !booked.isEmpty || !cancelledNow.isEmpty }
+        var listChanged = false
+        // an event iOS did not answer for in time may be saved: said too
+        defer { didSome = !booked.isEmpty || !cancelledNow.isEmpty || listChanged || addFailed == HandsCalendarAdd.unconfirmed }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
         for action in reply.actions {
@@ -489,7 +494,7 @@ final class PhoneHands {
                 addFailed = await calendar.add(draft)
             case .listAdd, .listRemove, .listClear:
                 // errands step 2: their list, changed in her memory store (PhoneLists.swift).
-                if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
+                if PhoneMemoryLists.apply(action) { listChanged = true } else { addFailed = HandsLists.unavailable }
             case .weather(let ask):
                 // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
                 errand = await PhoneWeather.result(ask)
@@ -743,19 +748,27 @@ final class PhoneHands {
     /// The turn this task runs for was stopped (an errand about to open or play something asks).
     var stoppedHere: Bool { isStopped(TurnAtWork.id) }
 
+    /// Something else turn `id` did before Stop (a change of her soul they said yes to), said by `stoppedEnd`.
+    func did(_ id: String, _ line: String) { done.record(id, line) }
+
     /// Her hands are on turn `id` now (the Watch's Stop asks).
     func isWorking(_ id: String) -> Bool { working.contains(id) }
 
     /// Turn `id` was stopped and its work has ended: her line for what she had already done, nil when nothing. What
     /// it asked them was never shown, so no answer is waited for; an act done keeps its undo.
     func stoppedEnd(_ id: String) -> String? {
-        slot.forget()
-        agentHeld.forget()
-        placeWait.forget()
-        PhoneHome.shared.forgetPending()
+        let newest = lastWorked == id  // a later turn's question or Undo is not this one's to take back
+        if newest {
+            slot.forget()
+            agentHeld.forget()
+            placeWait.forget()
+            PhoneHome.shared.forgetPending()
+        }
         guard let did = done.take(id) else {
-            after.forget()
-            undoableLine = nil
+            if newest {
+                after.forget()
+                undoableLine = nil
+            }
             return nil
         }
         if undoableLine == did.line { undoableLine = did.said }  // the Undo button sits beside the line shown

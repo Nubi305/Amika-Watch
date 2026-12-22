@@ -83,6 +83,24 @@ struct StopWhileHandsWorkTests {
         #expect(!HandsDone.changes(HandsReply(text: "x", actions: [.askCalendar]), answered: nil))
     }
 
+    /// Stop reads the care a turn was told with, whichever tell gave it: its own screen's, the one as its words entered
+    /// Send's queue (its own screen is not told again), or a Watch turn's.
+    @Test func aStopFindsTheFlagHoweverItWasTold() {
+        let care = CareNotice(categories: [.selfHarm])
+        var reports = TurnDoor.Reports()
+        _ = reports.beforeQueue("queued", .typed, text: "a made-up line", cardEnabled: true, carried: care)
+        reports.begin("queued", .typed)
+        #expect(reports.tell("queued", .flagged(care)) == nil)
+        #expect(reports.flaggedCare("queued") == care)
+        reports.begin("watch", .watch)
+        #expect(reports.flaggedCare("watch") == nil)
+        _ = reports.tell("watch", .flagged(care))
+        #expect(reports.flaggedCare("watch") == care)
+        reports.begin("plain", .typed)
+        _ = reports.tell("plain", .clear)
+        #expect(reports.flaggedCare("plain") == nil && reports.flaggedCare("nobody") == nil)
+    }
+
     // MARK: the app's wiring, read from its source (it compiles on a Mac only)
 
     @Test func theAppEndsTheTurnAtOnceAndKeepsTheCard() throws {
@@ -93,9 +111,17 @@ struct StopWhileHandsWorkTests {
         let early = try ResilienceAuditTests.body(of: "private func stopBeforeHerWords()", in: model)
         for part in ["guard streaming.isWorking, let id = turnsAtWork.current else { return }", "streaming.working(false)",
                      "PhonePresence.shared.stopped()", "PhoneTalkVoice.shared.stop(turnId: id)", "petCancelled()",
-                     "turnsAtWork.stop(id)", "await lateCard(id, flagged.care, first: false"] {
+                     "stopAtWork(id)"] {
             #expect(early.contains(part), "\(part)")
         }
+        // own check, MUST 1 and 2: the flag may have been told as the words entered Send's queue, or belong to a Watch
+        // turn: every Stop before her words asks what the turn was told, never what this turn's own screen delivered
+        let stops = try ResilienceAuditTests.body(of: "private func stopAtWork(", in: model)
+        for part in ["turnsAtWork.stop(id)", "reports.flaggedCare(id)", "await lateCard(id, care, first: false", "lite.stop()"] {
+            #expect(stops.contains(part), "\(part)")
+        }
+        #expect(model.components(separatedBy: "turnsAtWork.stop(").count == 2, "a Stop that does not ask for the card")
+        #expect(model.contains("if PhoneHands.shared.isWorking(id) { stopAtWork(id) }"))
         // R-022: a stopped turn's screen still brings the card, and spoken words are still screened
         let deliver = try ResilienceAuditTests.body(of: "private func deliver(", in: model)
         #expect(deliver.contains("first: told.first && !turnsAtWork.isStopped(id)"))
@@ -103,13 +129,23 @@ struct StopWhileHandsWorkTests {
             let body = try ResilienceAuditTests.body(of: name, in: model)
             #expect(body.contains("!wiped(id)") && !body.contains("gone(id)"), "\(name)")
         }
-        #expect(model.components(separatedBy: "await screenStopped(id, ").count == 3)
+        #expect(model.components(separatedBy: "await screenStopped(id, ").count == 4)
         // both doors of a turn let go on Stop, and Chat shows thinking with Stop from the start
         #expect(model.components(separatedBy: "await turnsAtWork.run(").count == 4)
         let turn = try ResilienceAuditTests.body(of: "private func phoneTurn(text: String?, pcm: Data?, id: String", in: model)
         #expect(turn.contains("if turnsAtWork.current == id { streaming.working(true) }"))
         #expect(turn.contains("stoppedEnds(id)"))
+        // a recording Stop came before is heard for its screen all the same
+        #expect(turn.contains("if let pcm, turnsAtWork.isStopped(id), !wiped(id), !reports.told(id) {"))
         let steps = try ResilienceAuditTests.body(of: "private func phoneTurnSteps(", in: model)
+        // no stream starts for a stopped turn
+        let seeded = try #require(steps.range(of: "await streaming.run(Self.uiTestStream()")).lowerBound
+        #expect(steps[..<seeded].hasSuffix("""
+            guard !gone(id) else { return }  // Stop while the hands worked: no stream for a stopped turn
+                        let (relay, _) = 
+            """))
+        #expect(model.contains("guard !gone(id) else { brain.untimed(id); return true }  // Stop meanwhile"))
+        #expect(model.contains("stoppedFlag(id, order.verdict)"))
         let waits = try #require(steps.range(of: "await turnsAtWork.olderEnded(than: id, within: AwaitBound.olderTurn)")).lowerBound
         #expect(waits < (try #require(steps.range(of: "PhoneHands.shared.turnBegins()"))).lowerBound)
     }
@@ -172,6 +208,12 @@ struct OffMainReadTests {
         let most = dog.observe(late: MindPolicy().resignWaitSeconds)
         #expect(most == nil || most == .stall(seconds: MindPolicy().resignWaitSeconds))
         #expect(MindPolicy().resignWaitSeconds < HangWatchdog.hangAfter)
+    }
+
+    /// The app reads off main for the calendar intent alone: no half of a two-part ask reads their calendar.
+    @Test func aTwoPartAskNeverReadsTheCalendar() {
+        #expect(!Hands.splitTools.contains(.calendar))
+        #expect(Hands.twoParts("Set a timer for 10 minutes and what's on my calendar today?") == nil)
     }
 
     @Test func noPersonalReadRunsOnTheMainThread() throws {

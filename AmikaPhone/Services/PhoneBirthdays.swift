@@ -101,7 +101,8 @@ enum PhoneBirthdays {
             withdraw(gone)
             return
         }
-        // Contacts first: no answer in time leaves what is booked as it is (an empty list would withdraw it)
+        if SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) { return careBegan(now: now) }  // whatever Contacts does
+        // Contacts next: no answer in time leaves what is booked as it is (an empty list would withdraw it)
         guard let found = await contacts(), !PhoneIntentDoor.deleting, on else { return }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
         if care { return careBegan(now: now) }

@@ -231,6 +231,12 @@ extension TurnDoor {
             return told
         }
 
+        /// The care turn `id` was told flagged with, by any tell (its own screen's, or the one as it entered a queue),
+        /// while the door holds it: a Stop before her reply brings the card with it (R-022).
+        public func flaggedCare(_ id: String) -> CareNotice? {
+            if case .flagged(let care)? = open[id]?.told { care } else { nil }
+        }
+
         /// Whose turn `id` is while the door holds it.
         public func source(_ id: String) -> Source? { open[id]?.source }
 

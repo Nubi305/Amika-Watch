@@ -408,7 +408,7 @@ struct TurnDoorTests {
         // relayLite and finishStreamedTurn check the fence themselves).
         let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
                          "relay(", "streamToWatch(", "answerWithLook(", "answerTextSteps(", "answerAudioSteps(", "screenEnds(",
-                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {"]
+                         "screenStopped(", "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {"]
         var unchecked: [String] = []
         for (function, end) in [("phoneTurn", nil), ("phoneTurnSteps", "var context = context()"), ("answerText", nil),
                                 ("answerTextSteps", "let decision: TurnDecision"), ("answerAudio", nil),
@@ -459,8 +459,8 @@ struct TurnDoorTests {
         let steps = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurnSteps", in: model)
         #expect(!steps.contains("chat.append(ChatLine(fromAmika: false, text: text"))  // shown once, not twice
         #expect(model.contains("PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache"))
-        #expect(model.contains("if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"))
-        #expect(model.contains("if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }"))
+        #expect(model.contains("if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) } }"))
+        #expect(model.contains("if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) } }"))
     }
 
     /// 36-3: a Watch Look, typed or from its Look button, holds the turn door while it runs, as a Watch Talk does.

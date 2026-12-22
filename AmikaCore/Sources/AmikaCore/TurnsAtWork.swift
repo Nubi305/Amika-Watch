@@ -109,13 +109,16 @@ public struct HandsDone: Sendable, Equatable {
 }
 
 /// A read of the system's that blocks the thread it runs on (EventKit, Contacts), done off the main thread and waited
-/// for at most `seconds`; nil past that. It runs on a thread of its own, not on the few that all async work shares.
+/// for at most `seconds`; nil past that. It runs on a queue of its own, not on the few threads that all async work shares,
+/// nor on the queue that times its limit.
 public enum OffMain {
+    private static let queue = DispatchQueue(label: "amika.off-main-read", qos: .userInitiated, attributes: .concurrent)
+
     public static func read<T: Sendable>(within seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
                                          _ work: @escaping @Sendable () -> T) async -> T? {
         await Deadline.value(within: seconds) {
             await withCheckedContinuation { done in
-                DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: work()) }
+                queue.async { done.resume(returning: work()) }
             }
         }
     }

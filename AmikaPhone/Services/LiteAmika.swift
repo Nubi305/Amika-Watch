@@ -27,6 +27,8 @@ final class LiteAmika {
     private var budget = LiteBudget()
     #if canImport(FoundationModels)
     private var session: LanguageModelSession?
+    /// The reply the model writes now (`stop`).
+    private var writing: Task<Void, Never>?
     #endif
 
     /// Checked before every lite turn (the model can be downloading, or Apple Intelligence turned off, at any time).
@@ -76,6 +78,8 @@ final class LiteAmika {
                 }
             }
             output.onTermination = { _ in model.cancel() }
+            writing = model
+            defer { if writing == model { writing = nil } }
             for try await partial in MindBound.apple.stream(raw) {
                 latest = partial
                 onPartial(latest)
@@ -101,6 +105,17 @@ final class LiteAmika {
         }
         #else
         throw LiteError.unavailable(.unknown)
+        #endif
+    }
+
+    /// Stop while she writes: the model's answer ends now and its session goes with it (one half-written reply in it, and
+    /// a session answers one request at a time), so the next turn starts a fresh one.
+    func stop() {
+        #if canImport(FoundationModels)
+        guard let writing else { return }
+        writing.cancel()
+        self.writing = nil
+        session = nil
         #endif
     }
 
