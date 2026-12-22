@@ -270,3 +270,10 @@ The person: 'You're using the bad wrong drawing for her floating around, and she
 Why: The person's own words on 2026-12-22 after using build 51's Picture in Picture float.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27806 Delete the built-in drawn artwork: only her approved art (or her 3D model) ever shows, never a fallback drawing
+Replaces R-015.
+
+The user, 2026-12-22: 'I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork.' Rule: the built-in drawn character (the vector body and face used when no art is imported) is deleted from every surface (Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac). Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character, plus a one-tap way to bring her art in. Every new ability uses that one source; a guard fails the build if any surface draws a character from anywhere else. Kept from R-015: she is fully alive (head movement, expression and smile, lip sync, blinking, motion, never a static pose), following the private reference (D-009, never in git).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
