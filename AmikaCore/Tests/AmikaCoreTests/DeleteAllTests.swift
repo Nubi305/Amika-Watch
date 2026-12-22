@@ -112,6 +112,27 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.crashShield))
     }
 
+    @Test func deleteAllRemovesHerCheckupReports() throws {
+        // review-63 item 3: her checkup's kept reports (DeleteAll.Store.checkups) go with Delete All, a run in progress
+        // with them, and the wipe deletes the very store the reports are written to.
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            let whole = rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+            // Code lines only: a call commented out does not count.
+            return Substring(whole.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .joined(separator: "\n"))
+        }
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("CheckupModel.shared.wipe()"))
+        let wipe = try body("AmikaPhone/Views/CheckupViews.swift", of: "wipe")
+        #expect(wipe.contains("PhoneCheckupFiles.store.deleteAll()"))
+        #expect(wipe.contains("task?.cancel()") && wipe.contains("entries = []"))
+        let views = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Views/CheckupViews.swift"), encoding: .utf8)
+        #expect(views.contains("PhoneCheckupFiles.store.add("), "the reports are kept in the store the wipe deletes")
+        #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:"] == .checkups)
+    }
+
     @Test func deleteAllRemovesHerImported3DModel() throws {
         // live-3d round 3: her own VRM (DeleteAll.Store.her3DModel) goes with Delete All and with Remove.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)

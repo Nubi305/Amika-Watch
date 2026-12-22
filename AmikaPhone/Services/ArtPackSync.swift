@@ -39,6 +39,8 @@ final class ArtPackSync {
     private(set) var onDisk = false
     private(set) var syncing = false
     private(set) var lastProblem: String?
+    /// The named states the kept pack does not fill (steal sweep #18, PackState); empty with no pack.
+    private(set) var missingStates: [PackState] = []
     /// Bumped by Delete All: a sync that started before it does not commit or send what it downloaded.
     private var generation = 0
     /// After Delete All, only the next successful health check downloads again (not the Watch's hello right after).
@@ -86,6 +88,19 @@ final class ArtPackSync {
         keptTargets = Self.kept()
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
+        Self.artCardDone(keptTargets)
+        missingStates = Self.missing(keptTargets)
+    }
+
+    /// What the kept pack's targets leave unfilled (read once per change, never per frame).
+    private static func missing(_ kept: [String]) -> [PackState] {
+        guard !kept.isEmpty, let store = ArtPackFiles.store else { return [] }
+        return PackState.missing(in: kept.compactMap { store.manifest(target: $0) })
+    }
+
+    /// A kept pack ends Home's "import her art" card for good (ArtCard: it shows once).
+    private static func artCardDone(_ kept: [String]) {
+        if !kept.isEmpty { UserDefaults.standard.set(true, forKey: ArtCard.doneKey) }
     }
 
     private static func fromFile() -> Bool { ArtPackFiles.store?.installed()?.source == ArtPackImport.source }
@@ -271,6 +286,14 @@ final class ArtPackSync {
     /// drawn here head to shoes (never her picture, D-009), kept as if imported from a file, so Home draws a pack's
     /// whole figure on the simulator. Once a launch.
     func installUITestFullBodyPack() {
+        // `-AmikaUITestNoPack` (HomeArtCardUITests): a pack an earlier test kept on this simulator goes first, so the
+        // card's "no pack" case starts with none. Once a launch.
+        if !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestNoPack") {
+            Self.uiTestPackDone = true
+            ArtPackFiles.deleteAll()
+            changed()
+            return
+        }
         guard !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestFullBodyPack"),
               let store = ArtPackFiles.store else { return }
         Self.uiTestPackDone = true
@@ -323,6 +346,8 @@ final class ArtPackSync {
 
     private func changed() {
         keptTargets = Self.kept()
+        Self.artCardDone(keptTargets)
+        missingStates = Self.missing(keptTargets)
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
@@ -343,6 +368,10 @@ struct ArtPackRow: View {
         if let problem = sync.lastProblem {
             Text(problem).font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("artPackProblem")
+        }
+        if let missing = PackState.missingLine(sync.missingStates) {
+            Text(missing).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("artPackMissing")
         }
         // Her art with no Mac: a pack zip (layers/<target>/manifest.json and its PNGs) from Files.
         Button("Import Her Art") { picking = true }
