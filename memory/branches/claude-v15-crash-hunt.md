@@ -434,3 +434,22 @@ Compile 50923883147 (d1ed90c5c, all jobs green, 16/16 probe turns answered): MAI
 Why: The 1 s main-thread bar failed on every case, with and without her mind; the samples say the waiting test, not her code,
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56427 Her prompt reading is reported, not given its own bound
+Decision: Her prompt reading (prefill) is reported on the stage log (`prompt-read`, `cut-reading-prompt`, `cpu-retry`) and is not given a separate time bound. Her first-token bound already covers waiting for the engine, loading it and reading her prompt together.
+Why: review-62 SHOULD 3 asked for the prompt-reading time to be visible; the code comment says her first-token bound covers the three together, and how long the reading took is now visible while it runs.
+Rejected: a separate prompt-reading bound (not stated in the transcript).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L5885 agent","b6165ddf:L5886 agent","b6165ddf:L5909 agent"],"by":["claude-code"]} -->
+
+## D-56428 Release probe looks at the app once every 3 s
+Decision: The release probe takes one look at the app every 3 s (chat lines, Stop, and the queue's Send now), not every 0.5 s with whole-tree queries (commit 5a1f06e82).
+Why: Compile 50923883147's main-thread samples had XCTest's element queries as the heavy path in all 7 samples, with no frame of her code, so the 1 s main-gap bar measured the probe itself.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6386 agent","b6165ddf:L6396 agent","b6165ddf:L6428 agent","b6165ddf:L6497 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56418 Prompt reading on the macOS runner's CPU takes 4 to 25 s per turn
+Compile 50923883147 (d1ed90c5c) release probe: `STAGE prompt-read` lines show prompt reading on the runner's CPU took 4 to 25 s per turn (prefillMs 6251 to 21911, read tokens 286 to 999 of prompts of about 3400 to 3600 tokens); the cold first token took 42.6 s. The scaffolding cut fired in 6 of her turns before this fix.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b6165ddf:L6446 tool","b6165ddf:L6386 agent"],"by":["claude-code"]} -->
