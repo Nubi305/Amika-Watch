@@ -64,6 +64,9 @@ final class FloatFramesUITests: XCTestCase {
         check("next", says: "leave in", pack: true)
         check("due", says: "Reminder: water the plants", pack: true)
         check("reply", says: "The blue one suits you.", pack: true)
+        check("soon", says: "Dentist at", pack: true)
+        check("battery", says: "Battery at 15%", pack: true)
+        check("habit", says: "Today: drink water", pack: true)
         check("care", says: "no line", pack: true)
     }
 

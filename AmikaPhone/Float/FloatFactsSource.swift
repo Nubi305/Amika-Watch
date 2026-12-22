@@ -1,7 +1,9 @@
 // The field report on build 51 (docs/briefs/float.md): what her window's line may say, read from what the app already
 // has: what she is doing, the reminders and alarms they set, the messages the Mac's digest brought since they left the
-// app, their calendar (only when they let her read it), the leave times already worked out, her last reply. Nothing is
-// fetched for it but the digest, and only from their own Mac. The words are AmikaCore's (FloatStatus.swift).
+// app, their calendar (only when they let her read it), the leave times already worked out, today's habits, the
+// battery, her last reply. Nothing is fetched for it but the digest, and only from their own Mac: the day's weather is
+// the one her morning line already read (PhoneMorningDay.read), so floating never asks where they are (PRIVACY.md).
+// The words are AmikaCore's (FloatStatus.swift).
 import Foundation
 import UIKit
 import AmikaCore
@@ -23,22 +25,49 @@ enum FloatFactsSource {
     /// How they show notification previews (read with her booked lines, each minute). Hidden until known.
     static var previews = FloatPreviews.never
     /// The calendar and the leave times are read at most once a minute.
-    private static var day: (at: Date, next: [FloatFacts.Next])?
+    private static var day: (at: Date, next: [FloatFacts.Next], clear: Bool)?
+    private static var habits: (at: Date, names: [String])?
     private static let dayKept: TimeInterval = 60
 
     static func read(_ now: Date) -> FloatReading? {
         guard let model else { return nil }
         let locked = !UIApplication.shared.isProtectedDataAvailable
         let state = model.petState
-        let facts = FloatFacts(doing: FloatFacts.doing(state, replyingTo: replyingTo),
+        var facts = FloatFacts(doing: FloatFacts.doing(state, replyingTo: replyingTo),
                                due: due(now), messages: messages(model), next: next(model, now),
                                lastReply: lastReply(model), hidden: locked || previews == .never)
+        facts.dayClear = day?.clear ?? false  // read with `next` above
+        facts.battery = battery
+        facts.habits = habitsToDo(now)
+        if model.settings.weatherContext, let read = PhoneMorningDay.read, Calendar.current.isDate(read.day, inSameDayAs: now) {
+            facts.weather = MorningDay.weather(read.weather, fahrenheit: Locale.current.measurementSystem == .us)
+        }
         return FloatReading(state: state, voiceOn: model.settings.voice, facts: facts)
     }
 
     static func left(at date: Date) {
         leftAt = date
         day = nil
+        habits = nil
+    }
+
+    private static var battery: Double? {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        guard device.batteryState == .unplugged, device.batteryLevel >= 0 else { return nil }
+        return Double(device.batteryLevel)
+    }
+
+    /// Habits whose time today has come and that are not done. The book is a file: read once a minute.
+    private static func habitsToDo(_ now: Date) -> [String] {
+        if let habits, now >= habits.at, now.timeIntervalSince(habits.at) < dayKept { return habits.names }
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let minute = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
+        let names = PhoneHabits.shared.book.habits
+            .filter { $0.hour * 60 + $0.minute <= minute && !Habits.progress($0, now: now, calendar: .current).doneToday }
+            .map(\.name)
+        habits = (now, names)
+        return names
     }
 
     private static func due(_ now: Date) -> [FloatFacts.Due] {
@@ -65,11 +94,14 @@ enum FloatFactsSource {
             day = kept.next
         } else {
             var events: [CalendarEvent] = []
+            var readable = false
             if model.settings.calendarContext, case .read(let read) = PhoneMorningDay.events(from: now, to: now.addingTimeInterval(FloatStatus.ahead)) {
                 events = read.filter { !$0.isAllDay }
+                readable = true
             }
             day = events.map { FloatFacts.Next(title: $0.title, at: $0.start, leaveAt: PhoneLeaveTime.leaveAt(title: $0.title, start: $0.start)) }
-            self.day = (now, day)
+            let more = events.contains { $0.start > now && Calendar.current.isDate($0.start, inSameDayAs: now) }
+            self.day = (now, day, readable && !more)
         }
         let set = PhoneHands.shared.ledger.pending(now: now)
             .filter { $0.kind != .timer && $0.fireAt - now.timeIntervalSince1970 > FloatStatus.dueSoon }

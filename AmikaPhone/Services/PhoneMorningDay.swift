@@ -18,6 +18,9 @@ enum PhoneMorningDay {
     private static var locator: LocationOnce?
     private static let session = URLSession(configuration: .ephemeral)
 
+    /// The last weather read for a morning, and that morning's day: in memory only, for her window (FloatFactsSource).
+    private(set) static var read: (day: Date, weather: MorningWeather)?
+
     /// The facts for the morning that rings at `ring`.
     static func facts(ring: Date, settings: AmikaSettings) async -> MorningDayFacts {
         var facts = MorningDayFacts()
@@ -31,6 +34,7 @@ enum PhoneMorningDay {
         let policy = PhoneSoul.policy()
         if policy.gate("reminders") == .run { facts.reminders = PhoneHands.shared.ledger.items }
         if settings.weatherContext, policy.gate("weather") == .run { facts.weather = await weather(on: ring) }
+        if let weather = facts.weather { read = (ring, weather) }
         return facts
     }
 

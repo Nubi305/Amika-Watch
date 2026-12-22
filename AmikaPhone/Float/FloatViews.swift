@@ -137,6 +137,9 @@ final class FloatProof {
                                                      leaveAt: now.addingTimeInterval(20 * 60))]), false)
         case "due": (.idle, FloatFacts(due: [.init(id: "r", kind: .reminder, text: "water the plants", at: now)]), false)
         case "reply": (.idle, FloatFacts(lastReply: .init(text: "The blue one suits you.", at: now)), false)
+        case "soon": (.idle, FloatFacts(next: [.init(title: "Dentist", at: now.addingTimeInterval(8 * 60))]), false)
+        case "battery": (.idle, { var f = FloatFacts(); f.battery = 0.15; return f }(), false)
+        case "habit": (.idle, { var f = FloatFacts(); f.habits = ["drink water"]; return f }(), false)
         case "care": (.idle, FloatFacts(messages: messages), true)
         default: (.idle, FloatFacts(), false)
         }

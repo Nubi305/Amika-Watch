@@ -817,8 +817,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   only from the paired Mac's digest, asked again every 5 minutes while she floats: people the person has written to
   before, since they last left the app. The app has no "chosen people" setting, and iOS lets no app read Messages. With
   no Mac there are no message lines. The next thing needs her calendar switch; "leave in" needs the leave-time nudges
-  (location allowed). In a care episode the line is empty.
-- **Spoken updates:** only new messages, with her voice on, through the proactive gate: they count in the day's two
+  (location allowed). With no Mac she still says: a battery at 20% or less, habits whose time today has come, weather
+  that changes a plan (until 18:00; only what her morning line already read for that day, since floating never asks
+  where they are, so it is gone when iOS has restarted the app), and in the afternoon that the calendar has nothing
+  more today. In a care episode the line is empty.
+- **Spoken updates:** only new messages and a calendar event starting within 10 minutes (when no leave time is known:
+  the leave nudge speaks for the others), with her voice on, through the proactive gate: they count in the day's two
   unprompted lines, at most one in 4 hours, never in quiet hours, on a call, in the car or in care. A Focus does
   not hold them yet: her Focus filter is on claude/v15-her-morning and filters notifications; once merged, the window
   must ask it too (`PhoneProactive.focus.allows(.floatUpdate)`, in FloatFactsSource.voiceMayPlay and admit).

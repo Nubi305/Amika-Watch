@@ -137,6 +137,60 @@ struct FloatStatusTests {
         #expect(next(13 * 60, leave: nil) == [FloatStatus.here], "too far ahead")
     }
 
+    /// A phone with no Mac paired still has something worth saying.
+    @Test func withNoMacItTellsThemWhatThePhoneKnows() {
+        var facts = FloatFacts()
+        facts.battery = 0.15
+        facts.habits = ["drink water", "stretch"]
+        facts.weather = "Rain's likely, so take a coat."
+        #expect(texts(facts) == ["Battery at 15%. Time to charge?", "Today: drink water +1", "Rain's likely, so take a coat."])
+        #expect(texts(facts, care: true).isEmpty)
+        #expect(texts(facts) { _ in true } == ["Battery at 15%. Time to charge?", "Rain's likely, so take a coat."], "a flagged habit is not shown")
+        facts.hidden = true
+        #expect(texts(facts) == ["Battery at 15%. Time to charge?", "Rain's likely, so take a coat."])
+        facts = FloatFacts()
+        facts.battery = 0.21
+        #expect(texts(facts) == [FloatStatus.here])
+    }
+
+    @Test func aLowBatteryIsNewsTwiceAtMost() {
+        func news(_ level: Double) -> Set<String> {
+            var facts = FloatFacts()
+            facts.battery = level
+            return FloatStatus.items(facts, care: false, now: Self.now, calendar: Self.calendar) { _ in false }.first?.news ?? []
+        }
+        #expect(news(0.20) == news(0.15))
+        #expect(news(0.10).subtracting(news(0.15)).count == 1)
+        #expect(news(0.05) == news(0.10))
+    }
+
+    @Test func aClearDayIsSaidInTheAfternoonAndTheWeatherOnlyWhileItHelps() {
+        func at(_ hours: Double, _ facts: FloatFacts) -> [String] {
+            FloatStatus.items(facts, care: false, now: Self.min(hours * 60), calendar: Self.calendar) { _ in false }.map(\.text)
+        }
+        var facts = FloatFacts()
+        facts.dayClear = true
+        facts.weather = "It drops below freezing."
+        #expect(at(0, facts) == ["It drops below freezing."], "9:00: too early to call the day clear")
+        #expect(at(4, facts) == ["It drops below freezing.", FloatStatus.clear])
+        #expect(at(10, facts) == [FloatStatus.clear], "19:00: the day's weather is over")
+        facts.hidden = true
+        #expect(at(10, facts) == [FloatStatus.here])
+    }
+
+    @Test func somethingAboutToStartIsNewsAndSaidAloudOnlyByItsNameWithNoLeaveTime() {
+        func item(_ m: Double, leave: Double? = nil, hidden: Bool = false) -> FloatStatusItem? {
+            FloatStatus.items(FloatFacts(next: [.init(title: "Dentist", at: Self.min(m), leaveAt: leave.map(Self.min))], hidden: hidden),
+                              care: false, now: Self.now, calendar: Self.calendar) { _ in false }.first
+        }
+        #expect(item(11)?.news.isEmpty == true && item(11)?.aloud == nil)
+        #expect(item(8)?.text == "Dentist at 9:08 · in 8 min")
+        #expect(item(8)?.news.count == 1 && item(8)?.aloud == "Dentist is in 8 minutes.")
+        #expect(item(1)?.aloud == "Dentist is in 1 minute.")
+        #expect(item(8, hidden: true)?.aloud == nil, "locked: no name, so not aloud")
+        #expect(item(8, leave: -1)?.news.count == 1 && item(8, leave: -1)?.aloud == nil, "the leave nudge speaks for it")
+    }
+
     @Test func anOldReplyAndALongOneAreCut() {
         #expect(texts(FloatFacts(lastReply: .init(text: "Hi", at: Self.min(-7 * 60)))) == [FloatStatus.here])
         let long = texts(FloatFacts(lastReply: .init(text: String(repeating: "word ", count: 60), at: Self.now)))
@@ -232,6 +286,17 @@ struct FloatSpokenTests {
         #expect(FloatSpoken.item(Self.arrived("New message"), now: Self.now)?.text == "You have a new message.")
         #expect(FloatSpoken.item(Self.arrived("4 new messages: Alex, Sam +2"), now: Self.now)?.text
                 == "You have 4 new messages from Alex, Sam and others.")
+    }
+
+    @Test func somethingStartingSoonGoesThroughTheSameGate() throws {
+        let soon = FloatStatusItem(kind: .next, id: "next", text: "Dentist at 9:08 · in 8 min", news: ["soon-1"], aloud: "Dentist is in 8 minutes.")
+        let item = try #require(FloatSpoken.item(soon, now: Self.now))
+        #expect(item.kind == .floatUpdate && item.text == "Dentist is in 8 minutes." && !item.topic.contains("Dentist"))
+        #expect(Self.gate.check(item, ledger: ProactiveLedger(), now: Self.now, careEpisode: true).reason == .careEpisode)
+        // A low battery, a habit, the weather, her reply: shown, never said unasked.
+        for kind in FloatStatusItem.Kind.allCases where kind != .messages && kind != .next {
+            #expect(FloatSpoken.item(FloatStatusItem(kind: kind, id: "x", text: "made up", news: ["n"], aloud: "made up"), now: Self.now) == nil)
+        }
     }
 
     @Test func theGateHoldsThemByCareQuietHoursTheBudgetAndACooldown() throws {

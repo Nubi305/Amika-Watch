@@ -196,3 +196,8 @@ On claude/v15-float at 96177d1b2 the full gate exited 1 only at `pip-audit`: Pil
 The made-up clock in FloatStep6Tests used the process uptime, which ran backwards between tests, so no new frame was drawn and two tests failed on macOS (Compile 50956552280). Fix: the test clock only moves forward. Tests: `testHerVoiceOffSaysNothingAndAsksNothing`, `testTheLineIsAlwaysThereAndSaysWhatSheIsDoing`.
 
 <!-- librarian {"since":"2026-12-22","evidence":["383d3e74:L3032 tool","383d3e74:L3047 tool","383d3e74:L3141 agent"],"by":["claude-code"]} -->
+
+## D-92711 Her window's line is useful with no Mac, and floating never asks for the location
+Lead's request 2026-12-22 (field report, build 51): she tells them something useful while she floats. Added to the line: a battery at 20% or less, habits whose time today has come, plan-changing weather, 'nothing more on your calendar today', and an event within 10 minutes. Aloud, unasked: only new messages and an event about to start with no leave time known, both kind .floatUpdate through the proactive gate. Rejected: asking Open-Meteo while floating, because PRIVACY.md says the location is read only when they ask or with a Mac and Weather on; the window reuses the forecast the morning line read (PhoneMorningDay.read).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

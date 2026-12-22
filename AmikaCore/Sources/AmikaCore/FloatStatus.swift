@@ -2,8 +2,8 @@ import Foundation
 
 // docs/briefs/float.md, the field report on build 51 ("she needs to be able to tell you what's going on"): the line at
 // the bottom of her window. It is always there and says, in turn, what she is doing, a reminder or alarm due, new
-// messages (how many and from whom, never their text), the next thing in the day, and the first line of her last
-// reply. The iPhone hands over facts it already has (AmikaPhone/Float/FloatFactsSource.swift); which of them show, in
+// messages (how many and from whom, never their text), a low battery, the next thing in the day, today's habits, weather
+// that changes a plan, and the first line of her last reply: enough to be useful with no Mac paired. The iPhone hands over facts it already has (AmikaPhone/Float/FloatFactsSource.swift); which of them show, in
 // what words and for how long is decided here, tested on Linux. Every time is passed in (R-024).
 //
 // - In care nothing shows (R-2200): no line that could upset, and no hint that one is held back.
@@ -57,6 +57,14 @@ public struct FloatFacts: Sendable, Equatable {
     public var messages: [Message]
     public var next: [Next]
     public var lastReply: Said?
+    /// The battery (0...1) while it is unplugged; nil when charging or not known.
+    public var battery: Double?
+    /// Habits whose time today has come and that are not done yet. A missed day is never named (Habits).
+    public var habits: [String] = []
+    /// Today's weather in her own words, when it changes a plan (MorningDay.weather); nil when it does not.
+    public var weather: String?
+    /// Their calendar was read, and nothing more starts today.
+    public var dayClear = false
     /// The phone is locked, or they hide notification previews: no names, no words.
     public var hidden: Bool
 
@@ -87,16 +95,18 @@ public struct FloatFacts: Sendable, Equatable {
 
 /// One thing the line can say.
 public struct FloatStatusItem: Sendable, Equatable {
-    public enum Kind: Int, Sendable, CaseIterable { case doing, due, messages, next, lastReply, here }
+    public enum Kind: Int, Sendable, CaseIterable { case doing, due, messages, battery, next, habits, weather, lastReply, clear, here }
     public var kind: Kind
     /// The same thing under new words (a countdown) keeps its id: the words change in place.
     public var id: String
     public var text: String
     /// What about it can be news (a message's id, a reminder that just fell due): she reacts to ones not seen before.
     public var news: Set<String>
+    /// What her voice may say when this arrives, where that is not made from `text`.
+    public var aloud: String?
 
-    public init(kind: Kind, id: String, text: String, news: Set<String> = []) {
-        (self.kind, self.id, self.text, self.news) = (kind, id, text, news)
+    public init(kind: Kind, id: String, text: String, news: Set<String> = [], aloud: String? = nil) {
+        (self.kind, self.id, self.text, self.news, self.aloud) = (kind, id, text, news, aloud)
     }
 }
 
@@ -108,6 +118,15 @@ public enum FloatStatus {
     public static let ahead: TimeInterval = 12 * 3600
     public static let replyKept: TimeInterval = 6 * 3600
     public static let wordsMax = 72
+    /// Something in their day starts this soon: she looks up and says so.
+    public static let startsSoon: TimeInterval = 10 * 60
+    /// The battery is worth a word from here, and once more from here.
+    public static let batteryLow = 0.20
+    public static let batteryVeryLow = 0.10
+    /// Weather for the day is said until this hour; that the day is clear, from this one.
+    public static let weatherUntil = 18
+    public static let clearFrom = 12
+    public static let clear = "Nothing more on your calendar today."
     public static let nameMax = 24
     /// When there is nothing else: the line is never empty.
     public static let here = "I'm right here."
@@ -143,14 +162,32 @@ public enum FloatStatus {
         if let line = messageLine(facts.messages.map { words($0.sender, max: nameMax) }) {
             out.append(FloatStatusItem(kind: .messages, id: "messages", text: line, news: Set(facts.messages.map { "message-" + $0.id })))
         }
+        if let level = facts.battery, level >= 0, level <= batteryLow {
+            // Two steps, so it is news twice at most, not at every percent.
+            out.append(FloatStatusItem(kind: .battery, id: "battery", text: "Battery at \(Int((level * 100).rounded()))%. Time to charge?",
+                                       news: level <= batteryVeryLow ? ["battery-low", "battery-very-low"] : ["battery-low"]))
+        }
         if let next = facts.next.filter({ $0.at > now && $0.at.timeIntervalSince(now) <= ahead }).min(by: { $0.at < $1.at }) {
-            out.append(FloatStatusItem(kind: .next, id: "next", text: nextLine(next, words: words(next.title), now: now, calendar: calendar)))
+            out.append(nextItem(next, words: words(next.title), now: now, calendar: calendar))
+        }
+        let habits = facts.habits.compactMap { words($0, max: 40) }
+        if let first = habits.first {
+            let more = habits.count - 1
+            out.append(FloatStatusItem(kind: .habits, id: "habits", text: "Today: \(first)" + (more > 0 ? " +\(more)" : "")))
+        }
+        let hour = calendar.component(.hour, from: now)
+        if let weather = facts.weather, hour < weatherUntil {
+            out.append(FloatStatusItem(kind: .weather, id: "weather", text: weather))
         }
         if let said = facts.lastReply, now.timeIntervalSince(said.at) <= replyKept,
            !flagged(said.text),  // the whole reply is screened, not only the line shown
            let first = said.text.split(whereSeparator: \.isNewline).first(where: { !$0.allSatisfy(\.isWhitespace) }),
            let line = words(String(first)) {
             out.append(FloatStatusItem(kind: .lastReply, id: "reply", text: line))
+        }
+        // Not to a locked or shared screen: that they are free is theirs too.
+        if facts.dayClear, !facts.hidden, hour >= clearFrom {
+            out.append(FloatStatusItem(kind: .clear, id: "clear", text: clear))
         }
         if out.isEmpty { out.append(FloatStatusItem(kind: .here, id: "here", text: here)) }
         return out
@@ -181,12 +218,24 @@ public enum FloatStatus {
         return "\(count): \(names[0]), \(names[1])" + (rest > 0 ? " +\(rest)" : "")
     }
 
-    private static func nextLine(_ next: FloatFacts.Next, words: String?, now: Date, calendar: Calendar) -> String {
+    /// The next thing, news when it is time to leave for it or it starts soon. Said aloud only when no leave time is
+    /// known (the leave nudge speaks for that one, FloatAttention) and only by its name.
+    private static func nextItem(_ next: FloatFacts.Next, words: String?, now: Date, calendar: Calendar) -> FloatStatusItem {
         let line = "\(words ?? "Something") at \(MorningDay.time(next.at, calendar))"
-        guard let leave = next.leaveAt else { return line }
-        let left = leave.timeIntervalSince(now)
-        if left <= 0 { return line + " · time to leave" }
-        return left <= 2 * 3600 ? line + " · leave in \(minutes(left)) min" : line
+        let key = "\(Int(next.at.timeIntervalSince1970))"
+        func item(_ text: String, news: Set<String> = [], aloud: String? = nil) -> FloatStatusItem {
+            FloatStatusItem(kind: .next, id: "next", text: text, news: news, aloud: aloud)
+        }
+        if let leave = next.leaveAt {
+            let left = leave.timeIntervalSince(now)
+            if left <= 0 { return item(line + " · time to leave", news: ["leave-" + key]) }
+            return item(left <= 2 * 3600 ? line + " · leave in \(minutes(left)) min" : line)
+        }
+        let left = next.at.timeIntervalSince(now)
+        guard left <= startsSoon else { return item(line) }
+        let count = minutes(left)
+        return item(line + " · in \(count) min", news: ["soon-" + key],
+                    aloud: words.map { "\($0) is in \(count) minute\(count == 1 ? "" : "s")." })
     }
 }
 
@@ -277,15 +326,22 @@ public struct FloatTicker: Sendable, Equatable {
     public mutating func reset() { self = FloatTicker() }
 }
 
-/// The spoken side of the line. A reminder they set speaks by its own line (FloatAttention); only new messages are
-/// hers to announce, unprompted: through the proactive gate (its budget, quiet hours, care, a snooze, a call).
+/// The spoken side of the line. A reminder they set and a leave nudge speak by their own line (FloatAttention); new
+/// messages and something about to start are hers to announce, unprompted: through the proactive gate (its budget, quiet hours, care, a snooze, a call).
 public enum FloatSpoken {
     /// The gate's item for something that arrived, or nil: nothing to say aloud.
     public static func item(_ arrived: FloatStatusItem, now: Date) -> ProactiveItem? {
-        guard arrived.kind == .messages else { return nil }
-        // Its topic holds no name: the ledger is kept.
-        return ProactiveItem(id: "float-\(Int(now.timeIntervalSince1970))", kind: .floatUpdate, topic: "float-messages",
-                             text: spoken(arrived.text), at: now, recurring: true, need: .low)
+        // The topics hold no name: the ledger is kept.
+        let topic: String, text: String
+        switch arrived.kind {
+        case .messages: (topic, text) = ("float-messages", spoken(arrived.text))
+        case .next:
+            guard let aloud = arrived.aloud else { return nil }
+            (topic, text) = ("float-next", aloud)
+        default: return nil
+        }
+        return ProactiveItem(id: "float-\(Int(now.timeIntervalSince1970))", kind: .floatUpdate, topic: topic, text: text,
+                             at: now, recurring: true, need: .low)
     }
 
     /// "2 new messages: Alex, Sam +1" as she says it.
