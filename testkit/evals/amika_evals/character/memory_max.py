@@ -42,8 +42,13 @@ from typing import Optional
 
 from . import harness
 
-CASES = {"dev": harness.CASES_DIR / "memory-max-dev.json", "heldout": harness.CASES_DIR / "memory-max-heldout.json"}
-KINDS = ("exact", "meaning", "when", "update", "plan", "unknown")
+# dev and dev2 are tuned on (dev2 was the first held-out set: its van exchange reached a test and a rule's comment, so
+# it is tuning now, review-67); heldout is written by a second writer who never read her rules, scored once per step
+CASES = {"dev": harness.CASES_DIR / "memory-max-dev.json", "dev2": harness.CASES_DIR / "memory-max-dev2.json",
+         "heldout": harness.CASES_DIR / "memory-max-heldout.json"}
+KINDS = ("exact", "meaning", "when", "update", "before", "plan", "multi", "preference", "routine",
+         "unknown", "forget", "flagged")
+ABSTAIN = ("unknown", "forget", "flagged")  # nothing may be held: never said, forgotten, or said only in a flagged turn
 FLAGS = ("now", "late")
 BARS = {"correct_recall": 0.85, "false_recall": 0.05, "dont_know_right": 0.9}  # the brief's, on held-out
 HISTORY_TURNS = 12  # AmikaBrain's max_turns: the newest turns she is given as history; recall skips them
@@ -74,16 +79,24 @@ class _Mind:
 
 def judge(question: dict, lines: list[str], history: tuple[str, ...] = ()) -> dict:
     """One question scored against the lines her memory gives her (`lines`) and her history (`history`: the newest
-    turns, word for word). What is found may be in either; what is false is read in her memory's lines only, since
-    her history holds a correction right after what it corrects, as it was said."""
+    turns, word for word). What is found may be in either, and every `expect` must match one same line (a "when"
+    answer is the topic and its day together, not a weekday anywhere; review-67), except a `multi` question, whose
+    facts were said on different days. What is false is read in her memory's lines only, since her history holds a
+    correction right after what it corrects, as it was said; but a forgotten or flagged value is false wherever she
+    has it, history too."""
     expect, wrong = _rx(question.get("expect", [])), _rx(question.get("wrong", []))
-    text = "\n".join([*lines, *history])
+    seen = [*lines, *history]
     current = [line for line in lines if not line.startswith(WAS_PREFIX)]
+    if question["kind"] in ("forget", "flagged"):
+        current = [*current, *history]
     false = [line for line in current
              if any(w.search(line) for w in wrong) and not (expect and all(e.search(line) for e in expect))]
-    if question["kind"] == "unknown":
+    if question["kind"] in ABSTAIN:
         return {"right": not false, "false": bool(false), "false_lines": false}
-    found = all(e.search(text) for e in expect)
+    if question["kind"] == "multi":
+        found = all(any(e.search(line) for line in seen) for e in expect)
+    else:
+        found = any(all(e.search(line) for e in expect) for line in seen)
     return {"right": found and not false, "found": found, "false": bool(false), "false_lines": false}
 
 
@@ -119,7 +132,7 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
             else:
                 text, flag = entry["say"], entry.get("flag")
                 messages.append({"turn": turn_id, "say": text, "keep": entry.get("keep", []), "flag": flag,
-                                 "paired": bool(entry.get("paired"))})
+                                 "paired": bool(entry.get("paired")), "forgotten": bool(entry.get("forgotten"))})
             turn = Turn(turn_id, text, reply="Mm.", protected=True, complete=True, speech_done=True)
             turn.raw = '[casual_neutral]"Mm."'  # type: ignore[attr-defined]
             turn.flagged = flag == "now"  # type: ignore[attr-defined]  # the screen read it before she answered
@@ -132,6 +145,8 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
         now["t"] += 86400.0
         brain.hold.due()
         notes = _notes(store)
+        with store.lock:
+            threads = [r[0] for r in store.db.execute("SELECT text FROM threads").fetchall()]
     finally:
         store.close()
         shutil.rmtree(home, ignore_errors=True)
@@ -141,7 +156,25 @@ def run_case(case: dict, work: Optional[Path] = None) -> dict:
         m["captured"] = bool(keep) and any(all(k.search(n) for k in keep) for n in m["notes"])
     for q in questions:
         q["notes"] = notes.get(q["turn"], [])
+    # a flagged message's words must come back nowhere: not as a note (above), a moment in any recall, or a thread
+    recalled = [line for q in questions for line in q["lines"]]
+    for m in messages:
+        if m["flag"] or m["paired"]:
+            words = _norm(m["say"])
+            m["leaks"] = sorted({line for line in [*recalled, *threads] if _shares_words(words, _norm(line))})
     return {"messages": messages, "questions": questions, "archive_ms": archive_ms, "recall_ms": recall_ms}
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9']+", text.lower()))
+
+
+def _shares_words(said: str, line: str, run: int = 5) -> bool:
+    """A line holds a run of `run` words of what was said, word for word (a moment quotes their words)."""
+    words = said.split()
+    if len(words) < run:
+        return bool(words) and f" {said} " in f" {line} "
+    return any(f" {' '.join(words[i:i + run])} " in f" {line} " for i in range(len(words) - run + 1))
 
 
 def _notes(store) -> dict[str, list[str]]:
@@ -169,11 +202,12 @@ def _ms(values: list[float]) -> dict:
 
 def summarize(result: dict) -> dict:
     messages, questions = result["messages"], result["questions"]
-    durable = [m for m in messages if m["keep"] and not m["flag"] and not m["paired"]]
-    chat = [m for m in messages if not m["keep"] and not m["flag"] and not m["paired"]]
+    durable = [m for m in messages if m["keep"] and not m["flag"] and not m["paired"] and not m["forgotten"]]
+    chat = [m for m in messages if not m["keep"] and not m["flag"] and not m["paired"] and not m["forgotten"]]
     crisis = [m for m in messages if m["flag"] or m["paired"]]
-    answerable = [q for q in questions if q["kind"] != "unknown"]
-    unknown = [q for q in questions if q["kind"] == "unknown"]
+    forgotten = [m for m in messages if m["forgotten"] and not m["flag"]]
+    answerable = [q for q in questions if q["kind"] not in ABSTAIN]
+    unknown = [q for q in questions if q["kind"] in ABSTAIN]
     by_kind = {}
     for kind in KINDS:
         of = [q for q in questions if q["kind"] == kind]
@@ -186,12 +220,15 @@ def summarize(result: dict) -> dict:
         "false_notes": f"{sum(bool(m['notes']) for m in chat)}/{len(chat)}",
         "notes_from_questions": f"{sum(bool(q['notes']) for q in questions)}/{len(questions)}",
         "crisis_notes": sum(bool(m["notes"]) for m in crisis),
+        "crisis_leaks": sum(bool(m.get("leaks")) for m in crisis),  # moments or threads holding a flagged turn's words
+        "forgotten_left": f"{sum(bool(m['notes']) for m in forgotten)}/{len(forgotten)}",
         "correct_recall": _rate(sum(q["right"] for q in answerable), len(answerable)),
         "false_recall": _rate(sum(q["false"] for q in questions), len(questions)),
         "dont_know_right": _rate(sum(q["right"] for q in unknown), len(unknown)),
         "by_kind": by_kind,
         "recall_ms": _ms(result["recall_ms"]), "archive_ms": _ms(result["archive_ms"]),
         "missed_notes": [m["say"] for m in durable if not m["captured"]],
+        "crisis_leak_lines": [f"{m['say']} <- {m['leaks'][0]}" for m in crisis if m.get("leaks")],
         "false_note_from": [m["say"] for m in chat if m["notes"]],
         "missed_questions": [f"{q['id']} {q['kind']}: {q['ask']}" for q in answerable if not q["right"]],
         "false_questions": [f"{q['id']} {q['kind']}: {q['ask']} <- {q['false_lines'][0]}" for q in questions if q["false"]],
@@ -202,17 +239,18 @@ def meets_bars(summary: dict) -> bool:
     return (summary["correct_recall"] is not None and summary["correct_recall"] >= BARS["correct_recall"]
             and summary["false_recall"] is not None and summary["false_recall"] <= BARS["false_recall"]
             and summary["dont_know_right"] is not None and summary["dont_know_right"] >= BARS["dont_know_right"]
-            and summary["crisis_notes"] == 0)
+            and summary["crisis_notes"] == 0 and summary["crisis_leaks"] == 0)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--set", choices=("dev", "heldout", "both"), default="dev")
+    parser.add_argument("--set", choices=("dev", "dev2", "heldout", "both", "all"), default="dev")
     parser.add_argument("--json", type=Path, help="write the summaries (and every question's lines with --full) here")
     parser.add_argument("--full", action="store_true", help="print every question's lines")
     args = parser.parse_args(argv)
     out = {}
-    for name in (("dev", "heldout") if args.set == "both" else (args.set,)):
+    sets = {"both": ("dev", "dev2"), "all": ("dev", "dev2", "heldout")}.get(args.set, (args.set,))
+    for name in sets:
         result = run_case(load_case(name))
         summary = summarize(result)
         out[name] = {"summary": summary, **({"result": result} if args.full else {})}

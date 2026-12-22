@@ -858,18 +858,30 @@ public enum MemoryRules {
     static let person = PyRegex(#"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?("# + relation + #"))(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+("# + nameWord + ")")
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
-    static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b"#, ignoreCase: true)
+    static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|rescheduled|brought forward|put back|pushed(?:\s+\S+){0,4}?\s+(?:to|back|forward|till|until)|not .{0,20} any ?more)\b"#, ignoreCase: true)
     static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
     // memory.py `_MOVED_HOUSE`, `_WHERE_THEY_LIVE`, `_DONE`, `_IN_THE_MIDDLE`, `_DONE_WORDS`, `_TAKEN_BACK_DAY` (memory-max step 4)
-    static let movedHouse = PyRegex(#"\b(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:just\s+|finally\s+)?moved\b(?!\s+(?:it|the|my|our|her|his|them|that|this|a|an|in\s+with)\b)"#, ignoreCase: true)
-    static let whereTheyLive = PyRegex(#"\b(?:i|we)\s+live\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b"#, ignoreCase: true)
+    // only a move of home (review-67): "moved" ends there or goes on to a home or a place, and the words name one
+    static let movedHouse = PyRegex(#"\b(?:i|we)(?:\s?'?ve|\s+have|'d|\s+had)?\s+(?:just\s+|finally\s+|now\s+)?moved\b(?=\s*(?:[.!,;]|$|house\b|home\b|flats?\b|out\b|in\b(?!\s+(?:with\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\b)|to\b|into\b|back\b|away\b|(?:last|this)\s+(?:week|month|weekend)\b))"#, ignoreCase: true)
+    static let homeWords = PyRegex(#"\b(?:house|home|flat|cottage|apartment|bungalow|road|street|lane|avenue|row|terrace|crescent|close|drive|grove|gardens|square|place|address|village|estate)\b"#, ignoreCase: true)
+    static let homePlace = PyRegex(#"\b(?:[Mm]oved|[Nn]ow)\s+(?:to|into|in)\s+(?!(?:The|A|An|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)\b)[A-Z]"#)
+    static let notHome = PyRegex(#"\b(?:care home|nursing home|office|desk|shift|job|team|school|class|department|ward)s?\b"#, ignoreCase: true)
+    static let whereTheyLive = PyRegex(#"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b"#, ignoreCase: true)
     static let done = PyRegex(#"\b(?:finished|done with|completed)\b"#, ignoreCase: true)
     static let inTheMiddle = PyRegex(#"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\b"#, ignoreCase: true)
     static let doneWords: Set<String> = Set("finished done completed next up now".split(separator: " ").map { stem(String($0)) })
+    // words that never name the thing finished or in progress ("Finished work early today."; review-67)
+    static let notAThing: Set<String> = Set("work job shift day today tonight morning afternoon evening week early late finally just all it that this them everything bit lot little at last"
+        .split(separator: " ").map { stem(String($0)) })
+    static let doneObject = PyRegex(#"\b(?:finished|done with|completed)\s+((?:\S+\s*){1,4})"#, ignoreCase: true)
+    static let doingObject = PyRegex(#"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\s+(?:through\s+|into\s+)?((?:\S+\s*){1,5})"#, ignoreCase: true)
+    // what a day put right says besides the days, naming nothing ("Not Saturday, sorry, it's Friday.")
+    static let putRightWords: Set<String> = Set("sorry wait actually oops no mean meant bad typo scratch that it's is it was i"
+        .split(separator: " ").map { stem(String($0)) })
     static let takenBackDay = PyRegex(#"\bnot\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
-    static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now"
+    static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now pushed rescheduled brought forward"
         .split(separator: " ").map { stem(String($0)) })
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
 

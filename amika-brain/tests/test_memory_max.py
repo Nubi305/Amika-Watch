@@ -77,7 +77,7 @@ def test_other_ways_of_asking_when_they_said_it(store, asked):
 
 # ------------------------------------------------------------------------------------------------ old exchanges
 def test_an_exchange_whose_event_was_moved_does_not_come_back_beside_the_new_day(store):
-    tell(store, MON, "I've got the optician on Thursday at 4.")
+    tell(store, MON, "I've got an optician appointment on Thursday at 4.")  # its words fit the question: a moment
     filler(store, "2026-03-03")
     tell(store, "2026-03-03", "The optician moved my appointment to Monday.", "09:00")
     lines = recall(store, "2026-03-04", "When's my optician appointment?")
@@ -98,7 +98,9 @@ def test_a_move_of_house_closes_where_they_lived_and_keeps_it_as_before(store):
     assert window is not None and window.turn_id == new and [w.text for w in window.before][0].startswith("We live on Birch")
 
 
-@pytest.mark.parametrize("text", ["I moved the sofa into the hall.", "We moved our wedding to June."])
+@pytest.mark.parametrize("text", ["I moved the sofa into the hall.", "We moved our wedding to June.", "I moved jobs in March.",
+                                  "I've moved desks at work.", "I moved to the night shift.", "We moved offices last week.",
+                                  "We moved Mum into a care home."])
 def test_moving_something_else_is_no_move_of_house(store, text):
     tell(store, MON, "We live on Birch Lane, in a flat over a chemist.")
     tell(store, "2026-03-04", text)
@@ -124,9 +126,10 @@ def test_a_day_put_right_moves_the_newest_event_on_that_day_from_the_correcting_
 
 
 def test_a_day_put_right_the_other_way_round(store):
-    tell(store, MON, "The van is being valeted on Thursday.", "08:00")
+    tell(store, MON, "The bike is booked in for a service on Thursday.", "08:00")
     tell(store, MON, "No wait, Tuesday, not Thursday.", "08:05")
-    assert [(f.text, f.event_on) for f in store.facts() if f.event_on] == [("The van is being valeted on Tuesday.", "2026-03-03")]
+    assert [(f.text, f.event_on) for f in store.facts() if f.event_on] == [
+        ("The bike is booked in for a service on Tuesday.", "2026-03-03")]
 
 
 def test_a_day_put_right_with_no_event_on_that_day_changes_nothing(store):
@@ -153,3 +156,116 @@ def test_laughter_and_nods_are_no_note(store, text):
 
 def test_a_real_line_with_a_laugh_in_it_is_still_a_note():
     assert chunks_from("Haha, my brother Tom just got engaged to Priya!") != []
+
+
+# ------------------------------------------------------------------------------------------------ review-67: guards
+def test_a_move_to_a_named_place_closes_where_they_lived(store):
+    tell(store, MON, "We live on Birch Lane, in a flat over a chemist.")
+    tell(store, "2026-03-04", "We've moved to Whitby, finally.")
+    assert not any("Birch" in t for t in texts(store))
+
+
+def test_a_move_of_house_closes_what_her_mind_drew_of_where_they_live_too(store):
+    store.learn_inferred(["They live on Birch Lane."], at=at(MON), said="We live on Birch Lane.", turn_id="t0")
+    tell(store, "2026-03-04", "We moved! We're now on Elm Close.")
+    assert not any("Birch" in t for t in texts(store)), texts(store)
+
+
+def test_a_day_taken_back_about_something_else_leaves_an_event_on_that_day_alone(store):
+    tell(store, MON, "Leila's recital is on Saturday.", "08:00")
+    tell(store, MON, "Work drinks are Thursday, not Saturday, thank god.", "08:05")
+    events = sorted((f.text, f.event_on) for f in store.facts() if f.event_on)
+    assert ("Leila's recital is on Saturday.", "2026-03-07") in events, events
+    assert any("Work drinks" in t for t in texts(store)), texts(store)
+
+
+def test_a_bare_day_put_right_moves_only_what_they_said_just_before(store):
+    tell(store, MON, "I'm getting my hair cut on Saturday morning.", "08:00")
+    tell(store, MON, "The car goes in for its MOT on Thursday.", "08:05")
+    tell(store, MON, "No wait, Friday, not Saturday.", "08:10")
+    assert ("I'm getting my hair cut on Saturday morning.", "2026-03-07") in [(f.text, f.event_on) for f in store.facts()]
+
+
+def test_a_bare_day_put_right_moves_only_an_event_that_names_the_day_taken_back(store):
+    tell(store, MON, "I've got the dentist on Thursday.", "08:00")
+    tell(store, MON, "Not Saturday, it's Friday.", "08:05")
+    assert ("I've got the dentist on Thursday.", "2026-03-05") in [(f.text, f.event_on) for f in store.facts()]
+
+
+def test_a_day_put_right_moves_by_the_date_meant_even_on_the_same_weekday(store):
+    tell(store, MON, "I'm getting my hair cut on Saturday morning.", "08:00")
+    tell(store, MON, "Not Saturday, it's Saturday 14 March.", "08:05")
+    assert [f.event_on for f in store.facts() if "hair cut" in f.text] == ["2026-03-14"]
+
+
+def test_a_day_put_right_does_not_move_an_event_already_past(store):
+    tell(store, MON, "I'm getting my hair cut on Saturday morning.", "08:00")
+    tell(store, "2026-03-09", "Not Saturday, it's Friday.", "08:05")
+    assert ("I'm getting my hair cut on Saturday morning.", "2026-03-07") in [(f.text, f.event_on) for f in store.facts()]
+
+
+def test_only_their_own_words_put_a_day_right(store):
+    tell(store, MON, "I'm getting my hair cut on Saturday morning.", "08:00")
+    store.learn_inferred([{"text": "Not Saturday, the hair cut is Friday.", "corrects": True}], at=at(MON, "08:05"),
+                         said="Not Saturday, the hair cut is Friday.", turn_id="t1")
+    assert not any(t == "I'm getting my hair cut on Friday morning." for t in texts(store)), texts(store)
+
+
+@pytest.mark.parametrize("text", ["Finished work early today.", "Done with work for the week!", "Finished my shift at last."])
+def test_finishing_something_else_leaves_what_they_are_in_the_middle_of(store, text):
+    tell(store, MON, "I'm working through a backlog of invoices at work.")
+    tell(store, "2026-03-03", text)
+    assert any("invoices" in t for t in texts(store)), texts(store)
+
+
+def test_finished_closes_nothing_when_two_things_in_progress_share_it(store):
+    tell(store, MON, "I'm halfway through Dune at the moment.")
+    tell(store, MON, "I'm reading Dune aloud to my nephew at bedtime.", "20:00")
+    tell(store, "2026-03-06", "I finished Dune last night.")
+    assert sum("Dune" in t for t in texts(store)) >= 3, texts(store)
+
+
+def test_a_message_that_moves_an_event_keeps_what_else_it_says(store):
+    tell(store, MON, "I've got a job interview at Halden on Thursday.", "08:00")
+    tell(store, "2026-03-03", "Halden moved my interview to Friday. The interview is with Priya Nair, the head of design, "
+                              "at their Leeds office.", "09:00")
+    got = recall(store, "2026-03-04", "Who is my interview with?")
+    assert any("Priya Nair" in line for line in [*got.facts, *got.moments]), got.facts
+    assert [f.event_on for f in store.facts() if f.event_on and "Halden" in f.text] == ["2026-03-06"]
+
+
+def test_the_day_they_told_her_is_not_put_on_what_her_mind_drew(store):
+    tell(store, MON, "The boiler started leaking in the hall.")
+    store.learn_inferred(["The boiler is in the hall cupboard."], at=at(MON, "19:31"), said="The boiler is in the hall.",
+                         turn_id="t2")
+    got = recall(store, "2026-03-05", "When did I tell you about the boiler?").facts
+    drawn = [line for line in got if "cupboard" in line]
+    assert drawn and not any("told you on" in line for line in drawn), got
+
+
+def test_a_move_of_house_leaves_a_friend_s_home_alone(store):
+    store.learn_inferred([{"text": "Tom is his friend from school.", "person": "Tom", "relation": "friend, he lives on Birch Lane"}],
+                         at=at(MON), said="My friend Tom lives on Birch Lane.", turn_id="t0")
+    tell(store, "2026-03-04", "We moved! We're now on Elm Close.")
+    assert any("birch lane" in t.lower() for t in texts(store)), texts(store)
+
+
+def test_a_day_put_right_to_the_day_it_already_has_moves_nothing(store):
+    tell(store, MON, "Book club is on Saturday, or maybe Sunday.", "08:00")
+    tell(store, MON, "Book club is not Sunday, it's Saturday.", "08:05")
+    assert not any("moved to" in t for t in texts(store)), texts(store)
+
+
+@pytest.mark.parametrize("text", ["The garage pushed the MOT to Friday.", "The garage has pushed my MOT back to Friday.",
+                                  "They've rescheduled the MOT for Friday.", "The MOT's been brought forward to Friday."])
+def test_pushed_rescheduled_and_brought_forward_move_an_event(store, text):
+    tell(store, MON, "I've got the car's MOT on Thursday.", "08:00")
+    filler(store, "2026-03-03")
+    tell(store, "2026-03-03", text, "09:00")
+    assert [f.event_on for f in store.facts() if f.event_on and "MOT" in f.text] == ["2026-03-06"], texts(store)
+
+
+def test_pushing_something_is_no_change_of_day(store):
+    tell(store, MON, "I've got the car's MOT on Thursday.", "08:00")
+    tell(store, "2026-03-03", "I pushed myself hard at the gym, then took the car to the garage for a wash.", "09:00")
+    assert [f.event_on for f in store.facts() if f.event_on and "MOT" in f.text] == ["2026-03-05"], texts(store)

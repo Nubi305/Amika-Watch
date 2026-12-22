@@ -754,7 +754,8 @@ _PERSON = _Rule(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)
 _PERSON_IS = _Rule(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
 _CHILD = _Rule(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
 _CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
-                     r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
+                     r"from now on|sold|broke up|split up|cancell?ed|postponed|rescheduled|brought forward|put back|"
+                     r"pushed(?:\s+\S+){0,4}?\s+(?:to|back|forward|till|until)|not .{0,20} any ?more)\b", re.I)
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
@@ -764,20 +765,43 @@ _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|d
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
 # What else says an older thing of theirs is no longer so (memory-max step 4), read only in their own words:
-# - they moved house ("We moved! We're now on Hawthorn Road."): what they said of where they live closes;
-# - they finished something they were in the middle of ("I finished Dune"): what said they were doing it closes;
-# - they put a day right ("Not Saturday, it's Friday next week.", "No wait, Tuesday, not Thursday."): the newest
-#   event to come on the day they named first moves to the day they meant.
-_MOVED_HOUSE = _Rule(r"\b(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:just\s+|finally\s+)?moved\b"
-                     r"(?!\s+(?:it|the|my|our|her|his|them|that|this|a|an|in\s+with)\b)", re.I)
-_WHERE_THEY_LIVE = _Rule(r"\b(?:i|we)\s+live\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b", re.I)
+# - they moved house ("We moved! We're now on Hawthorn Road."): what they said of where they live closes; only a move
+#   of home: "moved" ends there or goes on to a home or a place, and what they said names one ("I moved jobs", "We moved
+#   offices", "I moved to the night shift", "We moved Mum into a care home" close nothing; review-67);
+# - they finished something they were in the middle of ("I finished Dune"): what said they were doing it closes, when
+#   the thing finished is the thing in progress, not a word they share ("Finished work early" is not the invoices);
+# - they put a day right ("Not Saturday, it's Friday next week."): the newest event to come on the day they took back,
+#   and about what they speak of, moves to the day they meant ("Work drinks are Thursday, not Saturday" leaves
+#   Saturday's recital alone); with nothing named ("No wait, Tuesday, not Thursday."), only the one said just before.
+_MOVED_HOUSE = _Rule(r"\b(?:i|we)(?:\s?'?ve|\s+have|'d|\s+had)?\s+(?:just\s+|finally\s+|now\s+)?moved\b"
+                     r"(?=\s*(?:[.!,;]|$|house\b|home\b|flats?\b|out\b|in\b(?!\s+(?:with\s+)?(?:january|february|march|"
+                     r"april|may|june|july|august|september|october|november|december)\b)|to\b|into\b|back\b|away\b|"
+                     r"(?:last|this)\s+(?:week|month|weekend)\b))", re.I)
+_HOME_WORDS = _Rule(r"\b(?:house|home|flat|cottage|apartment|bungalow|road|street|lane|avenue|row|terrace|crescent|"
+                    r"close|drive|grove|gardens|square|place|address|village|estate)\b", re.I)
+# a move to a named place ("We've moved to Whitby."), not to a day or a month
+_HOME_PLACE = _Rule(r"\b(?:[Mm]oved|[Nn]ow)\s+(?:to|into|in)\s+(?!(?:The|A|An|Monday|Tuesday|Wednesday|Thursday|Friday|"
+                    r"Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|"
+                    r"December)\b)[A-Z]")
+_NOT_HOME = _Rule(r"\b(?:care home|nursing home|office|desk|shift|job|team|school|class|department|ward)s?\b", re.I)
+_WHERE_THEY_LIVE = _Rule(r"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b", re.I)
 _DONE = _Rule(r"\b(?:finished|done with|completed)\b", re.I)
 _IN_THE_MIDDLE = _Rule(r"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\b", re.I)
 _DONE_WORDS = frozenset(stem(w) for w in "finished done completed next up now".split())
+# Words that never name the thing finished or in progress ("Finished work early today.", "working through ... at work")
+_NOT_A_THING = frozenset(stem(w) for w in "work job shift day today tonight morning afternoon evening week early late "
+                         "finally just all it that this them everything bit lot little at last".split())
+_DONE_OBJECT = _Rule(r"\b(?:finished|done with|completed)\s+((?:\S+\s*){1,4})", re.I)
+_DOING_OBJECT = _Rule(r"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\s+"
+                      r"(?:through\s+|into\s+)?((?:\S+\s*){1,5})", re.I)
+# What a day put right says besides the days: these name nothing ("Not Saturday, sorry, it's Friday.", "No wait, ...")
+_PUT_RIGHT_WORDS = frozenset(stem(w) for w in "sorry wait actually oops no mean meant bad typo scratch that it's is "
+                             "it was i".split())
 _DAYS_RX = r"(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?"
 _TAKEN_BACK_DAY = _Rule(r"\bnot\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
-                          "actually used sold broke split cancelled canceled postponed now".split())
+                          "actually used sold broke split cancelled canceled postponed now pushed rescheduled brought "
+                          "forward".split())
 
 
 def _values(text: str) -> set[str]:
@@ -1349,7 +1373,8 @@ class MemoryStore:
         if (root / ".git").exists() and (resolved == root or root in resolved.parents):
             raise ValueError(f"her memory must not live in the repository ({resolved}); set AMIKA_BRAIN_HOME elsewhere")
         self.lock = threading.RLock()
-        self._moved_text: Optional[str] = None  # the new words of the event `_move_event` last moved (learn_from)
+        self._moved_text: Optional[str] = None
+        self._chunk_text: Optional[str] = None  # the part of their message a sentence is read in (a move of home)  # the new words of the event `_move_event` last moved (learn_from)
         self.db: Optional[sqlite3.Connection] = None
         self._open()
 
@@ -1656,26 +1681,42 @@ class MemoryStore:
         m, moved, done = _TAKEN_BACK_DAY.search(text), _MOVED_HOUSE.search(text), _DONE.search(text)
         if m is None and moved is None and done is None:
             return False  # most sentences: no fact read (filing reads every sentence of every message)
-        facts = [f for f in self.facts() if f.kind == "said" and f.at < before and f.key not in keep]
+        # what they said, or her mind drew from it, as a contradiction reads (`_corrects`): not a person, a list or a note
+        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
         if m is not None:
-            meant = event_date(text[:m.start()] + text[m.end():], date.fromtimestamp(before))
+            rest = text[:m.start()] + text[m.end():]
+            meant = event_date(rest, date.fromtimestamp(before))
             taken = m.group(1).lower()
             today = date.fromtimestamp(before).isoformat()
             coming = [f for f in facts if f.event_on and f.event_on >= today and re.search(rf"\b{taken}s?\b", f.text, re.I)]
-            if meant is not None and meant.strftime("%A").lower() != taken and coming:
+            about = {w for w in _topic(rest) - _PUT_RIGHT_WORDS - _CHANGE_WORDS if not any(c.isdigit() for c in w)}
+            if about:  # it names what it speaks of: only an event about that
+                coming = [f for f in coming if about & stems(f.text)]
+            elif facts:  # it names nothing: only what they said just before
+                last = max(f.at for f in facts)
+                coming = [f for f in coming if f.at == last]
+            if meant is not None and coming:  # the date meant, not its weekday: "Not Saturday, it's Saturday 14 March."
                 old = max(coming, key=lambda f: (f.at, f.key))
                 if old.event_on != meant.isoformat():
                     self._move_event(old, meant, before, turn_id)
                     return True
             return False
         if moved is not None:
+            home = self._chunk_text or text
+            if not (_HOME_WORDS.search(home) or _HOME_PLACE.search(home)) or _NOT_HOME.search(home):
+                return False
             lived = [f for f in facts if _WHERE_THEY_LIVE.search(f.text)]
             if lived:
                 self._close_into(max(lived, key=lambda f: (f.at, f.key)).key, before, into)
             return False
         if done is not None:
-            topic = stems(text) - _DONE_WORDS
-            doing = [f for f in facts if _IN_THE_MIDDLE.search(f.text) and topic & stems(f.text)]
+            said = _DONE_OBJECT.search(text)
+            thing = (stems(said.group(1)) - _DONE_WORDS - _NOT_A_THING - _SMALL_TALK) if said else frozenset()
+            doing = []
+            for f in facts:
+                of = _DOING_OBJECT.search(f.text)
+                if of and thing & (stems(of.group(1)) - _NOT_A_THING - _SMALL_TALK):
+                    doing.append(f)
             if len(doing) == 1:
                 self._close_into(doing[0].key, before, into)
         return False
@@ -1732,18 +1773,29 @@ class MemoryStore:
             day = event_day(chunk, said_on)
             moved = False
             key = _key_for(chunk, "life")
-            about: list[str] = []  # the sentences that moved an event, or speak of the event moved
-            for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
+            about: list[str] = []  # the words of the events moved
+            sentences = _sentences(chunk)
+            moving = []  # the sentences that moved one
+            self._chunk_text = chunk
+            for sentence in sentences:  # what changed is said in one sentence: its topic is that sentence's
                 self._moved_text = None
                 did = self._corrects(sentence, at, keys, day, own=True, turn_id=turn_id, into=key)
                 moved |= did
                 if did and self._moved_text:
                     about.append(self._moved_text)
+                    moving.append(sentence)
+            self._chunk_text = None
             # Words that only move an event ("Rosa moved her visit. It's Saturday now, not Friday."): the event itself
             # now says it, from this turn (memory-max step 4), and a second note of the same thing would come up on her
-            # own notes before its time
-            if moved and about and all(any(stems(s) & stems(t) for t in about) for s in _sentences(chunk)):
-                continue
+            # own notes before its time. What else they said is kept ("The interview is with Priya Nair."; review-67).
+            if moved and about:
+                said = frozenset().union(*(stems(t) for t in about))
+                rest = [s for s in sentences if s not in moving and _topic(s) - said - _CHANGE_WORDS - _PUT_RIGHT_WORDS]
+                if not rest:
+                    continue
+                if len(rest) < len(sentences):
+                    chunk = " ".join(rest)
+                    day = event_day(chunk, said_on)
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
             found = thread_of(chunk, said_on)

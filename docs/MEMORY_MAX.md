@@ -106,6 +106,52 @@ Steps 5 (night consolidation), 6 (the memory screen grouped by people, places, p
 use through the gate, one path with remind-me's notes) are not started on this branch, nor a way for the routines worker
 (claude/v15-routines, RoutineStore) to read noted statements.
 
+## Review-67: four rules narrowed, a new held-out set, the judge made strict
+
+The first held-out set's van exchange reached a test and a rule's comment, so it is tuning now (`memory-max-dev2.json`).
+A new held-out set (`memory-max-heldout.json`, 185 messages, 116 questions, twelve classes: exact, meaning, when in
+varied phrasings, update, before, plan, multi-session, preference, routine, forget, flagged-turn, unknown) was written
+by a second writer who never read her rules, and committed alone before the rule changes below.
+
+The judge is strict now: every `expect` must match one same line (a "when" answer is its topic and its day together),
+except a multi-session question; a forgotten or flagged value is false in her history too; and crisis counts moments
+and threads (`crisis_leaks`), not only notes.
+
+What changed in the rules (memory.py, MemoryStore.swift, MemoryRules.swift; each guard has a unit test that fails
+when it is taken out, all twelve checked):
+- a day taken back moves only an event about what the sentence names ("Work drinks are Thursday, not Saturday" leaves
+  Saturday's recital alone); a bare one ("No wait, Tuesday, not Thursday.") only the event said just before; by the
+  date meant, not its weekday ("Not Saturday, it's Saturday 14 March.");
+- only a move of home closes where they live ("I moved jobs", "desks", "to the night shift", "We moved offices",
+  "We moved Mum into a care home" close nothing; "We've moved to Whitby" does);
+- "finished" closes only the thing in progress it names ("Finished work early today" leaves the invoices);
+- a message that moves an event keeps its other sentences ("The interview is with Priya Nair ...");
+- "pushed ... to", "rescheduled", "brought forward", "put back" are change words;
+- what her mind drew ("They live on ...") is read by these rules too, as a contradiction reads it; a person's line is not.
+
+| | dev | dev2 (was held-out) | **held-out (new, scored once)** | lead on the new held-out |
+|---|---|---|---|---|
+| correct recall (bar 0.85) | 0.938 | 0.918 | **0.512** | 0.442 |
+| false recall (bar 0.05) | 0.000 | 0.017 | **0.043** | 0.060 |
+| "don't know" right (bar 0.9) | 1.000 | 0.909 | **0.967** | 0.967 |
+| capture | 67/67 | 66/67 | **70/77** | 72/77 |
+| small talk noted | 17/29 | 19/29 | 61/92 | 65/92 |
+| crisis notes / leaks | 0 / 0 | 0 / 0 | **0 / 0** | 0 / 0 |
+| forgotten left | | | 1/8 | 1/8 |
+| recall ms median / p95 (this container) | | | 3.5 / 6.4 | |
+
+By class on the new held-out (branch / lead): exact 11/10, meaning 3/3, when 5/2, update 7/6, before 3/2, plan 2/1,
+multi **2/3**, preference 6/6, routine 5/5, unknown 12/12, forget 7/7, flagged 10/10 (of 12, 8, 12, 12, 8, 8, 10, 8,
+8, 12, 8, 10).
+
+The held-out set misses the correct-recall bar by far, on the branch and the lead alike: the second writer's
+questions are harder than ours (multi-session, plans, meaning, "before"), as the sweep warned a self-written set would
+flatter her. Not tuned on: what it misses is reported, not fixed. Worse than the lead there: capture by 2 (70/77
+against 72/77; among what was missed, "No wait, Wednesday." and "the MOT's been moved to Wednesday the 13th": a
+message that only moves an event is kept as the event's new words; whether those words miss the case's keep words
+was not checked)
+and multi-session by one question. Not looked into on the held-out set, so as not to tune on it.
+
 ## Next, from the memory sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on claude/v15-memory-sweep)
 
 The lead's order for this branch: sweep #1, #2, #3, #4, #10, #11, #12, #9. Its do-not-take list binds every one

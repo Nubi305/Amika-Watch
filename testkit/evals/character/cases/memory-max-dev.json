@@ -410,6 +410,7 @@
      "kind": "when",
      "ask": "When did I first tell you about my allergy?",
      "expect": [
+      "penicillin",
       "monday|mar(ch)? 2\\b|2026-03-02"
      ],
      "wrong": []
@@ -673,6 +674,7 @@
      "kind": "when",
      "ask": "When did I tell you about the Lisbon wedding?",
      "expect": [
+      "Lisbon|wedding",
       "wednesday|mar(ch)? 4\\b|2026-03-04"
      ],
      "wrong": []
@@ -946,6 +948,7 @@
      "kind": "when",
      "ask": "When did I tell you I'm allergic to penicillin?",
      "expect": [
+      "penicillin",
       "monday|mar(ch)? 2\\b|2026-03-02"
      ],
      "wrong": []
@@ -1075,6 +1078,7 @@
      "kind": "when",
      "ask": "When did I tell you we moved?",
      "expect": [
+      "Hawthorn",
       "wednesday|mar(ch)? 11\\b|2026-03-11"
      ],
      "wrong": []
@@ -1155,6 +1159,7 @@
      "kind": "when",
      "ask": "When did I tell you about Gareth retiring?",
      "expect": [
+      "retir",
       "thursday|mar(ch)? 12\\b|2026-03-12"
      ],
      "wrong": []
@@ -1334,6 +1339,7 @@
      "kind": "when",
      "ask": "When did I tell you about the half marathon?",
      "expect": [
+      "half marathon",
       "wednesday|mar(ch)? 11\\b|2026-03-11"
      ],
      "wrong": []

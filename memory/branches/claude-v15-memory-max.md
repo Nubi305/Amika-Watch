@@ -69,3 +69,8 @@ Compile 50861812500 on ba9ed00: apple succeeded, release-probe succeeded, core-m
 Changing memory.py's learn_from so a recall block changes makes amika-brain/tests/test_brain_swift.py::test_turn_vectors_are_current fail with `brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py`. Re-record with `amika-brain/tools/phone_turn_vectors.sh` (rewrites BrainRules.swift, Fixtures/brain_turns.json, context_lines.json, recall_sets.json), not only tools/memory_vectors.py. Then `phone_turn_vectors.sh --check` prints 'is current' for each file.
 
 <!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L955 tool","87e2473a:L1003 tool","87e2473a:L1071 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54303 memory-max review-67: new held-out (second writer) scored once
+New held-out memory-max-heldout.json (185 messages, 116 questions, 12 classes) written by a second writer who never read her rules; old held-out is tuning (memory-max-dev2.json). Scored once on the review-67 rules: correct 0.512, false 0.043, don't-know 0.967, capture 70/77, crisis notes/leaks 0. Lead f9c3549 on the same set: 0.442, 0.060, 0.967, 72/77. Branch worse than lead on capture (70 vs 72) and multi-session (2/10 vs 3/10). The correct bar 0.85 is far off on both; do not re-score or tune on it.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

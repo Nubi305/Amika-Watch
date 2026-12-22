@@ -1,5 +1,5 @@
 {
- "set": "heldout",
+ "set": "dev2",
  "note": "All made up: one invented person's days told to her, with questions in between (docs/briefs/memory-max.md).",
  "days": [
   {
@@ -409,6 +409,7 @@
      "kind": "when",
      "ask": "When did I tell you about the shellfish?",
      "expect": [
+      "shellfish",
       "monday|apr(il)? 6\\b|2026-04-06"
      ],
      "wrong": []
@@ -671,6 +672,7 @@
      "kind": "when",
      "ask": "When did I tell you Ferg is buying a boat?",
      "expect": [
+      "boat",
       "wednesday|apr(il)? 8\\b|2026-04-08"
      ],
      "wrong": []
@@ -953,6 +955,7 @@
      "kind": "when",
      "ask": "When did I tell you I can't eat shellfish?",
      "expect": [
+      "shellfish",
       "monday|apr(il)? 6\\b|2026-04-06"
      ],
      "wrong": []
@@ -1082,6 +1085,7 @@
      "kind": "when",
      "ask": "When did I tell you we moved?",
      "expect": [
+      "Kiln",
       "wednesday|apr(il)? 15\\b|2026-04-15"
      ],
      "wrong": []
@@ -1162,6 +1166,7 @@
      "kind": "when",
      "ask": "When did I tell you about Dad turning eighty?",
      "expect": [
+      "eighty",
       "tuesday|apr(il)? 14\\b|2026-04-14"
      ],
      "wrong": []
@@ -1291,7 +1296,8 @@
      "kind": "meaning",
      "ask": "Is anyone allergic to eggs?",
      "expect": [
-      "Finn|egg"
+      "Finn",
+      "egg"
      ],
      "wrong": []
     },
@@ -1311,7 +1317,8 @@
      "kind": "meaning",
      "ask": "Why does my shoulder hurt?",
      "expect": [
-      "shoulder"
+      "shoulder",
+      "climb"
      ],
      "wrong": []
     },
@@ -1331,6 +1338,7 @@
      "kind": "when",
      "ask": "When did I tell you about the Three Peaks?",
      "expect": [
+      "Three Peaks",
       "wednesday|apr(il)? 15\\b|2026-04-15"
      ],
      "wrong": []
