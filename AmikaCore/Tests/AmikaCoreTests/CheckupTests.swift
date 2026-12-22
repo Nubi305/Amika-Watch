@@ -53,6 +53,7 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
     func startHangWatch() async { note("hangStart") }
     func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
+    func freezeProbeCost() async -> Double? { note("probeCost"); return hangs == nil ? nil : 12 }
     func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
 }
 
@@ -207,6 +208,8 @@ struct CheckupTests {
         let off = await run(probes)
         let line = off.results.first { $0.check == .hangs }
         #expect(line?.verdict == .notMeasured && line?.note == .hangWatchOff)
+        #expect(report.text.contains("freeze probe's processor time in a minute: 12 ms (bar <= 600 ms) PASS"))
+        #expect(off.text.contains("freeze probe's processor time in a minute: - "))
         #expect(off.text.contains("main-thread hangs over 250 ms: - ") && off.text.contains("NOT MEASURED [hang watch off]"))
     }
 
