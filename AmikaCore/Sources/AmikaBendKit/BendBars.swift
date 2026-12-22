@@ -248,7 +248,8 @@ public enum BendBars {
             q.y = full.waistY + (p.y - full.waistY) * manifest.torsoStretch(frame)
         }
         q.y += frame.bobY * manifest.canvas.width / 100
-        let anchor = VPoint(manifest.anchor.x * manifest.canvas.width, manifest.anchor.y * manifest.canvas.height)
+        // She leans about her feet (AliveManifest.leanAnchor, as HerLook does).
+        let anchor = VPoint(manifest.leanAnchor.x * manifest.canvas.width, manifest.leanAnchor.y * manifest.canvas.height)
         return VTransform.rotation(manifest.figureLean(frame), about: anchor).apply(q)
     }
 
