@@ -17,12 +17,12 @@ struct NoMacBrainSettingsTests {
     @Test func nothingQueuesForAMacThatIsNotThere() {
         var box = PhoneTurnOutbox()
         for i in 0..<4 {
-            let queued = box.file(turn("t\(i)"), macPaired: false, now: now)
+            let queued = box.file(turn("t\(i)"), macSetUp: false, now: now)
             #expect(!queued)
         }
         #expect(box.isEmpty && box.dropped == 0)
         #expect(box.waitingCount(macPaired: false) == nil)
-        let queued = box.file(turn("paired"), macPaired: true, now: now)
+        let queued = box.file(turn("paired"), macSetUp: true, now: now)
         #expect(queued && box.waitingCount(macPaired: true) == 1)
         #expect(box.waitingCount(macPaired: false) == nil, "unpaired since: no line")
     }
@@ -49,11 +49,56 @@ struct NoMacBrainSettingsTests {
     @Test func theAppAsksWhetherAMacIsPaired() throws {
         let view = try source("AmikaPhone/Views/PhoneBrainViews.swift")
         #expect(view.contains("if let waiting = brain.outbox.waitingCount(macPaired: model.macPaired) {"))
-        let model = try source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.components(separatedBy: ".file(PhoneTurn(").count - 1 == 2)
-        #expect(model.components(separatedBy: "timeZone: .current)), macPaired: macPaired)").count - 1 == 2)
         let brain = try source("AmikaPhone/Services/PhoneBrain.swift")
-        #expect(brain.contains("guard outbox.file(turn, macPaired: macPaired) else { return }"))
+        #expect(brain.contains("guard outbox.file(turn, macSetUp: Self.macSetUp) else { return }"))
         #expect(!brain.contains("outbox.append("))
+        #expect(brain.contains("if opened.cleared { PhonePrivateFiles.write(PrivateFiles.outbox, nil) }"))
+    }
+
+    private struct Folders: ProtectedFolders {
+        func make(_ folder: URL, protection: DataProtection) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        func reprotect(_ folder: URL, protection: DataProtection) throws {}
+        func opening(_ file: URL) throws {}
+    }
+
+    /// An update from a build that queued with no Mac: the queue goes, and Chat's and her memory's files keep every byte.
+    @Test func whatOlderBuildsQueuedIsClearedAndChatAndHerMemoryStay() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("no-mac-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var old = PhoneTurnOutbox()
+        for i in 0..<4 { old.append(turn("t\(i)"), now: now) }
+        let queue = PrivateFile(folder: folder, name: PrivateFiles.outbox)
+        queue.write(try JSONEncoder().encode(old), files: Folders())
+        let others = PrivateFiles.all.filter { $0 != PrivateFiles.outbox }
+        for name in others { PrivateFile(folder: folder, name: name).write(Data("made-up \(name)".utf8), files: Folders()) }
+
+        let opened = PhoneTurnOutbox.opened(queue.read(), macSetUp: false, now: now)
+        #expect(opened.cleared && opened.outbox.isEmpty)
+        if opened.cleared { queue.write(nil, files: Folders()) }
+        #expect(queue.read() == nil)
+        for name in others { #expect(PrivateFile(folder: folder, name: name).read() == Data("made-up \(name)".utf8), "\(name)") }
+        #expect(!PhoneTurnOutbox.opened(queue.read(), macSetUp: false, now: now).cleared, "once")
+    }
+
+    /// A Mac was set up: its waiting turns stay, also when its key can't be read (before the first unlock).
+    @Test func aMacsWaitingTurnsAreNeverCleared() throws {
+        var old = PhoneTurnOutbox()
+        old.append(turn("a"), now: now)
+        let kept = PhoneTurnOutbox.opened(try JSONEncoder().encode(old), macSetUp: true, now: now)
+        #expect(!kept.cleared && kept.outbox.pending.map(\.turnId) == ["a"])
+        #expect(!PhoneTurnOutbox.opened(nil, macSetUp: false, now: now).cleared, "a file that can't be read clears nothing")
+        #expect(BridgePairing.isSetUp(saved: "http://192.168.1.10:8000"))
+        #expect(!BridgePairing.isPaired(saved: "http://192.168.1.10:8000", apiKey: ""))
+        #expect(!BridgePairing.isSetUp(saved: nil) && !BridgePairing.isSetUp(saved: "  "))
+    }
+
+    /// Setup's step 3: once her mind is here only that line shows, never "on its way" or a second "ready" beside it.
+    @Test func setupSaysOneSentenceOnceHerMindIsHere() throws {
+        let view = try source("AmikaPhone/Onboarding/OnboardingViews.swift")
+        #expect(view.contains("StepText(download.ready ? MindDownloadText.ready : OnboardingText.mindChosen)"))
+        #expect(view.contains("if !download.ready { MindProgressLine() }"))
+        #expect(view.components(separatedBy: "OnboardingText.mindChosen").count == 2)
     }
 }

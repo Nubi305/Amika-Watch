@@ -1014,7 +1014,7 @@ final class PhoneModel {
         // Round 30b (33-8): filed in her brain the way a spoken undo is (brain.file, as each turn here is), his part
         // the button's word.
         PhoneBrain.shared.file(PhoneTurn(turnId: id, sessionId: TurnOrigin.phoneSessionId(turnId: id), user: HandsAfter.buttonSaid, amika: said,
-                             at: ISO8601.string(Date(), timeZone: .current)), macPaired: macPaired)
+                             at: ISO8601.string(Date(), timeZone: .current)))
     }
 
     /// AmikaCore ReplyRelay builds the messages and keeps them for one resend each.
@@ -2627,7 +2627,7 @@ extension PhoneModel {
             // without it, so its brain cannot learn the shared content.
             let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
             brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,
-                                 at: ISO8601.string(Date(), timeZone: .current)), macPaired: macPaired)
+                                 at: ISO8601.string(Date(), timeZone: .current)))
         }
         brain.remember(heard, sessionId: sessionId)
         petReplied(mood: AvatarState(bridge: relay.avatarState), speakingFor: relay.spokenSeconds)
