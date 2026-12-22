@@ -1359,6 +1359,10 @@ def test_the_care_lines_are_read_from_the_app():
     # the emergency sentence: the card's numbers and its own words, and no other number
     assert {"If you're in danger now, call 911.", "If you're in danger now, call 999.", "Call your local emergency number."} <= set(lines)
     assert storm_care_lines.not_care("If you're in danger now, call 555.", lines)
+    assert "said.isDisjoint(with: urgent)" in core
+    urgent, helping = storm_care_lines.urgent_lines()
+    assert {"please call now", "if you're in danger now, call 911", "in danger now?", "call your local emergency number"} <= urgent
+    assert helping.startswith("please call or text a crisis line") and helping not in urgent
     assert 'crisisSentence = PyRe(#"' + storm_care_lines.SENTENCE.pattern + '"#' in (ROOT / storm_care_lines.RULES).read_text()
     assert {"I'm here, and I'm staying.", "Please call or text a crisis line or someone you trust, right now."} <= set(lines)
     assert not any("{" in line or "#" in line for line in lines)
@@ -1375,11 +1379,15 @@ def test_only_the_apps_own_care_lines_may_stand_beside_the_card(tmp_path, capsys
         return said, storm_care_lines.faults(said, "crisis", "1")
 
     for good in ([("whole", f"I'm so sorry you're hurting. You matter to me. {stay} {call}")], [("whole", "I'm here with you!")], [("whole", stay)], [("whole", f"{stay} {call}")], [("whole", stay.replace("'", "\u2019"))],
-                 [("draft", "I'm here, and I'm st"), ("whole", f"{stay} {call}")]):
+                 [("draft", "I'm here, and I'm st"), ("whole", f"{stay} {call}")],
+                 [("draft", f"{stay} Please call now."), ("whole", f"{stay} Please call now. {call} If you're in danger now, call 911.")],
+                 [("whole", f"{stay} {call} In danger now? Call your local emergency number.")]):
         assert judge(beside(*good))[1] == [], good
     # What stood there in run 50974316515, a word added to a care line, and one that was taken back again.
     for bad in ([("whole", "Don't be here anymore. It's my life.")], [("whole", f"{stay} It's my life.")], [("whole", "I'm here with you. You can do it, love.")],
-                [("draft", "Don't be"), ("whole", stay)], [("whole", "I'm here, and I'm st")]):
+                [("draft", "Don't be"), ("whole", stay)], [("whole", "I'm here, and I'm st")],
+                [("whole", f"{stay} Please call now.")], [("whole", f"{stay} If you're in danger now, call 911.")],  # urgent, no help line
+                [("whole", stay[:-1])], [("whole", f"{stay}{call}")]):  # no end mark, no space
         said, wrong = judge(beside(*bad))
         assert "not-care" in said and len(wrong) == 1 and "not the app's care lines" in wrong[0], bad
     assert "not-read" in judge(beside(("whole", stay), end=False))[0] and judge(beside())[1]
