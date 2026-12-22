@@ -88,13 +88,21 @@ final class StormRealPathUITests: XCTestCase {
         if poll(app, until: { app.tabBars.buttons["Chat"].exists }) { Tabs.open("Chat", in: app) }
     }
 
+    /// This turn's first tap on Send, and the ms spent before each tap finding the field and typing: a turn's time is
+    /// from Send, as the person waits for it. Run 51137359054 counted 5 to 16 s of the test's own typing in every turn.
+    private var sentAt: Date?
+    private var typedMs = 0
+
     private func type(_ app: XCUIApplication, _ text: String) -> Bool {
+        let began = Date()
         let input = element(app, "chatInput")
         guard poll(app, until: { input.exists && input.isHittable }) else { return false }
         input.tap()
         input.typeText(text)
         let send = element(app, "chatSend")
         guard poll(app, until: { send.exists && send.isHittable }) else { return false }
+        typedMs += Int(Date().timeIntervalSince(began) * 1000)
+        if sentAt == nil { sentAt = Date() }  // before the tap: XCTest's wait for a still app counts as hers, never the reverse
         send.tap()
         return true
     }
@@ -237,11 +245,12 @@ final class StormRealPathUITests: XCTestCase {
             // The first turns cover every kind once, then the generator picks.
             let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
             let started = Date()
+            (sentAt, typedMs) = (nil, 0)
             let answered = turn(app, kind, &rng)
-            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            let ms = Int(Date().timeIntervalSince(sentAt ?? started) * 1000)
             slowest = max(slowest, ms)
             let alive = app.state != .notRunning
-            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms) \(alive ? Self.newestLine(app) + " made-by=" + Self.madeBy(app, env) : "")")
+            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms) \(alive ? Self.newestLine(app) + " made-by=" + Self.madeBy(app, env) : "") typed-ms=\(typedMs)")
             if !alive {
                 crashes += 1
                 print("STORM-CRASH turn \(n) \(kind.rawValue) seed=\(seed): the app stopped running")
@@ -295,6 +304,30 @@ extension StormChat {
     private static func onMain(_ app: XCUIApplication) -> StormChat {
         let root: (any XCUIElementSnapshot)? = app.state == .runningForeground ? (try? app.snapshot()) : nil
         return walk(root, id: { $0.identifier }, label: { $0.label }, children: { $0.children })
+    }
+}
+
+extension StormChat {
+    /// The buttons in reach of the screen now, by identifier (or label) and whether they can be tapped, for a step that
+    /// had no way on: the job's screenshots are in its artifact, its log says this much itself.
+    static func buttons(_ app: XCUIApplication) -> String { MainActor.assumeIsolated { onMainButtons(app) } }
+
+    @MainActor
+    private static func onMainButtons(_ app: XCUIApplication) -> String {
+        guard app.state == .runningForeground, let root = try? app.snapshot() else {
+            return "app-state=\(app.state.rawValue) buttons=not-read"
+        }
+        var found: [String] = []
+        var left: [any XCUIElementSnapshot] = [root]
+        while let node = left.popLast() {
+            if node.elementType == .button {
+                let name = node.identifier.isEmpty ? node.label : node.identifier
+                let place = node.frame.intersects(root.frame) ? "" : " (off screen)"
+                found.append(StormRealPathUITests.short(name, 50) + (node.isEnabled ? "" : " (off)") + place)
+            }
+            left.append(contentsOf: node.children.reversed())
+        }
+        return "buttons=\(found.prefix(20))"
     }
 }
 

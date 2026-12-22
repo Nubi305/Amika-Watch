@@ -76,10 +76,16 @@ final class StormVoiceUITests: XCTestCase {
         // heard him shows whether the microphone ever opened.
         let status = any.matching(identifier: "chatStatus").firstMatch
         var lastStatus = "-"
+        var thinkingAt: Date?
+        var speakingMs = -1
         func noteStatus() {
             let now = status.exists ? StormRealPathUITests.short(status.label, 60) : "none"
             guard now != lastStatus else { return }
             lastStatus = now
+            if now.hasPrefix("Amika is thinking"), thinkingAt == nil { thinkingAt = Date() }
+            if now.hasPrefix("Amika is speaking"), speakingMs < 0, let thinkingAt {
+                speakingMs = Int(Date().timeIntervalSince(thinkingAt) * 1000)
+            }
             print("STORM-BAR voice status=\"\(now)\" stop=\(stop.exists) ms=\(Int(Date().timeIntervalSince(started) * 1000))")
         }
         started = Date()
@@ -118,6 +124,9 @@ final class StormVoiceUITests: XCTestCase {
             firstSound = "not measured yet"
         }
         print("STORM-BAR voice lab first-sound=\"\(firstSound)\"")
+        // Lab times her own voice only (PhoneBrain's first chunk of it). This job puts her mind on the iPhone and not
+        // her voice, so she speaks with the system's and Lab says "no voice": then the state line's change says when.
+        print("STORM-BAR voice speaking-after-thinking-ms=\(speakingMs)")
         end(nil)
         XCTAssertTrue(herMind, "her mind did not answer the spoken turn")
     }

@@ -10,7 +10,8 @@ Per turn (each "STAGE turn t=0.000" begins one), in order:
     STORM-STAGES turn=N at=HH:MM:SS path=mind|lite|mind>lite|none marks=K last="<stage> t=<s>" end=<mind-done|...>
         gap-max=<s> marks-list="a,b,c"
 `path` is her mind when the turn asked it (mind-request), Lite when Lite answered (lite-route or lite-text), both when
-her mind's bound cut it and Lite answered after. `end` is how her mind's part ended (mind-done, mind-error, mind-cut,
+her mind's bound cut it and Lite answered after. `engine-load-s` is her mind's load when this turn waited for it,
+`tokens-per-s` how fast she wrote in the app (beside storm_machine.py's number for the bare Mac). `end` is how her mind's part ended (mind-done, mind-error, mind-cut,
 engine-load-cut, engine-stopped-in-load) or "none" when it never did. `gap-max` is the longest main-thread gap the
 heartbeat logged while the turn ran (STAGE main-gap). Words are never in these lines (TurnStages writes none).
 """
@@ -70,11 +71,16 @@ def summary(turn: dict, n: int) -> str:
     last = f'{turn["marks"][-1][0]} t={turn["marks"][-1][1]}' if turn["marks"] else "none"
     detail = next((d for s, _, d in reversed(turn["marks"]) if s in MIND_ENDS and d), "")
     times = " ".join(f"{s}={next((t for m, t, _ in turn['marks'] if m == s), 'none')}" for s in TIMES)
+    at = {s: float(t) for s, t, _ in reversed(turn["marks"]) if re.fullmatch(r"[\d.]+", t)}  # each stage's first time
+    load = f' engine-load-s={at["engine-loaded"] - at["engine-load"]:.1f}' if {"engine-load", "engine-loaded"} <= set(at) else ""
+    wrote = re.search(r"\bn=(\d+)", detail)
+    spent = at.get("mind-done", 0) - at.get("first-token", 0)
+    pace = f" tokens-per-s={(int(wrote[1]) - 1) / spent:.1f}" if wrote and "first-token" in at and spent > 0 else ""
     engine = next((d for m, _, d in turn["marks"] if m == "engine-load" and d), "")  # how it computed, when it loaded here
     return (f'STORM-STAGES turn={n} at={turn["at"]} path={path} marks={len(names)} last="{last}" end={end} {times}'
             + (f' end-detail="{detail[:80]}"' if detail else "")
             + (f' engine="{engine[:40]}"' if engine else "")
-            + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
+            + load + pace + f' gap-max={turn["gap"]:.3f} marks-list="{",".join(names)[:400]}"')
 
 
 def unended(turn: dict, n: int) -> str | None:

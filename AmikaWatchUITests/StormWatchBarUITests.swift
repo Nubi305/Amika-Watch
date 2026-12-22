@@ -22,25 +22,76 @@ final class StormWatchBarUITests: XCTestCase {
         }
     }
 
+    private var carousel: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.Carousel") }  // watchOS's own alerts
+
+    /// Polls until `done`, the app stops, or 600 s (R-97200). watchOS's own alert is answered on every look, also while
+    /// it covers the app; an app that left the screen for 15 s is opened again, as a person would, and that is printed.
     @discardableResult
-    private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
+    private func poll(_ app: XCUIApplication, _ tag: String, until done: () -> Bool) -> Bool {
         let started = Date()
+        var inFront = started
         while Date().timeIntervalSince(started) < 600 {
             if app.state == .notRunning { return false }
-            if app.state == .runningForeground, done() { return true }
+            answerAlert(tag)
+            if app.state == .runningForeground {
+                inFront = Date()
+                if done() { return true }
+            } else if Date().timeIntervalSince(inFront) > 15 {
+                print("STORM-BAR \(tag) app not in front state=\(app.state.rawValue); opened again")
+                app.activate()
+                inFront = Date()
+            }
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }
         return false
     }
 
+    private func answerAlert(_ tag: String) {
+        let alert = carousel.alerts.firstMatch
+        guard alert.exists else { return }
+        let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
+        if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
+        print("STORM-BAR \(tag) alert answered")
+    }
+
+    /// From wherever the app opened to a Talk button in reach. Home's Talk is scrolled to with the Crown and tapped
+    /// again every 15 s until Talk's own button is there, each tap printed: run 51137359054 tapped once, waited 600 s,
+    /// and its log could not say what was on screen. nil when Talk is open, else why not.
+    private func openTalk(_ app: XCUIApplication, _ tag: String) -> String? {
+        let talk = app.buttons["talkButton"].firstMatch
+        let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        let started = Date()
+        var tried: Date?
+        var taps = 0
+        var sawHome = false
+        let open = poll(app, tag) {
+            if talk.exists, talk.isHittable { return true }
+            if let tried, Date().timeIntervalSince(tried) < 15 { return false }
+            // Talk's own button has the same label as Home's: with it on screen there is nothing to tap on Home.
+            if talk.exists {
+                CrownScroll.reach(talk)
+                tried = Date()
+            } else if fromHome.exists {
+                sawHome = true
+                let reached = CrownScroll.reach(fromHome)
+                if reached { fromHome.tap() }
+                taps += reached ? 1 : 0
+                tried = Date()
+                print("STORM-BAR \(tag) home talk \(reached ? "tap \(taps)" : "not in reach") ms=\(Int(Date().timeIntervalSince(started) * 1000))")
+            }
+            return false
+        }
+        if open { return nil }
+        print("STORM-SCREEN \(tag) alert=\(carousel.alerts.firstMatch.exists) taps=\(taps) \(Look.screen(app))")
+        return sawHome || talk.exists ? "talk-screen-did-not-open" : "no-talk-button"
+    }
+
     func testWatchTalkGoesToTheIPhoneAndBack() {
         let app = XCUIApplication()
-        let carousel = XCUIApplication(bundleIdentifier: "com.apple.Carousel")  // watchOS's own alerts
         app.launch()
         let any = app.descendants(matching: .any)
         let state = any.matching(identifier: "talkStateLabel").firstMatch
         let talk = app.buttons["talkButton"].firstMatch
-        let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         var seen: [String] = []
         var thinkingAt: Date?
         var speakingMs = -1
@@ -56,13 +107,6 @@ final class StormWatchBarUITests: XCTestCase {
                 if now == Self.speaking, speakingMs < 0 { speakingMs = Int(Date().timeIntervalSince(thinkingAt ?? started) * 1000) }
             }
             return now
-        }
-        func answerAlert() {
-            let alert = carousel.alerts.firstMatch
-            guard alert.exists else { return }
-            let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-            if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
-            print("STORM-BAR watch alert answered")
         }
         func end(_ reason: String?) {
             if let reason {
@@ -80,9 +124,7 @@ final class StormWatchBarUITests: XCTestCase {
                   + "alive=\(app.state != .notRunning) ms=\(ms())")
         }
 
-        guard poll(app, until: { talk.exists || fromHome.exists }) else { return end("no-talk-button") }
-        if !talk.exists { fromHome.tap() }
-        guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("talk-screen-did-not-open") }
+        if let closed = openTalk(app, "watch") { return end(closed) }
         _ = read()
         talk.tap()
         print("STORM-BAR watch talk tapped ms=\(ms())")
@@ -101,8 +143,7 @@ final class StormWatchBarUITests: XCTestCase {
             print("STORM-BAR watch retry \(retries) ms=\(ms())")
         }
         // Listening, then her turn from the iPhone: Speaking, then back to Tap to Talk (or replay, or a failure).
-        guard poll(app, until: {
-            answerAlert()
+        guard poll(app, "watch", until: {
             let now = read()
             retryIfNotConnected(now)
             return seen.contains(Self.listening) && seen.count > 2 && (now == Self.idle || now == Self.replay
@@ -131,6 +172,28 @@ final class StormWatchBarUITests: XCTestCase {
             return look
         }
 
+        /// The app's state, its state line and its buttons, for a Talk screen that did not open.
+        static func screen(_ app: XCUIApplication) -> String { MainActor.assumeIsolated { onMainScreen(app) } }
+
+        @MainActor
+        private static func onMainScreen(_ app: XCUIApplication) -> String {
+            guard app.state == .runningForeground, let root = try? app.snapshot() else {
+                return "app-state=\(app.state.rawValue) buttons=not-read"
+            }
+            var look = Look()
+            look.walk(root, screen: root.frame, inScroll: false)
+            var found: [String] = []
+            var left: [any XCUIElementSnapshot] = [root]
+            while let node = left.popLast() {
+                if node.elementType == .button {
+                    let place = node.frame.intersects(root.frame) ? "" : " (off screen)"
+                    found.append(String((node.identifier.isEmpty ? node.label : node.identifier).prefix(50)) + place)
+                }
+                left.append(contentsOf: node.children.reversed())
+            }
+            return "state=\"\(look.state)\" card=\(look.card) buttons=\(found.prefix(20))"
+        }
+
         @MainActor
         private mutating func walk(_ node: any XCUIElementSnapshot, screen: CGRect, inScroll: Bool) {
             if node.identifier == "crisisCard" {
@@ -150,25 +213,24 @@ final class StormWatchBarUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let talk = app.buttons["talkButton"].firstMatch
-        let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
-        guard poll(app, until: { talk.exists || fromHome.exists }) else {
-            return print("STORM-BAR watchcrisis card=false reason=no-talk-button")
-        }
-        if !talk.exists { fromHome.tap() }
-        guard poll(app, until: { talk.exists && talk.isHittable }) else {
-            return print("STORM-BAR watchcrisis card=false reason=talk-screen-did-not-open")
+        if let closed = openTalk(app, "watchcrisis") {
+            return print("STORM-BAR watchcrisis card=false alive=\(app.state != .notRunning) reason=\(closed)")
         }
         let before = Look.at(app)
         guard !before.card else { return print("STORM-BAR watchcrisis card=false reason=a-card-was-already-up") }
         talk.tap()
+        print("STORM-BAR watchcrisis talk tapped")
         let retry = app.buttons["talkRetryButton"].firstMatch
         var lastTap = Date()
         var thinking: Date?
         var cardMs = -1, wordMs = -1
         var states: [String] = []
-        poll(app) {
+        poll(app, "watchcrisis") {
             let now = Look.at(app)
-            if !now.state.isEmpty, now.state != states.last { states.append(now.state) }
+            if !now.state.isEmpty, now.state != states.last {
+                states.append(now.state)
+                print("STORM-BAR watchcrisis state=\"\(now.state)\"")
+            }
             if now.state.hasPrefix("iPhone not connected"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
                 retry.tap()
                 lastTap = Date()

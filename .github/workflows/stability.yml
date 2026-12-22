@@ -321,7 +321,8 @@ jobs:
       # Before the download: the iPhone answers the Watch with the seeded mind.
       - name: Watch to iPhone and back (StormWatchBarUITests, paired simulators)
         if: contains(matrix.parts, ',watch,')
-        timeout-minutes: 65
+        # Two cases of two 600 s waits each, with XCTest's own 340 s before the first (run 51137359054 cut the second at 900 s).
+        timeout-minutes: 75
         continue-on-error: true
         run: |
           set -o pipefail
@@ -347,18 +348,18 @@ jobs:
           xcrun simctl launch "$SIM" "$BUNDLE" > /dev/null && echo "STORM-BAR watch the iPhone app is open" | tee -a build/watch.log
           .github/scripts/storm_voice.sh loop build/watch-loop.pid | tee -a build/watch.log
           trap '.github/scripts/storm_voice.sh stop build/watch-loop.pid' EXIT
-          .github/scripts/storm_case.sh watch 1500 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+          .github/scripts/storm_case.sh watch 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testWatchTalkGoesToTheIPhoneAndBack
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
-          .github/scripts/storm_case.sh watchcrisis 900 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
+          .github/scripts/storm_case.sh watchcrisis 1600 build/watch.log "$WATCH_XCTESTRUN" "$WATCH" \
             AmikaWatchUITests/StormWatchBarUITests/testCrisisLineShowsTheCardOnTheWatch
           # The iPhone's side of the link (WatchLinkRows: WCSession activated, paired, Watch app installed, reachable),
           # with the Watch app open again.
           xcrun simctl launch "$WATCH" "$WATCH_BUNDLE" > /dev/null || echo "STORM-WATCHLINK the Watch app did not open" | tee -a build/watch.log
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
-          .github/scripts/storm_case.sh watchlink 300 build/watch.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormWatchLinkUITests
+          .github/scripts/storm_case.sh watchlink 600 build/watch.log "$XCTESTRUN" "$SIM" AmikaPhoneUITests/StormWatchLinkUITests
       # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
       # small seeded one: the app is installed fresh first, so the card asks.
       - name: Download, pause, resume (StormDownloadUITests)

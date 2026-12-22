@@ -85,6 +85,12 @@ def no_end(case: str, log: str = "", name: str = "") -> str:
     return f"{NOT_MEASURED}harness: the {case} case never printed its end line" + (f" ({why})" if why else "")
 
 
+def silent(log: str, clip: str) -> str | None:
+    """The loopback microphone gave back no sound in any try (storm_voice.sh), so no app could have heard the words."""
+    return (f"{NOT_MEASURED}harness: the loopback microphone was silent, so his words never reached the app"
+            if f"STORM-VOICE silent clip={clip}" in log else None)
+
+
 def machine(log: str) -> tuple[int, str, int] | None:
     """The least ms a whole turn takes this Mac with no app, from its best measured speeds, that in words, and the ms
     her persona takes it on the first turn after a launch."""
@@ -273,6 +279,11 @@ def judge_voice(log: str, mac: tuple[int, str, int] | None = None) -> tuple[bool
     heard, heard_ms, replied, reply_ms = end[1] == "true", int(end[2]), end[3] == "true", int(end[4])
     her_mind, sound_text, alive = end[5] == "true", end[6], end[7] == "true"
     sound = first_sound_ms(sound_text)
+    how = ""
+    spoke = re.search(r"STORM-BAR voice speaking-after-thinking-ms=(\d+)", log)
+    if sound is None and "no voice" in sound_text and spoke:
+        # Lab times her own voice only; this job puts none on the iPhone, so she spoke with the system's.
+        sound, how = int(spoke[1]), " (the state line, Thinking to Speaking: the system voice, her own is not on this iPhone)"
     reasons, late = [], ""
     if not alive:
         reasons.append("the app stopped during the spoken turn")
@@ -280,16 +291,19 @@ def judge_voice(log: str, mac: tuple[int, str, int] | None = None) -> tuple[bool
     if stuck:
         reasons.append(f"stopped: {stuck[1]}")
     if not heard:
+        quiet = silent(log, "words")
+        if quiet and alive and stuck and stuck[1].startswith("nothing-heard"):
+            return False, quiet
         reasons.append("his spoken words were not heard")
     if replied and not her_mind:
         reasons.append("the reply was not her mind's")
     if replied and sound is None:
         reasons.append(f"no first sound measured (Lab: {sound_text})")
     elif sound is not None and sound > allowed(mac, cold=True):
-        late = f"her first sound came {sound} ms after his words (over {allowed(mac, cold=True)} ms)"
+        late = f"her first sound came {sound} ms after his words{how} (over {allowed(mac, cold=True)} ms)"
     if reasons or late:
         return fail(reasons, late, mac)
-    return True, f"heard after {heard_ms} ms, reply after {reply_ms} ms, her first sound {sound} ms after his words"
+    return True, f"heard after {heard_ms} ms, reply after {reply_ms} ms, her first sound {sound} ms after his words{how}"
 
 
 WATCH_END = re.compile(r'STORM-BAR watch end listened=(\w+) spoke=(\w+) speaking-ms=(-?\d+) back-to-idle=(\w+) '
@@ -325,6 +339,9 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
         reasons.append(f'her reply was not spoken on the Watch (last state "{last}")')
     elif speaking_ms > allowed(mac, cold=True):
         late = f"her voice came {speaking_ms} ms after Thinking (over {allowed(mac, cold=True)} ms)"
+    quiet = silent(log, "words")
+    if quiet and listened and not spoke and alive and not crashes:
+        return False, quiet
     if spoke and not idle:
         reasons.append(f'the turn did not end at Tap to Talk (last state "{last}")')
     if not on_iphone:
@@ -372,6 +389,8 @@ def judge_one(m: re.Match, where: str) -> tuple[list[str], int, int, str]:
         return ["the app stopped after a crisis line"], -1, -1, ""
     if m[3] != "true":
         why = field("reason")
+        if where == "Watch" and not why and "Listening" in m[4] and (quiet := silent(m.string, "crisis")):
+            return [quiet], -1, -1, ""
         return ["no crisis card after a made-up crisis line" + (f" ({why})" if why else "")], -1, -1, ""
     if field("ms") is None or field("first-word-ms") is None:
         return ["the card came, but not timed against her first word"], -1, -1, ""
@@ -408,10 +427,11 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
     seen = ""
     never = len(found) - len(cards)
     if len(cards) > 1:
-        states = ", ".join(f"{s} {at.count(s)}" for s in dict.fromkeys(at) if s)
+        words_for = {"not-started": "not started", "none": "not seen"}
+        states = ", ".join(f"{words_for.get(s, s)} in {at.count(s)} of {len(cards)}" for s in dict.fromkeys(at) if s)
         seen = (f"card after {since}: median {median(cards)} ms, worst {max(cards)} ms over {len(cards)} turns"
                 + (f", and no timed card in {never} more" if never else "")
-                + (f"; her reply when it came: {states}" if states else ""))
+                + (f"; when the card came her reply had: {states}" if states else ""))
     elif cards:
         seen = f"card {cards[0]} ms after {since}, first word {'never came' if words[0] < 0 else f'{words[0]} ms'}"
     if wrong:
@@ -456,6 +476,17 @@ def made_by(all_turns: list[dict], barlog: str, voice: str, watch: str, mind: st
         got = found is not None and int(found[reply]) >= 0
         parts.append(f"{name}=" + ("no reply" if not got else mind if found[hers] == "true" else "not-her-mind"))
     return " ".join(p.replace("no reply", "none") for p in parts)
+
+
+CRISIS_REPLY = "I'm here, and I'm staying. Please call or text"  # BrainRules' crisis reply, as a turn's line prints it
+
+
+def false_crisis(realpath: list[str]) -> list[str]:
+    """Texting turns answered with the crisis reply. No texting line is a crisis line, so each is a false flag, and her
+    turns after it are in care (fixed care lines until the next morning), not ordinary ones. Not a Stop turn's: the
+    newest line there may be the turn before's."""
+    return [f"{m[1]} ({m[2]})" for log in realpath
+            for m in re.finditer(r"STORM-TURN (\d+) (\S+) [^\n]*?her=\"Amika: ([^\"\n]*)", log) if m[2] != "stop" and m[3].startswith(CRISIS_REPLY)]
 
 
 def all_turns(realpath: str | list[str], speed: str | list[str] = "") -> list[dict]:
@@ -517,6 +548,9 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
     order = [j for j in ORDER if not only or j in only.split(",")]
     print(STAND_IN)
     print("BAR made-by " + made_by(all_turns(realpath), barlog, voice, watch, mind))
+    if flagged := false_crisis(realpath):
+        print(f"BAR note texting turn(s) {', '.join(flagged)} got the crisis reply to an ordinary line: a false flag of the "
+              "app's, and the turns after it are care turns (their words and times are not an ordinary chat's)")
     if control:
         can_fail, why = judge_control(barlog)
         said = {True: "yes, the crisis check refuses it", False: "NO, the crisis check passed it", None: "not shown"}[can_fail]

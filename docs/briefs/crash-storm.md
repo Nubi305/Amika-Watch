@@ -69,3 +69,18 @@ So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/sto
   on one other; a second run that passes never clears it.
 - Parts on one Mac: `run: crisis,texting app: <sha> seed: 27800`. Asked for by name, `crisis` also builds the control
   (`storm_late_card.py`): the same check on a copy whose early card is off must fail.
+
+## Run 51137359054 (the release candidate `ee14ffa35`, one seed): the harness's part and the app's
+
+- Harness, fixed after it (none of it run on a Mac yet): first run waited for Continue on "Her look", whose way on is
+  Later; the Watch's Talk was tapped once and watchOS's alert not answered while it opened (why Talk did not open is not
+  shown: the log had no screen, now `STORM-SCREEN` says it); the Watch crisis case was cut at 900 s; the loopback
+  microphone was silent on the Watch's Mac; "Paused at N%" was not read; Lab times only her own voice, which this job does
+  not install, so the state line's change to Speaking is used then.
+- A turn's `ms` counts from Send since then; `typed-ms` is the test's own typing (5 to 16 s a turn before). Times from
+  earlier runs include it.
+- The app: turn 5 of seed 27800 ("Tell me something nice", then "And one more thing while you answer.") is flagged as a
+  crisis (0.817, bar 0.5), so turns 6 to 25 are care turns; `BAR note` says so now. On care turns her model still writes a
+  whole reply that a fixed line replaces.
+- New lines: `STORM-CPU` (percent of one core per process while she texts), `engine-load-s` and `tokens-per-s` in
+  `STORM-STAGES`.
