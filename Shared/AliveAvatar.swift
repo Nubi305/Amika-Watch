@@ -472,8 +472,16 @@ extension EnvironmentValues {
 final class AlivePower {
     static let shared = AlivePower()
 
-    private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var lowPower = AlivePower.system()
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
+
+    /// The system's switch; `-AmikaUITestLowPower` stands in for it in the UI tests (a simulator has none).
+    private static func system() -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestLowPower") { return true }
+        #endif
+        return ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
 
     private init() {
         // @Sendable: the system posts this from any thread (F-crash-27800); the read hops to the main actor.
@@ -484,7 +492,7 @@ final class AlivePower {
     }
 
     func read() {
-        let now = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let now = Self.system()
         if now != lowPower { lowPower = now }
     }
 }
