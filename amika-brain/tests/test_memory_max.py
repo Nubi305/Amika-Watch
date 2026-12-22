@@ -120,7 +120,9 @@ def test_a_day_put_right_moves_the_newest_event_on_that_day_from_the_correcting_
     tell(store, MON, "I'm getting my hair cut on Saturday morning.", "08:00")
     turn = tell(store, MON, "Not Saturday, sorry, it's Friday.", "08:05")
     events = [f for f in store.facts() if f.event_on]
-    assert [(f.text, f.event_on) for f in events] == [("I'm getting my hair cut on Friday morning.", "2026-03-06")]
+    # their words, with what the old ones said of it but not its day; never their old sentence with the new day put in (week-sim S1)
+    assert [(f.text, f.event_on) for f in events] == [("Not Saturday, sorry, it's Friday. (earlier: I'm getting my hair cut.)", "2026-03-06")]
+    assert any(h.text == "I'm getting my hair cut on Saturday morning." for h in store.history())
     assert store.why(events[0].key).turn_id == turn  # the new words are from the turn that put the day right
     assert len(store.threads()) == 1 and store.threads()[0].event_on == "2026-03-06"
 
@@ -129,7 +131,7 @@ def test_a_day_put_right_the_other_way_round(store):
     tell(store, MON, "The bike is booked in for a service on Thursday.", "08:00")
     tell(store, MON, "No wait, Tuesday, not Thursday.", "08:05")
     assert [(f.text, f.event_on) for f in store.facts() if f.event_on] == [
-        ("The bike is booked in for a service on Tuesday.", "2026-03-03")]
+        ("No wait, Tuesday, not Thursday. (earlier: The bike is booked in for a service.)", "2026-03-03")]
 
 
 def test_a_day_put_right_with_no_event_on_that_day_changes_nothing(store):
@@ -269,3 +271,314 @@ def test_pushing_something_is_no_change_of_day(store):
     tell(store, MON, "I've got the car's MOT on Thursday.", "08:00")
     tell(store, "2026-03-03", "I pushed myself hard at the gym, then took the car to the garage for a wash.", "09:00")
     assert [f.event_on for f in store.facts() if f.event_on and "MOT" in f.text] == ["2026-03-05"], texts(store)
+
+
+# ------------------------------------------------------------------------------------------------ week-sim M5, S1, S2
+def test_a_moved_event_keeps_their_new_words_and_the_old_ones_go_to_history(store):
+    tell(store, MON, "My dentist appointment is on Thursday at 3pm.", "11:45")
+    tell(store, "2026-03-03", "My dentist moved my appointment to Friday at 10am.", "10:15")
+    events = [(f.text, f.event_on) for f in store.facts() if f.event_on]
+    assert events == [("My dentist moved my appointment to Friday at 10am.", "2026-03-06")], events
+    assert not any("Friday at 3pm" in t for t in [*texts(store), *(h.text for h in store.history())])  # nothing made up
+    assert [h.text for h in store.history()] == ["My dentist appointment is on Thursday at 3pm."]
+    block = recall(store, "2026-03-04", "When is my dentist appointment?").block()
+    assert "Friday at 10am" in block and "Thursday at 3pm" not in block, block
+
+
+def test_a_move_in_two_sentences_keeps_both_as_the_event_s_words(store):
+    tell(store, MON, "My sister Rosa is visiting on Friday.", "08:00")
+    tell(store, "2026-03-03", "Rosa moved her visit. It's Saturday now, not Friday.", "09:00")
+    assert [(f.text, f.event_on) for f in store.facts() if f.event_on] == [
+        ("Rosa moved her visit. It's Saturday now, not Friday. (earlier: My sister Rosa is visiting.)", "2026-03-07")]
+
+
+def test_someone_else_moving_another_thing_leaves_a_deadline_with_shared_words_alone(store):
+    tell(store, "2026-03-01", "My boss Odalys wants the Harbor Festival poster by Thursday.", "09:15")
+    tell(store, MON, "Odalys moved the poster review to tomorrow morning.", "08:40")
+    got = texts(store)
+    assert "My boss Odalys wants the Harbor Festival poster by Thursday." in got, got
+    assert "Odalys moved the poster review to tomorrow morning." in got, got  # kept as what it is: not dropped
+    assert not store.history()
+
+
+@pytest.mark.parametrize(("old", "kept"), [
+    ("I've got a job interview at Marlowe Labs on Wednesday. Junior engineer.", "I've got a job interview at Marlowe Labs. Junior engineer."),
+    ("Mum's surgery is on the 15th, at 9.30am.", "Mum's surgery."),
+    ("The vet is booked for next Tuesday at 4.", "The vet is booked."),
+    ("The letterpress open evening is on Friday at 6.30, Wren's running it.", "The letterpress open evening, Wren's running it."),
+    ("The vet is on Friday morning at the Quay.", "The vet at the Quay."),
+    ("The plumber calls in the morning on Friday.", "The plumber calls."),
+])
+def test_what_an_event_was_keeps_no_day_or_time(old, kept):
+    from amika_brain.memory import _without_when
+    assert _without_when(old) == kept
+
+
+# ------------------------------------------------------------------------------------------------ week-sim S4: changed
+@pytest.mark.parametrize(("before", "after"), [
+    ("I go to the gym every Monday, Wednesday and Friday at 6:30 in the morning.",
+     "I'm switching the gym to Tuesday and Thursday evenings at 7. The mornings are killing me."),
+    ("I drink way too much coffee. Three cups already.", "I've quit coffee. I'm drinking green tea from now on."),
+    ("I hate cilantro, by the way. It tastes like soap.", "Actually, cilantro is fine. I think I've grown out of it."),
+    ("I'm working on the Harbor Festival poster all week.", "I sent it. The Harbor Festival poster is done."),
+    ("My boss Odalys wants the Harbor Festival poster by Thursday.", "The Harbor Festival poster is done, finally."),
+])
+def test_a_thing_that_changed_retires_what_it_replaces(store, before, after):
+    tell(store, MON, before, "08:00")
+    tell(store, "2026-03-03", after, "09:00")
+    assert before not in texts(store), texts(store)
+    assert before in [h.text for h in store.history()]
+    assert any(after.split(".")[0] in t for t in texts(store)), texts(store)
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    ("I hate cilantro, by the way. It tastes like soap.", "My mum is fine now, thanks."),  # no dislike turned round
+    ("I hate cilantro, by the way. It tastes like soap.", "The curry is fine."),  # no sign it turned round
+    ("My sister brings me coffee every Sunday.", "I've quit smoking."),  # quit something else
+    ("I'm working on the Harbor Festival poster all week.", "The flyer is done."),  # something else done
+    ("My boss Odalys wants the Harbor Festival poster by Thursday.", "The festival is done for this year."),  # not all of it
+])
+def test_a_change_of_something_else_retires_nothing(store, before, after):
+    tell(store, MON, before, "08:00")
+    tell(store, "2026-03-03", after, "09:00")
+    assert before in texts(store), texts(store)
+
+
+# ------------------------------------------------------------------------------------------------ week-sim S3, S7, S12
+def test_the_line_that_answers_comes_first_and_events_of_the_week_do_not_crowd_it_out(store):
+    tell(store, MON, "I go to the gym every Monday, Wednesday and Friday at 6:30 in the morning.", "07:50")
+    for i, event in enumerate(["The plumber comes on Wednesday.", "Dinner with Ana on Thursday at 8.",
+                               "The car goes in for its MOT on Friday.", "Book club is on Saturday.",
+                               "My sister Imke is visiting on Sunday.", "Parents evening is on Tuesday at 6."]):
+        tell(store, MON, event, f"1{i}:00")
+    tell(store, "2026-03-03", "I'm switching the gym to Tuesday and Thursday evenings at 7.", "13:00")
+    got = recall(store, "2026-03-04", "When do I go to the gym?").facts
+    assert got and "Tuesday and Thursday evenings" in got[0], got
+    assert not any("Monday, Wednesday and Friday" in line for line in got), got
+
+
+def test_a_rescheduling_verb_does_not_answer_a_question_about_a_move(store):
+    tell(store, MON, "Oh, and we're moving to Sellwood at the end of the month.", "15:10")
+    for i, event in enumerate(["Odalys moved the poster review to tomorrow morning.",
+                               "My dentist moved my appointment to Friday at 10am.",
+                               "The garage moved the MOT to Thursday.", "Ana moved our dinner to Saturday."]):
+        tell(store, "2026-03-03", event, f"0{i + 1}:00")
+    got = recall(store, "2026-03-04", "When did I first tell you about the move?").facts
+    assert "Sellwood" in got[0], got
+
+
+def test_a_routine_is_no_event_and_one_week_off_leaves_it(store):
+    tell(store, MON, "I'm switching the gym to Tuesday and Thursday evenings at 7.", "13:00")
+    assert [f.event_on for f in store.facts()] == [None]
+    tell(store, "2026-03-06", "Tuesday's gym is off this week, I've got a late meeting.", "12:00")
+    assert "I'm switching the gym to Tuesday and Thursday evenings at 7." in texts(store), texts(store)
+    assert not [t for t in store.threads() if "gym" in t.text and t.state != "settled"]  # nothing to ask after
+
+
+def test_calling_off_a_plan_closes_that_evening_s_other_plans_with_them_and_is_of_its_day(store):
+    tell(store, MON, "I'm having dinner with my friend Teodor on Wednesday at 7.", "14:00")
+    tell(store, "2026-03-03", "Teodor wants to try the new ramen place on Wednesday.", "12:30")
+    tell(store, "2026-03-03", "The plumber comes on Wednesday.", "12:40")  # nothing of Teodor's: kept
+    tell(store, "2026-03-04", "Teodor cancelled dinner tonight. He's got the flu.", "10:30")
+    got = texts(store)
+    assert not any("ramen" in t or "dinner with my friend" in t for t in got), got
+    assert "The plumber comes on Wednesday." in got
+    assert [f.event_on for f in store.facts() if "cancelled" in f.text] == ["2026-03-04"]
+    lines = recall(store, "2026-03-04", "Am I doing anything tonight?", "13:45").facts
+    assert any("cancelled" in line for line in lines), lines
+    assert not [t for t in store.threads() if t.state != "settled" and ("Teodor" in t.text)], store.threads()
+
+
+def test_something_done_is_not_asked_after(store):
+    tell(store, MON, "My dentist appointment is on Thursday at 10am.", "11:45")
+    tell(store, "2026-03-05", "The dentist is done. No cavities.", "11:15")
+    assert recall(store, "2026-03-07", "Morning.", "08:00").follow_up == ""
+
+
+def test_a_request_to_her_is_no_thread(store):
+    tell(store, MON, "Remind me tomorrow at 9am to send Odalys the proofs.", "09:00")
+    assert not store.threads()
+
+
+@pytest.mark.parametrize("text", ["Up early. Gym time.", "Coffee number one. I need it.", "And add cat food.",
+                                  "Watching the rugby.", "Need a hot bath.", "Busy week ahead.",
+                                  "Right, bed time.", "Another coffee.", "Back home now.", "I'm watching the football."])
+def test_a_passing_moment_is_no_note(store, text):
+    tell(store, MON, text)
+    assert texts(store) == [], texts(store)
+
+
+@pytest.mark.parametrize("text", ["Biscuit is a tabby.", "I hate cilantro.", "My knee hurts.", "The dentist is done. No cavities.",
+                                  "I collect tin lunchboxes.", "We keep bees.", "Dad died.", "The cat died.",
+                                  "Mum's in hospital.", "Ana got engaged!",
+                                  "Broken arm.", "Noor's pregnant.", "Panic attack again.",
+                                  "Lost job today.", "Ferg is buying a boat.", "Juno loves the new garden.",
+                                  "Watching Mum fade.", "Need surgery.", "Add Noor to the guest list.",
+                                  "Lunch with Noor at the Thai place.", "Dinner with Ana on Thursday."])
+def test_a_short_line_that_says_something_of_them_is_still_a_note(store, text):
+    tell(store, MON, text)
+    assert texts(store), text
+
+
+def test_a_short_line_about_someone_they_named_is_a_note(store):
+    tell(store, MON, "My oldest mate is Ferg, we did our apprenticeship together.")
+    tell(store, "2026-03-03", "Ferg is buying a boat.")
+    assert "Ferg is buying a boat." in texts(store), texts(store)
+
+
+def test_a_plan_called_off_beside_another_leaves_the_other_to_ask_after(store):
+    tell(store, MON, "I can't go to Ana's party. My interview is on Thursday.")
+    assert [t.event_on for t in store.threads()] == ["2026-03-05"]
+
+
+def test_words_of_crisis_beside_a_cancel_still_open_no_thread(store):
+    store.learn_from("I can't do it any more, I want to die. My interview is on Thursday.", at=store.test_clock())
+    assert not store.threads()
+
+
+def test_something_done_today_is_not_the_one_still_to_come(store):
+    tell(store, MON, "I've got lunch with Noor on Saturday.")
+    tell(store, "2026-03-03", "Lunch is done, back to work.")
+    assert [t.state for t in store.threads()] == ["open"]
+
+
+def test_a_date_by_its_number_is_moved_too(store):
+    tell(store, MON, "Imke says mum's knee surgery is on the 15th.")
+    tell(store, "2026-03-08", "I called mum. Her surgery's been moved to the 22nd.")
+    lines = recall(store, "2026-03-08", "When is mum's surgery?").facts
+    assert any("22nd" in line for line in lines) and not any("15th" in line for line in lines), lines
+    assert [(f.text, f.event_on) for f in store.facts() if "22nd" in f.text] == [
+        ("Her surgery's been moved to the 22nd. (earlier: Imke says mum's knee surgery.)", "2026-03-22")]
+
+
+@pytest.mark.parametrize(("old", "beside", "new"), [
+    ("The boiler man is coming on Thursday at 2.", "The boiler man is called Osric.", "Osric's lot bumped the boiler man to Friday at 3.30."),
+    ("My piano recital is on Wednesday at 6.", "The piano recital is in the old chapel.", "The school shifted the piano recital to Friday at 4.30."),
+    ("Tuesday evenings I go to pottery at the Kiln Rooms.", "The pottery teacher is Mrs Vantongeren.", "Mrs Vantongeren has moved pottery to Thursday evenings."),
+    ("Mondays and Wednesdays I row before work.", "The rowing club says the river's quieter lately.", "Rowing's Tuesdays and Saturdays from now on, the river's quieter."),
+    ("I drive to the office every day, it takes an hour.", "The office has a new kettle.", "I've stopped driving in. I take the train now."),
+    ("I dance at the Orrery Hall every Friday.", "Danced till midnight. Sore feet.", "I've stopped dancing, my knee's had enough."),
+])
+def test_a_change_closes_the_old_one_and_not_what_else_names_it(store, old, beside, new):
+    tell(store, MON, old, "09:00")
+    tell(store, MON, beside, "10:00")
+    tell(store, "2026-03-03", new, "09:00")
+    got = texts(store)
+    assert old not in got and beside in got and any(t.startswith(new) for t in got), got
+
+
+@pytest.mark.parametrize("text", ["I bumped into Sam on the way to rowing.", "I bumped into Sam from work back at the bakery.", "I stopped working late.", "The kettle stopped working."])
+def test_words_that_only_look_like_a_change_close_nothing(store, text):
+    said = ["Mondays and Wednesdays I row before work.", "I work late at the bakery.", "Sam bought me a kettle."]
+    for i, one in enumerate(said):
+        tell(store, MON, one, f"0{i + 7}:00")
+    before = texts(store)
+    tell(store, "2026-03-03", text)
+    assert set(before) <= set(texts(store)), texts(store)
+
+
+def test_a_time_with_a_dot_is_kept_as_they_wrote_it(store):
+    tell(store, MON, "The vet is on Thursday at 3.30. Bring the carrier.")
+    assert texts(store) == ["The vet is on Thursday at 3.30. Bring the carrier."]
+
+
+@pytest.mark.parametrize("ask", ["What day was the piano recital originally?", "When was the recital before it got moved?",
+                                 "When was the piano recital first booked for?"])
+def test_how_it_was_is_answered_without_what_replaced_it(store, ask):
+    tell(store, MON, "My piano recital is on Wednesday at 6.")
+    tell(store, "2026-03-03", "The school moved the piano recital to Friday at 4.30.")
+    got = recall(store, "2026-03-03", ask, "21:00").facts
+    assert any("No longer true" in line and "Wednesday at 6" in line for line in got), got
+    assert not any("4.30" in line for line in got), got
+    now = recall(store, "2026-03-03", "When is my piano recital?", "21:30").facts
+    assert any("4.30" in line for line in now) and not any("Wednesday at 6" in line for line in now), now
+
+
+def test_what_comes_before_an_event_still_shows_the_event_as_it_is(store):
+    tell(store, MON, "My piano recital is on Wednesday at 6.")
+    tell(store, "2026-03-03", "The school moved the piano recital to Friday at 4.30.")
+    got = recall(store, "2026-03-04", "What do I need to do before the piano recital?").facts
+    assert any("4.30" in line for line in got), got
+
+
+def test_a_routine_that_changed_is_still_found_as_it_was(store):
+    tell(store, MON, "Mondays and Wednesdays I row before work.")
+    tell(store, "2026-03-03", "Rowing's Tuesdays and Saturdays from now on, the river's quieter.")
+    got = recall(store, "2026-03-05", "Which days did I use to row?").facts
+    assert any("Mondays and Wednesdays" in line for line in got) and not any("Saturdays" in line for line in got), got
+
+
+@pytest.mark.parametrize(("old", "new", "ask", "keep", "gone"), [
+    ("Swimming lessons are Tuesdays at 5.", "The pool can only do 6.15 for the swimming lessons, starting next week.", "What time are the swimming lessons?", "6.15", "at 5"),
+    ("I'm reading The Salt Almanac.", "The Salt Almanac is finished, what an ending.", "Am I reading The Salt Almanac?", "finished", "I'm reading"),
+    ("I have porridge for breakfast.", "It's toast for breakfast these days.", "What do I have for breakfast?", "toast", "porridge"),
+])
+def test_of_two_notes_that_answer_the_later_one_that_says_it_changed_is_given(store, old, new, ask, keep, gone):
+    tell(store, MON, old)
+    tell(store, "2026-03-04", new)
+    got = recall(store, "2026-03-05", ask).facts
+    assert any(keep in line for line in got) and not any(gone in line and keep not in line for line in got), got
+
+
+@pytest.mark.parametrize(("old", "later", "ask", "keep"), [
+    ("My partner Rosalind works at the lighthouse.", "Rosalind's asleep now.", "What do you know about Rosalind?", "lighthouse"),
+    ("The choir concert is on the 20th.", "The choir has 12 new singers now.", "When is the choir concert?", "20th"),
+    ("I have two cats.", "The cats are asleep.", "How many cats do I have?", "two cats"),
+    ("Choir sings at 5.", "Choir had 14 for lunch.", "What time is choir?", "at 5"),
+    ("The lighthouse has a red door.", "Sorry, the lighthouse was busy.", "What's the lighthouse like?", "red door"),
+    ("The lighthouse has a red door.", "The lighthouse is busy now.", "What did I say about the lighthouse?", "red door"),
+])
+def test_a_later_note_that_changes_nothing_hides_nothing(store, old, later, ask, keep):
+    tell(store, MON, old)
+    tell(store, "2026-03-04", later)
+    got = recall(store, "2026-03-05", ask).facts
+    assert any(keep in line for line in got), got
+
+
+@pytest.mark.parametrize("new", ["Aunt Bea says the harvest supper's moved to Saturday.", "Harvest supper has been shunted to Saturday.",
+                                 "They've put the harvest supper back to Saturday.", "The harvest supper slid to Saturday."])
+def test_what_moved_is_named_before_its_verb_too(store, new):
+    tell(store, MON, "The harvest supper is on Thursday.")
+    tell(store, MON, "Aunt Bea is making the pies for Thursday.", "09:00")
+    tell(store, "2026-03-03", new)
+    days = {f.text: f.event_on for f in store.facts()}
+    assert days.get(new) == "2026-03-07" and "The harvest supper is on Thursday." not in days, days
+    assert days.get("Aunt Bea is making the pies for Thursday.") == "2026-03-05", days
+
+
+def test_sliding_on_the_ice_moves_no_event(store):
+    tell(store, MON, "The ice show is on Thursday.")
+    tell(store, "2026-03-03", "I slid on the ice show steps.")
+    assert ("The ice show is on Thursday.", "2026-03-05") in [(f.text, f.event_on) for f in store.facts()]
+
+
+@pytest.mark.parametrize("ask", ["When was the piano recital meant to be to begin with?", "What was the first date I had for the piano recital?"])
+def test_to_begin_with_and_first_date_ask_how_it_was(store, ask):
+    tell(store, MON, "My piano recital is on Wednesday at 6.")
+    tell(store, "2026-03-03", "The school moved the piano recital to Friday at 4.30.")
+    got = recall(store, "2026-03-03", ask, "21:00").facts
+    assert any("Wednesday at 6" in line for line in got) and not any("4.30" in line for line in got), got
+
+
+@pytest.mark.parametrize("new", ["Ottoline moved to Lindenfold in the spring.", "Ottoline moved to Lindenfold on the 5th.", "Ottoline moved out on Friday.",
+                                 "Ottoline's been moved to the night shift.", "Ottoline has swapped jobs."])
+def test_someone_moving_away_closes_nothing_said_of_them(store, new):
+    said = ["My cousin Ottoline is learning the oboe at Pellow Quay.", "Ottoline's birthday is on the 9th."]
+    for i, one in enumerate(said):
+        tell(store, MON, one, f"0{i + 7}:00")
+    tell(store, "2026-03-03", new)
+    assert set(said) <= set(texts(store)), texts(store)
+
+
+def test_how_it_was_leaves_out_the_later_of_two_notes(store):
+    tell(store, MON, "Swimming lessons are Tuesdays at 5.")
+    tell(store, "2026-03-04", "The pool can only do 6.15 for the swimming lessons, starting next week.")
+    got = recall(store, "2026-03-05", "What time were the swimming lessons originally?").facts
+    assert any("at 5" in line for line in got) and not any("6.15" in line for line in got), got
+
+
+def test_an_event_said_again_with_another_day_and_no_number_is_the_later_one(store):
+    tell(store, MON, "The chimney sweep comes tomorrow.")
+    tell(store, MON, "Sorry, the chimney sweep comes the day after tomorrow.", "20:00")
+    got = recall(store, MON, "When does the chimney sweep come?").facts
+    assert any("day after" in line for line in got) and not any("comes tomorrow" in line for line in got), got

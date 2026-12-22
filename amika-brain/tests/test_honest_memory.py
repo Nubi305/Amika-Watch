@@ -78,7 +78,10 @@ def test_a_moved_event_keeps_what_he_said_of_it_with_the_new_day(store):
     tell(store, MON, "I've got a job interview at Marlowe Labs on Wednesday. Junior engineer.")
     tell(store, "2026-03-03", "Marlowe moved my interview. It's Thursday morning now, not Wednesday.")
     facts = {f.text: f.event_on for f in store.facts()}
-    assert facts["I've got a job interview at Marlowe Labs on Thursday. Junior engineer."] == "2026-03-05"
+    # their new words, then what the old ones said of it without their day (week-sim M5/S1: never the old sentence
+    # with the new day put in)
+    assert facts["Marlowe moved my interview. It's Thursday morning now, not Wednesday. (earlier: I've got a job "
+                 "interview at Marlowe Labs. Junior engineer.)"] == "2026-03-05"
     assert [f.text for f in store.history()] == ["I've got a job interview at Marlowe Labs on Wednesday. Junior engineer."]
     threads = store.threads()  # one thread, on the new day: not a second one for his correcting words
     assert [(t.event_on, t.state) for t in threads] == [("2026-03-05", "open")]

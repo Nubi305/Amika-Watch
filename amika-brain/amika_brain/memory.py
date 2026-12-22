@@ -375,7 +375,7 @@ _DATE_PATTERNS = [
     ("day_month", _Rule(rf"\b(?:the\s+)?{_ORD}\s+(?:of\s+)?{_MONTH}\b", re.I)),
     ("weekday", _Rule(r"\b(?:(this|next|on|coming)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b(?!s)", re.I)),
     ("relative", _Rule(r"\b(today|tonight|tomorrow|day after tomorrow|next week|in (\d+|two|three|four|five|six|seven) days)\b", re.I)),
-    ("the_nth", _Rule(r"\b(?:on|for)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
+    ("the_nth", _Rule(r"\b(?:on|for|(?:moved|pushed|rescheduled|changed|shifted|shunted|slid|slipped|swapped|bumped|back|forward)\s+to)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", re.I)),
 ]
 _NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
 _PAST = _Rule(r"\b(was|were|went|had|did|yesterday|last|ago)\b", re.I)
@@ -442,8 +442,19 @@ def event_date(text: str, said: date) -> Optional[date]:
     return None
 
 
+# Days a routine falls on, not one event ("every Monday", "on Tuesdays", "Tuesday and Thursday evenings"): week-sim S4,
+# "I'm switching the gym to Tuesday and Thursday evenings at 7." was an event on Tuesday that "Tuesday's gym is off
+# this week" then called off
+_DAY_NAME = r"(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+_ROUTINE_DAYS = _Rule(rf"\b(?:every|each)\s+(?:other\s+)?{_DAY_NAME}\b|\b{_DAY_NAME}s\b|"
+                      rf"\b{_DAY_NAME}\s+(?:and|&)\s+{_DAY_NAME}\s+(?:mornings|evenings|nights|afternoons|lunchtimes)\b", re.I)
+
+
 def event_day(text: str, said: date) -> Optional[date]:
-    """`event_date`, less a day that is the day he said it and no plan ("My brain is mush today")."""
+    """`event_date`, less a day that is the day he said it and no plan ("My brain is mush today"), and less the days
+    of a routine (`_ROUTINE_DAYS`)."""
+    if _ROUTINE_DAYS.search(text):
+        return None
     day = event_date(text, said)
     if day is not None and day == said and not _PLAN_TODAY.search(text):
         return None
@@ -753,9 +764,10 @@ _PERSON = _Rule(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)
                      rf"(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+({_NAME_WORD})")
 _PERSON_IS = _Rule(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
 _CHILD = _Rule(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
-_CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
+_CHANGE = _Rule(r"\b(moved|changed?|changing|switched?|switching|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
                      r"from now on|sold|broke up|split up|cancell?ed|postponed|rescheduled|brought forward|put back|"
-                     r"pushed(?:\s+\S+){0,4}?\s+(?:to|back|forward|till|until)|not .{0,20} any ?more)\b", re.I)
+                     r"(?:shunted|slid|slipped)(?:\s+\S+){0,2}?\s+(?:to|back|forward|till|until)|rearranged|put(?:\s+\S+){1,4}?\s+back\s+to|(?:pushed|shifted|swapped|bumped(?!\s+into))(?:\s+\S+){0,4}?\s+(?:to|back|forward|till|until)|"
+                     r"(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:\w+ly\s+)?stopped\s+(?!work)\w+ing|not .{0,20} any ?more)\b", re.I)
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
@@ -785,29 +797,79 @@ _HOME_PLACE = _Rule(r"\b(?:[Mm]oved|[Nn]ow)\s+(?:to|into|in)\s+(?!(?:The|A|An|Mo
                     r"December)\b)[A-Z]")
 _NOT_HOME = _Rule(r"\b(?:care home|nursing home|office|desk|shift|job|team|school|class|department|ward)s?\b", re.I)
 _WHERE_THEY_LIVE = _Rule(r"\b(?:i|we|they)\s+live\b|\bhe\s+lives\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b", re.I)
-_DONE = _Rule(r"\b(?:finished|done with|completed)\b", re.I)
-_IN_THE_MIDDLE = _Rule(r"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\b", re.I)
+_DONE = _Rule(r"\b(?:finished|done with|completed)\b|(?:\bis|\bare|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|complete|"
+              r"signed off)\b", re.I)
+# "The Harbor Festival poster is done.": what is done, before its verb (week-sim S4)
+_DONE_SUBJECT = _Rule(r"\b((?:[\w’'-]+\s+){0,3}?[\w’'-]+?)(?:\s+is|\s+are|'s)\s+(?:all\s+|finally\s+)?(?:done|finished|"
+                      r"complete|signed off)\b", re.I)
+# Something due by a day ("Odalys wants the poster by Thursday.", "The report is due Friday."): done, it is over too
+_DUE = _Rule(r"\b(?:due|deadline|by (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|the end|"
+             r"end of|next|this))\b", re.I)
+def _due_thing(text: str) -> str:
+    """The stem of the word that names what is due, just before its day ("...wants the poster by Thursday.": poster;
+    "The report is due Friday.": report); "" when nothing is due."""
+    m = _DUE.search(text)
+    if m is None:
+        return ""
+    before = [stem(w) for w in re.findall(r"[a-z0-9']+", straight(text[:m.start()]).lower())
+              if w not in _STOP and len(w) > 1 and w not in ("is", "are", "be", "been")]
+    return before[-1] if before else ""
+
+
+# A dislike turned round ("Actually, cilantro is fine.", "I like olives now."): what they disliked is closed (week-sim S4)
+_LIKE_NOW = _Rule(r"\b(?:i\s+)?(?:actually\s+)?(?:like|love|don'?t mind|quite like|enjoy)\s+((?:[\w’'-]+\s+){0,2}?[\w’'-]+)"
+                  r"\s+(?:now|these days|after all)\b|\b((?:[\w’'-]+\s+){0,2}?[\w’'-]+)\s+(?:is|are)\s+(?:actually\s+)?"
+                  r"(?:fine|okay|ok|alright|all right|great)\b", re.I)
+_TURNED = _Rule(r"\b(?:now|actually|after all|any ?more|grown out|turns out|changed my mind|these days)\b", re.I)
+_DISLIKED = _Rule(r"\b(?:hate|hates|can'?t stand|don'?t like|do not like|dislike|loathe|can'?t bear|not a fan of)\b", re.I)
+_IN_THE_MIDDLE = _Rule(r"\b(?:halfway|half way|reading|working through|working on|in the middle of|partway|part way)\b", re.I)
 _DONE_WORDS = frozenset(stem(w) for w in "finished done completed next up now".split())
 # Words that never name the thing finished or in progress ("Finished work early today.", "working through ... at work")
 _NOT_A_THING = frozenset(stem(w) for w in "work job shift day today tonight morning afternoon evening week early late "
                          "finally just all it that this them everything bit lot little at last".split())
 _DONE_OBJECT = _Rule(r"\b(?:finished|done with|completed)\s+((?:\S+\s*){1,4})", re.I)
-_DOING_OBJECT = _Rule(r"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\s+"
+_DOING_OBJECT = _Rule(r"\b(?:halfway|half way|reading|working through|working on|busy with|in the middle of|partway|part way)\s+"
                       r"(?:through\s+|into\s+)?((?:\S+\s*){1,5})", re.I)
 # What a day put right says besides the days: these name nothing ("Not Saturday, sorry, it's Friday.", "No wait, ...")
 _PUT_RIGHT_WORDS = frozenset(stem(w) for w in "sorry wait actually oops no mean meant bad typo scratch that it's is "
                              "it was i".split())
 _DAYS_RX = r"(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?"
 _TAKEN_BACK_DAY = _Rule(r"\bnot\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
-_CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
+# What a change names as the thing changed, after its verb ("moved the poster review to", "switching the gym to",
+# "quit coffee", "rescheduled the MOT for"): the old fact it closes or moves must name all of it (week-sim S2: "Odalys
+# moved the poster review to tomorrow morning." moved "...wants the Harbor Festival poster by Thursday.").
+_CHANGE_OBJECT = _Rule(r"\b(?:moved|moving|pushed|pushing|rescheduled|rescheduling|switch(?:ed|ing)?|chang(?:ed|ing)|"
+                       r"shift(?:ed|ing)?|swapp(?:ed|ing)|bump(?:ed|ing)|quit|quitting|stopped|gave up|giving up)\s+"
+                       r"(?!(?:to|back|forward|into|in|out|on|over|up|off|house|home|away|it|them|that|this)\b)"
+                       r"((?:[\w'’-]+\s+){0,3}?[\w'’-]+?)\s*(?:\b(?:to|back|forward|till|until|for|from|on|in|at|and)\b|[.,!;?]|$)", re.I)
+_CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed changing switch switched switching quit resigned longer anymore instead "
                           "actually used sold broke split cancelled canceled postponed now pushed rescheduled brought "
-                          "forward".split())
+                          "forward shifted swapped bumped stopped shunted slid slipped rearranged".split())
+# What takes a new day for good, named before it ("Swimming's Mondays and Fridays from now on.")
+# Someone who moved to a place or out of one: one word shared with a date of theirs ("Ottoline's birthday") is no change of it
+_MOVED_AWAY = _Rule(r"\bmoved\s+(?:out|in|into|house|home|away)\b|\b[Mm]oved\s+to\s+(?!(?:The|A|An|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Christmas|Easter)\b)[A-Z]")
+# A question about all she has of something: a habit that is over is one of the things to say, not the answer alone
+_BROAD = _Rule(r"\babout\b", re.I)
+# What moved, named before its verb ("Aunt Jo says the funeral's moved to Saturday"): only to a day or a time, so
+# someone who moved to a town closes nothing said of them
+_CHANGE_SUBJECT = _Rule(r"(?:^|[.,:;]\s*|\b(?:the|my|our|her|his|their|\w+'s)\s+)((?:[\w-]+\s+){0,3}?[\w-]+?)(?:'s|\s+(?:is|has|have|was|were|are|had|got))?(?:\s+(?:been|got|being))?\s+"
+                    r"(?:moved|shunted|pushed|put\s+back|brought\s+forward|bumped|rescheduled|rearranged|shifted|slid|slipped|postponed|delayed|swapped)\b"
+                    r"(?=(?:\s+\S+){0,3}?\s+(?:to|till|until|for)\s+(?:the\s+|next\s+|this\s+|half\s+|about\s+)?(?:\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day|"
+                    r"tomorrow|tonight|week|month|noon|midday|january|february|march|april|may|june|july|august|september|october|november|december))", re.I)
+# A later note that says something is not as it was: beside an older one that answers a question as well, it is the answer
+# (`_outdated`). Read at recall only, so a wrong guess hides a line from one answer and loses no note.
+_NEWS = _Rule(r"\b(?:now|nowadays|these days|instead|any ?more|from now on|no longer|sorry|actually|moved|shunted|slid|slipped|shifted|bump(?:ed)?(?!\s+into)|pushed|"
+                    r"put(?:\s+\S+){0,4}?\s+back|brought(?:\s+\S+){0,4}?\s+forward|rearranged|rescheduled|swapped|changed|switched|postponed|delayed|won'?t|can only|"
+                    r"can wait|ha(?:s|ve) to be|not (?:till|until)|giv(?:en|ing) up|gave up|stopped|quit|finished|gone off|went off)\b", re.I)
+_OVER = _Rule(r"\b(?:any ?more|no longer|gave up|given up|giving up|stopped|quit|finished|gone off|went off|switched|swapped|changed|instead|now|nowadays|these days|from now on)\b", re.I)  # and without a day in it: a habit or a taste
+_NOW_ON = _Rule(r"^(?:(?:so|and|right|ok(?:ay)?|oh|well)[,.]?\s+)*((?:[\w-]+\s+){0,3}?[\w-]+)(?:\s?'s|\s+is|\s+are)\s+(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b.*\b(?:now|from now on|these days)\b", re.I)
 
 
 def _values(text: str) -> set[str]:
-    """The days, months and numbers a sentence names: what a correction changes ("Tuesdays" to "Thursday")."""
+    """The days, months and numbers a sentence names: what a correction changes ("Tuesdays" to "Thursday", "the 15th"
+    to "the 22nd")."""
     return {stem(w) for w in re.findall(r"[a-z0-9]+", text.lower())
-            if w.rstrip("s") in _WEEKDAYS or w in _MONTHS or w.isdigit()}
+            if w.rstrip("s") in _WEEKDAYS or w in _MONTHS or w.isdigit() or re.fullmatch(r"[0-9]+(?:st|nd|rd|th)", w)}
 
 
 def _statements(text: str) -> str:
@@ -816,13 +878,15 @@ def _statements(text: str) -> str:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200)) if s.strip()]
+    # a dot between two digits ends none: "Monday at 3.30." is one sentence, and her note says 3.30, not "3. 30" (S1)
+    return [s.strip() for s in re.findall(r"(?:[^.!?]|(?<=[0-9])\.(?=[0-9]))+[.!?]*", one_line(text, 1200)) if s.strip()]
 
 
 def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:
     """What he told her about his life, in his words, a message at a time (longer ones in parts of about `limit`
     characters, at sentence ends): questions and small talk are left out ("Night, Amika.", "How are you?"), and so is
-    a part that only repeats what a rule kept already (`skip`: "My name is Sam.")."""
+    a part that only repeats what a rule kept already (`skip`: "My name is Sam."), and a passing moment
+    (`_passing`)."""
     out: list[str] = []
     current: list[str] = []
     skip = set(skip)
@@ -836,7 +900,64 @@ def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> l
     if current:
         out.append(" ".join(current))
     return [c for c in out if not all(s in skip for s in _sentences(c))
-            and (len(stems(c) - _SMALL_TALK) >= 2 or (len(c) >= 12 and _feels(c)))]
+            and (len(stems(c) - _SMALL_TALK) >= 2 or (len(c) >= 12 and _feels(c)))
+            and not _passing(c)]
+
+
+# A request to her, not news of their life ("Remind me tomorrow at 9am to send Odalys the proofs."): no thread, so no
+# "how did it go?" after it (week-sim S7)
+_ORDER = _Rule(r"^(?:(?:and|also|oh|actually|please|ok(?:ay)?)[,.]?\s+)*(?:can you\s+|could you\s+)?(?:remind me|add\b|"
+               r"put\b|set (?:a|an|the|my) (?:timer|alarm|reminder)|cancel (?:the|my) (?:timer|alarm|reminder))", re.I)
+
+
+# A passing moment's whole sentence. Only these shapes are dropped: any other short line is news of their life ("Dad
+# died.", "Ana got engaged!", "Broken arm." are notes)
+_MOMENT = _Rule(r"^(?:(?:right|ok(?:ay)?|anyway|so|well|and|just|oh)[,.]?\s+)*(?:(?:up|awake|back|home|"
+                r"off)(?:\s+(?:early|late|again|now|already|home|to bed|to work|out|in bed))+|(?:bed|gym|bath|lunch|"
+                r"dinner|breakfast|coffee|tea|nap|shower|snack|work)\s?time|(?:coffee|tea) number \w+|(?:another|"
+                r"more|second|third|first) (?:coffee|tea)|(?:i\s+)?(?:really\s+)?need(?:ed)? (?:it|this|that|one|"
+                r"(?:a|some|another|more)\s+(?:(?:hot|big|long|quick|strong|good)\s+)?(?:coffee|tea|bath|shower|nap|"
+                r"snack))|(?:busy|quiet|long|slow|full|lazy) (?:day|week|morning|afternoon|evening|night|"
+                r"weekend)(?: ahead| today| so far)?|(?:(?:i\s?'?m|we\s?'?re)\s+)?watching (?:the |some |a )?(?:rugby|football|cricket|tennis|"
+                r"golf|match|game|news|tv|telly|film|movie|rain)|(?:let'?s talk about )?something else|"
+                r"anyway)[.!…\s]*$", re.I)
+
+
+_HABIT = _Rule(r"\b(?:every|each|always|usually|normally|most (?:days|mornings|evenings|nights|weeks)|(?:mon|tues|wednes|thurs|fri|satur|sun)days)\b", re.I)
+
+
+def _stems_e(text: str) -> frozenset[str]:
+    """The stems of a fact, and each that ends in e without it too: "cycling" finds "I cycle to work"."""
+    found = stems(text)
+    return found | {s[:-1] for s in found if len(s) > 3 and s.endswith("e")}
+
+
+def _recall_stems(text: str) -> frozenset[str]:
+    """The words a fact is found by: its own, less a verb that only says it was rescheduled ("Odalys moved the poster
+    review to tomorrow" is not found by "the move", the move of house; week-sim S3)."""
+    found = stems(_unwrapped(text))
+    moved = _CHANGE_OBJECT.search(text)
+    if moved and moved.group(0).split()[0].lower() in _RESCHEDULED:
+        found = found - {stem(moved.group(0).split()[0])}
+    return found
+
+
+_RESCHEDULED = frozenset("moved pushed rescheduled shifted swapped bumped".split())
+
+
+def _passing(chunk: str) -> bool:
+    """A passing moment, no note (week-sim S12: "Up early. Gym time.", "Coffee number one. I need it.", "And add cat
+    food.", "Watching the rugby."): every sentence is one of `_MOMENT`'s shapes, or a short request to her (`_ORDER`,
+    five words at most) with no name, day or number in it."""
+    for sentence in _sentences(chunk):
+        if _MOMENT.search(sentence):
+            continue
+        found = re.findall(r"[A-Za-z0-9'’-]+", sentence)
+        if not _ORDER.search(sentence) or len(found) > 5 or any(c.isdigit() for c in sentence):
+            return False
+        if any(w[0].isupper() for w in found[1:]) or event_date(sentence, date(2026, 1, 5)):
+            return False
+    return True
 
 
 def _feels(text: str) -> bool:
@@ -931,6 +1052,11 @@ CHECK_LINE = ("You are not sure this is still true, so if it comes up, check it 
               "stating it (like \"you're still ..., right?\"): {line}")
 # A question about how things were before ("where did I live before?", "what was my old job?") reads the closed windows.
 _BEFORE = _Rule(r"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b", re.I)
+# One that can only mean how it was ("What time was it originally?", "before it moved"; not "before the dentist"): what
+# replaced the window it is answered from is left out, so the new day is not read as the old one (week-sim round)
+_WAS_ASKED = _Rule(r"\b(?:(?:i|we|they|he|she)\s+(?:\w+ly\s+)?used\s+to|(?:did|didn'?t)\s+(?:i|we|they|he|she)\s+(?:\w+ly\s+)?use\s+to|original(?:ly)?|to\s+begin\s+with|first\s+(?:date|day|slot)|"
+                   r"(?:first|initially)\s+(?:booked|planned|supposed|meant|due|set|scheduled)|before\s+(?:(?:i|we|it|they|he|she|that|this)\s+(?:(?:got|was|were|had|have|has)\s+)?(?:been\s+)?(?:moved|changed|switched|shifted|pushed|rescheduled|swapped|bumped|quit|stopped|gave up)|the\s+(?:move|change|switch)))\b", re.I)
+_WAS_STEMS = stems("original originally first initially booked planned supposed meant scheduled use moved changed")
 _ASKING = _Rule(r"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b", re.I)
 # A question about when they told her something ("When did I tell you about the leak?"): her lines carry the day each
 # was said (TOLD_LINE), on this question only, so she can answer it ("You told me on Tuesday"); memory-max step 3.
@@ -1360,6 +1486,43 @@ def _stated(user_text: str) -> str:
     return ""
 
 
+_DAY_PARTS = frozenset(stem(w) for w in "morning afternoon evening week weekend".split())
+_DAY_PART_LEAD = frozenset("this next last every each on".split())
+_NO_DAY_LEAD = frozenset("on at by this next from until till for in coming before after the of around about".split())
+
+
+def _without_when(text: str) -> str:
+    """Their words without the days, dates and times in them ("I've got a job interview at Marlowe Labs on Wednesday.
+    Junior engineer." is "I've got a job interview at Marlowe Labs. Junior engineer."): what an event was, not when."""
+    parts = re.findall(r"[A-Za-z0-9][A-Za-z0-9'’:.-]*[A-Za-z0-9]|[A-Za-z0-9]|[^\sA-Za-z0-9]", text)
+    gone = [bool(re.search(r"\d", w)) or w.lower() in ("am", "pm") or stem(w) in _WHEN_WORDS for w in parts]
+    for i, w in enumerate(parts):  # a part of the day goes with its day ("Friday morning"), not out of a name ("open evening")
+        if stem(w) in _DAY_PARTS and not (i and gone[i - 1]) and not (i + 1 < len(parts) and gone[i + 1]):
+            gone[i] = bool(i) and parts[i - 1].lower() in _DAY_PART_LEAD
+            if i > 1 and parts[i - 1].lower() == "the" and parts[i - 2].lower() == "in":  # "in the morning"
+                gone[i] = gone[i - 1] = True
+    for i in range(len(parts) - 2, -1, -1):  # "on" before a day that went, "at" before a time, and "is" before both
+        if not gone[i] and (parts[i].lower() in _NO_DAY_LEAD or parts[i].lower() in ("is", "are")) and gone[i + 1]:
+            gone[i] = True
+    out = ""
+    for w, g in zip(parts, gone):
+        if g:
+            continue
+        out += w if (re.fullmatch(r"[^\sA-Za-z0-9]", w) and w not in "(\"“") or not out else " " + w
+    return re.sub(r"([,;:])(?=[.!?])|^[,;:.\s]+", "", out).strip()
+
+
+def _moved_words(old: str, words: str) -> str:
+    """The words a moved event is kept under: theirs that moved it (week-sim M5), and, when the old words said more
+    of what it is than these do, those old words with their day and time left out, marked as earlier ("Not Saturday,
+    sorry, it's Friday. (earlier: I'm getting my hair cut.)"). Never their old sentence with a new day put in (S1)."""
+    words = one_line(words)
+    more = {w for w in _topic(old) - _topic(words) - _CHANGE_WORDS - _PUT_RIGHT_WORDS - _CANCEL_WORDS
+            if not any(c.isdigit() for c in w) and w not in ("am", "pm")}
+    earlier = _without_when(old) if more else ""
+    return f"{words} (earlier: {earlier})" if earlier else words
+
+
 class MemoryStore:
     def __init__(self, path: Path | str, keep_turns: int = 5000, max_facts: int = 2000, repo_root: Optional[Path] = None,
                  clock: Callable[[], float] = time.time, budget_tokens: int = BUDGET_TOKENS):
@@ -1374,6 +1537,9 @@ class MemoryStore:
             raise ValueError(f"her memory must not live in the repository ({resolved}); set AMIKA_BRAIN_HOME elsewhere")
         self.lock = threading.RLock()
         self._moved_text: Optional[str] = None
+        self._moved_key: Optional[str] = None  # the key of the event `_move_event` last moved (learn_from)
+        self._moved_from = ""  # its words before
+        self._cancelled_on: Optional[str] = None  # the day of the event their words just called off (learn_from)
         self._chunk_text: Optional[str] = None  # the part of their message a sentence is read in (a move of home)  # the new words of the event `_move_event` last moved (learn_from)
         self.db: Optional[sqlite3.Connection] = None
         self._open()
@@ -1648,17 +1814,43 @@ class MemoryStore:
             best = [f for n, f in coming if n == top]
             if top and len(best) == 1:
                 self.retire(best[0].key, before)
+                # the same evening's other plans with what they call off ("Teodor wants to try the new ramen place on
+                # Wednesday" beside "dinner with my friend Teodor on Wednesday"; week-sim S3/S7)
+                for n, f in coming:
+                    if n and f is not best[0] and f.event_on == best[0].event_on:
+                        self.retire(f.key, before)
+                self._cancelled_on = best[0].event_on
                 return False
             if not _CHANGE.search(text):
                 return False  # out of something that is no event of his ("I'm out of milk"): nothing else changes
-        scored = [(len(topic & stems(f.text)), f) for f in facts]
+        named = _CHANGE_OBJECT.search(text)
+        thing = (stems(named.group(1)) - _CHANGE_WORDS - _WHEN_WORDS - _SMALL_TALK) if named else frozenset()
+        before_verb = _NOW_ON.search(text) or _CHANGE_SUBJECT.search(text)
+        if named is None and before_verb:
+            of = stems(before_verb.group(1)) - _CHANGE_WORDS - _WHEN_WORDS - _SMALL_TALK
+            thing = of if of and any(of <= _stems_e(f.text) for f in facts) else thing
+        if thing:  # it names what changed: only a fact that names all of it ("the poster review", not "the poster")
+            facts = [f for f in facts if thing <= _stems_e(f.text)]
+            values = _values(text)
+            dated = [f for f in facts if f.event_on or (_values(f.text) and _values(f.text) != values)]
+            if values and (dated or named and named.group(0).split()[0].lower() in _RESCHEDULED):
+                facts = dated  # a new day changes what had one ("life drawing" on Wednesdays, not "The life drawing tutor
+                # is Mr Bell.", which shares more words)
+        scored = [(len(topic & (_stems_e(f.text) if thing else stems(f.text))), f) for f in facts]
         top = max((n for n, _f in scored), default=0)
         if top == 0:
             return False
         best = [f for n, f in scored if n == top]
-        if top == 1 or len(best) > 1:  # one shared word, or a tie: only a fact whose day or number differs
+        if thing and len(best) > 1:  # it names what changed and several name it: the one whose days or numbers it
+            # changes ("switching the gym to Tuesday and Thursday" closes "the gym every Monday, Wednesday and Friday",
+            # not "Gym done."), else what they do every day ("I cycle to work every day", not "Cycled in."), else the last
             values = _values(text)
-            best = [f for f in best if values and _values(f.text) and _values(f.text) != values]
+            differ = [f for f in best if values and _values(f.text) and _values(f.text) != values]
+            best = [max(differ or [f for f in best if _HABIT.search(f.text)] or best, key=lambda f: (f.at, f.key))]
+        if (top == 1 and not thing) or len(best) > 1:  # one shared word, or a tie: only a fact whose day or number differs
+            values = _values(text)
+            away = top == 1 and _MOVED_AWAY.search(text)
+            best = [f for f in best if values and not away and _values(f.text) and _values(f.text) != values]
             if len(best) > 1:  # still a tie: the one that shares what it is about, not only a day ("swimming" over
                 # "the dentist on Monday" for "I'm moving swimming to Mondays and Thursdays"; memory-max step 4)
                 about = [f for f in best if (topic - values) & stems(f.text)]
@@ -1668,9 +1860,10 @@ class MemoryStore:
         old = best[0]
         if old.event_on and day is not None and day.isoformat() != old.event_on and not cancel \
                 and old.event_on >= date.fromtimestamp(before).isoformat():
-            self._move_event(old, day, before, turn_id)
+            self._move_event(old, day, before, turn_id, words=text)
             return True
-        self.retire(old.key, before, why="changed")  # a contradiction closes the old window
+        # a contradiction closes the old window; what they said is the window before of their new words
+        self._close_into(old.key, before, into if own and old.key.startswith("life:") else None)
         return False
 
     def _changed_too(self, text: str, before: float, keep: set[str], turn_id: Optional[str], into: Optional[str]) -> bool:
@@ -1679,7 +1872,8 @@ class MemoryStore:
         they were in the middle of that shares a word with it. What closed becomes the window before of their new words
         (`into`), so "where did I live before?" finds it, and forgetting the new words takes it."""
         m, moved, done = _TAKEN_BACK_DAY.search(text), _MOVED_HOUSE.search(text), _DONE.search(text)
-        if m is None and moved is None and done is None:
+        liked = _LIKE_NOW.search(text) if _TURNED.search(text) else None
+        if m is None and moved is None and done is None and liked is None:
             return False  # most sentences: no fact read (filing reads every sentence of every message)
         # what they said, or her mind drew from it, as a contradiction reads (`_corrects`): not a person, a list or a note
         facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
@@ -1698,7 +1892,7 @@ class MemoryStore:
             if meant is not None and coming:  # the date meant, not its weekday: "Not Saturday, it's Saturday 14 March."
                 old = max(coming, key=lambda f: (f.at, f.key))
                 if old.event_on != meant.isoformat():
-                    self._move_event(old, meant, before, turn_id)
+                    self._move_event(old, meant, before, turn_id, words=text)
                     return True
             return False
         if moved is not None:
@@ -1709,8 +1903,14 @@ class MemoryStore:
             if lived:
                 self._close_into(max(lived, key=lambda f: (f.at, f.key)).key, before, into)
             return False
+        if liked is not None:
+            thing = stems(liked.group(1) or liked.group(2) or "") - _PUT_RIGHT_WORDS - _CHANGE_WORDS - _SMALL_TALK
+            for f in facts:  # every note of the dislike: what they said, and what her mind drew of it
+                if thing and thing <= stems(f.text) and (_DISLIKED.search(f.text) or _LEARNED_DISLIKE.search(f.text)):
+                    self._close_into(f.key, before, into)
+            return False
         if done is not None:
-            said = _DONE_OBJECT.search(text)
+            said = _DONE_OBJECT.search(text) or _DONE_SUBJECT.search(text)
             thing = (stems(said.group(1)) - _DONE_WORDS - _NOT_A_THING - _SMALL_TALK) if said else frozenset()
             doing = []
             for f in facts:
@@ -1719,6 +1919,17 @@ class MemoryStore:
                     doing.append(f)
             if len(doing) == 1:
                 self._close_into(doing[0].key, before, into)
+            due = [f for f in facts if thing and thing <= stems(f.text) and _due_thing(f.text) in thing]
+            if len(due) == 1 and due[0] not in doing:  # what was due: done, it is due no more
+                self._close_into(due[0].key, before, into)
+            if thing:  # and what a friend would have asked about is over: no "how did the dentist go?" after "The
+                # dentist is done." (week-sim S7)
+                # not one still to come, unless it was due by then ("Lunch is done." is not Saturday's lunch)
+                on = date.fromtimestamp(before).isoformat()
+                for t in self.threads():
+                    if t.state != "settled" and thing <= stems(t.text) \
+                            and (not t.event_on or t.event_on <= on or _due_thing(t.text) in thing):
+                        self._settle(t.key, before)
         return False
 
     def _close_into(self, key: str, at: float, into: Optional[str]) -> None:
@@ -1730,22 +1941,27 @@ class MemoryStore:
                 self.db.execute("UPDATE fact_history SET key = ? WHERE id = (SELECT MAX(id) FROM fact_history WHERE key = ?)",
                                 (into[:120], key))
 
-    def _move_event(self, fact: Fact, day: date, at: float, turn_id: Optional[str] = None) -> None:
-        """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
-        and its thread's day the new one."""
-        text = fact.text
-        named = [w for w in _WEEKDAYS if re.search(rf"\b{w}\b", text, re.I)]
-        if len(named) == 1:
-            text = re.sub(rf"\b{named[0]}\b", day.strftime("%A"), text, flags=re.I)
-        else:
-            text = f"{text} (moved to {day.strftime('%A')} {day.day} {day.strftime('%B')})"
+    def _move_event(self, fact: Fact, day: date, at: float, turn_id: Optional[str] = None, words: str = "") -> None:
+        """An event moved: their words that moved it become its words (week-sim M5: "My dentist moved my appointment to
+        Friday at 10am." keeps the 10am), the old words go to history, and its day and its thread's day are the new one.
+        Their old sentence is never rewritten with a new day in it: what she holds is what they said. Words that do not
+        say what moved ("Not Saturday, sorry, it's Friday.") carry what it is about from the old words, as a label."""
+        text = _moved_words(fact.text, words) if words else f"{fact.text} (moved to {day.strftime('%A')} {day.day} {day.strftime('%B')})"
         # the new words are theirs from the turn that moved it (memory-max step 2: a note carries the turn it came from)
         self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person, turn_id=turn_id)
-        self._moved_text = text
+        self._moved_text = f"{fact.text} {text}"
+        self._moved_key, self._moved_from = fact.key, fact.text
         with self.lock:
             assert self.db is not None
             self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
                             (day.isoformat(), one_line(text), fact.key))
+
+    def _reword(self, key: str, text: str) -> None:
+        """The words of a fact just learned in this turn, put in place (its history already holds what it replaced)."""
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", (one_line(text), key))
+            self.db.execute("UPDATE threads SET text = ? WHERE key = ? AND state != 'settled'", (one_line(text), key))
 
     def learn_from(self, user_text: str, at: Optional[float] = None, turn_id: Optional[str] = None) -> int:
         """Everything the rules find in one message of his: the core facts and the older rules, the people, and what
@@ -1776,7 +1992,9 @@ class MemoryStore:
             about: list[str] = []  # the words of the events moved
             sentences = _sentences(chunk)
             moving = []  # the sentences that moved one
+            moves: list[tuple[str, str]] = []  # (key, words before) of each event moved
             self._chunk_text = chunk
+            self._cancelled_on = None
             for sentence in sentences:  # what changed is said in one sentence: its topic is that sentence's
                 self._moved_text = None
                 did = self._corrects(sentence, at, keys, day, own=True, turn_id=turn_id, into=key)
@@ -1784,6 +2002,7 @@ class MemoryStore:
                 if did and self._moved_text:
                     about.append(self._moved_text)
                     moving.append(sentence)
+                    moves.append((self._moved_key or "", self._moved_from))
             self._chunk_text = None
             # Words that only move an event ("Rosa moved her visit. It's Saturday now, not Friday."): the event itself
             # now says it, from this turn (memory-max step 4), and a second note of the same thing would come up on her
@@ -1791,14 +2010,26 @@ class MemoryStore:
             if moved and about:
                 said = frozenset().union(*(stems(t) for t in about))
                 rest = [s for s in sentences if s not in moving and _topic(s) - said - _CHANGE_WORDS - _PUT_RIGHT_WORDS]
+                if len(moves) == 1:  # all their words of the move are its words ("Rosa moved her visit. It's Saturday
+                    # now, not Friday."): the day may be in a sentence of its own
+                    words = " ".join(s for s in sentences if s not in rest)
+                    if words != moving[0]:
+                        self._reword(moves[0][0], _moved_words(moves[0][1], words))
                 if not rest:
                     continue
                 if len(rest) < len(sentences):
                     chunk = " ".join(rest)
                     day = event_day(chunk, said_on)
+            if day is None and self._cancelled_on and self._cancelled_on >= said_on.isoformat():
+                day = date.fromisoformat(self._cancelled_on)  # what calls an event off is of its day: "tonight?" finds it
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
-            found = thread_of(chunk, said_on)
+            found = thread_of(chunk, said_on)  # read whole first: words of crisis anywhere in it open none
+            if found is not None and (_CANCEL.search(chunk) or _ORDER.search(chunk)):  # then what still stands without what
+                # is called off or asked of her ("I can't go to Ana's party. My interview is on Thursday.")
+                left = " ".join(s for s in _sentences(chunk) if not _CANCEL.search(s) and not _ORDER.search(s))
+                on = event_day(left, said_on)
+                found = (on, "dated") if on and on >= said_on and stems(left) - _WHEN_WORDS - _SMALL_TALK else None
             if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
@@ -2186,7 +2417,7 @@ class MemoryStore:
             topics = [_topic(t.text) for t in threads]
             # ...and his other words on the same thing ("Halden moved my interview" beside the interview's own)
             rest = [f for f in rest if f.key not in held and not any(len(_topic(f.text) & t) >= 2 for t in topics)]
-        fact_stems = {f.key: stems(_unwrapped(f.text)) for f in rest}
+        fact_stems = {f.key: _recall_stems(f.text) for f in rest}
         df: dict[str, int] = {}
         for found in fact_stems.values():
             for s in found:
@@ -2214,7 +2445,11 @@ class MemoryStore:
         picked: list[Fact] = []
         # How it was before, for a question that asks ("Where did I live before?"): the closed windows are its answer,
         # so they take their room first (memory-max step 4: after every fitting fact, none was left for them)
-        was = self._was(message, query, budget)
+        was, replaced = self._was(message, query, budget)
+        replaced |= self._outdated(message, [*fitting, *(f for f in due if f not in fitting)])
+        if replaced:
+            fitting = [f for f in fitting if f.key not in replaced]
+            due = [f for f in due if f.key not in replaced]
         used = sum(tokens(w) + 1 for w in was)
         lines: dict[str, str] = {}
 
@@ -2272,6 +2507,9 @@ class MemoryStore:
             used += cost - freed
             return True
 
+        # What answers the question best first, then the events of these days, then the rest that fits. Every fact that
+        # fits about as well going before the events (week-sim S3) was tried and taken out: on two held-out sets it put
+        # what they had said before beside its answer (false recall 0.147, 0.086 without; docs/MEMORY_MAX.md)
         for f in core:
             take(f)
         for f in [*fitting[:1], *sorted(due, key=lambda f: f.event_on or ""), *fitting[1:]]:
@@ -2309,8 +2547,10 @@ class MemoryStore:
                 moments.append(moment)
                 used += tokens(moment) + 1
         # Asked about food, what he can't eat comes first, then what he only dislikes (mem-h5)
+        # ...and the line that answers it is the first she reads after who he is (week-sim S3)
+        best_fit = fitting[0].key if fitting else None
         order = {f.key: i for i, f in enumerate(sorted(picked, key=lambda f: (
-            f not in core, diet_rank(f.text) if food else 2, f.kind != "person", f.at)))}
+            f not in core, diet_rank(f.text) if food else 2, f.key != best_fit, f.kind != "person", f.at)))}
         follow_up = ""
         if thread is not None:
             follow_up = follow_up_line(thread, today)
@@ -2349,26 +2589,51 @@ class MemoryStore:
             return CHECK_LINE.format(line=lines[f.key])
         return ""
 
-    def _was(self, message: str, query: dict[str, float], room: int) -> list[str]:
+    def _outdated(self, message: str, facts: list[Fact]) -> set[str]:
+        """The keys left out of one answer: of two notes of theirs that hold the same words of the question, the older,
+        when the later one says it changed (`_NEWS`) and gives another day or number, or that it is over (`_OVER`). On a
+        question of how it was (`_WAS_ASKED`) the later one is left out instead. Nothing is closed or lost."""
+        asked = stems(message) - _WHEN_WORDS - _SMALL_TALK - _BEFORE_STEMS - _WAS_STEMS
+        strict, broad = bool(_WAS_ASKED.search(message)), bool(_BROAD.search(message))
+        # a name alone is not what a habit or a taste is about: "Noor's asleep now" says nothing of where Noor works
+        named = stems(" ".join(w for w in message.split()[1:] if w[0].isupper()))
+        said = [(f, asked & _stems_e(f.text), _values(f.text)) for f in facts if f.key.startswith("life:")]
+        out: set[str] = set()
+        for new, held, values in said:
+            if not held or not _NEWS.search(new.text):
+                continue
+            for old, theirs, was in said:
+                both = theirs & held
+                if old.at >= new.at or not both or not (theirs <= held or len(_topic(old.text) & _topic(new.text)) >= 2):
+                    continue
+                if (old.event_on and new.event_on and old.event_on != new.event_on) or (values and was and values != was) \
+                        or (not broad and not was and not old.event_on and both - named and _OVER.search(new.text)):
+                    out.add(new.key if strict else old.key)
+        return out
+
+    def _was(self, message: str, query: dict[str, float], room: int) -> tuple[list[str], set[str]]:
         """A question about how things were before: up to MAX_WAS closed windows of facts she still holds that share its words (a merged
-        duplicate is no window), the best fit first, then the latest closed, each as WAS_LINE, within `room` tokens."""
-        if not query or not _BEFORE.search(message) or not _ASKING.search(message):
-            return []
-        skip = _BEFORE_STEMS
+        duplicate is no window), the best fit first, then the latest closed, each as WAS_LINE, within `room` tokens;
+        and, when it can only mean how it was (`_WAS_ASKED`), the keys of what replaced the best fit."""
+        strict = bool(_WAS_ASKED.search(message))
+        if not query or not (strict or _BEFORE.search(message)) or not _ASKING.search(message):
+            return [], set()
+        skip = _BEFORE_STEMS | _WAS_STEMS if strict else _BEFORE_STEMS
         with self.lock:
             assert self.db is not None
             # only a window of a fact she still holds: the memory screen shows it under that fact, and forgetting the
             # fact takes it (the review of d80df2d); a window whose fact is gone reaches her prompt no more
-            rows = self.db.execute("SELECT id, text, replaced_at FROM fact_history WHERE COALESCE(why, 'changed') != 'merged' "
+            rows = self.db.execute("SELECT id, text, replaced_at, key FROM fact_history WHERE COALESCE(why, 'changed') != 'merged' "
                                    "AND key IN (SELECT key FROM facts) ORDER BY replaced_at DESC, id DESC LIMIT 200").fetchall()
         scored = []
-        for row_id, text, until in rows:
+        for row_id, text, until, key in rows:
             found = stems(_unwrapped(text))
             score = sum(round(weight * 10) for s, weight in query.items() if s in found and s not in skip)
             if score >= 6:  # one of its words, or an everyday synonym ("job" for their "work")
-                scored.append((-score, -until, -row_id, text, until))
+                scored.append((-score, -until, -row_id, text, until, key))
         out: list[str] = []
-        for _s, _u, _i, text, until in sorted(scored):
+        replaced: set[str] = set()
+        for score, _u, _i, text, until, key in sorted(scored):
             line = WAS_LINE.format(day=date.fromtimestamp(until).isoformat(), text=text)
             if line in out:  # the same window twice: the next one may still fit
                 continue
@@ -2376,7 +2641,9 @@ class MemoryStore:
                 break
             out.append(line)
             room -= tokens(line) + 1
-        return out
+            if strict and score == min(s[0] for s in scored) and key.startswith("life:"):
+                replaced.add(key)
+        return out, replaced
 
     def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
         """Adds how close each fact's meaning is to the message (cosine of the embeddings), when it is close."""

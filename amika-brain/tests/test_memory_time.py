@@ -83,7 +83,8 @@ def test_a_contradiction_the_rules_settle_keeps_its_window_and_why(store):
     closed = [w for f in store.facts() if f.key.startswith("life:") for w in store.why(f.key).before]
     retired = store.db.execute("SELECT text, valid_from, replaced_at, why, turn_id FROM fact_history").fetchall()
     assert retired == [("I play football at Gorse Park on Tuesday evenings.", at("2026-11-02"), at("2026-11-09"), "changed", "t-1")]
-    assert closed == []  # the new words are a fact of their own key: the old one's window is in history
+    # the window is before the words that replaced it: "which days did I use to play?" finds it, and forgetting them takes it
+    assert [(w.text, w.why) for w in closed] == [("I play football at Gorse Park on Tuesday evenings.", "changed")]
 
 
 def test_what_her_mind_drew_is_suspected_until_drawn_again_later(store):

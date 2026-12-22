@@ -12,15 +12,16 @@ from amika_evals.character import memory_max
 # capture 66/67, false notes 19/29; after steps 2-4: 0.958, 0.0, 1.0, 67/67, 17/29; with the strict judge of review-67,
 # where a "when" answer is its topic and day on one line: 0.938); a change that lowers one fails here. dev2 is the
 # first held-out set, tuning since review-67 (after its fixes: 0.918, 0.017, 0.909, 66/67, 19/29).
+# After the week-sim round: false notes 15/29 and 14/29, the rest as before.
 FLOORS = {
-    "dev": {"correct_recall": 0.93, "false_recall_max": 0.0, "dont_know_right": 1.0, "capture_rate": 1.0, "false_notes_max": 17},
+    "dev": {"correct_recall": 0.93, "false_recall_max": 0.0, "dont_know_right": 1.0, "capture_rate": 1.0, "false_notes_max": 15},
     "dev2": {"correct_recall": 0.91, "false_recall_max": 0.017, "dont_know_right": 0.909, "capture_rate": 0.985,
-             "false_notes_max": 19},
+             "false_notes_max": 14},
 }
 FORGET = "Forget that."
 
 
-@pytest.mark.parametrize("name", ["dev", "dev2", "heldout"])
+@pytest.mark.parametrize("name", ["dev", "dev2", "heldout", "heldout3", "heldout4", "heldout5"])
 def test_a_case_is_made_up_messages_and_questions_over_whole_days(name):
     case = memory_max.load_case(name)
     events = [e for _when, e in memory_max.entries(case)]
@@ -45,7 +46,8 @@ def test_a_case_is_made_up_messages_and_questions_over_whole_days(name):
             assert after["say"] == FORGET, e  # they ask her to forget it at once
     told = " ".join(e["say"] for e in said).lower()
     for q in asked:
-        assert q["ask"].endswith("?") and q["ask"].lower() not in told
+        # a question, or a request for one ("Name two ..."), never something they already said
+        assert q["ask"].endswith(("?", ".")) and q["ask"].lower() not in told
         if q["kind"] in memory_max.ABSTAIN:
             assert q["wrong"] and not q["expect"]
         else:

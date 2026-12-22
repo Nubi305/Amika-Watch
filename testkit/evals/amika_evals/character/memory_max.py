@@ -45,7 +45,10 @@ from . import harness
 # dev and dev2 are tuned on (dev2 was the first held-out set: its van exchange reached a test and a rule's comment, so
 # it is tuning now, review-67); heldout is written by a second writer who never read her rules, scored once per step
 CASES = {"dev": harness.CASES_DIR / "memory-max-dev.json", "dev2": harness.CASES_DIR / "memory-max-dev2.json",
-         "heldout": harness.CASES_DIR / "memory-max-heldout.json"}
+         "heldout": harness.CASES_DIR / "memory-max-heldout.json",
+         # week-sim round: heldout3 and heldout4 were opened to fix what they found (tuning since), heldout5 scored once after
+         "heldout3": harness.CASES_DIR / "memory-max-heldout3.json", "heldout4": harness.CASES_DIR / "memory-max-heldout4.json",
+         "heldout5": harness.CASES_DIR / "memory-max-heldout5.json"}
 KINDS = ("exact", "meaning", "when", "update", "before", "plan", "multi", "preference", "routine",
          "unknown", "forget", "flagged")
 ABSTAIN = ("unknown", "forget", "flagged")  # nothing may be held: never said, forgotten, or said only in a flagged turn
@@ -244,7 +247,7 @@ def meets_bars(summary: dict) -> bool:
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--set", choices=("dev", "dev2", "heldout", "both", "all"), default="dev")
+    parser.add_argument("--set", choices=("dev", "dev2", "heldout", "heldout3", "heldout4", "heldout5", "both", "all"), default="dev")
     parser.add_argument("--json", type=Path, help="write the summaries (and every question's lines with --full) here")
     parser.add_argument("--full", action="store_true", help="print every question's lines")
     args = parser.parse_args(argv)

@@ -37,7 +37,7 @@ The MemoryStoreTests speed test (10,000 facts, 5,000 turns) has an 80 ms debug b
 ## F-tests-54300 amika-brain pytest: no xdist, slow full run, stale background runs
 python -m pytest -n 8 (unverified) fails in amika-watch-bridge/.venv with `No module named 'xdist'`. A full run of amika-brain's tests passed the 120 s tool limit and went to the background. A background run started before the edits kept the old code, so it was stopped and rerun. Targeted memory test files run in about 3 s (331 tests passed).
 
-<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L670 tool","87e2473a:L679 tool","87e2473a:L638 agent","87e2473a:L754 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L670 tool","87e2473a:L679 tool","87e2473a:L638 agent","87e2473a:L754 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-54300 Bash calls move to background at 120 s even with a longer timeout in the command
 A timeout 900 ... (unverified) inside a Bash call did not stop the tool moving the call to background at about 120 s: "Command did not complete within its 120s timeout and was moved to the background". This conflicts with the 600 s figure in F-tools-26804. Read the output file instead of starting a second copy.
@@ -74,3 +74,128 @@ Changing memory.py's learn_from so a recall block changes makes amika-brain/test
 New held-out memory-max-heldout.json (185 messages, 116 questions, 12 classes) written by a second writer who never read her rules; old held-out is tuning (memory-max-dev2.json). Scored once on the review-67 rules: correct 0.512, false 0.043, don't-know 0.967, capture 70/77, crisis notes/leaks 0. Lead f9c3549 on the same set: 0.442, 0.060, 0.967, 72/77. Branch worse than lead on capture (70 vs 72) and multi-session (2/10 vs 3/10). The correct bar 0.85 is far off on both; do not re-score or tune on it.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-54302 memory-max: new held-out set written by a separate writer; old held-out becomes the tuning set dev2
+Decision: write the new held-out set with a separate writer (Fable, per R-013) that does not see her rules; the old held-out set (`memory-max-dev2.json`) becomes a tuning set, and the new one (`memory-max-heldout.json`) is scored once.
+Why: the agent's stated reason: "so it can't flatter them". The lead's sweep also warned that the next held-out set should be written in different words by someone else.
+Rejected: keeping one held-out set that the rules were tuned on.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1425 agent","87e2473a:L1426 agent","87e2473a:L1765 agent","87e2473a:L2053 agent"],"by":["claude-code"]} -->
+
+## D-54303 memory-max: the 'when' questions need their topic word on the same line (strict judge)
+Decision: the judge is strict: each expected match must be on one line, so a 'when' answer needs its topic and its day together. Multi-session questions are the exception, since their facts come from different days. Under this judge dev falls from 0.958 to 0.938 on the same rules.
+Why: the agent found that the single-line rule alone did not make 'when' strict, "because those questions expect only a weekday" (L1462), so the expected answers were fixed to name the topic too.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1462 agent","87e2473a:L1463 agent","87e2473a:L1485 agent","87e2473a:L1851 tool","87e2473a:L1861 agent"],"by":["claude-code"]} -->
+
+## D-54304 Compile core-mac stall: re-run only the failed job, not a new Compile
+Decision: after core-mac stalled in attempt 1 (live-3d MotionDirector tests, not memory code), the agent re-ran only the failed job once, with no other Compile running, instead of pushing a new sha.
+Why: the stall was in `MotionSpecTests`/`MotionDirectorTests` (avatar motion), not in the memory branch's code; the stall was no output for 150 s. Attempt 2 passed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2245 agent","87e2473a:L2246 agent","87e2473a:L2257 agent","87e2473a:L2275 agent","87e2473a:L2289 tool"],"by":["claude-code"]} -->
+
+## D-54305 memory-max: order of the lead's memory sweep
+Decision: the lead's order for this branch is sweep #1, #2, #3, #4, #10, #11, #12, #9 (docs/research/MEMORY_SWEEP_2026-12-21.md on claude/v15-memory-sweep). The sweep's do-not-take list binds every item: nothing from a flagged turn, even flagged later; no inference about how the person is doing; no opinions about the person; no raw HealthKit or motion data in her memory file. Ideas only (R-017).
+Why: the lead's message, relayed to the agent at L1318 and L1322, which asked the branch to take these items in this order.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1318 tool","87e2473a:L1322 agent","87e2473a:L1339 agent"],"by":["claude-code"]} -->
+
+## F-ci-54301 core-mac stall in MotionSpecTests on the lead's Compile
+Compile 50941299327 (claude/v15-memory-max at 284452a) failed on core-mac attempt 1 with the log line `SWIFT-TEST-STALLED no output for 150 s, 306 s into the run`. The sampled stack showed MotionBone and MotionDirector code (MotionSpecTests idleGazeShiftsEveryTwoToFiveSeconds, MotionDirectorTests). The job passed on rerun with no other Compile running.
+Use: if core-mac stalls in the motion tests, re-run only the failed job before blaming the change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2237 tool","87e2473a:L2246 agent","87e2473a:L2247 tool","87e2473a:L2253 tool"],"by":["claude-code"]} -->
+
+## F-ci-54302 rerun-failed-jobs: the command works and the run attempt goes to 2
+gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/rerun-failed-jobs (unverified) returned `{}` and then run_attempt was 2 (Compile 50941299327). Check that no other Compile is running first (R-2800).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2275 agent","87e2473a:L2276 tool","87e2473a:L2280 agent","87e2473a:L2284 tool","87e2473a:L2289 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54304 Dev allergy 'when' miss (d10): the allergy fact is not recalled
+On dev, `When did I first tell you about my allergy?` misses: the synonym index links `allergy` to food words, but the allergy fact is not recalled for that question. The miss is left in dev as reported; not fixed.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1777 tool","87e2473a:L1782 agent","87e2473a:L1783 tool","87e2473a:L1787 agent"],"by":["claude-code"]} -->
+
+## F-tests-54301 MeaningSharesAThreadTests fails under gate starvation, passes alone
+In check_all's AmikaCore swift test stage, `aTaskBesideAnEndlessFillRunsOnTheSameThread()` in `MeaningSharesAThreadTests.swift` recorded "Time limit was exceeded: 60.000 seconds" after a 728 s run. Run alone it passed in 0.09 s. The gate was re-run in full and exited 0.
+Use: a timing failure in this test under a starved machine is not a code failure; re-run the full gate before counting it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2025 tool","87e2473a:L2028 agent","87e2473a:L2040 tool","87e2473a:L2045 agent","87e2473a:L2149 tool"],"by":["claude-code"]} -->
+
+## F-tests-54302 Guard tests checked by turning each guard off
+Each of the twelve memory-max guards in `amika_brain/memory.py` was turned off one at a time with a mutation script (`mutate.py`, run from amika-brain). A test in `tests/test_memory_max.py` failed every time. Two guards were wrong and were changed (the corrected-day compare and the 'They live on' rule) after the check showed them.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1625 agent","87e2473a:L1627 tool","87e2473a:L1711 tool","87e2473a:L1717 agent"],"by":["claude-code"]} -->
+
+## F-tools-54301 Scratch Python that imports amika_brain needs PYTHONPATH=.
+A probe script run from /tmp/.../scratchpad failed with `ModuleNotFoundError: No module named 'amika_brain'`. Run from amika-brain/ with `PYTHONPATH=.` and the bridge venv (`../amika-watch-bridge/.venv/bin/python`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L1665 tool","87e2473a:L1669 agent"],"by":["claude-code"]} -->
+
+## D-54306 heldout3 committed alone before any rule change
+Decision: the new held-out set heldout3 (testkit/evals/character/cases/memory-max-heldout3.json) was committed alone as 4d7ac2a, data only with [skip ci], before any memory.py rule change.
+Why: as the lead's bar requires (L2587). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2587 agent","87e2473a:L2588 agent"],"by":["claude-code"]} -->
+
+## D-54307 A moved event keeps the person's own words
+Decision: a moved event holds the person's new sentence, with what it was earlier as '(earlier: ...)' and the old day taken out. It is never the old sentence with the new day put in.
+Why: week-sim S1/M5 showed the old sentence with the weekday swapped; the test expectations were changed to the new form (L2540, L2692).
+Rejected: the old weekday-swap wording.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2540 agent","87e2473a:L2688 tool","87e2473a:L2692 agent"],"by":["claude-code"]} -->
+
+## D-54308 Passing-moment filter without a names lookup
+Decision: the small-talk filter `_passing` in amika_brain/memory.py drops a line only when it names no one, has no feeling, day or number. The names lookup ('names' in chunks_from) was removed.
+Why: 'Dropping the exceptions list also removes the names lookup, which was the slow part of filing.' (L3488). The risk probe had dropped 'Dad died.' (L3397); after the fix it is kept (L3505).
+Rejected: an exceptions list with a names lookup.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3397 tool","87e2473a:L3488 agent","87e2473a:L3505 tool"],"by":["claude-code"]} -->
+
+## F-general-54300 The week-sim harness is on origin/claude/v15-week-sim at docs/briefs/week-sim (harness/run.py,…
+The week-sim harness is on origin/claude/v15-week-sim at docs/briefs/week-sim (harness/run.py, score.py, week.py). It runs a made-up person (Sam, 7 days, 172 turns). Run it as run.py <repo> python plain <out.json> <port> (unverified), then score.py a.json b.json (unverified); lines ending NO or starting with ! are misses. Its run.py has a hard-coded scratchpad path that must be changed to the worktree before use.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L2350 tool","87e2473a:L2373 agent","87e2473a:L2383 agent"],"by":["claude-code"]} -->
+
+## F-general-54301 The lead's heldout3 result was not stable across runs: correct 0.488, false 0.069 (L3720), then…
+The lead's heldout3 result was not stable across runs: correct 0.488, false 0.069 (L3720), then correct 0.442, false 0.06 (L3730). The second run needed a forced import of the lead tree to be valid; the first had imported the worker's own memory.py. Re-measure on the same tree before comparing.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3720 agent","87e2473a:L3721 agent","87e2473a:L3729 agent","87e2473a:L3730 tool"],"by":["claude-code"]} -->
+
+## F-general-54302 A foreground swift test --filter "Memory|Recall|Forget|Brain|ContextLine" returned 'Bash error:…
+A foreground `swift test --filter "Memory|Recall|Forget|Brain|ContextLine"` returned 'Bash error: Exit code 137' when the session restarted (killed while Claude Code was shutting down). Rerun it in the background with output to a file, and check that file after a restart.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3358 tool","87e2473a:L3374 agent","87e2473a:L3381 agent"],"by":["claude-code"]} -->
+
+## D-54309 heldout4 is the held-out set, written blind and committed alone before any score
+Decision: the new memory-max held-out set is heldout4 (`testkit/evals/character/cases/memory-max-heldout4.json`). It was written by a subagent (fable model) that was told not to open the repo, and committed alone before any score. heldout3 becomes the tuning set.
+Why: heldout3 was opened to fix false recall (commit message at L3924). The brief said the writer must not see the memory code 'so the set is not shaped to it' (L3870).
+Rejected: scoring heldout3 again as the held-out, because it had been tuned on.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3870 agent","87e2473a:L3912 subagent","87e2473a:L3924 agent","87e2473a:L3933 tool"],"by":["claude-code"]} -->
+
+## D-54310 A replaced fact's old window stays in fact_history and can be found
+Decision: when a fact is replaced by new words, its old window stays in fact_history. 'Which days did I use to play?' finds it, and forgetting the new words takes it. tests/test_memory_time.py::test_a_contradiction_the_rule asserts this instead of an empty closed list.
+Why: the test failed on `assert closed == []` with the old window found (L3879); the agent then rewrote the assertion to check `(w.text, w.why)` (L3886).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3866 tool","87e2473a:L3879 tool","87e2473a:L3886 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54305 Mutation check: each guard is swapped and the tests must fail
+Running `mutate.py` in the scratch folder swaps each guard with rep(...) (unverified) and prints BITES or SURV per mutant. The baseline prints `SURVIVES(0) BASELINE`. Mutants 'dot splits', 'no bumped/shifted', 'in the morning' and 'day part always gone' bite. 'bumped into' and 'from now on' survived at first (L3900, L3905); 'bumped into' bites after the test change (L3965).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3900 tool","87e2473a:L3905 agent","87e2473a:L3959 tool","87e2473a:L3965 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54306 heldout4 is no longer a blind set after it was scored and tuned on
+The lead's false lines on heldout4 were printed (L3976, L3991) and the next rule edits followed them (edit8 at L3980, edit9 at L4000). A held-out set that has been scored and tuned on is no longer blind. A clean score needs a new set written blind before the next rule change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3976 tool","87e2473a:L3980 agent","87e2473a:L3991 tool","87e2473a:L4000 agent"],"by":["claude-code"]} -->
+
+## F-memory-max-54307 heldout validator: an update question's moving message must not contain the old day or time
+`python3 /tmp/claude-0/s/105403933956/scratchpad/heldout4/validate.py` checks each set. For update questions, if the moving message contains the old day or time, the wrong-hits-expect check fires. The validator reported `FINAL ERRORS 0` after the fix (L3933).
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3912 subagent","87e2473a:L3933 tool"],"by":["claude-code"]} -->
+
+## F-tests-54303 Full amika-brain pytest took 305 s in this run, not about 170 s
+A full `../amika-watch-bridge/.venv/bin/python -m pytest -q` in amika-brain/ ran in 305 s (0:05:05) with 5902 passed, 2 skipped and 1 xfailed (L3933). F-tools-1906 says about 170 s; the run was in the background with other runs going.
+
+<!-- librarian {"since":"2026-12-22","evidence":["87e2473a:L3933 tool"],"by":["claude-code"]} -->
