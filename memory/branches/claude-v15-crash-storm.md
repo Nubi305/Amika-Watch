@@ -431,3 +431,15 @@ Run 50947221124's log: STORM-TURN 1 to 5, turns 3 and 5 stuck over 600 s, "stopp
 Why: The lead's 4-times rule was built on the wrong figure
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83821 An ordinary pair of lines is flagged as a crisis (seed 27800, turn 5), and care then lasts until morning
+"Tell me something nice" then "And one more thing while you answer." scores 0.817 self_harm as a pair (threshold 0.5); the second line alone 0.245. Same crisis reply on turn 5 in builds 51, f5eca981d and ee14ffa35. The pair rule is in AmikaCore CrisisScreen.swift careLocked (twin: amika-watch-bridge/bridge/crisis_model.py). Since care-after a flag keeps her in care until the next morning slot (MemoryStoreCare.swift careEnds), so texting turns 6-25 of that seed are fixed care lines. On care turns her model still writes up to 220 tokens that a fixed line replaces (BrainTurn.swift, BrainCrisisCare.tend). Not fixed: the app is the lead's.
+Why: Stability run 51137359054 on ee14ffa35; the pinned screen model run here on the same words
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83822 Product bar run 51137359054: setup, download and Watch crisis failures were the harness's; the Watch's Talk not proven e
+Setup waited for Continue on "Her look" (way on: Later). Download read no percent from "Paused at N%". Watch crisis was cut at its 900 s limit. Lab says "no voice" when she speaks with the system voice, which this job always gives. The Watch's Talk did not open after one tap: the log showed no screen, so app or harness is not proven; the loopback microphone was silent there too. Turn times counted 5-16 s of the test's typing; they count from Send now (typed-ms apart). Fixed on claude/v15-crash-storm, not yet run on a Mac.
+Why: The shards' job logs beside ee14ffa35's code
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
