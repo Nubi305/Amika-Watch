@@ -211,3 +211,19 @@ Why: the gate keeps testing the pushed code, so the agent works on a copy and ke
 Measured with movement.py on the stand-in. Before the hair change: walk fringe gap 30.7 mm, fringe turn 43.4 mm, hair in arms 0; turn fringe gap 54.5 mm, hair in arms 1. After the bars under the hair in make.py: walk fringe gap 9.8 mm, hair in arms 22; turn fringe gap 23.5 mm, hair in arms 97. After the tune with HOLD 5.0 and FRINGE 0.03: turn fringe gap 7.4 mm, hair in arms still 97. Long hair holds within about 4 degrees of straight when she stands still. Open: hair goes into the arms on the turn clip.
 
 <!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L1844 tool","6ad6c1b4:L1856 tool","6ad6c1b4:L1862 tool","6ad6c1b4:L1867 agent"],"by":["claude-code"]} -->
+
+## D-85612 Her-3d: side hair locks get firmer springs and bars across her front
+Decision: the side locks get firmer springs, and bars across her front give them something to rest on; then both characters are rebuilt with a full spring search.
+Why: not stated. The transcript shows the lock bend and hair-in-arms measurements on the walk, turn and laugh clips that came before it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2034 tool","6ad6c1b4:L2049 agent","6ad6c1b4:L2064 tool"],"by":["claude-code"]} -->
+
+## F-art-85618 Her-3d drawn stand-in: springcheck fails the hair springs
+On the drawn stand-in (`tools/her3d/standin_drawn`), swift run springcheck <vrm> (unverified) in tools/live3d/springcheck fails the hair springs (HairBack1 to HairBack7 pitch and roll, HairSideLeft and HairSideRight pitch, roll and yaw), with lags from -17 to 50 ms. The skirt springs pass. tools/her3d/tune.py's passes() (unverified) therefore judges skirt springs by springcheck's bars and hair by its own rules. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2116 tool","6ad6c1b4:L2167 tool"],"by":["claude-code"]} -->
+
+## F-art-85619 Her-3d step 2 likeness after the drawn-stand-in fixes (Linux)
+Silhouette overlap and Lab colour distance for the drawn stand-in, after the step-2 fixes: front 0.953 / 7.8, side 0.940 / 11.4, back 0.950 / 9.1. Before the fixes: 0.944 / 8.2, 0.930 / 12.0, 0.942 / 9.3. Measured on Linux; not measured on a phone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["6ad6c1b4:L2108 tool","6ad6c1b4:L2156 agent"],"by":["claude-code"]} -->
