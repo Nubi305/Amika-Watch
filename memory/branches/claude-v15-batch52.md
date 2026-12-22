@@ -245,3 +245,10 @@ Branch claude/v15-audit-pillow 36b14ccb2: amika-watch-bridge/pip-audit-ignore.tx
 Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release; the vulnerable ImageMath i
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27805 After a flagged turn Amika sends one fixed check-in, never written by her model; talking to her that evening does not ca
+Replaces R-2200.
+
+After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
