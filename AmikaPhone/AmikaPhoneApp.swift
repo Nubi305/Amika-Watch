@@ -29,7 +29,9 @@ struct AmikaPhoneApp: App {
         // research idea #3: a Done or Snooze tapped on the Lock Screen countdown, answered here once it is saved
         ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
-        model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
+        model.onScreened = { [weak model] id, source, screened in
+            SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))
+        }
         AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped

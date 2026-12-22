@@ -242,11 +242,13 @@ enum SpeaksFirstPhone {
     /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
     /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). The door's verdict as it is: held on
     /// flagged and unknown, lifted on clear, which the door gives only from the model screen in time (round 32).
+    /// `source`: Siri, Shortcuts and the Watch end no care episode and answer no check-in (TurnDoor.Source.endsCare).
     /// `words`: their words of the turn, as Chat has them; an ask for space (SpeaksFirstSpace's closed list) holds every
     /// first word, the fixed check-in too, until they speak again. No words (not in Chat): the space hold stays as it is.
-    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
+    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, source: TurnDoor.Source, words: String? = nil,
+                         now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
-        book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
+        book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source)
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
         // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)

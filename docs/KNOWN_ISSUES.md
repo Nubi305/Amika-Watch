@@ -174,7 +174,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   lines off, a Mac that counts, the app not opened) the episode ends at their first turn from that morning on. A turn
   whose screening failed or timed out teaches nothing and starts no episode. The Mac's take-back record is in memory
   only: after her brain restarts, a taken-back fact goes and what it replaced comes back, but a thread it had settled
-  stays settled. Not measured: how the fixed lines read over a whole evening to a real person.
+  stays settled. A person who talks to her only on the Watch or through Siri after the check-in rang stays in the
+  episode (the care tone, no line of hers first, no place lookups) until they talk to her on the iPhone. Not measured:
+  how the fixed lines read over a whole evening to a real person.
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to

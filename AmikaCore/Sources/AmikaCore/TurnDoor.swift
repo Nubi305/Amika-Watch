@@ -9,6 +9,16 @@ public enum TurnDoor {
     /// takes the same steps. `reply`: his answer to a line she said first (speaks-first's notification Reply).
     public enum Source: String, Sendable, CaseIterable {
         case talk, typed, wake, watch, intent, reply
+
+        /// Whether a turn from here can end the care after a hard moment (the lead's ruling on R-27805): talk with her
+        /// on the iPhone and the Reply on her line do. Siri, Shortcuts and the Watch do not lift the hold and do not
+        /// answer the check-in; a flag counts from everywhere.
+        public var endsCare: Bool {
+            switch self {
+            case .talk, .typed, .wake, .reply: true
+            case .watch, .intent: false
+            }
+        }
     }
 
     /// The turn's crisis screen, as the care holds read it (crisis-reach's definition, reviewer round 32-2): `flagged`
