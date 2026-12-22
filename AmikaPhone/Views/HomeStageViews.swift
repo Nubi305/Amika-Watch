@@ -113,10 +113,12 @@ struct HomeStage: View {
                                    lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
                                 .frame(width: rest.size.width, height: rest.size.height)
                         }
+                        .zIndex(-1)  // her light passes behind her words above, never over them
                     }
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
             }
+            .zIndex(-1)  // and behind the greeting
             HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
                       part: .bar)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -181,6 +183,7 @@ struct HomeStage: View {
                     }
                 }
                 .accessibilitySortPriority(PhoneHomeOrder.face.priority)
+                .zIndex(-1)  // her light passes behind the greeting above, never over it
 
             HomeWords(model: model, look: $look, camera: camera, stacked: !stage.overlays, lookLine: lookLine, onLook: onLook)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -279,14 +282,19 @@ private struct HomeFace: View {
     }
 }
 
-/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at.
+/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at. In a
+/// square of its own, wider than she is, that ends where the light has faded to nothing; as a background it moves
+/// nothing, and it catches no touch. Behind the words around her (zIndex where she is placed).
 private struct HomeGlow: View {
     let size: CGFloat
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
+        let radius = CGFloat(Palette.glowRadius(size: Double(size)))
         RadialGradient(colors: [Color(palette.accentFill).opacity(Palette.stageGlowAlpha), Color(palette.accentFill).opacity(0)],
-                       center: .center, startRadius: 4, endRadius: size * 0.62)
+                       center: .center, startRadius: CGFloat(Palette.glowStart), endRadius: radius)
+            .frame(width: radius * 2, height: radius * 2)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }

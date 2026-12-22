@@ -256,8 +256,12 @@ struct PhoneCheckupProbes: CheckupProbes {
     }
 
     /// crash-shield's main-thread watch (PhoneCrashShield.swift), read through a window: not a second watch.
-    func startHangWatch() async { PhoneHangWatch.shared.openCheckupWindow() }
+    func startHangWatch() async {
+        PhoneHangWatch.shared.openCheckupWindow()
+        PhoneFreezeProbe.shared.openCheckupWindow()
+    }
     func stopHangWatch() async -> Int? { PhoneHangWatch.shared.closeCheckupWindow() }
+    func freezeProbeCost() async -> Double? { PhoneFreezeProbe.shared.closeCheckupWindow() }
 
     /// crash-shield's crash ledger (its reports shelf: a run that ended in front without leaving, out-of-memory and
     /// thermal kills included, and hangs over 8 s), since the last checkup; MetricKit's payloads ride on those reports.

@@ -917,18 +917,25 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
   - **Side effects:** KSCrash's always-on resource monitor turns on battery monitoring
     (`UIDevice.isBatteryMonitoringEnabled`); its bundled privacy manifest declares crash, performance and other
     diagnostic data and a device ID as collected (kept on the device here), which shows in the app's privacy report.
-- **The freeze probe (PhoneFreezeProbe, iPhone):** stops of the main thread of 0.25 s or more, sampled at 0.25, 0.5, 1,
+- **The freeze probe (PhoneFreezeProbe, iPhone):** stops of the main thread of 0.25 s or more, sampled at 0.2, 0.5, 1,
   2, 4, 8, 16 and 32 s, in the report the person can send. A stop of 2 s or more makes a report by itself; shorter
   ones only count, and ride in that run's report. A slow launch is said there too, and never makes one.
-  - **Checked on the iPhone simulator only** (Compile run 50933418564, Debug): a main thread stopped for 3 s on purpose
+  - **Checked on the iPhone simulator only** (Compile runs 50933418564 and 50989036223, Debug): a main thread stopped for 3 s on purpose
     came back as "Stopped 3.00 s", four samples, each naming the function that did it.
   - **KSCrash's watchdog monitor is off on purpose:** from its 2.6.1 source, it suspends every thread and then calls
     `calloc`; if a suspended thread holds the allocator's lock the app never runs again. Read in the code, not seen
     happen. So KSCrash's own hang reports, and its "hang" termination reason, are not there.
   - **Release builds name few of the app's own functions:** those frames carry an offset (`+0x1a2b`) to look up in that
     build's dSYM.
-  - **Not measured:** on a real iPhone; its cost there (it wakes 4 times a second, and stops the main thread while its
-    stack is walked; KSCrash's profiler, a lighter walk, says 0.1 to 0.3 ms).
+  - **Not measured:** on a real iPhone; its cost there. It is parked while main is idle, reads the clock about 5
+    times a second while main works, and stops the main thread while its stack is walked (KSCrash's profiler, a lighter
+    walk, says 0.1 to 0.3 ms). Her checkup reports its processor time (bar: 600 ms a minute, a chosen number).
+  - **A run loop in a mode of its own** (some system sheets) is no stop: found at the look, then watched. The time from
+    the pass's start to that look is not counted, once for each such mode, even if main was stopped in it. A call that
+    blocks main while it turns such a loop serves no touches and is still not reported as a stop.
+  - **A name must have the shape of a code name**, or the report says `<hidden>`. Short words already joined
+    the way code joins them (`Marisol`, `Dad_died_today`, `SheSaidHello`) can not be told from a name; real ones come
+    from the system's symbol tables, not from what the person wrote. A C++ type with a space in it (`unsigned long`) is hidden.
   - **Not covered:** the Watch (watchOS lets no thread be suspended; MainStallWatch stays), and a stop during which the
     whole app was suspended, or the probe's thread starved, for over 1.5 s (dropped).
 - **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
@@ -1129,6 +1136,9 @@ real iPhone: not measured there.
   her. Her checkup marks these surfaces "not as Home".
 - **A damaged art pack** is noticed when her base picture is gone, cut short or no picture; bytes changed at the same size
   are not. A damaged pack from the Mac is not downloaded again by itself (same version): importing or removing it heals it.
+- **Her art after changing builds:** a pack kept without the App Group moves into the group's folder when a build has the
+  group. The other way round it can't be reached: a build without the group shows the glow until she is imported again,
+  and Delete All in such a build can't delete what a build with the group kept.
 - **Care on the Watch's own surfaces:** the Watch face's still turns calm while a crisis card is up on the Watch; an
   episode that is only on the iPhone does not reach it.
 - **Safe Mode is the apps':** a widget's process has no crash guard, so widgets keep showing her pack while the app rests it.

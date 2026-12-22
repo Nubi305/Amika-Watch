@@ -200,3 +200,37 @@ Compile 50998758663 on claude/v15-one-look at 2ae6fb975: apple failed at build-f
 core-mac in Compile 50998758663 printed SWIFT-TEST-STALLED (no output for 150 s, 317 s into the run) and stopped the run; the thread dump showed 2890 threads at MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing. Earlier passing runs on the same tests: 50973147304 SWIFT-TEST-BUILD done in 424 s; 50960637048 passed 4732 tests in 501 s. Whether the code or the runner caused the stall is not shown: not measured.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2699 agent","b5c1150d:L2709 agent","b5c1150d:L2711 tool"],"by":["claude-code"]} -->
+
+## D-49215 A pack kept without the App Group moves into the group once
+Decision: when a build has the App Group, an art pack kept in the app's own folder is copied to the group's folder once (copy, check, then switch; the old folder is never deleted before the new one is whole; newer version wins when both hold packs).
+Why: the lead's review-68: a pack a build without the group kept would be out of sight once a build has it, so she would turn into the glow and ask to be imported again.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2889 agent","b5c1150d:L2898 agent","b5c1150d:L2843 tool"],"by":["claude-code"]} -->
+
+## D-49216 A gate run is stopped when a new lead message adds a MUST
+Decision: the gate run started at L2800 (bz8br37or) was stopped and restarted (bz9y8vsb9) after the lead's second message added a MUST (TestFlight folder move), so its result would be stale.
+Why: the lead's message: 'That adds real work, including a MUST, so this gate's result would be stale.' Nothing is pushed until the gate exits 0 on the final tree (R-003).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2824 agent","b5c1150d:L2825 agent","b5c1150d:L2925 agent"],"by":["claude-code"]} -->
+
+## F-ci-49206 TestFlight upload job log returns HTTP 404 through gh api
+`gh api repos/nubi305/amika-watch/actions/jobs/157221541966/logs` returned `gh: HTTP 404` for the upload job of TestFlight run 50930523902 (2026-12-21). Other job logs worked earlier (F-tools-29). Whether the signed build uses the App Group is not shown: not measured. Read the gate and rehearsal jobs' logs instead, or check the run page.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2883 agent","b5c1150d:L2884 tool","b5c1150d:L2874 tool"],"by":["claude-code"]} -->
+
+## F-git-49201 A merge fails while memory/.records.jsonl has uncommitted changes
+`git merge --no-commit --no-ff FETCH_HEAD` aborted with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge.` Fix: commit the notes file first (`git add -A memory; git commit`), then merge. The merge then stopped with one conflict in docs/compile/REQUEST.md, resolved by hand.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2770 tool","b5c1150d:L2780 agent","b5c1150d:L2782 tool"],"by":["claude-code"]} -->
+
+## F-ci-49207 Home pictures from a Compile job log: screens_from_log.py
+Fetch a job log with gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs > <log> (unverified), then run python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified). It writes one picture per screen, named like `pack_iphone-home.jpg` (her look pack on), `none_iphone-home.jpg` (no pack), and variants such as `pack-dark-large_iphone-home.jpg`. Open them with the Read tool to look at them before reporting.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2963 agent","b5c1150d:L2965 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-49200 Home glow is clipped by its own frame: a hard-sided pink box and a square at lower left
+`HomeGlow` (AmikaPhone/Views/HomeStageViews.swift:283, used at :135 and :173) is drawn in a frame narrower than its radius (0.62 of her height), so the gradient is still strong where the frame ends. In the Home picture from Compile job 157412675950 this shows as a hard-sided pink box and a square at the lower left. Not yet fixed. The lead's fix: give the glow its own frame, wide enough to fade to 0 at its edge, on both call sites, without moving the layout or catching touches; also look at Stage in Shared/AmikaComponents.swift:441; test that the gradient is 0 at the frame edge for the widths and heights Home uses.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L2951 tool","b5c1150d:L2990 agent"],"by":["claude-code"]} -->

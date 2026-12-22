@@ -107,6 +107,12 @@ enum ArtProofCheck {
             bytes = buffer
         }
 
+        /// The pixel at (x, y), kept inside the picture: red, green, blue.
+        func colour(x: Int, y: Int) -> [Int] {
+            let i = (min(max(0, y), height - 1) * width + min(max(0, x), width - 1)) * 4
+            return bytes[i..<(i + 3)].map(Int.init)
+        }
+
         func isColour(_ colour: (Int, Int, Int), x: Int, y: Int) -> Bool {
             let i = (y * width + x) * 4
             return abs(Int(bytes[i]) - colour.0) <= ArtProofCheck.tolerance && abs(Int(bytes[i + 1]) - colour.1) <= ArtProofCheck.tolerance

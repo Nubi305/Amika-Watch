@@ -433,9 +433,10 @@ struct Stage<Content: View>: View {
                 RoundedRectangle(cornerRadius: AmikaRadius.stage, style: .continuous)
                     .fill(Color(palette.surface))
             }
-            // At most Palette.stageGlowAlpha, the strength the caption's contrast is tested at.
+            // At most Palette.stageGlowAlpha, the strength the caption's contrast is tested at. Faded to nothing at the
+            // stage's edge: nothing is cut there.
             RadialGradient(colors: [glow.opacity(amikaOnWatch ? Palette.stageGlowAlpha : 0.26), glow.opacity(0)],
-                           center: .center, startRadius: 4, endRadius: height * 0.62)
+                           center: .center, startRadius: CGFloat(Palette.glowStart), endRadius: height / 2)
                 .clipShape(amikaOnWatch ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: AmikaRadius.stage, style: .continuous)))
                 .accessibilityHidden(true)
             content

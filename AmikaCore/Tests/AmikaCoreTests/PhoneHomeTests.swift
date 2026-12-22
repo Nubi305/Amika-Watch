@@ -26,6 +26,31 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         }
     }
 
+    /// Her light has faded to nothing where its own square ends, for every size Home draws her at, so no edge of it can
+    /// show; and it is wider than her whole figure, whose frame used to cut it (Stability 50974316515).
+    @Test func herLightFadesToNothingInsideItsOwnFrame() {
+        for (w, h) in [(375.0, 667.0), (375, 812), (393, 852), (402, 874), (420, 912), (440, 956), (956, 440)] {
+            var sizes = [false, true].map { PhoneHomeLayout.stage(windowWidth: w, windowHeight: h, accessibilityText: $0).face }
+            for aspect in [0.36, 0.5, 0.75] {
+                for space in [0.3, 0.5, 0.75] {  // between the greeting and the message bar
+                    let plan = PhoneHomeLayout.fullBodyPlan(width: w, height: h * space, aspect: aspect)
+                    #expect(Palette.glowRadius(size: plan.figureHeight) > plan.figureWidth / 2)
+                    if aspect <= 0.5 {
+                        // At her own frame's side it still shines: cut there, it is a box.
+                        #expect(Palette.glowAlpha(at: plan.figureWidth / 2, radius: Palette.glowRadius(size: plan.figureHeight)) > 0.1)
+                    }
+                    sizes.append(plan.figureHeight)
+                }
+            }
+            for size in sizes {
+                let radius = Palette.glowRadius(size: size)
+                #expect(Palette.glowAlpha(at: radius, radius: radius) == 0, "\(size) at \(w)x\(h)")
+                #expect(Palette.glowAlpha(at: radius * 0.98, radius: radius) < 0.01)
+                #expect(Palette.glowAlpha(at: 0, radius: radius) == Palette.stageGlowAlpha)
+            }
+        }
+    }
+
     @Test func wordsStartBelowHerChin() {
         let stage = PhoneHomeLayout.stage(windowWidth: 440, windowHeight: 956, accessibilityText: false)
         // The words' top edge, from her square's top: at or below the chin (0.88) and the hair's end (0.90).

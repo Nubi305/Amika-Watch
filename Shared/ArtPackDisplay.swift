@@ -68,8 +68,27 @@ enum ArtPackFiles {
     static let testRoot: URL? = nil
     #endif
 
-    /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own.
-    static var root: URL? { testRoot ?? groupRoot ?? appRoot }
+    /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own. A pack
+    /// an earlier build without the group kept in the app's own folder is read there until `moveToGroup` has moved it.
+    static var root: URL? {
+        if let testRoot { return testRoot }
+        guard let group = groupRoot else { return appRoot }
+        guard let app = appRoot, ArtPackMove.appFolderWins(app: ArtPackStore(root: app), group: ArtPackStore(root: group))
+        else { return group }
+        return app
+    }
+
+    /// Whether the app's own folder holds something although the group has a folder (one look at the disk).
+    static var hasLeftInApp: Bool {
+        testRoot == nil && groupRoot != nil && (appRoot.map { ArtPackStore(root: $0).hasFiles } ?? false)
+    }
+
+    /// Moves a pack an earlier build kept in the app's own folder to the group's (AmikaCore ArtPackMove). Slow: off the
+    /// main thread, with no other writer of the pack beside it.
+    static func moveToGroup() -> ArtPackMove.Outcome {
+        guard testRoot == nil, let app = appRoot, let group = groupRoot else { return .nothing }
+        return ArtPackMove.run(from: ArtPackStore(root: app), into: protected(group))
+    }
 
     static var groupRoot: URL? {
         guard let id = PetStore.groupID,
@@ -86,10 +105,12 @@ enum ArtPackFiles {
     /// also makes the folders above root ("Library/Application Support"); those get file protection but stay in
     /// backups, because other things live there (ArtPackStore.holdsArt).
     static var store: ArtPackStore? {
-        root.map { root -> ArtPackStore in
-            let own = ArtPackStore(root: root)
-            return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) })
-        }
+        root.map(protected)
+    }
+
+    private static func protected(_ root: URL) -> ArtPackStore {
+        let own = ArtPackStore(root: root)
+        return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) })
     }
 
     /// One item of the pack: excluded from backup (it downloads again from the PC) and readable only after the first

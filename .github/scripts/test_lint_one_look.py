@@ -166,6 +166,27 @@ def test_a_new_target_and_a_bundled_picture_are_caught(tmp_path):
     assert lint.main([str(tmp_path)]) == 1
 
 
+def small_repo(tmp_path: Path, rel: str, text: str) -> Path:
+    """This project's targets with one Swift file in them."""
+    shutil.copy(ROOT / "project.yml", tmp_path / "project.yml")
+    (tmp_path / rel).parent.mkdir(parents=True)
+    (tmp_path / rel).write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+def test_the_whole_run_asks_every_extension_view_for_her_still(tmp_path):
+    """Through problems(), so that dropping the call to types_without_her fails here."""
+    card = "struct Hello: View { var body: some View { Text(name) } }\n"
+    found = lint.problems(small_repo(tmp_path, "AmikaWidgets/NewCard.swift", card))
+    assert len(found) == 1 and found[0].startswith("AmikaWidgets/NewCard.swift:1: Hello") and "without AmikaStill" in found[0]
+
+
+def test_the_whole_run_keeps_safe_modes_still_behind_the_packs_guard(tmp_path):
+    """Through problems(), so that dropping restingStill from PIECES fails here."""
+    found = lint.problems(small_repo(tmp_path, "AmikaPhone/NewCard.swift", "let her = art.restingStill()\n"))
+    assert len(found) == 1 and "restingStill decides or draws her look outside the one source" in found[0]
+
+
 def test_check_all_and_ci_run_it():
     for path in (".github/scripts/check_all.sh", ".github/workflows/ci.yml"):
         assert "python3 .github/scripts/lint_one_look.py" in (ROOT / path).read_text(encoding="utf-8")

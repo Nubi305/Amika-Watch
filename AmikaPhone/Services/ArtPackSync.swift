@@ -365,6 +365,24 @@ final class ArtPackSync {
     /// replaced as the app was closing): what the widgets and the Live Activity drew is drawn again.
     func launched() {
         if HerLookStamp.changedSinceLastLaunch() { showEverywhere() }
+        if ArtPackFiles.hasLeftInApp { Task { await moveToGroup() } }
+    }
+
+    /// A build without the App Group kept her pack in the app's own folder: moved once to the group's, where the widgets
+    /// read it too. She is drawn from the old folder until then. Nothing else writes meanwhile (`syncing`).
+    private func moveToGroup() async {
+        guard !syncing else { return }  // a download or an import is at it: the next launch moves it
+        syncing = true
+        let started = generation
+        let outcome = await Task.detached(priority: .utility) { ArtPackFiles.moveToGroup() }.value
+        syncing = false
+        if generation != started {
+            ArtPackFiles.deleteAll()  // Delete All meanwhile: what was copied goes too
+            changed()
+        } else if outcome == .moved || outcome == .droppedOlder {
+            changed()
+            sendWatchIfNeeded()
+        }
     }
 
     private func showEverywhere() {

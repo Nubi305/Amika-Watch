@@ -17,8 +17,14 @@ comments and string literals left out. A problem is:
   7. in the extensions (widgets, Live Activity, complications, controls): an SF Symbol of a face, person or figure, an
      emoji or a text face, any Image but a plain symbol, a shape or gradient not counted in SHAPES, a view of Shared
      other than AmikaStill, and a View, Widget or Control that neither reaches AmikaStill nor is listed in NOT_HERS.
-What it cannot see: in the apps themselves, a face put together from plain Circles in a view that is never given her
-state.
+What it cannot see:
+  - in the apps themselves, a face put together from plain shapes (Circle, Capsule, gradients) in a view that is never
+    given her state, or a symbol, an emoji or a text face there: rule 7 is for the extensions only;
+  - a picture fetched, built or decoded while the app runs, or one whose name or symbol is put together from pieces;
+  - a view that reaches one of the one source's views and draws something of its own beside it;
+  - in AmikaCore, anything but the deleted names, listed files and pictures written as text;
+  - what a listed picture shows: PICTURES holds it to its bytes, and a person looked at it once.
+The proof of what each surface really shows is the pixel tests (OneLookUITests, OneLookSurfacesTests), not this lint.
 
     python3 .github/scripts/lint_one_look.py [repo root]     exit 1 with file:line and what to use instead
 """

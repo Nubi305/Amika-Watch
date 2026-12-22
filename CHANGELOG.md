@@ -13,6 +13,11 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   the glow, and VoiceOver says "Her art is resting while Amika recovers".
 - After a pack is replaced or removed, and after an app update, the widgets, the Live Activity, the Watch face, the
   floating window and booked reminders show the new one: decoded pictures are kept by the pack's version.
+- A pack kept by a build without the App Group is drawn from where it is and moved once to the group's folder, so a later
+  build with the group never loses it (the newer of two packs wins; the old copy goes only after the new one is whole).
+- Home: the small dark square beside the message field is gone (the floating window's inline layer is covered with the
+  page's colour, not hidden; whether iOS still starts the window by itself from there is not measured: a simulator can't
+  show it), and her light fades out on its own instead of ending in a pink box around her.
 - A kept pack that can't be read says it is damaged and offers the import.
 - In a crisis episode her still on the Lock Screen, in the widgets and on the Watch face is the calm one, never happy.
 - The drawn face and body are deleted. Every surface (Home, floating window, Watch, widgets, Live Activity, notifications,
