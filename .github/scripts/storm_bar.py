@@ -110,7 +110,7 @@ DOWNLOAD_STUCK = re.compile(r"STORM-BAR download stuck reason=(\S+)")
 
 
 def judge_download(log: str) -> tuple[bool, str]:
-    """Her real mind downloaded, paused at its first bytes, resumed from there, ready (StormDownloadUITests).
+    """Her real mind downloaded, paused once her mind's own bytes came (past her voice), resumed from there, ready (StormDownloadUITests).
     Cellular is NOT-MEASURED in the simulator and does not decide the journey; its default (off) does."""
     end = DOWNLOAD_END.search(log)
     if not end:

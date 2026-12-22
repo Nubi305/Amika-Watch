@@ -822,3 +822,21 @@ def test_setup_names_the_apps_ask_for_a_mind_on_disk_and_still_judges_the_rest()
     assert 'print("STORM-BAR setup asked-to-download-on-disk' in case and 'tap(app, "onboardingMindDownload")' in case
     assert case.index('app.buttons["onboardingNext"]') < case.index("onboardingMindDownload")
 
+
+def test_the_download_waits_for_her_minds_own_bytes_and_prints_the_host_and_the_sessions_log():
+    swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
+    assert "static let mindBytesFrom = 5" in swift and '"no-mind-bytes-within-600-s"' in swift
+    assert swift.count("noteProgress()") >= 4 and 'print("STORM-BAR download progress status=' in swift
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    step = job[job.index("Download, pause, resume"):job.index("Her download's log")]
+    assert step.index("STORM-NET mind host from the runner") < step.index("-only-testing:AmikaPhoneUITests/StormDownloadUITests")
+    assert "-r 0-104857599" in step and "--max-time 300" in step and "tee -a build/download.log" in step
+    log = job[job.index("name: Her download's log"):job.index("name: Her turns' stages")]
+    assert "if: always()" in log and 'category == "models"' in log and "nsurlsessiond" in log and "amika.models.download" in log
+    assert "head -200" in log and "head -150" in log
+    ok, why = storm_bar.judge_download("STORM-BAR download stuck reason=no-mind-bytes-within-600-s status=\"x\" ms=1\n"
+                                       "STORM-BAR download end ready=false paused-at=-1 resumed-from=-1 "
+                                       "cellular-default-off=true alive=true ms=600000")
+    assert not ok and "stopped: no-mind-bytes-within-600-s" in why and "never paused" in why
+

@@ -4,7 +4,7 @@ import AmikaCore
 
 /// The product bar's download journey (the lead's bar, D-27810; .github/scripts/storm_bar.py judges its lines): her real
 /// mind, as pinned in PhoneModels/phone_models.json, downloaded by the Release app from its pinned https host, paused at
-/// its first bytes and resumed, to "Her mind is on this iPhone.". The job removes the small seeded mind first
+/// its first bytes of her mind (past her voice, fetched first) and resumed, to "Her mind is on this iPhone.". The job removes the small seeded mind first
 /// (storm_seed_mind.py --remove), so the card asks as on a fresh install. The app fetches only over https from Hugging
 /// Face (PhoneModelManifest.isFetchable, allowsRedirect), so no local server can stand in without a change to the app.
 /// Cellular: the simulator has no cellular network, so the Wi-Fi-only rule is printed NOT-MEASURED here; it is
@@ -29,6 +29,9 @@ final class StormDownloadUITests: XCTestCase {
         return false
     }
 
+    /// Past her voice's share of the line: her mind's own bytes are coming.
+    static let mindBytesFrom = 5
+
     /// The percent in "Downloading her mind: 42% of 2.5 GB" (MindDownloadText.progress); nil for any other line.
     static func percent(_ line: String) -> Int? {
         guard line.hasPrefix("Downloading her mind: "), let end = line.firstIndex(of: "%") else { return nil }
@@ -49,6 +52,14 @@ final class StormDownloadUITests: XCTestCase {
         var resumedFrom: Int?
         var ready = false
         var cellularOff = false
+        var lastLine = ""
+        /// Prints the status line each time it changes (a percent, a pause, a failure), with when.
+        func noteProgress() {
+            let now = line()
+            guard now != lastLine else { return }
+            lastLine = now
+            print("STORM-BAR download progress status=\"\(now)\" ms=\(ms())")
+        }
         func end(_ reason: String?) {
             if let reason {
                 print("STORM-BAR download stuck reason=\(reason) status=\"\(line())\" ms=\(ms())")
@@ -80,12 +91,15 @@ final class StormDownloadUITests: XCTestCase {
         start.tap()
         print("STORM-BAR download started ms=\(ms())")
 
-        // Pause at the first bytes: the first progress line over 0%.
+        // Pause once her mind's own bytes come: her voice (about 95 MB, 3.5% of the line) is fetched first
+        // (MindDownload.start), so a pause under 5% tests her voice's resume, not her mind's background transfer.
+        // Every change of the line is printed, so a stall shows where it began.
         let pause = app.buttons["Pause"].firstMatch
         guard poll(app, until: {
-            (pause.exists && (Self.percent(line()) ?? 0) > 0) || line() == MindDownloadText.ready
+            noteProgress()
+            return (pause.exists && (Self.percent(line()) ?? 0) >= Self.mindBytesFrom) || line() == MindDownloadText.ready
                 || app.buttons["Try again"].exists
-        }) else { return end("no-progress-within-600-s") }
+        }) else { return end((Self.percent(line()) ?? 0) > 0 ? "no-mind-bytes-within-600-s" : "no-progress-within-600-s") }
         if line() == MindDownloadText.ready { ready = true; return end("ended-before-pause-could-be-tapped") }
         if app.buttons["Try again"].exists { return end("failed-before-pause") }
         pause.tap()
@@ -99,12 +113,13 @@ final class StormDownloadUITests: XCTestCase {
 
         resume.tap()
         guard poll(app, until: {
-            (Self.percent(line()).map { $0 != pausedAt } ?? false) || line() == MindDownloadText.ready
+            noteProgress()
+            return (Self.percent(line()).map { $0 != pausedAt } ?? false) || line() == MindDownloadText.ready
                 || app.buttons["Try again"].exists
         }) else { return end("no-progress-after-resume") }
         resumedFrom = Self.percent(line()) ?? (line() == MindDownloadText.ready ? 100 : nil)
         print("STORM-BAR download resumed from=\(resumedFrom ?? -1) ms=\(ms())")
-        guard poll(app, until: { line() == MindDownloadText.ready || app.buttons["Try again"].exists }) else {
+        guard poll(app, until: { noteProgress(); return line() == MindDownloadText.ready || app.buttons["Try again"].exists }) else {
             return end("not-on-this-iphone-within-600-s-of-resume")
         }
         ready = line() == MindDownloadText.ready
