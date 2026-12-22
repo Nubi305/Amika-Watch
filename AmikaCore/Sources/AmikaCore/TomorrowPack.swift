@@ -54,6 +54,8 @@ public struct TomorrowPack: Codable, Sendable, Equatable {
 
     /// Too old for the day's first turn (their plans may have moved since).
     public static let firstTurnAge: TimeInterval = 12 * 3600
+    /// The day's first turn waits this long at most for a pack read live; without one she answers all the same.
+    public static let firstTurnWait: TimeInterval = 0.3
 
     /// Whether it may be read at `now` for `day`: that day, the same time zone, no older than `maxAge`, not from a clock
     /// since set back, and nothing said to her since it was made (`talkedAt`: their last turn before this one).
@@ -136,15 +138,16 @@ public enum Tomorrow {
     }
 
     /// From her memory: the one follow-up due that day, what they told her about the day, and one line about someone
-    /// named in its events. Nothing when they were low, or a turn was flagged, in the last day (memory's own rule).
+    /// named in its events. Never what she only worked out ("learned"): her guess at how they feel about someone is not
+    /// theirs to be met with in the morning. Nothing when they were low, or a turn was flagged, in the last day (memory's own rule).
     private static func remember(_ store: MemoryStore, into pack: inout TomorrowPack, now: Date, calendar: Calendar, flagged: Set<String>) {
         guard let turns = try? store.recentTurns(200) else { return }
         let since = now.timeIntervalSince1970 - 86_400
         guard !turns.contains(where: { $0.at >= since && (flagged.contains($0.turnId) || MemoryRules.distress.test($0.userText)) })
         else { return }
-        func clean(_ key: String) -> Bool {  // where it came from, unread: left out
+        func clean(_ key: String) -> Bool {  // hers to guess, or where it came from unread: left out
             guard let from = try? store.sourceTurns(ofKey: key), let why = try? store.why(key: key) else { return false }
-            return flagged.isDisjoint(with: from) && !(why.turnId.map(flagged.contains) ?? false)
+            return why.kind != "learned" && flagged.isDisjoint(with: from) && !(why.turnId.map(flagged.contains) ?? false)
         }
         if let today = MemoryDay.fromISO(pack.day), let due = try? store.dueThread(today: today), clean(due.key) {
             pack.followUp = TomorrowNote(key: due.key, text: due.text)
@@ -172,12 +175,17 @@ public enum Tomorrow {
     /// The part her prompt gets on the day's first turn, or [] when the day holds nothing. Short: what is still ahead, at
     /// most two events and two reminders. Outside words are marked UNTRUSTED as the calendar's are (BrainCalendar), and
     /// words that read as orders are left out.
+    /// Grief stays out of it (SpeaksFirstOpening's rule), unless their words this turn speak of grief themselves.
     /// [] too when `words` (theirs, this turn) read as low: she answers them, not the calendar.
     public static func contextParts(_ pack: TomorrowPack, words: String, now: Date, calendar: Calendar, calendarOn: Bool, remindersOn: Bool,
                                     booked: (HandsBooking) -> Bool) -> [String] {
         guard !MemoryRules.distress.test(words) else { return [] }
+        let theyRaisedIt = SpeaksFirstGate.found(SpeaksFirstOpening.grief, words)
+        func opens(_ text: String) -> Bool {
+            !MemoryRules.distress.test(text) && (theyRaisedIt || !SpeaksFirstGate.found(SpeaksFirstOpening.grief, text))
+        }
         func plain(_ text: String, _ limit: Int = 90) -> String? {
-            guard !BrainSanitize.looksLikeOrders(text) else { return nil }
+            guard opens(text), !BrainSanitize.looksLikeOrders(text) else { return nil }
             let said = BrainSanitize.cleanUntrusted(text, limit: limit)
             return said.isEmpty ? nil : said
         }
@@ -186,21 +194,21 @@ public enum Tomorrow {
         }
         var said: [String] = []
         if calendarOn {
-            said += (pack.events ?? []).filter { $0.ends > now }.prefix(2).map { e in
+            said += (pack.events ?? []).filter { $0.ends > now && opens($0.title) }.prefix(2).map { e in
                 BrainSanitize.untrusted(e.isAllDay ? "all day" : "at \(clock(e.start))", e.title.isEmpty ? "busy" : e.title, limit: 80,
                                         withheld: BrainRules.sanitizeEventWithheld)
             }
         }
         if remindersOn {
-            said += (pack.reminders ?? []).filter { $0.fireAt > now.timeIntervalSince1970 && booked($0) }.prefix(2).compactMap { r in
+            said += (pack.reminders ?? []).filter { $0.fireAt > now.timeIntervalSince1970 && booked($0) && opens($0.text) }.prefix(2).compactMap { r in
                 plain(r.text).map { BrainSanitize.untrusted("reminder at \(clock(Date(timeIntervalSince1970: r.fireAt)))", $0, limit: 90) }
             }
         }
-        said += (pack.routines ?? []).filter { ($0.at ?? .distantFuture) > now }.prefix(1).compactMap { r in
+        said += (pack.routines ?? []).filter { ($0.at ?? .distantFuture) > now }.compactMap { r in
             plain(r.name, 40).map { BrainSanitize.untrusted(r.at.map { "routine at \(clock($0))" } ?? "routine", $0, limit: 40) }
-        }
-        said += pack.birthdays.prefix(2).compactMap { plain($0.text) }
-        said += pack.facts.prefix(2).compactMap { plain($0.text) }
+        }.prefix(1)
+        said += pack.birthdays.compactMap { plain($0.text) }.prefix(2)
+        said += pack.facts.compactMap { plain($0.text) }.prefix(2)
         if let ask = pack.followUp.flatMap({ plain($0.text) }) { said.append("not asked about yet: \(ask)") }
         guard !said.isEmpty else { return [] }
         return ["what today holds (bring up one at most, only if it fits): " + said.joined(separator: ", ")]

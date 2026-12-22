@@ -1414,7 +1414,7 @@ public enum MorningLocal {
         if settings.healthContext, let sleepMinutes, sleepMinutes > 0 {
             parts.append("You slept \(BrainMoments.sleepText(sleepMinutes)).")
         }
-        if settings.calendarContext, let next = CalendarContext.next(events, now: now, limit: 1).first {
+        if settings.calendarContext, let next = CalendarContext.next(events.filter { !SpeaksFirstOpening.sore($0.title) }, now: now, limit: 1).first {
             parts.append(NextEventText.line(next, now: now, calendar: calendar, clock: clock, inHerWords: true) + ".")
         }
         return parts.joined(separator: " ")

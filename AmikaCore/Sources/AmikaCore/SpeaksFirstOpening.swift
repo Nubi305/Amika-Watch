@@ -129,6 +129,10 @@ public enum SpeaksFirstOpening {
     /// Grief and loss: code never opens these (her care rules leave those to them).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
 
+    /// Words of grief or distress: in nothing she opens with, whatever the source (their memory, a calendar title, a
+    /// reminder).
+    static func sore(_ text: String) -> Bool { SpeaksFirstGate.found(grief, text) || MemoryRules.distress.test(text) }
+
     /// THING from their words, or nil: a frame of their own, a cut of 1–4 lowercase words with a topic stem, and nothing
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or
     /// distress.

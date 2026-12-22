@@ -1018,8 +1018,10 @@ public enum BedtimeSchedule {
     /// `sameEvening` of that (quiet hours were moved later), tonight is left out: six weekly requests, one for each
     /// other weekday, until a later re-plan puts the nightly one back. The system has no "repeat from tomorrow", and
     /// this way no night but tonight is lost even if the app is not opened again for a week.
+    /// `gate`: the proactive gate's answer for the next one (the iPhone's; the Watch has no gate). Held in a care episode:
+    /// none is pending until a later re-plan; held for that night only (a snooze): that night is left out.
     public static func plan(settings: AmikaSettings, device: Device, memory: BedtimeMemory, now: Date,
-                            calendar: Calendar) -> BedtimePlan {
+                            calendar: Calendar, gate: ((ProactiveItem) -> ProactiveVerdict)? = nil) -> BedtimePlan {
         var memory = memory
         // Did the plan that was pending fire? Its last time up to now, if it was planned before that and not left out.
         if let h = memory.hour, let m = memory.minute, let since = memory.since,
@@ -1027,16 +1029,18 @@ public enum BedtimeSchedule {
            since < last, memory.skipped != last, memory.shown.map({ $0 < last }) ?? true {
             memory.shown = last
         }
-        guard let notice = notice(settings: settings, device: device) else {
+        let wanted = notice(settings: settings, device: device)
+        let next = wanted.flatMap { fireDates($0, after: now, count: 1, calendar: calendar).first }
+        let hold = wanted.flatMap { w in next.flatMap { gate?(item(w, at: $0)).reason } }
+        guard let notice = wanted, hold != .careEpisode else {
             memory.hour = nil
             memory.minute = nil
             memory.since = nil
             memory.skipped = nil
             return BedtimePlan(requests: [], remove: BedtimeNotice.allIdentifiers, memory: memory)
         }
-        let next = fireDates(notice, after: now, count: 1, calendar: calendar).first
         var skip: Date?
-        if let next, let shown = memory.shown, next.timeIntervalSince(shown) < sameEvening { skip = next }
+        if let next, hold != nil || memory.shown.map({ next.timeIntervalSince($0) < sameEvening }) ?? false { skip = next }
         if memory.hour != notice.hour || memory.minute != notice.minute || memory.skipped != skip || memory.since == nil {
             memory.since = now
         }
@@ -1054,6 +1058,11 @@ public enum BedtimeSchedule {
         }
         let keep = Set(requests.map(\.requestIdentifier))
         return BedtimePlan(requests: requests, remove: BedtimeNotice.allIdentifiers.filter { !keep.contains($0) }, memory: memory)
+    }
+
+    /// The wind-down as the gate sees it.
+    static func item(_ notice: BedtimeNotice, at date: Date) -> ProactiveItem {
+        ProactiveItem(id: BedtimeNotice.identifier, kind: .bedtime, topic: "bedtime", text: notice.body, at: date, recurring: true)
     }
 
     /// The last time a nightly notice fell at or before `now` (today's, else yesterday's).

@@ -97,7 +97,8 @@ enum PhoneTomorrow {
         let day = calendar.startOfDay(for: now)
         var found = pack
         if found?.ready(for: day, now: now, calendar: calendar, maxAge: TomorrowPack.firstTurnAge, talkedAt: talks.last(except: turnId)) != true {
-            found = await build(day: day, settings: settings, weather: false, now: now)  // no network while they wait
+            // no network, and a bound: her answer never waits for the pack (one that comes later is kept)
+            found = await Deadline.value(within: TomorrowPack.firstTurnWait) { await build(day: day, settings: settings, weather: false, now: now) }
         }
         guard let found else { return [] }
         return Tomorrow.contextParts(found, words: words, now: now, calendar: calendar, calendarOn: PhoneMorningDay.calendarOn(settings),

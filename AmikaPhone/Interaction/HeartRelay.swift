@@ -174,7 +174,8 @@ struct MomentsSettingsSection: View {
 /// D-62: the bedtime wind-down on the iPhone, only when no Watch app is installed (the Watch plans its own; one
 /// sender, never both). One repeating local notification at the start of quiet hours with the fixed text; no
 /// category (those are the alerts piece's). Planned again at launch, when settings change and when the Watch's state
-/// changes. Delete All removes every pending request (PhoneModel.wipeThisPhone).
+/// changes. Delete All removes every pending request (PhoneModel.wipeThisPhone). Through the one proactive gate, asked at
+/// each plan: a care episode takes it back until a later one.
 @MainActor
 enum BedtimePhone {
     /// `settings` nil: the saved ones (PhoneModel's "amika.settings"), the defaults when none are saved yet.
@@ -189,7 +190,8 @@ enum BedtimePhone {
             installed = WCSession.default.isWatchAppInstalled
         }
         apply(BedtimeSchedule.plan(settings: settings, device: .phone(paired: paired, watchAppInstalled: installed),
-                                   memory: memory(), now: Date(), calendar: .current))
+                                   memory: memory(), now: Date(), calendar: .current,
+                                   gate: { PhoneProactive.judge($0, settings: settings) }))
     }
 
     /// Delete All on the iPhone, after its stores and pending requests are gone: the defaults (bedtime on) are the
@@ -224,6 +226,7 @@ enum BedtimePhone {
             content.threadIdentifier = "Amika"
             content.interruptionLevel = .active
             content.userInfo = notice.userInfo
+            PhoneProactive.mark(content, .bedtime)
             var parts = DateComponents()
             parts.hour = notice.hour
             parts.minute = notice.minute
@@ -420,6 +423,8 @@ enum SpeaksFirstPhone {
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
+            // her visit to the Lock Screen greets them that morning: nothing for her mind to write
+            if slot.kind == .morning, !PhoneProactive.ledger.greetings(.visit, on: slot.fireDate, calendar: .current, now: now).isEmpty { continue }
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
                                                         asked: book.ledger.askedKeys)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle

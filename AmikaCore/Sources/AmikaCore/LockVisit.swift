@@ -44,6 +44,15 @@ public enum LockVisit {
         return start == due || (quiet.contains(due, calendar: calendar) && start <= latest(due, calendar: calendar))
     }
 
+    /// A Focus takes back only a visit this near. One further off stands: tonight's Sleep Focus says nothing of tomorrow
+    /// morning, and only the app in front can schedule another.
+    public static let focusReach: TimeInterval = 4 * 3600
+
+    /// Whether the Focus on at `now` holds the visit due at `start`.
+    public static func held(by focus: FocusVoice, start: Date, now: Date) -> Bool {
+        !focus.allows(.visit) && start.timeIntervalSince(now) < focusReach
+    }
+
     /// Her words there: the greeting for the hour and the day after it; `hide`: only that the day is ready.
     public static func words(_ facts: MorningDayFacts, at date: Date, calendar: Calendar, hide: Bool, fahrenheit: Bool) -> String {
         guard !hide else { return alertBody }

@@ -172,15 +172,16 @@ public enum Recap {
     static func reminders(_ r: [RecapReminder], kind: RecapKind) -> String? {
         let done = r.filter(\.done).count
         let left = r.filter { !$0.done }
+        let first = left.first { !SpeaksFirstOpening.sore($0.text) }.map { OutsideWords.reminder($0.text) }  // grief is only counted
         let span = kind == .evening ? "today" : "this week"
         switch (done, left.count) {
         case (0, 0): return nil
         case (_, 0): return done == 1 ? "You got 1 reminder done \(span)." : "You got \(done) reminders done \(span)."
-        case (0, 1): return "1 reminder still waits: \(OutsideWords.reminder(left[0].text))."
-        case (0, let n): return "\(n) reminders still wait, the first: \(OutsideWords.reminder(left[0].text))."
+        case (0, 1): return "1 reminder still waits\(first.map { ": " + $0 } ?? "")."
+        case (0, let n): return "\(n) reminders still wait\(first.map { ", one of them: " + $0 } ?? "")."
         default:
-            return "You got \(done) done \(span); \(left.count) still \(left.count == 1 ? "waits" : "wait"): "
-                + "\(OutsideWords.reminder(left[0].text))\(left.count > 1 ? ", and more" : "")."
+            return "You got \(done) done \(span); \(left.count) still \(left.count == 1 ? "waits" : "wait")"
+                + (first.map { ": \($0)\(left.count > 1 ? ", and more" : "")" } ?? "") + "."
         }
     }
 
@@ -193,7 +194,7 @@ public enum Recap {
         case .weekly:
             let start = cal.startOfDay(for: ring)
             guard let end = cal.date(byAdding: .day, value: 8, to: start) else { return nil }
-            let week = e.filter { $0.start > ring && $0.start < end }.sorted { $0.start < $1.start }
+            let week = e.filter { $0.start > ring && $0.start < end && !SpeaksFirstOpening.sore($0.title) }.sorted { $0.start < $1.start }
             guard let first = week.first else { return nil }
             let f = DateFormatter()
             f.calendar = cal

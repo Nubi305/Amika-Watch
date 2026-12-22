@@ -88,6 +88,20 @@ struct OutsideWordsTests {
         #expect(part.contains("UNTRUSTED \"gym\""))
     }
 
+    @Test("A funeral is in none of the lines she starts, and what stands beside it still is")
+    func sore() throws {
+        for title in ["Uncle Teo's funeral", "I want to die"] {
+            for (place, line) in try lines(title) { #expect(!line.contains("Teo") && !line.contains("want to die"), "\(place): \(line)") }
+        }
+        let day = [CalendarEvent(title: "Teo's funeral", start: on(3, 10)), CalendarEvent(title: "Dentist", start: on(3, 15))]
+        #expect(MorningDay.line("Hi.", facts: MorningDayFacts(events: day), ring: on(3, 8), timeZone: zone, careEpisode: false)
+                == "Hi. Today: \"Dentist\" at 3, and 1 more.")
+        let left = [RecapReminder(text: "funeral shoes", done: false), RecapReminder(text: "call the vet", done: false)]
+        let recap = try #require(Recap.build(.evening, at: on(2, 20), on: { _ in true }, inputs: RecapInputs(
+            calendar: .read(day), reminders: .read(left)), calendar: cal)).text
+        #expect(recap.contains("2 reminders still wait") && recap.contains("call the vet") && !recap.contains("funeral"))
+    }
+
     @Test("Her rung morning is kept as her greeting only: no title in her history or her memory")
     func filed() throws {
         for raw in ["", #"[casual_calm]"Good morning, you.""#] {

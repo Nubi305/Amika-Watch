@@ -46,9 +46,9 @@ enum OutsideWords {
         }
     }
 
-    /// Only what can be shown: nil for one withheld or empty.
+    /// Only what can be shown in a line she starts: nil for one withheld, empty, or of grief or distress.
     static func shown(_ raw: String, limit: Int = limit) -> String? {
-        guard case .quoted(let t) = screen(raw, limit: limit) else { return nil }
+        guard !SpeaksFirstOpening.sore(raw), case .quoted(let t) = screen(raw, limit: limit) else { return nil }
         return t
     }
 }

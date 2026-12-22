@@ -26,7 +26,7 @@ struct LockVisitLiveActivity: Widget {
                     Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.state.text).font(.system(.body, design: .rounded)).lineLimit(3)
+                    Text(context.state.text).font(.system(.body, design: .rounded)).lineLimit(3).privacySensitive()
                 }
             } compactLeading: {
                 Image(systemName: "sun.max.fill").foregroundStyle(AmikaColor.pink)

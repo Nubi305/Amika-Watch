@@ -63,4 +63,29 @@ struct LockVisitTests {
         #expect(say(13) == "Hi. Today: \"Dentist\" at 3.")
         #expect(say(8, hide: true) == "Your day is ready." && !say(8, hide: true).contains("Dentist"))
     }
+
+    @Test("Tonight's Focus holds a visit due soon, not tomorrow morning's")
+    func focus() {
+        for focus in [FocusVoice.nothing, .remindersOnly] {
+            #expect(LockVisit.held(by: focus, start: at(8), now: at(7)))
+            #expect(!LockVisit.held(by: focus, start: at(8, day: 6), now: at(23)))
+        }
+        #expect(!LockVisit.held(by: .all, start: at(8), now: at(7)))
+    }
+
+    @Test("A Focus takes back only the visit it holds, and its end plans the next")
+    func focusInTheApp() throws {
+        func read(_ path: String) throws -> String { try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8) }
+        let gate = try read("AmikaPhone/Services/PhoneProactive.swift")
+        #expect(gate.contains("PhoneLockVisit.dropHeld(by: newValue)") && !gate.contains("PhoneLockVisit.drop()"))
+        #expect(gate.contains("await PhoneLockVisit.plan(settings: settings)"))
+        let visit = try read("AmikaPhone/Services/PhoneLockVisit.swift")
+        #expect(!visit.contains("focus.allows(.visit)"))
+        #expect(visit.components(separatedBy: "LockVisit.held(by: PhoneProactive.focus, start: at").count == 3)
+        // one greeting a morning: the pending morning line goes, in her book and in the gate's
+        #expect(visit.contains("PhoneProactive.forget(lines)") && visit.contains("SpeaksFirstPhone.book.cancel(lines, now: now)"))
+        // her words stay private on a locked screen, on the Dynamic Island too
+        let widget = try read("AmikaWidgets/LockVisitLiveActivity.swift")
+        #expect(widget.components(separatedBy: "Text(context.state.text)").count == widget.components(separatedBy: ".privacySensitive()").count)
+    }
 }

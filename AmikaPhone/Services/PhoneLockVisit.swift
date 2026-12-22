@@ -58,18 +58,19 @@ enum PhoneLockVisit {
             end(activity.id)  // they opened Amika: it is read
         }
         if !on { drop(now: now) }
-        guard on, PhoneProactive.focus.allows(.visit), !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
+        guard on, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
               ActivityAuthorizationInfo().areActivitiesEnabled,
               let at = LockVisit.next(minutes: minutes, after: now, calendar: calendar) else { return }
         let id = LockVisit.identifier(at, calendar: calendar)
         if let start = waiting(now)?.attributes.start, LockVisit.stands(start, minutes: minutes, quiet: settings.quietHours, calendar: calendar) {
             return await refresh(settings: settings, now: now)
         }
+        guard !LockVisit.held(by: PhoneProactive.focus, start: at, now: now) else { return }
         drop(now: now)  // one waits at a time
         let began = epoch
         let text = await words(at: at, settings: settings)
         guard began == epoch, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()),
-              PhoneProactive.focus.allows(.visit), UIApplication.shared.applicationState == .active else { return }
+              !LockVisit.held(by: PhoneProactive.focus, start: at, now: Date()), UIApplication.shared.applicationState == .active else { return }
         let verdict = PhoneProactive.admit(LockVisit.item(at: at, text: text, calendar: calendar), settings: settings,
                                            careEpisode: false, latest: LockVisit.latest(at, calendar: calendar))
         guard case .pass(let start, _, _) = verdict.decision else { return }
@@ -79,6 +80,11 @@ enum PhoneLockVisit {
                                      alertConfiguration: AlertConfiguration(title: "Amika", body: "\(LockVisit.alertBody)", sound: .default),
                                      start: start)
             PhoneProactive.commit(id)
+            // one greeting a morning: a morning line still to ring that day gives way to it
+            let lines = MorningTrigger.wakes(at: start, calendar: calendar)
+                ? PhoneProactive.ledger.greetings(.morning, on: start, calendar: calendar, now: now).map(\.id) : []
+            PhoneProactive.forget(lines)
+            SpeaksFirstPhone.book.cancel(lines, now: now)
         } catch {
             PhoneProactive.release(id)  // Live Activities off or over iOS's limit: it uses none of the day's lines
             AmikaLog.app.info("lock visit not scheduled")
@@ -103,6 +109,11 @@ enum PhoneLockVisit {
             if activity.attributes.start > now { PhoneProactive.forget([activity.attributes.visitId]) }
             end(activity.id)
         }
+    }
+
+    /// A Focus began: a visit it would hold goes, one further off stands (LockVisit.held).
+    static func dropHeld(by focus: FocusVoice, now: Date = Date()) {
+        if let start = waiting(now)?.attributes.start, LockVisit.held(by: focus, start: start, now: now) { drop(now: now) }
     }
 
     private static func content(_ text: String, _ start: Date) -> ActivityContent<LockVisitAttributes.ContentState> {

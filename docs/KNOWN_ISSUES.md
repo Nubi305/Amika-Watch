@@ -127,6 +127,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   her lines back.
   - The next visit to the Lock Screen is planned only when Amika is opened (Apple asks for the app in front), so a day
     without opening her has none. It counts as one of the day's lines.
+  - A Focus that keeps her quiet takes back a visit due within four hours. When it ends, the next is planned at once only
+    with Amika open, else when they next open her. One further off stands (tonight's Sleep Focus is no word on
+    tomorrow), and is not looked at again: a Focus that began earlier and is still on at its time does not hold it.
+  - Grief is kept out of what she opens with by a list of words (SpeaksFirstOpening.grief: funeral, died, loss and the
+    like). A loss told in other words ("we lost her dad") is not on it.
+  - The nightly wind-down goes through the proactive gate on the iPhone only. The Watch plans its own and has no gate
+    ledger, so a care episode or a snooze does not hold it there.
   - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
   - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
   - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.

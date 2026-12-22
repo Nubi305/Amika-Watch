@@ -22,7 +22,7 @@ public enum FocusVoice: String, Codable, Sendable, CaseIterable {
         switch kind {
         case .checkIn: true
         case .asked, .herNoteAsked, .habit, .leave: self != .nothing
-        case .morning, .followUp, .howItWent, .recap, .birthday, .herNote, .visit: self == .all
+        case .morning, .followUp, .howItWent, .recap, .birthday, .herNote, .visit, .bedtime: self == .all
         }
     }
 

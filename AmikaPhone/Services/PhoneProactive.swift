@@ -2,6 +2,7 @@ import AVFoundation
 import AmikaCore
 import CallKit
 import Foundation
+import UIKit
 import UserNotifications
 
 /// The one proactive gate on the iPhone (AmikaCore ProactiveGate, tested there): its ledger on this phone, what is
@@ -50,6 +51,17 @@ enum PhoneProactive {
         return verdict
     }
 
+    /// The gate's answer with nothing reserved: for what stands as one repeating request (the bedtime wind-down).
+    static func judge(_ item: ProactiveItem, settings: AmikaSettings, now: Date = Date()) -> ProactiveVerdict {
+        let verdict = gate(settings).check(item, ledger: ledger, now: now, careEpisode: SpeaksFirstPhone.careEpisode(at: now), presence: presence)
+        if let reason = verdict.reason {
+            var book = ledger
+            book.held(reason)
+            ledger = book
+        }
+        return verdict
+    }
+
     /// Books a request for a line `admit` passed, awaiting iOS's answer (`PhoneHands.bookWait` at most): committed when
     /// iOS took it, released when it refused or did not answer in time (and one it takes after that is withdrawn, by
     /// its own id). True when booked.
@@ -73,17 +85,25 @@ enum PhoneProactive {
     private static func forFocus(_ request: UNNotificationRequest) -> UNNotificationRequest {
         guard let kind = ledger.entries.first(where: { $0.id == request.identifier })?.kind,
               let content = request.content.mutableCopy() as? UNMutableNotificationContent else { return request }
-        content.filterCriteria = FocusVoice.criteria(kind)
+        mark(content, kind)
         return UNNotificationRequest(identifier: request.identifier, content: content, trigger: request.trigger)
     }
 
-    /// The level of the Focus that is on now (HerFocusFilter); everything when none is, or none has a filter. A level that
-    /// holds her visit to the Lock Screen takes a waiting one back: iOS's filter is for notifications only.
+    static func mark(_ content: UNMutableNotificationContent, _ kind: ProactiveKind) { content.filterCriteria = FocusVoice.criteria(kind) }
+
+    /// The level of the Focus that is on now (HerFocusFilter); everything when none is, or none has a filter. iOS's
+    /// filter is for notifications only, so one that holds her visit to the Lock Screen takes back a visit due soon; when
+    /// it ends the next is planned at once with the app in front, else when they open it.
     static var focus: FocusVoice {
         get { UserDefaults.standard.string(forKey: FocusVoice.key).flatMap(FocusVoice.init) ?? .all }
         set {
+            let held = !focus.allows(.visit)
             UserDefaults.standard.set(newValue.rawValue, forKey: FocusVoice.key)
-            if !newValue.allows(.visit) { PhoneLockVisit.drop() }
+            if !newValue.allows(.visit) {
+                PhoneLockVisit.dropHeld(by: newValue)
+            } else if held, UIApplication.shared.applicationState == .active, let settings = PhoneIntentDoor.model?.settings {
+                Task { await PhoneLockVisit.plan(settings: settings) }
+            }
         }
     }
 

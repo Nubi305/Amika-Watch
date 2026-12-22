@@ -1149,6 +1149,29 @@ struct MomentsTests {
         #expect(Set(plan.remove + plan.requests.map(\.requestIdentifier)) == Set(BedtimeNotice.allIdentifiers))
     }
 
+    /// review-67: the iPhone's wind-down asks the proactive gate.
+    @Test func theBedtimeWindDownGoesThroughTheGate() throws {
+        let now = at(2026, 12, 2, 15, 0)
+        func plan(_ hold: ProactiveHold?, _ memory: BedtimeMemory = BedtimeMemory()) -> BedtimePlan {
+            BedtimeSchedule.plan(settings: AmikaSettings(), device: .phone(paired: false, watchAppInstalled: false), memory: memory, now: now, calendar: ny) { item in
+                #expect(item.kind == .bedtime && item.at == at(2026, 12, 2, 23, 0))
+                return ProactiveVerdict(decision: hold.map { .skip($0) } ?? .pass(at: item.at, interruption: .active, voice: false), replaces: [])
+            }
+        }
+        #expect(plan(nil).requests == [BedtimeNotice(hour: 23, minute: 0)])
+        // a care episode: none at all, and the pending one goes; a later plan brings it back
+        let care = plan(.careEpisode, plan(nil).memory)
+        #expect(care.requests.isEmpty && care.remove == BedtimeNotice.allIdentifiers)
+        #expect(plan(nil, care.memory).requests.count == 1)
+        // a snooze: tonight (a Wednesday, weekday 4) is left out
+        let snoozed = plan(.snoozed)
+        #expect(snoozed.requests.count == 6 && !snoozed.requests.contains { $0.weekday == 4 })
+        func read(_ path: String) throws -> String { try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8) }
+        let phone = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(phone.contains("gate: { PhoneProactive.judge($0, settings: settings) }") && phone.contains("PhoneProactive.mark(content, .bedtime)"))
+        #expect(try read("AmikaPhone/Services/PhoneHands.swift").contains("BedtimePhone.plan()"))
+    }
+
     /// Review NB4: quiet hours moved later after tonight's notice fired: no second wind-down the same evening.
     @Test func movingQuietHoursLaterDoesNotBringASecondWindDownTonight() {
         func settings(_ hour: Int, _ minute: Int = 0) -> AmikaSettings {

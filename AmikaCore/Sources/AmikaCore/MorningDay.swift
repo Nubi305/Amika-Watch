@@ -83,7 +83,9 @@ public enum MorningDay {
         let today = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.isAllDay && $0.start <= day && $0.ends > day) }
             .sorted { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
         guard !today.isEmpty, limit > 0 else { return nil }
-        let named = today.prefix(limit).map { $0.isAllDay ? OutsideWords.event($0.title) : "\(OutsideWords.event($0.title)) at \(time($0.start, cal))" }
+        // a funeral is never what she opens with: it only counts among the rest
+        let named = today.filter { !SpeaksFirstOpening.sore($0.title) }.prefix(limit).map { $0.isAllDay ? OutsideWords.event($0.title) : "\(OutsideWords.event($0.title)) at \(time($0.start, cal))" }
+        guard !named.isEmpty else { return nil }
         let more = today.count - named.count
         let list = named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]
         return "Today: \(list)" + (more > 0 ? ", and \(more) more." : ".")

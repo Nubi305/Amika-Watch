@@ -76,6 +76,7 @@ final class PhoneHands {
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
+                BedtimePhone.plan()  // review-67: and the nightly wind-down (the gate holds it; a later plan books it again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
