@@ -46,8 +46,11 @@ Before any TestFlight upload, the lead sends release-qa a sha. release-qa (Fable
 Decision: release-qa issued HOLD on batch64 (`5ffe331cd`) at once, and did not wait for Stability run 50951881460.
 Why: the drawn character is on screen (R-27806), so no bar result could turn the verdict into SHIP; the bar run was queued for hours behind build 51's bar.
 Rejected: waiting for the bar run before giving the verdict.
+Why: the drawing is still in the build, shown by the Safe Mode Home capture from Compile run 50945166446 (`crash-shield-safe-mode-home`), where the built-in drawn girl, asleep, fills Home. The drawing code is still present in `Shared/AliveBodyView.swift` (`BodyCanvas`), `AmikaPhone/Float/FloatRenderer.swift:42-44`, `Shared/AmikaFace.swift`, the Watch views and the Live Activity, and the one-look work is not in this batch.
+Why not wait: the product bar run 50951881460 had not started. It is queued behind build 51's bar (run 50947221124), which is on the first of three seeds, each allowed up to 4 hours, so the result was hours away.
+Why HOLD also rests on coverage gaps: the Compile printed only 5 iPhone screenshots (light, default text size, about 195 px wide), with no Watch, widget, Lock Screen, floating window or setup captures and nothing in dark or large text. The release build was not compiled on this commit; the release-probe job was green only because it printed "no release probe asked", and KSCrash and the freeze probe were checked in Debug only.
 
-<!-- librarian {"since":"2026-12-22","evidence":["2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["2e1aa9dc:L329 agent"],"by":["claude-code"]} -->
 
 ## F-ci-46400 Stability product-bar runs queue for hours behind each other
 Stability run 50951881460 (product bar on batch64 6cfb9de28) was queued at 02:57 UTC behind build 51's bar run 50947221124. Its jobs are product-bar (0), (1) and (2), one per seed, each allowed up to 4 hours. A pending bar result cannot be read until its jobs finish; the job log returns 404 until the job ends (F-ci-89).
