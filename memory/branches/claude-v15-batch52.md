@@ -394,3 +394,15 @@ Tried 1f9833690 on the real full-body picture (2026-12-22, fields drawn with the
 Why: The video model smeared her arm and hand in every arm move (and left a sixth ghost finger); patching its frames never go
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27809 Focus: she functions and is proactive on the phone and the Watch (messages, calls, maps)
+The person, 2026-12-22: "Much better. but let's focus on making her actually function and actually being able to do things and actually being proactive on your phone, on your Apple Watch, actually knowing if someone is messing you to message back or who's calling you or maps locations for you, get her actually doing things proactively and keep going max power. Nothing's off limits". The lead's reading: the work that ships first is what makes her act and speak first on the iPhone and Watch: replies to chosen people (her-messages), speaking first by default (her-sense), the Watch alone (watch-alone), routines and her morning, understanding the ask (ask-right). Art continues behind it.
+Why: The person's words, 2026-12-22, after approving the redone wave
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27828 Her wave from jointed pieces of her own drawing is approved; the other moves follow the same way
+What was off in the first pass and is fixed in the third: the hand held out sideways on the way up and down, two skin tones on the raised arm (now one drawing: the film frame's own upper arm, forearm and hand, the forearm a second layer that swings about the elbow, the wrist a smooth bend), the wave on twos beside a face on every frame (now every tick), nothing else moving (her hair and skirt follow her lean, her sleeve's frill lifts with her arm). Scripts in the private art folder under arm/: rig3.py bake. Rejected: frames from the video model for arm moves. Pack v11 holds it (phone-full 249 files); the import check is not run yet.
+Why: The person on the third pass (amika_wave_3.mp4), 2026-12-22: "Much better"; the first pass was "a little off"
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
