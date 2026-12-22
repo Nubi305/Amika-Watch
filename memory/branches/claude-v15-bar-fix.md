@@ -205,3 +205,25 @@ Tried: the first gate version used `firstSentence`, which waits for the next sen
 Before the fast-Stop change: download one start, pause and resume at 149823391 bytes, ready 55 s after the start; Stop before a word 12 s (ended with the 17 s model load), mid-reply 1 s, background answered, CRASH-NONE. One reply was 'You're the one who asked for a reply. This is how I should respond.': talk about replying, not copied prompt text, so PromptLeak is not expected to catch it. The same line came for two turns running; the repeat guard looks inside one reply only.
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-phone-mind-56800 Her last reply word for word, and her talk about replying, are gated (bar-fix)
+Run 51019614674, Qwen 0.5B: 'It was a bit hard today.' to two different messages was her own repeat (each turn wrote 17 tokens; the probe read the new bubble), not an old bubble. PromptLeak.earlier: a whole reply equal to one of her last 3 is written again without the exchange she copied; never on the same message or an ask to say it again. A rule per sentence was rejected: it fired on 47 of 581 recorded good replies ('You deserve it.'); whole replies: 0 of 581. PromptLeak.aboutReplying ends 'This is how I should respond.'; off when their message is about replies. A turn stopped before a word is not in the next prompt (26 messages both times in the log, and a test). Gap: a copied sentence after a short new one ('Hey. It was a bit hard today.') passes.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-56814 Repeat guard: a whole reply equal to one of her last three replies is rewritten once
+Decision: when a whole reply equals one of her last three replies, it is rewritten once without the copied exchange. The Bar probe fails if the new bubble is missing or equals the bubble before it.
+Why: the lead's point 3. The repeated line 'It was a bit hard today.' was her own second generation, not an old bubble the probe read.
+Rejected: a sentence-level guard only, because it does not catch a whole repeated reply.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1994 agent","59bbbead:L1974 agent","59bbbead:L1983 agent","59bbbead:L2002 agent"],"by":["claude-code"]} -->
+
+## F-merge-56800 claude/v15-crash-hunt 3b63dca3a merges into claude/v15-bar-fix: app code clean, two conflicts
+A trial merge in a throwaway worktree (`git merge --no-commit 3b63dca3a`) left the app code clean. Conflicts only in `AmikaPhoneUITests/ReleaseProbeUITests.swift` and `docs/compile/REQUEST.md`. Resolve both before pushing bar-fix (the lead asked for the trial merge first).
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1937 tool","59bbbead:L1948 tool"],"by":["claude-code"]} -->
+
+## F-phone-mind-56801 Prompt-leak gate on Linux: 0 false fires on 581 ordinary replies
+Linux run of the bar-fix gate (PromptLeak): 49 targeted tests pass. On 581 ordinary replies: 0 false fires, 0 repeats cut, 0 written again. 33 remembered facts, 0 lost. About 0.024 s a turn. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-22","evidence":["59bbbead:L1988 tool","59bbbead:L2002 agent"],"by":["claude-code"]} -->
