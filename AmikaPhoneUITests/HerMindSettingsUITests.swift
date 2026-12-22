@@ -38,16 +38,19 @@ final class HerMindSettingsUITests: XCTestCase {
         app.launch()
         let words = app.staticTexts["onboardingMindAsk"].firstMatch
         XCTAssertTrue(app.buttons["onboardingNext"].firstMatch.waitForExistence(timeout: 600), "the first step")
-        let started = Date()
-        // Meet Amika, her look (when offered), the disclaimer: on to her mind's step, whichever are shown.
-        while !words.exists, Date().timeIntervalSince(started) < 600 {
-            for id in ["onboardingLookLater", "onboardingAgree", "onboardingNext"] {
-                let button = app.buttons[id].firstMatch
-                if !words.exists, button.exists, button.isHittable { button.tap(); break }
+        let title = app.staticTexts["onboardingTitle"].firstMatch
+        // Meet Amika, her look (when offered), the disclaimer: one tap a step, then wait for the next title, so a
+        // tap never lands on her mind's own Next.
+        for _ in 0..<4 where !words.exists {
+            let step = title.label
+            for id in ["onboardingLookLater", "onboardingAgree", "onboardingNext"] where app.buttons[id].firstMatch.exists {
+                app.buttons[id].firstMatch.tap()
+                break
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            let next = NSPredicate(format: "identifier == 'onboardingTitle' AND label != %@", step)
+            XCTAssertTrue(app.staticTexts.matching(next).firstMatch.waitForExistence(timeout: 600), "the step after '\(step)'")
         }
-        XCTAssertTrue(words.exists, "her mind's step")
+        XCTAssertTrue(words.waitForExistence(timeout: 600), "her mind's step")
         XCTAssertEqual(words.label, MindDownloadText.ready)
         for id in ["mindReadyNotice", "mindProgressLine"] {
             XCTAssertFalse(app.descendants(matching: .any)[id].exists, "\(id): a second line about the same thing")
