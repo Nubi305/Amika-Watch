@@ -27,7 +27,10 @@ struct FreezeLogTests {
         var now = 9.9
         var out: [Double] = []
         while now < end + 1 {
-            switch watch.next(now: now, running: now >= 10 && now < end ? 10 : nil) {
+            switch watch.next(now: now, running: now >= 10 && now < end ? 10 : nil, passes: now >= 10 ? 1 : 0) {
+            case .park:
+                if now >= end { return out }
+                now = 10  // the pass that begins wakes it
             case .wait(let pause): now = wakes(now + pause)
             case .sample(let pass, let after):
                 #expect(pass == 10)
@@ -38,18 +41,74 @@ struct FreezeLogTests {
     }
 
     @Test func aLongStopIsLookedAtSevenTimesAndAShortOneNever() {
-        #expect(looks(passUntil: 10.2).isEmpty)
+        #expect(looks(passUntil: 10.15).isEmpty)
         let long = looks(passUntil: 39)
         #expect(long.count == 7)
         for (seen, asked) in zip(long, FreezeWatch.sampleAt) { #expect(seen >= asked && seen < asked + 0.02) }
         #expect(looks(passUntil: 10.4).count == 1)
+        // A stop just past the threshold, which is counted, was looked at too.
+        #expect(looks(passUntil: 10 + FreezeLog.threshold).count == 1)
+        #expect((FreezeWatch.sampleAt.first ?? 1) + 0.03 < FreezeLog.threshold && FreezeWatch.busyWait <= FreezeWatch.sampleAt.first ?? 0)
+    }
+
+    @Test func anIdleAppIsNotWokenAndABusyOneIsLookedAtOnTime() {
+        var watch = FreezeWatch()
+        #expect(watch.next(now: 10, running: nil, passes: 0) == .park)
+        // Woken by a pass; it was over at once: one wait more, then parked again.
+        #expect(watch.next(now: 20, running: nil, passes: 1, wokenAt: 20) == .wait(FreezeWatch.busyWait))
+        #expect(watch.next(now: 20.2, running: nil, passes: 1) == .park)
+        // An animation's short passes, 60 a second for 10 s: the clock is read about five times a second, never parked.
+        var now = 30.0
+        var turns = 0
+        var woken: Double? = now
+        while now < 40 {
+            guard case .wait(let pause) = watch.next(now: now, running: nil, passes: 1 + Int((now - 29.9) * 60), wokenAt: woken) else {
+                Issue.record("parked or looked at an animation")
+                return
+            }
+            woken = nil
+            turns += 1
+            now += pause
+        }
+        #expect(turns <= 51)
+        // A pass that begins just after a look is still looked at before it counts as a stop.
+        guard case .wait(let pause) = watch.next(now: 50.19, running: 50, passes: 5000, wokenAt: 50) else { Issue.record("too soon"); return }
+        guard case .sample(_, let after) = watch.next(now: 50.19 + pause, running: 50, passes: 5000) else { Issue.record("no look"); return }
+        #expect(after < FreezeLog.threshold)
+    }
+
+    @Test func anAppSuspendedAsItsProbeWakesIsNotAFreeze() {
+        var watch = FreezeWatch()
+        #expect(watch.next(now: 10, running: nil, passes: 0) == .park)
+        // Idle for an hour is no sleep; but asked to wake at 3600 and awake at 4200, the app was suspended.
+        guard case .wait = watch.next(now: 4200, running: 3600, passes: 1, wokenAt: 3600) else { Issue.record("sampled a sleep"); return }
+        #expect(watch.sleptIn(from: 3600, to: 4201))
+        var awake = FreezeWatch()
+        #expect(awake.next(now: 10, running: nil, passes: 0) == .park)
+        _ = awake.next(now: 3600.01, running: 3600, passes: 1, wokenAt: 3600)
+        #expect(!awake.sleptIn(from: 3600, to: 3601))
+    }
+
+    @Test func aLoopInAModeOfItsOwnIsNoStop() {
+        let watched: Set<String> = ["kCFRunLoopDefaultMode"]
+        #expect(FreezeWatch.judge(loopWaits: false, mode: "kCFRunLoopDefaultMode", watched: watched) == .working)
+        #expect(FreezeWatch.judge(loopWaits: false, mode: nil, watched: watched) == .working)  // the launch
+        #expect(FreezeWatch.judge(loopWaits: true, mode: "kCFRunLoopDefaultMode", watched: watched) == .idle)
+        #expect(FreezeWatch.judge(loopWaits: true, mode: "SheetMode", watched: watched) == .unwatched(mode: "SheetMode"))
+        #expect(FreezeWatch.judge(loopWaits: false, mode: "SheetMode", watched: watched) == .unwatched(mode: "SheetMode"))
+    }
+
+    @Test func aStopWithNoSampleSaysSo() {
+        var log = FreezeLog()
+        log.record(Freeze(startedAt: 5, seconds: 0.26, ended: true, samples: []))
+        #expect(log.lines.contains("No sample: it was over before the probe's look"))
     }
 
     @Test func aSuspendedAppIsNotAFreeze() {
         var watch = FreezeWatch()
-        guard case .wait(let pause) = watch.next(now: 10, running: 9.95) else { Issue.record("looked too soon"); return }
+        guard case .wait(let pause) = watch.next(now: 10, running: 9.95, passes: 1) else { Issue.record("looked too soon"); return }
         // Suspended for ten minutes in the middle of a pass.
-        guard case .wait = watch.next(now: 10 + pause + 600, running: 9.95) else { Issue.record("sampled a sleep"); return }
+        guard case .wait = watch.next(now: 10 + pause + 600, running: 9.95, passes: 1) else { Issue.record("sampled a sleep"); return }
         #expect(watch.sleptIn(from: 9.95, to: 620))
         #expect(!watch.sleptIn(from: 700, to: 703))
     }
@@ -76,9 +135,10 @@ struct FreezeLogTests {
 
     @Test func aFrameHoldsNamesOfCodeOnly() {
         #expect(NativeCrash.frame(image: "AmikaPhone", symbol: nil, offset: 6699, isOwn: true) == "AmikaPhone +0x1a2b")
-        #expect(NativeCrash.frame(image: "UIKitCore", symbol: "-[UIView layout]", offset: 5, isOwn: false) == "UIKitCore -UIViewlayout")
+        #expect(NativeCrash.frame(image: "UIKitCore", symbol: "-[UIView layout]", offset: 5, isOwn: false) == "UIKitCore -[UIView.layout]")
         #expect(NativeCrash.frame(image: nil, symbol: nil, offset: nil, isOwn: false) == "unknown")
-        #expect(NativeCrash.cleanFrame("AmikaPhone Marisol said hello there").split(separator: " ").count == 2)
+        #expect(NativeCrash.cleanFrame("AmikaPhone Marisol said hello there") == "AmikaPhone <hidden>")
+        #expect(NativeCrash.cleanFrame("AmikaPhone Marisol said hello there +0x1a") == "AmikaPhone <hidden> +0x1a")
         for id in ["0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0", "00008150-001A2B3C4D5E6F70", "10.0.0.17",
                    "0123456789abcdef0123456789abcdef"] {
             #expect(!NativeCrash.identifier(id, limit: 100).contains(id))
@@ -153,9 +213,9 @@ struct FreezeLogTests {
 
     @Test func aSuspensionDuringALookIsSeenToo() {
         var watch = FreezeWatch()
-        guard case .sample = watch.next(now: 10.3, running: 10) else { Issue.record("no look"); return }
-        guard case .sample = watch.next(now: 13, running: 10) else { Issue.record("a slow look cost the freeze"); return }
-        guard case .wait = watch.next(now: 610, running: 10) else { Issue.record("sampled a sleep"); return }
+        guard case .sample = watch.next(now: 10.3, running: 10, passes: 1) else { Issue.record("no look"); return }
+        guard case .sample = watch.next(now: 13, running: 10, passes: 1) else { Issue.record("a slow look cost the freeze"); return }
+        guard case .wait = watch.next(now: 610, running: 10, passes: 1) else { Issue.record("sampled a sleep"); return }
         #expect(watch.sleptIn(from: 10, to: 611))
         var log = FreezeLog()
         log.record(freeze(2, at: 10, ended: false))
@@ -194,6 +254,60 @@ struct FreezeLogTests {
         #expect(shield.recordFreezes(log, generation: 0, now: 1_800_000_031) == nil)
         #expect(shield.shelf.all().isEmpty && !FileManager.default.fileExists(atPath: file))
         #expect(shield.recordFreezes(log, generation: shield.freezeGeneration, now: 1_800_000_050) != nil)
+    }
+
+    /// What came from the Watch, or from a file, is cut again on the iPhone: neither is trusted to have been.
+    @Test func freezesFromTheWireOrAFileAreCutAgain() throws {
+        let said = "she said her sister Marisol is sick"
+        let dirty = """
+        {"count":1,"overASecond":1,"totalSeconds":3,"longest":[\((0..<9).map { """
+            {"startedAt":\($0 + 12),"seconds":3,"ended":true,"samples":[\((0..<12).map { _ in """
+                {"after":0.2,"frames":["0 AmikaPhone \(said)","\(said)","1 /Users/marisolq/Library main"]}
+                """ }.joined(separator: ","))]}
+            """ }.joined(separator: ","))]}
+        """
+        let log = try JSONDecoder().decode(FreezeLog.self, from: Data(dirty.utf8))
+        func isCut(_ log: FreezeLog?) {
+            #expect(log?.longest.count == FreezeLog.kept)
+            for freeze in log?.longest ?? [] {
+                #expect(freeze.samples.count == FreezeLog.maxSamples)
+                #expect(freeze.samples.allSatisfy { $0.frames == ["0 AmikaPhone <hidden>", "1 <hidden> main"] })
+            }
+        }
+        #expect(log.longest.first?.samples.first?.frames.first?.contains(said) == true)  // decoded as given: the test bites
+        isCut(log.cleaned())
+        let made = ShieldReport(id: "w-1", app: "Apple Watch", kind: .hang, version: "1.5", build: "41", device: "Watch7,3",
+                                os: "watchOS 27.2", madeAt: 1_800_000_000, freezes: log)
+        isCut(made.freezes)
+        var tampered = made  // changed after its init, as a sender that does not clean would send it
+        tampered.freezes = log
+        var wire = made.wire()
+        wire["report"] = try JSONEncoder().encode(tampered)
+        isCut(try #require(ShieldReport(wire: wire)).freezes)
+        // The last run's own file, read at the next launch.
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = launch(dir, now: 1_800_000_000)
+        first.cameToFront()
+        var own = FreezeLog()
+        own.record(freeze(16, ended: false))
+        first.recordFreezes(own, generation: 0, now: 1_800_000_030)
+        let file = dir.appendingPathComponent("freezes.json")
+        var kept = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        kept["log"] = try JSONSerialization.jsonObject(with: Data(dirty.utf8))
+        try JSONSerialization.data(withJSONObject: kept).write(to: file)
+        isCut(try #require(launch(dir, now: 1_800_000_100).offer).freezes)
+    }
+
+    /// Memory introspection would copy strings near the crash into the report; the console log is the app's own words.
+    @Test func theCatcherReadsNoMemoryAndNoConsole() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repo.appendingPathComponent("Shared/NativeCrashCatcher.swift"), encoding: .utf8)
+        let code = source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.hasPrefix("//") }
+        for option in ["enableMemoryIntrospection", "addConsoleLogToReport", "printPreviousLogOnStartup", "enableSwapCxaThrow"] {
+            #expect(code.filter { $0.contains(option) } == ["config.\(option) = false"], "\(option) must be off, set once")
+        }
     }
 
     /// KSCrash's own watchdog monitor stays off (it allocates with every thread suspended), and the probe walks the main

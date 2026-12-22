@@ -3,7 +3,7 @@ import Foundation
 // crash-shield, native catcher (D-27808): what KSCrash (2.6.1, MIT, local-only: Shared/NativeCrashCatcher.swift) left
 // about the last run, cut to fixed fields with no personal text: the kind of crash, the signal and Mach exception
 // names, an exception's NAME (never its reason: a message may quote data), and the crashed thread's frames as image
-// and symbol, identifier characters only. Also the out-of-memory, thermal and CPU kills KSCrash works out at the next
+// and symbol, each only when it has the shape of a code name. Also the out-of-memory, thermal and CPU kills KSCrash works out at the next
 // launch (its termination reports), which MetricKit and the shield's own guard do not give.
 //
 // The pattern says what kind of failure it was, in words the card can use ("a memory problem", "she froze"):
@@ -82,45 +82,100 @@ public struct NativeCrash: Codable, Sendable, Equatable {
         self.frames = frames.prefix(Self.frameLimit).map(Self.cleanFrame).filter { !$0.isEmpty }
     }
 
-    /// "image symbol", "image +0x1a2b" or "image symbol +0x1a2b": each part cut to identifier characters; the offset
-    /// (in the image, for the dSYM of this build) only when it is one.
+    /// "image symbol", "image +0x1a2b" or "image symbol +0x1a2b": the image and the symbol each kept only in the shape
+    /// of a code name; the offset (in the image, for the dSYM of this build) only when it is one.
     public static func cleanFrame(_ frame: String) -> String {
-        var parts = frame.split(separator: " ", maxSplits: 2).map(String.init)
+        var parts = frame.split(separator: " ").map(String.init)
+        guard !parts.isEmpty else { return "" }
+        let image = parts.removeFirst()
         var offset: String?
-        if parts.count > 1, let last = parts.last, last.range(of: "^\\+0x[0-9a-f]{1,10}$", options: .regularExpression) != nil {
+        if let last = parts.last, isOffset(last) {
             offset = last
             parts.removeLast()
         }
-        // No third part but an offset: two words after the image are not a name of code, and stay glued as one.
-        let names = [parts.first, parts.count > 1 ? parts.dropFirst().joined() : nil].compactMap { $0 }
-        return (names.map { identifier($0, limit: 100) }.filter { !$0.isEmpty } + [offset].compactMap { $0 }).joined(separator: " ")
+        // Whatever stands between is one name, spaces and all: a sentence has no code name's shape, and goes whole.
+        let symbol = parts.isEmpty ? nil : identifier(parts.joined(separator: " "), limit: 100)
+        return [imageName(image), symbol, offset].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private static func isOffset(_ text: String) -> Bool {
+        guard text.hasPrefix("+0x"), (4...13).contains(text.utf8.count) else { return false }
+        return text.utf8.dropFirst(3).allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 
     /// A frame's line. The app's own code always carries its offset: a Release build's own functions have no name on the
     /// device (the dSYMs are in the archive), and the nearest name found can be a wrong one.
     public static func frame(image: String?, symbol: String?, offset: UInt64?, isOwn: Bool) -> String {
         let where_ = offset.flatMap { isOwn || symbol == nil ? "+0x" + String($0, radix: 16) : nil }
-        return cleanFrame([image.map { identifier($0, limit: 60) } ?? "unknown", symbol.map { identifier($0, limit: 100) }, where_]
-            .compactMap { $0 }.joined(separator: " "))
+        return [image.map(imageName) ?? "unknown", symbol.map { identifier($0, limit: 100) }, where_]
+            .compactMap { $0 }.joined(separator: " ")
     }
 
-    /// Letters, digits and `_ $ . : < > , - ( )`, no space: names of code, never a sentence (the one space in a frame
-    /// is put between its image and its symbol here). Anything else is dropped; at most `limit` characters.
+    /// What stands in for a name that has not the shape of one.
+    public static let hidden = "<hidden>"
+
+    /// The shapes a symbol, an exception's type or a code word can have; anything else is `hidden`, whole. Nothing is
+    /// cut out of a name to make it fit: "she said" without its space would pass for one (review-58).
+    /// - C, mangled Swift (`$s...`) and mangled C++ (`_ZN...`): letters, digits, `_` and `$`; the last part may be a
+    ///   compiler's own (`.cold.1`, `.resume.0`; LLVM's `.llvm.` and its number say nothing, and go);
+    /// - a C++ type: `std::__1::system_error`, `detail::error<char,int>`;
+    /// - Objective-C, alone or a block in it: `-[UIView(Layout) setFrame:]`, `__42-[UIView layout]_block_invoke_2`; its
+    ///   space is kept as a dot (`-[UIView.layout]`), a frame's own spaces part its image, symbol and offset;
+    /// - the linker's stubs: `objc_msgSend$initWithFrame:style:`, `DYLD-STUB$$objc_release`;
+    /// - what the system says when it has no name, and a bare number of at most three digits (a code).
+    private static let shape = try? NSRegularExpression(pattern: "^(?:"
+        + "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.(?:cold|resume|destroy|cleanup|part|isra|constprop|[0-9]{1,6})(?:\\.[0-9]{1,6})?)?"
+        + "|~?[A-Za-z_][A-Za-z0-9_]*(?:::~?[A-Za-z_][A-Za-z0-9_]*|<[A-Za-z0-9_:,<>*&]*>?)+"
+        + "|(?:_+[0-9]*_*)?[-+]\\[[A-Za-z_][A-Za-z0-9_$.]*(?:\\([A-Za-z0-9_]*\\)?)?(?:[ .][A-Za-z_:][A-Za-z0-9_$:]*)?\\]?"
+        + "(?:_block_invoke(?:_[0-9]{1,4})?)?(?:\\.[a-z]{1,10})?(?:\\.[0-9]{1,6})?"
+        + "|objc_msgSend\\$[A-Za-z_][A-Za-z0-9_$:]*|DYLD-STUB\\$\\$[A-Za-z0-9_$]+"
+        + "|<redacted>|<deduplicated_symbol>|<hidden>|[0-9]{1,3})$")
+    /// A binary's file: `UIKitCore`, `libsystem_kernel.dylib`, `libc++.1.dylib`, `AmikaPhone.debug.dylib`.
+    private static let imageShape = try? NSRegularExpression(
+        pattern: "^(?:[A-Za-z_][A-Za-z0-9_+-]*(?:(?:\\.[A-Za-z0-9]{1,5}){0,3}\\.dylib)?|<hidden>)$")
+    /// What has a name's letters and is none: a phone number's digits, a long hex id (a UUID with or without its
+    /// dashes, a device's), a home folder's path without its slashes.
+    private static let notCode = try? NSRegularExpression(
+        pattern: "[0-9]{3}[-_.]?[0-9]{3}[-_.]?[0-9]{4}|[0-9A-Fa-f]{8}([-_])[0-9A-Fa-f]{4}\\1|[0-9A-Fa-f]{8}[-_][0-9A-Fa-f]{16}"
+            + "|[0-9A-Fa-f]{32}|[Uu]sers[a-z]")
+    /// The hash in a private Swift type's mangled name, always written `33_` and its 32 digits (cut short at the end).
+    private static let privateHash = try? NSRegularExpression(pattern: "33_[0-9A-F]{1,32}")
+
+    /// A name of code, whole and in one of `shape`'s forms, at most `limit` characters; else `hidden`. What this can
+    /// not tell: a single short word shaped like a name (`Marisol`) is one, as `main` is.
     public static func identifier(_ text: String, limit: Int) -> String {
-        let allowed = text.unicodeScalars.filter {
-            ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || "_$.:<>,-()".unicodeScalars.contains($0)
+        guard !text.isEmpty else { return "" }
+        var name = text
+        if let llvm = name.range(of: ".llvm."), name[llvm.upperBound...].allSatisfy(\.isASCIIDigitChar) { name = String(name[..<llvm.lowerBound]) }
+        if name.utf8.count > limit {  // a long mangled name: its end goes, a compiler's suffix first
+            guard name.utf8.count <= 4000, isName(name, shape) else { return hidden }
+            if !name.contains("["), let dot = name.firstIndex(of: ".") { name = String(name[..<dot]) }
+            name = String(name.prefix(limit))
         }
-        return scrub(String(String(String.UnicodeScalarView(allowed)).prefix(limit)))
+        guard isName(name, shape) else { return hidden }
+        return name.replacingOccurrences(of: " ", with: ".")
     }
 
-    /// What crash-intake's reader also blanks (asc_crashes.py): a UUID, a device id, a long hex id, an IP address,
-    /// standing alone. A Swift private name's hash sits between underscores and letters, and stays.
-    private static let ids = ["[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}",
-                              "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}", "[0-9A-Fa-f]{32,}", "[0-9]{1,3}(\\.[0-9]{1,3}){3}"]
-        .map { "\\b" + $0 + "\\b" }.joined(separator: "|")
+    static func imageName(_ text: String) -> String {
+        guard !text.isEmpty else { return "unknown" }
+        return text.utf8.count <= 60 && isName(text, imageShape) ? text : hidden
+    }
 
-    static func scrub(_ text: String) -> String {
-        text.replacingOccurrences(of: ids, with: "<id>", options: .regularExpression)
+    private static func isName(_ text: String, _ shape: NSRegularExpression?) -> Bool {
+        guard let shape, let notCode, let privateHash else { return false }
+        func whole(_ text: String) -> NSRange { NSRange(text.startIndex..., in: text) }
+        guard text.utf8.allSatisfy({ $0 >= 32 && $0 < 127 }), shape.firstMatch(in: text, range: whole(text)) != nil else { return false }
+        // Words are written apart in code (camelCase, under_scores); a sentence glued together is one long run of small
+        // letters. The system's libraries do have long ones (libsystem_networkextension).
+        if !text.hasPrefix("lib") {
+            var run = 0
+            for byte in text.utf8 {
+                run = (97...122).contains(byte) ? run + 1 : 0
+                if run > 15 { return false }
+            }
+        }
+        let rest = privateHash.stringByReplacingMatches(in: text, range: whole(text), withTemplate: "")
+        return notCode.firstMatch(in: rest, range: whole(rest)) == nil
     }
 
     /// From a KSCrash report (its JSON as a dictionary). nil: not a report of a crash or a kill (a clean exit, a

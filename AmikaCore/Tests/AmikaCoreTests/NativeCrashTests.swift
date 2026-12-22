@@ -105,11 +105,79 @@ struct NativeCrashTests {
         #expect(text.contains("NSInvalidArgumentException"))
         let encoded = String(data: try JSONEncoder().encode(made), encoding: .utf8) ?? ""
         #expect(!encoded.contains(secret))
-        // Every free name is identifier characters only, cut short.
-        for name in [native.exception, native.signal] + native.frames.map(Optional.some) {
-            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_$.:<>,-() "))
-            #expect(name.map { $0.unicodeScalars.allSatisfy { $0.isASCII && allowed.contains($0) } } ?? true)
+        #expect(native.frames == ["CoreFoundation __exceptionPreprocess", "AmikaPhone <hidden>"])
+        #expect(native.exception == "NSInvalidArgumentException" && native.signal == "SIGABRT")
+    }
+
+    /// Text planted as a name, as it was said and as it reads with its spaces and signs taken out: gone whole, from the
+    /// symbol, the image and the exception's type alike (review-58).
+    @Test(arguments: [
+        "she said her sister Marisol is sick", "shesaidhersisterMarisolissick", "she_said her sister",
+        "1 (305) 555-0142", "1(305)555-0142", "+13055550142", "call_305_555_0142", "call3055550142",
+        "marisol.q@example.com", "marisol.qexample.com", "marisol.q.example.com",
+        "/Users/marisolq/Library/Caches", "UsersmarisolqLibraryCaches", "file:///Users/marisolq", "C:marisolq",
+        "0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0", "turn_0F1E2D3C-4B5A-6978-8796-A5B4C3D2E1F0_end",
+        "turn_0F1E2D3C_4B5A_6978_8796_A5B4C3D2E1F0_end", "turn_0123456789abcdef0123456789abcdef_end",
+        "00008150-001A2B3C4D5E6F70", "10.0.0.17", "host_10.0.0.17_x", "Marisol\u{2019}s iPhone", "Marisol, sick", "\"Marisol\"",
+    ])
+    func textGluedIntoANameIsHidden(_ planted: String) throws {
+        #expect(NativeCrash.identifier(planted, limit: 100) == NativeCrash.hidden)
+        #expect(NativeCrash.imageName(planted) == NativeCrash.hidden)
+        let native = try #require(NativeCrash(report: report(type: "cpp_exception", signal: "SIGABRT", exception: planted, frames: [
+            (planted, "main"), ("AmikaPhone", planted), (planted, planted),
+        ])))
+        #expect(native.exception == NativeCrash.hidden)
+        #expect(native.frames.allSatisfy { frame in !frame.contains(planted) })
+        let made = ShieldReport(id: "p-1", app: "iPhone", kind: .crash, version: "1.5", build: "41", device: "iPhone18,2",
+                                os: "iOS 27.2.1", madeAt: 1_800_000_000, native: native)
+        let text = made.text.lowercased()
+        for piece in ["marisol", "sister", "305", "example", "4b5a", "89abcdef", "001a2b3c", "10.0.0"] {
+            #expect(!text.contains(piece))
         }
+    }
+
+    /// Names real stacks hold: kept whole, and kept the same when cut again on the other device.
+    @Test(arguments: [
+        "main", "start", "abort", "__exceptionPreprocess", "_dispatch_assert_queue_fail", "mach_msg2_trap", "__pthread_kill",
+        "UIApplicationMain", "CFRunLoopRunSpecific", "_objc_retain_x19", "OUTLINED_FUNCTION_12", "swift_task_isCurrentExecutorImpl",
+        "$s10AmikaPhone4ChatV4bodyQrvg", "$ss18_fatalErrorMessage__4file4line5flagss5NeverOs12StaticStringV_SSAHSus6UInt32VtF",
+        "$s10AmikaPhone4Turn33_0123456789ABCDEF0123456789ABCDEFLLC", "$s7SwiftUI4ViewPAAE4bodyyQrvgTY0_.resume.0",
+        "_ZN5llama13llama_context6decodeERK11llama_batch", "_ZNSt3__16vectorIfNS_9allocatorIfEEE9push_backEOf.cold.1",
+        "___ZN12_GLOBAL__N_14readEv_block_invoke.42", "ggml_metal_graph_compute",
+        "objc_msgSend$initWithFrame:style:", "DYLD-STUB$$objc_release", "<redacted>", "<deduplicated_symbol>",
+        "std::runtime_error", "std::__1::system_error", "nlohmann::json_abi_v3_11_3::detail::type_error", "a::B<char,int>",
+        "NSInvalidArgumentException", "KERN_INVALID_ADDRESS", "EXC_BAD_ACCESS", "0",
+    ])
+    func namesOfCodeAreKept(_ name: String) {
+        #expect(NativeCrash.identifier(name, limit: 100) == name)
+    }
+
+    @Test func objectiveCNamesKeepTheirPartsAndSurviveASecondCut() {
+        let names = [("-[UIView layoutSubviews]", "-[UIView.layoutSubviews]"),
+                     ("+[NSThread(Extras) _run:with:]", "+[NSThread(Extras)._run:with:]"),
+                     ("__42-[UIView setFrame:]_block_invoke_2", "__42-[UIView.setFrame:]_block_invoke_2"),
+                     ("-[UIView layout].cold.1", "-[UIView.layout].cold.1")]
+        for (raw, kept) in names {
+            #expect(NativeCrash.identifier(raw, limit: 100) == kept)
+            #expect(NativeCrash.identifier(kept, limit: 100) == kept)
+        }
+        #expect(NativeCrash.identifier("ggml_compute.llvm.1234567890123456789", limit: 100) == "ggml_compute")
+        // A long name loses its end, and what is left still passes: a private type's hash, a suffix, a selector.
+        for long in ["$s10AmikaPhone" + String(repeating: "4Turn", count: 14) + "33_0123456789ABCDEF0123456789ABCDEFLLC4bodyyF",
+                     "_ZN5llama" + String(repeating: "4Read", count: 30) + "Ev.cold.1",
+                     "-[UIViewController " + String(repeating: "setPart:", count: 20) + "]"] {
+            let cut = NativeCrash.identifier(long, limit: 100)
+            #expect(cut.count == 100 && cut != NativeCrash.hidden)
+            #expect(NativeCrash.identifier(cut, limit: 100) == cut)
+        }
+        #expect(NativeCrash.identifier("she said " + String(repeating: "x", count: 200), limit: 100) == NativeCrash.hidden)
+    }
+
+    @Test(arguments: ["UIKitCore", "libsystem_kernel.dylib", "libc++.1.dylib", "libicucore.A.dylib", "AmikaPhone.debug.dylib", "dyld",
+                      "libsystem_networkextension.dylib", "libobjc-trampolines.dylib", "libswift_Concurrency.dylib", "Amika", "unknown"])
+    func imagesAreKept(_ image: String) {
+        #expect(NativeCrash.imageName(image) == image)
+        #expect(NativeCrash.cleanFrame("\(image) main +0x1f") == "\(image) main +0x1f")
     }
 
     @Test func theStackIsCutToThirtyFrames() throws {
