@@ -378,3 +378,8 @@ Two workers from claude/v15-batch67: live-bend (one displacement field over the 
 Why: The user, 2026-12-22: 'I need a real her to feel like a real person', then 'use as many agents as you need'. The approve
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27805 Her drawn feelings: what her art lacked, and how a new expression is made on her own picture
+2026-12-22. Beyond F-art-27804: the pack itself had no sad face (`frown` had a null file, no brows or blush layer), and every open mouth is drawn as a smile, so "sad" read as smug and "oh no" came with a grin. App side: alive-now step 5 (28216d30a) says sad words with the small round mouths. Art side (private, never in git): an expression is drawn by editing the bust crop; the edit stays aligned to the pixel (match 0.99, shift under 0.2 px), so only its brows and mouth are laid over her own picture. Manifest names: brows `sad`/`raised`, blush `on`, mouth `frown`. Also repaired in the try-out pack: dark specks and pale scraps round her hair, and the chin gesture's `front` picture, which had lost the finger (it lay under her head). Known and not fixed: an arm on its way up smears for about 0.4 s in the picture-by-picture gestures; live-bend's field is the answer. One expression at a time, each waits for the user's verdict; the sad one was sent as a video.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
