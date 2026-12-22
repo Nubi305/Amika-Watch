@@ -142,3 +142,28 @@ Why: step 3 moved the Watch's talk-start into the held-message path (`sendUp`), 
 A line appended to docs/compile/REQUEST.md with `gate exit 0 probe: AmikaWatchUITests/WristTapUITests AmikaWatchUITests/WristTalkUITests` is parsed by `python3 .github/scripts/compile_probe.py --watch docs/compile/REQUEST.md` (exit 0), and the iPhone probe without --watch also exits 0. The Compile runs Watch UI tests on a Watch simulator in their own probe (commit 2bfd88714). These wrist tests had not run before Compile 50968298111.
 
 <!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1821 tool","065c717f:L1867 agent","065c717f:L1869 tool"],"by":["claude-code"]} -->
+
+## D-32908 After a failed Talk turn the Talk button becomes Retry
+Decision: after a failed Talk turn the Talk button itself becomes Retry (`talkRetryButton`), and Stop is hidden while Retry shows. Why: the 40 mm screenshots showed Retry under the clock when the words, the face, the button row and Retry were stacked. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2010 agent","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## D-32909 'I'm not sure it went through' gets no Retry
+Decision: the 'I'm not sure it went through' line gets no Retry; the normal Talk button stays. Why: the iPhone may still answer that turn, and a Retry would ask the person to say it again (the code comment in WatchScreens.swift says it 'asks for no second telling').
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2010 agent","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## F-ci-32905 Watch screenshots come out of the Compile's job log
+python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) decodes each SCREENSHOT-BEGIN / SCREENSHOT-END base64 block in a job log into .jpg files. Get the log with gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs (unverified). On the apple job of Compile 50968298111 it wrote 5 screenshots (the wrist Talk and tap states).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1956 agent","065c717f:L1961 agent","065c717f:L1963 tool"],"by":["claude-code"]} -->
+
+## F-tools-32902 A background wait for a Compile does not survive a container restart
+A background `until` loop polling `gh api` for a Compile's status was lost when the container restarted; Compile 50968298111 was still queued afterwards and nothing was lost. The wait was restarted, and a scheduled check was set with send_later (trig_01CUCkGGm8unSiZ7dtG2gEGC), later moved to 08:00 UTC with update_trigger as a fallback.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1913 tool","065c717f:L1923 agent","065c717f:L1924 agent","065c717f:L1930 agent","065c717f:L2028 agent"],"by":["claude-code"]} -->
+
+## F-watch-32901 Talk at 40 mm: Retry under the clock; 'not sure' offered Retry
+On the 40 mm Watch simulator (Compile 50968298111), a failed Talk turn stacked the words, the face, the button row and a Retry button too tall: Retry sat under the clock. 'I'm not sure it went through' also offered Retry, which invites the person to say it again while the iPhone may still answer. The UI tests had passed before the screenshots were read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1971 tool","065c717f:L2041 agent"],"by":["claude-code"]} -->
