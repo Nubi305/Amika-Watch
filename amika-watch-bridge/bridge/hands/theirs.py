@@ -61,7 +61,7 @@ class SentOut:
         self._details: OrderedDict[str, None] = OrderedDict()
         self.links: list[str] = []
         self.just_found = False  # nothing else of other people's was read since those links
-        self.newest: set[str] = set()  # the words of the newest search: they said them or said yes to them
+        self._newest = ("", "")  # the last search that went out, on their words or their yes, and its session
 
     @staticmethod
     def _add(kept: OrderedDict[str, None], values: Iterable[str]) -> None:
@@ -73,11 +73,15 @@ class SentOut:
 
     def sent(self, values: Iterable[str], said: str) -> None:
         values = [v.strip() for v in values if v.strip()]
-        searched = [v for v in values if "://" not in v]
-        if searched:
-            self._add(self._searched, searched)
-            self.newest = {w for v in searched for w in _WORD.findall(v.casefold()) if not _digits(w)}
+        self._add(self._searched, (v for v in values if "://" not in v))
         self._add(self._details, details(*values, said))
+
+    def went(self, query: str, session: str) -> None:
+        self._newest = (query, session)
+
+    def newest(self, session: str) -> str:
+        """The search that went out just before in this session, or ""."""
+        return self._newest[0] if self._newest[1] == session else ""
 
     def searched(self, value: str) -> bool:
         return value.strip() in self._searched
@@ -98,7 +102,7 @@ class SentOut:
     def clear(self) -> None:
         self._searched.clear()
         self._details.clear()
-        self.links, self.just_found, self.newest = [], False, set()
+        self.links, self.just_found, self._newest = [], False, ("", "")
 
 
 def _digits(word: str) -> bool:
@@ -138,16 +142,16 @@ _NAMED = re.compile(r"[\w-]+(?:\.[\w-]+)+")
 SEARCH_LONGEST = 10
 
 
-def _plain_search(value: str, said: str, newest: set[str], private: PrivateWords, year: int) -> bool:
+def _plain_search(value: str, said: str, newest: str, private: PrivateWords, year: int) -> bool:
     """A short search of plain words: no address or mark, no street address, no number they did not say in this turn
-    (numbers.py; `year`: this one), and nothing of their private context."""
+    (numbers.py; `year`: this one; `newest`: the search just before, whose numbers and words are out already), and nothing of their private context."""
     low = value.strip().casefold()
     words, theirs = _WORD.findall(low), set(_WORD.findall(said))
     if not words or len(words) > SEARCH_LONGEST or not _PLAIN_WORDS.fullmatch(low) or _STREET.search(low):
         return False
-    if unsaid(low, said, year):
+    if unsaid(low, said, year, newest):
         return False
-    return not private.carried(low, theirs | newest | SEARCH_WORDS)
+    return not private.carried(low, theirs | set(_WORD.findall(newest.casefold())) | SEARCH_WORDS)
 
 
 def _named(name: str, said: list[str]) -> bool:
@@ -205,7 +209,7 @@ def their_words(tool: Tool, args: Mapping[str, Any], turn: Turn, out: Optional[S
         if out is not None and (out.resolved(value, clean(turn.text)) if address else out.searched(value)):
             continue
         if out is not None and said and private is not None and not address and \
-                _plain_search(value, said, out.newest, private, year):
+                _plain_search(value, said, out.newest(turn.session), private, year):
             continue
         if address and out is not None and said and _front_page(value, said):
             continue

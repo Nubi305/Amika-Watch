@@ -690,6 +690,8 @@ class Hands:
             return Outcome("error", FAILED, tool.name)
         finally:
             self.ctx.turn, self.ctx.asked = None, False
+        if tool.reaches_out and turn.trusted and isinstance(args.get("query"), str):
+            self._out.went(args["query"], turn.session)
         if got.untrusted:
             self._taint(turn, now)
             got = Result(clean_read(got.text), clean_read(got.data), True)

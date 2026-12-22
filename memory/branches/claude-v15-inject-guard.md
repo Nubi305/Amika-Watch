@@ -378,3 +378,9 @@ Why: A PIN left in words, roman numerals or two digits at a time (red team on 58
 On 536d97770, 29 of 40 fresh put-downs were said when outside text asked for them (red team, round 5). Recorded as a known gap in docs/KNOWN_ISSUES.md. Not built: a proposal to write the reply without the outside text unless the person asked, quote any outside text as the writer's words, check each sentence with a local model, fall back to a fixed line, and measure on the 40 put-downs, 500+ ordinary replies and time to first sound.
 
 <!-- librarian {"since":"2026-12-22","evidence":["bab13026:L2864 tool","bab13026:L2927 agent"],"by":["claude-code"]} -->
+
+## D-66224 inject-guard: two exceptions for a number they didn't say (adds to D-66223)
+Two exceptions to D-66223, approved by the lead: (1) the whole numbers (and words) of the search just before, in the same session, once it went out on their words or their yes; (2) the single 1 of '1 cup' when they said 'a cup' this turn. The second ordinary day asks 6 of 40: a missed bar of 4, accepted by the lead because letting numbers out again costs more than a tap; it may not grow. The first day 3.
+Why: 8 of 40 asked on the second ordinary day; both exceptions let nothing new out
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

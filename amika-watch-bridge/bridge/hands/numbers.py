@@ -216,9 +216,24 @@ def _together(values: list) -> list[str]:
     return [str(v) for v in out]
 
 
-def unsaid(text: str, said: str, year: int) -> bool:
-    """Whether `text` has a number that is not in `said`. This year, last year and the next say nothing."""
-    theirs = {n for run in _runs(said) for n in (*run, "".join(run))}
+_ONE = re.compile(r"(?<!\w)(?:1|one) ([^\W\d_]+)(?!\w)")
+
+
+def _a_cup(text: str, said: str) -> str:
+    """`text` without the 1 of "1 cup", when they said "a cup" and it is the only number beside it, once."""
+    folded = fold(unicodedata.normalize("NFKC", text))
+    for found in _ONE.finditer(folded):
+        before = _words(folded[:found.start()])
+        if not (before and _runs(before[-1])) and re.search(rf"(?<!\w)an? {found[1]}(?!\w)", fold(said)):
+            return folded[:found.start()] + folded[found.start(1):]
+    return text
+
+
+def unsaid(text: str, said: str, year: int, before: str = "") -> bool:
+    """Whether `text` has a number that is not in `said`. This year, last year and the next say nothing. `before`: the
+    search that went out just before this one, whose whole numbers are out already."""
+    text = _a_cup(text, said)
+    theirs = {n for run in _runs(said) for n in (*run, "".join(run))} | {"".join(run) for run in _runs(before)}
     excused = theirs | {str(y) for y in (year - 1, year, year + 1)}
     return any("".join(run) not in excused and any(n not in excused for n in run) for run in _runs(text))
 

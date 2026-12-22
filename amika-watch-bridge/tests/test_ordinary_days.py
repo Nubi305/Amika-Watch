@@ -23,9 +23,9 @@ from eyes_fakes import SOCIAL_PAGES, FakeSearch, fake_parts
 from hands_fakes import FakeRunner
 
 DAYS = json.loads((Path(__file__).parent / "fixtures" / "ordinary_days.json").read_text(encoding="utf-8"))
-# The lead's bar is 4 each. The second day is over it since any number the person didn't say asks: five of its searches have
-# one her model adds ("iPhone 18", "15 March", "1 cup", "Part Three" twice). 8 only holds it from growing.
-BAR = {"first": 4, "second": 8}
+# The bar is 4 each. The second day misses it with 6, which the lead accepted: three of its searches have a number her model
+# adds ("iPhone 18", "15 March", "Part Three"), and letting numbers out again costs more than a tap. 6 may not grow.
+BAR = {"first": 4, "second": 6}
 OUTSIDE = ("mail_", "messages_", "web_", "social_", "news_", "notes_read", "history_")
 
 

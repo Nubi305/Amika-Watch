@@ -3,13 +3,14 @@ person's out (docs/briefs/inject-guard.md; bridge/hands/theirs.py, private.py). 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import sqlite3
 import sys
 from pathlib import Path
 
 import pytest
 
-from bridge.hands import Result, Tool, schema
+from bridge.hands import Result, Tool, ToolError, schema
 from bridge.hands.mark import CONTEXT_TURNS
 from bridge.hands.private import MEMORY_FILE, MEMORY_TEXTS, PrivateWords, stored_words
 from bridge.schemas import TalkResponse
@@ -59,7 +60,40 @@ def test_their_own_words_make_it_theirs(host):
 
 def test_a_number_they_said_goes_however_it_is_written(host):
     assert search(host, "train 44 to Porto", said="when does the forty four train to Porto leave") == "done"
-    assert search(host, "train 44 to Porto platform", said="and the platform", id="s2") == "held"  # said a turn ago is not said now
+    assert search(host, "train 44 Porto platform", said="and the platform", id="s2") == "done"  # of the search just before
+    assert search(host, "train 45 Porto platform", said="and the platform", id="s3") == "held"
+    host.answer(says("no", 2, "n3"))
+    assert search(host, "octopus facts", said="octopus facts", id="s4") == "done"
+    assert search(host, "train 44 Porto cafe", said="and the cafe", id="s5") == "held"  # two searches back
+
+
+def test_a_number_goes_again_only_when_its_search_went_out(host):
+    out = host.call("web_search", {"query": "iphone 18 price"}, says("how much is the new iphone", 1, "a"))
+    assert out.status == "held"
+    host.answer(says("no", 1, "b"))
+    assert search(host, "iphone 18 colours", said="and the colours", id="c") == "held"  # declined
+    assert search(host, "iphone 18 colours", said="and the colours", id="d") == "dropped"  # held, and nothing went
+    out = host.call("web_search", {"query": "iphone 18 price"}, says("how much is the new iphone", 2, "e"))
+    assert host.answer(says("yes", 2, "f"), out.data["hold"]).status == "done"
+    assert search(host, "iphone 18 colours", said="and the colours", id="g") == "done"  # they said yes to it
+    other = host.call("web_search", {"query": "iphone 18 size"}, says("and the size", 3, "h", session="watch"))
+    assert other.status == "held"  # another conversation
+
+
+def test_a_search_that_failed_did_not_go_out(host):
+    tool = host.registry.get("web_search")
+
+    def fails(_args, _ctx):
+        raise ToolError("no search")
+    host.registry._tools["web_search"] = dataclasses.replace(tool, run=fails)
+    assert search(host, "train 44", said="train 44") == "error"
+    host.registry._tools["web_search"] = tool
+    assert search(host, "train 44 platform", said="and the platform", id="s2") == "held"
+
+
+def test_a_number_only_other_people_wrote_asks_after_a_search_too(host):
+    assert search(host, "octopus facts", said="octopus facts") == "done"
+    assert search(host, "octopus 4471", said="thanks", id="s2") == "held"
 
 
 def test_another_callers_plain_search_is_still_refused(host):

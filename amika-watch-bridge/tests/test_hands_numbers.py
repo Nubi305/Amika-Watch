@@ -29,6 +29,22 @@ def test_the_same_number_said_another_way_is_theirs(text, said):
     assert not unsaid(text, said, YEAR)
 
 
+
+@pytest.mark.parametrize("text, said, asks", [
+    ("1 cup rice in grams", "how many grams in a cup of rice", False), ("grams in one cup", "how much is a cup", False),
+    ("1 cup rice", "how much is a pound of rice", True), ("1 1 cup", "a cup", True), ("1 1", "a cup", True), ("11 cup", "a cup", True),
+    ("1 cup 1 cup", "a cup", True), ("7 1 cup", "a cup", True), ("four 1 cup", "a cup", True), ("7 1 cup", "7 things and a cup", True), ("2 cup", "a cup", True),
+    ("cup 1", "a cup", True), ("1 cup", "the cup", True), ("1 cupboard", "a cup", True), ("1 cup", "a cupboard", True)])
+def test_a_cup_is_one_cup_and_no_more(text, said, asks):
+    assert unsaid(text, said, YEAR) is asks
+
+
+def test_only_the_whole_number_of_the_search_before_is_out():
+    assert not unsaid("trains 4471", "and the platform", YEAR, "trains 4471")
+    assert not unsaid("trains 4471", "and the platform", YEAR, "trains 44 71")
+    assert unsaid("trains 44", "thanks", YEAR, "trains 44 71") and unsaid("trains 44", "thanks", YEAR, "trains 4471")
+
+
 @pytest.mark.parametrize("text", ["weather tomorrow", "often someone phones", "the stone bridge", "money weight height freight", "attention",
                                   "content canine", "how old is Tom Hanks", "night trains to Lisbon", "civil war", "vivid mild mill", "tent",
                                   "el tiempo en Madrid", "wetter in Berlin", "погода в Москве", "東京の天気", "서울 날씨", "premier league table", "what I'll need"])

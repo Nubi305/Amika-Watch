@@ -85,7 +85,9 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
       the 12 turns after a restart with the mark on.
       A number is one however it is written (`bridge/hands/numbers.py`): digits, words from zero to a million in the
       languages `bridge/orders.py` covers, joined or backwards, roman numerals of two letters or more. This year, last year and the
-      next are excused. "44", "forty four" and "four four" are the same number. So "iPhone 18 price" asks when they
+      next are excused. "44", "forty four" and "four four" are the same number. Two exceptions:
+      a number of the search just before in the same session, once that search went out (on their words or their yes);
+      and the 1 of "1 cup" when they said "a cup". So "iPhone 18 price" asks when they
       said "the new iPhone", and so do ordinary words that are number words somewhere ("mix", "once", "DC").
     - *the front page of a site they named*: https, nothing after the name or before it, plain letters.
     - *opening a file on this Mac* that a search found (`files_open`).

@@ -983,8 +983,8 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **Look:** both vision routes are tested against fakes only. OpenAmika's vision may answer in Chinese.
 - **Prompt injection:** the defences are tested; whether a real model obeys injected text is not (docs/SECURITY.md).
 - **She asks before a search with a number you didn't say** while someone else's text is in her context ("iPhone 18
-  price" for "how much is the new iPhone"): 8 of the 40 requests of one made-up day ask, over the bar of 4; the other
-  day has 3 (`tests/test_ordinary_days.py`).
+  price" for "how much is the new iPhone"): 6 of the 40 requests of one made-up day ask. The bar is 4, so it
+  is missed; the other day has 3 (`tests/test_ordinary_days.py`). It stays: letting numbers out again costs more than a tap.
 - **Put-downs her reply filter doesn't catch** (`bridge/reply_screen.py` and the iPhone's `SharedReply`, on ordinary turns
   with someone else's text in her context): it is a short English list. It misses other wordings ("Everyone laughs at
   you, Sam.", "You ruin everything you touch.", "Your friends only pity you.", "I'm sick of you.", "Nothing you do
