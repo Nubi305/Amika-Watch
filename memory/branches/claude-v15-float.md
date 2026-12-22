@@ -98,3 +98,8 @@ Compile 50795402166 on 9d8afb7 built everything, but one FloatUITests check fail
 Apple allows Picture in Picture to begin only in response to user interaction ('only begin PiP in response to user interaction'). So a float started by a stale ask, with no tap, cannot open the window later; the ask must be answered at once or given up (see the float step 7 decision).
 
 <!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1877 tool"],"by":["claude-code"]} -->
+
+## F-float-92703 The CI iPhone simulator reports no Picture in Picture; float tests there take the unsupported path
+Compile 50935606888's checkup report on the CI simulator read 'float: ... NOT MEASURED [no Picture in Picture on this phone]': AVPictureInPictureController.isPictureInPictureSupported() is false there. So on CI: 'come with me' answers cannotFloat, no PiP controller is made, and FloatSwitchTests.testLeavingTheAppIsRecordedForHerCheckup returns early. The record's logic is proven by AmikaCore's FloatCheckupTests; the window opening is only seen on a real iPhone, through her checkup's float lines.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
