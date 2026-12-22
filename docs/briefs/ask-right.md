@@ -60,3 +60,17 @@ dev set (write a new one, at least 300 asks; the old dev half may be added).
 
 Push to your branch with `[skip ci]` and the gate's true state in the subject (R-28900). No Compile unless app code
 changed; ask the lead for it. Fable 5.2 builds this one (the person asked); a reviewer scores before any merge (R-013).
+
+## Status (the worker writes here; the lead can't be messaged)
+
+- **2026-12-22, step 1a pushed:** the new dev set (358 asks, 102 talk, 40 crisis), the scorer in this brief's terms
+  and the word rules on it: `evals/ask_right/README.md`. The rules today: **right 260/358 (72.6%)**, wrong 8 (2.2%),
+  asked back 8 (2.2%), passed to talk 82 (22.9%); talk taken 0/102; crisis read as an order 2/40 with only the
+  phrase layer of the screen in front (the app's whole screen is not run on Linux here: not measured).
+- "The existing experimental setting" (tool-mind's `HandsRouter`, "Smarter requests") is **not in this tree**: the
+  release candidate ee14ffa35 does not hold `claude/v15-tool-mind`. Its bench harness was brought here
+  (`evals/real_tasks/run_router.py`, `router_score.py`, fixture, tests); its app code was not.
+- First ten cases with her own mind (gemma-3-4b-it Q4_K_M, llama.cpp b13004, 4 Linux CPU threads): about **12 s a
+  turn** for the request check plus a ~38-token JSON call. The speed bar (an action turn at most 1.5 s more than
+  today on Linux) is not within reach of a JSON call from her mind on this CPU; the full runs measure it.
+- Not done yet: the model rows of the table (runs in progress), steps 2 to 4.
