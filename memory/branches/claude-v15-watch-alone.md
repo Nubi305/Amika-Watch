@@ -110,3 +110,58 @@ Tried: timeout 595 swift test --filter WatchLone (unverified) in AmikaCore after
 `swiftc -parse` on the changed AmikaWatch files passed (printed `parsed`). That checks syntax only; the Watch app's types and imports are checked only by CI's xcodebuild, so a Watch change is not compiled on Linux.
 
 <!-- librarian {"since":"2026-12-22","evidence":["64a08754:L985 tool"],"by":["claude-code"]} -->
+
+## D-63605 The Watch starts a timer alone; late crisis flags take it back; other kept turns go to the iPhone
+Decision: with no iPhone in reach, the Watch starts a timer by itself and nothing else. A late crisis flag takes that timer back whole (LateFlag). An alarm or a reminder is not started alone. Every other typed turn is kept for the iPhone (WatchLoneOutbox) and read again there.
+Why: the watch-alone brief's plan (docs/briefs/watch-alone.md, steps 3 and 4).
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1145 agent","64a08754:L1149 tool","64a08754:L1255 agent"],"by":["claude-code"]} -->
+
+## D-63606 Late orders: the 'in N minutes' clock starts when the person said it, only for orders for a time
+Decision: PhoneHands.askedAt is set from request.timestamp only for a late order (HandsLate.isLate) and is used only when the order is for a time. Other asks, such as "What's on today", are read as of now.
+Why: the agent's reasoning: "The asked-at clock should apply only to orders for a time." A kept turn reaches the iPhone long after it was said, so the clock has to start from when it was said.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1266 agent","64a08754:L1271 agent"],"by":["claude-code"]} -->
+
+## D-63607 HandsAsked renamed HandsLate in the watch-alone code
+Decision: the new watch-alone type is named HandsLate, not HandsAsked (in WatchLoneDeeds.swift, WatchLone.swift, PhoneModel.swift, PhoneHands.swift and their test).
+Why: the Swift build failed with "error: invalid redeclaration of 'HandsAsked'" at AmikaCore/Sources/AmikaCore/WatchLoneDeeds.swift:127.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1443 tool","64a08754:L1452 agent"],"by":["claude-code"]} -->
+
+## D-63608 A watch-alone turn holds the iPhone's background task until its screen ends
+Decision: in PhonePocket, a turn the Watch did by itself is screened and filed on the iPhone and its background hold lasts while the screen reads it. A clear turn closes the hold; a flagged turn's own message closes it.
+Why: "A clear turn then has to close it, or the idle timer would send a false timeout to the wrist."
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1363 agent","64a08754:L1371 agent","64a08754:L1372 agent"],"by":["claude-code"]} -->
+
+## D-63609 Work in a copy of the tree while a gate runs; gate merged code in its own worktree
+Decision: while check_all.sh runs in the main tree, step code is written in a separate copy (scratchpad w3) and carried over as a patch. The merged step 2 gate runs in its own git worktree (scratchpad gate), so the main tree stays free for step 3.
+Why: "I can't edit the repo while the gate runs, so I'll build step 3 in a separate copy of the tree and carry it over as a patch." and "Then I'll gate the merged step 2 in its own worktree, so the main tree stays free for step 3."
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1170 agent","64a08754:L1421 agent"],"by":["claude-code"]} -->
+
+## F-build-63608 A #require on a call that mutates its value does not compile in a Swift test
+Tried: `let copy = try #require(parts.dropped(id: "a"))` in AmikaCore/Tests/AmikaCoreTests/WatchLoneDeedsTests.swift. Error: "macro expansion #require:2:6: error: cannot use mutating member on immutable value: '$0' is immutable". Worked: bind the call first, `let dropped = parts.dropped(id: "a")`, then `let copy = try #require(dropped)`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1489 tool","64a08754:L1496 agent","64a08754:L1497 tool"],"by":["claude-code"]} -->
+
+## F-merge-63600 docs/compile/REQUEST.md conflicts when merging the lead: keep both sides
+Merging claude/epic-brown-wgr4lg into claude/v15-watch-alone conflicted in docs/compile/REQUEST.md (a list append). The conflict markers were removed with sed and both sides' lines kept; the merge is `b052e6647`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1421 agent","64a08754:L1422 agent"],"by":["claude-code"]} -->
+
+## F-tests-63601 Source-window test on wipeThisWatch fails once the function is longer than 2500 characters
+The AmikaCore test theWatchDeleteAllWipesTheMoments (MomentsTests.swift:690) read only `source[body.lowerBound...].prefix(2500)` of WatchViewModel.swift's wipeThisWatch. The gate failed with: "recorded an issue at MomentsTests.swift:690:9: Expectation failed: (source[body.lowerBound...].prefix(2500) → \"private func wipeThisWatch() {". Fixed by reading to the closing brace of the function.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1397 tool","64a08754:L1413 agent"],"by":["claude-code"]} -->
+
+## F-tests-63602 Mutation rounds show each watch-alone guard's test; one round passed
+Guards in step 3 were checked by mutation (scratchpad mut3.py, one swift test --filter per round). Rounds 0 to 3 each failed their named tests. The 'older iPhone app' test never removed its key, so its default was untested; fixed in WatchLoneDeedsTests.swift. A later round, ROUND 1 exit 0, left every test green: it is not yet known which guard that was.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1464 tool","64a08754:L1470 agent","64a08754:L1473 tool"],"by":["claude-code"]} -->
+
+## F-tools-63602 rsync is not installed; copy the tree with tar
+Tried: rsync -a --exclude .build --exclude .git ... ./ $S/w3/ (unverified) to copy the tree for a separate build. Error: "/bin/bash: line 1: rsync: command not found". Worked: `tar cf - --exclude=.build --exclude=.git --exclude=node_modules --exclude=.venv . | tar xf - -C $W`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["64a08754:L1175 tool","64a08754:L1193 agent"],"by":["claude-code"]} -->
