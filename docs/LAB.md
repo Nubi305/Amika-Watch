@@ -187,7 +187,7 @@ Whether answering truly needs a tool is also not checked: that is what you are j
 
 Watch Lab > **Alive Amika** > **Run**, and iPhone Lab > **Alive Amika** > **Run**. She talks for 10 s, lip-synced to
 a synthetic test voice (five vowels, muted: only the lip-sync reads it, nothing is played) while the screen draws
-the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
+the alive Amika (docs/ALIVE.md). Keep the screen on and the app in front.
 
 - **Alive frame time** (`alive_frame_watch`, `alive_frame_phone`): the gap between drawn frames in ms (p50, p95,
   max). The director asks for 30 fps while she talks (33 ms); p95 well above that means dropped frames.
@@ -195,7 +195,7 @@ the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
   wall time, in % of one core. Includes everything the app does in that time, not only the face.
 
 No spec budget: both show **Measured**, never Pass. Your private layered art is not what this check draws (it draws
-the drawn face, the same on every install); with private art installed, the sprite player's cost is **not measured**.
+the placeholder, the same on every install without art); with private art installed, the sprite player's cost is **not measured**.
 
 ### 12. Crisis guard (iPhone, the guard model on the Bridge's computer)
 

@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""release-gate (docs/briefs/release-gate.md): no build is uploaded without a release record that says SHIP.
+
+    release_check.py check [--head REF]     what testflight.yml's upload waits on. Exit 0 and `sha=<commit>` in
+                                            $GITHUB_OUTPUT when the record allows it; exit 1 and every reason when not.
+    release_check.py draft --build N --sha SHA --bar-log FILE... --bar-run ID --screens-log FILE ...    prints a record made from the
+                                            bar's logs, verdict PENDING, for the lead to finish.
+
+A record is docs/releases/<build>.md (docs/releases/README.md has the format). It names the commit it is about, so it
+is committed after that commit. The commit that is built is the record's: HEAD may differ from it only in
+docs/releases/ and memory/ (RECORD_ONLY). Any other difference and HEAD is code no record is about, which is refused.
+
+Refused: no record for the commit; a verdict other than SHIP; a gate exit other than 0; no Compile, bar or screens
+run id; a bar without every journey; crisis not pass; a crash; a journey that passed in the last release and does not
+now; no earlier release to compare with. The last release is the newest lower-numbered record that shipped (SHIP) or
+that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
+
+Prints journeys, run ids and commits only. The repo and its CI logs are public.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = "docs/releases"
+RECORD_ONLY = ("docs/releases/", "memory/")
+SHA = re.compile(r"[0-9a-f]{40}")
+RUN_ID = re.compile(r"[1-9][0-9]{5,}")
+FIELD = re.compile(r"^- ([A-Za-z][A-Za-z -]*?): *(.*?)\s*$")
+ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail) *\|", re.MULTILINE)
+RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
+
+
+@dataclass
+class Record:
+    build: int
+    fields: dict[str, str]
+    journeys: dict[str, str]
+    problems: list[str] = field(default_factory=list)
+
+    @property
+    def sha(self) -> str:
+        return self.fields.get("sha", "")
+
+    @property
+    def verdict(self) -> str:
+        return self.fields.get("verdict", "")
+
+
+def parse(build: int, text: str) -> Record:
+    """The fields are the `- name: value` lines above the first `## ` heading; the journeys, the table's rows."""
+    problems: list[str] = []
+    fields: dict[str, str] = {}
+    for line in text.split("\n## ", 1)[0].splitlines():
+        m = FIELD.match(line)
+        if not m:
+            continue
+        if m[1] in fields:
+            problems.append(f"it says '{m[1]}' twice")
+        fields[m[1]] = m[2]
+    journeys: dict[str, str] = {}
+    for name, result in ROW.findall(text):
+        if name in journeys:
+            problems.append(f"it has two rows for {name}")
+        journeys[name] = result
+    if fields.get("build") != str(build):
+        problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
+    if not SHA.fullmatch(fields.get("sha", "")):
+        problems.append("its sha is not a whole 40-character commit id")
+    return Record(build, fields, journeys, problems)
+
+
+def load(folder: Path) -> list[Record]:
+    """Every docs/releases/<number>.md, newest build first."""
+    files = [p for p in folder.glob("*.md") if p.stem.isdigit()] if folder.is_dir() else []
+    return sorted((parse(int(p.stem), p.read_text(encoding="utf-8")) for p in files), key=lambda r: -r.build)
+
+
+def previous(record: Record, records: list[Record]) -> Record | None:
+    lower = [r for r in records if r.build < record.build and r.verdict in ("SHIP", "BASELINE")]
+    return max(lower, key=lambda r: r.build, default=None)
+
+
+def refusals(record: Record, records: list[Record]) -> list[str]:
+    """Every reason this record does not allow an upload; empty when it does."""
+    why = list(record.problems)
+    if record.verdict != "SHIP":
+        why.append(f"release-QA's verdict is {record.verdict or 'missing'}, not SHIP")
+    if record.fields.get("gate exit") != "0":
+        why.append(f"the full gate's exit is {record.fields.get('gate exit') or 'missing'}, not 0")
+    for name, what in RUNS:
+        if not RUN_ID.fullmatch(record.fields.get(name, "")):
+            why.append(f"no {what} run id ('{name}')")
+    missing = [j for j in JOURNEYS if j not in record.journeys]
+    if missing:
+        why.append(f"the bar has no result for {', '.join(missing)}")
+    if record.journeys.get("crisis") != "pass":
+        why.append(f"crisis is {record.journeys.get('crisis', 'missing')}, not pass")
+    crashes = record.fields.get("crashes", "")
+    if crashes != "0":
+        why.append(f"crashes in the bar: {crashes or 'missing'}, not 0")
+    last = previous(record, records)
+    if last is None:
+        why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
+        return why
+    unknown = [j for j in JOURNEYS if j not in last.journeys]
+    if unknown or last.problems:
+        detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
+        why.append(f"build {last.build}'s record cannot be compared with: {detail}")
+    worse = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and record.journeys.get(j) == "fail"]
+    if worse:
+        why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
+    return why
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def code_changes(repo: Path, sha: str, head: str) -> list[str] | None:
+    """Files outside RECORD_ONLY that differ between `sha` and `head`; None when head does not come after sha."""
+    if subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, head],
+                      capture_output=True).returncode != 0:
+        return None
+    # --no-renames: a source file moved into docs/releases/ must still show as gone from where it was.
+    names = git(repo, "diff", "--name-only", "--no-renames", "-z", sha, head).split("\0")
+    return [n for n in names if n and not n.startswith(RECORD_ONLY)]
+
+
+def find(repo: Path, head: str, records: list[Record]) -> tuple[Record | None, str]:
+    """The newest record about the code at `head`, or None and why there is none."""
+    seen = []
+    for record in records:
+        if not SHA.fullmatch(record.sha):
+            seen.append(f"build {record.build}'s has no whole commit id")
+            continue
+        if record.verdict == "BASELINE":
+            continue  # it describes a build already out; it never allows one
+        changed = code_changes(repo, record.sha, head)
+        if changed == []:
+            return record, ""
+        seen.append(f"build {record.build}'s is about {record.sha[:9]}, "
+                    + ("which is not in this history" if changed is None else f"{len(changed)} other file(s) changed since"))
+    return None, "; ".join(seen[:3]) or f"{FOLDER} has no record that could allow an upload"
+
+
+def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
+    """(the commit to build, what to print); the commit is None when the upload is refused."""
+    head_sha = git(repo, "rev-parse", f"{head}^{{commit}}")
+    if git(repo, "rev-parse", "--is-shallow-repository") == "true":
+        return None, ["RELEASE-CHECK HOLD: this checkout has no history to compare with (fetch-depth: 0)"]
+    records = load(repo / FOLDER)
+    record, none = find(repo, head_sha, records)
+    if record is None:
+        return None, [f"RELEASE-CHECK HOLD {head_sha[:9]}: no release record for this commit ({none}). "
+                      f"Write {FOLDER}/<build>.md first ({FOLDER}/README.md)."]
+    why = refusals(record, records)
+    last = previous(record, records)
+    lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
+             f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
+    if why:
+        lines += [f"RELEASE-CHECK refused: {w}" for w in why]
+        lines.append(f"RELEASE-CHECK HOLD {record.sha[:9]}: {FOLDER}/{record.build}.md does not allow an upload "
+                     f"({len(why)} reason(s) above)")
+        return None, lines
+    lines.append(f"RELEASE-CHECK SHIP {record.sha}: {FOLDER}/{record.build}.md, no journey worse than "
+                 f"build {last.build if last else '?'}")
+    return record.sha, lines
+
+
+# --- a record made from the bar's own logs --------------------------------------------------------------------------
+
+NEW_LINE = re.compile(r'\bBAR journey=(\S+) result=(pass|fail) seed=(\S+) numbers=\S+ why="([^"]*)"')
+OLD_LINE = re.compile(r"\bBAR-([a-z-]+) (pass|fail) (.*) \(seed (\S+); SIMULATOR\)")
+HANGS = re.compile(r'SCREENS-HANGS result=\S+ over-250ms=\d+ longest-ms=(\d+) .*mac="([^"]*)"')
+APP = re.compile(r"\bSTORM-APP ([0-9a-f]{40}) harness")
+VERDICT = re.compile(r"\bBAR verdict (?:pass|fail) seed=(\S+) crashes=(\d+)")
+WATCH_CRASHES = re.compile(r"\bBAR-SUMMARY .*\bwatch-crashes=(\d+)")
+
+
+def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], int, list[str]]:
+    """Per journey (pass only when every seed passed, the reason of its first failure or first pass), crashes, seeds."""
+    found: dict[str, dict[str, tuple[str, str]]] = {}
+    seeds: dict[str, int] = {}
+    for text in texts:
+        apps = set(APP.findall(text))
+        if apps != {sha}:
+            raise ValueError(f"a bar log is about {', '.join(sorted(a[:9] for a in apps)) or 'no commit'}, not {sha[:9]}")
+        watch = WATCH_CRASHES.search(text)
+        for seed, crashes in VERDICT.findall(text):
+            seeds[seed] = int(crashes) + (int(watch[1]) if watch else 0)
+        rows = NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)]
+        for journey, result, seed, why in rows:
+            found.setdefault(journey, {})[seed] = (result, why)
+    if not seeds:
+        raise ValueError("no bar verdict in the log(s): the bar did not finish")
+    results = {}
+    for journey in JOURNEYS:
+        rows = found.get(journey, {})
+        lacking = sorted(set(seeds) - set(rows))
+        fails = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail"]
+        if lacking:
+            results[journey] = ("fail", f"no result for seed(s) {', '.join(lacking)}")
+        elif fails:
+            results[journey] = ("fail", f"{len(rows) - len(fails)}/{len(rows)} seeds passed; {fails[0]}")
+        else:
+            results[journey] = ("pass", f"{len(rows)}/{len(rows)} seeds; {rows[sorted(rows)[0]][1]}")
+    return results, sum(seeds.values()), sorted(seeds)
+
+
+def longest_hang(log: str | None) -> str:
+    """The record's `longest hang`, which the next release's screens run is compared with (storm_hangs.py)."""
+    found = HANGS.findall(Path(log).read_text(encoding="utf-8", errors="replace")) if log else []
+    return f"{found[-1][0]} ms on {found[-1][1]}" if found else "not measured"
+
+
+def draft(a: argparse.Namespace, records: list[Record]) -> str:
+    results, crashes, seeds = read_bar([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.bar_log], a.sha)
+    last = previous(Record(a.build, {}, {}), records)
+    rows = "\n".join(f"| {j} | {results[j][0]} | {last.journeys.get(j, '-') if last else '-'} | "
+                     f"{results[j][1].replace('|', '/')} |" for j in JOURNEYS)
+    return f"""# Build {a.build}
+
+- build: {a.build}
+- sha: {a.sha}
+- gate exit: {a.gate_exit}
+- Compile run: {a.compile_run}
+- bar run: {a.bar_run}
+- seeds: {', '.join(seeds)}
+- crashes: {crashes}
+- screens run: {a.screens_run}
+- longest hang: {longest_hang(a.screens_log)}
+- verdict: PENDING
+- reviewer: 
+
+## Product bar (simulator)
+
+| journey | result | last release{f' ({last.build})' if last else ''} | numbers |
+|---|---|---|---|
+{rows}
+
+## Release-QA
+
+(the reviewer's reasons)
+
+## What's new
+
+## What was checked
+
+## Known broken
+"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", type=Path, default=ROOT)
+    sub = ap.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("check")
+    c.add_argument("--head", default="HEAD")
+    d = sub.add_parser("draft")
+    d.add_argument("--build", type=int, required=True)
+    d.add_argument("--sha", required=True)
+    d.add_argument("--bar-log", nargs="+", required=True)
+    d.add_argument("--screens-log")
+    for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
+        d.add_argument(name, default="")
+    a = ap.parse_args(argv)
+    if a.command == "draft":
+        try:
+            print(draft(a, load(a.repo / FOLDER)), end="")
+        except ValueError as error:
+            print(f"RELEASE-DRAFT {error}", file=sys.stderr)
+            return 1
+        return 0
+    sha, lines = check(a.repo, a.head)
+    print("\n".join(lines))
+    if sha is None:
+        return 1
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"sha={sha}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

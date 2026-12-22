@@ -72,6 +72,12 @@ final class HerTurnEnding: @unchecked Sendable {
     private let lock = NSLock()
     private var _kept: BrainKeptTurn?
     private var _cut = false
+    private var _forgot: ForgetSaid?
+    /// A spoken Forget's outcome (BrainPhoneTurnResult.forgot).
+    var forgot: ForgetSaid? {
+        get { lock.lock(); defer { lock.unlock() }; return _forgot }
+        set { lock.lock(); _forgot = newValue; lock.unlock() }
+    }
     var kept: BrainKeptTurn? {
         get { lock.lock(); defer { lock.unlock() }; return _kept }
         set { lock.lock(); _kept = newValue; lock.unlock() }
@@ -105,6 +111,9 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Crash-hunt breaker (MindGovernor.stuck): a reply of hers told to stop still holds her engine; her turns go to
+    /// the next rung until it leaves, rather than each waiting behind it for its whole bound.
+    var engineStuck: Bool { mind?.governor.stuck ?? false }
     /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
     var openStore: MemoryStore? { store }
     @ObservationIgnored private var lettingGo = false
@@ -269,13 +278,16 @@ final class PhoneHerMind {
 
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
     func heard() async {
-        await learner?.turnStarted()
+        guard let learner else { return }
+        _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await learner.turnStarted(); return true }  // review-62
     }
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
-        await learner?.turnEnded(kept, verdict: verdict)
+        guard let learner else { return }
+        // review-62: the turn's end never waits for good on her memory's write; it goes on behind the turn.
+        _ = await Deadline.value(within: AwaitBound.learnerKeep) { () async -> Bool? in await learner.turnEnded(kept, verdict: verdict); return true }
     }
 
     /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her
@@ -332,6 +344,7 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
+    var engineStuck: Bool { false }
     var learner: BrainLearner? { nil }
     private var store: MemoryStore?
     private var lettingGo = false

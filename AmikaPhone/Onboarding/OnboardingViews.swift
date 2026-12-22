@@ -82,6 +82,8 @@ private struct OnboardingStepView: View {
         switch flow.step {
         case .checks, .welcome:
             WelcomeStep(onboarding: onboarding)
+        case .look:
+            HerLookSetupStep(onboarding: onboarding)
         case .disclaimer:
             DisclaimerStep(onboarding: onboarding)
         case .mind:
@@ -171,7 +173,7 @@ private struct MindStep: View {
             // Chosen before (a second run of setup, or files kept through Delete All): where it stands, then on.
             StepText(download.ready ? MindDownloadText.ready : OnboardingText.mindChosen)
                 .accessibilityIdentifier("onboardingMindAsk")
-            MindProgressLine()
+            if !download.ready { MindProgressLine() }  // here: that one line, no second one beside it
             AmikaButton(OnboardingText.next) { onboarding.send(.chooseMind(.download)) }
                 .accessibilityIdentifier("onboardingNext")
         }
@@ -189,20 +191,10 @@ struct MindProgressLine: View {
         if download.ready, PhoneSetup.shared.mindReadyNotice {
             StatusChip(OnboardingText.mindReadyNotice, symbol: AmikaSymbol.done, tone: .success)
                 .accessibilityIdentifier("mindReadyNotice")
-        } else if let failure = download.failure, download.mind != nil {
-            VStack(alignment: .leading, spacing: AmikaSpacing.s) {
-                Text(SetupMind.failedLine(failure, shortBy: nil))  // why it stopped, not always the checksum (E2)
-                    .amikaFont(AmikaType.phoneCaption)
-                    .foregroundStyle(palette.colors.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("mindProgressLine")
-                AmikaButton(SetupAction.retryMind.title, fullWidth: false) { download.retry() }
-                    .accessibilityIdentifier("mindRetry")
-            }
-        } else if PhoneSetup.shared.mind.chosen, !download.ready {
-            MindDownloadHomeLine()
-                .foregroundStyle(palette.colors.text)
-                .accessibilityIdentifier("mindProgressLine")
+        } else if download.mind != nil, download.failure != nil || PhoneSetup.shared.mind.chosen, !download.ready {
+            // What it waits for, how far, and its one action (first-run brief): a stopped download says why, with
+            // Try again (E2); on cellular, "Download on cellular (2.5 GB)" asks first.
+            MindDownloadStatusView(lineID: "mindProgressLine")
         }
     }
 }
@@ -218,7 +210,20 @@ private struct WatchStep: View {
         let row = setup.status.row(.watch)
         EmptyStateSymbol(name: AmikaSymbol.watch)
         StepTitle(text: OnboardingText.watchTitle)
-        if let row {
+        if let row, row.action == .installOnWatch {
+            // The exact path, a paragraph per way (first-run brief), and the Watch app's button. It updates by itself:
+            // PhoneSetup's tick reads WCSession's isWatchAppInstalled every second.
+            StepText(SetupWatchInstall.line, token: AmikaType.phoneHeadline)
+                .accessibilityIdentifier("onboardingWatchState")
+            ForEach(Array(SetupWatchInstall.ways.enumerated()), id: \.offset) { index, way in
+                StepText(way, token: AmikaType.phoneCallout)
+                    .accessibilityIdentifier("onboardingWatchWay.\(index)")
+            }
+            SecondaryButton(SetupWatchInstall.openWatchApp) { setup.perform(.installOnWatch) }
+                .accessibilityIdentifier("onboardingWatchAction")
+            StepText(SetupWatchInstall.updates, token: AmikaType.phoneCallout)
+                .accessibilityIdentifier("onboardingWatchUpdates")
+        } else if let row {
             StepText(row.line, token: AmikaType.phoneHeadline)
                 .accessibilityIdentifier("onboardingWatchState")
             if let action = row.action {
@@ -337,9 +342,9 @@ private struct WelcomeStep: View {
     let onboarding: PhoneOnboarding
 
     var body: some View {
-        // Her avatar: the private art when the build has it (D-009), else the drawn Amika. She talks while she speaks.
-        Stage(art: nil) {
-            AmikaAvatar(state: onboarding.speaking ? .talking : .happy, size: 200)
+        // Her own look (HerLookSource), else the placeholder. She talks while she speaks.
+        Stage {
+            HerLookStage(surface: .welcome, state: onboarding.speaking ? .talking : .happy, size: 200)
         }
         StepTitle(text: OnboardingFlow.welcomeTitle)
         StepText(OnboardingText.welcomeBody)
@@ -354,10 +359,56 @@ private struct WelcomeStep: View {
     }
 }
 
+// MARK: - Her look (docs/briefs/first-run.md): optional, after the greeting, only while nothing of hers is kept
+
+/// The glow on its stage, where her look comes from, Add her look (the Files picker, the Settings import with
+/// all its checks) or Later. A refused zip says the importer's own sentence; a kept one shows her new look right here,
+/// then Continue. No Mac and no network: the zip is read from Files on this iPhone.
+private struct HerLookSetupStep: View {
+    let onboarding: PhoneOnboarding
+    @State private var picking = false
+
+    var body: some View {
+        let shown = onboarding.lookStep
+        // Her look as every surface shows it (HerLookSource): the glow until a pack is kept, then her.
+        Stage {
+            HerLookStage(surface: .welcome, state: .happy, size: 200)
+        }
+        StepTitle(text: HerLookText.title)
+        switch shown {
+        case .added:
+            StepText(HerLookText.added, token: AmikaType.phoneHeadline)
+                .accessibilityIdentifier("onboardingLookAdded")
+            AmikaButton(OnboardingText.next) { onboarding.send(.next) }
+                .accessibilityIdentifier("onboardingNext")
+        case .offer, .adding, .refused:
+            ForEach(Array(HerLookText.paragraphs.enumerated()), id: \.offset) { index, words in
+                StepText(words, token: index == 0 ? AmikaType.phoneHeadline : AmikaType.phoneBody)
+                    .accessibilityIdentifier(index == 0 ? "onboardingLookText" : "onboardingLookText.\(index)")
+            }
+            if case .refused(let sentence) = shown {
+                Banner(.warning, title: sentence).accessibilityIdentifier("onboardingLookProblem")
+            }
+            if shown == .adding {
+                ProgressView(HerLookText.adding).accessibilityIdentifier("onboardingLookAdding")
+            }
+            AmikaButton(HerLookText.add, systemImage: "folder") { picking = true }
+                .disabled(shown == .adding)
+                .accessibilityIdentifier("onboardingLookAdd")
+                .herLookPicker(isPresented: $picking) { kept in onboarding.lookImported(kept) }
+            SecondaryButton(HerLookText.later) { onboarding.send(.skip) }
+                .disabled(shown == .adding)
+                .accessibilityIdentifier("onboardingLookLater")
+            StepText(HerLookText.laterNote, token: AmikaType.phoneCallout)
+        }
+    }
+}
+
 // MARK: - The disclaimer and terms (spec 16.15)
 
 private struct DisclaimerStep: View {
     let onboarding: PhoneOnboarding
+    @State private var readingPolicy = false
 
     var body: some View {
         StepTitle(text: OnboardingText.disclaimerTitle)
@@ -368,6 +419,20 @@ private struct DisclaimerStep: View {
         ForEach(OnboardingText.terms, id: \.self) { line in
             StepText(line)
         }
+        // The privacy policy, bundled, one tap from the terms (App Review 5.1.1; hig-audit finding 4).
+        SecondaryButton(OnboardingText.privacyLink, systemImage: "hand.raised") { readingPolicy = true }
+            .accessibilityIdentifier("onboardingPrivacy")
+            .sheet(isPresented: $readingPolicy) {
+                NavigationStack {
+                    PrivacyPolicyScreen()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(OnboardingText.privacyClose) { readingPolicy = false }
+                                    .accessibilityIdentifier("privacyDone")
+                            }
+                        }
+                }
+            }
         AmikaButton(OnboardingText.agree) { onboarding.send(.next) }
             .accessibilityIdentifier("onboardingAgree")
     }
@@ -612,6 +677,7 @@ private struct CrisisCountryStep: View {
 
 private struct DefaultsStep: View {
     @Bindable var onboarding: PhoneOnboarding
+    @State private var checking = false
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
@@ -633,6 +699,19 @@ private struct DefaultsStep: View {
         WatchFaceCard()
         AmikaButton(OnboardingText.finish) { onboarding.send(.next) }
             .accessibilityIdentifier("onboardingFinish")
+        // "Is she working?" (first-run step 7): the same screen as Settings', in a sheet; Finish stays the way on.
+        CardSecondaryButton(title: WorkingCheck.setupLink, systemImage: "checklist", fullWidth: true) { checking = true }
+            .accessibilityIdentifier("onboardingWorking")
+            .sheet(isPresented: $checking) {
+                NavigationStack {
+                    WorkingScreen()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { checking = false }.accessibilityIdentifier("workingDone")
+                            }
+                        }
+                }
+            }
     }
 }
 

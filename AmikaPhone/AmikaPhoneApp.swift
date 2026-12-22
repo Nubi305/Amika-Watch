@@ -10,9 +10,13 @@ struct AmikaPhoneApp: App {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
         #endif
+        #if DEBUG || targetEnvironment(simulator)
+        HerLookTestPack.installIfAsked()  // -AmikaUITestLookPack only: a made-up art pack, or none
+        #endif
         ReleaseProbe.startStageLog()  // crash-hunt stall step 1: her turn's stages in the probe's log (simulator only)
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         PhoneCrashShield.shared.start()
+        ArtPackFiles.finishStopped()  // a delete or a switch of her pack that was stopped half way, before anything reads it
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
@@ -38,6 +42,8 @@ struct AmikaPhoneApp: App {
         #else
         AliveCareSource.reading = { SpeaksFirstPhone.careEpisode() }
         #endif
+        AliveCareSource.refreshed = { [weak model] in model?.publishPet() }  // the Lock Screen's still keeps care too
+        Task { await ArtPackSync.shared.launched() }  // an app update or another pack: widgets and Live Activity drawn again
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
@@ -97,6 +103,8 @@ struct AmikaPhoneApp: App {
                         AmikaFloat.shared.sceneChanged(background: phase == .background)
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
+                        AliveArtLibrary.shared.recheck()  // art that could not be read before (the first unlock)
+                        Task { await ArtPackSync.shared.learnKept() }  // and its stamp, if it is still not known
                         model.publishPet()
                         AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
@@ -109,6 +117,8 @@ struct AmikaPhoneApp: App {
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
         .onChange(of: scenePhase) { _, phase in
+            // review-62 MUST 2: leaving the screen, Chat's last lines are on disk before iOS can end the app.
+            if phase != .active { PhonePrivateFiles.chatWriter.flush() }
             PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
             PhoneCrashShield.shared.sceneChanged(phase)  // crash-shield: breadcrumbs written, the running marker cleared
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {

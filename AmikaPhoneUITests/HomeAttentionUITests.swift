@@ -4,7 +4,7 @@ import XCTest
 /// She calls for attention (docs/briefs/alive-phone.md, step 3; AttentionCall, TouchReply `.call`): with the app open,
 /// a line of hers rings, and she comes to the front (walks home along her band), comes close and waves while Home's
 /// bubble says it; in care she stays calm. `-AmikaUITestCall` rings a made-up line 8 s after Home shows (no
-/// notification in a UI test; which notifications call her is AttentionCall's, tested in AmikaCore). The drawn body
+/// notification in a UI test; which notifications call her is AttentionCall's, tested in AmikaCore). The placeholder glow
 /// only (D-009); the hour is fixed (R-024). Every wait polls for its event, bounded at 600 s (R-97200).
 final class HomeAttentionUITests: XCTestCase {
     override func setUp() {

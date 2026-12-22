@@ -6,7 +6,7 @@ import XCTest
 /// the pack and draws it on Home. Nothing stands in for the Bridge: the requests go over HTTP to 127.0.0.1.
 ///
 /// The workflow runs two phases and says which in AMIKA_ART_PROOF (ArtProofCheck.mode):
-/// - "nopack": the Bridge serves no pack. testA passes (the drawn face), and testB must FAIL: that it can is the
+/// - "nopack": the Bridge serves no pack. testA passes (the placeholder), and testB must FAIL: that it can is the
 ///   proof that the check is real.
 /// - "pack": testB to testE pass.
 /// Anywhere else (ci.yml) every test here is skipped.
@@ -77,7 +77,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Amika > "Amika's art" row (ArtPackRow).
     private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
-        SettingsNav.open(.mind, in: app)
+        SettingsNav.open(.appearance, in: app)  // her look's section, first in Appearance (first-run brief)
         let row = labelled(app, text)
         for _ in 0..<12 where !row.exists { app.swipeUp() }
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -89,7 +89,7 @@ final class ArtProofUITests: XCTestCase {
 
     // MARK: - no pack on the Bridge
 
-    func testA_WithNoPackOnTheBridgeSheIsTheDrawnFace() throws {
+    func testA_WithNoPackOnTheBridgeThePlaceholderShows() throws {
         _ = try ArtProofCheck.skipUnlessProof("nopack")
         let app = launch(["-AmikaPetState", "idle"])
         connect(app)
@@ -99,7 +99,7 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-no-pack", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is on Home though the Bridge serves none: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is on Home though the Bridge serves none: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one")
+        XCTAssertTrue(artRow(app, says: "Not imported"), "Settings does not say her art is not imported")
     }
 
     // MARK: - the pack
@@ -116,8 +116,8 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertTrue(artRow(app, says: "From your Mac"), "Settings does not say the art came from the Mac")
     }
 
-    /// The pack survives a relaunch, and she blinks on it: with -AmikaAliveBlinkTest only the eyes move (the drawn
-    /// face's judge, AliveBlinkCheck, on the pack's art), and both the open and the closed eye layers are drawn.
+    /// The pack survives a relaunch, and she blinks on it: with -AmikaAliveBlinkTest only the eyes move
+    /// (AliveBlinkCheck, on the pack's art), and both the open and the closed eye layers are drawn.
     func testC_SheBlinksOnThePacksArt() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         let app = launch(["-AmikaPetState", "idle", "-AmikaAliveBlinkTest"])
@@ -266,8 +266,8 @@ final class ArtProofUITests: XCTestCase {
         XCTAssertGreaterThan(closed, 0, "her mouth never closed while she talked")
     }
 
-    /// Delete All My Amika Data removes the downloaded pack: the drawn face is back.
-    func testE_DeleteAllBringsTheDrawnFaceBack() throws {
+    /// Delete All My Amika Data removes the downloaded pack: the placeholder is back.
+    func testE_DeleteAllBringsThePlaceholderBack() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         let app = launch(["-AmikaPetState", "idle"])
         _ = try homeWithPack(app, name: "art-proof-phone-before-delete")
@@ -306,18 +306,38 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-after-delete", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on Home after Delete All: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is still on Home after Delete All: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one after Delete All")
+        XCTAssertTrue(artRow(app, says: "Not imported"), "Settings does not say her art is not imported after Delete All")
     }
 }
 
 /// The tab bar minimizes while a screen scrolls down (PhoneViews.swift: .tabBarMinimizeBehavior(.onScrollDown)), and
 /// then only the current tab shows (run 47004745570: no "Amika" tab after scrolling Settings to Delete All). A user
 /// scrolls back up to bring the tabs back; so does this.
+///
+/// ci-green (run 50477846239): EasySetup's Light and Dark audits ended "no Settings tab, even after scrolling back up"
+/// about 7 s after Home's audits, with the tab bar printed whole at (0, 791, 402, 83): six quick swipes were the whole
+/// wait. Now it polls for the tab, bounded at 600 s (R-97200): a swipe down while it is missing (the minimized bar), a
+/// tap on the bar's collapsed button (it opens the bar), else a short wait; and it prints what the bar held if not.
 enum Tabs {
-    static func open(_ name: String, in app: XCUIApplication) {
+    static func open(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let tab = app.tabBars.buttons[name]
-        for _ in 0..<6 where !(tab.exists && tab.isHittable) { app.swipeDown() }
-        XCTAssertTrue(tab.exists && tab.isHittable, "no \(name) tab, even after scrolling back up")
+        let started = Date()
+        var swipes = 0, waits = 0, expands = 0
+        while !(tab.exists && tab.isHittable), Date().timeIntervalSince(started) < 600 {
+            let collapsed = app.tabBars.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+            if collapsed.exists, collapsed.isHittable, expands < 3 {
+                collapsed.tap(); expands += 1
+            } else if swipes < 6 {
+                app.swipeDown(); swipes += 1
+            } else {
+                _ = tab.waitForExistence(timeout: 5); waits += 1
+            }
+        }
+        if swipes + waits + expands > 0 || !tab.isHittable {
+            let bar = app.tabBars.buttons.allElementsBoundByIndex.map { "'\($0.label)' value='\($0.value ?? "")' \($0.frame) hittable \($0.isHittable)" }
+            print("TABS open \(name): \(swipes) swipe(s), \(expands) expand(s), \(waits) wait(s), \(Int(Date().timeIntervalSince(started))) s; bar: \(bar)")
+        }
+        XCTAssertTrue(tab.exists && tab.isHittable, "no \(name) tab, even after scrolling back up", file: file, line: line)
         tab.tap()
     }
 }

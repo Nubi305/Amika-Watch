@@ -2,10 +2,10 @@ import Foundation
 
 // No art pack? (docs/briefs/alive-phone.md, step 5.) Home shows a gentle card once: "Bring her to life: import her
 // art", with the steps. It goes for good when they dismiss it or when a pack is kept, and it never shows in a care
-// episode (R-2200: nothing new on screen but her calm). Everything else on Home works with the drawn body without it.
+// episode (R-2200: nothing new on screen but her calm). Everything else on Home works with the glow without it.
 public enum ArtCard {
     public static let title = "Bring her to life: import her art"
-    public static let message = "She is drawn for now. Her art pack gives her the full look she was made with."
+    public static let message = "She is a soft glow for now. Her art pack gives her the look she was made with."
     /// The steps, in order (the card numbers them).
     public static let steps = [
         "Save her art pack (a .zip file) in Files.",

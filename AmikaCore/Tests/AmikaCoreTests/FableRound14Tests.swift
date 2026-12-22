@@ -17,6 +17,7 @@ struct FableRound14Tests {
         try s.tell(ForgetThatTests.oldJob, day: 0)
         try s.tell(ForgetThatTests.newJob, day: 1)
         try s.tell(newer, day: 2)                       // t3
+        try s.sheAsked(about: "Halden")                 // review 67 A: "that" is then the thread she asked about
         try s.tell("Forget that.", day: 2)              // t4: the Halden thread goes
         #expect(try s.lines("Halden").isEmpty)
         _ = try s.store.takeBack(turnId: "t4")          // t4 flagged after its keep: it and the turn before are taken back
@@ -57,6 +58,7 @@ struct TakeBackAfterAForgottenJobTests {
         let before = try s.facts("work", "person:priya"), history = try s.store.history().map(\.text)
         try s.tell(ForgetThatTests.newJob, day: 1)
         try s.tell(newer, day: 2)                       // t3
+        try s.sheAsked(about: "Halden")                 // review 67 A: "that" is then the thread she asked about
         try s.tell("Forget that.", day: 2)              // t4: the Halden thread goes
         _ = try s.store.takeBack(turnId: "t4")
         _ = try s.store.takeBack(turnId: "t3")

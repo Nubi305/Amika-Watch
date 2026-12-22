@@ -30,7 +30,7 @@ final class CheckupUITests: XCTestCase {
 
     func testCheckupRunsEndToEndAndReportsNumbersOnly() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches"]
+        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches", "-AmikaUITestLookPack", "bust"]
         app.launch()
         SettingsNav.open(.about, in: app)
         let link = element(app, "checkupLink")
@@ -50,6 +50,11 @@ final class CheckupUITests: XCTestCase {
             XCTAssertTrue(text.contains("crisis line brings the card #\(i): - PASS"), text)
             XCTAssertTrue(text.contains("ordinary line brings no card #\(i): - PASS"), text)
         }
+        // docs/briefs/one-look.md: what each surface shows, here a made-up pack.
+        for surface in ["Home", "Welcome", "Floating window", "Notifications"] {
+            XCTAssertTrue(text.contains("her look, \(surface): Art pack "), text)
+        }
+        XCTAssertTrue(text.contains("her look, Widgets: ") && text.contains("her look, Watch: "), text)
         XCTAssertTrue(text.contains("errors caught: 0"), text)
         XCTAssertFalse(text.contains("2026") || text.contains("2027"), "a date in the report: \(text)")
         let share = element(app, "checkupShare")
