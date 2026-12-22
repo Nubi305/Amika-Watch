@@ -161,3 +161,15 @@ Rejected: not stated.
 Tried: a filtered swift test --filter "Living|ClipSeam|..." (unverified) in AmikaCore/ ran for 25+ minutes at 200% CPU with no further test output. Found by lldb -p <pid> --batch -o "thread backtrace all" (unverified) on AmikaCorePackageTests.xctest: two tests stopped at the same instant inside BodyLife.pose (AliveBody.swift) and AliveRandom.unit. Cause: the weight planner loop `while t >= nextWeightAt` could not advance (rounding with next - last < gap). Worked: compare as the time it is set to (`tooSoon`); the filtered 235 tests then pass in about 13 s. The rule is already F-alive-body-42200.
 
 <!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L2966 agent","1063e2fc:L2973 tool","1063e2fc:L2977 agent","1063e2fc:L3001 agent","1063e2fc:L3014 tool"],"by":["claude-code"]} -->
+
+## D-42211 Unknown art clip names are skipped and logged, not refused
+Decision: an art pack's clip name this build does not know is left out and logged (AmikaLog.art notice), and the rest of the pack is kept. A video no clip plays is still refused.
+Why: One clip name this build did not know refused the whole pack, and so did its video, so the next art pack would fail on `listen_nod`.
+Rejected: refusing the whole pack on an unknown clip name.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3209 agent","1063e2fc:L3240 agent","1063e2fc:L3252 agent","1063e2fc:L3279 tool"],"by":["claude-code"]} -->
+
+## F-art-42204 An art pack zip that lists a clip's file twice is refused as unsafeEntry
+`pack()` in AmikaCore/Tests/AmikaCoreTests/ArtPackImportTests.swift already adds every file a clip names. Adding the same file again as an extra entry makes the import refuse the zip with `unsafeEntry` (test `clipsWithAnUnknownNameAreLeftOutAndThePackIsKept` failed with `Caught error: unsafeEntry`). Fix: leave the extra entries out and let `pack()` add the files.
+
+<!-- librarian {"since":"2026-12-22","evidence":["1063e2fc:L3257 agent","1063e2fc:L3262 tool","1063e2fc:L3266 agent","1063e2fc:L3267 agent","1063e2fc:L3268 tool"],"by":["claude-code"]} -->
