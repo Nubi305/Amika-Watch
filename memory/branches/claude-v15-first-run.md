@@ -361,13 +361,30 @@ On claude/v15-first-run at a0398450d, Compile 50926572499 completed success on r
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7077 agent","fe57f5e4:L7078 tool","fe57f5e4:L7088 agent"],"by":["claude-code"]} -->
 
 ## D-12229 Chat follows new lines by one mechanism, merging crash-hunt step 3 and first-run step 8
-Decision: Chat has one follow rule in AmikaCore/Sources/AmikaCore/ChatFollowing.swift. At the newest line it follows each new line and her streaming words; once they scroll up it stays where they are, with a way back (`chatNewest` button above the composer); their own Send always goes to the newest line; a crisis card is brought into view and held until they move or send something. The duplicate mechanisms from the two branches (ChatScroll.end and Self.bottomID) are gone.
-Why: The first-run and crash-hunt branches each had scroll code that re-ran the whole Chat screen on every token ("yours watched her streaming draft, mine watched Lite's, and both are gone"), and the lead's 5ffe331cd merge put both in the same view.
+Decision: Chat has one follow rule in AmikaCore/Sources/AmikaCore/ChatFollowing.swift. Only ChatFollow scrolls Chat, and only follow(_:) goes to the newest line; it refuses while they are scrolled up or a crisis card is held on screen, with a way back (`chatNewest` button above the composer). Her first streamed words are read through crash-hunt's stored `StreamingRelay.draftIsEmpty` flag (written only when it flips), and only StreamingDraftRow reads the draft. Their own Send always goes to the newest line. The duplicate mechanisms from the two branches (ChatScroll.end, Self.bottomID, and ChatView's read of the draft) are gone. Merged locally in eb7268d3f, not pushed.
+Why: The first-run and crash-hunt branches each had scroll code that re-ran the whole Chat screen on every token, and the lead's 5ffe331cd merge put both in the same view. The lead asked for one way: "keep ONE way (its stored draftIsEmpty flag written only when it flips ... with your single follow mechanism on top)".
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7184 agent","fe57f5e4:L7229 agent","fe57f5e4:L7216 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["fe57f5e4:L7184 agent","fe57f5e4:L7229 agent","fe57f5e4:L7216 agent","fe57f5e4:L7318 tool","fe57f5e4:L7351 tool","fe57f5e4:L7369 tool","fe57f5e4:L7395 agent","fe57f5e4:L7416 agent","fe57f5e4:L7427 agent"],"by":["claude-code"]} -->
 
 ## F-tests-12207 Swift Testing #expect cannot call a mutating member on a var struct
 Tried: `#expect` on a rule struct's mutating method (`var chat = ChatFollowing()`). Error: "cannot use mutating member on immutable value: '$0' is immutable" inside the macro expansion. Worked: make the rule holder a reference type (`let chat = Chat()`), then `swift test --skip-build --filter "ChatFollow|FirstDayChat|MindVoicePhase|WatchTurn|FirstMinute"` passed 102 tests in 20 suites on Linux.
 
 <!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7189 tool","fe57f5e4:L7195 agent","fe57f5e4:L7208 tool"],"by":["claude-code"]} -->
+
+## D-12230 First-run Chat Compile names plain release-probe, not release-probe switches
+Decision: the Compile for the first-run Chat merge (claude/v15-first-run) names ChatFollowsUITests, FirstDayChatUITests, ChatScrolledUpUITests and the plain release-probe cases. The `release-probe switches` line is left out of docs/compile/REQUEST.md.
+Why: The lead asked for one Compile naming release-probe. The switches line makes compile.yml set TEST_RUNNER_AMIKA_PROBE_SWITCHES=1, which runs crash-hunt's freeze-root proof cases instead of the normal ones.
+Rejected: adding `release-probe switches` to the same Compile.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7318 tool","fe57f5e4:L7389 agent","fe57f5e4:L7391 tool","fe57f5e4:L7394 agent"],"by":["claude-code"]} -->
+
+## F-build-12205 Linux swift test build for AmikaCore after a Chat merge takes about 9 minutes
+Run with PATH=/opt/swift/usr/bin:$PATH. The first build after merging lead 7704343e7 and crash-hunt 0fb67f869 (Chat sources changed) took 535.62 s (795 steps). The filtered tests then ran: FreezeCausesTests and ChatFollowsWiringTests passed on the restored code.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7406 agent","fe57f5e4:L7411 tool"],"by":["claude-code"]} -->
+
+## F-ci-12211 compile.yml reads a `release-probe switches` line in docs/compile/REQUEST.md
+compile.yml (line 199) checks `grep -qx "release-probe switches" docs/compile/REQUEST.md`; when present it sets TEST_RUNNER_AMIKA_PROBE_SWITCHES=1, so ReleaseProbeUITests runs case mind and its three switches (no pet, no voice, no poll) instead of the normal release-probe cases. Added by crash-hunt's freeze-root proof D.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fe57f5e4:L7389 agent","fe57f5e4:L7391 tool","fe57f5e4:L7394 agent"],"by":["claude-code"]} -->
