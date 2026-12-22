@@ -313,3 +313,9 @@ Eases R-010 and R-011. Still true: don't push again to a branch whose Compile wa
 Why: R-010 and R-011 (the lead's rules from a runner jam) had memory-max holding 33 commits in its container and routines wai
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27823 Motion wave: real CC0 clips, voice-driven motion trial, her 3D model factory, rights audit
+Four sessions, each on its own machine: motion-clips (Opus), voice-motion (Opus), her-3d (Opus, method proven on a stand-in; the lead alone runs it on the private design, D-009), motion-audit (Fable: rights, worth, what was missed). No Compile until the release fixes are through (R-27801). OpenANI-1 stays a private trial until the audit answers on its training data. The person's Mac is Intel (x64), not Apple silicon as MODEL_3D.md says.
+Why: The person, 2026-12-22, with a research file on companion repos: 'Get a team to go over these repos maybe we could actua
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
