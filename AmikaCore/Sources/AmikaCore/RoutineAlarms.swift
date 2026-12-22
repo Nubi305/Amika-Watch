@@ -1,15 +1,21 @@
 import Foundation
 
 // routines step 3 (docs/briefs/routines.md): alarms she sets for a routine. On a routine they confirm she offers once
-// ("Want me to set a 7:15 alarm on weekdays?"). Only on their yes does she book: one alarm per day the routine runs,
-// today and tomorrow, booked through her hands as any alarm (PhoneHands: AlarmKit, her list, a late flag on the yes
-// turn cancels them). Each pass books what is next and withdraws what is no longer planned (paused, forgotten,
-// stopped, skipped). "Stop the 7:15 alarms" ends them; "I'm off tomorrow" skips tomorrow's once and says so. A flagged
-// turn, a care episode and the check-in window after a flagged turn get no offer and approve nothing.
+// ("Want me to set a 7:15 alarm on weekdays?"). Only on their yes does she book: one weekly AlarmKit alarm for each day
+// the routine runs (review-66 MUST 3), so it rings with the app closed; when AlarmKit has no room, a time-sensitive
+// notification stands in and she says so. Each pass (planAlarms) books what is missing and takes back what is no longer
+// wanted (paused, forgotten, stopped, another time). "Stop the 7:15 alarms" ends them. A flagged turn, a care episode and
+// the check-in window after a flagged turn get no offer and approve nothing.
 //
-// One-shot alarms a day or two ahead, not an AlarmKit repeating schedule: the same booking path every alarm of hers
-// takes (and its tests), each one carries the turn that approved it, and a skip is one booking withdrawn. Not
-// measured: an alarm ringing on a phone.
+// Taking one back can fail: the phone may refuse. Then it stays in `leaving`, every pass asks again, and she says it may
+// still ring; it leaves the book only once it is gone (review-66's re-check, MUST A).
+//
+// A day off ("I'm off tomorrow"): a weekly alarm cannot miss one week, so that weekday's is taken back and once-only
+// alarms stand in for the `weeksAhead` weeks after it. The first pass after the quiet day books the weekly one again. If
+// the app is not opened in all that time, the last of them comes with a notification that says so, so the weekday never
+// goes quiet without a word (the re-check's SHOULD 1). The stand-ins stay booked until the weekly one is.
+//
+// Not measured: an alarm ringing on a phone.
 
 /// The alarm they approved for a routine.
 public struct RoutineAlarm: Sendable, Equatable, Codable {
@@ -27,8 +33,8 @@ public struct RoutineAlarm: Sendable, Equatable, Codable {
 
 /// review-66 MUST 3: one alarm a routine wants on this phone. Weekly on one weekday at its time (AlarmKit's weekly
 /// repeat, so it rings with the app closed), or once on one day: after "I'm off tomorrow" the weekly alarm of that
-/// weekday is withdrawn and this one stands in for the next week's, until the first pass after the skipped day books the
-/// weekly one again. A routine's alarm is one of these per day it runs (at most 7).
+/// weekday is withdrawn and a few of these stand in for the weeks after, until the first pass after the skipped day books
+/// the weekly one again.
 public struct RoutineAlarmSpec: Sendable, Equatable, Hashable, Codable {
     public var routineId: String
     /// 1 Sunday ... 7 Saturday.
@@ -37,10 +43,19 @@ public struct RoutineAlarmSpec: Sendable, Equatable, Hashable, Codable {
     public var minute: Int
     /// nil: every week. A local day ("2027-03-09"): that day only.
     public var once: String?
+    /// True: not an alarm but the word that this is the last one booked ahead (RoutineAlarms.lastLine), a notification with
+    /// the last once-only alarm. nil in a book written before it.
+    public var last: Bool?
 
-    public init(routineId: String, weekday: Int, hour: Int, minute: Int, once: String? = nil) {
+    public init(routineId: String, weekday: Int, hour: Int, minute: Int, once: String? = nil, last: Bool? = nil) {
         (self.routineId, self.weekday, self.hour, self.minute, self.once) = (routineId, weekday, hour, minute, once)
+        self.last = last
     }
+
+    public var isLastWord: Bool { last == true }
+
+    /// The weekly alarm this one stands in for.
+    var weekly: RoutineAlarmSpec { RoutineAlarmSpec(routineId: routineId, weekday: weekday, hour: hour, minute: minute) }
 
     /// When a once-only alarm rings; nil for a weekly one.
     public func onceAt(calendar cal: Calendar) -> Date? {
@@ -61,8 +76,12 @@ public struct RoutineAlarmBooked: Sendable, Equatable, Codable {
     public var id: String
     public var spec: RoutineAlarmSpec
     public var way: RoutineAlarmWay
+    /// True: the phone did not say in time whether it took it, so it is only ever cancelled, never counted as set.
+    public var unsure: Bool?
 
-    public init(id: String, spec: RoutineAlarmSpec, way: RoutineAlarmWay) { (self.id, self.spec, self.way) = (id, spec, way) }
+    public init(id: String, spec: RoutineAlarmSpec, way: RoutineAlarmWay, unsure: Bool? = nil) {
+        (self.id, self.spec, self.way, self.unsure) = (id, spec, way, unsure)
+    }
 }
 
 public enum RoutineAlarms {
@@ -103,6 +122,32 @@ public enum RoutineAlarms {
     public static func whichLine(_ hour: Int, _ minute: Int) -> String {
         let t = RoutineTold.clock(hour % 12, minute).replacingOccurrences(of: "am", with: "")
         return "Which ones: the \(t)am or the \(t)pm alarms?"
+    }
+
+    /// How many weeks of once-only alarms stand in after a day off, before the last one says it is the last.
+    public static let weeksAhead = 4
+    /// The notification with the last of them. Nothing of theirs in it: it may show on the Lock Screen.
+    public static let lastLine = "This is the last alarm I could set ahead. Open Amika once and I'll set the rest."
+
+    /// review-66's re-check, MUST A: she asked the phone to cancel these and it refused.
+    public static func stillSetLine(_ kept: [RoutineAlarmBooked]) -> String {
+        if kept.contains(where: { $0.spec.routineId.isEmpty }) {
+            return "Your iPhone wouldn't let me cancel an alarm I set before you deleted everything, so it may still ring. I'll try again each time you open Amika."
+        }
+        let times = Array(Set(kept.map { [$0.spec.hour, $0.spec.minute] })).sorted { ($0[0], $0[1]) < ($1[0], $1[1]) }
+            .map { RoutineTold.clock($0[0], $0[1]) }
+        let what = times.count == 1 ? "the \(times[0]) alarm" : "the \(times.dropLast().joined(separator: ", ")) and \(times.last ?? "") alarms"
+        return "Your iPhone wouldn't let me cancel \(what) yet, so it may still ring. I'll try again each time you open Amika."
+    }
+    /// The memory screen's row for the same thing.
+    public static func stillSetNote(_ kept: [RoutineAlarmBooked]) -> String? {
+        let real = kept.filter { !$0.spec.isLastWord && $0.unsure != true }
+        return real.isEmpty ? nil : stillSetLine(real)
+    }
+    /// Delete All, when the phone kept some: only their ids stay, to cancel them.
+    public static func notWipedLine(_ count: Int) -> String {
+        "Your iPhone refused to cancel \(count == 1 ? "one of your routine alarms" : "\(count) of your routine alarms"), so "
+            + "\(count == 1 ? "it" : "they") may still ring. I kept nothing but what I need to cancel \(count == 1 ? "it" : "them"), and I'll try again each time you open Amika."
     }
 
     public static let noAlarmLine = "Okay, no alarm."
@@ -163,6 +208,14 @@ public enum RoutineAlarms {
     }
 }
 
+extension Routine {
+    /// Whether its alarm rings for this step: the only one, or the one at the alarm's time.
+    func alarmIsFor(_ s: RoutineStep) -> Bool {
+        guard let a = alarm else { return false }
+        return single || (s.hour == a.hour && (s.minute ?? 0) == a.minute)
+    }
+}
+
 extension RoutineBook {
     /// Right after a routine is kept: the offer, once, when it has a start time, no alarm and was never offered.
     /// Returns the offer's line, and waits one turn on their yes.
@@ -179,10 +232,14 @@ extension RoutineBook {
     public mutating func answerOffer(_ yes: Bool, turnId: String?, now: Date? = nil) -> String? {
         guard let id = alarmOffer else { return nil }
         alarmOffer = nil
-        // review-66 SHOULD 2: an offer left unanswered for long is not answered by a "sure" much later
-        if let now, let at = alarmOfferedAt, now.timeIntervalSince(at) > RoutineAlarms.answerWindow { return nil }
         guard yes else { return RoutineAlarms.noAlarmLine }
         guard let i = routines.firstIndex(where: { $0.id == id }), let start = routines[i].start else { return nil }
+        // review-66 SHOULD 2 and the re-check's SHOULD 4: a "sure" much later sets nothing, and she asks again, so they
+        // never think an alarm is set that is not
+        if let now, let at = alarmOfferedAt, now.timeIntervalSince(at) > RoutineAlarms.answerWindow {
+            (alarmOffer, alarmOfferedAt) = (id, now)
+            return RoutineAlarms.offerLine(routines[i], hour: start.hour, minute: start.minute)
+        }
         let a = RoutineAlarm(hour: start.hour, minute: start.minute, turnId: turnId)
         routines[i].alarm = a
         return RoutineAlarms.setLine(routines[i], a)
@@ -231,13 +288,22 @@ extension RoutineBook {
         return RoutineAlarms.skippedLine(a, next: next)
     }
 
-    /// review-66 MUST 3: the alarms each routine wants (weekly on each day it runs, or once the week after a skipped
-    /// day), what to book and what to withdraw. Old skips are dropped. A routine whose wanted alarms are all booked is
-    /// no longer in trouble.
+    /// Whether a routine's alarm keeps quiet on that day: they skipped it, everything of it is off, or the step it rings for is.
+    func alarmQuiet(_ r: Routine, day: String) -> Bool {
+        guard let a = r.alarm else { return true }
+        if a.skips.contains(day) || wholeOff(r, day: day) { return true }
+        return r.steps.contains { r.alarmIsFor($0) && isOff(r, $0, day: day) }
+    }
+
+    /// review-66 MUST 3: the alarms each routine wants (weekly on each day it runs, or once-only ones after a skipped day),
+    /// what to book, and what to ask the phone to cancel: everything in `leaving`, those a pass before could not cancel
+    /// too. Nothing is forgotten here: `alarmGone` does that once the phone let go (the re-check's MUST A). Old skips are
+    /// dropped. A routine whose wanted alarms are all booked is no longer in trouble.
     public mutating func planAlarms(now: Date, calendar cal: Calendar) -> (book: [RoutineAlarmSpec], withdraw: [RoutineAlarmBooked]) {
         let today = cal.startOfDay(for: now)
         let todayKey = Habits.dayKey(today, calendar: cal)
         off.removeAll { $0.day < todayKey }
+        if let l = letGo, l.at.map({ now.timeIntervalSince($0) > 24 * 3600 }) ?? true { letGo = nil }
         var wanted: [RoutineAlarmSpec] = []
         for i in routines.indices {
             guard var a = routines[i].alarm else { continue }
@@ -252,22 +318,90 @@ extension RoutineBook {
                           let at = cal.date(bySettingHour: a.hour, minute: a.minute, second: 0, of: day), at > now else { return nil }
                     return day
                 }).first else { continue }
-                var spec = RoutineAlarmSpec(routineId: routines[i].id, weekday: weekday, hour: a.hour, minute: a.minute)
-                if a.skips.contains(Habits.dayKey(next, calendar: cal)) || wholeOff(routines[i], day: Habits.dayKey(next, calendar: cal)),
-                   let week = cal.date(byAdding: .day, value: 7, to: next) {
-                    spec.once = Habits.dayKey(week, calendar: cal)
+                let weekly = RoutineAlarmSpec(routineId: routines[i].id, weekday: weekday, hour: a.hour, minute: a.minute)
+                guard alarmQuiet(routines[i], day: Habits.dayKey(next, calendar: cal)) else { wanted.append(weekly); continue }
+                let weeks = (1...RoutineAlarms.weeksAhead).compactMap { cal.date(byAdding: .day, value: 7 * $0, to: next) }
+                    .map { Habits.dayKey($0, calendar: cal) }.filter { !alarmQuiet(routines[i], day: $0) }
+                for day in weeks {
+                    var once = weekly
+                    once.once = day
+                    wanted.append(once)
+                    if day == weeks.last {
+                        once.last = true
+                        wanted.append(once)
+                    }
                 }
-                wanted.append(spec)
             }
         }
         let want = Set(wanted)
-        let stale = alarmsBooked.filter { !want.contains($0.spec) }
-        alarmsBooked.removeAll { !want.contains($0.spec) }
+        // still set though she asked for it to go, and wanted again: it is booked as it stands
+        for kept in leaving where kept.unsure != true && want.contains(kept.spec) && !alarmsBooked.contains(where: { $0.spec == kept.spec }) {
+            alarmsBooked.append(kept)
+            leaving.removeAll { $0.id == kept.id }
+        }
         let have = Set(alarmsBooked.map(\.spec))
+        // once-only alarms stay until the weekly one they stand in for is booked, so a refused booking never leaves the day quiet
+        let stale = alarmsBooked.filter { b in !want.contains(b.spec) && !(b.spec.once != nil && want.contains(b.spec.weekly) && !have.contains(b.spec.weekly)) }
+        alarmsBooked.removeAll { b in stale.contains { $0.id == b.id } }
+        leaving += stale
         let book = wanted.filter { !have.contains($0) }
-        let pending = Set(book.map(\.routineId))
+        let pending = Set(book.filter { !$0.isLastWord }.map(\.routineId))
         alarmTrouble.removeAll { !pending.contains($0) }
-        return (book, stale)
+        return (book, leaving)
+    }
+
+    /// The phone let go of it (or it is no longer there).
+    public mutating func alarmGone(_ id: String) { leaving.removeAll { $0.id == id } }
+
+    /// The phone did not say in time whether it took it: each pass makes sure it is gone.
+    public mutating func alarmUnsure(_ spec: RoutineAlarmSpec, id: String) {
+        leaving.append(RoutineAlarmBooked(id: id, spec: spec, way: .alarm, unsure: true))
+    }
+
+    /// No room for the weekly alarm: a once-only one it takes over from, the furthest away, that can make the room.
+    public mutating func makeRoom(for spec: RoutineAlarmSpec) -> RoutineAlarmBooked? {
+        guard spec.once == nil,
+              let out = alarmsBooked.filter({ $0.way == .alarm && $0.spec.once != nil && $0.spec.weekly == spec })
+                  .max(by: { ($0.spec.once ?? "") < ($1.spec.once ?? "") }) else { return nil }
+        alarmsBooked.removeAll { $0.id == out.id }
+        leaving.append(out)
+        return out
+    }
+
+    /// The re-check's MUST A: her line for a turn whose alarms the phone would not all cancel. `before` is the book as the
+    /// turn found it: an alarm already stuck then is said again only when they ask to stop it.
+    public func said(_ line: String, before: RoutineBook) -> String {
+        let old = Set(before.leaving.map(\.id))
+        let kept = leaving.filter { !old.contains($0.id) && !$0.spec.isLastWord && $0.unsure != true }
+        return kept.isEmpty ? line : RoutineAlarms.stillSetLine(kept)
+    }
+
+    /// "Stop the 7:15 alarms", when they are stopped already and the phone would not let go of them.
+    func stuck(_ text: String) -> String? {
+        guard let m = RoutineAlarms.stop.search(RoutineChange.plain(text)), let h = Int(m.group(1) ?? "") else { return nil }
+        let mm = Int(m.group(2) ?? "") ?? 0
+        let kept = leaving.filter { !$0.spec.isLastWord && $0.unsure != true && $0.spec.hour % 12 == h % 12 && $0.spec.minute == mm }
+        return kept.isEmpty ? nil : RoutineAlarms.stillSetLine(kept)
+    }
+
+    /// Delete All, for the alarms the phone refused to cancel: only their ids are kept (no time, no day, no routine), so
+    /// later passes can cancel them. Kept twice is kept once.
+    public mutating func keepAfterDeleteAll(_ kept: [RoutineAlarmBooked]) {
+        for k in kept where !leaving.contains(where: { $0.id == k.id }) {
+            leaving.append(RoutineAlarmBooked(id: k.id, spec: RoutineAlarmSpec(routineId: "", weekday: 1, hour: 0, minute: 0), way: k.way))
+        }
+    }
+
+    /// "Bring her memory": the book from the file takes this one's place, but what rings on this phone is what this book
+    /// booked. All of it goes to `leaving`: the next pass keeps what the new book wants too, and cancels the rest. The
+    /// file's own bookings may be another phone's, so they are only ever cancelled, never counted as set.
+    public func replaced(by file: RoutineBook) -> RoutineBook {
+        var b = file
+        let here = leaving + alarmsBooked
+        let theirs = (file.leaving + file.alarmsBooked).filter { f in !here.contains { $0.id == f.id } }
+        b.leaving = here + theirs.map { RoutineAlarmBooked(id: $0.id, spec: $0.spec, way: $0.way, unsure: true) }
+        (b.alarmsBooked, b.alarmTrouble, b.nudgesBooked) = ([], [], nudgesBooked)
+        return b
     }
 
     /// The phone took it (as an alarm, or as the notification that stands in for one).
@@ -277,15 +411,13 @@ extension RoutineBook {
     }
 
     /// review-66 MUST 3: a booking the phone refused on a later pass: the routine row says so until one books.
-    public mutating func alarmFailed(_ routineId: String) {
-        if !alarmTrouble.contains(routineId) { alarmTrouble.append(routineId) }
+    public mutating func alarmFailed(_ spec: RoutineAlarmSpec) {
+        guard !spec.isLastWord else { return }
+        if !alarmTrouble.contains(spec.routineId) { alarmTrouble.append(spec.routineId) }
     }
 
     /// Whether any of a routine's alarms stands in as a notification.
     public func alarmIsNotification(_ routineId: String) -> Bool {
-        alarmsBooked.contains { $0.spec.routineId == routineId && $0.way == .notification }
+        alarmsBooked.contains { $0.spec.routineId == routineId && $0.way == .notification && !$0.spec.isLastWord }
     }
-
-    /// Delete All: what was booked is forgotten (the caller cancelled it first).
-    public mutating func forgetBooked() { alarmsBooked = [] }
 }

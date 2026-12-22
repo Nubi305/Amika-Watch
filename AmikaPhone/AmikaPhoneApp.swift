@@ -150,6 +150,8 @@ struct AmikaPhoneApp: App {
             // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
             await PhoneMorningTrigger.checkSleep(settings: model.settings)
             await PhoneRecap.plan(settings: model.settings)
+            // routines: after a day off the weekly alarm is booked again, and a refused cancel asked again, unopened
+            await PhoneRoutines.shared.pass()
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

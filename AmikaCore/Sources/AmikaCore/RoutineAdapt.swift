@@ -89,12 +89,14 @@ extension RoutineBook {
         guard yes else { return RoutineAdapt.keptLine(routines[i], s) }
         if routines[i].single {  // one thing: yes lets the whole of it go
             let r = routines.remove(at: i)
+            if let turnId { letGo = RoutineLetGo(routine: r, turnId: turnId, at: now) }
             return RoutineAdapt.takenOutLine(r, s)
         }
         // a routine is kept with one step at least: the last step is never taken out this way
         guard routines[i].steps.count > 1 else { return RoutineAdapt.keptLine(routines[i], s) }
+        let was = routines[i]
         routines[i].steps.removeAll { $0.id == ask.stepId }
-        touched(ask.routineId, turn: turnId)  // a late flag on this yes drops the routine (review-66 MUST 1)
+        touched(ask.routineId, turn: turnId, was: was)  // a late flag on this yes puts the step back
         return RoutineAdapt.takenOutLine(routines[i], s)
     }
 

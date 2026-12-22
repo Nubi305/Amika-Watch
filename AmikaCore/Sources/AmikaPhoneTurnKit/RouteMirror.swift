@@ -239,7 +239,7 @@ public struct RouteMirror: Sendable, Equatable {
         let id = "routine-\(Int(now.timeIntervalSince1970 * 1000))"
         let before = routines
         guard let line = RoutineDoor.turn(text, flagged: flagged, held: held, book: &routines, id: id, now: now, turnId: id,
-                                          calendar: calendar) else { return nil }
+                                          calendar: calendar, quiet: QuietHours()) else { return nil }
         var did: [String] = []
         if let draft = routines.draft, draft != before.draft { did.append("routine_draft") }
         func bare(_ book: RoutineBook) -> [[RoutineStep]] { book.routines.map(\.steps) }

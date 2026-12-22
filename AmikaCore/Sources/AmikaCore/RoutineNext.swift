@@ -98,6 +98,23 @@ public enum RoutineNext {
     }
 }
 
+extension RoutineNext {
+    /// Why a routine they keep gets no nudge, said when they keep it and on the memory screen (the re-check's SHOULD 3):
+    /// it would fall in their quiet hours, or no step comes late enough after the start. Nil when it gets one, or when its
+    /// alarm rings for the one thing it is.
+    public static func noNudgeLine(_ r: Routine, quiet: QuietHours, calendar cal: Calendar) -> String? {
+        guard !(r.single && r.alarm != nil), let day = (0..<7).lazy.compactMap({ cal.date(byAdding: .day, value: $0, to: Date(timeIntervalSince1970: 0)) })
+            .first(where: { r.runs(on: $0, calendar: cal) }) else { return nil }
+        let plan = r.schedule(on: cal.startOfDay(for: day), calendar: cal)
+        guard let start = plan.first?.at else { return nil }
+        guard let target = r.single ? plan.first : plan.first(where: { $0.at.timeIntervalSince(start) > TimeInterval(lead * 60) }) else {
+            return "Its steps come too soon after the start for a nudge, so I won't send one."
+        }
+        guard quiet.contains(target.at.addingTimeInterval(-TimeInterval(lead * 60)), calendar: cal) else { return nil }
+        return "A nudge before it would fall in your quiet hours, so I won't send one."
+    }
+}
+
 extension RoutineBook {
     /// This pass: the nudges to put to the gate (not booked yet), and the booked ones no longer planned (paused,
     /// forgotten, a step moved), to withdraw. What rang is forgotten.

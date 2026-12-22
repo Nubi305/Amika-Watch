@@ -60,7 +60,7 @@ struct RoutineAdaptTests {
 
     @Test func aSkipOnADayTheRoutineDoesNotRunIsNotOne() {
         var b = book()
-        #expect(say("skip the run today", &b, day: 5) == nil)  // Saturday
+        #expect(say("skip the run today", &b, day: 5) == "Run isn't on today anyway.")  // Saturday
         #expect(b.skips.isEmpty)
     }
 }
@@ -99,13 +99,14 @@ struct RoutineReview66Tests {
         #expect(said == RoutineSuggest.keptLine(book.routines[0]) && book.routines[0].turns == ["t1"])
     }
 
-    @Test func aLateFlagOnTheYesThatTookAStepOutDropsTheRoutine() {  // MUST 1: every turn that changed it
+    @Test func aLateFlagOnTheYesThatTookAStepOutPutsItBack() {  // the re-check's SHOULD 2: only the change goes
         var book = RoutineBook()
         book.put(RoutineFixture.morning(turn: "t1"))
         for day in 0..<3 { _ = book.skip(routineId: "r-morning", stepId: "s3", now: RoutineFixture.date(day, 9), calendar: cal) }
         #expect(book.answerAdapt(true, now: RoutineFixture.date(2, 9), turnId: "t9") != nil)
         #expect(book.routines[0].steps.count == 2)
-        #expect(book.dropTurn("t9") == ["r-morning"])
+        #expect(book.dropTurn("t9").isEmpty && book.routines[0].steps.count == 3)
+        #expect(book.dropTurn("t1") == ["r-morning"])
     }
 
     @Test func aLateAnswerToHerQuestionChangesNothing() {  // SHOULD 2

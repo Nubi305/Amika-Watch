@@ -23,9 +23,9 @@ struct RoutineAlarmTests {
 
     /// Books what the plan wants, as alarms, with ids B0, B1, ...
     func bookAll(_ book: inout RoutineBook, at now: Date, from n: Int = 0) {
-        for (i, spec) in book.planAlarms(now: now, calendar: cal).book.enumerated() {
-            book.alarmBooked(spec, id: "B\(n + i)", way: .alarm)
-        }
+        let plan = book.planAlarms(now: now, calendar: cal)
+        for (i, spec) in plan.book.enumerated() { book.alarmBooked(spec, id: "B\(n + i)", way: .alarm) }
+        for old in plan.withdraw { book.alarmGone(old.id) }
     }
 
     func approved() -> RoutineBook {
@@ -138,16 +138,21 @@ struct RoutineAlarmTests {
         let said = RoutineDoor.turn("I'm off tomorrow", flagged: false, held: false, book: &book, id: "x",
                                     now: RoutineFixture.date(0, 20), turnId: "t5", calendar: cal)
         #expect(said == "Okay, no 7:15 alarm tomorrow. It rings again the day after.")
-        // Monday 8pm: Tuesday's weekly alarm goes; a once-only one for the Tuesday after stands in
+        // Monday 8pm: Tuesday's weekly alarm goes; once-only ones for the four Tuesdays after stand in, and the last says so
         let tuesday = book.alarmsBooked.first { $0.spec.weekday == 3 }?.id
         let plan = book.planAlarms(now: RoutineFixture.date(0, 20), calendar: cal)
         #expect(plan.withdraw.map(\.id) == [tuesday].compactMap { $0 })
-        #expect(plan.book == [RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15, once: "2027-03-09")])
-        for spec in plan.book { book.alarmBooked(spec, id: "ONCE", way: .alarm) }
-        // Tuesday 8pm, after the quiet day: the weekly one comes back and the stand-in goes
+        let days = ["2027-03-09", "2027-03-16", "2027-03-23", "2027-03-30"]
+        #expect(plan.book == days.map { RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15, once: $0) }
+            + [RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15, once: days[3], last: true)])
+        for (i, spec) in plan.book.enumerated() { book.alarmBooked(spec, id: "ONCE\(i)", way: spec.isLastWord ? .notification : .alarm) }
+        for old in plan.withdraw { book.alarmGone(old.id) }
+        // Tuesday 8pm, after the quiet day: the weekly one comes back, and the stand-ins go only once it is booked
         let back = book.planAlarms(now: RoutineFixture.date(1, 20), calendar: cal)
-        #expect(back.withdraw.map(\.id) == ["ONCE"])
+        #expect(back.withdraw.isEmpty)
         #expect(back.book == [RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15)])
+        book.alarmBooked(back.book[0], id: "WEEKLY", way: .alarm)
+        #expect(book.planAlarms(now: RoutineFixture.date(1, 20), calendar: cal).withdraw.map(\.id) == (0..<5).map { "ONCE\($0)" })
         #expect(book.routines[0].alarm?.skips == ["2027-03-02"])  // kept through its own day
         _ = book.planAlarms(now: RoutineFixture.date(2, 20), calendar: cal)
         #expect(book.routines[0].alarm?.skips.isEmpty == true)  // then dropped
@@ -206,19 +211,22 @@ struct RoutineAlarmTests {
         }
     }
 
-    /// review-66 SHOULD 2: an offer left for long is not answered by a "sure" much later.
-    @Test func aLateYesToTheOfferBooksNothing() {
+    /// review-66 SHOULD 2 and the re-check's SHOULD 4: a "sure" much later books nothing, and she asks again.
+    @Test func aLateYesToTheOfferBooksNothingAndIsAskedAgain() {
         var book = offered()
         let said = RoutineDoor.turn("sure", flagged: false, held: false, book: &book, id: "x",
                                     now: RoutineFixture.date(9, 6), turnId: "t3", calendar: cal)
-        #expect(said == nil && book.alarmOffer == nil && book.routines[0].alarm == nil)
+        #expect(said == "Want me to set a 7:15 alarm on weekdays?" && book.alarmOffer == "r1" && book.routines[0].alarm == nil)
+        _ = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "x",
+                             now: RoutineFixture.date(9, 6, 1), turnId: "t4", calendar: cal)
+        #expect(book.routines[0].alarm?.turnId == "t4")
     }
 
     /// review-66 MUST 3: a booking refused on a later pass is kept as trouble until one books.
     @Test func aRefusedBookingIsSaidUntilOneBooks() {
         var book = approved()
         let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-        book.alarmFailed("r1")
+        book.alarmFailed(plan.book[0])
         #expect(book.alarmTrouble == ["r1"])
         #expect(!book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.isEmpty && book.alarmTrouble == ["r1"])
         for spec in plan.book { book.alarmBooked(spec, id: UUID().uuidString, way: .notification) }

@@ -226,7 +226,8 @@ final class PhoneHands {
                 case .unfinished: return unfinished(turnId)
                 }
             }
-            let offered = routines.book.alarmOffer
+            let before = routines.book
+            let offered = before.alarmOffer
             if var said = routines.line(for: text, turnId: turnId, flagged: flagged, held: held) {
                 let outcomes = await routines.pass()
                 if lateFlagged.contains(turnId) { return nil }  // flagged while iOS booked: the undo took them back
@@ -241,6 +242,8 @@ final class PhoneHands {
                     case .booked?, nil: break
                     }
                 }
+                // an alarm this turn took back that iOS would not cancel is never said to be stopped (the re-check's MUST A)
+                said = routines.book.said(said, before: before)
                 return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
             }
         }

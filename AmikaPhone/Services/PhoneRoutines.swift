@@ -7,8 +7,9 @@
 // no routine line. A flag on any turn that told, confirmed or changed it drops it (D-67001: PhoneHands.undo and
 // HeartRelay's flagged screen call dropTurn, and the pass withdraws its alarms).
 // Alarms (review-66 MUST 2 and 3): on their yes to her offer, each day the routine runs gets a weekly AlarmKit alarm, so
-// it rings with the app closed; "I'm off tomorrow" swaps that weekday's alarm for a once-only one a week on, and the
-// first pass after the quiet day books the weekly one again. When AlarmKit's cap is reached a time-sensitive
+// it rings with the app closed; "I'm off tomorrow" swaps that weekday's alarm for once-only ones in the weeks after, and
+// the first pass after the quiet day (the app opened, or the hourly wake) books the weekly one again. An alarm iOS will
+// not cancel stays in the book, is asked for again on every pass, and she says it may still ring. When AlarmKit's cap is reached a time-sensitive
 // notification stands in at the same time, and she says so. A booking refused on a later pass is shown on the routine's
 // row ("Alarm not set") until one books. "Stop the 7:15 alarms" and "I'm off tomorrow" wait for the turn's full verdict
 // first (PhoneHands, LateFlag's rule for a cancel).
@@ -16,7 +17,7 @@
 // minutes.") goes through the one proactive gate as kind .routine (theirs, so not counted; held by quiet hours, a
 // care episode and the check-in window, and never moved to a later time); a care episode withdraws the nudges booked. On the Watch it is the iPhone notification's mirror.
 // The book is one file in her private folder (PrivateFiles.routines): Delete All cancels its alarms and removes the
-// folder whole; "Keep her memory" carries it inside the sealed file (exportFiles, restore). Not measured on a device.
+// folder whole (the ids of any iOS refused to cancel are written again, nothing else); "Keep her memory" carries it inside the sealed file (exportFiles, restore). Not measured on a device.
 import Foundation
 import Observation
 import UserNotifications
@@ -30,13 +31,23 @@ final class PhoneRoutines {
     /// What the memory screen shows, refreshed on every change.
     private(set) var routines: [Routine] = []
 
-    private init() { routines = book.routines }
+    /// Alarms iOS has not let her cancel, in words (the re-check's MUST A), for the memory screen.
+    private(set) var stillSet: String?
+    /// The ones Delete All could not cancel, until their ids are written after the private files go.
+    @ObservationIgnored private var refused: [RoutineAlarmBooked] = []
+
+    private init() { show(book) }
+
+    private func show(_ b: RoutineBook) {
+        routines = b.routines
+        stillSet = RoutineAlarms.stillSetNote(b.leaving)
+    }
 
     var book: RoutineBook {
         get { PhonePrivateFiles.read(PrivateFiles.routines, migrating: "amika.routines.book").flatMap { try? JSONDecoder().decode(RoutineBook.self, from: $0) } ?? RoutineBook() }
         set {
             PhonePrivateFiles.write(PrivateFiles.routines, try? JSONEncoder().encode(newValue))
-            routines = newValue.routines
+            show(newValue)
         }
     }
 
@@ -45,7 +56,8 @@ final class PhoneRoutines {
     func line(for text: String, turnId: String?, flagged: Bool, held: Bool, now: Date = Date()) -> String? {
         guard !PhoneIntentDoor.deleting else { return nil }
         var b = book
-        let said = RoutineDoor.turn(text, flagged: flagged, held: held, book: &b, id: UUID().uuidString, now: now, turnId: turnId)
+        let said = RoutineDoor.turn(text, flagged: flagged, held: held, book: &b, id: UUID().uuidString, now: now, turnId: turnId,
+                                    calendar: calendar, quiet: PhoneIntentDoor.model?.settings.quietHours)
         if b != book { book = b }
         return said
     }
@@ -91,6 +103,11 @@ final class PhoneRoutines {
         return nil
     }
 
+    /// For the routine's row: why it gets no nudge, or nil.
+    func noNudgeNote(_ r: Routine) -> String? {
+        PhoneIntentDoor.model.flatMap { RoutineNext.noNudgeLine(r, quiet: $0.settings.quietHours, calendar: calendar) }
+    }
+
     private var calendar: Calendar {
         var c = Calendar.current
         c.timeZone = .current
@@ -100,70 +117,61 @@ final class PhoneRoutines {
     @ObservationIgnored private var running = false
     @ObservationIgnored private var again = false
 
-    /// How a routine's alarms came out on a pass.
-    enum AlarmOutcome: Equatable { case booked, notification, refused }
-
-    /// Books the routine alarms the book wants and withdraws the rest, then the nudges. Per routine: how its alarms
-    /// came out on this pass (absent: nothing to book). One pass at a time; a call during one runs again after it.
+    /// Books the routine alarms the book wants and cancels the rest (RoutineAlarmPass decides, tested in Core), then the
+    /// nudges. Per routine: how its alarms came out on this pass (absent: nothing to book). One pass at a time; a call
+    /// during one runs again after it.
     @discardableResult
-    func pass(now: Date = Date()) async -> [String: AlarmOutcome] {
+    func pass(now: Date = Date()) async -> [String: RoutineAlarmOutcome] {
         guard !PhoneIntentDoor.deleting else { return [:] }  // review-66 SHOULD 1: never during Delete All
         if running { again = true; return [:] }
         running = true
         defer { running = false }
-        var outcomes: [String: AlarmOutcome] = [:]
+        var outcomes: [String: RoutineAlarmOutcome] = [:]
         repeat {
             again = false
-            var b = book
-            let plan = b.planAlarms(now: now, calendar: calendar)
-            book = b
-            for gone in plan.withdraw { withdraw(gone) }
-            for spec in plan.book {
-                guard !PhoneIntentDoor.deleting else { return outcomes }
-                let id = UUID().uuidString
-                var way: RoutineAlarmWay?
-                switch await PhoneHandsAlarms.available?.scheduleRoutine(spec, id: id, calendar: calendar) {
-                case .alarm?: way = .alarm
-                case .capped?, nil:  // AlarmKit's cap, or no AlarmKit: a time-sensitive notification stands in
-                    if await standIn(spec, id: id) { way = .notification }
-                case .notAllowed?, .noAnswer?: way = nil
-                }
-                if PhoneIntentDoor.deleting {
-                    if let way { withdraw(RoutineAlarmBooked(id: id, spec: spec, way: way)) }
-                    return outcomes
-                }
-                var after = book
-                if let way {
-                    after.alarmBooked(spec, id: id, way: way)
-                    if outcomes[spec.routineId] == nil || way == .notification {
-                        outcomes[spec.routineId] = way == .alarm ? .booked : .notification
-                    }
-                } else {
-                    after.alarmFailed(spec.routineId)
-                    outcomes[spec.routineId] = .refused
-                }
-                book = after
-            }
+            let came = await RoutineAlarmPass.run(read: { self.book }, write: { if $0 != self.book { self.book = $0 } },
+                                                  now: now, calendar: calendar, phone: phone)
+            outcomes.merge(came) { _, new in new }
             await nudges(now: now)
         } while again
         return outcomes
     }
 
-    /// A routine alarm that is no longer wanted: cancelled as it was booked.
-    private func withdraw(_ booked: RoutineAlarmBooked) {
+    /// AlarmKit and the notifications, for the pass.
+    private var phone: RoutineAlarmPhone {
+        let calendar = calendar
+        return RoutineAlarmPhone(
+            schedule: { spec, id in
+                switch await PhoneHandsAlarms.available?.scheduleRoutine(spec, id: id, calendar: calendar) {
+                case .alarm?: return .alarm
+                case .capped?, nil: return .capped  // AlarmKit's cap, or no AlarmKit: a time-sensitive notification stands in
+                case .notAllowed?: return .refused
+                case .noAnswer?: return .noAnswer
+                }
+            },
+            notify: { spec, id in await self.standIn(spec, id: id) },
+            cancel: { self.cancel($0) },
+            deleting: { PhoneIntentDoor.deleting },
+            stray: { self.refused.append($0); self.keepRefused() })
+    }
+
+    /// A routine alarm that is no longer wanted, cancelled as it was booked: true only when it is gone.
+    private func cancel(_ booked: RoutineAlarmBooked) -> Bool {
         switch booked.way {
-        case .alarm: _ = PhoneHandsAlarms.available?.cancelRoutine(id: booked.id)
+        case .alarm: return PhoneHandsAlarms.available?.cancelRoutine(id: booked.id) ?? true
         case .notification:
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [RoutineAlarms.notificationPrefix + booked.id])
+            return true
         }
     }
 
-    /// review-66 MUST 2: a time-sensitive notification at the alarm's time, weekly on its weekday (or once on its day).
+    /// review-66 MUST 2: a time-sensitive notification at the alarm's time, weekly on its weekday (or once on its day);
+    /// and the word that comes with the last alarm booked ahead (RoutineAlarms.lastLine).
     private func standIn(_ spec: RoutineAlarmSpec, id: String) async -> Bool {
         guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return false }
         let content = UNMutableNotificationContent()
         content.title = "Amika"
-        content.body = "Your alarm"
+        content.body = spec.isLastWord ? RoutineAlarms.lastLine : "Your alarm"
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         let trigger: UNCalendarNotificationTrigger
@@ -272,18 +280,30 @@ final class PhoneRoutines {
     /// file without one leaves the book here as it is.
     func restore(_ files: [String: Data]) {
         guard let data = files[PrivateFiles.routines], let b = try? JSONDecoder().decode(RoutineBook.self, from: data) else { return }
-        book = b
+        book = book.replaced(by: b)  // this phone's own bookings are kept to cancel, or to keep if the new book wants them
+        Task { await pass() }
     }
 
     /// Delete All, before the private folder goes: every routine alarm is cancelled (AlarmKit's, and the notifications
-    /// that stand in), then what the screen shows goes too.
-    func wiped() {
-        for booked in book.alarmsBooked { withdraw(booked) }
+    /// that stand in), then what the screen shows goes too. Her line for those iOS refused to cancel, nil when all went.
+    func wiped() -> String? {
+        let b = book
+        refused = (b.alarmsBooked + b.leaving).filter { !cancel($0) }
         routines = []
+        stillSet = nil
         Task {
             let center = UNUserNotificationCenter.current()
             let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(RoutineNext.prefix) }
             center.removePendingNotificationRequests(withIdentifiers: ids)
         }
+        return refused.isEmpty ? nil : RoutineAlarms.notWipedLine(refused.count)
+    }
+
+    /// After the private files go: the ids of the alarms iOS kept (no time, day or routine), so each pass asks again.
+    func keepRefused() {
+        guard !refused.isEmpty else { return }
+        var b = book
+        b.keepAfterDeleteAll(refused)
+        book = b
     }
 }

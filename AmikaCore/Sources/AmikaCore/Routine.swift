@@ -60,9 +60,13 @@ public struct Routine: Sendable, Equatable, Codable, Identifiable {
     public var createdAt: Date
     /// The turn it was told or confirmed in: a late crisis flag on that turn drops it (D-67001).
     public var turnId: String?
-    /// review-66 MUST 1: every turn that told, confirmed or changed it; a late crisis flag on any of them drops it.
+    /// review-66 MUST 1: every turn that told and confirmed it as it is now; a late crisis flag on any of them drops it, or
+    /// takes the change back when it was one (`before`).
     /// nil in a book written before this field.
     public var turns: [String]?
+    /// The routine as it was before the last change, with its own turns and alarm (review-66's re-check, SHOULD 2): a late
+    /// flag on the turn that changed it brings this back. An array because a struct cannot hold itself: one at most.
+    public internal(set) var before: [Routine]?
     /// The alarm they approved for it (step 3), or nil: she never books one they did not say yes to.
     public var alarm: RoutineAlarm?
     /// She asked once whether to set its alarm; she does not ask again.
@@ -85,7 +89,7 @@ public struct Routine: Sendable, Equatable, Codable, Identifiable {
     /// "Okay, no gym today.", and "Okay, I'll skip "call your mum" on Sunday." for one that starts with a verb.
     func without(_ s: RoutineStep, _ day: String) -> String {
         let what = spoken(s)
-        return what.contains(" ") && RoutineTold.doing.found("i " + what) ? "Okay, I'll skip \"\(what)\" \(day)." : "Okay, no \(what) \(day)."
+        return what.contains(" ") && RoutineClause.doable(what) ? "Okay, I'll skip \"\(what)\" \(day)." : "Okay, no \(what) \(day)."
     }
 
     /// Whether it runs on the local day of `date`.
@@ -162,11 +166,67 @@ public enum Routines {
     }
 }
 
+/// One thing they let go, and the yes it went on.
+struct RoutineLetGo: Sendable, Equatable, Codable {
+    var routine: Routine
+    var turnId: String
+    var at: Date?
+}
+
+extension Routine {
+    func isFrom(_ turn: String) -> Bool { turnId == turn || (turns ?? []).contains(turn) }
+
+    /// This one as kept for a change to go back to: what it was before that is folded into its own turns, so a flag on an
+    /// older turn still drops it whole.
+    var remembered: Routine {
+        var r = self
+        for old in before ?? [] {
+            for t in old.allTurns { r.turns = RoutineBook.adding(t, to: r.turns) }
+        }
+        r.before = nil
+        return r
+    }
+
+    var allTurns: [String] { (turnId.map { [$0] } ?? []) + (turns ?? []) + (before ?? []).flatMap(\.allTurns) }
+
+    /// What is left of it after a crisis flag on `turn`: as it was before the change made on it, or nil when it was told on it.
+    func without(turn: String) -> Routine? {
+        let old = before?.first
+        if let old, old.isFrom(turn) { return nil }  // told on it: the change to it goes with it
+        if isFrom(turn) {
+            guard var back = old else { return nil }
+            back.paused = paused
+            if back.alarm?.turnId == turn { back.alarm = nil }
+            return back
+        }
+        var r = self
+        if r.alarm?.turnId == turn { r.alarm = nil }  // an alarm approved on it: the routine stays
+        if var back = old, back.alarm?.turnId == turn {
+            back.alarm = nil
+            r.before = [back]
+        }
+        return r
+    }
+}
+
 /// Their routines on this phone, and the one she has drafted and waits for their yes on.
 public struct RoutineBook: Sendable, Equatable, Codable {
     public internal(set) var routines: [Routine] = []
     /// A routine she read back and waits on: kept only on their yes (`confirm`), dropped on anything else.
     public private(set) var draft: Routine?
+    /// When she read it back: a yes after RoutineAlarms.answerWindow gets it read back again (SHOULD 4).
+    public internal(set) var draftAt: Date?
+    /// She asked which routine changed, waiting one turn on their answer (review-66's re-check, MUST B).
+    public internal(set) var which: RoutineWhich?
+    /// The one thing they let go (RoutineAdapt), kept until the next pass of a later day: a late flag on that yes brings it back.
+    var letGo: RoutineLetGo?
+    /// Alarms no longer wanted that the phone has not yet let go of (review-66's re-check, MUST A): each pass asks again,
+    /// and one leaves here only once it is gone. Optional, so a book written before it still reads.
+    private var leavingAlarms: [RoutineAlarmBooked]?
+    public internal(set) var leaving: [RoutineAlarmBooked] {
+        get { leavingAlarms ?? [] }
+        set { leavingAlarms = newValue.isEmpty ? nil : newValue }
+    }
     /// The routine whose alarm she just offered, waiting on their yes for one turn (step 3).
     public internal(set) var alarmOffer: String?
     /// When she offered it (review-66 SHOULD 2: a late "sure" keeps nothing).
@@ -205,12 +265,16 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     }
 
     /// She read `routine` back and waits on their yes. One draft at a time: a new one replaces the last.
-    public mutating func propose(_ routine: Routine) {
+    public mutating func propose(_ routine: Routine, now: Date? = nil) {
         var r = routine
         r.confirmed = false
         r.turns = Self.adding(r.turnId, to: r.turns)
-        draft = r
+        (draft, draftAt) = (r, now)
     }
+
+    /// Whether her read-back waited longer than an answer to it can (SHOULD 4).
+    func draftIsOld(_ now: Date) -> Bool { draftAt.map { now.timeIntervalSince($0) > RoutineAlarms.answerWindow } ?? false }
+    mutating func askedAgain(_ now: Date) { draftAt = now }
 
     /// Their yes to the draft: kept, confirmed, as turn `turnId`'s (the yes turn: a late flag on it, or on the turn
     /// that told it, drops it). A routine of the same name is replaced, so telling one again changes it.
@@ -222,6 +286,7 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         r.turns = Self.adding(turnId, to: r.turns)  // the told turn stays in it (review-66 MUST 1)
         if let i = replacing(r) {
             r.id = routines[i].id
+            r.before = [routines[i].remembered]
             routines[i] = r
             return .kept(r)
         }
@@ -264,18 +329,22 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         routines[i].paused = paused
     }
 
-    /// A late crisis flag on turn `turnId` (D-67001): a routine kept from it goes, and a draft from it. Returns the ids
-    /// of those kept that went (their alarms are taken back by the caller).
+    /// A late crisis flag on turn `turnId` (D-67001): a routine told or first confirmed on it goes; a change made on it
+    /// goes and the routine is as it was before (review-66's re-check, SHOULD 2); a draft from it goes. Returns the ids of
+    /// those that went whole. The next pass takes their alarms back, and books again those of a routine that came back.
     public mutating func dropTurn(_ turnId: String) -> [String] {
-        func from(_ r: Routine) -> Bool { r.turnId == turnId || (r.turns ?? []).contains(turnId) }
-        if let d = draft, from(d) { draft = nil }
+        if let d = draft, d.isFrom(turnId) { draft = nil }
         off.removeAll { $0.turnId == turnId }  // a day off said on that turn: the step and its alarm are back
-        let gone = routines.filter(from).map(\.id)
-        routines.removeAll(where: from)
+        if let l = letGo, l.turnId == turnId, routine(l.routine.id) == nil, routines.count < Routines.maxRoutines {
+            routines.append(l.routine)
+            letGo = nil
+        }
+        var gone: [String] = []
+        routines = routines.compactMap { r in
+            guard let kept = r.without(turn: turnId) else { gone.append(r.id); return nil }
+            return kept
+        }
         if let offer = alarmOffer, gone.contains(offer) { alarmOffer = nil }
-        // an alarm approved on that turn goes too (its bookings carry the turn, so LateFlag.undo cancels them; the
-        // next plan withdraws any that are left)
-        for i in routines.indices where routines[i].alarm?.turnId == turnId { routines[i].alarm = nil }
         return gone
     }
 
@@ -289,10 +358,10 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         return all
     }
 
-    /// A turn that changed a kept routine (their yes to taking a step out): a late flag on it drops the routine too.
-    mutating func touched(_ id: String, turn: String?) {
-        guard let i = routines.firstIndex(where: { $0.id == id }) else { return }
-        routines[i].turns = Self.adding(turn, to: routines[i].turns)
+    /// A turn that changed a kept routine (their yes to taking a step out): a late flag on it puts it back as it was.
+    mutating func touched(_ id: String, turn: String?, was: Routine) {
+        guard let turn, let i = routines.firstIndex(where: { $0.id == id }) else { return }
+        (routines[i].turnId, routines[i].turns, routines[i].before) = (turn, [turn], [was.remembered])
     }
 }
 

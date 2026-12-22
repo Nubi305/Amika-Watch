@@ -117,7 +117,7 @@ Rejected: the one-shot alarms for today and tomorrow (D-97403).
 ## F-build-97403 A gate step can fail on a stale incremental build after a merge adds a new file
 The live3d springcheck step of check_all.sh failed after the lead merge with `error: cannot find type 'ActionOutcome' in scope` (and `cannot find 'ActionNote' in scope`), because the incremental build did not pick up the new file ActionOutcome.swift. The same test run alone (`swift test` in tools/live3d/springcheck) passed 19 of 19 in 72.263 s. The gate's other checks passed, including 4707 AmikaCore tests.
 
-<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1299 tool","65d3f358:L1310 tool","65d3f358:L1295 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1299 tool","65d3f358:L1310 tool","65d3f358:L1295 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-routines-97401 The second told-routine held-out set was relabelled before its first scoring, and fresh hard cases scored lower
 The second held-out set's wake step was relabelled from `wake` to `get up` (the label convention of the first set) after commit 2dbd9de and before its first scoring. Its score (30 of 30) is therefore not a fully blind number. Review-66 used 20 fresh hard cases that are not in the repo; they scored precision 0.54 and recall 0.64 on the parser, while the fixture scored 36 of 36 both ways.
@@ -214,3 +214,20 @@ Review-66 MUST 4: the reviewer measured the told-routine parse at precision 0.54
 Sending to the lead's session with mcp__claude-code-remote__send_message failed: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. The owner can send it from the Claude app on a trusted device. Use the final message to report instead.
 
 <!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2688 tool"],"by":["claude-code"]} -->
+
+## D-97414 Routines fifth set written blind by a subagent and committed unread before the rules change
+Decision: the review-66 re-check's fifth routines set (`AmikaCore/Tests/AmikaCoreTests/Fixtures/routines_told_5.json`, 60 entries, half not routines) was written by a subagent that had not read the rules, and committed at 608026530 unscored before any rule edits.
+Why: the agent wanted the held-out score to be honest, so the rule-writer's own examples would not be the test.
+Rejected: writing the set itself after seeing the rules.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L2961 agent","65d3f358:L2962 agent","65d3f358:L2989 subagent","65d3f358:L2995 agent"],"by":["claude-code"]} -->
+
+## F-build-97406 Stale object files after a merge break the AmikaCore test link and crash the route mirror
+After merging the lead into claude/v15-routines, `swift test --filter RoutineFresh4Tests` in AmikaCore/ failed to link with `error: link command failed with exit code 1` and undefined reference to '$s9AmikaCore12MindGovernorC6engine...' (unverified) in GovernorTests.swift:32. Removing `.build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build` gave `unable to load output file map`. What worked: remove `.build/debug.yaml` and `.build/x86_64-unknown-linux-gnu/debug/description.json`, touch the package's Package.swift and test sources, then rebuild (exit 0 at L3141). A later run crashed with signal 11 in RouteMirror.route (stale binary); touching Sources/AmikaPhoneTurnKit and the Routine tests fixed it.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3016 tool","65d3f358:L3027 tool","65d3f358:L3031 agent","65d3f358:L3084 tool","65d3f358:L3103 tool","65d3f358:L3109 agent"],"by":["claude-code"]} -->
+
+## F-routines-97405 Routines held-out set 4 is no longer held out after rule edits
+Set 4 (`RoutineHeldOut4Tests.swift`) scored precision 0.45 (20/44) and recall 0.67 (20/30) on the rules as they stood (L3036). The agent then edited RoutineTold/RoutineClause to fix those MISS lines, and the same set scored precision 0.97 (29/30) and recall 0.97 (29/30) (L3141). Treat set 4 as tuned-on; the blind fifth set is the honest check.
+
+<!-- librarian {"since":"2026-12-22","evidence":["65d3f358:L3036 tool","65d3f358:L3141 tool"],"by":["claude-code"]} -->

@@ -18,10 +18,10 @@ protocol PhoneAlarmBooking {
     func schedule(_ booking: HandsBooking) async -> Bool?
     /// True when the system cancelled it (round 28: never "cancelled" on a refused call).
     func cancel(_ booking: HandsBooking) -> Bool
-    /// routines (review-66 MUST 2 and 3): a routine's alarm, weekly on one weekday (or once, the week after a skipped
-    /// day), so it rings with the app closed. The cap (`maximumLimitReached`) is told apart from a refusal.
+    /// routines (review-66 MUST 2 and 3): a routine's alarm, weekly on one weekday (or once on one day, after a
+    /// day off), so it rings with the app closed. The cap (`maximumLimitReached`) is told apart from a refusal.
     func scheduleRoutine(_ spec: RoutineAlarmSpec, id: String, calendar: Calendar) async -> RoutineAlarmResult
-    /// A routine alarm by its id; true when it is gone.
+    /// A routine alarm by its id; true only when it is gone. False: the caller keeps it and asks again (RoutineAlarmPass).
     func cancelRoutine(id: String) -> Bool
 }
 

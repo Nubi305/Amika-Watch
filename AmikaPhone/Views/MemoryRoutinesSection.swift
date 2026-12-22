@@ -1,7 +1,7 @@
 // NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
 //
 // routines step 7 (docs/briefs/routines.md): "Your routines" on the memory screen. Each routine with its days, steps
-// and alarm (and when the alarm is a notification or was not set, it says so); Edit (name, days, each step's words and
+// and alarm (and when the alarm is a notification or was not set, it says so; so does a routine that gets no nudge, and an alarm iOS would not cancel); Edit (name, days, each step's words and
 // time, a step taken out, and the alarm on or off at a time: review-66 SHOULD 5, so an offer left unanswered can still
 // be taken up), Pause or Resume, and Forget. Delete All takes them with the rest of her private files. Not measured: on
 // a real iPhone.
@@ -15,8 +15,17 @@ struct MemoryRoutinesSection: View {
     var body: some View {
         let colors = palette.colors
         let routines = PhoneRoutines.shared.routines
-        if !routines.isEmpty {
+        let stillSet = PhoneRoutines.shared.stillSet  // shown with no routines too: after a Forget or Delete All
+        if !routines.isEmpty || stillSet != nil {
             Section {
+                if let stillSet {
+                    Text(stillSet)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .listRowBackground(Color(palette.surface))
+                        .accessibilityIdentifier("memoryRoutineStillSet")
+                }
                 ForEach(routines) { r in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.name + (r.paused ? " · paused" : ""))
@@ -36,6 +45,12 @@ struct MemoryRoutinesSection: View {
                                     .foregroundStyle(colors.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                        }
+                        if let none = PhoneRoutines.shared.noNudgeNote(r) {
+                            Text(none)
+                                .amikaFont(AmikaType.phoneCaption)
+                                .foregroundStyle(colors.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .frame(minHeight: 44, alignment: .leading)

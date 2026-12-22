@@ -85,7 +85,7 @@ public enum RoutineTold {
         // (a "don't", someone else's, a plan) is left out, and the first that is one is the routine
         let sentences = sentence.split(all)
         guard sentences.count > 1 else { return parseOne(all) }
-        let kept = sentences.filter { !refuses(leadIn.sub($0.lowercased(), "")) }
+        let kept = sentences.filter { !refuses(plainer($0)) }
         guard !kept.isEmpty else { return nil }
         for one in kept { if let p = parseOne(one) { return p } }
         return kept.count == sentences.count ? parseOne(all) : nil
@@ -94,14 +94,22 @@ public enum RoutineTold {
     /// Their words say it is not a routine of theirs: an order, one day, the past, a wish or plan, a "never", someone
     /// else's, "every other day", a change to something (RoutineChange reads it, when she keeps it).
     static func refuses(_ s: String) -> Bool {
-        notOne.found(s) || someoneElse.found(s) || negated.found(s) || notYet.found(s) || notEvery.found(s) || RoutineChange.moved.found(s)
+        notOne.found(s) || someoneElse.found(s) || negated.found(s) || notYet.found(s) || notEvery.found(s)
+            || RoutineChange.moved.found(s) || RoutineChange.restated(s) != nil || RoutineClause.past.found(s) || RoutineClause.unreal.found(s)
+    }
+
+    /// "I've got" is "I have", noon and midnight are times, and "without fail" is no step.
+    static func plainer(_ s: String) -> String {
+        var out = RoutineClause.faithful.sub(leadIn.sub(s.lowercased(), ""), "")
+        out = PyRe(#"\b(?:i|we)(?:'ve|\s+have)\s+got\b"#).sub(why.sub(out, ""), "i have")
+        out = PyRe(#"\b(?:i|we)(?:'ve|\s+have)\s+been\s+(?=\w+ing\b)"#).sub(out, "i'm ")
+        out = PyRe(#"\b(?:at\s+)?(?:12\s+)?noon\b"#).sub(out, "at 12pm")
+        return PyRe(#"\b(?:at\s+)?midnight\b"#).sub(out, "at 12am")
     }
 
     static func parseOne(_ text: String) -> Parsed? {
-        var s = text.lowercased()
-        s = leadIn.sub(s, "")
+        var s = plainer(text)
         if refuses(s) { return nil }
-        s = why.sub(s, "")
 
         // the routine's own name ("my evening routine is"), then the days
         var name: String?
@@ -115,21 +123,30 @@ public enum RoutineTold {
         var context: Context = nameWord.map { evening.found($0) ? .evening : morning.found($0) ? .morning : .none } ?? .none
         var found = named.search(text.lowercased()) != nil || habitual.found(s)
         var said = false  // the days were named
+        var nights = false  // "every night"
         while let m = recurring.search(s) {
             let (d, c) = Self.days(m.group(0) ?? "")
             days += d
             if c != .none { context = c }
             (found, said) = (true, true)
+            if (m.group(0) ?? "").contains("night") { nights = true }
             s = s.u16(0, m.start()) + " , " + s.u16(m.end())
         }
         guard found else { return nil }
         if days.isEmpty { days = nameWord.map { weekendWord.found($0) ? Routines.weekend : Routines.everyDay } ?? Routines.everyDay }
+        // "At 8 every morning I give my mum a call": the time said first is the first thing's
+        if let m = timeFirst.search(s) {
+            let rest = s.u16(m.end())
+            let cut = split.search(rest)?.start() ?? (rest as NSString).length
+            s = rest.u16(0, cut) + " " + (m.group(1) ?? "") + rest.u16(cut)
+        }
         if afterWork.found(s) { context = context == .morning ? .morning : .evening }
 
         // the steps
         var steps: [RoutineStep] = []
         var lastHour: Int?
         var theyDo = false, times = 0
+        var another = false  // the last clause was someone else's: a bare one after it may be too
         for raw in split.split(s) {
             var seg = raw
             var hour: Int?, minute: Int?, duration: Int?, offset: Int?
@@ -165,6 +182,28 @@ public enum RoutineTold {
                 seg = rest
             }
             let label = Self.label(seg)
+            if !label.isEmpty {
+                // review-66's re-check (MUST B): a step is something they do; anything with a time that is not refuses it all
+                let clause = RoutineClause.read(seg)
+                switch clause {
+                case .no: return nil
+                case .aside, .other:
+                    if hour != nil { return nil }
+                    another = clause == .other
+                    continue
+                case .bare:
+                    // the first step, and any after someone else's clause, must start as a thing they do
+                    if (steps.isEmpty && name == nil) || another, !RoutineClause.starts(seg) {
+                        if hour != nil || steps.isEmpty { return nil }
+                        continue
+                    }
+                    if another, steps.isEmpty { return nil }
+                case .theirs: break
+                }
+                another = false
+                // "I wake at 3 every night": a bad night, not a routine
+                if nights, label == "get up" { return nil }
+            }
             guard !label.isEmpty else {
                 // a time or a length alone ("…, out by 8") belongs to the step before
                 if var prev = steps.popLast() {
@@ -174,7 +213,7 @@ public enum RoutineTold {
                 }
                 continue
             }
-            if steps.isEmpty { theyDo = doing.found(seg.trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters))) }
+            if steps.isEmpty { theyDo = RoutineClause.read(seg) == .theirs }
             steps.append(RoutineStep(id: "step-\(steps.count + 1)", label: String(label.prefix(Routines.labelLimit)),
                                      hour: hour, minute: minute, offset: offset, duration: duration))
         }
@@ -193,13 +232,13 @@ public enum RoutineTold {
 
     enum Context { case none, morning, evening }
 
-    static let leadIn = PyRe(#"^\s*(?:(?:hey\s+)?amika[\s,:]+|so[\s,]+|well[\s,]+|ok(?:ay)?[\s,]+|fyi[\s,:]+)+"#)
+    static let leadIn = PyRe(#"^\s*(?:(?:hey\s+)?amika[\s,:]+|so[\s,]+|well[\s,]+|ok(?:ay)?[\s,]+|fyi[\s,:]+|(?:honestly|basically|anyway|actually|oh|yeah|yep|right|btw|by\s+the\s+way|just\s+so\s+you\s+know|for\s+me|these\s+days|nowadays|lately)[\s,]+)+"#)
     /// Orders, questions, one day, the past, wishes: never a routine.
     static let notOne = PyRe(#"(?:^|\b)(?:remind|set\s+(?:an?\s+)?(?:alarm|timer|reminder)|set\s+a|alarm\s+for|timer\s+for|new\s+habit|habit\s+of|ask\s+me|tell\s+me|can\s+you|could\s+you|will\s+you|would\s+you|please|what|when|how|should|yesterday|tomorrow|tonight|last\s+(?:night|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|this\s+(?:morning|evening|afternoon|week|weekend)|today|used\s+to|wish|want\s+to|need\s+to|trying\s+to|try\s+to|going\s+to|gonna|would\s+like|i'd\s+like|every\s+time|next\s+week)\b"#)
     /// Someone else's routine ("my sister runs every morning", "our neighbour mows"); "my … routine" is theirs.
     static let someoneElse = PyRe(#"^(?:(?:my|our)\s+(?!(?:\w+\s+){0,2}routine)\w+|he|she|they|his|her|their|the\s+kids)\b"#)
     /// Not done: "never", "don't", "no longer", "anymore".
-    static let negated = PyRe(#"\b(?:never|not|don't|dont|do\s+not|doesn't|didn't|can't|cannot|won't|isn't|aren't|no\s+longer|anymore|any\s+more)\b"#)
+    static let negated = PyRe(#"\b(?:never|not|\w+n't|dont|do\s+not|cannot|no\s+longer|anymore|any\s+more)\b"#)
     /// Not yet, or only if: a plan, a hope, a condition, an ought.
     static let notYet = PyRe(#"\b(?:next\s+(?:month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|from\s+next|starting|i'll|i\s+will|we'll|we\s+will|will\s+be|plan\s+to|planning|hope\s+to|hoping|maybe|perhaps|if|unless|ought\s+to|must|might|could)\b"#)
     /// Not every day it names: "every other day", "every second Saturday", "every two days".
@@ -221,7 +260,7 @@ public enum RoutineTold {
     static let recurring = PyRe(
         #"(?:\b(?:from\s+|on\s+)?"# + dayName + #"\s*(?:-|–|to|through|thru|till|until)\s*"# + dayName + #"\b"#
         + #"|\b(?:on\s+)?(?:week\s*days?|weekday|week\s*nights?|weekends?)"# + part + #"\b"#
-        + #"|\b(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|afternoon|weekday|weeknight|week\s*day|"# + dayName + #"(?:\s*(?:,|and|&)\s*(?:every\s+)?"# + dayName + #"\b)*"# + part + #")\b"#
+        + #"|\b(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|afternoon|weeknight|(?:weekday|week\s*day|"# + dayName + #"(?:\s*(?:,|and|&)\s*(?:every\s+)?"# + dayName + #"\b)*)"# + part + #")\b"#
         + #"|\bmost\s+(?:days|nights|mornings|evenings)\b|\bdaily\b|\bnightly\b"#
         + #"|\b(?:on\s+)?"# + dayPlural + #"(?:\s*(?:,|and|&)?\s*"# + dayPlural + #")*"# + part + #"\b"#
         + #"|\b(?:on\s+)?"# + dayName + #"\s+(?:mornings|evenings|nights|afternoons)\b"#
@@ -251,9 +290,10 @@ public enum RoutineTold {
     }
 
     /// "then", "and", commas: one step each.
-    static let split = PyRe(#"\s*(?:,|;|:\s|\s-\s|\.\s)\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+)?then\s+|\s+and\s+|\s+&\s+|\s+after\s+that\s+|\s+followed\s+by\s+"#)
+    static let split = PyRe(#"\s*(?:,|;|:\s|\s-\s|\.\s)\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+)?then\s+|\s+and\s+|\s+&\s+|\s+after\s+that\s+|\s+followed\s+by\s+|\s+(?:so|but)\s+(?=(?:i|we)\b)"#)
     static let timeAt = PyRe(#"\b(?:at|around|about|by|until|till|til|from|@)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![\d:])"#)
     static let timeBare = PyRe(#"(?<![\d:])(\d{1,2})(?::(\d{2})\s*(a\.?m\.?|p\.?m\.?)?|\s*(a\.?m\.?|p\.?m\.?))(?![\d:])"#)
+    static let timeFirst = PyRe(#"^[\s,]*((?:at|around|about|by)\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?|\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*,[\s,]*(?=[a-z])"#)
     static let lasting = PyRe(#"(?:\bfor\s+)?(?:\b(?:a|an)\s+)?\b(\d{1,3}|an?|half\s+an)[\s-]*(minutes?|mins?|hours?|hrs?)\b(?:\s+long)?(?!\s+later)"#)
     static let later = PyRe(#"\b(\d{1,3}|an?|half\s+an)\s*(minutes?|mins?|hours?|hrs?)\s+later\b|\bafter\s+(\d{1,3})\s*(minutes?|mins?)\b"#)
 
@@ -289,8 +329,6 @@ public enum RoutineTold {
     static let partOfDay = PyRe(#"\bin\s+the\s+(?:morning|evening|afternoon)\b|\bat\s+night\b"#)
     /// "go to the gym" is "gym".
     static let goTo = PyRe(#"^(?:go|head|get)\s+to\s+(?:the\s+)?(?!(?:bed|sleep|work|school)\b)(?=\w)"#)
-    /// Something they do, said of themselves: one thing alone is a routine only with one of these.
-    static let doing = PyRe(#"^(?:i|we)\s+(?:(?:usually|always|normally|typically|generally|mostly|also)\s+)?(?:(?:go|head|get\s+to|take|call|phone|ring|visit|walk|run|jog|swim|cycle|bike|row|climb|lift|train|exercise|work\s+out|stretch|meditate|pray|read|write|journal|study|practi[cs]e|play|cook|bake|eat|do|clean|water|feed|garden|paint|draw|dance|sing|volunteer|get\s+up|wake\s+up)\b|have\s+(?:my\s+)?(?:breakfast|lunch|dinner|coffee|tea)\b|drink\s+(?:my\s+)?(?:water|tea|coffee)\b)"#)
 
     /// Never one thing of theirs to keep: too much of something, nothing, or something done to themselves.
     static let notAThing = PyRe(#"\btoo\s+(?:many|much)\b|\b(?:nothing|it|this|that|myself|ourselves)\b"#)
@@ -299,13 +337,13 @@ public enum RoutineTold {
 
     /// One thing's name: "take my vitamins" is "Vitamins", "call my mum" stays "Call my mum".
     static func oneName(_ label: String) -> String {
-        let l = PyRe(#"^(?:(?:take|do|have|play|eat)\s+(?:my|our)|(?:do|have|play|eat)(?:\s+(?:the|a|an|some))?)\s+(?=\w)"#).sub(label, "")
+        let l = PyRe(#"^(?:(?:take|do|have|play|eat|at|in)\s+(?:my|our)|(?:do|have|play|eat)(?:\s+(?:the|a|an|some))?|(?:at|in|off\s+to)\s+the)\s+(?=\w)"#).sub(label, "")
         return l.prefix(1).uppercased() + l.dropFirst()
     }
 
     static let wakeWords = PyRe(#"\b(?:wake|woke|alarm|get\s+up|i'm\s+up|we're\s+up|sleep\s+in|breakfast)\b|^(?:(?:i|we)\s+)?up\b"#)
-    static let wake = PyRe(#"^(?:(?:i|we)(?:'m|\s+am)?\s+)?(?:usually\s+|always\s+|normally\s+)?(?:wake(?:\s+up)?|get\s+up|up|alarm(?:\s+goes\s+off)?|sleep\s+in|my\s+alarm(?:\s+goes\s+off)?|i'm\s+up|rise)$"#)
-    static let filler = PyRe(#"^(?:(?:and|then|so|but|after\s+work|after\s+school|in\s+the\s+(?:morning|evening))\s+)+|^(?:(?:i|we)(?:'m|'ll|\s+am|\s+will)?\s+)?(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first)\s+)*"#)
+    static let wake = PyRe(#"^(?:(?:i|we)(?:'m|\s+am)?\s+)?(?:usually\s+|always\s+|normally\s+)?(?:wake(?:\s+up)?|get\s+up|get\s+out\s+of\s+bed|out\s+of\s+bed|up|alarm(?:\s+goes\s+off)?|sleep\s+in|my\s+alarm(?:\s+goes\s+off)?|i'm\s+up|rise)$"#)
+    static let filler = PyRe(#"^(?:(?:and|then|so|but|after\s+work|after\s+school|in\s+the\s+(?:morning|evening))\s+)+|^(?:(?:i|we)(?:'m|'ll|\s+am|\s+will)?\s+)?(?:(?:usually|always|normally|typically|generally|mostly|often|just|also|first|like\s+to|tend\s+to|have\s+to)\s+)*"#)
     static let tail = PyRe(#"(?:\s+(?:at|around|about|by|until|till|from|on|for|am|pm|in\s+the\s+(?:morning|evening)|usually))+$"#)
 
     /// Their words for a step: their subject and filler off, a time's leftovers off, a wake-up named "get up".
@@ -342,12 +380,13 @@ extension PyRe {
 /// in a care episode or the check-in window after a flagged turn (`held`), and no routine line is said then.
 public enum RoutineDoor {
     public static func turn(_ text: String, flagged: Bool, held: Bool, book: inout RoutineBook, id: String, now: Date,
-                            turnId: String?, calendar: Calendar = .current) -> String? {
+                            turnId: String?, calendar: Calendar = .current, quiet: QuietHours? = nil) -> String? {
         if flagged || held {
             book.dropDraft()
             book.dropOffer()
             book.dropAdapt()
             book.dropSuggestion()
+            book.which = nil
             return nil
         }
         // review-66 SHOULD 2: a suggestion is answered only once it rang and within its window; a turn before it rang
@@ -366,6 +405,19 @@ public enum RoutineDoor {
             if let yes = RoutineTold.answer(text), let said = book.answerOffer(yes, turnId: turnId, now: now) { return said }
             book.dropOffer()  // not an answer (or too late): no alarm, and the turn is read as any other
         }
+        if let which = book.which {
+            book.which = nil  // asked once
+            if which.askedAt.map({ now.timeIntervalSince($0) <= RoutineAlarms.answerWindow }) ?? false,
+               let change = RoutineChange.named(text, to: which, book: book) {
+                return changed(change, book: &book, now: now, turnId: turnId)
+            }
+        }
+        if let draft = book.draft, book.draftIsOld(now), RoutineTold.answer(text) == true {
+            // the re-check's SHOULD 4: a yes hours later may be a yes to something else, so she asks again and keeps nothing yet
+            book.askedAgain(now)
+            let old = book.replacing(draft).map { book.routines[$0] }
+            return old.map { $0.id == draft.id ? RoutineChange.readBack(draft, was: $0) : RoutineTold.readBack(draft) } ?? RoutineTold.readBack(draft)
+        }
         if book.draft != nil {
             switch RoutineTold.answer(text) {
             case true?:
@@ -374,7 +426,8 @@ public enum RoutineDoor {
                 case .kept(let r):
                     // what it replaces had an alarm: that one ends with it, and she says so
                     let ended = before?.alarm.map { " The \(RoutineTold.clock($0.hour, $0.minute)) alarm is off." } ?? ""
-                    return RoutineTold.keptLine(r) + ended + (book.offerAlarm(r.id, now: now).map { " " + $0 } ?? "")
+                    let none = quiet.flatMap { RoutineNext.noNudgeLine(r, quiet: $0, calendar: calendar) }.map { " " + $0 } ?? ""
+                    return RoutineTold.keptLine(r) + ended + none + (book.offerAlarm(r.id, now: now).map { " " + $0 } ?? "")
                 case .full: return RoutineTold.fullLine
                 case .nothing: return nil
                 }
@@ -390,32 +443,41 @@ public enum RoutineDoor {
         if let (r, s) = RoutineAdapt.skipped(text, book: book, now: now, calendar: calendar) {
             book.dayOff(r, s, day: Habits.dayKey(now, calendar: calendar), turnId: turnId)
             return book.skip(routineId: r.id, stepId: s.id, now: now, calendar: calendar)
-                ?? RoutineAdapt.skippedLine(r, s) + RoutineChange.alarmToo(r, on: now, now: now, calendar: calendar)
+                ?? RoutineAdapt.skippedLine(r, s) + RoutineChange.alarmToo(r, s, on: now, now: now, calendar: calendar)
         }
         if let (h, m) = RoutineAlarms.ambiguous(text, in: book.routines) { return RoutineAlarms.whichLine(h, m) }
         let stopping = RoutineAlarms.stopping(text, in: book.routines)
         if !stopping.isEmpty, let said = book.stopAlarms(stopping) { return said }
+        if let said = book.stuck(text) { return said }  // stopped already, and the phone would not let go of it
         if RoutineAlarms.off(text), let said = book.skipTomorrow(now: now, calendar: calendar) { return said }
         if let off = RoutineChange.dayOff(text, book: book, now: now, calendar: calendar) {
             book.dayOff(off.routine, off.step, day: Habits.dayKey(off.day, calendar: calendar), turnId: turnId)
             return RoutineChange.offLine(off, now: now, calendar: calendar)
         }
-        if let change = RoutineChange.read(text, book: book) {
-            switch change {
-            case .to(let new, let old):
-                var draft = new
-                draft.turns = RoutineBook.adding(turnId, to: draft.turns)
-                book.propose(draft)
-                return RoutineChange.readBack(new, was: old)
-            case .inside(let r, let s): return RoutineChange.insideLine(r, s)
-            }
-        }
+        if let said = RoutineChange.notOnLine(text, book: book, now: now, calendar: calendar) { return said }
+        if let change = RoutineChange.read(text, book: book) { return changed(change, book: &book, now: now, turnId: turnId) }
         guard let parsed = RoutineTold.parse(text) else { return nil }
         let draft = parsed.routine(id: id, now: now, turnId: turnId)
         // told again as she already knows it: nothing to ask, her mind answers
         if let i = book.replacing(draft), book.routines[i].active, book.routines[i].days == draft.days, book.routines[i].steps == draft.steps { return nil }
-        book.propose(draft)
+        book.propose(draft, now: now)
         return RoutineTold.readBack(draft)
+    }
+
+    static func changed(_ change: RoutineChange.Read, book: inout RoutineBook, now: Date, turnId: String?) -> String {
+        switch change {
+        case .to(let new, let old):
+            var draft = new
+            // the change's own turn, not the one that told the routine: a late flag on it takes back the change only
+            (draft.turnId, draft.turns, draft.before) = (turnId, turnId.map { [$0] }, nil)
+            book.propose(draft, now: now)
+            return RoutineChange.readBack(new, was: old)
+        case .inside(let r, let s): return RoutineChange.insideLine(r, s)
+        case .which(var which):
+            which.askedAt = now
+            book.which = which
+            return RoutineChange.whichLine(book)
+        }
     }
 
     /// Whether this turn would take an alarm back (a stop, a skip of tomorrow's, a day off, or a
@@ -426,11 +488,11 @@ public enum RoutineDoor {
         if let ask = book.adaptAsk, book.suggestion == nil, let r = book.routine(ask.routineId), r.single, r.alarm != nil,
            RoutineTold.answer(text) == true { return true }
         if book.alarmOffer != nil || book.adaptAsk != nil || book.suggestion != nil, RoutineTold.answer(text) != nil { return false }
-        if let draft = book.draft, let yes = RoutineTold.answer(text) {
+        if let draft = book.draft, !book.draftIsOld(now), let yes = RoutineTold.answer(text) {
             return yes && book.replacing(draft).map { book.routines[$0].alarm != nil } ?? false  // a change ends the old alarm
         }
         // a day off, today's skip too ("I'm skipping the gym today")
-        if let off = RoutineChange.dayOff(text, book: book, now: now, calendar: calendar), off.routine.single, off.routine.alarm != nil { return true }
+        if let off = RoutineChange.dayOff(text, book: book, now: now, calendar: calendar), off.routine.alarmIsFor(off.step) { return true }
         if !RoutineAlarms.stopping(text, in: book.routines).isEmpty { return true }
         guard RoutineAlarms.off(text) else { return false }
         var copy = book

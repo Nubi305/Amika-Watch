@@ -8,6 +8,14 @@ import Foundation
 // The flagged turn, care and the late flag are the door's (RoutineDoor): nothing changes on one, and a late flag on the
 // turn that said a day off puts the day back.
 
+/// "The call is on Saturdays at 5pm now", and she keeps no such thing: the new days and time, waiting on which one.
+public struct RoutineWhich: Sendable, Equatable, Codable {
+    public var days: [Int]?
+    public var hour: Int?
+    public var minute: Int?
+    public var askedAt: Date?
+}
+
 /// A step off on one local day.
 public struct RoutineOff: Sendable, Equatable, Codable {
     public var routineId: String
@@ -25,6 +33,9 @@ public enum RoutineChange {
         /// A step of a routine of several on other days, or (no step) such a routine at another time: she can't do it here,
         /// and says where they can.
         case inside(Routine, RoutineStep?)
+        /// review-66's re-check (MUST B): something of theirs is at another time now, and it is none she can name: she asks
+        /// which one, and never keeps it as a new routine.
+        case which(RoutineWhich)
     }
 
     /// One day of one step.
@@ -52,14 +63,18 @@ public enum RoutineChange {
 
     /// "Okay, no gym on Tuesday. Its alarm skips it too."
     public static func offLine(_ off: DayOff, now: Date, calendar cal: Calendar) -> String {
-        let ahead = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: off.day).day ?? 0
-        let day = ahead == 0 ? "today" : ahead == 1 ? "tomorrow" : "on \(RoutineAlarms.weekdayNames[cal.component(.weekday, from: off.day) - 1])"
-        return off.routine.without(off.step, day) + alarmToo(off.routine, on: off.day, now: now, calendar: cal)
+        off.routine.without(off.step, dayText(off.day, now: now, calendar: cal)) + alarmToo(off.routine, off.step, on: off.day, now: now, calendar: cal)
+    }
+
+    /// "today", "tomorrow", "on Friday".
+    static func dayText(_ day: Date, now: Date, calendar cal: Calendar) -> String {
+        let ahead = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: day).day ?? 0
+        return ahead == 0 ? "today" : ahead == 1 ? "tomorrow" : "on \(RoutineAlarms.weekdayNames[cal.component(.weekday, from: day) - 1])"
     }
 
     /// " Its alarm skips it too.", when it has one still to ring that day.
-    static func alarmToo(_ r: Routine, on day: Date, now: Date, calendar cal: Calendar) -> String {
-        guard r.single, let a = r.alarm, let at = cal.date(bySettingHour: a.hour, minute: a.minute, second: 0, of: day), at > now else { return "" }
+    static func alarmToo(_ r: Routine, _ s: RoutineStep, on day: Date, now: Date, calendar cal: Calendar) -> String {
+        guard r.alarmIsFor(s), let a = r.alarm, let at = cal.date(bySettingHour: a.hour, minute: a.minute, second: 0, of: day), at > now else { return "" }
         return " Its alarm skips it too."
     }
 
@@ -69,6 +84,21 @@ public enum RoutineChange {
     static let moved = PyRe(#"^(?:(?:i'm|i\s+am|we're|we\s+are|i've|i\s+have|we've|i|we)\s+(?:just\s+)?(?:switch(?:ing|ed)|mov(?:ing|ed)|chang(?:ing|ed)|shift(?:ing|ed))|(?:let's\s+)?(?:switch|move|change|shift))\s+(.{2,40}?)\s+(?:over\s+)?to\s+(.+)$"#)
     /// "Piano is on Sundays now", "the gym is at 8 from now on", "I go to the gym on Tuesdays at 7 now".
     static let nowOn = PyRe(#"^(.{2,40}?)\s+(?:is|are)\s+(.+?)\s*,?\s+(?:now|from\s+now\s+on)$"#)
+    /// "Yoga moved to Fridays at 6", "book club has moved to Wednesdays at 7 now".
+    static let itMoved = PyRe(#"^(.{2,40}?)(?:'s|\s+(?:has|have|is|are))?\s+(?:been\s+|just\s+|now\s+)*(?:moved|moving|switched|changed|shifted)\s+to\s+(.+?)(?:\s*,?\s+(?:now|from\s+now\s+on))?$"#)
+    /// "Now the gym is at 8".
+    static let nowIs = PyRe(#"^(?:now|from\s+now\s+on)\s*,?\s+(.{2,40}?)\s+(?:is|are)\s+(.+)$"#)
+    static let oneself = PyRe(#"^(?:i|we|he|she|they|you|it|that|this|there)(?:'\w+)?(?:\s+(?:have|has|am|are))?$"#)
+
+    /// A thing at its new days or time: its words and where it went. Never a new routine (RoutineTold.refuses).
+    static func restated(_ s: String) -> (what: String, to: String)? {
+        let end = PyRe(#"[.!,\s]+$"#).sub(s, "")
+        guard let m = nowOn.search(end) ?? itMoved.search(end) ?? nowIs.search(end) else { return nil }
+        let what = m.group(1) ?? "", to = m.group(2) ?? ""
+        guard !oneself.found(what), when(to, label: "", old: nil) != nil else { return nil }
+        return (what, to)
+    }
+
     static let doNow = PyRe(#"^((?:i|we)\s+.+?)\s*,?\s+(?:now|from\s+now\s+on)$"#)
     /// "can you move the gym to …?" asks her to.
     static let polite = PyRe(#"^(?:please|(?:can|could|will|would)\s+you(?:\s+please)?)\s+(?=(?:switch|move|change|shift)\b)"#, [.i])
@@ -85,12 +115,23 @@ public enum RoutineChange {
             guard !s.isEmpty else { continue }
             var what: String, to: String
             if let m = moved.search(s) { (what, to) = (m.group(1) ?? "", m.group(2) ?? "") }
-            else if let m = nowOn.search(s) { (what, to) = (m.group(1) ?? "", m.group(2) ?? "") }
+            else if let m = restated(s) { (what, to) = m }
             else if let m = doNow.search(s), let p = RoutineTold.parseOne(m.group(1) ?? ""), p.steps.count == 1 {
-                guard let (r, step) = find(p.steps[0].label, in: book) else { continue }
+                guard let (r, step) = find(p.steps[0].label, in: book) else {
+                    // "I phone my aunt on Saturdays at 5 now", when she keeps a call to their aunt: which one? Nothing of
+                    // theirs in it: it is new to her
+                    guard book.routines.contains(where: { r in r.active && !words(p.steps[0].label).isDisjoint(with: words(r.name)) }) else { continue }
+                    return .which(RoutineWhich(days: p.days, hour: p.steps[0].hour, minute: p.steps[0].minute))
+                }
                 return changed(r, step, days: p.days, time: p.steps[0].hour.map { ($0, p.steps[0].minute ?? 0) })
             } else { continue }
-            guard let (r, step) = find(what, in: book) else { continue }
+            guard let (r, step) = find(what, in: book) else {
+                // (what they call it is none of hers: only a real new day or time is worth the question)
+                guard book.routines.contains(where: \.active), RoutineTold.recurring.found(to + " ,"),
+                      !RoutineTold.someoneElse.found(what), RoutineClause.read(what) == .bare,
+                      let (days, time) = when(to, label: "", old: nil) else { continue }
+                return .which(RoutineWhich(days: days, hour: time?.0, minute: time?.1))
+            }
             guard let (days, time) = when(to, label: step?.label ?? "", old: r.start?.hour) else { continue }
             return changed(r, step, days: days, time: time)
         }
@@ -143,7 +184,33 @@ public enum RoutineChange {
             if named(r.name) == w { return (r, r.single ? r.steps.first : nil) }
             if let s = r.steps.first(where: { named($0.label) == w }) { return (r, s) }
         }
-        return nil
+        // "the call to my aunt" is "call my aunt": the same words that carry it, and only one thing has them
+        let said = words(what)
+        guard said.count > 1 else { return nil }
+        let same = book.routines.filter { $0.active && $0.single && words($0.name) == said }
+        return same.count == 1 ? (same[0], same[0].steps.first) : nil
+    }
+
+    /// The words that carry a name: "the call to my aunt" is call, aunt.
+    static func words(_ s: String) -> Set<String> {
+        let small: Set<String> = ["the", "my", "our", "a", "an", "to", "with", "at", "in", "on", "of", "for", "and", "time", "session"]
+        return Set(PyRe(#"[a-z0-9]+"#).findall(s.lowercased())).subtracting(small)
+    }
+
+    /// "Which one changed: gym or piano?", or "Do you mean gym?" when she keeps one.
+    public static func whichLine(_ book: RoutineBook) -> String {
+        let known = book.routines.filter(\.active).prefix(4).map { $0.single ? $0.spoken : $0.name.lowercased() }
+        guard known.count > 1 else { return "Do you mean \(known.first ?? "")?" }
+        return "Which one changed: " + known.dropLast().joined(separator: ", ") + " or " + (known.last ?? "") + "?"
+    }
+
+    /// Their answer to it, "the gym": the change, or nil when it names none she keeps.
+    public static func named(_ text: String, to which: RoutineWhich, book: RoutineBook) -> Read? {
+        let s = PyRe(#"^(?:it's|it\s+is|i\s+mean(?:t)?|that's)\s+"#).sub(clean(plain(text)), "")
+        let one = book.routines.filter(\.active)
+        let yes = one.count == 1 && RoutineTold.answer(text) == true ? one.first.map { ($0, $0.single ? $0.steps.first : nil) } : nil
+        guard let (r, step) = yes ?? find(s, in: book) else { return nil }
+        return changed(r, step, days: which.days, time: which.hour.map { ($0, which.minute ?? 0) })
     }
 
     /// Words for comparing: "the gym", "go to the gym" and "Gym" are one.
@@ -188,6 +255,19 @@ public enum RoutineChange {
     /// "Tuesday's gym is off this week": the step and its next such day, when it runs then.
     /// The patterns end at the last word, so a question ("no gym on Friday?") is none.
     public static func dayOff(_ text: String, book: RoutineBook, now: Date, calendar cal: Calendar) -> DayOff? {
+        said(text, book: book, now: now, calendar: cal).flatMap { $0.routine.runs(on: $0.day, calendar: cal) ? $0 : nil }
+    }
+
+    /// "Skipping the gym tomorrow" when it is not on tomorrow: "Gym isn't on tomorrow anyway." (the re-check's SHOULD 5:
+    /// answered, not left to her mind, which does not know their days).
+    public static func notOnLine(_ text: String, book: RoutineBook, now: Date, calendar cal: Calendar) -> String? {
+        guard let off = said(text, book: book, now: now, calendar: cal), !off.routine.runs(on: off.day, calendar: cal) else { return nil }
+        let what = off.routine.spoken(off.step)
+        return "\(what.prefix(1).uppercased() + what.dropFirst()) isn't on \(dayText(off.day, now: now, calendar: cal)) anyway."
+    }
+
+    /// The step their words take off, and the day, whether or not it runs then.
+    static func said(_ text: String, book: RoutineBook, now: Date, calendar cal: Calendar) -> DayOff? {
         let all = plain(text)
         guard all.count <= 200 else { return nil }
         let s = clean(all)
@@ -195,7 +275,7 @@ public enum RoutineChange {
             guard let m = re.search(s) else { continue }
             let what = (n == 0 ? m.group(2) : m.group(1)) ?? "", when = (n == 0 ? m.group(1) : m.group(2)) ?? ""
             guard let (r, found) = find(what, in: book), let step = found ?? r.steps.first,
-                  let day = date(when, now: now, calendar: cal), r.runs(on: day, calendar: cal),
+                  let day = date(when, now: now, calendar: cal),
                   found != nil || r.steps.count == 1 else { continue }
             return DayOff(routine: r, step: step, day: day)
         }
