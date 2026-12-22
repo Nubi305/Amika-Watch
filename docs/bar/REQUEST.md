@@ -5,3 +5,4 @@ A push that changes this file, without `[skip ci]`, starts `.github/workflows/ba
 - step 1: build 47's Release products (run 50885508426), and a probe app with default and background sessions
 - step 2: the same build 47, signed ad hoc: does her mind come down, pause and resume?
 - step 2: this branch's Amika signed by xcodebuild: does her mind come down, pause and resume?
+- step 3: the same, asked again (GitHub gave run 50963490380 no Mac), with Stop, a new message and the background on the signed build
