@@ -559,12 +559,8 @@ final class VoicePlayer: NSObject {
     private var speakTurn = 0
     /// Crash-hunt (VoiceBound, as the iPhone's PhoneStreamVoice): a sentence the system voice drops without calling back
     /// must not leave her Speaking until a Stop.
-    private let watch = VoiceWatch { seconds, fire in
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(max(0, seconds)))
-            fire()
-        }
-    }
+    /// Made in init (a property default cannot call a main-actor init here: Compiles 50884777287 and 51038705817).
+    private let watch: VoiceWatch
     private var reading: (text: String, rate: Float)?
     var onFinished: (@MainActor () -> Void)?
     var onFailed: (@MainActor () -> Void)?
@@ -573,6 +569,12 @@ final class VoicePlayer: NSObject {
     var volume: Float = 1 { didSet { node.volume = volume } }
 
     override init() {
+        watch = VoiceWatch { seconds, fire in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(max(0, seconds)))
+                fire()
+            }
+        }
         super.init()
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
