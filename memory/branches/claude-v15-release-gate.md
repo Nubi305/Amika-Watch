@@ -100,7 +100,9 @@ Decision: split the picture passes over two Mac jobs (about 36 min each, estimat
 Why: the first run took 87 min and the lead asked for release-screens under 45 min in all, with no screen the user sees dropped; each step must have its own limit so one cannot use up the rest.
 Rejected: dropping screens to shorten the run (the lead said not to drop a screen the user sees). Also rejected: fitting the whole job under 45 min, because the iPhone build alone is 50.7 min.
 
-<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L865 agent","4a4609a7:L870 agent","4a4609a7:L912 agent","4a4609a7:L1013 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-22:** The lead's cross-session message: "After 2, split the passes over jobs only if Macs are free; a second Mac isn't free mo
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["4a4609a7:L865 agent","4a4609a7:L870 agent","4a4609a7:L912 agent","4a4609a7:L1013 agent","4a4609a7:L1087 agent"],"by":["claude-code"]} -->
 
 ## D-51204 Watch screens test answers the notification alert; dark checkup takes its picture without running the checkup
 Decision: the Watch test answers the iOS notification alert before taking its pictures; the dark checkup pass takes its picture without running the checkup.
@@ -128,3 +130,36 @@ Before the fix, the look check flagged 11 real pictures that had no drawn charac
 Lead's words (cross-session message, relayed at L867): "No second Mac run until I've read the first one." The lead also asked for the minutes per step and a plan to get release-screens under 45 min in all, with one booted simulator, one build reused, sizes and languages split over two jobs, no fixed waits, each step with its own limit, and no screen the user sees dropped. Applies to Compile runs as well.
 
 <!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L867 tool","4a4609a7:L870 agent","4a4609a7:L912 agent"],"by":["claude-code"]} -->
+
+## D-51205 Release-screens: one job on one Mac, one simulator at a time
+Decision: release-screens runs as one job on one Mac, one simulator at a time, each step with its own limit; repeats dropped (checkup runs once; the pack pass skips the crisis card and stops setup after the first step).
+Why: the lead's message: "Time: 86 minutes ... After 2, split the passes over jobs only if Macs are free; a second Mac isn't free most days." Goal stated by the lead: build plus screens under 60 minutes.
+Rejected: two jobs side by side on two Macs (D-51203, D-51203), since a second Mac is not free most days.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1101 tool","4a4609a7:L1164 agent","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## D-51206 Release checkup: which failing lines are excused
+Decision: a failing release checkup line is printed by name. Excused, with the reason printed as SCREENS-CHECKUP-EXCUSED: `launch cold` (a shared Mac's simulator starts apps slowly; measured on a real iPhone only) and her mind's file, load, answer, first-token and tokens-per-second lines (the stand-in model on the Mac's processor). Any other failing line prints SCREENS-CHECKUP-FAIL and fails the release.
+Why: the agent's call. The shared Mac explains the slow launch and the stand-in model explains the mind lines; `ordinary line brings no card` and `main-thread hangs over 250 ms` are not explained by either, so they fail. Whether hangs measured on a shared Mac should fail a release is left for the lead (T-269).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1174 agent","4a4609a7:L1182 tool","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-release-51208 Checkup probe run 50901196383 result
+Release checkup probe run `50901196383` (job release-probe, branch `claude/v15-checkup` at ce65d389 (unverified)): 46 pass, 4 fail, 0 timed out, 0 error, 9 not measured. Named fails: `ordinary line brings no card #2` (FAIL) and `main-thread hangs over 250 ms: 40 (bar <= 0)` (FAIL). Crisis card line passed 5 of 5; ordinary line passed 4 of 5. Not measured: voice first audio (`not installed`), speech to text (`not installed`), battery used (`no battery reading`), Watch reachable.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1118 tool","4a4609a7:L1126 agent","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-release-51209 Release look check: calibration and limits
+The release look check needs a patch of her hair with her blue and her skin beside it. The earlier check gave false alarms; the new one reads all 42 release pictures correctly. 19 of those pictures are now test fixtures (made-up chat and test art only). It cannot read a face under about 22 px, so the summary says so. The floating figure on Home is printed as its own picture `float-layer`; the app draws it from the pack's `body` part, and the test pack has none, so the app falls back to the drawing.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1130 agent","4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-safety-51200 Stand-in model words beside the crisis card in release pictures
+In the release-screens pictures from the stand-in model, her words beside the crisis card appeared in two of three passes, including `Don't be here anymore. It's my life.` It came from the stand-in model, but nothing stopped it. It needs an owner before a release (T-270).
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1187 agent"],"by":["claude-code"]} -->
+
+## F-tests-51202 Storm excuse regex missed a label with a colon
+`.github/scripts/storm_screens.py` excuse rule missed `file: her mind: 2374 MB FAIL [checksum bad]` because the label has a colon. The test `test_a_failed_checkup_line_is_named_and_only_the_listed_ones_are_excused` failed in the storm script tests. Fixed by allowing a value after the label (commit `03792f69b`); `.github/scripts/test_storm_s*.py` then passed 153.
+
+<!-- librarian {"since":"2026-12-22","evidence":["4a4609a7:L1169 tool","4a4609a7:L1175 agent","4a4609a7:L1182 tool"],"by":["claude-code"]} -->
