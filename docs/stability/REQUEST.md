@@ -27,3 +27,7 @@ run: product-bar app: 439fe34527051468d4687d082501c3b92ded9f0d seed: 27800
 run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
 - 2026-12-22 the product bar on batch64 6cfb9de28 (Compile 50945166446 green), for release-qa against build 51's run 50947221124 (R-27807); seeds 27800 and 27801
 run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
+
+batch64 again (6cfb9de28; same app code as its head 5ffe331cd) with the harness fixed after run 50947221124.
+
+run: product-bar app: 6cfb9de28a4499bbdc49bd90fcbd6b17517efadb seed: 27800
