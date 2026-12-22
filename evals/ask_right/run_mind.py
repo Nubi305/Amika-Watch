@@ -58,7 +58,7 @@ class TwoSequences(run_router.Server):
         import urllib.request
         self.port = port
         self.proc = subprocess.Popen([binary, "-m", model, "-c", "8192", "-t", str(threads), "--port", str(port),
-                                      "-np", "2", "--jinja", "--slot-prompt-similarity", "0.3", "--cache-ram", "0"],
+                                      "-np", "2", "--jinja", "--slot-prompt-similarity", "0.3", "--cache-ram", "0", "--swa-full"],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + run_router.WAIT_S
         while time.monotonic() < deadline:
@@ -72,21 +72,31 @@ class TwoSequences(run_router.Server):
             time.sleep(0.5)
         raise TimeoutError("llama-server not up in 600 s")
 
+    def post(self, path: str, body: dict) -> dict:
+        # Each prompt keeps its own sequence: the request check in slot 0, the call in slot 1.
+        if path == "/completion":
+            body = dict(body, id_slot=0 if str(body.get("grammar", "")).startswith('root ::= "yes"') else 1)
+        return super().post(path, body)
 
-# g1: tool-mind's v3 prompt, with what her mind needed on the first ten cases here (it split one ask into two calls,
-# one slot each): one call per thing asked, and the grammar now requires a tool's needed slots.
+
+# g1: tool-mind's v3 prompt, with what her mind needed on two smoke runs here (10 and 14 cases: it split one ask into
+# two calls of one slot each, added a list call after a booking, and put a genre in "artist"): one call per turn, and
+# the grammar requires a tool's needed slots.
 G1_EXTRA = """
 One call for one thing they ask: every slot of that tool goes in the same call. A second call only when they ask
-for a second, different thing."""
+for a second, different thing.
+music: "mood" is a genre or a feeling (jazz, hip hop, relaxing); "artist" is a performer's name.
+A reminder needs both its time and what it is for; with one missing it is intent_unclear(incomplete, reminder)."""
 
 
 def needed_schema(only=None) -> dict:
     """run_router.schema with each tool's needed slots required (REQUIRED), so a call is whole or is not made."""
     sch = run_router.schema(only)
+    sch["properties"]["calls"]["maxItems"] = 1  # one ask, one action (a two-part ask stays the rules')
     for call in sch["properties"]["calls"]["items"]["anyOf"]:
         tool = call["properties"]["tool"]["const"]
         if tool in run_router.REQUIRED:
-            call["properties"]["args"]["required"] = list(run_router.REQUIRED[tool])
+            call["properties"]["args"]["required"] = list(run_router.REQUIRED[tool]) + (["what"] if tool == "reminder" else [])
     return sch
 
 
