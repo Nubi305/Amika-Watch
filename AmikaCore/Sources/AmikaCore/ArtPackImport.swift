@@ -125,7 +125,7 @@ public enum ArtPackImport {
             case .missingClipFrame: "has a clip with a missing frame"
             case .notPNG: "has an image that isn't a PNG"
             case .damaged: "has a damaged file"
-            case .tooManyFiles: "has over 256 files"
+            case .tooManyFiles: "has over \(ArtPackIndex.maxFiles) files, more than this Amika takes: it needs a newer Amika"
             case .fileTooBig: "has a file over 16 MB"
             case .video: "has a clip video Amika can't play (HEVC, up to 6 seconds and 8 MB)"
             case .imageTooBig: "has an image too large to draw (over 4096 pixels on a side; 1024 for a Watch)"
@@ -177,8 +177,12 @@ public enum ArtPackImport {
                 throw Problem.target(target, .video)
             }
             if isWatchTarget(target) {
-                // Each size is at most 16 MB and there are at most 256, so the sum fits a 32-bit Int.
-                guard list.reduce(0, { $0 + $1.size }) <= maxWatchTargetBytes else { throw Problem.target(target, .watchTooBig) }
+                // Compared before adding, so the sum never overflows the Watch's 32-bit Int (512 files of 16 MB would).
+                var total = 0
+                for entry in list {
+                    guard entry.size <= maxWatchTargetBytes - total else { throw Problem.target(target, .watchTooBig) }
+                    total += entry.size
+                }
             }
             out[target] = [manifest] + list.filter { name($0) != ArtPackIndex.manifestFile }
                 .sorted { $0.name < $1.name }
