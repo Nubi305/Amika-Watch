@@ -31,3 +31,8 @@ Read-only review of branch `claude/v15-memory-max` (head 34e5897, compile reques
 In the guard knock-out script, the search strings for G4, G16 and G18 did not match memory.py (the target spanned a line break), so the patched run reported 'NO TEST FAILS' with no error. Check the match count (a count of 1) before reading a no-fail result. Fixed by matching one unique line. Also: memory_vectors.py --check flagged a changed guard (G9) where no test did.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fa14f5f7:L226 agent","fa14f5f7:L227 tool","fa14f5f7:L325 agent","fa14f5f7:L332 agent","fa14f5f7:L333 tool"],"by":["claude-code"]} -->
+
+## F-tools-45801 Context-librarian hooks run only for sessions started in the project folder
+Context-librarian's hooks run only when a Claude Code session starts in the project folder. A session started in a scratchpad worktree (/tmp/claude-0/s/197794363422/scratchpad/hm) gets no brief and no focus at compaction. `node .context-librarian/cli.mjs search <words>` and `show <ID>` still work there.
+
+<!-- librarian {"since":"2026-12-22","evidence":["fa14f5f7:L537 tool"],"by":["claude-code"]} -->
