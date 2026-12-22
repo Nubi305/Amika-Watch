@@ -2488,7 +2488,7 @@ extension PhoneModel {
             guard await StillThinking.wait(settled: { words.came }), let self, !Task.isCancelled, !words.came, !self.gone(id) else { return }
             TurnStages.mark("still-thinking")
             self.streaming.stillThinking(true)
-            self.petStillThinking(true)
+            self.petStillThinking(true, publish: fromWatch)
         }
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
@@ -2497,7 +2497,7 @@ extension PhoneModel {
             // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
             // Watch, where a late chunk would be shown, saved and announced after its wipe.
             TurnStages.markOnce("shown")
-            if !words.came { words.set(); petStillThinking(false) }
+            if !words.came { words.set(); petStillThinking(false, publish: fromWatch) }
             brain.forward(id, chunk) { chunk in
                 brain.heard(id, chunk)
                 if fromWatch { connectivity.send(.talkReply(chunk)) }
@@ -2508,7 +2508,7 @@ extension PhoneModel {
         let heardAtStop = streaming.heardWords(id)
         still.cancel()
         streaming.stillThinking(false)
-        petStillThinking(false)
+        petStillThinking(false, publish: fromWatch)
         TurnStages.mark("streamed", "sent=\(relay.hasSentAnything)")
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value

@@ -25,9 +25,12 @@ extension PhoneModel {
     }
 
     /// Crash-hunt: no words of hers after StillThinking.after seconds puts on her thinking look; her first words or
-    /// the turn's end take it off (only that look: one a voice turn put on stays).
-    func petStillThinking(_ on: Bool) {
+    /// the turn's end take it off (only that look: one a voice turn put on stays). `publish`: a typed turn's look is
+    /// her face in the app only (the lead's freeze-root cause 1: the widgets and Live Activity are not moved for it);
+    /// a turn from the Watch publishes it, as its other steps do.
+    func petStillThinking(_ on: Bool, publish: Bool) {
         if on { petPhone.stillThinking() } else { petPhone.stillThinkingEnded() }
+        guard publish else { return }
         publishPet()
     }
 
@@ -62,17 +65,24 @@ extension PhoneModel {
     }
 
     /// Writes the widget snapshot and moves the Live Activity along.
+    /// The snapshot is made here (it reads the model); writing it to the app group's defaults and reloading the
+    /// widgets run on `petWriter`, off the main thread, newest snapshot first (crash-hunt freeze-root cause 1).
     func publishPet() {
         let now = Date()
         let push = digest.map { DigestPush(id: "pet", digest: $0, timestamp: now.timeIntervalSince1970) }
         let snapshot = PetSnapshot(state: petState, digest: push.map { ComplicationDigest(push: $0, receivedAt: petDigestAt) },
                                    approvals: petApprovals, updatedAt: now)
-        PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
-            WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind)
+        let quietHours = settings.quietHours
+        let reload = petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now)
+        Self.petWriter.submit {
+            PetStore.write(snapshot, quietHours: quietHours)
+            if reload { WidgetCenter.shared.reloadTimelines(ofKind: PetStore.widgetKind) }
         }
         updateLiveActivity(now: now)
     }
+
+    /// One serial worker for the pet's snapshot: a newer one waiting replaces an older one (AmikaCore LatestWins).
+    nonisolated static let petWriter = LatestWins(label: "amika.pet.publish")
 
     nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
         Activity<AmikaPetAttributes>.activities.first { $0.id == id }
