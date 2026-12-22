@@ -65,6 +65,7 @@ struct RoutinePlainTests {
         "I feel sick at 7 every morning", "I sneeze at 9 every morning", "I forget my pills at 9 every night",
         "In the book the old lighthouse keeper climbs the stairs at 8 every night", "Fridays are busy at 5 in the shop",
         "I wake up with a pounding heart at 3am every night and I don't know why", "I shake at 4 every afternoon",
+        "Weekdays I'm up at 6, then a headache by 9",
         "In the film, the detective drinks whisky at 9 every night and lights a pipe",
         "have a drink at 7 every night, that's what the advert said", "I play darts every Thursday at 8, it's cancelled now though",
         "yeah sure, I get up at 4am every day and wrestle a bear before breakfast, obviously",
