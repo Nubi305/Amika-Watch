@@ -240,3 +240,19 @@ On 2026-12-23 a clean rebuild (`rm -rf .build` then `swift build --build-tests`)
 Method used for the her-sense round 3 guards: a script (`mut.py` in the scratchpad) replaces one guard line at a time in HandsMemoryOwn.swift, HandsMemoryCalendar.swift, HandsMemory.swift and SpeaksFirstOpening.swift, runs the filtered Swift tests, and prints BITES <name> <count> per guard. All 23 guards bit (a failing test each). The script then checks the sources against a saved copy (`diff -r`) to confirm the restore.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2952 agent","d044ffb1:L2965 tool","d044ffb1:L2978 tool","d044ffb1:L2982 agent"],"by":["claude-code"]} -->
+
+## D-28713 her-sense: 'course' is named only with an everyday activity; 'sentencing' is an event head
+Decision: in AmikaCore/Sources/AmikaCore/SpeaksFirstThings.swift (unverified), `course` counts as a named thing only when paired with an everyday activity (pottery, painting, cooking, baking, photography, sewing, gardening, writing, drawing, language names), so 'pottery course' is named and 'parenting course' stays unnamed. `sentencing` is added to the eventHeads list.
+Why: after batch68 was merged into claude/v15-her-sense, `aOneOffIsNeverAskedHowItIsGoing` failed at SpeaksFirstRound4Tests.swift:288 (`open("I have a pottery course")?.line` gave nil, expected "Good morning. How's your pottery course going?"), and a morning-line test was wrong for 'I have a sentencing tomorrow'. The fix passes those suites.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3020 tool","d044ffb1:L3067 agent","d044ffb1:L3068 agent","d044ffb1:L3069 tool"],"by":["claude-code"]} -->
+
+## F-memory-28702 The memory parity replay for forget_spoken must send the name field
+The forget_spoken replay in AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swift (unverified) now sends `"name": .string(f.name)` next to `private`, because memory.py's forget_spoken result includes `name`. Without it the replay's rows differ from memory.py. Parity then reads 0 mismatches for brain (3026 row checks) and evals (2647 row checks).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3045 tool","d044ffb1:L3057 agent","d044ffb1:L3069 tool"],"by":["claude-code"]} -->
+
+## F-merge-28701 Merging batch68 into claude/v15-her-sense failed the full gate in three places
+A full gate on claude/v15-her-sense after merging batch68 failed: `Test run with 5624 tests in 914 suites failed after 448.916 seconds with 4 issues (including 1 known issue).` Three real failures: 292 memory-parity rows no longer matched memory.py, and two morning lines were wrong (see the decision on 'course' and 'sentencing'). Fixed in local commit dcb7b4d07; the affected suites then passed and parity showed 0 mismatches (brain and evals).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3020 tool","d044ffb1:L3028 agent","d044ffb1:L3072 agent","d044ffb1:L3085 agent"],"by":["claude-code"]} -->
