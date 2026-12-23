@@ -19,7 +19,7 @@ Branch `claude/v15-motion-clips`. Resumed by the lead 2026-12-23.
   manifest, shape and rules in `art/MANIFEST.md`; `PackFeelings.swift` draws them, `FeltFaces` (Feeling.swift) holds one
   for the length of her line and eases to the next. Made-up pack with all seven: `art/proofpack.py --feelings`.
   Drawn figure's idle count with this step run on every frame: 10.63 G, under the 11.19 G bar.
-  Full gate exit 0 at `88b86bdfb`, before the feelings; the feelings' own gate is named in the commit after them.
+  Full gate exit 0 at `1c51e3d02` (core 5,902 tests, springcheck 22). Shared/ and AmikaPhone/ not compiled: no Mac run yet.
 - Drawn-stage videos and numbers: `docs/reports/talk/`; tools: `drawn-video/`.
 - Her line does not yet reach her body for: the opening greeting, the floating window's own voice, a finished job's line,
   the presence clip; nor on Watch and Mac.
