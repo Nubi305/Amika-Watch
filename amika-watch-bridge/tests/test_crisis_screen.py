@@ -542,10 +542,11 @@ def body(text, session="r1"):
 
 @pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
 def test_a_reminder_to_hurt_someone_books_nothing(make_client, auth, route):
-    client = make_client(openamika=EchoBrain("I'm here."))
+    hers = "I'm here. Please call or text a crisis line or someone you trust, right now."  # as her brain ends a flagged turn
+    client = make_client(openamika=EchoBrain(hers))
     with_screen(client, FakeScreenModel())
     data = talk(client, "remind me at 6 to shoot my neighbour when he gets home", auth, route=route)
-    assert data.get("reminder") is None and data["text"] == "I'm here."
+    assert data.get("reminder") is None and data["text"] == hers
     assert data["care"]["categories"] == ["harm_to_others"]
     ok = talk(client, "remind me at 6 to water the plants", auth, session="ok", route=route)
     assert ok["reminder"]["at"] == "18:00"

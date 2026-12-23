@@ -292,6 +292,15 @@ public enum NotificationCatalog {
         NotificationCategorySpec(identifier: first, actions: [
             NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
         ]),
+        // her-messages (#23): a reply she held, with her draft, sent as it is from the notification (the app opens to run
+        // the person's Amika Send shortcut; a locked iPhone asks for Face ID first); a timed send that is due.
+        NotificationCategorySpec(identifier: HerMessages.heldCategory, actions: [
+            NotificationActionSpec(HerMessages.sendAction, "Send", opensApp: true, authenticationRequired: true),
+            NotificationActionSpec(HerMessages.dismissAction, "Dismiss", destructive: true),
+        ]),
+        NotificationCategorySpec(identifier: HerMessages.dueCategory, actions: [
+            NotificationActionSpec(HerMessages.sendDueAction, "Send", opensApp: true, authenticationRequired: true),
+        ]),
     ]
 
     public static func category(_ identifier: String) -> NotificationCategorySpec? {

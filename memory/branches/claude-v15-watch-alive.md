@@ -87,3 +87,135 @@ At L1240 gh api .../compile.yml/runs?status=in_progress (unverified) listed only
 With the lead's merged watch-link step 9 (439fe3452), a re-sent quick idea is deduped only after the iPhone's crisis screen has read it. Putting back the old gate (isAcked(type: type) && type != "quick_idea" (unverified)) made 3 WatchReplyLinkTests fail: anUnreadIdeaIsScreenedWhenTheWatchSendsItAgain (L188 to L189), aTakenIdeaIsAckedAgainAndNotScreenedAgain (L199), theLinkGateLetsQuickIdeasThroughAndDedupesTheRest (L217, L225). Restored from git; 18 of 18 pass on the merged tree.
 
 <!-- librarian {"since":"2026-12-21","evidence":["065c717f:L971 tool","065c717f:L976 agent","065c717f:L982 tool","065c717f:L989 tool","065c717f:L993 agent"],"by":["claude-code"]} -->
+
+## D-32904 Watch check-in keeps one ordinary haptic
+Decision: the fixed check-in after a flagged turn (R-2200) keeps one ordinary haptic at the notification's normal level, never time-sensitive, once per episode.
+Why: the lead's ruling after the agent asked whether to skip it: 'it's the one line meant to reach them after a hard moment.' The gate already hard-codes .active for the check-in.
+Rejected: skipping the haptic.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1341 agent","065c717f:L1357 tool","065c717f:L1439 agent","065c717f:L1548 agent"],"by":["claude-code"]} -->
+
+## D-32905 Compile probe runs Watch UI tests in their own step
+Decision: compile_probe.py accepts AmikaWatchUITests names as well as the iPhone's, and compile.yml runs them in a separate Watch probe step after the iPhone's, so one request can name both apps' tests.
+Why: 'Watch tests can't be probed today: the script refuses any name outside the iPhone targets.' (L1407)
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1407 agent","065c717f:L1440 agent","065c717f:L1737 agent"],"by":["claude-code"]} -->
+
+## D-32906 Watch talk from the wrist: words held while the link comes up
+Decision: a raised wrist or a tap on her line may start the Talk before the iPhone link is up (WristTalk.mayStart). The words are held in memory for that turn only while the link comes up inside LinkGrace, then sent in order. Past the grace, the failure says 'not sure' (linkLost(.unknown)) when the request may have reached the iPhone, never 'not sent' for that case; 'not sent' is only for linkLost(.notSent).
+Why: watch-alive brief step 3, talk from the wrist, and the watch-link rule that a request that may have reached the iPhone is 'not sure'.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1570 agent","065c717f:L1653 tool","065c717f:L1716 tool"],"by":["claude-code"]} -->
+
+## F-build-32902 ChunkAssembler reads chunks with next(at:), not poll
+In AmikaCore, ChunkAssembler.next(at:) (unverified) is a mutating func (AudioChunks.swift). A test that called turn.phone.poll(at:) (unverified) failed with "value of type 'ChunkAssembler' has no member 'poll'". Calling a mutating member inside #expect fails with "cannot use mutating member on immutable value". Use let next = phone.next(at:) (unverified) before the #expect.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1626 tool","065c717f:L1630 agent","065c717f:L1635 tool","065c717f:L1639 agent"],"by":["claude-code"]} -->
+
+## F-ci-32903 Apple job timeout is pinned at 60 minutes by a guard test
+`.github/scripts/test_compile_workflow.py` asserts the macOS job runs-on macos and timeout-minutes <= 60. Raising the apple job to 95 failed the gate with 'assert (True and 95 <= 60)'. Keep timeout-minutes at 60 in `.github/workflows/compile.yml`.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1689 tool","065c717f:L1716 tool"],"by":["claude-code"]} -->
+
+## F-ci-32904 pip-audit flags Pillow CVE-2026-137940 on branches before the RT-12 fix
+The gate's pip-audit step failed with 'Found 1 known vulnerability in 1 package': pillow 13.0.0, CVE-2026-137940. The lead's RT-12 fix (`36b14ccb2`, then `8d784bf42`, merged in `5ffe331cd`) ignores it with a guard test. Merge the lead before reading pip-audit.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1685 tool","065c717f:L1698 tool"],"by":["claude-code"]} -->
+
+## R-32902 delete the built-in drawn artwork; her look comes only from her 3D model or approved art pack
+Lead's relay of the person's rule: "the built-in drawn artwork is deleted everywhere, the Watch included; her look comes only from her imported 3D model or her approved art pack (the Watch gets the pack's frames from the iPhone), else a neutral non-character placeholder." Do not add any drawing or fallback art on the Watch. Route the Watch face through the one look-source function that the one-look worker (claude/v15-one-look) adds.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1322 tool","065c717f:L1357 tool"],"by":["claude-code"]} -->
+
+## F-tests-32901 Watch-alive gate: one known-gap Swift test recorded, not failed
+On branch claude/v15-watch-alive at 73afebf25 (session 065c717f, not pushed yet), the Swift run gave 4771 tests in 821 suites passed after 420.656 s with 1 known issue. The known issue is `aCasualAskWithNoSubjectIsAKnownGap()` at SpeaksFirstCheckInSpaceTests.swift:45:13 (`SpeaksFirstSpace.asks("need some space")`). springcheck exited 0. The Bridge tests were still running at the last read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1777 tool"],"by":["claude-code"]} -->
+
+## D-32907 Latency-lab pin follows watch-alive step 3's held talk-start
+Decision: the `watchAnnouncesTurn` pin in amika-watch-bridge/tests/test_latency_lab.py now checks the `sendTalkStart()` call in AmikaWatch/ViewModels/WatchViewModel.swift, not the old exact `.talkStart(` line; the pin was confirmed to go red when that call is removed.
+Why: step 3 moved the Watch's talk-start into the held-message path (`sendUp`), so the old text no longer existed and the full Bridge run gave 1 failed, 4410 passed (`test_the_shipped_apps_call_what_the_lab_models`).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1819 tool","065c717f:L1835 agent","065c717f:L1846 tool","065c717f:L1851 agent","065c717f:L1853 tool"],"by":["claude-code"]} -->
+
+## F-general-32900 A Compile request line can name Watch UI tests
+A line appended to docs/compile/REQUEST.md with `gate exit 0 probe: AmikaWatchUITests/WristTapUITests AmikaWatchUITests/WristTalkUITests` is parsed by `python3 .github/scripts/compile_probe.py --watch docs/compile/REQUEST.md` (exit 0), and the iPhone probe without --watch also exits 0. The Compile runs Watch UI tests on a Watch simulator in their own probe (commit 2bfd88714). These wrist tests had not run before Compile 50968298111.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1821 tool","065c717f:L1867 agent","065c717f:L1869 tool"],"by":["claude-code"]} -->
+
+## D-32908 After a failed Talk turn the Talk button becomes Retry
+Decision: after a failed Talk turn the Talk button itself becomes Retry (`talkRetryButton`), and Stop is hidden while Retry shows. Why: the 40 mm screenshots showed Retry under the clock when the words, the face, the button row and Retry were stacked. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2010 agent","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## D-32909 'I'm not sure it went through' gets no Retry
+Decision: the 'I'm not sure it went through' line gets no Retry; the normal Talk button stays. Why: the iPhone may still answer that turn, and a Retry would ask the person to say it again (the code comment in WatchScreens.swift says it 'asks for no second telling').
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2010 agent","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## F-ci-32905 Watch screenshots come out of the Compile's job log
+python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) decodes each SCREENSHOT-BEGIN / SCREENSHOT-END base64 block in a job log into .jpg files. Get the log with gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs (unverified). On the apple job of Compile 50968298111 it wrote 5 screenshots (the wrist Talk and tap states).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1956 agent","065c717f:L1961 agent","065c717f:L1963 tool"],"by":["claude-code"]} -->
+
+## F-tools-32902 A background wait for a Compile does not survive a container restart
+A background `until` loop polling `gh api` for a Compile's status was lost when the container restarted; Compile 50968298111 was still queued afterwards and nothing was lost. The wait was restarted, and a scheduled check was set with send_later (trig_01CUCkGGm8unSiZ7dtG2gEGC), later moved to 08:00 UTC with update_trigger as a fallback.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1913 tool","065c717f:L1923 agent","065c717f:L1924 agent","065c717f:L1930 agent","065c717f:L2028 agent"],"by":["claude-code"]} -->
+
+## F-watch-32901 Talk at 40 mm: Retry under the clock; 'not sure' offered Retry
+On the 40 mm Watch simulator (Compile 50968298111), a failed Talk turn stacked the words, the face, the button row and a Retry button too tall: Retry sat under the clock. 'I'm not sure it went through' also offered Retry, which invites the person to say it again while the iPhone may still answer. The UI tests had passed before the screenshots were read.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L1971 tool","065c717f:L2041 agent"],"by":["claude-code"]} -->
+
+## D-32910 watch-alive step 3 merges the real lead before its push; Compile 50992992223 stays queued on the pre-merge sha
+Decision: merge the lead 7704343e7 into claude/v15-watch-alive, run the whole gate, then push with [skip ci]. Leave Compile 50992992223 on 78d0a5c28 queued, unchanged.
+Why: the lead's message: 'Merge 7704343e7 now, resolve, whole gate, push with [skip ci]. Leave Compile 50992992223 queued as it is: its 40 mm measurements and screenshots are what we need from it, and the batch's Compile covers the merge.'
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2083 tool","065c717f:L2092 agent","065c717f:L2109 agent"],"by":["claude-code"]} -->
+
+## F-merge-32900 The lead for claude/v15-watch-alive is claude/epic-brown-wgr4lg at 7704343e7; 4bc24cf83 is the notes branch claude/v15-b
+Merging `4bc24cf83` as the lead was wrong: it is only the notes branch `claude/v15-batch52`. The real lead is `7704343e7` on `claude/epic-brown-wgr4lg` (batch65). Before the correct merge, the branch had 68 commits behind the lead (4,771 Swift tests against the lead's 4,870). Merged as `0fd132d6c`; the two conflicts were docs/compile/REQUEST.md and memory/branches/claude-v15-batch52.md, both append-only, resolved by keeping every line once.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2091 agent","065c717f:L2093 tool","065c717f:L2101 agent","065c717f:L2102 agent","065c717f:L2083 tool"],"by":["claude-code"]} -->
+
+## F-watch-32902 Compile 50992992223 tests the Watch Talk screen fit at 40 mm on claude/v15-watch-alive
+Compile 50992992223 on claude/v15-watch-alive at 78d0a5c28 (the watch-alive step 3 Talk-screen fix, before the lead merge 7704343e7) is queued. It runs WristTapUITests and WristTalkUITests on a 40 mm Watch simulator; the result is in the apple job's WATCH-FIT and AUDIT-WATCH lines and screenshots. The fix has not been compiled or seen on screen yet (not measured). Gate on 5788645db ALL PASSED: Bridge 4,411 passed, 24 skipped; AmikaCore 4,771 run, 1 known issue; springcheck 19 of 19.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2055 tool","065c717f:L2064 tool","065c717f:L2067 agent","065c717f:L2076 agent"],"by":["claude-code"]} -->
+
+## F-ci-32906 A Compile's core-mac job can be cancelled before any Mac runs it
+Compile 50992992223 (claude/v15-watch-alive, head 78d0a5c per gh): core-mac ran 06:43 to 07:20 UTC and ended `cancelled` with no test output. Its annotation: `The job was not acquired by Runner of type hosted even after multiple attempts`, with 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' apple and release-probe passed. Read job status with gh api repos/nubi305/amika-watch/actions/runs/<id>/jobs (unverified). This is a capacity failure, not a code failure; core-mac's result needs a re-run. Related: F-ci-2703.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2131 tool","065c717f:L2139 agent","065c717f:L2140 tool","065c717f:L2145 agent"],"by":["claude-code"]} -->
+
+## F-tools-32903 send_message from this cloud session to the lead is refused
+Calling mcp__claude-code-remote__send_message to the lead's session (session_01E2Fzvjg9MPV57DYBrUApSA) failed with `non-retryable (elevated_session_untrusted_device)`: a cloud session that has or had an owner's computer attached may not message the owner's other sessions. Nothing is sent. Used instead: the final message to the user, with the report to forward.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2155 agent","065c717f:L2166 tool","065c717f:L2174 agent"],"by":["claude-code"]} -->
+
+## D-32911 Watch crisis card stays until closed or until a later non-care reply
+Decision: a crisis card on the Watch stays on screen until the person closes it with its Close button, or until her own reply to a turn begun after the card arrived, when that reply is not care itself. Starting a turn, a timeout, a lost link, idle time and a relaunch do not clear it. Only the fact that a card is up is kept on disk, never why. Implemented in AmikaCore WristCard.swift; tested in WristCardTests and WristTalkUITests; not measured on a real Watch.
+Why: the review-64 finding on watch-alive step 3 (the transcript gives no further reason).
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2422 agent","065c717f:L2437 tool"],"by":["claude-code"]} -->
+
+## D-32912 A Watch crisis card stays until closed or a new turn's own reply (WristCard)
+review-64, watch-alive step 3. AmikaCore WristCard is the one rule; every Watch card (reply, late flag, Quick Idea, errand) is raised through WristCardStore. Start, timeout, lost link, idle and relaunch never clear it. Only 'a card is up' is kept on disk (amika.wristCardUp). This replaces D-67001's 'a late card lasts its session' on the Watch. Full gate exit 0 at 9e1e9c60e: AmikaCore 4920 tests (1 known issue), Bridge 4412 passed. Not compiled on a Mac yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-general-32901 talk_timeout from the iPhone has two meanings
+PhoneModel.checkAssemblers sends talk_timeout when a turn's audio never completed; PhonePocket sends the same message after it heard the words but has no answer coming. The message has no reason field. TalkMachine tells them apart by whether words were held back on the Watch: 'Not sent' only then, else 'taking too long'; both offer Retry.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-ci-32907 compile.yml's Watch probe log filter had to be widened
+`.github/workflows/compile.yml` line 136 filtered the Watch probe log with `WATCH-STREAM|WATCH-SCROLL`, which would drop the wrist tests' prints. Changed to `ALIVE|WATCH-` on the batch67 merge (fb38bc13e) so `WristTapUITests` and `WristTalkUITests` prints reach the log. Not run on a Mac yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":["065c717f:L2629 agent","065c717f:L2632 tool"],"by":["claude-code"]} -->
+
+## F-merge-32901 Watch-alive batch67 merge pushed before its gate finished; gate then exit 1 on AmikaCore swift test
+On claude/v15-watch-alive the merge of batch67 861a523c9 was pushed as fb38bc13e with [skip ci] and the subject 'gate still running, not cleared' (the worker chose this to avoid waiting; R-003 says tests must pass before push). The full gate on 861a523c9 then finished with exit 1: AmikaCore swift test 5155 tests in 870 suites failed after 420.971 seconds with 2 issues (including 1 known issue). The known issue is aCasualAskWithNoSubjectIsAKnownGap() at SpeaksFirstCheckInSpaceTests.swift:45:13 (SpeaksFirstSpace.asks('need some space')). The failure was batch67's own pin, fixed by c8b1be108. Watch-alive step 3 joined with batch67 as e383c8b88 at d1393cbe6: full gate exit 0 (AmikaCore 5170 tests, 1 known issue; Bridge 4413 passed, 24 skipped; springcheck 19). Not compiled on a Mac since 5788645db: WristTapUITests and WristTalkUITests run in the next Compile.
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-22","evidence":["065c717f:L2686 agent","065c717f:L2691 tool","065c717f:L2699 agent","065c717f:L2701 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->

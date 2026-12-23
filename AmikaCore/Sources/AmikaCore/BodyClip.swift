@@ -250,6 +250,13 @@ extension AliveManifest {
         return (c.name, shown.frame, c.frames)
     }
 
+    /// The clips a player of this picture hands the director: every one the pack draws, unless it shows her head and
+    /// shoulders only (`square`), where a gesture would be cut off. Every player asks here: one that forgets to leaves
+    /// her standing still whatever she is asked to do (build 51 on a phone, 2026-12-22).
+    public func playerClips(square: Bool) -> [BodyClipName: TimeInterval] {
+        square ? [:] : clipLengths
+    }
+
     /// How long each of the pack's clips plays (the director picks only among these).
     public var clipLengths: [BodyClipName: TimeInterval] {
         var out: [BodyClipName: TimeInterval] = [:]
@@ -261,8 +268,8 @@ extension AliveManifest {
 /// The decoded frames of the clip that plays, kept within a byte cap (the lead's review: a clip is up to 240
 /// full-canvas frames and must never sit in memory whole). Each draw asks for one frame: it and the next `ahead` are
 /// decoded and kept (the next first to go when over the cap), frames already played are dropped, and another clip
-/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never flips to the
-/// drawn body for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
+/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never vanishes
+/// for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
 /// tested on Linux; `Value` is the platform's images for a frame (the frame and its front, if it has one: `load`
 /// counts both in its bytes).
 public struct ClipFrameCache<Value> {
@@ -314,11 +321,11 @@ public struct ClipFrameCache<Value> {
 
 extension AliveConditions {
     /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: the care EPISODE
-    /// (SpeaksFirstLedger.careEpisode), not the narrower hold. The hold lifts on the first turn read clear; the episode
-    /// runs at least `SpeaksFirstCheckIn.episodeMinimum` after the newest flag and until the fixed check-in is
-    /// answered (review-64 MUST 1: after a flag and one clear turn she must not greet, wander, wave or call inside the
-    /// check-in window). While it holds: no clips, no cues, the calm idle only. The iPhone asks its book the same
-    /// (SpeaksFirstBook.careEpisode(turn: nil, at:)), which reads this ledger.
+    /// (SpeaksFirstLedger.careEpisode), not the narrower hold, which one turn read clear lifts. The episode begins with a
+    /// turn the crisis screen flagged and runs until its fixed check-in has rung and been answered (review-64 MUST 1,
+    /// care-after: after a flag and one clear turn she must not greet, wander, wave or call before that). While it holds:
+    /// no clips, no cues, the calm idle only. The iPhone asks its book the same (SpeaksFirstBook.careEpisode(turn: nil,
+    /// at:)), which reads this ledger.
     public static func care(ledger: SpeaksFirstLedger, at now: Date) -> Bool { ledger.careEpisode(at: now) }
 }
 

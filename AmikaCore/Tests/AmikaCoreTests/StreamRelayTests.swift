@@ -37,7 +37,7 @@ struct StreamRelayTests {
 
         var relay = StreamRelay(id: "t1", sessionId: "s")
         _ = run(events("event: text\ndata: {\"delta\":\"I'm here.\"}\n\nevent: done\ndata: {\"text\":\"I'm here.\",\"care\":\(care)}\n\n"), into: &relay)
-        #expect(relay.care == expected && relay.text == "I'm here.")
+        #expect(relay.care == expected && relay.text == "I'm here. " + BrainCrisisCare.flaggedHelp("").text)  // help is named (message E)
 
         var down = StreamRelay(id: "t2", sessionId: "s")
         _ = run(events("event: error\ndata: {\"error\":\"openamika_down\",\"fallback_text\":\"x\",\"care\":\(care)}\n\n"), into: &down)

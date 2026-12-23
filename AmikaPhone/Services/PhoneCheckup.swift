@@ -182,6 +182,19 @@ struct PhoneCheckupProbes: CheckupProbes {
         }
     }
 
+    /// Asks the Watch every 2 s until its run has ended; the runner's bound ends the asking. A question that fails (the
+    /// wrist went down) is asked again: the Watch goes on with the same run.
+    func watchScreen() async throws -> WatchScreenReport? {
+        let id = "checkup-\(UUID().uuidString)"
+        while true {
+            let answer: Result<WatchScreenReport?, Error> = await withCheckedContinuation { continuation in
+                PhoneConnectivityManager.watchScreenMeasure(id: id) { continuation.resume(returning: $0) }
+            }
+            if case .success(let report) = answer, report?.state != .running { return report }
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+        }
+    }
+
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
         let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
@@ -202,6 +215,34 @@ struct PhoneCheckupProbes: CheckupProbes {
             out.append(CheckupFile(kind: kind, bytes: bytes, checksumGood: files.allSatisfy { $0.sha256.isEmpty } ? nil : good))
         }
         return out
+    }
+
+    /// What each surface shows (HerLookSource, the one that decides for them all). A widget's process reads the pack
+    /// from the App Group: when the app or the extensions lack it (HerLookSharing), it cannot see it. The Watch shows the pack it told this iPhone it keeps.
+    func looks() async -> [CheckupLook] {
+        let watch = await watch()
+        return await MainActor.run {
+            let version = ArtPackFiles.installed?.version
+            let shared = HerLookSharing.extensionsShare
+            return HerSurface.allCases.compactMap { surface in
+                switch surface {
+                case .home, .welcome, .floatWindow, .notification:
+                    let look = HerLookSource.now(on: surface).look
+                    return CheckupLook(surface, look: look, packVersion: version,
+                                       note: HerLookSource.note(for: look))
+                case .widget, .liveActivity:
+                    return .inExtension(surface, look: HerLookSource.now(on: surface).look, packVersion: version, shared: shared)
+                case .watch, .complication:
+                    guard watch != .none else { return CheckupLook(surface, look: nil, note: .noWatch) }
+                    let kept = ArtPackSync.shared.watchVersion
+                    let look: HerLook = kept == nil ? .placeholder : .artPack
+                    if surface == .watch { return CheckupLook(surface, look: look, packVersion: kept) }
+                    return .inExtension(surface, look: look, packVersion: kept, shared: shared)
+                case .mac:
+                    return nil  // the Mac's own Status page says it
+                }
+            }
+        }
     }
 
     /// A file's SHA-256, read in 4 MB parts on a thread of its own.
@@ -241,6 +282,14 @@ struct PhoneCheckupProbes: CheckupProbes {
         let after = since?.timeIntervalSince1970 ?? 0
         let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
+    }
+
+    func nightPass() async -> CheckupNight {
+        func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+        let store = await MainActor.run { PhoneHerMind.shared.memory() }
+        let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))),
+                            visit: hours(await PhoneLockVisit.lastSeen))
     }
 }
 

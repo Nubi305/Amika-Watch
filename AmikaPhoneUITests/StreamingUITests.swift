@@ -50,4 +50,42 @@ final class StreamingUITests: XCTestCase {
         XCTAssertTrue(element(app, "chatStop").waitForNonExistence(timeout: 40), "the status bar stayed after the last answer")
         screenshot(app, "phone-chat-streaming-done")
     }
+
+    /// crash-hunt: Stop while her hands are still at it (their calendar takes 20 s here) ends the turn on screen at
+    /// once, its late answer never comes (nor iOS's permission prompt), and the next message is answered.
+    func testStopEndsATurnWhileHerHandsAreWorking() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestSlowHands", "-AmikaUITestResetCaches"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        func hers() -> Int { app.descendants(matching: .any).matching(identifier: "chatHerLine").count }
+        func send(_ text: String) {
+            let input = element(app, "chatInput")
+            XCTAssertTrue(input.waitForExistence(timeout: 60), "Chat has no input field")
+            input.tap()
+            input.typeText(text)
+            let send = element(app, "chatSend")
+            XCTAssertTrue(send.waitForExistence(timeout: 30), "no Send button once text is typed")
+            send.tap()
+        }
+        let before = hers()
+        send("What's on my calendar today?")
+        let stop = element(app, "chatStop")
+        XCTAssertTrue(stop.waitForExistence(timeout: 15), "no Stop while her hands work")
+        XCTAssertEqual(hers(), before, "she answered before Stop could be pressed: this test proves nothing")
+        stop.tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5), "Stop did not end the turn while her hands work")
+        screenshot(app, "phone-chat-stopped-hands")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let end = Date().addingTimeInterval(30)  // past the 20 s: a negative has no event to wait for
+        while Date() < end {
+            XCTAssertEqual(hers(), before, "a stopped turn's late answer came into Chat")
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "iOS asked for the calendar after Stop")
+            Thread.sleep(forTimeInterval: 1)
+        }
+        send("What reminders do I have?")
+        let answered = Date().addingTimeInterval(600)
+        while hers() == before, Date() < answered { Thread.sleep(forTimeInterval: 0.5) }
+        XCTAssertEqual(hers(), before + 1, "the message after a Stop was not answered")
+    }
 }

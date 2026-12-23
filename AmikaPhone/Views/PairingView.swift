@@ -170,7 +170,7 @@ struct PairingView: View {
                 .accessibilityIdentifier("pairingReplaceWarning")
             }
         }
-        Section("Pair with this Bridge?") {
+        Section(amika: "Pair with this Bridge?") {
             LabeledContent("Bridge", value: link.bridgeName)
             ForEach(link.urls, id: \.self) { Text($0.absoluteString).font(.footnote.monospaced()) }
             if !link.skipped.isEmpty {

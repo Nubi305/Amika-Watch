@@ -79,10 +79,11 @@ enum PhoneBirthdays {
     }
 
     /// The memory screen's list.
-    static func shown(now: Date = Date()) -> [DateToRemember] {
+    static func shown(now: Date = Date()) async -> [DateToRemember] {
         var cal = Calendar.current
         cal.timeZone = .current
-        return book.shown(contacts: contacts(), now: now, calendar: cal)
+        let found = await contacts() ?? []
+        return book.shown(contacts: found, now: now, calendar: cal)
     }
 
     // MARK: - Booking
@@ -100,12 +101,17 @@ enum PhoneBirthdays {
             withdraw(gone)
             return
         }
+        if SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) { return careBegan(now: now) }  // whatever Contacts does
+        // Contacts next: no answer in time leaves what is booked as it is (an empty list would withdraw it)
+        guard let found = await contacts(), !PhoneIntentDoor.deleting, on else { return }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
         if care { return careBegan(now: now) }
         var cal = Calendar.current
         cal.timeZone = .current
+        let sore = await PhoneTomorrow.sore()
+        guard !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: nil, at: now) else { return }
         var b = book
-        let plan = b.plan(contacts: contacts(), now: now, calendar: cal)
+        let plan = b.plan(contacts: found, now: now, calendar: cal, care: sore)
         book = b
         withdraw(plan.withdraw)
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)
@@ -157,7 +163,8 @@ enum PhoneBirthdays {
     }
 
     /// Their contacts' birthdays: only with the switch on and iOS allowing Contacts. Read each time, never kept.
-    static func contacts() -> [DateToRemember] {
+    /// Off the main thread, within AwaitBound.personalRead; nil when Contacts did not answer in time.
+    static func contacts() async -> [DateToRemember]? {
         // review-53: only with both switches on; with "Birthdays and our dates" off nothing is read from Contacts, for
         // the bookings or the memory screen
         guard on, UserDefaults.standard.bool(forKey: contactsKey) else { return [] }
@@ -165,6 +172,10 @@ enum PhoneBirthdays {
         case .authorized, .limited: break
         default: return []
         }
+        return await OffMain.read(within: AwaitBound.personalRead) { birthdays() }
+    }
+
+    private nonisolated static func birthdays() -> [DateToRemember] {
         let keys = [CNContactGivenNameKey, CNContactNicknameKey, CNContactBirthdayKey] as [CNKeyDescriptor]
         var found: [DateToRemember] = []
         try? CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in

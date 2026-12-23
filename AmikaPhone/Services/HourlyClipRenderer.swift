@@ -197,13 +197,16 @@ final class HourlyClipRenderer: NSObject {
         let calendar = Calendar.current
         let session = WCSession.default
         let active = session.activationState == .activated
-        let notes = HourlyRuntime.phoneNotifications(
+        let planned = HourlyRuntime.phoneNotifications(
             now: now, hours: Self.hoursAhead, calendar: calendar, clock: HourClock.preferred(), settings: model.settings,
             phoneMute: mute, digest: digestInfo(), watchPaired: active && session.isPaired,
             watchAppInstalled: active && session.isWatchAppInstalled, lastReport: lastReport,
             bridge: !model.apiKey.isEmpty)  // speaks-first: no Bridge, no digest to promise
-        let ids = notes.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
         let pending = await center.pendingNotificationRequests().map(\.identifier)
+        // iOS keeps 64 requests an app: these leave room for a hard moment's check-in (HourlyRuntime.givesWay)
+        let notes = Array(planned.prefix(HourlyRuntime.phoneRoom(pending: pending, checkInWaits: SpeaksFirstPhone.checkInWaits(now: now),
+                                                                 hours: planned.count)))
+        let ids = notes.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: ids, phone: true))
         guard !notes.isEmpty else { return [] }
         // Not while first-run is on screen: its Notifications step asks, with why (spec 16.2). Afterwards this is the

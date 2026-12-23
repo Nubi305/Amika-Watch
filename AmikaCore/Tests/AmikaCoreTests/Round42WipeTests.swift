@@ -115,7 +115,7 @@ import Testing
         let resume = try #require(model.range(of: "if DeleteAll.Unfinished.pending(.standard) { Task { _ = await self.deleteAllMyData() } }")).lowerBound
         #expect(initAt < resume)
         #expect(model.contains("private var refusesTurns: Bool { watchDoor.refusesTurns }"))  // the move after round 53
-        #expect(model.contains("WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) })"))
+        #expect(model.contains("WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) }, wipeStartedAt: DeleteAll.LastStart.read(.standard))"))
         #expect(try WatchTurnDoorMoveTests.door().contains("public var refusesTurns: Bool { wiping || marker() }"))
     }
 

@@ -6,11 +6,11 @@ import Testing
 struct LandingTransport: ModelTransport {
     let store: LandedTransferStore
     let server: FakeModelServer
+    func held() async -> Int? { store.held() }
     func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer {
         switch store.take() {
         case .success(let kept)?: return kept
         case .failure(.interrupted(let data?))?:
-            if case .resume = request { break }
             return try await server.transfer(.resume(data, URL(string: "https://huggingface.co/x")!), progress: progress)
         default: break
         }

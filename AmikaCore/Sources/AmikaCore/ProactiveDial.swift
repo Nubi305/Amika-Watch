@@ -68,10 +68,11 @@ public enum ProactiveBudget {
     /// `count` inside the range (a value saved by hand or by an older build can be anything).
     public static func clamped(_ count: Int) -> Int { min(max(count, range.lowerBound), range.upperBound) }
 
-    /// Settings' line for a count.
-    public static func line(_ count: Int) -> String {
+    /// Settings' line for a count. `mornings`: "Morning greeting" is on (off, no check-in is booked: she asks in her
+    /// next reply instead, SpeaksFirstPlan.morningLine).
+    public static func line(_ count: Int, mornings: Bool = true) -> String {
         switch clamped(count) {
-        case 0: "She never speaks first (a check-in after a hard moment still comes)."
+        case 0: mornings ? "She never speaks first (a check-in after a hard moment still comes)." : "She never speaks first."
         case 1: "She speaks first at most once a day."
         case let n: "She speaks first at most \(n) times a day."
         }

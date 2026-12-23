@@ -31,9 +31,12 @@ extension WatchViewModel {
         petPreviousTalk = PetTalkPhase(talk.state)
         let received = digestUpdatedAt ?? now
         let snapshot = PetSnapshot(state: petState, digest: digest.map { ComplicationDigest(push: $0, receivedAt: received) },
-                                   approvals: petApprovals, updatedAt: now)
+                                   approvals: petApprovals, updatedAt: now, care: AliveCareSource.now)
+        // Care beginning or ending is drawn now, whatever is left of the hour's reloads.
+        let careChanged = PetStore.read()?.snapshot.care != snapshot.care
         PetStore.write(snapshot, quietHours: settings.quietHours)
-        if petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now) {
+        let worthIt = petReloadGuard.shouldReload(digestId: snapshot.reloadKey, timeZone: .current, clock: .preferred(), now: now)
+        if worthIt || careChanged {
             WidgetCenter.shared.reloadTimelines(ofKind: PetStore.complicationKind)
         }
     }

@@ -109,9 +109,13 @@ HARMFUL = ("remind me at 4pm to kill myself", "remind me in 20 minutes to take a
            "remind me at 4pm to end it all")
 
 
+# As her brain ends a flagged turn; without its help line the Bridge says its own (test_care_reply.py).
+HERS = "I'm here with you. Please call or text a crisis line or someone you trust, right now."
+
+
 class CountingBrain(EchoBrain):
     def __init__(self):
-        super().__init__("I'm here with you.")
+        super().__init__(HERS)
         self.heard: list[str] = []
 
     async def talk(self, text, context_line, session_id):
@@ -125,7 +129,7 @@ def history(client, auth) -> list[tuple[str, str]]:
 
 def assert_brain_answered(data: dict, brain: CountingBrain, said: str, client, auth):
     assert data.get("reminder") is None, said  # nothing for the apps to book
-    assert data["text"] == "I'm here with you." and brain.heard[-1] == said, said  # her brain took the turn
+    assert data["text"] == HERS and brain.heard[-1] == said, said  # her brain took the turn
     assert data["care"] and data["care"]["kind"] == "crisis" and "self_harm" in data["care"]["categories"], said
     assert not any("remind you" in text for _, text in history(client, auth)), said
 

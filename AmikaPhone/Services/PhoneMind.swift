@@ -94,9 +94,10 @@ final class PhoneMind: @unchecked Sendable {
     init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable,
                                                          cores: ProcessInfo.processInfo.activeProcessorCount)) {
         var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
-        // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
-        // new. Read here, once: a change takes effect at the next launch.
-        let side = MindLearnContext.contextTokens(on: UserDefaults.standard.bool(forKey: MindLearnContext.defaultsKey))
+        // The learn call in a context of its own, so her next turn reads only what is new: on where the iPhone has the
+        // memory (MindLearnContext.isOn), and the Lab's switch decides once touched. Read here, once: a change takes
+        // effect at the next launch.
+        let side = MindLearnContext.contextTokens(on: MindLearnContext.isOnHere())
         config.sideSequence = side > 0
         config.sideContextTokens = side
         engine = MindLlamaEngine(config: config)
@@ -140,7 +141,10 @@ final class PhoneMind: @unchecked Sendable {
         observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { @Sendable _ in
             governor.setThermal(PhoneMind.thermal(ProcessInfo.processInfo.thermalState))
         })
-        idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in governor.unloadIfIdle() }
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+            // crash-hunt: freeing her model is the engine's own work, never the main thread's (how long: not measured)
+            DispatchQueue.global(qos: .userInitiated).async { _ = governor.unloadIfIdle() }
+        }
         idleTimer?.tolerance = 6  // 10% (swiftui-pro round 2): the system may batch this wake with others
     }
 

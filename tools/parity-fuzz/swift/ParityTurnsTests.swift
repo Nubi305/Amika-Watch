@@ -9,6 +9,8 @@ final class ReplayMemory: BrainMemory {
     var recalls: [BrainRecalled] = []
     var asked: [(note: Bool, mark: Bool)] = []
     var names: [String] = []
+    var care = false  // the recorded brain's own memory was in a care episode on this turn
+    func inCare() -> Bool { care }
 
     init(restored: [BrainKeptTurn]) { self.restored = restored }
 
@@ -92,6 +94,7 @@ func zzReplay(file: String, sets: Set<String>? = nil, drive: TurnDriver? = nil) 
             let label = "\(name)#\(index)"
             now = try #require(BrainClock.iso(turn["now"] as? String ?? ""))
             persona.userName = turn["user_name"] as? String ?? ""
+            memory.care = turn["care"] as? Bool ?? false
             let recall = turn["recall"] as? [String: Any]
             memory.recalls = [BrainRecalled(block: recall?["block"] as? String ?? "", followUp: recall?["follow_up"] as? String ?? "")]
             let before = turn["user_name"] as? String ?? "", after = turn["user_name_after"] as? String ?? ""

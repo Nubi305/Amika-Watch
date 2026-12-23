@@ -17,8 +17,8 @@ struct DesignShowcase: View {
                     .accessibilityAddTraits(.isHeader)
 
                 AmikaSectionHeader(title: "Stage", symbol: AmikaSymbol.amika)
-                Stage(art: "amika_idle", height: amikaOnWatch ? 90 : 220) {
-                    EmptyStateSymbol(name: AmikaSymbol.amika)
+                Stage(height: amikaOnWatch ? 90 : 220) {
+                    AmikaAvatar(state: .idle, size: amikaOnWatch ? 80 : 200)
                 }
 
                 AmikaSectionHeader(title: "Colour (contrast vs background)")
