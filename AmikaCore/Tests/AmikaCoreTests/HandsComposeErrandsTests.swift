@@ -23,7 +23,6 @@ struct HandsComposeErrandsTests {
             ("text Sam that I'm running late", ComposeOrder(kind: .message, to: "Sam", body: "I'm running late")),
             ("Text Sam saying I'm running late.", ComposeOrder(kind: .message, to: "Sam", body: "I'm running late.")),
             ("message my mom saying happy birthday", ComposeOrder(kind: .message, to: "my mom", body: "happy birthday")),
-            ("send a text to Priya Rao", ComposeOrder(kind: .message, to: "Priya Rao")),
             ("Hey Amika, text Jordan and tell them I'm outside", ComposeOrder(kind: .message, to: "Jordan", body: "I'm outside")),
             ("can you message Alex that dinner is at 7", ComposeOrder(kind: .message, to: "Alex", body: "dinner is at 7")),
             ("call Sam", ComposeOrder(kind: .call, to: "Sam")),
@@ -36,6 +35,37 @@ struct HandsComposeErrandsTests {
             #expect(Hands.intent(text) == .compose, "\(text)")
             #expect(say(text)?.actions == [.compose(want)], "\(text)")
         }
+    }
+
+    /// ask-right step 5 (the lead's ruling): a message with no words. This row used to pin "send a text to Priya
+    /// Rao" opening an empty message to Priya Rao. On the reviewer's blind set that lost the message: the person
+    /// said the words in their next turn, and that turn went to talk while an empty draft sat open ("message body
+    /// lost over two turns", 2 of 345 asks; on the fresh two-turn lines every one). She now asks what it should
+    /// say and opens nothing; their next turn, within the slot's two minutes, is the message.
+    @Test func aMessageWithNoWordsAsksForThemAndTheNextTurnIsTheMessage() throws {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var slot = HandsSlot()
+        let asked = slot.turn("send a text to Priya Rao", now: t0)
+        let first = try #require(asked)
+        #expect(first.intent == .compose)
+        let ask = say(first.text)
+        #expect(ask?.text == "What should the message to Priya Rao say?")
+        #expect(ask?.actions.isEmpty == true)
+        let answered = slot.turn("running late, start without me", now: t0.addingTimeInterval(8))
+        let second = try #require(answered)
+        #expect(say(second.text)?.actions == [.compose(ComposeOrder(kind: .message, to: "Priya Rao", body: "running late, start without me"))])
+        // "never mind" is no message, and neither is a turn after the slot has closed
+        for (words, after) in [("never mind", 8.0), ("forget it", 8.0), ("running late, start without me", 400.0)] {
+            var s = HandsSlot()
+            _ = s.turn("send a text to Priya Rao", now: t0)
+            #expect(s.turn(words, now: t0.addingTimeInterval(after)) == nil, "\(words) after \(after) s")
+        }
+        // an order in the next turn is that order, not the words
+        var s = HandsSlot()
+        _ = s.turn("send a text to Priya Rao", now: t0)
+        #expect(s.turn("set a timer for 5 minutes", now: t0.addingTimeInterval(8))?.intent == .timer)
+        // a call needs no words
+        #expect(say("call Priya Rao")?.actions == [.compose(ComposeOrder(kind: .call, to: "Priya Rao"))])
     }
 
     @Test func lookAlikesDoNothing() {

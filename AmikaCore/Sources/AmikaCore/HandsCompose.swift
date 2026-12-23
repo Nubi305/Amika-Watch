@@ -166,20 +166,21 @@ public enum HandsCompose {
 
     public static func asks(_ text: String) -> Bool { order(text) != nil }
 
-    /// ask-right step 4: a message with no words yet opens with the name alone, as before. A next turn that says
-    /// it is the words ("tell him…", "say…", "it should say…") is that message; any other next turn is not.
+    /// ask-right step 5: a message with no words yet. She asks, opens nothing, and their next turn is the message
+    /// (HandsSlot); "never mind" is none.
     public static func askWords(_ to: String) -> String { "What should the message to \(shown(to)) say?" }
     static let noWords = HandsPattern(#"^\W*(?:never\s*mind|nvm|nothing|cancel(?:\s+(?:it|that))?|forget\s+(?:it|that)|no|stop|don'?t)\W*$"#)
     static let wordsLead = HandsPattern(#"^\W*(?:(?:just\s+)?(?:say|tell\s+(?:him|her|them))(?:\s+that)?|it\s+should\s+say|saying)\s+"#)
     static func withWords(_ said: String, to: String) -> String? {
         let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !flat.isEmpty, flat.count <= maxBody, !noWords.matches(flat), wordsLead.matches(flat) else { return nil }
+        guard !flat.isEmpty, flat.count <= maxBody, !noWords.matches(flat) else { return nil }
         let body = wordsLead.sub("", flat).trimmingCharacters(in: .whitespaces)
         return body.isEmpty ? nil : "send a message to \(to) saying \(body)"
     }
 
     static func reply(_ text: String) -> HandsReply? {
         guard let order = order(text) else { return nil }
+        if order.kind == .message, order.body == nil { return HandsReply(text: askWords(order.to)) }
         return HandsReply(text: order.kind == .message ? cannotText : cannotCall, actions: [.compose(order)])
     }
 
