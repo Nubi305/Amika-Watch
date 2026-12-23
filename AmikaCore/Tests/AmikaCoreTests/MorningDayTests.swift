@@ -36,7 +36,7 @@ struct MorningDayTests {
         ], reminders: [reminder("r1", "2026-12-03T12:00:00-05:00"), reminder("r2", "2026-12-03T17:00:00-05:00"),
                        reminder("r3", "2026-12-04T09:00:00-05:00"), reminder("r0", "2026-12-03T07:00:00-05:00")])
         let line = MorningDay.line(morning, facts: facts, ring: ring, timeZone: ny, careEpisode: false)
-        #expect(line == "Good morning. It's 8:10. Today: Standup at 9:30 and Dentist at 3, and 2 more. 2 reminders today.")
+        #expect(line == "Good morning. It's 8:10. Today: \"Standup\" at 9:30 and \"Dentist\" at 3, and 2 more. 2 reminders today.")
         #expect(words(line) < 30)
     }
 
@@ -64,10 +64,10 @@ struct MorningDayTests {
     }
 
     @Test func listItemsAndAllDayEvents() {
-        let facts = MorningDayFacts(events: [event("Made-up birthday", "2026-12-03T00:00:00-05:00", allDay: true)],
-                                    remember: ["made-up milk", "bread", "eggs"])
+        let facts = MorningDayFacts(events: [event("Sam's birthday", "2026-12-03T00:00:00-05:00", allDay: true)],
+                                    remember: ["made-up milk", "gym", "eggs", "dentist"])
         #expect(MorningDay.extras(after: morning, facts: facts, ring: ring, timeZone: ny, careEpisode: false)
-                == "Today: Made-up birthday. Don't forget made-up milk and bread.")
+                == "Today: \"Sam's birthday\". Don't forget \"gym\" and \"dentist\".")
     }
 
     @Test func itStaysUnderThirtyWordsWhateverTheDay() {

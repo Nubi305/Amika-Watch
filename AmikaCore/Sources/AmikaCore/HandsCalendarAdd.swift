@@ -45,6 +45,9 @@ public enum HandsCalendarAdd {
     public static let notAllowed = "I couldn't add it: Amika has no access to your calendar. You can allow it in the Settings app."
     public static let notSaved = "I couldn't add it: your iPhone didn't save it, so nothing was added. Please try again."
 
+    /// No answer from the calendar within AwaitBound.personalRead: it may still be saved, so she claims neither.
+    public static let unconfirmed = "Your calendar didn't answer, so I don't know if it was added. Please look there before trying again."
+
     static let patterns: [String] = [
         // 0: the order's opening, after fillers and a polite lead. Group 1: the verb; group 2: the rest.
         #"^\W*(?:(?:hey|hi|ok|okay|so|amika|um|uh|oh|well|alright|and|also)\b\W*)*(?:(?:can|could|would|will) you\s+(?:please\s+)?|please\s+)?(add|schedule|put|pencil in|create)\s+(.+)$"#,

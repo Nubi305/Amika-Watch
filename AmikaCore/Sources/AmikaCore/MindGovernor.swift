@@ -64,6 +64,10 @@ public struct MindGovernorStats: Sendable, Equatable {
     /// Resign-active gave up waiting for a GPU reply to stop (the model could not be freed in time).
     public var resignTimeouts = 0
     public var idleUnloads = 0
+    /// Loads made ahead of a message (`loadAhead`) that landed.
+    public var loadsAhead = 0
+    /// Times her fixed prefix was read ahead of a message (`prime`) to its end.
+    public var primes = 0
     /// Loads the loadCheck refused (mind-up's memory guard): the model file was not loaded.
     public var refusedLoads = 0
 }
@@ -98,6 +102,14 @@ public final class MindGovernor: @unchecked Sendable {
     private var loadCut = false
     /// stop() came while the busy reply was loading or between its steps: it ends before the engine runs it.
     private var stopPending = false
+    /// `busy` is held by a load ahead (`loadAhead`), not by a reply: there is no reply of hers to stop.
+    private var ahead = false
+    /// A memory warning, or her mind being replaced, came during a load ahead: what lands is freed.
+    private var aheadUnwanted = false
+    /// Nothing has been read since her model was loaded: set as a load lands, cleared as a reply (or a prime) reads.
+    private var nothingReadSinceLoad = false
+    /// `busy` is held by a prime (`prime`), nobody's reply: it never goes on in the background.
+    private var priming = false
     /// Tickets handed out and not yet ended (stop(ticket) does nothing for any other), the busy reply's, and those
     /// stopped before their reply got the engine.
     private var nextTicket = 0
@@ -109,8 +121,17 @@ public final class MindGovernor: @unchecked Sendable {
     /// What the engine has loaded, as this governor loaded it (never read from the engine while it may be busy).
     private var loadedNow: MindCompute?
     private var residentNow: Int64?
+    /// The CPU threads the loaded engine computes on now (speed-root): what it was loaded with, or last set to.
+    private var threadsNow: Int?
+    /// `load(_:threads:)` asked for this count for the turn that follows it (the pocket's, for a Watch turn): the next
+    /// reply runs on it, and it is forgotten when that reply ends.
+    private var threadsAsked: Int?
     private var resigning = false
     private var cutByResign = false
+    /// Crash-hunt (review-62 SHOULD 2): when the reply now holding the engine was told to stop (nil: it was not).
+    private var stopAskedAt: Date?
+    /// When the reply in the engine began reading its prompt; nil once its first token came (review-62 SHOULD 3).
+    private var readingFrom: Date?
     private var lastUse: Date
     private var _stats = MindGovernorStats()
     private var _lastTurn: MindTurnRecord?
@@ -171,6 +192,9 @@ public final class MindGovernor: @unchecked Sendable {
             cond.lock()
             if let ticket { liveTickets.remove(ticket) }
             current = nil
+            stopAskedAt = nil
+            readingFrom = nil
+            threadsAsked = nil
             busy = false
             stopPending = false
             forgetIfPending()
@@ -188,10 +212,14 @@ public final class MindGovernor: @unchecked Sendable {
                 return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
             }
             TurnStages.mark("engine-in", "compute=\(compute) loadMs=\(loadMs.map { String(Int($0)) } ?? "none") attempt=\(attempt)")
+            cond.lock(); readingFrom = clock(); nothingReadSinceLoad = false; cond.unlock()
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
-                    spoke = true
+                    if !spoke {
+                        cond.lock(); readingFrom = nil; cond.unlock()
+                        spoke = true
+                    }
                     return onToken(piece)
                 }
             } catch {
@@ -202,10 +230,13 @@ public final class MindGovernor: @unchecked Sendable {
             afterEngineReply?()
             var record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
             record?.loadMs = loadMs
-            cond.lock(); _lastTurn = record; cond.unlock()
+            cond.lock(); _lastTurn = record; readingFrom = nil; cond.unlock()
+            TurnStages.mark("prompt-read", Self.promptReadDetail(record, compute: compute, attempt: attempt))
+            TurnStages.mark("wrote", Self.wroteDetail(record, cores: ProcessInfo.processInfo.activeProcessorCount))
             let cut = leaveEngine()
             if cut && compute == .gpu && !spoke && attempt == 1 {
                 cond.lock(); _stats.retriedOnCPU += 1; cond.unlock()
+                TurnStages.mark("cpu-retry", "reads her prompt again on the CPU")
                 continue
             }
             return result
@@ -222,11 +253,15 @@ public final class MindGovernor: @unchecked Sendable {
             while resigning { cond.wait() }
             if stopPending { return nil }
             let compute = policy.compute(appActive: appActive, thermal: thermal)
+            // speed-root: her threads are the policy's for the heat there is now, or what the pocket asked for this
+            // turn, whoever loaded her model and when (it kept the first loader's count until it was unloaded: a
+            // Watch turn's 1 of 3 cores for every phone turn after it, a hot load's 2 after it cooled, 4 once hot).
+            let threads = threadsAsked ?? policy.threads(thermal: thermal)
             if loadedNow == compute {
+                followThreads(threads)
                 inEngine = compute
                 return (compute, loadMs)
             }
-            let threads = policy.threads(thermal: thermal)
             TurnStages.mark("engine-load", "compute=\(compute) threads=\(threads)")
             if let ms = try loadUnlocked(compute, threads: threads, wanted: { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }) {
                 loadMs = (loadMs ?? 0) + ms
@@ -235,6 +270,15 @@ public final class MindGovernor: @unchecked Sendable {
                 TurnStages.mark("engine-load-cut", "wanted=\(policy.compute(appActive: appActive, thermal: thermal))")
             }
         }
+    }
+
+    /// With `cond` locked and `busy` held, her model loaded and no reply inside the engine: it computes on `threads`
+    /// from here on, set in place (no reload). An engine that cannot keeps its count.
+    private func followThreads(_ threads: Int) {
+        guard let now = threadsNow, now != threads else { return }
+        guard engine.setThreads(threads) else { return }
+        threadsNow = threads
+        TurnStages.mark("engine-threads", "threads=\(threads) was=\(now)")
     }
 
     /// With `cond` locked and `busy` held: unloads what is there and loads `compute` with the lock released, so no
@@ -247,6 +291,7 @@ public final class MindGovernor: @unchecked Sendable {
         loadCut = false
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         cond.unlock()
         var failure: Error?
         if hadModel { engine.unload() }
@@ -274,6 +319,8 @@ public final class MindGovernor: @unchecked Sendable {
         }
         loadedNow = compute
         residentNow = bytes
+        threadsNow = threads
+        nothingReadSinceLoad = true
         return clock().timeIntervalSince(start) * 1000
     }
 
@@ -293,6 +340,7 @@ public final class MindGovernor: @unchecked Sendable {
             engine.unload()
             loadedNow = nil
             residentNow = nil
+            threadsNow = nil
             _stats.unloads += 1
         }
         let cut = cutByResign
@@ -307,8 +355,60 @@ public final class MindGovernor: @unchecked Sendable {
     public func stop() {
         cond.lock()
         defer { cond.unlock() }
+        if ahead { return }  // only a load ahead holds the governor: no reply to stop, nothing left set for the next
         if inEngine != nil { engine.cancel() } else if busy { stopPending = true }
+        if busy, stopAskedAt == nil { stopAskedAt = clock(); markCutWhileReading() }
     }
+
+    /// Crash-hunt review-62 SHOULD 3: seconds the reply in the engine has spent reading its prompt (prefill) with no
+    /// token yet; nil when no reply is reading one. Her first-token bound (MindBound) covers waiting, loading and this
+    /// reading together; this says how much of it is the reading, on the stage log at every cut.
+    public var readingPrompt: TimeInterval? {
+        cond.lock(); defer { cond.unlock() }
+        return readingFrom.map { clock().timeIntervalSince($0) }
+    }
+
+    /// With `cond` held: a cut that lands while her prompt is being read says so, and for how long it read.
+    private func markCutWhileReading() {
+        guard let from = readingFrom else { return }
+        TurnStages.mark("cut-reading-prompt", String(format: "s=%.1f", clock().timeIntervalSince(from)))
+    }
+
+    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record), how her
+    /// prefix was used (none, built, restored, reused) and whether the call ran beside her conversation (`side`: on a
+    /// learn call, true means her next turn keeps what she had read; false, with the learn call's own context on,
+    /// means its prompt and reply room did not fit that context and her next turn reads everything again).
+    static func promptReadDetail(_ record: MindTurnRecord?, compute: MindCompute, attempt: Int) -> String {
+        guard let r = record else { return "compute=\(compute) attempt=\(attempt) record=none" }
+        return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
+            + "prefix=\(r.prefixUse.rawValue) side=\(r.sideSequence) "
+            + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
+    }
+
+    /// The wrote line (speed-root): how many tokens her engine wrote and how fast by its own clock, on how many
+    /// threads of how many cores, the longest wait between two tokens, and the time her tokens spent in the caller's
+    /// own work on the engine's thread. Read beside the `token` marks (the same tokens as her turn saw them come).
+    static func wroteDetail(_ record: MindTurnRecord?, cores: Int) -> String {
+        guard let r = record else { return "record=none cores=\(cores)" }
+        return "n=\(r.generatedTokens) " + String(format: "tps=%.1f", r.decodeTokensPerSecond)
+            + " threads=\(r.threads.map(String.init) ?? "?") cores=\(cores) "
+            + "maxGapMs=\(r.maxGapMs.map { String(Int($0.rounded())) } ?? "?") onTokenMs=\(r.onTokenMs.map { String(Int($0.rounded())) } ?? "?")"
+            + " stop=\(r.stop.rawValue)"
+    }
+
+    /// Crash-hunt breaker (review-62 SHOULD 2): a reply told to stop still holds the engine `stuckAfter` seconds
+    /// later (llama.cpp in work that does not read its abort flag). Every reply after it would wait behind it, each
+    /// for its whole first-token bound; while this is true her turns go to the next rung (Lite) instead. It clears
+    /// when that reply leaves the engine.
+    public var stuck: Bool {
+        cond.lock(); defer { cond.unlock() }
+        guard busy, let at = stopAskedAt else { return false }
+        return clock().timeIntervalSince(at) >= Self.stuckAfter
+    }
+
+    /// Seconds a stopped reply may take to leave the engine: llama.cpp reads its abort flag between graph nodes, well
+    /// under a second for her model; a load, which it does not interrupt, is waited for as a load (MindBound).
+    public static let stuckAfter: TimeInterval = 10
 
     /// Delete All (review P-2): `files` (the app's prefix state files) are deleted now, and the engine forgets every
     /// token of her last prompt and reply it holds. With no reply in the engine it forgets now; during one, the reply
@@ -353,6 +453,7 @@ public final class MindGovernor: @unchecked Sendable {
         guard liveTickets.contains(ticket) else { return }
         if current == ticket {
             if inEngine != nil { engine.cancel() } else { stopPending = true }
+            if stopAskedAt == nil { stopAskedAt = clock(); markCutWhileReading() }
         } else {
             stoppedTickets.insert(ticket)
             cond.broadcast()
@@ -369,6 +470,7 @@ public final class MindGovernor: @unchecked Sendable {
             loadCut = true
             engine.cancelLoad()
         }
+        if priming, inEngine == .cpu { engine.cancel() }  // a prime is nobody's reply: on the CPU too it ends as they leave
         resigning = true
         if inEngine == .gpu {
             cutByResign = true
@@ -387,6 +489,7 @@ public final class MindGovernor: @unchecked Sendable {
                 engine.unload()
                 loadedNow = nil
                 residentNow = nil
+                threadsNow = nil
                 _stats.unloads += 1
             }
         }
@@ -423,12 +526,120 @@ public final class MindGovernor: @unchecked Sendable {
         let choose = { () -> MindCompute in
             wanted == .gpu && self.policy.compute(appActive: self.appActive, thermal: self.thermal) == .gpu ? .gpu : .cpu
         }
+        threadsAsked = max(1, threads)  // for the turn this load is ahead of, also when her model is loaded already
         while true {
             while resigning { cond.wait() }
             let compute = choose()
             if loadedNow == compute { return compute }
             _ = try loadUnlocked(compute, threads: max(1, threads), wanted: choose)
         }
+    }
+
+    /// Loads her model ahead of the first message, on what a reply would choose now (enterEngine's compute and
+    /// threads), so the first reply after the app comes to the front does not begin with the load (the lead,
+    /// D-27832: on the product bar the load was 41.9 s of the first turn's 101 s, Stability 51255795556; on an
+    /// iPhone her GPU model is freed at every resign-active, so each return to the app paid it again).
+    /// Only while the app is active: nothing of hers is loaded ahead in the background, and a load that
+    /// resign-active cuts is not made again on the CPU (`load`, the pocket's, does that: its turn is coming).
+    /// Returns at once, nil, while a reply or a load holds the governor: that one loads what it needs. A reply
+    /// that comes during it waits for it and finds her model loaded. A Stop during it stops nothing and leaves
+    /// nothing set. A memory warning during it frees what lands. Unused for `idleUnloadSeconds`, it is unloaded as
+    /// after a Talk. Returns what is loaded when it ends.
+    @discardableResult
+    public func loadAhead() throws -> MindCompute? {
+        cond.lock()
+        guard appActive, !busy, !resigning else { cond.unlock(); return nil }
+        busy = true
+        ahead = true
+        aheadUnwanted = false
+        defer {
+            busy = false
+            ahead = false
+            aheadUnwanted = false
+            stopPending = false
+            forgetIfPending()
+            lastUse = clock()
+            cond.broadcast()
+            cond.unlock()
+        }
+        let wanted = { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }
+        while true {
+            while resigning { cond.wait() }
+            if aheadUnwanted {
+                if loadedNow != nil {
+                    engine.unload()
+                    loadedNow = nil
+                    residentNow = nil
+                    threadsNow = nil
+                    _stats.unloads += 1
+                }
+                return nil
+            }
+            guard appActive else { return loadedNow }  // they left meanwhile: nothing more is loaded for the background
+            let compute = wanted()
+            if loadedNow == compute { return compute }
+            let threads = policy.threads(thermal: thermal)
+            TurnStages.mark("ahead-load", "compute=\(compute) threads=\(threads)")
+            if let ms = try loadUnlocked(compute, threads: threads, wanted: wanted) {
+                _stats.loadsAhead += 1
+                TurnStages.mark("ahead-loaded", "ms=\(Int(ms))")
+            } else {
+                TurnStages.mark("ahead-load-cut")
+            }
+        }
+    }
+
+    /// Reads her fixed prefix ahead of their first message (the lead, D-27836): `request` is her prefix and one short
+    /// message of nobody's (BrainPersona.primeRequest), asked for one token. The engine builds her prefix's state and
+    /// saves it, or restores it, and the first real message then reads only its own words (on the product bar the
+    /// first turn after install read 2,664 tokens, 39 s on the simulator, Stability 51292323551).
+    /// Only on a model that is loaded and has read nothing since it was loaded (after `loadAhead`), so it never takes
+    /// a conversation her engine holds out of it; only while the app is active; it never loads, is never moved to the
+    /// CPU when resign-active cuts it, and resign-active cuts it on the CPU too. Returns at once, nil, when any of that
+    /// does not hold or a reply or a load holds the governor. A reply that comes during it waits for it. Cut before
+    /// its end, it may be asked again. Returns the engine's record of what it read.
+    @discardableResult
+    public func prime(_ request: MindRequest) throws -> MindTurnRecord? {
+        cond.lock()
+        guard appActive, !busy, !resigning, nothingReadSinceLoad, let compute = loadedNow,
+              compute == policy.compute(appActive: appActive, thermal: thermal) else { cond.unlock(); return nil }
+        busy = true
+        priming = true
+        nothingReadSinceLoad = false
+        followThreads(policy.threads(thermal: thermal))
+        inEngine = compute
+        cond.unlock()
+        defer {
+            cond.lock()
+            priming = false
+            stopAskedAt = nil
+            busy = false
+            stopPending = false
+            forgetIfPending()
+            lastUse = clock()
+            cond.broadcast()
+            cond.unlock()
+        }
+        TurnStages.mark("prime-in", "compute=\(compute)")
+        let read: (MindCounts, MindStop)
+        do {
+            read = try engine.reply(request) { _ in false }
+        } catch {
+            _ = leaveEngine()
+            throw error
+        }
+        let record = engine.lastTurn  // the engine is ours until leaveEngine
+        TurnStages.mark("prime-read", Self.promptReadDetail(record, compute: compute, attempt: 1))
+        _ = leaveEngine()
+        cond.lock()
+        if read.1 == .stopped && read.0.generatedTokens == 0 {
+            // cut while her prefix was being read: the engine holds nothing of it, so it may be asked again
+            if loadedNow == compute { nothingReadSinceLoad = true }
+        } else {
+            _stats.primes += 1
+        }
+        cond.unlock()
+        return record
     }
 
     /// Resign-active by another name (phone-pocket's leaveGPU): no GPU work of hers when it returns.
@@ -455,6 +666,7 @@ public final class MindGovernor: @unchecked Sendable {
         engine.unload()
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         _stats.unloads += 1
         _stats.idleUnloads += 1
         return true
@@ -471,10 +683,12 @@ public final class MindGovernor: @unchecked Sendable {
     public func memoryWarning() -> Bool {
         cond.lock()
         defer { cond.unlock() }
+        if ahead { aheadUnwanted = true }  // nobody asked for that load yet: what lands is freed (loadAhead)
         guard !busy, !resigning, loadedNow != nil else { return false }
         engine.unload()
         loadedNow = nil
         residentNow = nil
+        threadsNow = nil
         _stats.unloads += 1
         return true
     }

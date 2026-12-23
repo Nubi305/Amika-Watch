@@ -35,9 +35,15 @@ struct SpeaksFirstPlanTests {
         for day in 0..<7 {
             for hour in stride(from: 0, to: 24, by: 3) {
                 let now = at(2026, 12, 7 + day, hour, 20)
-                // A flagged turn on day 4 at 15:20; the person talks again, unflagged, on day 5 at 21:20.
+                // A flagged turn on day 4 at 15:20; the person talks again, unflagged, on day 5 at 21:00: no check-in was
+                // booked here, so she asks how they are, and their answer at 21:20 ends the episode.
                 if day == 4 && hour == 15 { ledger.turnEnded(.flagged, at: now) }
-                if day == 5 && hour == 21 { ledger.turnEnded(.clear, at: now) }
+                if day == 5 && hour == 21 {
+                    ledger.turnEnded(.clear, at: now.addingTimeInterval(-1200))
+                    ledger.askedThem(at: now.addingTimeInterval(-1190), calendar: cal)
+                    #expect(run(&ledger, now: now.addingTimeInterval(-1100), thread: threads[day]).slots.isEmpty, "asked, not answered")
+                    ledger.turnEnded(.clear, at: now)
+                }
                 _ = run(&ledger, now: now, thread: threads[day])
                 for b in ledger.bookings where !everyBooking.contains(b) { everyBooking.append(b) }
                 everyBooking.removeAll { b in !ledger.bookings.contains(b) && b.fireDate > now }  // cancelled
@@ -70,8 +76,11 @@ struct SpeaksFirstPlanTests {
         let after = run(&ledger, now: at(2026, 12, 7, 21, 1), thread: interview)
         #expect(after.cancelPending && after.slots.isEmpty)
         #expect(ledger.pending(at: at(2026, 12, 7, 21, 1)).isEmpty)
-        // Days later, still nothing until the person talks to her again unflagged.
-        #expect(run(&ledger, now: at(2026, 12, 10, 12, 0), thread: nil).slots.isEmpty)
+        // Nothing until the person talks to her again unflagged, or a day after the check-in's morning (7:10 on the
+        // 8th): then her fixed gentle morning alone, and no follow-up.
+        #expect(run(&ledger, now: at(2026, 12, 9, 7, 0), thread: interview).slots.isEmpty)
+        var quiet = ledger
+        #expect(run(&quiet, now: at(2026, 12, 10, 12, 0), thread: interview).slots.map(\.fixed) == [SpeaksFirstCheckIn.gentleMorning])
         ledger.turnEnded(.clear, at: at(2026, 12, 10, 12, 30))
         #expect(!run(&ledger, now: at(2026, 12, 10, 13, 0), thread: nil).slots.isEmpty)
         // The follow-up cancelled by the hold never existed: it was never asked, so it may be asked once the hold lifts.
@@ -428,6 +437,6 @@ struct MorningLocalTests {
         settings.calendarContext = true
         let text = MorningLocal.text(now: now, calendar: cal, clock: .twelve, settings: settings, herLine: "Morning, you. I'm glad you're up.",
                                      sleepMinutes: 425, events: [event])
-        #expect(text == "Morning, you. I'm glad you're up. You slept 7h 05m. Next: 9:30am Team standup.")
+        #expect(text == "Morning, you. I'm glad you're up. You slept 7h 05m. Next: 9:30am \"Team standup\".")
     }
 }

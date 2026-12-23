@@ -440,6 +440,8 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     case resumeRejected
     /// iOS would not run the transfer at all: its background transfer service was not there for this app.
     case refused
+    /// The iPhone's storage is full. URLSession's resume data when it gave some: what came so far is kept.
+    case noSpace(resumeData: Data?)
     case http(Int)
     case network
 
@@ -450,6 +452,7 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     /// "Downloading her mind: 3%" for good and Resume did the same again (bar-fix, probe run 50947146163).
     /// Anything else was cut short, with whatever resume data came back.
     public static func ended(resumed: Bool, resumeData: Data?, cancelled: Bool, code: Int) -> ModelTransportError {
+        if !cancelled, noSpaceCodes.contains(code) { return .noSpace(resumeData: resumeData) }
         guard resumeData == nil, !cancelled else { return .interrupted(resumeData: resumeData) }
         if resumed { return .resumeRejected }
         return refusals.contains(code) ? .refused : .interrupted(resumeData: nil)
@@ -458,11 +461,70 @@ public enum ModelTransportError: Error, Equatable, Sendable {
     /// NSURLErrorDomain: unknown (-1, what a background session without its service gives), and the background
     /// session's own: no shared container (-995), in use by another process (-996), disconnected (-997).
     static let refusals: Set<Int> = [-1, -995, -996, -997]
+    /// NSURLErrorDomain's cannot create (-3000) and cannot write (-3003) the file: how a full disk ends a download.
+    static let noSpaceCodes: Set<Int> = [-3000, -3003]
 }
 
 /// The URLSession side (the app's background session) or a fake server (tests).
 public protocol ModelTransport: Sendable {
+    /// `progress`: how many bytes this transfer's file holds so far (a resume counts what it already had).
     func transfer(_ request: ModelRequest, progress: @escaping @Sendable (Int) -> Void) async throws -> ModelTransfer
+    /// Bytes of a transfer the next `transfer` call will take over instead of starting one: iOS kept it going, or it
+    /// ended, while no one waited (the app was gone). Nil: there is none.
+    func held() async -> Int?
+}
+
+extension ModelTransport {
+    public func held() async -> Int? { nil }
+}
+
+/// Why a download went back to its first byte (or to an earlier one): the card says it, so the percentage never falls
+/// without a reason (bar-fix; run 50983076882 showed 100 %, then 53 %, and said nothing).
+public enum ModelRestart: String, Codable, Sendable, CaseIterable {
+    /// The transfer was cut and iOS handed back nothing to carry on from.
+    case nothingKept
+    /// The server would not carry on from where it stopped.
+    case resumeRefused
+    /// It was asked to carry on and sent from an earlier byte.
+    case sentFromEarlier
+    /// The finished file did not match its checksum.
+    case checksum
+}
+
+/// The bytes of a download so far, as the row may show them: they never go down, except when the download really went
+/// back, which is said once. Within one transfer, a count more than 2 % of the file under the best one is a real
+/// step back (the server sent from an earlier byte); a smaller one is not shown.
+final class ModelProgress: @unchecked Sendable {
+    private let lock = NSLock()
+    private let size: Int
+    private var base = 0
+    private var _best = 0
+    private var resuming = false
+
+    init(size: Int) { self.size = size }
+
+    enum Step: Equatable { case moved(Int), carriedOn(Int), wentBack(Int) }
+
+    var best: Int { lock.withLock { _best } }
+
+    /// A transfer starts: `base` bytes are already in the .part file, `held` in all (with its resume data's).
+    func begin(base: Int, held: Int) {
+        lock.withLock { (self.base, _best, resuming) = (base, held, held > 0) }
+    }
+
+    func note(_ bytes: Int) -> Step {
+        lock.withLock {
+            let now = min(base + bytes, size)
+            if now < _best - size / 50 {
+                (_best, resuming) = (now, false)
+                return .wentBack(now)
+            }
+            let first = resuming
+            resuming = false
+            _best = max(_best, now)
+            return first ? .carriedOn(now) : .moved(_best)
+        }
+    }
 }
 
 /// Marks a model file or its folder: excluded from iCloud/iTunes backup, and protection
@@ -488,7 +550,13 @@ public protocol ModelHasher {
 /// What the fetcher reports. Ids and byte counts only: never a path, a URL or anything of his.
 public enum ModelFetchEvent: Equatable, Sendable {
     case started(model: String, bytes: Int)
+    /// Asked to carry on from `from`, the bytes kept (.part file and resume data together).
     case resumed(model: String, from: Int)
+    /// The first count after a resume: where it really carried on.
+    case carriedOn(model: String, at: Int)
+    /// Went back to `from` bytes, and why. In place of `started` when it is the first byte.
+    case startedOver(model: String, why: ModelRestart, from: Int)
+    /// Cut short with `bytes` kept for the next run.
     case interrupted(model: String, bytes: Int)
     case checksumMismatch(model: String, attempt: Int)
     case ready(model: String)
@@ -499,6 +567,10 @@ public enum ModelFetchFailure: String, Codable, Sendable {
     case checksum, network, notAllowed, disk
     /// iOS did not run the transfer (ModelTransportError.refused): not a lost connection.
     case refused
+
+    /// Try again deletes what is on disk only after a wrong checksum. Any other stop keeps what came: Try again on a
+    /// lost connection or a full disk threw away up to 2.5 GB (bar-fix).
+    public var dropsWhatCame: Bool { self == .checksum }
 }
 
 public enum ModelFetchOutcome: Equatable, Sendable {
@@ -514,8 +586,15 @@ public struct ModelFetchRecord: Codable, Sendable, Equatable {
     public var resumeData: Data?
     public var checksumFailures: Int
     public var verified: Bool
+    /// Bytes the resume data stands for (with the .part file's), for the row and the events.
+    public var kept: Int?
+    /// The next request goes back to an earlier byte, and why.
+    public var restart: ModelRestart?
 
-    public init(sha256: String, resumeData: Data? = nil, checksumFailures: Int = 0, verified: Bool = false) {
+    public init(sha256: String, resumeData: Data? = nil, checksumFailures: Int = 0, verified: Bool = false, kept: Int? = nil,
+                restart: ModelRestart? = nil) {
+        self.kept = kept
+        self.restart = restart
         self.sha256 = sha256
         self.resumeData = resumeData
         self.checksumFailures = checksumFailures
@@ -535,6 +614,7 @@ public actor ModelFetcher {
     private let makeHasher: @Sendable () -> any ModelHasher
     private let log: @Sendable (ModelFetchEvent) -> Void
     private let progress: @Sendable (Int) -> Void
+    private let sofar: ModelProgress
 
     public init(model: String, file: PhoneModelFile, manifest: PhoneModelManifest, directory: URL,
                 transport: any ModelTransport, sealer: any ModelFileSealer,
@@ -550,6 +630,7 @@ public actor ModelFetcher {
         self.makeHasher = hasher
         self.log = log
         self.progress = progress
+        sofar = ModelProgress(size: file.size)
     }
 
     public var target: URL { directory.appendingPathComponent(file.local) }
@@ -582,29 +663,64 @@ public actor ModelFetcher {
         var restarted = false
         while true {
             let onDisk = size(of: part) ?? 0
+            let held = await transport.held() ?? 0
             let request: ModelRequest
+            var from = onDisk
             if let data = record.resumeData, !rejectedResume {
                 request = .resume(data, url)
-                log(.resumed(model: model, from: onDisk))
+                from = max(record.kept ?? 0, onDisk)
             } else if onDisk > 0, onDisk < file.size {
                 request = .range(url, from: onDisk)
-                log(.resumed(model: model, from: onDisk))
             } else {
                 try? fm.removeItem(at: part)
                 request = .fresh(url)
+                from = 0
+            }
+            let base = request == .fresh(url) ? 0 : onDisk
+            if held > 0 {  // a transfer iOS kept: this run takes it over, nothing starts again
+                from = min(base + held, file.size)
+                record.restart = nil
+            }
+            if let why = record.restart {
+                record.restart = nil
+                log(.startedOver(model: model, why: why, from: from))
+            } else if from > 0 || record.resumeData != nil {
+                log(.resumed(model: model, from: from))
+            } else {
                 log(.started(model: model, bytes: file.size))
             }
+            sofar.begin(base: base, held: from)
+            if from > 0 { progress(from) }
             save(record)
             let transfer: ModelTransfer
             do {
-                transfer = try await transport.transfer(request, progress: progress)
+                transfer = try await transport.transfer(request, progress: { [sofar, log, progress, model] bytes in
+                    switch sofar.note(bytes) {
+                    case .moved: break
+                    case .carriedOn(let at): log(.carriedOn(model: model, at: at))
+                    case .wentBack(let to): log(.startedOver(model: model, why: .sentFromEarlier, from: to))
+                    }
+                    progress(sofar.best)
+                })
             } catch ModelTransportError.interrupted(let data) {
-                record.resumeData = data
-                save(record)
-                log(.interrupted(model: model, bytes: size(of: part) ?? 0))
+                let kept = keep(data, in: &record, onDisk: onDisk)
+                log(.interrupted(model: model, bytes: kept))
                 return .interrupted
-            } catch ModelTransportError.resumeRejected {
+            } catch ModelTransportError.noSpace(let data) {
+                // No new resume data: the earlier one stays, to try from when there is room.
+                var kept = from
+                if data != nil || record.resumeData == nil {
+                    kept = keep(data, in: &record, onDisk: onDisk)
+                } else {
+                    record.restart = kept < sofar.best ? .nothingKept : nil
+                    save(record)
+                }
+                log(.interrupted(model: model, bytes: kept))
+                return fail(.disk)
+            } catch let error as ModelTransportError where error == .resumeRejected || Self.refusesResume(error, request) {
                 record.resumeData = nil
+                record.kept = nil
+                record.restart = .resumeRefused
                 save(record)
                 if rejectedResume { return fail(.network) }
                 rejectedResume = true
@@ -616,6 +732,7 @@ public actor ModelFetcher {
                 save(record)
                 return fail(.network)
             }
+            record.kept = nil
             record.resumeData = nil
             if let final = transfer.finalURL, !PhoneModelManifest.allowsRedirect(to: final) {
                 // Redirected off Hugging Face: the bytes are dropped unread (a background session follows redirects
@@ -627,6 +744,7 @@ public actor ModelFetcher {
             do {
                 guard try assemble(transfer, onDisk: onDisk) else {
                     // The server answered from another offset: what is on disk is gone; start again, once.
+                    record.restart = .sentFromEarlier
                     if restarted { save(record); return fail(.network) }
                     restarted = true
                     continue
@@ -651,6 +769,7 @@ public actor ModelFetcher {
             }
             try? fm.removeItem(at: part)
             record.checksumFailures += 1
+            record.restart = .checksum
             save(record)
             log(.checksumMismatch(model: model, attempt: record.checksumFailures))
             if record.checksumFailures >= ModelFileRules.checksumTries { return fail(.checksum) }
@@ -664,6 +783,23 @@ public actor ModelFetcher {
     }
 
     // MARK: private
+
+    /// Records what a cut transfer left: its resume data and the bytes it stands for, else the .part file's alone.
+    private func keep(_ data: Data?, in record: inout ModelFetchRecord, onDisk: Int) -> Int {
+        let kept = data == nil ? onDisk : max(sofar.best, onDisk)
+        record.resumeData = data
+        record.kept = data == nil ? nil : kept
+        record.restart = kept < sofar.best ? .nothingKept : nil
+        save(record)
+        return kept
+    }
+
+    /// A 4xx answer to a resume: the address in the resume data has expired or the file changed, and asking again with
+    /// it gives the same answer.
+    private static func refusesResume(_ error: ModelTransportError, _ request: ModelRequest) -> Bool {
+        guard case .http(let status) = error, case .resume = request else { return false }
+        return (400..<500).contains(status)
+    }
 
     private func fail(_ reason: ModelFetchFailure) -> ModelFetchOutcome {
         log(.failed(model: model, reason: reason))
@@ -854,15 +990,26 @@ public enum MindDownloadText {
     public static let keepFiles = "Keep downloaded model files"
     public static let keepFilesFooter = "Her voice and mind are public model files with nothing of yours in them. When this is on, Delete All keeps them so they need not download again."
 
+    /// Why the percentage went back, on the card beside it.
+    public static func startedOver(_ why: ModelRestart) -> String {
+        switch why {
+        case .nothingKept: "The download was cut off and what had come couldn't be kept, so the percentage went back."
+        case .resumeRefused: "The server wouldn't carry on from where it stopped, so it's starting over."
+        case .sentFromEarlier: "The server sent it again from an earlier point, so the percentage went back."
+        case .checksum: "The download didn't match its checksum, so it's starting over."
+        }
+    }
+
     public static func progress(done: Int, of total: Int) -> String {
         let percent = total > 0 ? Int((Double(done) / Double(total) * 100).rounded(.down)) : 0
         return "Downloading her mind: \(min(percent, 100))% of \(megabytes(total))"
     }
 
     /// Settings > Her Mind: the second line of the row that opens the download card (its own screen).
-    public static func linkLine(gate: MindDownloadGate, ready: Bool, done: Int?, total: Int) -> String {
+    public static func linkLine(gate: MindDownloadGate, ready: Bool, done: Int?, total: Int,
+                                restart: ModelRestart? = nil) -> String {
         if ready { return "On this iPhone" }
-        if let done { return progress(done: done, of: total) }
+        if done != nil { return homeLine(gate: gate, done: done, total: total, restart: restart) }
         switch gate {
         case .notChosen: return "Not chosen yet"
         case .ask(let bytes, _): return "Ready to download (\(megabytes(bytes)))"
@@ -873,8 +1020,9 @@ public enum MindDownloadText {
     }
 
     /// The one line Home shows while she has no mind.
-    public static func homeLine(gate: MindDownloadGate, done: Int?, total: Int) -> String {
-        if let done { return progress(done: done, of: total) }
+    /// `restart`: the percentage went back, and why (said with it).
+    public static func homeLine(gate: MindDownloadGate, done: Int?, total: Int, restart: ModelRestart? = nil) -> String {
+        if let done { return progress(done: done, of: total) + (restart.map { ". " + startedOver($0) } ?? "") }
         switch gate {
         case .notChosen: return notChosen
         case .ask(let bytes, _): return "Her mind (\(megabytes(bytes))) is ready to download in Settings. Until then she answers as \"lite\"."
@@ -973,4 +1121,31 @@ public enum MindProgressStep {
         // In Int64: AmikaCore also builds for a 32-bit Watch, where a gigabyte times 1000 overflows Int.
         return Int64(bytes) * 1000 / Int64(total) != Int64(shown) * 1000 / Int64(total)
     }
+}
+
+/// The count her mind's row shows (her voice's share first, then her mind): it only goes up, unless the download said it
+/// went back and why. A count that comes late or low is not shown.
+public struct MindRow: Equatable, Sendable {
+    public private(set) var done: Int?
+    /// Said on the card while it is set.
+    public private(set) var restart: ModelRestart?
+
+    public init() {}
+
+    /// The new count when it is worth showing (MindProgressStep), else nil.
+    public func shown(_ bytes: Int, total: Int) -> Int? {
+        guard let done else { return bytes }
+        return bytes > done && MindProgressStep.moved(from: done, to: bytes, total: total) ? bytes : nil
+    }
+
+    public mutating func note(_ bytes: Int, total: Int) { if let now = shown(bytes, total: total) { done = now } }
+
+    /// It went back to `bytes`.
+    public mutating func startOver(_ why: ModelRestart, at bytes: Int) { (done, restart) = (bytes, why) }
+
+    /// A new run of the same download: the count stays, the earlier reason goes.
+    public mutating func runAgain() { restart = nil }
+
+    /// Ready, failed, deleted or another mind chosen.
+    public mutating func clear() { self = MindRow() }
 }

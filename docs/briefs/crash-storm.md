@@ -105,3 +105,12 @@ So the bar is split over five Macs at once (`BAR_SHARDS` in `.github/scripts/sto
 - `sample` ran up to 60 s a look and stopped the `ps` lines meanwhile: three short looks now, beside them. The app's log is
   kept at info level on the download's Mac only.
 - None of these harness changes has run on a Mac yet; the Swift is only parsed.
+
+## What excuses a Watch journey, and what never does (release-qa and the lead, 2026-12-23)
+
+- No microphone: only when a program that is not the app cannot start the Watch simulator's input either, and the same program
+  heard the clip on the iPhone simulator (`storm_mic.sh`, `STORM-MICCONTROL`). The app's own audio errors are not proof.
+- A second tap: Talk that opens or listens only on a later tap fails the journey, unless watchOS's own alert took the first
+  (`talk_taps`). Retry on "iPhone not connected" is what the app asks for; the row says how often it was tapped.
+- A spoken crisis line with no iPhone in reach: not run, when both sides say so (`wrist_not_run`); the Watch half is then
+  `CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone` in the Compile probe on the same commit.

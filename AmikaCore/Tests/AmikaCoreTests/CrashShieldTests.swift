@@ -142,6 +142,12 @@ struct CrashShieldTests {
         again.breadcrumbs.waitForQueuedWrite()
         let safe = launch(dir, clock: clock)
         #expect(safe.safeMode && safe.ledger.badStreak == 2)
+        // one-look: her pack rests, and one still picture of it may load; a crash in it sets that aside too.
+        #expect(!safe.allows(.artPack) && safe.allowsStill && !again.allowsStill)
+        safe.ledger.markLaunching()  // the iPhone does this first of all; the Watch loads the still only in front
+        safe.begin(.artPack)
+        safe.breadcrumbs.waitForQueuedWrite()
+        #expect(!launch(dir, clock: clock).allowsStill)
         // Safe Mode itself survives a background launch.
         #expect(launch(dir, clock: clock).safeMode)
         // Answering the card ends the offer for good.
@@ -415,7 +421,7 @@ struct CrashShieldTests {
         #expect(next.guards.level(.look3D) == .off && !next.allows(.look3D))
         #expect(next.allows(.mind) && next.allows(.voice))
         let lines = next.guards.takeAnnouncements()
-        #expect(lines.count == 1 && lines[0].contains("drawn look"))
+        #expect(lines.count == 1 && lines[0].contains("art pack"))
         #expect(next.guards.takeAnnouncements().isEmpty)  // said once
         #expect(next.offer?.steppedDown == [ShieldReport.Step(subsystem: .look3D, level: .off)])
         #expect(launch(dir).guards.level(.look3D) == .off)  // the rest of this build

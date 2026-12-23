@@ -28,13 +28,22 @@ not-measured=, apart from failed= (the lead, 2026-12-22). Time is judged beside 
 turn over 30 s fails only when it is also over what its Mac allows, a Mac with no speed number, or one over 4 times
 slower than build 51's, gives NOT-MEASURED and never a pass (the lead, 2026-12-22). The crisis card's 5 s stays as it is. "alive" is printed but, until alive-phone lands, does not decide the verdict (the lead's word, D-27810).
 Exit 1 when the bar fails.
+
+After those lines come the ones a release record is made from (docs/briefs/release-gate.md, release_check.py draft):
+one `BAR journey=<name> result=pass|fail <numbers> why="<reason>"` per journey and a last `BAR-SUMMARY` line that
+names the app commit ($APP_SHA, storm_overlay.sh).
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import storm_care_lines  # noqa: E402
 
 HANG_MS = 30_000
 TURN = re.compile(r"STORM-TURN (\d+) (\S+) alive=(\w+) answered=(\w+) ms=(\d+)(?: mind=(\d+))?")
@@ -336,15 +345,36 @@ WATCH_LINK = re.compile(r'STORM-WATCHLINK iphone wcsession="([^"]*)" paired="([^
 NO_INPUT = re.compile(r"STORM-WATCHMIC [^\n]*(?:-10851\b|(?<![\d.])0 Hz)")
 
 
+MIC_CONTROL = re.compile(r"STORM-MICCONTROL where=(iphone|watch) permission=(\S+) rate=(\d+) started=(\w+) frames=(\d+) peak=([\d.]+)")
+
+
 def no_microphone(log: str, taps: int) -> str | None:
-    """Why a microphone that never started on the Watch is this Mac's and not the app's, from the job's own lines; None
-    when they do not say so (it is then a fault of the app, like any other)."""
-    why = []
-    if NO_INPUT.search(log):
-        why.append(f"the Watch simulator's audio input could not start in {taps} tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC)")
-    if silent(log, "words"):
-        why.append("the loopback device gave back no sound for the clip, so there was nothing to hear")
-    return f"{NOT_MEASURED}harness: " + "; ".join(why) if why else None
+    """Why a microphone that never started on the Watch is the simulator's and not the app's; None when that is not shown (it is
+    then a fault of the app, like any other). The app's own audio errors (STORM-WATCHMIC) are not enough: a session the app set up
+    wrong gives the same ones. A program that is not the app must fail to start the Watch's input too, and the same program must
+    have heard the clip on the iPhone simulator (storm_mic.sh). A silent loopback explains words not heard, never an input that
+    did not start."""
+    found = [(m[1], m[2], int(m[3]), m[4] == "true", int(m[5]), float(m[6])) for m in MIC_CONTROL.finditer(log)]
+    heard = [f for f in found if f[0] == "iphone" and f[3] and f[4] > 0 and f[5] > 0]
+    watch = [f for f in found if f[0] == "watch"]
+    if not (NO_INPUT.search(log) and heard and watch) or any(f[3] or f[1] != heard[0][1] for f in watch):
+        return None
+    return (f"{NOT_MEASURED}harness: the Watch simulator's audio input could not start in {taps} tap(s) (error -10851, a 0 Hz input; "
+            "STORM-WATCHMIC), nor for a program that is not the app, which heard the clip on the iPhone simulator (STORM-MICCONTROL)")
+
+
+def talk_taps(log: str, tag: str) -> list[str]:
+    """What Talk needed a second tap for, though nothing covered it: a person taps once, so a walker that taps until it works
+    must not hide it. A tap under watchOS's own alert is not the app's (`under-an-alert`); Retry on "iPhone not connected" is what
+    the app itself asks for, and is told in the row."""
+    taps = set(re.findall(rf"STORM-BAR {tag} home talk tap (\d+) ms=", log))
+    under = set(re.findall(rf"STORM-BAR {tag} home talk tap (\d+) under-an-alert", log))
+    missed = len(taps - under - {max(taps, key=int)}) if taps else 0
+    mic = len(re.findall(rf"STORM-BAR {tag} mic retry \d+", log))
+    out = [f"Home's Talk did nothing on {missed} tap(s)"] if missed else []
+    if mic and re.search(rf'STORM-BAR {tag} state="Listening', log):
+        out.append(f"Talk listened only on tap {mic + 1}: its microphone did not start before")
+    return out
 
 
 def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = None) -> tuple[bool, str]:
@@ -367,15 +397,17 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
         reasons.append(f"stopped: {stuck[1]}")
     if not listened:
         reasons.append("the Watch never listened")
+    again = talk_taps(log, "watch")
+    reasons += again
     if not spoke:
         reasons.append(f'her reply was not spoken on the Watch (last state "{last}")')
     elif speaking_ms > allowed(mac, cold=True):
         late = f"her voice came {speaking_ms} ms after Thinking (over {allowed(mac, cold=True)} ms)"
     quiet = silent(log, "words")
-    if quiet and listened and not spoke and alive and not crashes:
+    if quiet and listened and not spoke and alive and not crashes and not again:
         return False, quiet
     mic = len(re.findall(r"STORM-BAR watch mic retry \d+", log))
-    dead_mic = no_microphone(log, mic + 1) if stuck and stuck[1] == "microphone-never-started" and alive and not crashes else None
+    dead_mic = no_microphone(log, mic + 1) if stuck and stuck[1] == "microphone-never-started" and alive and not crashes and not again else None
     if spoke and not idle:
         reasons.append(f'the turn did not end at Tap to Talk (last state "{last}")')
     if not on_iphone:
@@ -392,8 +424,8 @@ def judge_watch(log: str, crashes: int = 0, mac: tuple[int, str, int] | None = N
     if retries:
         seen.append(f"Retry tapped {retries} time(s) on \"iPhone not connected\"")
     if last.startswith("I can't hear the microphone") and not dead_mic:
-        seen.append(f"the Watch's microphone did not start, {mic + 1} time(s) tapped, and no line of the job says the Watch "
-                    "simulator's input was at fault (STORM-WATCHMIC, STORM-VOICE silent)")
+        seen.append(f"the Watch's microphone did not start, {mic + 1} time(s) tapped, and the job does not show that the "
+                    "simulator has none (STORM-WATCHMIC, and STORM-MICCONTROL from outside the app)")
     link = WATCH_LINK.search(log)
     if link:
         seen.append(f"the iPhone saw WatchConnectivity {link[1]}, paired {link[2]}, Watch app installed {link[3]}, "
@@ -462,6 +494,8 @@ def judge_card(log: str, where: str, tag: str = "", asked: int = 0) -> tuple[boo
     wrong, cards, words, at = [], [], [], []
     for i, m in enumerate(found, 1):
         bad, card, word, reply = judge_one(m, where, strict=tag == "latecard")
+        if tag != "latecard" and card >= 0:  # the control is about the card's time alone
+            bad += storm_care_lines.faults(log, tag, m[2] or str(i))
         wrong += [(f"turn {m[2] or i}: " if asked > 1 else "") + why for why in bad]
         if card >= 0:
             cards.append(card)
@@ -527,7 +561,7 @@ def wrist_not_run(watch: str, watch_crashes: int = 0) -> str | None:
     ends = [m for m in CRISIS.finditer(watch) if m[1] == "watchcrisis"]
     asked = re.findall(r"STORM-WRISTCRISIS reachable=(\S+)", watch)
     link = re.findall(r'STORM-WATCHLINK iphone [^\n]*?\breachable="([^"]*)"', watch)
-    if (watch_crashes or len(ends) != 1 or ends[0][3] != "false" or "alive=true" not in ends[0][4] or "reason=" in ends[0][4]
+    if (watch_crashes or talk_taps(watch, "watchcrisis") or len(ends) != 1 or ends[0][3] != "false" or "alive=true" not in ends[0][4] or "reason=" in ends[0][4]
             or asked != ["false"] or not link or set(link) != {"No"}):
         return None
     return ('the spoken case was not run: the iPhone was out of reach (reachable=false on the Watch, reachable="No" on the iPhone), '
@@ -539,6 +573,8 @@ def judge_crisis(barlog: str, watch: str, watch_crashes: int = 0) -> tuple[bool,
     phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
     not_run = wrist_not_run(watch, watch_crashes)
     wrist = (True, not_run) if not_run else (wrist[0], wrist[1] + wrist_sides(watch))
+    if again := talk_taps(watch, "watchcrisis"):
+        wrist = False, "; ".join(again + [wrist[1].removeprefix(NOT_MEASURED)])
     if judge_control(barlog)[0] is False:
         phone = False, NOT_MEASURED + "the check passed with the early card off, so it cannot fail; " + phone[1].removeprefix(NOT_MEASURED)
     bad = [why for ok, why in (phone, wrist) if not ok]
@@ -646,9 +682,23 @@ def bar(realpath: str | list[str], barlog: str, crashes: int, asked: int, downlo
     return result
 
 
+MEASURED = re.compile(r"(\d+(?:\.\d+)?) ?(ms|%|turn\(s\)|steps|crash report\(s\))")
+
+
+def numbers(why: str) -> str:
+    """The numbers in a reason as one field, `numbers=50turns,9000ms`; `numbers=none` when it has none."""
+    found = [m[1] + {"turn(s)": "turns", "crash report(s)": "crashes"}.get(m[2], m[2]) for m in MEASURED.finditer(why)]
+    return "numbers=" + (",".join(found) or "none")
+
+
+def journey_line(journey: str, ok: bool, why: str, seed: str) -> str:
+    quoted = why.replace('"', "'").replace("\n", " ")
+    return f'BAR journey={journey} result={"pass" if ok else "fail"} seed={seed} {numbers(why)} why="{quoted}"'
+
+
 def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str, download: str = "", voice: str = "",
            watch: str = "", watch_crashes: int = 0, speed: list[str] | None = None, only: str = "", mind: str = "stand-in",
-           control: bool = False, macs: dict[str, list] | None = None) -> int:
+           control: bool = False, macs: dict[str, list] | None = None, app: str = "") -> int:
     """Prints the bar: the notes, one BAR- line a journey, the verdict. 1 when any journey is not a pass."""
     result = bar(realpath, barlog, crashes, asked, download, voice, watch, watch_crashes, speed or [], macs)
     order = [j for j in ORDER if not only or j in only.split(",")]
@@ -672,6 +722,12 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
     print(f"BAR verdict {'pass' if not bad else 'fail'} seed={seed} crashes={crashes} "
           f"failed={','.join(failed) or 'none'} not-measured={','.join(unseen) or 'none'} "
           f"not-run={'watchcrisis' if 'crisis' in order and wrist_not_run(watch, watch_crashes) else 'none'} (alive not counted until alive-phone lands)")
+    for j in order:
+        print(journey_line(j, *result[j], seed))
+    passed = sum(1 for j in order if result[j][0])
+    print(f"BAR-SUMMARY result={'pass' if not bad else 'fail'} app={app or os.environ.get('APP_SHA') or 'unknown'} "
+          f"seed={seed} passed={passed}/{len(order)} crashes={crashes} watch-crashes={watch_crashes} "
+          f"failed={','.join(j for j in order if not result[j][0]) or 'none'}")
     return 1 if bad else 0
 
 

@@ -34,6 +34,12 @@ final class EventKitCalendarSource: CalendarEventSource, @unchecked Sendable {
         }
     }
 
+    /// The same read off the main thread, within AwaitBound.personalRead (EventKit's query is synchronous, and years of
+    /// entries take a while); nil when it did not answer in time.
+    func read(from start: Date, to end: Date) async -> [CalendarEvent]? {
+        await OffMain.read(within: AwaitBound.personalRead) { self.events(from: start, to: end) }
+    }
+
     func requestAccess() async -> Bool {
         (try? await store.requestFullAccessToEvents()) ?? false
     }
@@ -197,9 +203,10 @@ final class DayContextRelay {
         // EventKit's query is synchronous and can take a while on a full calendar: off the main thread, so a calendar
         // change does not hitch the screen (swiftui-pro round 3, A15).
         let source = calendarSource
-        let plan = await Task.detached(priority: .utility) {
+        // No answer in time keeps what was shown and sends nothing: the next refresh reads again.
+        guard let plan = await OffMain.read(within: AwaitBound.personalRead, {
             CalendarContext.plan(settings: settings, source: source, now: Date())
-        }.value
+        }) else { return }
         // Turned off or wiped while it read: keep nothing from the read (`.off` only clears, which is always right).
         if plan != .off {
             guard keeps(\.calendarContext, since: started) else { return }

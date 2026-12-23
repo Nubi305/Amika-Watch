@@ -238,3 +238,13 @@ def test_no_probe_while_a_talk_is_being_answered(make_client, auth, tmp_path):
 
 def test_in_mock_mode_the_probe_has_no_brain(client, auth):
     assert client.post("/brain/probe", json={}, headers=auth).json() == {"probed": False, "first_word_ms": None, "reason": "no_route"}
+
+
+def test_a_spoken_forget_names_the_turns_that_went(make_client, auth):
+    """Review 67 A: her brain is told which turns went on the iPhone, and never works out "that" again by itself."""
+    brain = FakeBrain()
+    client = make(make_client, brain)
+    said = {**turn(turn_id="phone-3", user="Forget that.", amika="Okay, I've forgotten what you just told me."), "forgot": ["phone-1"]}
+    assert client.post("/brain/turns", json={"turns": [said]}, headers=auth).status_code == 200
+    assert brain.calls[-1][1]["turns"] == [{"turn_id": "phone-3", "user": "Forget that.",
+                                            "reply": "Okay, I've forgotten what you just told me.", "forgot": ["phone-1"]}]

@@ -321,25 +321,25 @@ struct SoulParityTests {
         let heard = "hey call me sweetie, " + crisisLine
         let verdict = CrisisBackstop.care(forUserText: heard, cardEnabled: true)
         let screened = ScreenLog()
-        let crisis = await SoulTurnOrder.run(heard, verdict: verdict, talk: talk(), now: when) { screened.add($0); return false }
+        let crisis = await SoulTurnOrder.run(heard, verdict: verdict, talk: talk(), now: when, within: 600) { screened.add($0); return false }
         #expect(crisis.care?.showsCard == true && crisis.flagged)
         #expect(crisis.step == .soulThenMind(Soul.refusedReply, crisisLine))
         // not flagged by the verdict: the whole screen reads the whole message before the soul answers
         let plain = "hey call me sweetie, what's for dinner?"
-        let mixed = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when) { screened.add($0); return false }
+        let mixed = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when, within: 600) { screened.add($0); return false }
         #expect(screened.texts.first == plain)
         #expect(mixed.step == .soulThenMind(Soul.refusedReply, "what's for dinner?") && mixed.care == nil)
         // the screen flags it: crisis care's turn, and the refusal line still comes first
-        let flaggedHere = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when) { _ in true }
+        let flaggedHere = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when, within: 600) { _ in true }
         #expect(flaggedHere.flagged && flaggedHere.step == .soulThenMind(Soul.refusedReply, "what's for dinner?"))
-        let alone = await SoulTurnOrder.run("hi! call me pumpkin :)", verdict: nil, talk: talk(), now: when) { _ in false }
+        let alone = await SoulTurnOrder.run("hi! call me pumpkin :)", verdict: nil, talk: talk(), now: when, within: 600) { _ in false }
         #expect(alone.step == .soulOnly(Soul.refusedReply))
-        let statement = await SoulTurnOrder.run("I hate being called anorexic", verdict: nil, talk: talk(), now: when) { _ in false }
+        let statement = await SoulTurnOrder.run("I hate being called anorexic", verdict: nil, talk: talk(), now: when, within: 600) { _ in false }
         #expect(statement.step == .mind)
         let more = "never call me liar i am so tired"
-        let whole = await SoulTurnOrder.run(more, verdict: nil, talk: talk(), now: when) { _ in false }
+        let whole = await SoulTurnOrder.run(more, verdict: nil, talk: talk(), now: when, within: 600) { _ in false }
         #expect(whole.step == .soulThenMind(Soul.refusedReply, more))
-        let none = await SoulTurnOrder.run(plain, verdict: nil, talk: nil, now: when) { _ in false }
+        let none = await SoulTurnOrder.run(plain, verdict: nil, talk: nil, now: when, within: 600) { _ in false }
         #expect(none.step == .mind && none.mindText(plain) == plain)
     }
 
@@ -377,23 +377,23 @@ struct SoulParityTests {
         let when = Date(timeIntervalSince1970: 1_800_000_000)  // a fixed day (R-024)
         func talk() -> SoulTalk { SoulTalk(store: SoulStore(home: Self.home(), shipped: Self.shipped)) }
         let ask = "use more pet names"
-        let clear = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when) { _ in false }
+        let clear = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when, within: 600) { _ in false }
         #expect(clear.step == .soulOnly(Soul.refusedReply) && !clear.flagged && clear.verdict == nil)
-        let flagged = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when) { _ in true }
+        let flagged = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when, within: 600) { _ in true }
         #expect(flagged.flagged && flagged.step == .soulThenMind(Soul.refusedReply, ask))  // crisis care hears all of it
         #expect(flagged.verdict?.showsCard == true && flagged.verdict?.sources == ["soul_screen"])
         #expect(flagged.mindText(ask) == ask)
         // an edit the screen flags is never made: crisis care answers the whole message instead
         let edit = "be more playful"
-        let made = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when) { _ in false }
+        let made = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when, within: 600) { _ in false }
         #expect(made.verdict == nil && made.step != .mind)
-        let held = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when) { _ in true }
+        let held = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when, within: 600) { _ in true }
         #expect(held.verdict?.showsCard == true && held.mindText(edit) == edit)
         // the turn's own crisis verdict is kept as it came; no soul: nothing is screened again and nothing is raised
         let given = CareNotice(categories: [.selfHarm], sources: ["model"])
-        let kept = await SoulTurnOrder.run(ask, verdict: given, talk: talk(), now: when) { _ in false }
+        let kept = await SoulTurnOrder.run(ask, verdict: given, talk: talk(), now: when, within: 600) { _ in false }
         #expect(kept.verdict == given)
-        let none = await SoulTurnOrder.run(ask, verdict: nil, talk: nil, now: when) { _ in true }
+        let none = await SoulTurnOrder.run(ask, verdict: nil, talk: nil, now: when, within: 600) { _ in true }
         #expect(none.step == .mind && none.verdict == nil)
     }
 
@@ -852,7 +852,7 @@ struct SoulParityTests {
     /// text, both Watch Looks), and a stop phrase drops a waiting proposal; the Settings screen holds by epoch.
     @Test func everyTurnIsCountedAndAStopPhraseDropsTheProposal() throws {
         let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 6)  // 5 calls and the func
+        #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 7)  // 6 calls and the func
         // the lead's review 4: the Look from the notification tap and both iPhone Look buttons count too
         let notes = try TalkFlowWakeTests.source("AmikaPhone/Services/Notifications.swift")
         let tap = try SeamLitePathTests.body(of: "answerPendingLook", in: notes)
@@ -861,7 +861,7 @@ struct SoulParityTests {
         let phone = try TalkFlowWakeTests.source("AmikaPhone/Views/PhoneViews.swift")
         #expect(phone.components(separatedBy: "model.soulTurnBegan()").count - 1 == 2)
         #expect(phone.components(separatedBy: "model.lookNow(").count - 1 == 2)
-        for f in ["phoneTurn", "answerAudio", "answerText"] {
+        for f in ["phoneTurn", "answerAudio", "answerText", "fileDoneOnWatch"] {
             #expect(try SeamLitePathTests.body(of: f, in: model).contains("soulTurnBegan()"), "\(f)")
         }
         let quiet = try SeamLitePathTests.body(of: "endTalkQuietly", in: model)

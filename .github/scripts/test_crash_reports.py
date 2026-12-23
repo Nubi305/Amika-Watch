@@ -67,6 +67,8 @@ def test_the_newest_reports_of_the_app_only(tmp_path, capsys):
     assert all(line.startswith("CRASH-") for line in out)
     # Only this run's: a report older than the job's start is not read as this run's.
     assert [p.name for p in reports(tmp_path, "AmikaPhone", 3, since=1_000.5)] == ["AmikaPhone-2.ips"]
+    assert main(["--dir", str(tmp_path), "--app", "AmikaPhone", "--since", "2000"]) == 0
+    assert capsys.readouterr().out.startswith("CRASH-NONE no AmikaPhone report")
     assert main(["--dir", str(tmp_path), "--since", "2000"]) == 0
     assert capsys.readouterr().out.startswith("CRASH-NONE no Amika report")
 
@@ -74,6 +76,19 @@ def test_the_newest_reports_of_the_app_only(tmp_path, capsys):
 def test_no_report_is_said(tmp_path, capsys):
     assert main(["--dir", str(tmp_path / "missing")]) == 0
     assert capsys.readouterr().out.startswith("CRASH-NONE no Amika report")
+
+
+def test_the_phone_apps_own_executable_name(tmp_path, capsys):
+    # crash-hunt: the iPhone app's executable is "Amika" (project.yml PRODUCT_NAME), so its reports are "Amika-*.ips";
+    # the default looked for "AmikaPhone" and printed CRASH-NONE for probe 50685594947, where the app died twice.
+    for i, name in enumerate(["Amika-2026-12-20-222651.ips", "AmikaPhoneUITests-Runner-2026-12-20.ips"]):
+        path = tmp_path / name
+        path.write_text(ips())
+        os.utime(path, (1_000 + i, 1_000 + i))
+    assert main(["--dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "CRASH-REPORT Amika-2026-12-20-222651.ips"
+    assert not any("Runner" in line for line in out)
 
 
 # crash-storm: the app's executable is "Amika" (PRODUCT_NAME), the iPhone's and the Watch's both.
@@ -132,16 +147,3 @@ def test_count_says_how_many_reports_of_the_bundle(tmp_path, capsys):
     assert capsys.readouterr().out == "2\n"
     assert main(["--dir", str(tmp_path / "none"), "--count"]) == 0
     assert capsys.readouterr().out == "0\n"
-
-
-def test_the_phone_apps_own_executable_name(tmp_path, capsys):
-    # crash-hunt: the iPhone app's executable is "Amika" (project.yml PRODUCT_NAME), so its reports are "Amika-*.ips";
-    # the default looked for "AmikaPhone" and printed CRASH-NONE for probe 50685594947, where the app died twice.
-    for i, name in enumerate(["Amika-2026-12-20-222651.ips", "AmikaPhoneUITests-Runner-2026-12-20.ips"]):
-        path = tmp_path / name
-        path.write_text(ips())
-        os.utime(path, (1_000 + i, 1_000 + i))
-    assert main(["--dir", str(tmp_path)]) == 0
-    out = capsys.readouterr().out.splitlines()
-    assert out[0] == "CRASH-REPORT Amika-2026-12-20-222651.ips"
-    assert not any("Runner" in line for line in out)

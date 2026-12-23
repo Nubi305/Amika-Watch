@@ -16,11 +16,28 @@ final class EasySetupUITests: XCTestCase {
         ["Mac", "Bridge", "PC is on"].contains { text.contains($0) }
     }
     /// The default path's Continue-style taps (AmikaCore EasySetupTests: tapsToFirstReply 8, tapsToHome 11; Health
-    /// and Camera are asked at first use).
+    /// and Camera are asked at first use), plus Later on her look's step when it is offered (lookTaps).
     private static let tapsToFirstReply = 8
     private static let tapsToHome = 11  // the helpline country screen added one, after the first reply
 
     private var taps = 0
+    /// 1 when her look's step was shown and Later tapped (first-run brief): the step is offered only with no pack kept.
+    private var lookTaps = 0
+
+    /// Her look's step, offered only while no pack is kept: Later, counted as a tap. A made-up pack left on the
+    /// simulator by an earlier suite (-AmikaUITestFullBodyPack) rightly takes the step away, so either way is waited for.
+    private func passLook(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let look = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", "Her look")).firstMatch
+        let next = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", "Before we start")).firstMatch
+        let started = Date()
+        while !look.exists, !next.exists, Date().timeIntervalSince(started) < 600 {  // R-97200
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTAssertTrue(look.exists || next.exists, "her look's step or the disclaimer after the greeting", file: file, line: line)
+        guard look.exists else { return print("EASY-SETUP her look's step not offered (a pack is kept)") }
+        tap(app, "onboardingLookLater", file: file, line: line)
+        lookTaps = 1
+    }
     /// The section titles each audited group began with, by screen (the lead's condition on (b): Settings > Setup's
     /// later groups at the largest size are skipped only while Home audits the same sections in the same run).
     private var auditedTitles: [String: [String]] = [:]
@@ -28,6 +45,12 @@ final class EasySetupUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         taps = 0
+        // The budget's clock starts with each test, not with its instance: XCTest makes every test's instance when it
+        // builds the suite, so the tests that audit without auditNewScreens (low space, low memory) counted from the
+        // run's start (ci-green run 50462183383: "past the 900 s budget at low-space-contrast ... 5556").
+        budgetStarted = Date()
+        budgetSteps = []
+        budget = (Self.auditBudget, 600)
     }
 
     private func launch(_ arguments: [String], seed: String = "fakehost") -> XCUIApplication {
@@ -632,7 +655,7 @@ final class EasySetupUITests: XCTestCase {
 
     /// Every line the Watch row can say, from AmikaCore SetupStatus (the app's one source of truth).
     private static let watchLines: Set<String> = {
-        var lines = Set<String>()
+        var lines: Set<String> = [SetupWatchInstall.line]  // the Watch step's headline when the app is missing
         let hellos: [SetupHello.State] = [.idle, .waiting(id: "a", since: Date()), .answered(at: Date()), .timedOut, .appMissing]
         for bits in 0..<32 {
             let link = WatchLink(supported: bits & 1 != 0, activated: bits & 2 != 0, paired: bits & 4 != 0,
@@ -652,6 +675,7 @@ final class EasySetupUITests: XCTestCase {
 
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
 
@@ -697,7 +721,7 @@ final class EasySetupUITests: XCTestCase {
         // Try her: the real path (her mind or Lite), labelled, not Demo Mode.
         waitForTitle(app, "Try her out")
         tap(app, "onboardingTry-talk")
-        XCTAssertEqual(taps, Self.tapsToFirstReply, "Continue-style taps to her first reply")
+        XCTAssertEqual(taps, Self.tapsToFirstReply + lookTaps, "Continue-style taps to her first reply")
         let reply = app.staticTexts["onboardingTryResult-talk"].firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 70), "Say hi gives a reply")
         print("EASY-SETUP first reply: '\(reply.label)'")
@@ -721,7 +745,7 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertTrue(hostRequests(app, are: 1), "one request in all, through Say hi: '\(element(app, "fakeModelHostLog").value ?? "none")'")
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Finish lands on Home")
-        XCTAssertEqual(taps, Self.tapsToHome, "Continue-style taps to Home")
+        XCTAssertEqual(taps, Self.tapsToHome + lookTaps, "Continue-style taps to Home")
         XCTAssertFalse(labelled(app, "Demo Mode - Connect Bridge").exists, "not Demo Mode once her mind is chosen")
 
         // "Her mind is ready" (the fake download ends about three seconds after the tap).
@@ -768,6 +792,7 @@ final class EasySetupUITests: XCTestCase {
         let app = launch([])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         tap(app, "onboardingMindLater")
@@ -791,6 +816,7 @@ final class EasySetupUITests: XCTestCase {
         waitForTitle(app, "Meet Amika on your wrist")
         assertNoMacWords(app, "welcome")
         tap(app, "onboardingNext")
+        passLook(app)
         waitForTitle(app, "Before we start")
         assertNoMacWords(app, "disclaimer")
         tap(app, "onboardingAgree")
@@ -867,6 +893,7 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-AmikaUITestLowSpace"])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindSpace").waitForExistence(timeout: 10), "the space line")
@@ -882,6 +909,7 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-AmikaUITestLowMemory"])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
@@ -899,6 +927,7 @@ final class EasySetupUITests: XCTestCase {
         let app = launch([])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
@@ -914,6 +943,7 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", Self.largest])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         tap(app, "onboardingMindLater")
@@ -997,6 +1027,7 @@ final class EasySetupUITests: XCTestCase {
 
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         try check("mind")

@@ -248,6 +248,82 @@ struct MindLlamaEngineTests {
         #expect(on.dropFirst().map(\.counts.readTokens).reduce(0, +) < off.dropFirst().map(\.counts.readTokens).reduce(0, +))
     }
 
+    /// The lead, D-27835. The app ends every reply of hers by cancelling it once her line is whole (BrainMindModel's
+    /// stream ends, MindGovernor.stop(ticket), cancel), and the cut lands while the token after her last word is being
+    /// read. That emptied what the engine held, so no turn of hers reused the one before: every turn restored her
+    /// prefix and read the whole conversation again (product bar 51292323551: prefix=restored on 42 of 42 turns, 241 to
+    /// 670 tokens read again each turn). llama.cpp takes an aborted token out of the context itself (b13004,
+    /// llama-context.cpp: "the last ubatch failed or was aborted -> remove all positions of that ubatch"), so what
+    /// is held after the cut is exactly the prompt and the words read before it.
+    @Test func aReplyCutWhileItsNextTokenIsReadIsReusedByTheNextTurnAndSaysTheSame() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir, reuse: true)
+        // Cut as the app cuts: cancel from the token's own callback, so the abort lands in that token's read.
+        var said = 0
+        var cutText = ""
+        let (cutCounts, cutStop) = try e.reply(request("Who was Tom?")) { piece in
+            cutText += piece
+            said += 1
+            if said == 3 { e.cancel() }
+            return true
+        }
+        #expect(cutStop == .stopped && cutCounts.generatedTokens == 3)
+        // Her prompt and the two words read back before the cut; the third was never read.
+        #expect(e.heldTokens == cutCounts.promptTokens + 2)
+        let next = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Who was Tom?"),
+                                                   MindMessage(role: "assistant", content: cutText),
+                                                   MindMessage(role: "user", content: "Where was the sun?")],
+                               prefixCount: prefix.count, sampling: .greedy(maxTokens: 12))
+        let (text, counts, _) = try say(e, next)
+        #expect(e.lastPrefixUse == .reused && e.lastReusedTokens >= cutCounts.promptTokens - 1)
+        #expect(counts.cachedTokens == e.lastReusedTokens && counts.readTokens == counts.promptTokens - e.lastReusedTokens)
+        // The same prompt read from nothing by another engine: the same words, so the cut left nothing wrong behind.
+        let cleanDir = folder()
+        defer { try? FileManager.default.removeItem(at: cleanDir) }
+        let clean = try engine(cleanDir, reuse: false)
+        let (cleanText, cleanCounts, _) = try say(clean, next)
+        #expect(text == cleanText && !text.isEmpty)
+        #expect(counts.readTokens < cleanCounts.readTokens)
+        print("cut reuse: held \(cutCounts.promptTokens + 2), kept \(e.lastReusedTokens), read \(counts.readTokens) against \(cleanCounts.readTokens) from her prefix")
+        // A second cut straight after, at the first token: still whole.
+        var again = 0
+        _ = try e.reply(request("Who was Tom?")) { _ in again += 1; if again == 1 { e.cancel() }; return true }
+        #expect(e.heldTokens > 0)
+        let (after, _, _) = try say(e, next)
+        #expect(after == cleanText)
+    }
+
+    /// The lead, D-27836: her prefix read ahead of the first message (MindGovernor.prime: her prefix and one short
+    /// message, one token, stopped at once). The first real message then reads only its own words and says what an
+    /// engine that never primed says; a later launch restores the prefix the prime saved.
+    @Test func herPrefixReadAheadLeavesTheFirstMessageOnlyItsOwnWordsToRead() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prime = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Hi")], prefixCount: prefix.count,
+                                sampling: .greedy(maxTokens: 1))
+        let e = try engine(dir, reuse: true)
+        let (primeCounts, _) = try e.reply(prime) { _ in false }
+        #expect(e.lastPrefixUse == .built && primeCounts.generatedTokens == 1)
+        #expect(e.heldTokens == primeCounts.promptTokens && primeCounts.readTokens == primeCounts.promptTokens)  // her prefix and "Hi", read whole
+        let first = request("Who was Tom?")
+        let (text, counts, _) = try say(e, first)
+        #expect(e.lastPrefixUse == .reused && counts.cachedTokens > 0)
+        let cleanDir = folder()
+        defer { try? FileManager.default.removeItem(at: cleanDir) }
+        let clean = try engine(cleanDir, reuse: true)
+        let (cleanText, cleanCounts, _) = try say(clean, first)
+        #expect(clean.lastPrefixUse == .built && text == cleanText && !text.isEmpty)
+        #expect(counts.readTokens < cleanCounts.readTokens / 2)
+        print("prime: read \(primeCounts.readTokens) ahead; the first message read \(counts.readTokens) against \(cleanCounts.readTokens) unprimed")
+        // The next launch: a new engine on the same state folder restores the prefix the prime saved.
+        let later = try engine(dir, reuse: true)
+        _ = try later.reply(prime) { _ in false }
+        #expect(later.lastPrefixUse == .restored)
+        let (laterText, laterCounts, _) = try say(later, first)
+        #expect(later.lastPrefixUse == .reused && laterText == cleanText && laterCounts.readTokens == counts.readTokens)
+    }
+
     @Test func aRewoundReuseReadsTheSameSuffixAgainAndAForgottenOneRestores() throws {
         // MindBench reusecost's trials: rewind to the common prefix and read the same suffix again; forget and restore.
         let dir = folder()
@@ -649,6 +725,67 @@ struct MindLlamaEngineTests {
         let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: "/nonexistent.gguf", modelSHA256: "", stateFolder: nil))
         #expect(throws: MindError.modelMissing("/nonexistent.gguf")) { try e.load(compute: .cpu, threads: 1) }
         #expect(e.loaded == nil)
+    }
+
+    /// speed-root: her thread count changes in place (llama_set_n_threads): nothing is reloaded, what she holds stays,
+    /// and her words are the ones a model loaded on that count writes, greedy and for a seed.
+    @Test func herThreadsChangeInPlaceAndHerWordsAreThoseOfAModelLoadedOnThatCount() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var seeded = request("Tom saw a bird.", max: 24)
+        seeded.sampling = .her(seed: 7)
+        seeded.sampling.maxTokens = 24
+        func words(_ e: MindLlamaEngine) throws -> [[Int32]] {
+            try [request("Tom saw a bird.", max: 24), seeded].map { _ = try say(e, $0); return e.lastReplyTokens }
+        }
+        var one = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        one.reuseAcrossTurns = false
+        let loadedOnOne = MindLlamaEngine(config: one)
+        #expect(!loadedOnOne.setThreads(2) && loadedOnOne.threads == nil)  // not loaded: nothing to set
+        try loadedOnOne.load(compute: .cpu, threads: 1)
+        let onOne = try words(loadedOnOne)
+        #expect(loadedOnOne.lastTurn?.threads == 1)
+        let loadedOnTwo = try engine(dir)
+        let onTwo = try words(loadedOnTwo)
+        #expect(loadedOnTwo.lastTurn?.threads == 2)
+
+        #expect(loadedOnOne.setThreads(2) && loadedOnOne.threads == 2)
+        #expect(try words(loadedOnOne) == onTwo)
+        #expect(loadedOnOne.lastTurn?.threads == 2)
+        #expect(loadedOnOne.setThreads(1) && loadedOnOne.threads == 1)
+        #expect(try words(loadedOnOne) == onOne)
+        #expect(onOne.allSatisfy { !$0.isEmpty })
+    }
+
+    /// speed-root: the reply's record says how it was written: the longest wait between two tokens and the time its
+    /// tokens spent in the caller's onToken, which is the caller's and not the engine's.
+    @Test func theRecordSaysTheLongestGapAndTheCallersOwnTime() throws {
+        let e = try engine(nil)
+        var seen = 0
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in
+            seen += 1
+            if seen == 3 { Thread.sleep(forTimeInterval: 0.25) }  // the caller holds her engine's thread once
+            return true
+        }
+        let record = try #require(e.lastTurn)
+        #expect(record.generatedTokens == 8)
+        #expect(try #require(record.onTokenMs) >= 250)
+        #expect(try #require(record.maxGapMs) >= 250)  // the wait after the third token holds the caller's 0.25 s
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in true }
+        #expect(try #require(e.lastTurn?.onTokenMs) < 250)
+        _ = try e.reply(request("Tom saw a bird.", max: 1)) { _ in true }
+        #expect(e.lastTurn?.maxGapMs == nil)  // one token: no gap
+    }
+
+    @Test func governorFollowsItsPolicysThreadsOnTheRealEngine() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil, contextTokens: 512, batchTokens: 64))
+        let mind = MindGovernor(engine: e, policy: MindPolicy(threads: 2, hotThreads: 1, gpuAvailable: false, cores: 3), appActive: false)
+        #expect(try mind.load(.cpu, threads: 1) == .cpu)  // the pocket's count on 3 cores
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 1)
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 2)  // the policy's, with no reload
+        #expect(mind.stats.loads == [.cpu])
     }
 
     @Test func governorDrivesTheRealEngineOnTheCPUInTheBackground() throws {

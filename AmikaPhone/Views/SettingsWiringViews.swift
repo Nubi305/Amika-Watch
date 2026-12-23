@@ -96,7 +96,7 @@ struct MailAccountsScreen: View {
     var body: some View {
         Form {
             ForEach(MailAccountRow.rows(model.wiring.mailSources)) { row in
-                Section(row.source.displayName) {
+                Section(amika: row.source.displayName) {
                     Text(row.detail).accessibilityIdentifier("mailAccount-\(row.source.rawValue)")
                     if row.needsReconnect {
                         Button(MailReconnect.title(row.source)) { reconnecting = row.source }
@@ -122,7 +122,7 @@ struct MailAccountsScreen: View {
                             .disabled(working)
                     }
                 } header: {
-                    Text(MutedSenders.title)
+                    Text(MutedSenders.title).foregroundStyle(.amikaText)
                 } footer: {
                     Text(MutedSenders.note).foregroundStyle(.amikaText)
                 }
@@ -174,7 +174,7 @@ struct DebugScreen: View {
         let snapshot = model.wiring.snapshot()
         let report = DebugReport.text(snapshot, now: Date())
         Form {
-            Section("Status") {
+            Section(amika: "Status") {
                 ForEach(DebugReport.rows(snapshot, now: Date())) { row in
                     WiringStatusRow(title: row.title, value: row.value)
                 }
@@ -192,7 +192,7 @@ struct DebugScreen: View {
                     Text(DebugReport.copied).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("reportCopied")
                 }
             } header: {
-                Text("Report Bug")
+                Text("Report Bug").foregroundStyle(.amikaText)
             } footer: {
                 Text(DebugReport.note).foregroundStyle(.amikaText)
             }
@@ -238,7 +238,7 @@ struct DiagnosticsSection: View {
                     }
             }
         } header: {
-            Text(DiagnosticsText.section)
+            Text(DiagnosticsText.section).foregroundStyle(.amikaText)
         } footer: {
             Text(DiagnosticsText.note + " " + DiagnosticsText.watchNote).foregroundStyle(.amikaText)
         }
@@ -288,7 +288,7 @@ struct FeedbackScreen: View {
                     Text(status).font(.footnote).foregroundStyle(.amikaText).accessibilityIdentifier("feedbackStatus")
                 }
             } header: {
-                Text("Send Feedback")
+                Text("Send Feedback").foregroundStyle(.amikaText)
             } footer: {
                 Text(FeedbackForm.intro).foregroundStyle(.amikaText)
             }

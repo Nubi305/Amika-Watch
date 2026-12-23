@@ -14,17 +14,30 @@ public struct MindTicket: Hashable, Sendable {
     let id: Int
 }
 
-/// The Lab switch for where the learn call runs on the phone (MindLlamaConfig.sideContextTokens). Off by default:
-/// the learn call runs in her context and her next turn reads her conversation again. On: it runs in a context of
-/// its own, `tokens` long, and her next turn reads only what is new. The proxy for the phone could not decide it
-/// (the lead, after Mind run 47581414656 and the Linux preview F-phone-mind-80402: peak memory 1.0313x today's, every
-/// reply the same); the Device day report with the switch off and on decides it on the user's own phone. Read once,
-/// when her mind is made: a change takes effect at the next launch.
+/// Where the learn call runs on the phone (MindLlamaConfig.sideContextTokens). In her context, her next turn reads
+/// her whole conversation again; in a context of its own, `tokens` long, her next turn reads only what is new.
+/// Measured before (Mind run 47581414656 and the Linux preview F-phone-mind-80402): peak memory 1.0313x, every reply
+/// the same. Why it is on where there is memory for it (the lead, 2026-12-23): on the product bar (Stability
+/// 51255795556, the simulator on 2 threads) her first word came 7 s after Send on turn 3, 15 s on turn 20 and 26 s on
+/// turn 35, the conversation read again each time, while 92 to 93% of a turn's prompt is the turn before's.
+/// The Lab's switch, once touched, decides either way. Read once, when her mind is made: a change takes effect at
+/// the next launch. Not measured: an iPhone (the Device day report, switch off then on, is still the measure there).
 public enum MindLearnContext {
     public static let defaultsKey = "lab.mind.learnInOwnContext"
     public static let tokens: Int32 = 512
+    /// 6.5 GB: over every 6 GB iPhone's own count and under every 8 GB one's.
+    public static let memoryForOwnContext: UInt64 = 13 << 29
     /// The engine's sideContextTokens for the switch: 0 off, `tokens` on.
     public static func contextTokens(on: Bool) -> Int32 { on ? tokens : 0 }
+    /// What the Lab's switch was set to, nil when nobody touched it.
+    public static func stored(_ defaults: UserDefaults) -> Bool? { defaults.object(forKey: defaultsKey) as? Bool }
+    /// The switch as her mind is made: what the Lab says when it was ever set, else on where the device has
+    /// `memoryForOwnContext` or more.
+    public static func isOn(stored: Bool?, physicalMemory: UInt64) -> Bool { stored ?? (physicalMemory >= memoryForOwnContext) }
+    /// `isOn` for this device now.
+    public static func isOnHere(_ defaults: UserDefaults = .standard) -> Bool {
+        isOn(stored: stored(defaults), physicalMemory: ProcessInfo.processInfo.physicalMemory)
+    }
 }
 
 /// One chat message as her brain sends it to Ollama's /api/chat: role "system", "user" or "assistant".
@@ -198,6 +211,13 @@ public struct MindTurnRecord: Codable, Sendable, Equatable {
     /// The model load (or the unload and load to switch GPU and CPU) this reply waited for before the engine ran it;
     /// nil when it was already loaded. Set by MindGovernor; nil from the engine.
     public var loadMs: Double?
+    /// speed-root: the CPU threads the reply computed on (llama.cpp's llama_n_threads); nil from an engine that does
+    /// not say.
+    public var threads: Int?
+    /// speed-root: the longest wait between two of her tokens, as the engine wrote them; nil with fewer than 2.
+    public var maxGapMs: Double?
+    /// speed-root: all the time the reply's tokens spent in `onToken` (the caller's own work on her engine's thread).
+    public var onTokenMs: Double?
 
     public init(prefixCount: Int, prefixUse: MindPrefixUse, promptTokens: Int, cachedTokens: Int, readTokens: Int,
                 generatedTokens: Int, keepMs: Double, restoreMs: Double, prefillMs: Double, llamaPrefillMs: Double,
@@ -279,6 +299,10 @@ public protocol MindEngine: AnyObject, Sendable {
     /// Ends a `load` in progress as soon as it can (llama.cpp's load progress callback); it then throws. Returns at
     /// once, from any thread. Clears when the next load starts.
     func cancelLoad()
+    /// Her next replies compute on `threads` CPU threads, without a reload (llama.cpp's llama_set_n_threads). Called by
+    /// the governor only while no reply is inside the engine. False from an engine that cannot (it keeps the count it
+    /// was loaded with).
+    func setThreads(_ threads: Int) -> Bool
     /// Forgets a `cancel` no reply has taken (one that came after the reply ended). Called by the governor when the
     /// reply has left the engine, so a late Stop never cuts the next reply.
     func clearCancel()
@@ -288,6 +312,7 @@ public protocol MindEngine: AnyObject, Sendable {
 }
 
 public extension MindEngine {
+    func setThreads(_ threads: Int) -> Bool { false }
     var residentBytes: Int64? { nil }
     var lastTurn: MindTurnRecord? { nil }
     func cancelLoad() {}

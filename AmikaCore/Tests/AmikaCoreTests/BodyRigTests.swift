@@ -177,16 +177,6 @@ struct BodyRigTests {
         #expect(!Self.near(rig.transform(for: tail, joints: posed).apply(hem), hem))
     }
 
-    /// The rig and the drawn body solve her arms the same way.
-    @Test func jointsMatchTheDrawnBody() {
-        for frame in Self.frames(.waitingForYou, seconds: 6) + Self.frames(.idle, seconds: 30) {
-            let posed = BodyJoints.posed(frame)
-            let arms = BodyFigure.armGeometry(frame.body, upper: posed.upper)
-            #expect(Self.near(arms.left.elbow, posed.elbowLeft) && Self.near(arms.left.wrist, posed.wristLeft))
-            #expect(Self.near(arms.right.elbow, posed.elbowRight) && Self.near(arms.right.wrist, posed.wristRight))
-        }
-    }
-
     @Test func aBrokenRigIsRefused() {
         var rig = Self.rig()
         rig.joints["knee_left"] = nil
@@ -216,7 +206,7 @@ struct BodyRigTests {
         let decoded = try AliveManifest.decode(try manifest(rig))
         #expect(decoded.body == rig)
         #expect(try AliveManifest.decode(try manifest(nil)).body == nil)
-        // A part off the canvas makes the whole manifest unusable (the apps then draw the vector body).
+        // A part off the canvas makes the whole manifest unusable (the apps then show the placeholder).
         var off = rig
         off.parts[0].x = 2000
         #expect(throws: AliveManifest.Problem.badPatch("body.\(off.parts[0].name)")) { try AliveManifest.decode(try manifest(off)) }

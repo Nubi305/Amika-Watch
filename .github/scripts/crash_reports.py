@@ -166,6 +166,7 @@ def reports(folder: Path, app: str, newest: int, since: float = 0) -> list[Path]
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", default=os.path.expanduser("~/Library/Logs/DiagnosticReports"))
+    # The iPhone app's executable is "Amika" (project.yml PRODUCT_NAME): its reports are "Amika-<time>.ips".
     parser.add_argument("--app", default="Amika")
     parser.add_argument("--bundle", default="")
     parser.add_argument("--dsym", action="append", default=[])

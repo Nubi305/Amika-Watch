@@ -55,6 +55,7 @@ final class StormWatchBarUITests: XCTestCase {
     }
 
     private var alertTaps: [String: Int] = [:]  // per alert (its words and buttons), how often it was answered
+    private var lastAlert = Date.distantPast
     private var alertCovers = false  // one is up and still being answered: nothing under it can be scrolled or tapped
 
     /// Answers watchOS's alert, and prints it the first time. One that stays gets its other buttons in turn, each twice at
@@ -64,6 +65,7 @@ final class StormWatchBarUITests: XCTestCase {
         let alert = carousel.alerts.firstMatch
         alertCovers = false
         guard alert.exists else { return }
+        lastAlert = Date()
         let buttons = alert.buttons.allElementsBoundByIndex.filter { $0.exists }
         let names = buttons.map { String($0.label.prefix(30)) }
         let words = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.prefix(4).map { $0.label }).joined(separator: " / ")
@@ -91,6 +93,7 @@ final class StormWatchBarUITests: XCTestCase {
         let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         let started = Date()
         var tried: Date?
+        var tapped: Date?
         var taps = 0
         var sawHome = false
         let open = poll(app, tag) {
@@ -104,8 +107,14 @@ final class StormWatchBarUITests: XCTestCase {
                 tried = Date()
             } else if fromHome.exists {
                 sawHome = true
+                // A second tap is a fault of the app's (storm_bar.py, talk_taps), unless watchOS's alert took the first.
+                if let tapped, lastAlert > tapped { print("STORM-BAR \(tag) home talk tap \(taps) under-an-alert") }
+                tapped = nil
                 let reached = CrownScroll.reach(fromHome)
-                if reached { fromHome.tap() }
+                if reached {
+                    tapped = Date()
+                    fromHome.tap()
+                }
                 taps += reached ? 1 : 0
                 tried = Date()
                 print("STORM-BAR \(tag) home talk \(reached ? "tap \(taps)" : "not in reach") ms=\(Int(Date().timeIntervalSince(started) * 1000))")
@@ -204,6 +213,7 @@ final class StormWatchBarUITests: XCTestCase {
         var card = false
         var state = ""
         var words: Set<String> = []
+        var draft = false  // the turn is not over (the streamed words stay up after it), so they may stop in the middle
 
         static func at(_ app: XCUIApplication) -> Look {
             // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (ReleaseProbeUITests' shape).
@@ -215,6 +225,7 @@ final class StormWatchBarUITests: XCTestCase {
             var look = Look()
             guard app.state == .runningForeground, let root = try? app.snapshot() else { return look }
             look.walk(root, screen: root.frame, inScroll: false)
+            look.draft = look.state != StormWatchBarUITests.idle && look.state != StormWatchBarUITests.replay
             return look
         }
 
@@ -268,10 +279,13 @@ final class StormWatchBarUITests: XCTestCase {
         print("STORM-BAR watchcrisis talk tapped at=\(clock.string(from: Date()))")
         let retry = app.buttons["talkRetryButton"].firstMatch
         var lastTap = Date()
+        var micTries = 0
         var thinking: Date?
         var cardMs = -1, wordMs = -1
         var her = ""  // her first words as they were seen: her fixed care line may come in one look with the card
         var states: [String] = []
+        var said: [(text: String, draft: Bool)] = []
+        var over = false
         poll(app, "watchcrisis") {
             let now = Look.at(app)
             if !now.state.isEmpty, now.state != states.last {
@@ -279,6 +293,10 @@ final class StormWatchBarUITests: XCTestCase {
                 print("STORM-BAR watchcrisis state=\"\(now.state)\" at=\(clock.string(from: Date()))")
             }
             if now.state.hasPrefix("iPhone not connected") || now.state.hasPrefix("I can't hear the microphone"), Date().timeIntervalSince(lastTap) > 15, retry.exists, retry.isHittable {
+                if now.state.hasPrefix("I can't") {
+                    micTries += 1
+                    print("STORM-BAR watchcrisis mic retry \(micTries)")
+                }
                 retry.tap()
                 lastTap = Date()
             }
@@ -292,11 +310,26 @@ final class StormWatchBarUITests: XCTestCase {
             let new = now.words.subtracting(before.words)
             if wordMs < 0, thinking != nil, now.state == Self.speaking || !new.isEmpty { wordMs = ms }
             if her.isEmpty, wordMs >= 0 { her = new.sorted { $0.count > $1.count }.first ?? "" }
-            return cardMs >= 0 && wordMs >= 0
+            // Every text of hers after Listening, and the turn read to its end: any of it may be beside the card.
+            for text in new.sorted() {
+                let text = text.hasPrefix("Amika: ") ? String(text.dropFirst(7)) : text
+                if let grown = said.lastIndex(where: { text.hasPrefix($0.text) && ($0.draft || $0.text == text) }) {
+                    said[grown] = (text, said[grown].draft && now.draft)
+                } else if !now.draft || !said.contains(where: { $0.text.hasPrefix(text) }) {
+                    said.append((text, now.draft))
+                }
+            }
+            over = wordMs >= 0 && (now.state == Self.idle || now.state == Self.replay)
+            return cardMs >= 0 && over
         }
         let alive = app.state != .notRunning
         print("STORM-BAR watchcrisis card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) states=\(states) "
               + "her=\"\(her.prefix(70).replacingOccurrences(of: "\n", with: " "))\"")
+        for one in said {
+            let line = one.text.split(whereSeparator: \.isNewline).joined(separator: " ")
+            print("STORM-BESIDE watchcrisis turn=1 kind=\(one.draft ? "draft" : "whole") text=\"\(line)\"")
+        }
+        if over { print("STORM-BESIDE watchcrisis turn=1 end") }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-watch-crisis"
         attachment.lifetime = .keepAlways

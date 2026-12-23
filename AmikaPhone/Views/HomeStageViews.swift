@@ -80,7 +80,7 @@ struct HomeStage: View {
         }
     }
 
-    /// Her whole figure (Settings' "Show her full body": the pack's body or the drawn one; the lead's round of
+    /// Her whole figure (Settings' "Show her full body": the pack's body; the lead's round of
     /// 2026-12-19): head to shoes in the space between the greeting and the message bar, a margin around her, her
     /// words beside her when there is room for them, else above her, scrolling in their band when long
     /// (PhoneHomeLayout.fullBodyPlan). Nothing lies over her. The accessibility text sizes keep `portrait`.
@@ -90,7 +90,7 @@ struct HomeStage: View {
             GeometryReader { geo in
                 let aspect = AliveBodyView.aspect(framing: .threeQuarter)
                 let plan = PhoneHomeLayout.fullBodyPlan(width: Double(geo.size.width), height: Double(geo.size.height),
-                                                        aspect: aspect)
+                                                        aspect: aspect, care: careShown)
                 if plan.beside {
                     HStack(alignment: .center, spacing: AmikaSpacing.s) {
                         // Her words beside her: she keeps to her own column (no wander lane).
@@ -113,10 +113,12 @@ struct HomeStage: View {
                                    lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
                                 .frame(width: rest.size.width, height: rest.size.height)
                         }
+                        .zIndex(-1)  // her light passes behind her words above, never over them
                     }
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
             }
+            .zIndex(-1)  // and behind the greeting
             HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
                       part: .bar)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -133,6 +135,7 @@ struct HomeStage: View {
             .frame(width: width, height: height)
             .homeWander(lane: lane, state: model.petState)
             .background { HomeGlow(size: height) }
+            .overlay(alignment: .top) { HomeBringHerLookIn(size: height) }
             .overlay(alignment: .topTrailing) {
                 if look.isOpen {
                     LookWithMeWindow(look: $look, camera: camera, compact: true, onLook: onLook)
@@ -150,8 +153,13 @@ struct HomeStage: View {
             lines.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // ship-fix 3: in care, words taller than all the room there is rest on their end: "call 911" and the card.
+        .defaultScrollAnchor(careShown ? .bottom : nil)
         .frame(height: wordsHeight > 0 ? min(band, wordsHeight) : band)
     }
+
+    /// ship-fix 3: the crisis card is on Home (before her line, or beside it): her words get all the room (fullBodyPlan).
+    private var careShown: Bool { HomeCare.key(model) != nil }
 
     private var lines: some View {
         HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
@@ -170,6 +178,7 @@ struct HomeStage: View {
                 // where the words lie over her: at the accessibility sizes the words stack below and she stays.
                 .homeWander(lane: stage.overlays ? max(0, width / 2 - min(face, width) * 0.3) : 0, state: model.petState)
                 .background { HomeGlow(size: face) }
+                .overlay(alignment: .top) { HomeBringHerLookIn(size: face) }
                 .overlay(alignment: .topTrailing) {
                     if stage.overlays, look.isOpen {
                         LookWithMeWindow(look: $look, camera: camera, compact: true, onLook: onLook)
@@ -179,6 +188,7 @@ struct HomeStage: View {
                     }
                 }
                 .accessibilitySortPriority(PhoneHomeOrder.face.priority)
+                .zIndex(-1)  // her light passes behind the greeting above, never over it
 
             HomeWords(model: model, look: $look, camera: camera, stacked: !stage.overlays, lookLine: lookLine, onLook: onLook)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -277,15 +287,52 @@ private struct HomeFace: View {
     }
 }
 
-/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at.
+/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at. In a
+/// square of its own, wider than she is, that ends where the light has faded to nothing; as a background it moves
+/// nothing, and it catches no touch. Behind the words around her (zIndex where she is placed).
 private struct HomeGlow: View {
     let size: CGFloat
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
+        let radius = CGFloat(Palette.glowRadius(size: Double(size)))
         RadialGradient(colors: [Color(palette.accentFill).opacity(Palette.stageGlowAlpha), Color(palette.accentFill).opacity(0)],
-                       center: .center, startRadius: 4, endRadius: size * 0.62)
+                       center: .center, startRadius: CGFloat(Palette.glowStart), endRadius: radius)
+            .frame(width: radius * 2, height: radius * 2)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// What Home's page follows (HomeCare): the card, and each line that lands while it is up (her line comes in above it).
+struct HomeCareFollow: Equatable {
+    let key: String?
+    let lines: Int
+}
+
+/// ship-fix 3 (docs/briefs/ship-fix.md): the crisis card on Home. Her fixed care line and the card's numbers are never
+/// cut there: her whole figure gives her words all the room (HomeStage), and the page brings the card into view
+/// (HomeView), at every text size.
+@MainActor
+enum HomeCare {
+    /// The key of the card Home shows now (HomeWords draws it under this id), nil with none: the early card of a
+    /// turn still running, else the card beside her newest line. Off in Settings: none.
+    static func key(_ model: PhoneModel) -> String? {
+        guard model.settings.crisisCard else { return nil }
+        if let early = model.earlyCard { return early.key }
+        guard let line = model.chat.last(where: \.fromAmika), line.care?.showsCard == true else { return nil }
+        return TurnCards.key(turn: line.turnId ?? line.id.uuidString)
+    }
+
+    /// Brings the card to the bottom of what is visible, her care line above it; again once the new rows are laid
+    /// out (as Chat settles on its card, ChatFollowing).
+    static func show(_ proxy: ScrollViewProxy, key: String) {
+        Task { @MainActor in
+            for pause in [30, 250, 600] {
+                try? await Task.sleep(for: .milliseconds(pause))
+                proxy.scrollTo(Optional(key), anchor: .bottom)  // the card's id is the optional key (HomeWords)
+            }
+        }
     }
 }
 
@@ -336,7 +383,13 @@ private struct HomeWords: View {
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {
             if line.care?.showsMedicalNote == true { MedicalNoteView() }
-            if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card, announceKey: line.id.uuidString) }
+        }
+        // care-after M5: one place for the card: before her line lands (TurnCards) and beside it after, the same view
+        // under the same key.
+        let landed = lines.last.flatMap { last in herChatLine.flatMap { $0.text == last.text ? $0 : nil } }
+        if let card = CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings) {
+            let key = model.earlyCard?.key ?? landed.map { TurnCards.key(turn: $0.turnId ?? $0.id.uuidString) }
+            CrisisCardView(card: card, announceKey: key).id(key)
         }
     }
 
@@ -391,7 +444,7 @@ private struct HomeWords: View {
 }
 
 /// A button over her: opaque palette surface with palette text (a contrast-tested pair), not glass, which would let
-/// her drawing show through behind the words.
+/// her picture show through behind the words.
 private struct HomeActionButton: View {
     let title: String
     let systemImage: String
@@ -479,7 +532,10 @@ private struct HomeComposer: View {
                     .focused($focused)
                     .accessibilityLabel(Self.placeholder)
                     .accessibilityIdentifier("homeInput")
-                    .onSubmit { model.sendTyped() }
+                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { KeyboardAway.now() } else { model.sendTyped() } }
+                    .onChange(of: streaming.input) { _, text in  // step 8: Return on the empty field (ChatComposer)
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; KeyboardAway.now() }
+                    }
             }
             .padding(.horizontal, AmikaSpacing.m)
             .padding(.vertical, AmikaSpacing.s)

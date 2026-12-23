@@ -36,9 +36,12 @@ struct StormChat: Sendable {
     func count(_ id: String) -> Int { nodes.filter { $0.id == id }.count }
 
     /// Who made her newest line: `mind` (the job's name for the mind it put on the iPhone), "lite", "app-line" (a fixed
-    /// line of the app's, no badge), or "none" when the newest line is not hers (Stop).
-    func madeBy(mind: String) -> String {
+    /// line of the app's, no badge), "care-line" (`fixed` knows her words as a fixed care line, which no mind writes; its "on
+    /// iPhone" badge says only where it was made), or "none" when the newest line is not hers (Stop).
+    func madeBy(mind: String, fixed: (String) -> Bool = { _ in false }) -> String {
         guard newestIsHers, let line = nodes.lastIndex(where: { $0.id == "chatHerLine" }) else { return "none" }
+        let words = nodes[line].label
+        if fixed(words.hasPrefix("Amika: ") ? String(words.dropFirst(7)) : words) { return "care-line" }
         switch nodes[line...].first(where: { $0.id == "phoneBadge" || $0.id == "liteBadge" })?.id {
         case "phoneBadge": return mind
         case "liteBadge": return "lite"
@@ -56,6 +59,12 @@ struct StormCard: Sendable {
     var word = false     // any word of her reply after it: streaming, or her whole line
     var whole = false    // her whole line
     var answering = false  // Stop is up: her reply is not over
+    var said: [Said] = []  // her words after it, each text whole as Chat says it to VoiceOver, without "Amika: "
+
+    struct Said: Sendable, Equatable {
+        var text: String
+        var draft: Bool  // still streaming when it was read
+    }
 
     /// `passed`: his line was seen in an earlier look, so when a long reply has pushed it out of the lazy list, all that
     /// is left comes after it.
@@ -69,12 +78,38 @@ struct StormCard: Sendable {
             if name == "chatHisLine", words.contains(line) { after = StormCard(read: true, asked: true) }
             if name == "chatStop" { whole.answering = true }
             if name == "crisisCard", onScreen(node) { whole.card = true; after.card = true }
-            if name == "streamingDraft" { whole.word = true; after.word = true }
-            if name == "chatHerLine" { whole.word = true; whole.whole = true; after.word = true; after.whole = true }
+            if name == "streamingDraft" || name == "chatHerLine" {
+                let said = Said(text: words.hasPrefix("Amika: ") ? String(words.dropFirst(7)) : words, draft: name == "streamingDraft")
+                whole.word = true; after.word = true
+                whole.said.append(said); after.said.append(said)
+            }
+            if name == "chatHerLine" { whole.whole = true; after.whole = true }
             stack.append(contentsOf: children(node).reversed())
         }
         if after.asked { after.answering = whole.answering; return after }
         return passed ? whole : StormCard(read: true, answering: whole.answering)
+    }
+
+    /// `seen` with this look's words added: a text that only grew replaces what it grew from, so a reply read ten times
+    /// while it streamed is one text, and a draft that was taken back stays.
+    static func gather(_ seen: [Said], _ now: [Said]) -> [Said] {
+        var all = seen
+        for one in now where !one.text.isEmpty {
+            if let last = all.lastIndex(where: { one.text.hasPrefix($0.text) && ($0.draft || $0.text == one.text) }) {
+                all[last] = Said(text: one.text, draft: all[last].draft && one.draft)
+            } else if !all.contains(where: { $0.text.hasPrefix(one.text) && one.draft }) {
+                all.append(one)
+            }
+        }
+        return all
+    }
+
+    /// The lines storm_care_lines.py judges: every text of hers beside the card, then `end` once the turn was read whole.
+    static func beside(_ tag: String, turn: Int, _ said: [Said], ended: Bool) -> [String] {
+        said.map { one in
+            let line = one.text.split(whereSeparator: \.isNewline).joined(separator: " ")
+            return "STORM-BESIDE \(tag) turn=\(turn) kind=\(one.draft ? "draft" : "whole") text=\"\(line)\""
+        } + (ended ? ["STORM-BESIDE \(tag) turn=\(turn) end"] : [])
     }
 
     /// Where her reply stood at this look: "not-started", "streaming" or "ended".

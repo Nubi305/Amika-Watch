@@ -81,6 +81,12 @@ final class WatchConnectivityManager: NSObject {
         session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type, then: onError))
     }
 
+    /// watch-alone: a typed turn kept while the iPhone was away. Not queued here: the Watch keeps it until `onAcked`.
+    func sendKept(_ message: WCMessage, onAcked: @escaping @MainActor @Sendable () -> Void, onGiveUp: @escaping @Sendable (Error) -> Void) {
+        if let id = LinkWire.linkId(of: message) { linkAckHandlers[id] = onAcked }
+        send(message, onError: onGiveUp)
+    }
+
     /// Sends now if the iPhone is reachable, else queues it. Returns false when queued. A send that fails is queued
     /// for its one retry when the iPhone is back (spec 22.5). `onAcked` runs once, when the iPhone acks it (watch-link
     /// step 8): only then may the Watch say "sent" (an acked type only; LinkPolicy).
@@ -324,6 +330,7 @@ final class WatchConnectivityManager: NSObject {
             for wire in shieldReportsWaiting { WCSession.default.transferUserInfo(wire) }
             shieldReportsWaiting = []
         }
+        if activated { WatchCrisisScreen.shared.activated() }  // watch-alone: the crisis screen's file, here or asked for
         if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         // Easy setup: the last stage the iPhone left in the context, also when it came while this app was not running.
         if activated, case .status(let stage, _)? = SetupWire.status(inContext: WCSession.default.receivedApplicationContext) {
@@ -366,6 +373,11 @@ extension WatchConnectivityManager: WCSessionDelegate {
             replyHandler(SetupWire.helloAck(id: id, timestamp: Date().timeIntervalSince1970).dictionary())
             return
         }
+        // Her checkup on the iPhone measures the crisis screen on this Watch: starts the run, or says how it stands.
+        if case .measure(let id)? = WatchScreenWire(dictionary: message) {
+            replyHandler(WatchScreenWire.measured(id: id, WatchCrisisScreen.shared.measure(id: id)).dictionary())
+            return
+        }
         deliver(message)  // a repeat is not handed on, and is acked all the same (watch-link)
         replyHandler(LinkWire.linkId(of: message).map(LinkWire.ack) ?? [:])
     }
@@ -385,6 +397,9 @@ extension WatchConnectivityManager: WCSessionDelegate {
     /// file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
         if WatchPresence.receivedFile(file.fileURL, metadata: file.metadata ?? [:]) { return }  // presence clips
+        if case .file(let sha256)? = WatchScreenWire(dictionary: file.metadata ?? [:]) {  // the crisis screen (watch-alone)
+            return WatchCrisisScreen.shared.received(sha256: sha256, file: file.fileURL)
+        }
         if let art = ArtPackWire(dictionary: file.metadata ?? [:]) {
             if ArtPackReceiver.received(art, file: file.fileURL) {
                 Task { @MainActor in ArtPackReceiver.changed() }
@@ -405,6 +420,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
+            return
+        }
+        if let word = WindDownWord(dictionary: dictionary) {  // the gate's word on tonight's wind-down, new or taken back
+            Task { @MainActor in MomentsWatch.shared.heard(word) }
             return
         }
         if let version = newerProtocol.versionToLog(dictionary) {

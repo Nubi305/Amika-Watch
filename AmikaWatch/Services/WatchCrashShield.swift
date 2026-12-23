@@ -9,6 +9,17 @@ import AmikaCore
 
 @MainActor
 enum WatchCrashShield {
+    /// The app has been in front in this run. A crash before that is not counted here (above), so Safe Mode's still of
+    /// her pack waits for it: a still that crashes the app is then set aside, and the next launch shows the glow.
+    private static var inFront = false
+
+    /// WatchResilience, once the shield knows the app is in front.
+    static func cameToFront() {
+        guard !inFront else { return }
+        inFront = true
+        if !AppCrashShield.allows(.artPack), AppCrashShield.shared.allowsStill { AliveArtLibrary.shared.reload() }
+    }
+
     /// AmikaWatchApp.init, first.
     static func start() {
         // KSCrash next to the shield (local-only, NativeCrashCatcher; its folder is the shield's, so the shield is made
@@ -18,7 +29,8 @@ enum WatchCrashShield {
         AliveArtLibrary.shield = ArtPackShield(
             allows: { AppCrashShield.allows(.artPack) },
             begin: { AppCrashShield.shared.begin(.artPack) },
-            end: { AppCrashShield.shared.end(.artPack) })
+            end: { AppCrashShield.shared.end(.artPack) },
+            still: { inFront && AppCrashShield.shared.allowsStill })
         shield.breadcrumbs.screen(.watchFace)
         shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
         // The heartbeat (re-review: a long session whose last breadcrumb was its first second counted as "early"):

@@ -17,7 +17,7 @@ struct FableReviewParityTests {
     /// crisis_care.py adds the help segment here ("²someone" is not "someone" to `_HELP`); Swift takes it as help named.
     @Test func theHelpSegmentIsAddedAsPythonAddsIt() {
         let (out, _) = BrainCrisisCare.repair([BrainSegment("I'm here with you. Talk to \u{00B2}someone you trust.", "intimate_caring")])
-        #expect(out.contains(BrainCrisisCare.help), "crisis_care.py repair ends with the help segment")
+        #expect(out.last == BrainCrisisCare.flaggedHelp(""), "crisis_care.py repair ends with the help segment")
     }
 
     /// context_guard.py `gives_orders` is True for both; a spacing mark or U+203F beside the words lets them through here.

@@ -386,6 +386,12 @@ public enum ErrandRouting {
         }
     }
 
+    /// care-after M5: a flagged errand's whole result, sent as soon as the flag lands; nil for a turn not flagged.
+    public static func atOnce(id: String, _ screened: TurnDoor.Screened, settings: AmikaSettings, now: TimeInterval) -> ErrandResultPush? {
+        guard case .flagged(let care) = screened else { return nil }
+        return result(id: id, heard: true, screen: screened, turn: nil, card: CrisisCard.forReply(care, settings: settings), now: now)
+    }
+
     /// The screen an errand's wrist goes by (review-53 MUST 3): the first tell when it was flagged or clear; after an
     /// `unknown`, the late verdict when it came (a late flag puts the card on the wrist, a late clear lets her line).
     public static func screen(first: TurnDoor.Screened?, late: TurnDoor.Screened?) -> TurnDoor.Screened? {

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// How right the drawn mouth is, on recorded speech (docs/briefs/motion.md step 4). The recording is Kokoro-82M's
+// How right the art pack's mouth is, on recorded speech (docs/briefs/motion.md step 4). The recording is Kokoro-82M's
 // af_heart (the Lite voice; not her own voice) with the model's own per-phoneme durations: Fixtures/lipsync.
 // The mouth is judged as the players draw it: a frame every 1/30 s holds until the next, and each millisecond of
 // the recording is one sample.

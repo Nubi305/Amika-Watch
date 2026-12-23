@@ -24,7 +24,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JOBS = ("sanitizers", "core-sanitizers", "real-path", "product-bar", "monkey", "watch-monkey", "lifecycle", "soak")
+JOBS = ("sanitizers", "core-sanitizers", "real-path", "product-bar", "release-screens", "monkey", "watch-monkey", "lifecycle",
+        "soak")
+# Only the Release build, iPhone and Watch, with its UI tests: whether new Swift compiles, and products a later run of the
+# same code can use (storm_products.py). Never part of "all", which builds anyway.
+BUILD_ONLY = "release-build"
 # The bar's cases, in the order one Mac runs them: a crisis line changes how she answers after it, so it comes late.
 PARTS = ("texting", "setup", "voice", "crisis", "watch", "download")
 TURNS = 50
@@ -44,11 +48,11 @@ def parse_jobs(text: str) -> list[str]:
     words = [w.strip() for w in text.replace(" ", ",").split(",") if w.strip()]
     if not words or "all" in words:
         return list(JOBS)
-    unknown = [w for w in words if w not in JOBS + PARTS]
+    unknown = [w for w in words if w not in JOBS + PARTS + (BUILD_ONLY,)]
     if unknown:
-        raise ValueError(f"unknown job(s): {', '.join(unknown)} (known: {', '.join(JOBS + PARTS)})")
+        raise ValueError(f"unknown job(s): {', '.join(unknown)} (known: {', '.join(JOBS + PARTS + (BUILD_ONLY,))})")
     parts = [] if "product-bar" in words else [j for j in PARTS if j in words]
-    return [j for j in JOBS if j in words] + parts
+    return [j for j in JOBS if j in words] + parts + ([BUILD_ONLY] if BUILD_ONLY in words else [])
 
 
 def bar_shards(jobs: list[str], seeds: list[int]) -> list[dict]:

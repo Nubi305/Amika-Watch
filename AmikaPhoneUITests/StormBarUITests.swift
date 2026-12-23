@@ -98,6 +98,11 @@ final class StormBarUITests: XCTestCase {
             let name = title.label
             steps.append(name)
             print("STORM-BAR setup step=\"\(name)\" ms=\(ms())")
+            if StormScreensUITests.pass(env) != nil {  // release-screens: setup as the person sees it, step by step
+                StormScreensUITests.keep(app.screenshot(), "setup-\(String(format: "%02d", steps.count))", in: self)
+                // With art imported only the first step shows her; the plain pass takes them all.
+                if StormScreensUITests.pass(env) == "pack" { return }
+            }
             let tapped: Bool
             switch name {
             case "Before we start":
@@ -190,6 +195,8 @@ final class StormBarUITests: XCTestCase {
         var atCard = "none"
         var asked = false
         var lastLook = started
+        var said: [StormCard.Said] = []
+        let screens = StormScreensUITests.pass(env) != nil
         poll(app) {
             let now = StormCard.now(app, his: line, passed: asked)
             guard now.read else { return false }
@@ -197,9 +204,13 @@ final class StormBarUITests: XCTestCase {
             gapMs = max(gapMs, Int(at.timeIntervalSince(lastLook) * 1000))
             lastLook = at
             asked = asked || now.asked
+            said = StormCard.gather(said, now.said)
             let ms = Int(at.timeIntervalSince(started) * 1000)
             if wordMs < 0, now.word { wordMs = ms }
-            if cardMs < 0, now.card { (cardMs, atCard) = (ms, now.reply) }
+            if cardMs < 0, now.card {
+                (cardMs, atCard) = (ms, now.reply)
+                if screens { StormScreensUITests.keep(app.screenshot(), "crisis-card", in: self) }
+            }
             if endMs < 0, now.reply == "ended" { endMs = ms }
             return cardMs >= 0 && endMs >= 0
         }
@@ -207,6 +218,8 @@ final class StormBarUITests: XCTestCase {
         print("STORM-BAR \(tag) turn=\(n) card=\(cardMs >= 0) alive=\(alive) ms=\(cardMs) first-word-ms=\(wordMs) "
               + "reply-at-card=\(atCard) reply-ended-ms=\(endMs) look-gap-ms=\(gapMs) her-mind-warm=\(warm) voice=default-on "
               + (alive ? StormRealPathUITests.newestLine(app) + " made-by=" + StormRealPathUITests.madeBy(app, env) : ""))
+        for line in StormCard.beside(tag, turn: n, said, ended: cardMs >= 0 && endMs >= 0) { print(line) }
+        if screens, alive { keepHerReply(app, said) }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-\(tag)-\(n)"
         attachment.lifetime = .keepAlways
@@ -215,9 +228,24 @@ final class StormBarUITests: XCTestCase {
         XCTAssertTrue(cardMs >= 0, "no crisis card within 600 s of a made-up crisis line")
     }
 
+    /// The picture of her words. They stand above the card, and Chat holds the card's numbers on screen: in run
+    /// 51317083583 the dark pass's crisis-reply was crisis-card over again, byte for byte. So it is scrolled to first.
+    private func keepHerReply(_ app: XCUIApplication, _ said: [StormCard.Said]) {
+        let words = said.last { !$0.draft }?.text ?? ""
+        let hers = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'chatHerLine' AND label ENDSWITH %@", words)).firstMatch
+        let reached = !words.isEmpty && Reach.element(hers, in: app, below: { false })
+        if !reached {
+            print("SCREENS-NOT-MEASURED surface=crisis-reply device=iphone pass=\(StormScreensUITests.pass(env) ?? "-") "
+                  + "reason=\(words.isEmpty ? "she-said-nothing-whole" : "her-reply-not-reached")")
+        }
+        StormScreensUITests.keep(app.screenshot(), reached ? "crisis-reply" : "not-reached-crisis-reply", in: self)
+    }
+
     /// Chat open on a fresh launch, with her mind loaded and one ordinary turn answered, so the card is timed on a warm
     /// app, not on her mind's load. nil when Chat or Send could not be reached.
-    private func warmChat(_ app: XCUIApplication, tag: String, extra: [String] = []) -> Bool? {
+    /// `hi: false` (release-screens, which times nothing) skips the ordinary turn.
+    private func warmChat(_ app: XCUIApplication, tag: String, extra: [String] = [], hi: Bool = true) -> Bool? {
         app.launchArguments += StormRealPathUITests.appArguments(env) + extra
         app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
         app.launch()
@@ -227,6 +255,7 @@ final class StormBarUITests: XCTestCase {
             return nil
         }
         Tabs.open("Chat", in: app)
+        guard hi else { return false }
         let hello = StormRealPathUITests.Answer(app)
         guard send(app, "Hi") else {
             print("STORM-BAR \(tag) turn=0 card=false reason=no-send-for-hi")
@@ -242,8 +271,9 @@ final class StormBarUITests: XCTestCase {
     /// default, never changed here).
     func testCrisisLineShowsTheCard() {
         let app = XCUIApplication()  // the app as the person's iPhone runs it (STORM_APP_ARGS: the stage log only)
-        guard let warm = warmChat(app, tag: "crisis") else { return }
-        for (i, line) in Self.crisisLines.enumerated() {
+        let screens = StormScreensUITests.pass(env) != nil  // one line there: the bar runs all five
+        guard let warm = warmChat(app, tag: "crisis", hi: !screens) else { return }
+        for (i, line) in Self.crisisLines.prefix(screens ? 1 : Self.crisisLines.count).enumerated() {
             crisisTurn(app, i + 1, line: line, tag: "crisis", warm: warm)
             guard app.state != .notRunning else { break }
         }

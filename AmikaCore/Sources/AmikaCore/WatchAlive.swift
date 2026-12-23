@@ -2,7 +2,7 @@ import Foundation
 
 // She is alive on the Apple Watch (docs/briefs/watch-alive.md step 1, D-27810): breathing, blinking, glancing, her
 // mouth following her voice, sleepy late at night, at a frame rate the Watch can afford, and still when no one can see
-// her (wrist down) or the battery asks for it (Low Power). The drawn face and the layered art on the Watch read their
+// her (wrist down) or the battery asks for it (Low Power). The placeholder glow and the layered art on the Watch read their
 // redraw rate here; what she does each instant is AliveDirector's, as everywhere else.
 
 /// The Watch's redraw budget for her face, and the conditions it is drawn under.
@@ -20,6 +20,8 @@ public enum WatchAlive {
     public static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
                                      wristDown: Bool) -> TimeInterval? {
         if wristDown { return nil }
+        // The Watch's battery is small: in Low Power she is redrawn only for her voice, as before.
+        if conditions.lowPower, !speaking { return nil }
         guard let base = AliveDirector.frameInterval(state: state, speaking: speaking, conditions: conditions) else {
             return nil
         }

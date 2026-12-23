@@ -474,6 +474,14 @@ struct WatchLabView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("lab.watchAudio")
+            NavigationLink { WatchScreenLabView() } label: {  // watch-alone step 1: measured on the Watch alone, not a LabCheck
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Crisis screen").font(.footnote.weight(.semibold))
+                    Text("Speed, memory and battery on this Watch").font(.caption2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityIdentifier("lab.watchScreen")
             ForEach(LabCheck.allCases, id: \.self) { check in
                 if check.device == .watch {
                     NavigationLink { WatchLabCheckView(lab: lab, check: check) } label: {

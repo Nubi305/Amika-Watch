@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, monkey, watch-monkey, lifecycle, soak; or parts of the bar on one Mac: texting, setup, voice, crisis, watch, download"
+        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, release-screens, monkey, watch-monkey, lifecycle, soak; or parts of the bar on one Mac: texting, setup, voice, crisis, watch, download; or release-build: only the build, iPhone and Watch"
         default: all
       app_ref:
         description: "App commit or branch to test (empty: this run's commit)"
@@ -72,9 +72,12 @@ jobs:
   # run it; none builds again.
   release-build:
     needs: plan
-    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || needs.plan.outputs.shards != '[]'
+    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || needs.plan.outputs.shards != '[]' || contains(needs.plan.outputs.jobs, ',release-screens,') || contains(needs.plan.outputs.jobs, ',release-build,')
     runs-on: macos-15
     timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read  # another run's build of the same code (storm_products.py)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,7 +93,24 @@ jobs:
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
           .github/scripts/metal_toolchain.sh
+      # A build made without the crisis check's control is not one for a run that asks for it (--control).
+      - name: Another run's build of the same code (storm_products.py)
+        id: reuse
+        continue-on-error: true  # then it is built here
+        env:
+          CONTROL: ${{ contains(needs.plan.outputs.shards, ',crisis,') && '--control' || '' }}
+          GH_TOKEN: ${{ github.token }}
+          WATCH: ${{ (contains(needs.plan.outputs.shards, ',watch,') || contains(needs.plan.outputs.jobs, ',release-screens,') || contains(needs.plan.outputs.jobs, ',release-build,')) && '--watch' || '' }}
+        run: python3 .github/scripts/storm_products.py find --harness "$GITHUB_SHA" $WATCH $CONTROL >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.reuse.outputs.run != ''
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}
+          run-id: ${{ steps.reuse.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Her voice files (cache)
+        if: steps.reuse.outputs.run == ''
         uses: actions/cache@v4
         with:
           path: |
@@ -98,24 +118,29 @@ jobs:
             !PhoneModels/voice/crisis
           key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
       - name: Crisis screen (cache)
+        if: steps.reuse.outputs.run == ''
         uses: actions/cache@v4
         with:
           path: PhoneModels/voice/crisis
           key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
       - name: Model files into the app (built or downloaded; SHA-256 checked)
+        if: steps.reuse.outputs.run == ''
         run: |
           .github/scripts/build_crisis_screen.sh PhoneModels/voice
           .github/scripts/build_meaning_factors.sh PhoneModels/voice
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
       - name: llama.xcframework (cache)
+        if: steps.reuse.outputs.run == ''
         uses: actions/cache@v4
         with:
           path: AmikaCore/MindLlama/Vendor/llama.xcframework
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
+        if: steps.reuse.outputs.run == ''
         run: tools/mind/fetch_llama_xcframework.sh
       - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
+        if: steps.reuse.outputs.run == ''
         run: |
           set -o pipefail
           xcodegen
@@ -136,8 +161,9 @@ jobs:
       # The product bar's watch journey (StormWatchBarUITests on a paired iPhone and Watch): the Watch app and its UI tests
       # in Release, beside the iPhone's. A failure here leaves the iPhone's products whole; the bar says watch was not
       # measured.
-      - name: AmikaWatch in Release with its UI tests (build-for-testing, watchOS Simulator; product bar only)
-        if: contains(needs.plan.outputs.shards, ',watch,')
+      - name: AmikaWatch in Release with its UI tests (build-for-testing, watchOS Simulator)
+        id: watch
+        if: ${{ steps.reuse.outputs.run == '' && (contains(needs.plan.outputs.shards, ',watch,') || contains(needs.plan.outputs.jobs, ',release-screens,') || contains(needs.plan.outputs.jobs, ',release-build,')) }}
         continue-on-error: true
         run: |
           set -o pipefail
@@ -147,13 +173,16 @@ jobs:
       # The bar's crisis check must be seen to fail: a second copy of the app that can keep its early card down, beside the
       # bar's own, which stays unpatched (the next step refuses it otherwise).
       - name: The crisis check's control (storm_late_build.sh)
-        if: contains(needs.plan.outputs.shards, ',crisis,')
+        if: steps.reuse.outputs.run == '' && contains(needs.plan.outputs.shards, ',crisis,')
         timeout-minutes: 30
         continue-on-error: true
         run: .github/scripts/storm_late_build.sh
       - name: Pack the products
+        if: steps.reuse.outputs.run == ''
+        id: pack
         run: |
           .github/scripts/storm_late_build.sh restore
+          [ ! -d build/dd/Build/Products/LateCard/Amika.app ] || echo "control=yes" >> "$GITHUB_OUTPUT"
           tar -C build/dd/Build -czf "$RUNNER_TEMP/products.tgz" Products
           ls -la "$RUNNER_TEMP/products.tgz" | awk '{ print "STORM-BUILD products " $5 " bytes" }'
       - uses: actions/upload-artifact@v4
@@ -162,6 +191,41 @@ jobs:
           path: ${{ runner.temp }}/products.tgz
           retention-days: 3
           compression-level: 0
+      # Empty: its name says what the products above were made from.
+      - name: What this build was made from
+        id: made
+        if: steps.reuse.outputs.key != '' && steps.reuse.outputs.run == ''
+        run: echo "${{ needs.plan.outputs.app_ref }}" > "$RUNNER_TEMP/made-of"
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success' && steps.watch.outcome == 'success'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}-watch
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success' && steps.pack.outputs.control == 'yes'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}-control
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: steps.made.outcome == 'success' && steps.pack.outputs.control == 'yes' && steps.watch.outcome == 'success'
+        with:
+          name: storm-products-${{ steps.reuse.outputs.key }}-watch-control
+          path: ${{ runner.temp }}/made-of
+          retention-days: 3
+      # Asked for only to see whether the code compiles: the Watch's failure must show too.
+      - name: Both apps were built
+        if: contains(needs.plan.outputs.jobs, ',release-build,')
+        run: |
+          echo "STORM-BUILD iPhone and Watch: ${{ steps.reuse.outputs.run != '' && 'from another run' || steps.watch.outcome }}"
+          [ -n "${{ steps.reuse.outputs.run }}" ] || [ "${{ steps.watch.outcome }}" = success ]
 
   # Item 2: the Release app, no test switch, her mind on a small real GGUF, the real crisis screen and voice, through
   # 50 turns of made-up chat (StormRealPathUITests): long, short, emoji, a fast burst, one sent while she answers,
@@ -392,6 +456,9 @@ jobs:
             'process == "Amika" AND (messageType == error OR messageType == fault) AND (subsystem CONTAINS "audio" OR subsystem CONTAINS "avfaudio" OR subsystem BEGINSWITH "amika")' \
             2>/dev/null | sed -E 's#/[^ ]*/#.../#g' | cut -c25-260 | awk '/udio|icrophone|nput|ession/ && !seen[substr($0, 40, 120)]++ { print "STORM-WATCHMIC " $0; if (++n == 15) exit }' \
             | tee -a build/watch.log || true
+          # And whether a program that is not the app can hear there, with the clip still playing (storm_mic.sh).
+          xcrun simctl terminate "$WATCH" "$WATCH_BUNDLE" 2>/dev/null || true
+          .github/scripts/storm_mic.sh "$SIM" "$WATCH" | tee -a build/watch.log
           # The crisis bar from the Watch: the same loop with the made-up crisis line.
           .github/scripts/storm_voice.sh stop build/watch-loop.pid
           .github/scripts/storm_voice.sh loop build/watch-loop.pid crisis | tee -a build/watch.log
@@ -479,6 +546,10 @@ jobs:
         if: always()
         run: |
           mkdir -p shard
+          # What stood beside the crisis card, against the app's own care lines: here, where the app's code is.
+          for f in bar watch; do
+            [ ! -f "build/$f.log" ] || python3 .github/scripts/storm_care_lines.py judge --log "build/$f.log" | tee -a "build/$f.log"
+          done
           for f in product-bar bar voice watch download machine; do [ -f "build/$f.log" ] && cp "build/$f.log" shard/; done
           echo "${APP_SHA:-}" > shard/app
           python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count > shard/crashes || echo unread > shard/crashes
@@ -520,6 +591,100 @@ jobs:
         run: |
           mkdir -p logs
           python3 .github/scripts/storm_bar_shards.py --logs logs --seed "${{ matrix.seed }}" --shards "$SHARDS" $CONTROL
+
+  # Every surface, on screen (docs/briefs/release-gate.md step 2): the Release app the product bar runs, pictured on
+  # each surface the person sees, with no art imported, with the made-up test pack, and the app's own screens again in
+  # dark mode at a large text size. Pictures are base64 JPEGs in the log (.github/scripts/screens_from_log.py); a
+  # SCREENS-LOOK line per picture says which look of hers is on it, read from its pixels. Fails when the drawn
+  # character is on any (R-27806) or a surface was not captured. A release record names this run.
+  release-screens:
+    needs: [plan, release-build]
+    if: contains(needs.plan.outputs.jobs, ',release-screens,')
+    runs-on: macos-15
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app commit, with this run's harness
+        run: |
+          cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
+          "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}
+      - name: Her mind's file (cache)
+        id: mind-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind's file (Qwen2.5-0.5B-Instruct q4_0, pinned; storm_mind.sh)
+        run: .github/scripts/storm_mind.sh "$RUNNER_TEMP/mind/small.gguf"
+      # Now, not after the job: a job that fails later saves nothing. Another Mac may have saved it first.
+      - name: Her mind's file (keep)
+        if: steps.mind-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mind
+          key: ${{ env.PROBE_MIND_KEY }}
+      - name: Her mind (Qwen2.5-0.5B-Instruct q4_0, pinned) and the simulator
+        timeout-minutes: 15
+        run: |
+          mkdir -p build/dd/Build
+          tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
+          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+      # One Mac, one simulator at a time: the iPhone's passes, then the Watch's (three processors do not carry both; run
+      # 50974316515's first pass took twice its second). Every step has its own limit, so none uses up the rest.
+      - name: No art imported, iPhone
+        timeout-minutes: 35
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass none iphone
+      - name: The made-up test pack, iPhone
+        timeout-minutes: 25
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack iphone
+      - name: The app's screens, dark, large text
+        timeout-minutes: 14
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack-dark-large iphone
+      # What a hang is read beside: a slow Mac and a slow app told apart.
+      - name: This Mac's own speed (storm_machine.py)
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(sed -n 's/^TAG=//p' tools/mind/fetch_llama_xcframework.sh)
+          python3 amika-brain/tools/llama_release.py --tag "$TAG" --platform macos-arm64 --dir "$RUNNER_TEMP/llama" > "$RUNNER_TEMP/llama.env"
+          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
+          (set -a; . "$RUNNER_TEMP/llama.env"
+           python3 .github/scripts/storm_machine.py --bench "$LLAMA_BENCH" --model "$RUNNER_TEMP/mind/small.gguf" --when after-iphone) | tee -a build/screens.log
+      - name: The Watch simulator, in the iPhone's place
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh watch build/dd/Build/Products
+      - name: No art imported, Watch
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass none watch
+      - name: The made-up test pack, Watch
+        timeout-minutes: 10
+        continue-on-error: true
+        run: .github/scripts/storm_shots.sh pass pack watch
+      - name: The screens (SCREENS-SUMMARY)
+        if: always()
+        run: |
+          .github/scripts/storm_shots.sh end
+          python3 .github/scripts/storm_hangs.py report --seen build/hangs.json --log build/screens.log | tee -a build/screens.log
+          python3 .github/scripts/storm_screens.py summary --log build/screens.log
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

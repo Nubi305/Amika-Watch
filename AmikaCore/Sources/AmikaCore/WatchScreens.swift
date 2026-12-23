@@ -121,12 +121,18 @@ extension TalkFailure {
         switch self {
         case .micDenied, .micSilent: .typeInstead
         case .watchNotPaired: nil
-        case .iPhoneNotReachable, .didNotHear, .tooSlow, .bridge: .retry
+        // watch-alive: "I'm not sure it went through" asks for no second telling; the iPhone may still answer it.
+        case .linkLost(.unknown), .linkLost(.done): nil
+        case .iPhoneNotReachable, .didNotHear, .tooSlow, .linkLost, .bridge: .retry
         }
     }
 }
 
 extension TalkState {
+    /// watch-alone: with no iPhone, a spoken turn cannot be read on the Watch, a typed or dictated one can (WatchLone): the
+    /// Type screen is offered beside Retry.
+    public var offersTypingToo: Bool { self == .failed(.iPhoneNotReachable) || self == .failed(.linkLost(.notSent)) }
+
     /// The button under a failed turn, or nil.
     public var failureAction: TalkFailureAction? {
         if case .failed(let failure) = self { return failure.action }
@@ -753,6 +759,11 @@ public enum WatchHomeLayout {
     }
     /// Spec 4.1: "Last Amika text (2 lines max, truncated)".
     public static let lastTextLines = 2
+    /// How many lines of her last reply the Watch's Home shows: twice as many at the accessibility sizes, and all of
+    /// them (nil: no limit) while the crisis card is beside it (ship-fix 3: her fixed care line is never cut).
+    public static func lastTextLimit(care: Bool, accessibilityText: Bool) -> Int? {
+        care ? nil : lastTextLines * (accessibilityText ? 2 : 1)
+    }
     /// The gap between the bottom buttons.
     public static let buttonGap: Double = AmikaSpacing.s
 
@@ -787,6 +798,13 @@ public enum WatchTalkLayout {
     /// The Talk button row's height (AmikaPrimaryButtonStyle(minHeight: minTap + 4)).
     public static let buttonRowHeight: Double = AmikaSpacing.minTap + 4
 
+    /// Whether Talk's middle (her face, or Type instead) takes its place. Not when the Talk button itself is Retry, nor
+    /// under the link's own words: with them, three lines on a 40 mm Watch went under the clock.
+    public static func showsStage(_ state: TalkState) -> Bool {
+        if case .failed(.linkLost) = state { return false }
+        return state.failureAction != .retry
+    }
+
     /// Her face while her words are up: never below this (smaller, not hidden)...
     public static let smallestStreamFace: Double = 32
     /// ...and no more than this, so her words keep the room.
@@ -811,6 +829,27 @@ public enum WatchTalkLayout {
     /// Whether Talk shows her streamed words in place of the transcript: from her first words until the next turn
     /// (the stream is reset when listening starts again).
     public static func showsStream(streamText: String) -> Bool { !streamText.isEmpty }
+
+    /// What takes Talk's room above her face.
+    public enum Room: Sendable, Equatable {
+        /// Her streamed words, with the crisis card under them in the same scroll.
+        case words
+        /// The crisis card, before any of her words (they are slow, failed, or never come): it comes first in the scroll.
+        case card
+        /// What she said before.
+        case lines
+    }
+
+    /// care-after (the lead, 2026-12-22): a card that is up never waits for her words, and it is given their room at once.
+    /// In the lines' layout (her 52 pt face, the state line and wider gaps) the 40 mm Watch had about 21 pt left for it.
+    public static func room(streamText: String, cardUp: Bool) -> Room {
+        showsStream(streamText: streamText) ? .words : (cardUp ? .card : .lines)
+    }
+
+    /// The height the card's scroll gets: all but the smallest face, the Talk buttons, `extra` (the Lite badge) and the gaps.
+    public static func cardRoom(visibleHeight: Double, extra: Double = 0) -> Double {
+        max(0, visibleHeight - smallestStreamFace - buttonRowHeight - extra - 2 * AmikaSpacing.xs)
+    }
 }
 
 public enum SwipeDirection: Sendable, Equatable {
@@ -832,6 +871,8 @@ public enum SwipeDirection: Sendable, Equatable {
 /// Where a screen can be sent from outside its own buttons: a swipe, or "Open Digest" on the hourly (spec 4.4 step 7).
 public enum WatchRoute: String, Sendable, Equatable {
     case digest, settings
+    /// watch-alive step 3: a Talk asked from outside (her line, Siri, the control) shows on the Talk screen.
+    case talk
 }
 
 public enum WatchSwipe {

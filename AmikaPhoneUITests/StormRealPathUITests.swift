@@ -1,4 +1,5 @@
 // Runs on the macOS runner (.github/workflows/stability.yml, jobs real-path and soak); not compiled in the Linux container.
+import AmikaCore
 import XCTest
 
 /// crash-storm (docs/briefs/crash-storm.md, items 2 and 5): the Release app as TestFlight ships it, with no test
@@ -157,7 +158,8 @@ final class StormRealPathUITests: XCTestCase {
         String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
     }
 
-    /// Her newest whole line and how many badges of each mind are on screen: "phone" ("on iPhone" badge) or "lite".
+    /// Her newest whole line and how many badges of each kind are on screen: `mind=` counts "on iPhone" (made on this
+    /// iPhone, a fixed line too: not how often her mind wrote; `madeBy` says that), `lite=` Lite's.
     /// Run 50728283292 ended five turns with her-mind-lines=0; this says what she said instead. Made-up chat on a tiny
     /// made-up-story model only (D-009): no one's words.
     static func newestLine(_ app: XCUIApplication) -> String {
@@ -186,7 +188,7 @@ final class StormRealPathUITests: XCTestCase {
 
     /// The job names the mind it put on the iPhone (STORM_MIND, "stand-in" for the small one); her real one otherwise.
     static func madeBy(_ app: XCUIApplication, _ env: [String: String]) -> String {
-        StormChat.now(app).madeBy(mind: env["STORM_MIND"] ?? "her-mind")
+        StormChat.now(app).madeBy(mind: env["STORM_MIND"] ?? "her-mind", fixed: { CareReply.isFixed($0) })
     }
 
     static func newestIsHerMinds(_ app: XCUIApplication) -> Bool { StormChat.now(app).newestIsHerMinds }

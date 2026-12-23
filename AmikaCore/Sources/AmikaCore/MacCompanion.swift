@@ -448,18 +448,22 @@ public struct MacNoticePlanner: Sendable, Equatable {
 
 // MARK: Crisis care on the Mac (D-31, D-68)
 
-/// The Mac talks through whole replies (`POST /talk`, `POST /audio`), not the stream: the Bridge's verdict is the
-/// reply's `care`, and it goes on her chat line, where the window shows `CrisisCard.forReply` and the medical note.
-/// When the turn fails before the Bridge answers, the phrase backstop reads what he typed (never when the card is
-/// switched off). Spoken words that never reached the Bridge were never heard: nothing to read.
+/// The Bridge's verdict is the reply's `care`, and it goes on her chat line, where the window shows
+/// `CrisisCard.forReply` and the medical note. The card never waits for that line (care-after M5, TurnCards): the phrase
+/// backstop reads what they typed at Send and what they said as soon as it is heard (never when the card is switched
+/// off), and the stream's `care` event brings the Bridge's flag while she is still answering. So a turn that fails
+/// before the Bridge answers has its card too.
 public enum MacCare {
     /// What her chat line carries for a reply the Bridge made.
     public static func forReply(_ reply: TalkResponse) -> CareNotice? { reply.care }
 
-    /// What the error line carries when the turn failed: the backstop's verdict on the typed words, or nil.
-    public static func forFailure(typed: String?, settings: AmikaSettings) -> CareNotice? {
-        CrisisBackstop.care(forUserText: typed, bridge: nil, cardEnabled: settings.crisisCard)
+    /// The backstop's verdict on their words, typed or heard: the card is up at once, and stays when the turn fails.
+    public static func atOnce(_ words: String?, settings: AmikaSettings) -> CareNotice? {
+        CrisisBackstop.care(forUserText: words, bridge: nil, cardEnabled: settings.crisisCard)
     }
+
+    /// The fixed line a card lands beside when her turn ended without a line of hers (stopped, talked over, cut).
+    public static func cutLine(anyWords: Bool) -> String { anyWords ? LateFlag.lineNothingUndone : StreamRelay.stoppedLine }
 
     /// The card is never left behind a click: a turn that carries one opens the full window (the desk window shows
     /// only her face and her line). The medical note alone does not.
@@ -566,7 +570,7 @@ public enum MacArtPack {
     public static func statusLine(drawn: Bool, syncing: Bool, onDisk: Bool) -> String {
         if drawn { return "From the Bridge on this Mac" }
         if syncing { return "Downloading…" }
-        return onDisk ? "Drawn face (the downloaded art could not be shown)" : "Drawn face"
+        return onDisk ? "Not shown (the downloaded art could not be read)" : "Not imported"
     }
 }
 
@@ -873,37 +877,96 @@ public struct MacStreamTurn: Sendable, Equatable {
         case play(Data)
         /// The turn is over: her whole line (and its care notice) for the chat. Its voice already played.
         case finish(TalkResponse)
+        /// The Bridge's screening flagged the words while she is still answering: the card, now (care-after M5).
+        case care(CareNotice)
         case nothing
     }
 
     public private(set) var words = ""
     public private(set) var finished = false
+    /// Message E (care-after): the turn is flagged: none of her words are shown or said until the reply is whole and has
+    /// passed the care check (CareReply), and then only what it says of them.
+    public private(set) var flagged = false
+    /// The flag landed on words a mind wrote freely that were already out: the turn is over with this fixed line.
+    public private(set) var takenBack: TalkResponse?
+    private var his = ""
+    private let emergency: String
+    private var heldVoice = Data()
+    private var care: CareNotice?  // one that came while she spoke stands (M5)
 
-    public init() {}
+    /// `his`: their typed words (a spoken turn's come with the stream), read by the phrase backstop at once.
+    /// `emergency`: the help card's number on this Mac (CareReply.emergency).
+    public init(his: String = "", emergency: String = "") {
+        self.emergency = emergency
+        self.his = his
+        flagged = Self.flags(his)
+    }
+
+    private static func flags(_ words: String) -> Bool {
+        CrisisBackstop.care(forUserText: words, cardEnabled: true)?.showsCard == true
+    }
+
+    /// Whether what is out of her words may stay beside the card.
+    public var wordsMayStay: Bool { words.isEmpty || CareReply.passes(words, emergency: emergency) }
+
+    private mutating func flag(_ care: CareNotice?) {
+        flagged = true
+        guard !wordsMayStay else { return }
+        finished = true
+        words = CareReply.line
+        var reply = TalkResponse(text: words, avatarState: "idle")
+        reply.care = care
+        takenBack = reply
+    }
+
+    /// The whole reply on a flagged turn: its own voice only when no word of it was changed.
+    private func checked(_ reply: TalkResponse) -> TalkResponse {
+        guard flagged else { return reply }
+        var out = reply
+        out.text = CareReply.said(reply.text, his: his, check: CareReply.Check(flagged: true, emergency: emergency))
+        if out.text != reply.text { out.avatarState = "idle" }
+        out.audioBase64 = out.text == reply.text && !heldVoice.isEmpty ? heldVoice.base64EncodedString() : nil
+        return out
+    }
 
     public mutating func step(_ event: StreamEvent) -> Step {
         guard !finished else { return .nothing }
         switch event {
         case .transcript(let text):
+            his = text
+            if Self.flags(text) { flag(CrisisBackstop.care(forUserText: text, cardEnabled: true)) }
             return .heard(text)
         case .text(let delta):
+            guard !flagged else { return .nothing }
             words += delta
             return .words(words)
         case .sentence(let sentence):
+            guard !flagged else {
+                heldVoice.append(sentence.audio ?? Data())
+                return .nothing
+            }
             return sentence.audio.map(Step.play) ?? .nothing
         case .done(let done):
+            if done.care?.notice.answersWithTheFixedLine == true { flag(done.care?.notice) }
+            if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: done.text, avatarState: done.avatarState, fallback: done.fallback, error: done.error,
                                      emotion: done.emotion)
-            reply.care = done.care?.notice
-            return .finish(reply)
+            reply.care = done.care?.notice ?? care
+            return .finish(checked(reply))
         case .error(let failure):
             // Nothing of hers could go out: the Bridge's fallback line, as a 503 from /talk carried it.
+            if failure.care?.notice.answersWithTheFixedLine == true { flag(failure.care?.notice) }
+            if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
-            reply.care = failure.care?.notice
-            return .finish(reply)
-        case .status, .tool, .approval, .care:  // .care: made on the iPhone only
+            reply.care = failure.care?.notice ?? care
+            return .finish(checked(reply))
+        case .care(let care):
+            if care.notice.showsCard { self.care = care.notice }
+            if care.notice.answersWithTheFixedLine { flag(care.notice) }  // one only a model gave: the card, and her own reply
+            return .care(care.notice)
+        case .status, .tool, .approval:
             return .nothing
         }
     }

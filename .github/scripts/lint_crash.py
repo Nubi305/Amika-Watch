@@ -108,7 +108,9 @@ ALLOWED: list[tuple[str, str, str]] = [
      "the iPhone's hang watch, run() on its own Thread (\"PhoneHangWatch\", start()), never main: it is what reports "
      "a main thread that stopped answering, as MainStallWatch does on the Watch (0.5 s, 0.1 s while her checkup's window is open)"),
     ("AmikaPhone/Services/PhoneFreezeProbe.swift", "Thread.sleep(forTimeInterval: pause)",
-     "the freeze probe, run() on its own Thread (\"PhoneFreezeProbe\", start()), never main; at most 0.25 s at a time"),
+     "the freeze probe, run() on its own Thread (\"PhoneFreezeProbe\", start()), never main; at most 0.2 s at a time"),
+    ("AmikaPhone/Services/PhoneFreezeProbe.swift", "wake.wait()",
+     "the freeze probe's own Thread, parked while main is idle; main only signals it, and never waits on it"),
     ("AmikaPhone/Services/PhoneFreezeProbe.swift", "Thread.sleep(forTimeInterval: 3)",
      "a DEBUG build's freeze made on purpose (-AmikaUITestForceFreeze), so a UI test sees the probe catch it"),
     ("AmikaCore/Sources/AmikaCore/BrainLearn.swift", "usleep(10_000)",

@@ -313,7 +313,7 @@ public final class CoreTurn: EvalTurn {
         memory.at(storeNow)
         let name = try keeper.keepOrThrow(BrainKeptTurn(turnId: id, text: user, reply: reply, raw: raw))
         if !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
-        if learn {
+        if learn && !memory.store.isCare(turnId: id) {  // care-after: a turn of the episode teaches her nothing
             toLearn.append((user, reply, storeNow))
             if toLearn.count > 5 { toLearn.removeFirst() }
         }

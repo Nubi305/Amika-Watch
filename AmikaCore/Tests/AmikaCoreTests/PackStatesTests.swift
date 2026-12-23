@@ -22,14 +22,14 @@ struct PackStatesTests {
         #expect(!missing.contains(.blink))
         #expect(missing.contains(.talk))   // one vowel is not the five
         #expect(missing.contains(.walk) && missing.contains(.body))
-        #expect(PackState.missingLine(missing)?.hasSuffix("She draws those herself.") == true)
+        #expect(PackState.missingLine(missing)?.hasSuffix("She goes without those.") == true)
     }
 
     @Test func aFullPackMissesOnlyWhatItLacks() throws {
         let m = try manifest(eyes: ["closed", "happyClosed", "surprised"], mouth: ["a", "i", "u", "e", "o", "smile", "frown"],
                              clips: ["walk", "wave", "chin"])
         #expect(PackState.missing(in: [m]) == [.body])
-        #expect(PackState.missingLine([.body]) == "This pack has no body. She draws that herself.")
+        #expect(PackState.missingLine([.body]) == "This pack has no body. She goes without that.")
         #expect(PackState.missingLine([]) == nil)
     }
 

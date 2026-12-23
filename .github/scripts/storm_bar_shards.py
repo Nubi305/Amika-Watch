@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         texts["watch"] += "STORM-STOPPED watchcrisis: not asked in this run\n"
     only = "" if set(parts) >= {"texting", *LOGS} else ",".join(j for p in parts for j in JOURNEYS.get(p, (p,)))
     return storm_bar.report(realpath, texts["bar"], crashes, asked or 50, a.seed, texts["download"], texts["voice"], texts["watch"],
-                            watch_crashes, speeds, only, control=a.control, macs=macs)
+                            watch_crashes, speeds, only, control=a.control, macs=macs, app=next(iter(apps), ""))
 
 
 if __name__ == "__main__":

@@ -11,10 +11,10 @@ public enum PhoneHomeLayout {
     /// At the accessibility text sizes she shrinks so the text has room: this share of the window height.
     public static let faceShareLargeText = 0.36
     /// She may be wider than the screen (a portrait, cropped at the sides), at most this multiple of its width: at
-    /// 1.45 the drawing's sides past 0.155 and 0.845 of her square are cut; the drawn face (0.19 to 0.81) never is.
+    /// 1.45 the picture's sides past 0.155 and 0.845 of her square are cut; a face within 0.19 to 0.81 never is.
     public static let maxWidthMultiple = 1.45
-    /// Where words may start over her, as a share of her square from its top: below her chin. The drawn face's
-    /// chin is at 0.88 of the square and her hair ends at 0.90 (Shared/AmikaFace.swift, AmikaDrawing).
+    /// Where words may start over her, as a share of her square from its top: below her chin. A portrait's
+    /// chin is taken to be at 0.88 of the square at the lowest.
     public static let wordsStart = 0.90
     /// Never smaller than this, whatever the window.
     public static let minFace = 160.0
@@ -89,12 +89,20 @@ public enum PhoneHomeLayout {
     public static let aboveShare = 0.3
 
     /// `width` x `height`: the space between the greeting and the message bar. `aspect`: her figure's width over its
-    /// height (the pack's canvas, or the drawn body's framing).
+    /// height (the pack's canvas).
+    /// `care` (ship-fix 3): the crisis card is on Home. Her fixed care line and the card's numbers are never cut: her
+    /// words go above her with all the height there is (the page shows them at their own height and she takes what
+    /// they leave), never in the narrow column beside her and never in the 0.3 band, where screens run 51317083583
+    /// showed the line ending at "call", the number and the card below the band's edge.
     public static func fullBodyPlan(width: Double, height: Double, aspect: Double,
                                     padding: Double = AmikaSpacing.phonePadding,
-                                    spacing: Double = AmikaSpacing.s) -> FullBodyPlan {
+                                    spacing: Double = AmikaSpacing.s, care: Bool = false) -> FullBodyPlan {
         let room = max(1, width - 2 * padding)
         func fit(_ h: Double) -> (w: Double, h: Double) { fullBodyFit(width: width, height: h, aspect: aspect, padding: padding) }
+        if care {
+            let least = fit(0)
+            return FullBodyPlan(figureWidth: least.w, figureHeight: least.h, beside: false, besideWidth: 0, aboveHeight: max(0, height))
+        }
         let whole = fit(height)
         let besideWidth = room - whole.w - spacing
         if besideWidth >= besideMinWidth {
