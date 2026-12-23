@@ -15,7 +15,7 @@ import XCTest
 /// Only the Stability jobs run it (`STORM_RUN=1`): ci.yml's UI suites skip it.
 /// Her own mind must have answered: a reply made by her mind on the iPhone carries the "on iPhone" badge
 /// (`phoneBadge`), a Lite one the "lite" badge; with no `phoneBadge` the real path did not run and the test fails.
-/// Lines printed: `STORM-TURN n kind alive answered ms`, `STORM-CRASH turn n kind`, `STORM-REALPATH summary`. The
+/// Lines printed: `STORM-SEND turn message at`, `STORM-TURN n kind alive answered ms`, `STORM-CRASH turn n kind`, `STORM-REALPATH summary`. The
 /// soak (`STORM_TURNS=200`) also writes the turn it is on to /tmp/amika-storm/turn, where the job's sampler reads
 /// the app's memory footprint at turns 1, 50, 100 and 200.
 final class StormRealPathUITests: XCTestCase {
@@ -92,6 +92,15 @@ final class StormRealPathUITests: XCTestCase {
     /// from Send, as the person waits for it. Run 51137359054 counted 5 to 16 s of the test's own typing in every turn.
     private var sentAt: Date?
     private var typedMs = 0
+    private var turnNow = 0, sentNow = 0  // the turn under way and how many messages it has sent (STORM-SEND)
+
+    /// The simulator's clock, as the app's stage log writes it: storm_replies.py joins the two.
+    private let clock: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm:ss.SSS"
+        return f
+    }()
 
     private func type(_ app: XCUIApplication, _ text: String) -> Bool {
         let began = Date()
@@ -103,6 +112,8 @@ final class StormRealPathUITests: XCTestCase {
         guard poll(app, until: { send.exists && send.isHittable }) else { return false }
         typedMs += Int(Date().timeIntervalSince(began) * 1000)
         if sentAt == nil { sentAt = Date() }  // before the tap: XCTest's wait for a still app counts as hers, never the reverse
+        sentNow += 1
+        print("STORM-SEND turn=\(turnNow) message=\(sentNow) at=\(clock.string(from: Date()))")
         send.tap()
         return true
     }
@@ -245,7 +256,7 @@ final class StormRealPathUITests: XCTestCase {
             // The first turns cover every kind once, then the generator picks.
             let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
             let started = Date()
-            (sentAt, typedMs) = (nil, 0)
+            (sentAt, typedMs, turnNow, sentNow) = (nil, 0, n, 0)
             let answered = turn(app, kind, &rng)
             let ms = Int(Date().timeIntervalSince(sentAt ?? started) * 1000)
             slowest = max(slowest, ms)

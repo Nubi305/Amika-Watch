@@ -455,6 +455,10 @@ jobs:
           xcrun simctl spawn "$SIM" log show --last 240m --style compact \
             --predicate 'subsystem == "amika.phone" AND category == "stage"' > build/stages.log 2>/dev/null || true
           python3 .github/scripts/storm_stages.py build/stages.log | head -400
+          # Each reply of a burst or a while-answering turn by itself; the verdict's note reads them from the turns' log.
+          if [ -f build/product-bar.log ]; then
+            python3 .github/scripts/storm_replies.py --turns build/product-bar.log --stages build/stages.log | tee -a build/product-bar.log
+          fi
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true

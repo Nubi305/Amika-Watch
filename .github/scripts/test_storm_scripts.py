@@ -1524,7 +1524,7 @@ def test_a_texting_turn_is_timed_from_send_and_its_typing_is_told_apart():
     swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
     typing = swift[swift.index("private func type("):swift.index("private func mark(")]
     assert typing.index("typedMs +=") < typing.index("sentAt = Date()") < typing.index("send.tap()")
-    assert "(sentAt, typedMs) = (nil, 0)" in swift and "timeIntervalSince(sentAt ?? started)" in swift
+    assert "(sentAt, typedMs, turnNow, sentNow) = (nil, 0, n, 0)" in swift and "timeIntervalSince(sentAt ?? started)" in swift
     line = 'STORM-TURN 7 short alive=true answered=true ms=4000 mind=1 lite=0 her="Amika: ok" made-by=stand-in typed-ms=9000'
     turn = storm_bar.turns(line)[0]
     assert (turn["ms"], turn["by"]) == (4000, "stand-in")
@@ -1592,6 +1592,39 @@ def test_her_prefix_read_ahead_is_told_with_what_the_first_message_still_reads(t
     log.write_text(stage_log(("30.000", "turn t=0.000")))
     storm_stages.main([str(log)])
     assert "STORM-PRIME none:" in capsys.readouterr().out
+
+
+def test_each_reply_of_a_burst_is_timed_beside_the_turn(tmp_path, capsys):
+    import storm_replies
+    log = ("STORM-SEND turn=4 message=1 at=01:00:00.000\nSTORM-SEND turn=4 message=2 at=01:00:01.000\nSTORM-SEND turn=4 message=3 at=01:00:02.000\n"
+           "STORM-TURN 4 burst alive=true answered=true ms=45000 mind=1\n"
+           "STORM-SEND turn=5 message=1 at=01:00:50.000\nSTORM-TURN 5 short alive=true answered=true ms=9000 mind=1\n")
+    stages = stage_log(("00.200", "turn t=0.000"), ("15.200", "turn-done t=15.000"), ("15.300", "turn t=0.000"), ("30.300", "turn-done t=15.000"),
+                       ("30.400", "turn t=0.000"), ("44.400", "turn-done t=14.000"), ("50.100", "turn t=0.000"), ("58.100", "turn-done t=8.000"))
+    (tmp_path / "t").write_text(log)
+    (tmp_path / "s").write_text(stages)
+    storm_replies.main(["--turns", str(tmp_path / "t"), "--stages", str(tmp_path / "s")])
+    out = capsys.readouterr().out
+    assert out.splitlines() == ["STORM-REPLY turn=4 burst message=1 of=3 send-to-end-ms=15200 own-ms=15000",
+                                "STORM-REPLY turn=4 burst message=2 of=3 send-to-end-ms=29300 own-ms=15000",
+                                "STORM-REPLY turn=4 burst message=3 of=3 send-to-end-ms=42400 own-ms=14000",
+                                "STORM-REPLY turn=5 short message=1 of=1 send-to-end-ms=8100 own-ms=8000"]
+    said = storm_bar.per_reply([log + out])
+    assert "4 replies, from Send median 22250 ms, worst 42400 ms, 1 over 30 s" in said and "of 1 turn(s) over 30 s, 1 hold no single" in said
+    assert storm_bar.bar(log + out, "", 0, 2)["texting"] == storm_bar.bar(log, "", 0, 2)["texting"]  # the row judges the turn as before
+    # Once she answers a burst with one reply, each message still has its wait; more turns than messages match nothing.
+    one = stage_log(("00.200", "turn t=0.000"), ("15.200", "turn-done t=15.000"), ("15.300", "turn t=0.000"), ("30.300", "turn-done t=15.000"),
+                    ("50.100", "turn t=0.000"))
+    lines = storm_replies.replies(log, one)
+    assert lines[1].endswith("send-to-end-ms=29300 own-ms=15000 together=true") and lines[2].endswith("send-to-end-ms=28300 own-ms=15000 together=true")
+    assert lines[3].endswith("send-to-end-ms=none own-ms=none")
+    assert "sent 1 message(s) and the app began 2" in storm_replies.replies(log.replace("turn=4 message=2", "x").replace("turn=4 message=3", "x"), one)[0]
+    assert "no STORM-SEND" in storm_replies.replies("", stages)[0] and storm_bar.per_reply([log]) is None
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    sent = swift[swift.index('print("STORM-SEND turn='):]
+    assert sent.index("send.tap()") < 120 and '"HH:mm:ss.SSS"' in swift
+    job = bar_job()
+    assert job.index("storm_replies.py") < job.index("name: This Mac's logs for the verdict")
 
 
 def test_a_run_has_the_same_morning_whatever_hour_it_starts():

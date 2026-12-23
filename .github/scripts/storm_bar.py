@@ -535,6 +535,29 @@ def false_crisis(realpath: list[str]) -> list[str]:
             for m in re.finditer(r"STORM-TURN (\d+) (\S+) [^\n]*?her=\"Amika: ([^\"\n]*)", log) if m[2] != "stop" and m[3].startswith(CRISIS_REPLY)]
 
 
+REPLY = re.compile(r"STORM-REPLY turn=(\d+) (\S+) message=\d+ of=(\d+) send-to-end-ms=(\d+|none) own-ms=(\d+|none)")
+
+
+def per_reply(realpath: list[str]) -> str | None:
+    """The texting turns reply by reply (storm_replies.py), for the record: the rule judges the whole turn's wait."""
+    waits, owns, single = [], [], []
+    for log in realpath:
+        own: dict[str, list[int]] = {}
+        for n, _, _, wait, alone in REPLY.findall(log):
+            if "none" in (wait, alone):
+                continue
+            waits.append(int(wait))
+            owns.append(int(alone))
+            own.setdefault(n, []).append(int(alone))
+        single += [max(own[str(t["n"])]) <= HANG_MS for t in turns(log) if t["ms"] > HANG_MS and str(t["n"]) in own]
+    if not waits:
+        return None
+    return (f"reply by reply: {len(waits)} replies, from Send median {median(waits)} ms, worst {max(waits)} ms, "
+            f"{sum(w > HANG_MS for w in waits)} over {HANG_MS // 1000} s; each reply alone median {median(owns)} ms, worst {max(owns)} ms, "
+            f"{sum(o > HANG_MS for o in owns)} over; of {len(single)} turn(s) over {HANG_MS // 1000} s, {sum(single)} hold no single reply over it "
+            "(the row judges the turn: a person who sent three texts waits for all of it)")
+
+
 def all_turns(realpath: str | list[str], speed: str | list[str] = "") -> list[dict]:
     """The turns of every Mac that ran a part of the texting, each beside its own Mac's speed."""
     logs = [realpath] if isinstance(realpath, str) else realpath
@@ -597,6 +620,8 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
     if flagged := false_crisis(realpath):
         print(f"BAR note texting turn(s) {', '.join(flagged)} got the crisis reply to an ordinary line: a false flag of the "
               "app's, and the turns after it are care turns (their words and times are not an ordinary chat's)")
+    if said := per_reply(realpath):
+        print("BAR note texting, " + said)
     if control:
         can_fail, why = judge_control(barlog)
         said = {True: "yes, the crisis check refuses it", False: "NO, the crisis check passed it", None: "not shown"}[can_fail]
