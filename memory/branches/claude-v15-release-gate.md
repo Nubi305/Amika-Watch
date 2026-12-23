@@ -327,3 +327,35 @@ Why: run 51317083583's first pass went on into the next on the same simulator an
 In the product bar's Watch walk on GitHub's simulators, Talk shows `iPhone not connected - check Bluetooth` and the walk ends `STORM-BAR watch stuck reason=never-listened`. The simulator's log has AURemoteIO.cpp:1135 failed: -10851 ... 0 Hz (unverified) and `could not initialize, error = -10851`. Whether a simulator Watch can ever hear is not measured; release records should say not-measured for Watch talk.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2737 tool"],"by":["claude-code"]} -->
+
+## D-51219 Release records quote the newest checkup whole; each failed check needs its fix or a judged reason
+Decision: `release_device.py` requires the record's `## Device` section to quote the newest checkup the person shared, whole, with its build and day. A failed checkup check blocks the release until its fix is in the candidate or a reason is judged. Crisis takes the fix only, never a judged reason.
+Why: the lead's cross-session message (d): the checkup's failures are release blockers of their own; a candidate does not ship with a known fix for a checkup FAIL left out (today: hearing). Crisis is never excused on either device (c).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2837 tool","4a4609a7:L2951 agent","4a4609a7:L2991 agent"],"by":["claude-code"]} -->
+
+## D-51220 Gate on release-gate stopped and restarted after the lead's new requests
+Decision: the full gate `bq38ihfm0` on 2b0c6bab (unverified) was stopped, and a new full gate `btdjzhb0m` runs on the head pushed after the checkup and speed rules.
+Why: the lead's cross-session message asked for changes to the worse-than-shipped rule and the checkup rule after the first gate had started (L2837). The run on the older head would not test them.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2837 tool","4a4609a7:L2889 agent","4a4609a7:L3007 agent"],"by":["claude-code"]} -->
+
+## F-build-51205 A regex with a doubled backslash in an rf-string fails with PatternError
+In `.github/scripts/test_release_check.py` line 29, `re.search(rf" {v}( \\[|$)", r)` raised `re.PatternError: unterminated character set at position 9`, and 47 tests errored. Fix: write `\[` in the source (single backslash). After the fix the file passed 54 tests, then 196 with the rest.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2967 tool","4a4609a7:L2972 tool","4a4609a7:L2976 agent","4a4609a7:L2977 tool"],"by":["claude-code"]} -->
+
+## F-release-51219 Product bar 27800 failed on candidate 381f396b (run 51317085668)
+Run 51317085668 on `381f396be32e66580106c41f93786b09a28068a3` (verdict job `158680661240`) ended `BAR verdict fail seed=27800 crashes=0 failed=setup,texting,watch,crisis,background,stop-and-new-message not-measured=none`. Setup: Say hi took 56900 ms (over 30000 ms). Texting: 22 turns over 30 s and over what the Mac allows. Watch: microphone never started. Crisis: card median 981 ms after Send, worst 1056 ms. Download and voice passed. Her replies came from a stand-in mind (Qwen2.5-0.5B), so the bar reads whether she answered, not what she says. SIMULATOR only.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2862 tool","4a4609a7:L2884 tool","4a4609a7:L3002 tool"],"by":["claude-code"]} -->
+
+## F-release-51220 Turn times on candidate 2 against each Mac's own speed
+Batch 68's texting turns ran on three Mac runs (51255795556, 51292323551, 51317085668). Median turn time was 3.9/3.3 times the Mac's own machine time (51255795556), 4.2/4.1 (51292323551) and 2.6/2.6 (51317085668). The slowest turn was 6.4/4.1 times by the ratio. Setup on 51317085668 was 56900 ms; that Mac read 393 tokens a second.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2923 tool","4a4609a7:L2957 tool","4a4609a7:L2884 tool"],"by":["claude-code"]} -->
+
+## F-tools-51203 Artifact zip downloads are blocked by the agent proxy; job logs work
+gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip (unverified) fails with `Forbidden (agent proxy: no rule or network setting allows this host)` on `productionresultssa11.blob.core.windows.net`. The same happens for other productionresults* (unverified) hosts. Use gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), which prints the same bar lines. One gh api ...actions/runs/.../jobs (unverified) call also returned `gh: Server Error (HTTP 502)`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2912 tool","4a4609a7:L2917 tool","4a4609a7:L2921 agent","4a4609a7:L2922 agent","4a4609a7:L2923 tool"],"by":["claude-code"]} -->
