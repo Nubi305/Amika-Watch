@@ -103,3 +103,46 @@ Downloading a CI artifact zip through gh api (the artifacts/<id>/zip endpoint) w
 With web.step asking first, a click that needed a yes did not keep its arguments across the hold, so the approved press did not run; one of the 20 scripted tasks (task 17) failed under the shipped defaults in the dry run. Fix in bridge/eyes/job.py: the runner carries the click's arguments with the hold and sends them again as web_submit on the yes. After the fix the scripted planner does 20 of 20 under the shipped defaults on the made-up browser. Cost: a press is asked twice, the click and then its card.
 
 <!-- librarian {"since":"2026-12-22","evidence":["aad61882:L659 agent","aad61882:L665 agent","aad61882:L667 tool","aad61882:L1066 tool"],"by":["claude-code"]} -->
+
+## D-76706 web-act: one ask per press, by its card
+Decision: every press asks once, by its card (web_submit). A click on anything that is not a plain link on the site is handed to web_submit before web.step asks (`becomes`). A press is every button, box, tab, and link with a handler or a link off the site.
+Why: the lead's ruling, as restated by the agent: "one ask per press (card only), a wider press classifier" (L1191).
+Rejected: not stated (the earlier rule had web_click refuse buttons and deed-named links, docs/WEB_EYES.md).
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1191 agent","aad61882:L1211 agent","aad61882:L1221 agent","aad61882:L1441 agent","aad61882:L1482 agent","aad61882:L1568 agent"],"by":["claude-code"]} -->
+
+## D-76707 web-act: planner round, schema-held replies, check decides done
+Decision: her model's reply is held to the step's JSON schema (Ollama `format`); a reply that does not fit gets one retry, then the job stops. The runner says done only when the task's check sees the words on the page after the last act; a job with no step at all still runs the check.
+Why: the lead's ruling, as restated by the agent: "one planner round with the planted and secrets bars run with her model" (L1191).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1191 agent","aad61882:L1369 agent","aad61882:L1394 agent","aad61882:L1396 tool","aad61882:L1407 agent"],"by":["claude-code"]} -->
+
+## F-tests-76700 tests/test_hands.py does not exist
+pytest tests/test_hands.py (unverified) fails with "ERROR: file or directory not found: tests/test_hands.py" (exit 4). The hands tests are tests/test_hands_*.py (for example test_hands_host.py, test_hands_routes.py, test_hands_talk.py). Use the glob.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1470 tool"],"by":["claude-code"]} -->
+
+## F-tools-76704 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A chained sleep is not always blocked. Chained sleeps ran and returned their results in session aad61882: `sleep 45` with `cat` (L1310), `sleep 120` with `tail` (L1493), `sleep 230` with `tail` (L1561), `sleep 295` with `cd` and `gh api` (L1592). The earlier refusals noted in this entry (`sleep 400`, `sleep 30`, `sleep 240`) were not re-checked here: read the refusal text before relying on the block. Wait for a condition with a background until-loop or Read the output file when a chained sleep is refused.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1310 agent","aad61882:L1493 agent","aad61882:L1561 agent","aad61882:L1592 agent"],"by":["claude-code"]} -->
+
+## F-web-act-76702 real-browser flake: page's own sends judged only after the step
+A test failed on the real browser: tests/test_web_act.py::test_a_box_that_saves_by_itself_sends_nothing_without_a_yes[real] with the error "That would have changed something there without your yes, so I stopped it. Nothing was sent." (assert 'error' == 'done'). The page's own script sends after the click, so the stop was seen before it was read. Fix: act.py reads the page before it reports stopped sends (L1504); act_browser.py `_flush` judges the page's own sends after goto and click (FLUSH `/.amika-web-act-asked-`, FLUSH_MS 1000). After that the test passed 8 of 8 runs.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1495 tool","aad61882:L1500 tool","aad61882:L1510 tool","aad61882:L1516 tool","aad61882:L1523 tool","aad61882:L1532 agent","aad61882:L1534 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76703 web-act test timings and a run that hung
+Timings: the full set (tests/test_web_act.py, tests/test_web_act_tasks.py, tests/test_agent_gate.py, tests/test_eyes.py, tests/test_hands_*.py) on both browsers: 649 passed in 259.54 s. Real browser alone: test_web_act.py 95 passed in 83.62 s; test_web_act_tasks.py 9 passed in 123.51 s (test_under_the_shipped_defaults... [real] 54.04 s; test_the_twenty_tasks[real] 52.47 s).
+Hung run: a single pytest run of test_web_act.py and test_web_act_tasks.py on both browsers went past 7 minutes with no output (background task bc0e1is37); it was stopped with pkill at L1316. The cause was not traced. Each half ran alone and passed.
+Test waits: the test's wait_until helper polls, bounded at 600 s (R-97200).
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1305 tool","aad61882:L1311 tool","aad61882:L1316 agent","aad61882:L1323 tool","aad61882:L1330 tool","aad61882:L1343 tool","aad61882:L1355 tool","aad61882:L1563 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76704 tools/web_act_bites.py: mutation check for each floor
+tools/web_act_bites.py removes one floor at a time and runs the tests; each floor must fail a test ("bites"). Result after adding tests for the new floors: 33 of 33 floors' tests bite (L1455). A mutation that slipped (the runner's own end of a job) got its own test (L1453). Run it with .venv/bin/python tools/web_act_bites.py.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1429 agent","aad61882:L1436 tool","aad61882:L1441 agent","aad61882:L1452 agent","aad61882:L1455 tool","aad61882:L1563 tool"],"by":["claude-code"]} -->
