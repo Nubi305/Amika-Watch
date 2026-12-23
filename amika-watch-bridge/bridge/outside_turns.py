@@ -19,6 +19,7 @@ own history still holds the reply as her model wrote it.
 from __future__ import annotations
 
 import functools
+import inspect
 import sqlite3
 from contextlib import aclosing
 from datetime import datetime
@@ -33,7 +34,6 @@ from .hands import imessage
 from .hands.mark import Mark
 from .hands.private import PrivateWords, stored_words
 from .logging_setup import log_event
-from .openamika import CRISIS_NOTE
 from .reply_screen import ReplyScreen, line_for, screen
 from .storage import StoreSpec
 
@@ -41,6 +41,21 @@ TABLE = "outside_mark"
 SCHEMA = "CREATE TABLE IF NOT EXISTS outside_mark (at TEXT NOT NULL, ended INTEGER NOT NULL);"
 LABEL = 'UNTRUSTED "'  # sanitize.untrusted writes it before every outside text, and nothing else does
 OWN_BRAIN = "amika-brain"
+
+
+def _told(inner) -> tuple[bool, Optional[inspect.Signature]]:
+    """Whether the client's own call takes the backstop's verdict (`crisis`, a value: openamika.told_crisis), and the
+    signature the call here has: the client's, and `crisis` always, as her reply is read on it whichever client answers."""
+    try:
+        signature = inspect.signature(inner)
+    except (TypeError, ValueError):
+        return False, None
+    given = list(signature.parameters.values())
+    if "crisis" in signature.parameters:
+        return True, signature
+    at = next((i for i, p in enumerate(given) if p.kind is inspect.Parameter.VAR_KEYWORD), len(given))
+    given.insert(at, inspect.Parameter("crisis", inspect.Parameter.KEYWORD_ONLY, default=False))
+    return False, signature.replace(parameters=given)
 
 
 class OutsideTurns:
@@ -109,9 +124,13 @@ class OutsideTurns:
     # ---- the client's turns ----
 
     def talk(self, inner):
+        takes, signature = _told(inner)
+
         @functools.wraps(inner)
-        async def talk(text: str, context_line: str, session_id: str, *args, **kwargs):
-            outside, crisis = self.starts(text, context_line), CRISIS_NOTE in context_line
+        async def talk(text: str, context_line: str, session_id: str, *args, crisis: bool = False, **kwargs):
+            outside = self.starts(text, context_line)
+            if crisis and takes:
+                kwargs["crisis"] = True
             reply = await inner(text, context_line, session_id, *args, **kwargs)
             self.ended(outside, kept=not reply.fallback and reply.error != "interrupted")
             if reply.fallback:
@@ -122,13 +141,20 @@ class OutsideTurns:
                     instead = self.dropped(crisis)
                     return reply.model_copy(update={"text": said or instead, "audio_base64": None})
             return reply
+        if signature is not None:
+            talk.__signature__ = signature
         return talk
 
     def talk_stream(self, inner):
+        takes, signature = _told(inner)
+
         @functools.wraps(inner)
-        async def talk_stream(text: str, context_line: str, session_id: str, *args, **kwargs) -> AsyncIterator[tuple[str, dict]]:
+        async def talk_stream(text: str, context_line: str, session_id: str, *args, crisis: bool = False,
+                              **kwargs) -> AsyncIterator[tuple[str, dict]]:
             image = kwargs.get("image")
-            outside, crisis = self.starts(text, context_line), CRISIS_NOTE in context_line
+            outside = self.starts(text, context_line)
+            if crisis and takes:
+                kwargs["crisis"] = True
             if image:
                 self.mark.set(self.ctx.now())
                 outside = True
@@ -161,6 +187,8 @@ class OutsideTurns:
                         yield event, data
             finally:
                 self.clean_cut(session_id, crisis)
+        if signature is not None:
+            talk_stream.__signature__ = signature
         return talk_stream
 
     async def _done(self, data: dict, crisis: bool, outside: bool, dropped: bool, said_any: bool,
@@ -208,13 +236,13 @@ class OutsideTurns:
     def inject(self, inner):
         @functools.wraps(inner)
         async def inject(note: str, context_line: str, *args, **kwargs):
-            outside, crisis = self.starts(note, context_line), CRISIS_NOTE in context_line
+            outside = self.starts(note, context_line)  # a note of hers is no turn of theirs: no verdict comes with it
             text = await inner(note, context_line, *args, **kwargs)
             self.ended(outside, kept=isinstance(text, str) and bool(text.strip()))
-            if isinstance(text, str) and self.reads(crisis):  # nothing left: "", and the caller uses its own words
+            if isinstance(text, str) and self.reads(False):  # nothing left: "", and the caller uses its own words
                 text, went = screen(text, "")
                 if went:
-                    self.dropped(crisis)
+                    self.dropped(False)
             return text
         return inject
 

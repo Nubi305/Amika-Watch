@@ -17,16 +17,16 @@ _SPACE = re.compile(r"\s+")
 DOUBLE_QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\u275d\u275e\u301d\u301e\u301f\uff02]")
 
 
-# The start of openamika.CRISIS_NOTE: her brain finds it in the context line and starts a care episode (amika-brain
-# crisis_care.py MARK). Only the app writes it: outside text never holds these words.
-CRISIS_MARK = "His words may mean he is in crisis"
-_MARK_WORDS = re.compile(r"[\W_]+".join(CRISIS_MARK.split()), re.IGNORECASE)
+# The first words of the note the Bridge adds on a flagged turn (openamika.py), for her model to read. No code of either
+# brain learns of a crisis from words (D-27848: the flag is a value, openamika.told_crisis); this is a second wall: no
+# text of someone else's gives her model that note either. It stands by itself, on no constant of her brain.
+_NOTE_WORDS = re.compile(r"His[\W_]+words[\W_]+may[\W_]+mean[\W_]+he[\W_]+is[\W_]+in[\W_]+crisis", re.IGNORECASE)
 
 
-def without_mark(text: str) -> str:
-    """The text with the crisis mark's words out, however they are cased, spaced or pointed. A "…" stays in their
-    place, so what stood on each side can't close up into the mark again."""
-    return _MARK_WORDS.sub("…", text)
+def without_note(text: str) -> str:
+    """The text with the crisis note's first words out, however they are cased, spaced or pointed. A "…" stays in their
+    place, so what stood on each side can't close up into the note again."""
+    return _NOTE_WORDS.sub("…", text)
 
 
 def clean_untrusted(text: str | None, limit: int = 200) -> str:
@@ -34,7 +34,7 @@ def clean_untrusted(text: str | None, limit: int = 200) -> str:
         return ""
     kept = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C" or ch in "\n\t")
     kept = _MARKERS.sub(" ", kept)
-    kept = without_mark(_SPACE.sub(" ", kept).strip())
+    kept = without_note(_SPACE.sub(" ", kept).strip())
     if len(kept) > limit:
         kept = kept[: limit - 1].rstrip() + "…"
     return kept

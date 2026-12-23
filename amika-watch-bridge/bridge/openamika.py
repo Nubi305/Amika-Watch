@@ -12,7 +12,7 @@ from typing import Callable, Protocol, Sequence
 
 from . import medical, timing
 from .audio import tone_pcm16
-from .sanitize import UNTRUSTED_RULE, clean_untrusted, steers, untrusted, without_mark
+from .sanitize import UNTRUSTED_RULE, clean_untrusted, steers, untrusted, without_note
 from .schemas import TalkContext, TalkResponse
 
 FALLBACK_TEXT = "Amika is sleeping, Bridge is up but brain is down"  # spec 8.3
@@ -118,8 +118,8 @@ def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[s
     outside = [x for x in (untrusted("last thing you saw through his phone camera", ctx.last_look_description, 200),
                            untrusted("messages waiting for him", ctx.digest_summary, 200)) if x]
     parts.extend(outside)
-    # `crisis` alone writes the crisis mark: nothing in the parts, whoever made them, can (her brain reads it as a flag)
-    line = without_mark("[Context: " + "; ".join(parts) + "]")
+    # only `crisis` writes the crisis note: nothing in the parts, whoever made them, can (her model reads the note; no code does)
+    line = without_note("[Context: " + "; ".join(parts) + "]")
     if outside or any("UNTRUSTED" in x for x in extra):
         line += " " + UNTRUSTED_RULE
     if medical.instruct(bool(health), medical_question):

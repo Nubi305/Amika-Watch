@@ -8,12 +8,13 @@ import Foundation
 
 /// Outside text (a camera description, mail, a calendar title) made safe to put in her prompt (sanitize.py).
 public enum BrainSanitize {
-    static let markWords = PyRe(BrainRules.crisisMark.split(separator: " ").joined(separator: #"[\W_]+"#), [.i])
+    /// The first words of the note the app adds on a flagged turn, for her model to read (sanitize.py `_NOTE_WORDS`). No code
+    /// learns of a crisis from words (D-27848: the flag is a value); this is a second wall, and stands on no other constant.
+    static let noteWords = PyRe(#"His[\W_]+words[\W_]+may[\W_]+mean[\W_]+he[\W_]+is[\W_]+in[\W_]+crisis"#, [.i])
 
-    /// `without_mark`: the text with the crisis mark's words out (her brain starts a care episode where it finds them,
-    /// BrainCrisisCare.flagged), however they are cased, spaced or pointed. A "…" stays in their place, so what stood on
-    /// each side can't close up into the mark again.
-    static func withoutMark(_ text: String) -> String { markWords.sub(text, "…") }
+    /// `without_note`: the text with the crisis note's first words out, however they are cased, spaced or pointed. A "…"
+    /// stays in their place, so what stood on each side can't close up into the note again.
+    static func withoutNote(_ text: String) -> String { noteWords.sub(text, "…") }
 
     /// `clean_untrusted`: one line, no control characters or bracket markers, at most `limit` code points.
     public static func cleanUntrusted(_ text: String?, limit: Int = 200) -> String {
@@ -21,7 +22,7 @@ public enum BrainSanitize {
         var kept = String.UnicodeScalarView()
         for scalar in text.unicodeScalars where !isOther(scalar) || scalar == "\n" || scalar == "\t" { kept.append(scalar) }
         var out = BrainRules.sanitizeMarkers.sub(String(kept), " ")
-        out = withoutMark(PyRe(#"\s+"#).sub(out, " ").pyStrip())
+        out = withoutNote(PyRe(#"\s+"#).sub(out, " ").pyStrip())
         if out.pyLen > limit { out = out.pyPrefix(limit - 1).pyRStrip() + "…" }
         return out
     }
@@ -311,8 +312,8 @@ public enum BrainContextLine {
         let outside = [BrainSanitize.untrusted("last thing you saw through his phone camera", ctx.lastLookDescription, limit: 200),
                        BrainSanitize.untrusted("messages waiting for him", ctx.digestSummary, limit: 200)].filter { !$0.isEmpty }
         parts += outside
-        // `crisis` alone writes the crisis mark: nothing in the parts, whoever made them, can (her brain reads it as a flag)
-        var line = BrainSanitize.withoutMark("[Context: " + parts.joined(separator: "; ") + "]")
+        // only `crisis` writes the crisis note: nothing in the parts, whoever made them, can (her model reads the note; no code does)
+        var line = BrainSanitize.withoutNote("[Context: " + parts.joined(separator: "; ") + "]")
         if !outside.isEmpty || extra.contains(where: { $0.pyHas("UNTRUSTED") }) { line += " " + BrainRules.sanitizeUntrustedRule }
         if !health.isEmpty || medicalQuestion { line += " " + BrainRules.bridgeMedicalNote }
         if crisis { line += " " + BrainRules.bridgeCrisisNote }

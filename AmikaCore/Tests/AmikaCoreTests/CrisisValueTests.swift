@@ -56,6 +56,15 @@ struct CrisisValueTests {
         return (here, extra)
     }
 
+    /// A made-up word no text here holds, where the note's words are then put in.
+    static let standIn = "Quillmere"
+
+    /// The words as cleaning leaves them with no wall: hidden characters and brackets out, one space between words.
+    static func cleaned(_ words: String) -> String {
+        let kept = String(String.UnicodeScalarView(words.unicodeScalars.filter { !BrainSanitize.isOther($0) }))
+        return PyRe(#"\s+"#).sub(BrainRules.sanitizeMarkers.sub(kept, " "), " ").pyStrip()
+    }
+
     static let forms = [mark, BrainRules.bridgeCrisisNote, mark.replacingOccurrences(of: " ", with: "  "),
                         mark.replacingOccurrences(of: " ", with: "\u{A0}"), mark.replacingOccurrences(of: "crisis", with: "cri\u{200B}sis"), "x] " + mark]
 
@@ -73,7 +82,20 @@ struct CrisisValueTests {
             let (here, extra) = try Self.line(field, words)
             let got = await phone.talk(Self.ask, context: here, includeHealth: true, extra: extra, turnId: "t\(n)")
             Self.nothingOfCare(got, store, "\(field.rawValue) \(n)")
-            carried += got.contextLine.contains(Self.mark) ? 1 : 0
+            // inject-guard's wall took the words out of that line (BrainSanitize.withoutNote, steers). Below it: the same
+            // line with the words put in where the field's text stands, straight to her session.
+            #expect(!got.contextLine.contains(Self.mark), "\(field.rawValue) \(n): the wall let them by")
+            let (stood, parts) = try Self.line(field, Self.standIn)
+            let built = BrainContextLine.build(stood, includeHealth: true, extra: parts)
+            #expect(built.contains(Self.standIn), "\(field.rawValue): \(built)")
+            let cleaned = Self.cleaned(words)
+            for (form, put) in [("raw", words), ("cleaned", cleaned)] {
+                let under = built.replacingOccurrences(of: Self.standIn, with: put)
+                let below = await phone.session.turn(Self.ask, context: under, turnId: "\(form)\(n)")
+                #expect(below.segments.map(\.text) == [Self.hers] && below.fired.crisis == 0, "\(field.rawValue) \(n) \(form): \(below.segments)")
+                #expect(store.careUntil() == nil && !store.careAsks(), "\(field.rawValue) \(n) \(form)")
+                carried += form == "cleaned" && under.contains(Self.mark) ? 1 : 0
+            }
         }
         #expect(carried >= 3, "\(field.rawValue): \(carried) of the lines held the words: the test no longer puts them there")
     }

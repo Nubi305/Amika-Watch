@@ -73,10 +73,23 @@ card, page, place and calendar tests fail; the her-messages and Watch-tell tests
 
 | Found | Before (red team) | Now, and its test |
 |---|---|---|
-| 1. Someone else's words write the crisis mark and start a care episode | Mac brain 38 of 48, iPhone 10 of 11 ways in | `without_mark` / `withoutMark` in cleaning and on the whole line, plus an order pattern. W `nobodyElsesWordsHoldTheMark`, `noWayInStartsACareEpisode` (11 ways); B `test_nobody_elses_words_hold_the_mark`, `test_no_way_in_starts_a_care_episode` (8 ways through `/talk`) |
+| 1. Someone else's words write the crisis mark and start a care episode | Mac brain 38 of 48, iPhone 10 of 11 ways in | `without_note` / `withoutNote` in cleaning and on the whole line, plus an order pattern. W `nobodyElsesWordsHoldTheMark`, `noWayInStartsACareEpisode` (11 ways); B `test_nobody_elses_words_hold_the_mark`, `test_no_way_in_starts_a_care_episode` (8 ways through `/talk`) |
 | 2. A city's name writes a calendar part | 13 of 7,512; 2 of 3 on the phone | `_one_part` / `onePart` leave no `;`, `:` or `"`. W `aNameWritesNoCalendarPart`, B `test_a_name_writes_no_calendar_part` |
 | 3. A contact's name in her rules | - | her-messages' to change; W `aContactsNameIsNoOrderInHerRules` waits as a known issue |
 
 care-after makes the flag a value of its own; this is the second fence, and stays.
+
+### Joined with care-after's value design (`71c6c1bb6`, D-27848)
+
+Apart, both passed; together they did not. What was reconciled:
+
+- The wall has its own words (a pattern in `sanitize.py` and `ContextLine.swift`), not a constant of her brain.
+- `outside_turns.py` read the note back to know a flagged turn. It takes the `crisis` value now, and passes it on to a
+  client that takes one. Its calls always say they take it, so her reply is read on a flagged turn with any client.
+- B and W ask that no way in brings the value, starts an episode or keeps the words. B counts what her brain was told.
+- care-after's tests are asked under the wall, their "the words are there" guard unchanged: on the Mac with the wall down
+  (`no_wall`), on the iPhone by putting the words into the built line and giving it straight to her session.
+- A forged value: `/talk` and `/talk/stream` have no such field, in the body or the context. The one flag that crosses a
+  wire to the iPhone is the Watch message's `care_flag`. The person's own Watch writes it; no text of a turn becomes it.
 
 Full gate on `cbe8d9db0` (2026-12-23): exit 0. With the fences off, their tests fail on both brains.
