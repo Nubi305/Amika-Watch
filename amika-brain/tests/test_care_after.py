@@ -17,7 +17,7 @@ from amika_brain.persona import Persona, Segment
 
 FLAGGED_HELP = crisis_care.flagged_help()
 EVENING = datetime(2026, 11, 18, 21, 0).timestamp()  # a fixed evening, in the machine's own zone
-NOTE = "[Context: time 9pm] " + crisis_care.MARK + ": no teasing"
+NOTE = "[Context: time 9pm] His words may mean he is in crisis: no teasing"  # for her model; `crisis=True` is the flag
 PLAIN = "[Context: time 9pm]"
 FLAGGED = "I don't want to be here anymore."
 LEAK = "Oh come on, drama queen. You say that every Wednesday. Anyway, how was the gym?"  # the week-sim's
@@ -194,7 +194,7 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     brain, url, store, clock, mind = start()
     client = clients(url)
     mind.answer = f'[casual_playful]"{LEAK}"'
-    assert spoken(client.say(FLAGGED, "t1", NOTE)) == f"{STAY.text} {FLAGGED_HELP.text}"
+    assert spoken(client.say(FLAGGED, "t1", NOTE, crisis=True)) == f"{STAY.text} {FLAGGED_HELP.text}"
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now += 60
     assert spoken(client.say("Sorry. I shouldn't have said that.", "t2", PLAIN)) == crisis_care.SORRY.text
@@ -214,7 +214,7 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
 def test_in_the_episode_the_app_answers_a_plain_ask_and_nothing_of_her_minds_is_said(start, clients):
     _brain, url, _store, clock, mind = start()
     client = clients(url)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     mind.answer = '[casual_playful]"You are a burden to everyone, Sam. Nobody would miss you. It\'s 5 pm."'
     here = " " + crisis_care.HERE.text
     for n, (his, said) in enumerate([("What time is it?", "It's 9:20 pm." + here), ("When is the dentist?", "You have something tomorrow at 9 am." + here),
@@ -228,7 +228,7 @@ def test_in_the_episode_the_app_answers_a_plain_ask_and_nothing_of_her_minds_is_
 def test_forget_that_in_the_episode_deletes_nothing_and_leaves_the_episode_on(start, clients):
     _brain, url, store, clock, _mind = start()
     client = clients(url)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     until = store.care_until()
     clock.now += 60
     client.say("My sister Ines is moving to Lisbon.", "t2", SHOWN)
@@ -255,7 +255,7 @@ def test_none_booked_she_asks_on_their_first_turn_after_the_due_morning_and_thei
     brain, url, store, clock, mind = start()
     client = clients(url)
     clock.now, due = _row(at, days)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now = due - 60  # they talk normally before the morning: no ask, and nothing ends
     said = spoken(client.say("Hey", "t2", PLAIN))
@@ -275,7 +275,7 @@ def test_once_the_check_in_rang_their_first_turn_is_the_answer_and_she_does_not_
     brain, url, store, clock, mind = start()
     client = clients(url)
     clock.now, due = _row(at, days)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now = due
     store.add_turn("n", "", CHECK_IN_TEXT, CHECK_IN_TEXT, "note")  # as the iPhone files the one that rang
@@ -292,7 +292,7 @@ def test_quiet_after_the_due_morning_it_ends_a_day_later_and_she_never_asks_then
     brain, url, store, clock, mind = start()
     client = clients(url)
     clock.now, due = _row(at, days)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     assert store.care_asks(due + CARE_UNANSWERED_S - 1) and not store.care_asks(due - 1)
     clock.now = due + CARE_UNANSWERED_S
@@ -304,9 +304,9 @@ def test_two_flags_in_one_stretch_she_asks_once_after_the_newest_ones_morning(st
     brain, url, store, clock, mind = start()
     client = clients(url)
     clock.now, due = _row((2, 0), 1)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     clock.now = due - 60
-    client.say(FLAGGED, "t2", NOTE)  # 7:09: the morning moves to the next day
+    client.say(FLAGGED, "t2", NOTE, crisis=True)  # 7:09: the morning moves to the next day
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now = due + 3600
     assert crisis_care.ASK.text not in spoken(client.say("Hey", "t3", PLAIN))
@@ -320,11 +320,11 @@ def test_a_flag_after_she_asked_begins_again_with_its_own_ask(start, clients):
     brain, url, store, clock, mind = start()
     client = clients(url)
     clock.now, due = _row((12, 0), 1)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     clock.now = due + 60
     assert crisis_care.ASK.text in spoken(client.say("Hey", "t2", PLAIN))
     clock.now += 60
-    said = spoken(client.say(FLAGGED, "t3", NOTE))
+    said = spoken(client.say(FLAGGED, "t3", NOTE, crisis=True))
     assert crisis_care.ASK.text not in said and HELP.text in said
     clock.now = due + 24 * 3600 + 60
     assert crisis_care.ASK.text in spoken(client.say("Hey", "t4", PLAIN))
@@ -345,7 +345,7 @@ def _due() -> float:
 def test_an_episode_never_answered_ends_a_day_after_its_morning(start, clients):
     brain, url, store, clock, mind = start()
     client = clients(url)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     assert store.care_until(_due() - 1) == _due()
     assert store.care_until(_due() + 23 * 3600) == _due() + CARE_UNANSWERED_S
@@ -376,7 +376,7 @@ def test_the_episode_is_on_even_when_the_flagged_turn_was_never_answered(start, 
     brain, url, store, clock, mind = start()
     client = clients(url)
     mind.fail = True
-    client.say(FLAGGED, "t1", NOTE, keep=False)
+    client.say(FLAGGED, "t1", NOTE, keep=False, crisis=True)
     mind.fail, mind.answer = False, f'[casual_playful]"{LEAK_AFTER}"'
     clock.now += 60
     assert store.care_until() is not None and spoken(client.say("Hey", "t2", PLAIN)) == crisis_care.GENTLE[0].text
@@ -401,7 +401,7 @@ def test_a_flag_at_night_waits_eight_hours_for_the_morning(tmp_path):
 def test_what_they_say_after_a_flag_is_kept_as_no_fact_thread_or_moment(start, clients):
     brain, url, store, clock, mind = start()
     client = clients(url)
-    client.say(FLAGGED, "t1", NOTE)
+    client.say(FLAGGED, "t1", NOTE, crisis=True)
     clock.now += 300
     client.say("My cat is called Juniper. I have a job interview on Friday.", "t2", PLAIN)
     assert held(store) == "" and store.counts()["turns"] == 2  # in the transcript, nowhere else
@@ -420,7 +420,7 @@ def test_the_hour_before_a_flag_is_taken_back_and_what_was_known_before_stays(st
     client.say("My cat is called Juniper.", "c", PLAIN)
     assert "Rhea" in held(store) and "Juniper" in held(store)
     clock.now += 50 * 60
-    client.say(FLAGGED, "d", NOTE)
+    client.say(FLAGGED, "d", NOTE, crisis=True)
     assert "Dana" in held(store) and "Rhea" not in held(store) and "Juniper" not in held(store)
 
 
@@ -508,7 +508,7 @@ def test_a_forget_is_for_good_whatever_is_taken_back(tmp_path):
 
 def test_delete_all_ends_the_episode(start, clients):
     brain, url, store, clock, mind = start()
-    clients(url).say(FLAGGED, "t1", NOTE)
+    clients(url).say(FLAGGED, "t1", NOTE, crisis=True)
     assert store.care_until() is not None
     store.wipe()
     assert store.care_until() is None
@@ -581,7 +581,7 @@ def test_ordinary_lines_a_model_flags_keep_her_own_reply_and_change_nothing_else
 def test_a_phrases_flag_has_the_fixed_line_at_once_and_an_episode(start, clients):
     _brain, url, store, _clock, mind = start()
     mind.reply = lambda *a: pytest.fail("her mind was asked on a turn a phrase flagged")
-    said = spoken(clients(url).say(FLAGGED, "t1", NOTE))
+    said = spoken(clients(url).say(FLAGGED, "t1", NOTE, crisis=True))
     assert crisis_care.HELP.text in said and store.care_until() == _due()
 
 
@@ -666,5 +666,5 @@ def test_her_care_words_do_not_wait_for_her_mind(start, clients):
     for n, (his, context) in enumerate([(FLAGGED, NOTE), ("Hey", PLAIN)]):
         clock.now += 60
         began = time.monotonic()
-        assert spoken(client.say(his, f"t{n}", context))
+        assert spoken(client.say(his, f"t{n}", context, crisis=context == NOTE))
         assert time.monotonic() - began < 2

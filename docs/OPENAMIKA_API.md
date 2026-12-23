@@ -60,7 +60,7 @@ Connect a Socket.IO client to `http://127.0.0.1:5202` (transport `websocket`). T
 
 | Event | Payload | Notes |
 |---|---|---|
-| `message` | `{text, turn_id, context, channel, voice}` | `context`: free text woven into her prompt for this turn (`_with_round_context`). `channel`: `""` = he is at home talking to her; `"discord"`/`"telegram"` = text on her phone. `voice: false` = reply will be read, not spoken. A new `message` cancels any unprotected generation in flight (that is the only cancel). `verdict_id` (optional, amika-brain only): the Bridge's crisis verdict for this turn follows as `settle`. |
+| `message` | `{text, turn_id, context, channel, voice}` | `context`: free text woven into her prompt for this turn (`_with_round_context`). `channel`: `""` = he is at home talking to her; `"discord"`/`"telegram"` = text on her phone. `voice: false` = reply will be read, not spoken. A new `message` cancels any unprotected generation in flight (that is the only cancel). `verdict_id` (optional, amika-brain only): the Bridge's crisis verdict for this turn follows as `settle`. `crisis: true` (optional, amika-brain only, D-27848): the phrase backstop flagged their words this turn; her brain starts its care on this value alone, never on words in `context`. |
 | `protect` | `{}` (ack `{ok}`) | Send when her reply **starts playing**; keeps the turn in history. |
 | `speech_done` | `{turn_id}` | Send when her reply **finished playing**; only then does the brain archive the turn into long-term memory. |
 | `inject` | `{text, turn_id?, context?}` | A note that makes her speak first (not needed in v1). |

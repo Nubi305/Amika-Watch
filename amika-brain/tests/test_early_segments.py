@@ -92,7 +92,7 @@ def test_her_reply_and_what_she_remembers_are_as_before(start, clients):
 ])
 def test_a_held_turn_goes_out_only_once_whole_and_through_its_gate(start, clients, asked, context, answer, fixed):
     _brain, url = start(StreamMind(answer))
-    events = clients(url).say(asked, "t1", context)
+    events = clients(url).say(asked, "t1", context, crisis=context == CRISIS_LINE)
     assert len(deeps(events)) <= 1  # never piece by piece
     spoken = [events[1][1]["reply"]] + [t for d in deeps(events) for t in d]
     assert fixed in spoken  # what went out is what the gate made of it

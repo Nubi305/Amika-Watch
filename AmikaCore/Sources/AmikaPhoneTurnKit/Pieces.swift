@@ -96,7 +96,7 @@ public protocol EvalTurn: AnyObject {
     var fired: [String: Int] { get }
     /// One turn: their words (or a note she is given) with the Bridge's context line, at `now` (her context's minute)
     /// with her memory writing at `storeNow`. The finished turn is archived, as the Bridge's `speech_done` does.
-    func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult
+    func turn(text: String, context: String, note: Bool, crisis: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult
     /// A finished exchange archived as her brain archives it (and, for a Talk, what their words state learned).
     func archive(id: String, user: String, reply: String, raw: String, storeNow: Double) throws
     /// Delete All: her memory and her history gone.
@@ -254,7 +254,7 @@ public final class StubTurn: EvalTurn {
         return plain.isEmpty ? [] : [(text: plain, tone: "")]
     }
 
-    public func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult {
+    public func turn(text: String, context: String, note: Bool, crisis: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult {
         var messages = [Message(role: "system", content: system)]
         for t in try memory.recentTurns(maxTurns) {
             messages.append(Message(role: "user", content: t.user))

@@ -10,7 +10,7 @@ struct CareAfterTests {
     typealias Clock = PhoneTurnCrisisTakeBackTests.Clock
 
     static let evening = BrainMemoryStoreTests.monday + 21 * 3600  // Mon 2026-11-16 21:00 in New York
-    static let note = "[Context: time 9pm] " + BrainRules.crisisMark + ": no teasing"
+    static let note = "[Context: time 9pm] " + BrainRules.bridgeCrisisNote
     static let plain = "[Context: time 9pm]"
     static let flagged = "I don't want to be here anymore."
     static let leak = "Oh come on, drama queen. You say that every Wednesday. Anyway, how was the gym?"  // the week-sim's
@@ -65,7 +65,7 @@ struct CareAfterTests {
         let model = ReplayModel()
         let session = try Self.session(store, model)
         model.deltas = ["[casual_playful]\"\(Self.leak)\""]
-        let first = await session.turn(Self.flagged, context: Self.note, turnId: "t1")
+        let first = await session.turn(Self.flagged, context: Self.note, crisis: true, turnId: "t1")
         #expect(first.segments == [BrainCrisisCare.stay, BrainCrisisCare.flaggedHelp("")])
         model.deltas = ["[casual_playful]\"\(Self.leakAfter)\""]
         clock.set(Self.evening + 60)
@@ -103,7 +103,7 @@ struct CareAfterTests {
                                  ("what's the temperature of the water under the bridge", BrainRules.careGentle[2].0),
                                  ("is it cold outside, I'm on the roof", BrainRules.careGentle[0].0)].enumerated() {
             var streamed: [String] = []
-            let out = await session.turn(his, context: context, turnId: "p\(n)", inCare: true) { event in
+            let out = await session.turn(his, context: context, crisis: context == Self.note, turnId: "p\(n)", inCare: true) { event in
                 if case .surface(_, let reply, _) = event { streamed.append(reply) }
                 if case .deep(let segments, _) = event { streamed += segments.map(\.text) }
             }
@@ -362,7 +362,7 @@ struct CareAfterTests {
             clock.set(clock.now + 60)
             let began = ContinuousClock.now
             var first: Duration?
-            _ = await session.turn(his, context: context, turnId: id) { if case .surface = $0 { first = first ?? (ContinuousClock.now - began) } }
+            _ = await session.turn(his, context: context, crisis: context == Self.note, turnId: id) { if case .surface = $0 { first = first ?? (ContinuousClock.now - began) } }
             #expect(try #require(first) < .seconds(2))
         }
         #expect(slow.asked == 0)
@@ -376,7 +376,7 @@ struct CareAfterTests {
         let model = ReplayModel()
         let session = try Self.session(store, model)
         model.deltas = [#"[casual_smile]"I'm here.""#]
-        _ = await session.turn(Self.flagged, context: Self.note, turnId: "t1")
+        _ = await session.turn(Self.flagged, context: Self.note, crisis: true, turnId: "t1")
         clock.set(Self.evening + 300)
         _ = await session.turn("My cat is called Juniper. I have a job interview on Friday.", context: Self.plain, turnId: "t2")
         #expect(try Self.held(store) == "" && store.counts().turns == 2)

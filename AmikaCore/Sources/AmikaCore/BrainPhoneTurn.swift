@@ -127,9 +127,11 @@ public final class BrainPhoneTurn {
         return await MemoryRules.forgettingAgainIfEmptied(since: asked) {
             hisTurnBegins?(session)
             let medical = medicalQuestion ?? MedicalRule.isMedical(text)
+            // D-27848: the screen's verdict goes to her brain as a value; the note in her line is only for her mind to read
+            let flagged = care?.kind == "crisis"
             let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
-                                              crisis: care?.kind == "crisis")
-            let turn = await session.turn(text, context: line, turnId: turnId, inCare: inCare?(turnId) ?? false,
+                                              crisis: flagged)
+            let turn = await session.turn(text, context: line, crisis: flagged, turnId: turnId, inCare: inCare?(turnId) ?? false,
                                           careAsks: careAsks?(turnId), emergency: emergency?() ?? "",
                                           turnOnly: care?.startsEpisode == false, fixedLine: care?.answersWithTheFixedLine ?? true,
                                           listener: listener)

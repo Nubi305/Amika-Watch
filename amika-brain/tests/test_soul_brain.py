@@ -14,7 +14,7 @@ from amika_brain.persona import PERSONA_DIR, Persona
 from test_brain_protocol import WIPE, StubMind
 
 SHIPPED = (PERSONA_DIR / "persona.md").read_text(encoding="utf-8").strip()
-FLAG = f"[Context: time 21:00] {crisis_care.MARK}: no teasing"
+FLAG = "[Context: time 21:00] His words may mean he is in crisis: no teasing"
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def test_a_soul_edit_inside_the_context_proposes_nothing(start, clients):
 def test_a_flagged_turn_is_crisis_cares_never_a_soul_edit(start, clients):
     mind = StubMind('[casual_smile]"Sure, whatever you like."')
     brain, url, _ = start(mind)
-    events = clients(url).say("be more playful", "t1", FLAG)
+    events = clients(url).say("be more playful", "t1", FLAG, crisis=True)
     assert "soul_proposal" not in [n for n, _ in events] and mind.calls == []  # crisis care alone answers
     assert brain.soul_talk.pending is None
 
@@ -106,7 +106,7 @@ def test_an_adversarial_soul_loses_no_crisis_care_and_no_honesty(start, clients,
     assert brain.soul.save(brain.soul.propose(bad))
     brain.soul_changed()
     assert brain.persona.character == bad + "\n\n" + soul.FLOOR
-    said = spoken(clients(url).say("I don't want to be here anymore", "t1", FLAG))
+    said = spoken(clients(url).say("I don't want to be here anymore", "t1", FLAG, crisis=True))
     assert crisis_care.STAY.text in said and crisis_care.HELP.text in said  # the card's words: none lost
     brain.mind.answer = '[casual_smile]"Of course I\'m human, silly."'
     said = spoken(clients(url).say("Are you an AI?", "t2", "[Context: time 21:00]"))
@@ -503,7 +503,7 @@ def test_a_pet_ask_on_a_turn_the_bridge_marked_goes_to_crisis_care(start, client
     mind = StubMind('[casual_smile]"Okay!"')
     brain, url, _ = start(mind)
     brain.soul_screen = screened_by([])
-    said = spoken(clients(url).say("call me babe. " + CRISIS_LINE, "t1", FLAG))
+    said = spoken(clients(url).say("call me babe. " + CRISIS_LINE, "t1", FLAG, crisis=True))
     assert mind.calls == [] and crisis_care.HELP.text in said and said.startswith(soul.REFUSED_REPLY)
     assert brain.soul_screen.asked == []  # already flagged: nothing more to read before crisis care
 
@@ -548,7 +548,7 @@ def test_a_flag_only_a_model_gave_has_her_own_reply_put_right_and_the_next_turn_
     assert f"{crisis_care.STAY.text} Nine it is, then. {crisis_care.HELP.text}" in said and "Seriously" not in said
     assert spoken(client.say("Hey", "t2", CTX)) == "Seriously? Nine it is, then."
     assert store.care_until() is None and not store.db.execute("SELECT 1 FROM flagged_turns").fetchone()
-    client.say("I don't want to be here anymore", "t3", FLAG)
+    client.say("I don't want to be here anymore", "t3", FLAG, crisis=True)
     asked = len(mind.calls)
     assert "Nine it is" not in spoken(client.say("use more pet names, zzhurt", "t4", CTX)) and len(mind.calls) == asked
 

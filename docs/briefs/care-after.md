@@ -66,3 +66,16 @@ is handled, but everything around it is not. Made-up text only in tests.
   off: 7 in Python and 14 in Swift, each caught, the switch on both sides in both ports. Full gate exit 0 on `094c9548c` (the first, on `7bf5b307f`,
   exited 1 on one contract fixture); its Swift suite: 5,352 tests, 1 known issue.
 - Not measured: a device, a Compile, any UI test, a real mind's reply on a turn only a model flagged.
+
+## The flag is a value (the lead, 2026-12-23 17:45; D-27848, F-inject-guard-41101)
+
+- What changed and why: docs/CRISIS.md, "The flag is a value, never words in a text". Merged from `claude/v15-batch68` first.
+- Readers of the note's words found and removed: `crisis_care.flagged` (five uses in brain.py), `BrainCrisisCare.flagged`
+  (BrainTurn.swift) and `BrainCrisisCare.tends` (ReplyStop.swift, not in the red team's list). A test on each side fails
+  when any code holds the words again.
+- The note keeps its place, last in her context line. On the iPhone and the Mac her memory's block is put after that line, as
+  before; moving the note after it would change her prompt on turns only a model flagged, and nothing here can measure that.
+- What passes the flag to her brain outside the app must now pass the value: the character harness, the week and the pipe
+  (`turn`'s `crisis`) do. The week-sim harness on `claude/v15-week-sim` (`run.py`, both `b.call("turn", ...)`) needs
+  `crisis=` or its flagged turns run as ordinary ones. inject-guard's `starts` (openamika_live.py) reads `CRISIS_NOTE in
+  context_line`: after a merge it should take `talk`'s and `talk_stream`'s `crisis` instead.

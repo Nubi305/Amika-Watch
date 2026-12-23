@@ -7,7 +7,8 @@ context line and the "brain is down" fallback. The live client (brain Socket.IO,
 from __future__ import annotations
 
 import base64
-from typing import Protocol, Sequence
+import inspect
+from typing import Callable, Protocol, Sequence
 
 from . import medical, timing
 from .audio import tone_pcm16
@@ -27,6 +28,7 @@ WAKING_TEXT = "I'm still waking up. Give me a minute."
 MEDICAL_NOTE = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
 # On a turn the phrase backstop flags (bridge/backstop.py, the crisis card), before she answers: her own words then stay
 # with him and name help (trust-care). Only on those turns, so it costs the other turns nothing. Her reply is not changed.
+# For her model to read, and never parsed (D-27848): what decides anything is the verdict itself, `told_crisis` below.
 CRISIS_NOTE = "His words may mean he is in crisis: no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now."
 
 
@@ -42,6 +44,18 @@ class OpenAmikaWarming(OpenAmikaDown):
 class CannotSee(OpenAmikaDown):
     """A Look's photo went to her brain, and her model cannot take images (amika-brain: the error "cannot see"). The
     Look route has the describer look instead and tells her what it saw (bridge/look_turn.py)."""
+
+
+def told_crisis(call: Callable, crisis: bool) -> dict[str, bool]:
+    """The phrase backstop's verdict as a value for her brain's `call` (talk, talk_stream): it goes in the turn's `message`
+    as `crisis` (openamika_live.py), and her brain starts its care on that alone. Nothing is given on a clear turn, nor
+    to a client that takes none (the mock, a test's stand-in)."""
+    if not crisis:
+        return {}
+    try:
+        return {"crisis": True} if "crisis" in inspect.signature(call).parameters else {}
+    except (TypeError, ValueError):
+        return {}
 
 
 class OpenAmikaClient(Protocol):

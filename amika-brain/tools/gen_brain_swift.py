@@ -168,7 +168,6 @@ def block() -> str:
     let("guardSpaced", pat(context_guard._SPACED))
     let("guardJoined", pat(context_guard._JOINED))
     # crisis_care.py
-    let("crisisMark", literal(crisis_care.MARK))
     let("crisisStaySegment", f"({literal(crisis_care.STAY.text)}, {literal(crisis_care.STAY.tone)})")
     let("crisisHelpSegment", f"({literal(crisis_care.HELP.text)}, {literal(crisis_care.HELP.tone)})")
     let("crisisLocalEmergency", literal(crisis_care.LOCAL_EMERGENCY))

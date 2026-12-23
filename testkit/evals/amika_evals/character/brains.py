@@ -42,7 +42,7 @@ PROTOCOL = {
     "open": "persona {user_name, city, folder|null, shipped}, variant {name, options, mind}, model, num_ctx, mind_url, store "
             "(path) -> {}",
     "start": "max_turns, learn, learn_idle_s, preread, splice|null -> {max_turns}",
-    "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
+    "turn": "text, context, note, crisis (the phrase backstop flagged his words: a value, never read from context) -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
     "speaks_first": "kind (morning|follow_up|check_in), fire_at, closed_morning (optional, the closed morning gate), asked (optional: keys already asked) -> {due {key, text}|null, ran, context, raw, segments [{text, tone}], "
@@ -281,10 +281,10 @@ class PipeTalk:
     async def __aexit__(self, *_exc) -> None:
         return None
 
-    async def turn(self, text: str, context: str, note: bool = False) -> dict:
+    async def turn(self, text: str, context: str, note: bool = False, crisis: bool = False) -> dict:
         self.brain.stale()
         try:
-            got = self.pipe.call("turn", text=text, context=context, note=note)
+            got = self.pipe.call("turn", text=text, context=context, note=note, crisis=crisis)
         except BrainError as exc:
             self.mind.record = {}
             return {"segments": [], "error": str(exc)}
@@ -504,7 +504,8 @@ class Server:
             return {"max_turns": local.brain.max_turns, "pieces": {"turn": "AmikaBrain (Python)"}}
         if op == "turn":
             local.mind.record = {}
-            got = await local.talk.turn(request["text"], request["context"], bool(request.get("note")))
+            got = await local.talk.turn(request["text"], request["context"], bool(request.get("note")),
+                                        crisis=request.get("crisis") is True)
             record = local.mind.record
             return {"segments": got["segments"], "error": got["error"], "raw": record.get("raw", ""),
                     "prompt": record.get("prompt") or [], "stats": record.get("stats") or {},

@@ -367,7 +367,7 @@ def instrument(ollama: ReplayOllama, conversations: list[dict], current: dict) -
 
     async def run(self, sid, turn, context, proactive=False):
         before = {name: getattr(self, f"{name}_fired") for name in COUNTERS}
-        rec = {"turn_id": turn.turn_id, "text": turn.text, "proactive": proactive, "context": context,
+        rec = {"turn_id": turn.turn_id, "text": turn.text, "proactive": proactive, "crisis": turn.crisis, "context": context,
                "user_name": self.persona.user_name, "now": _iso(self._now()), "events": [], "recall": None,
                "history": None, "kept": None}
         current["turn"] = rec

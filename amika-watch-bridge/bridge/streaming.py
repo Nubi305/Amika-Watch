@@ -53,7 +53,7 @@ from . import agent_gate, backstop, care_reply, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
-from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
+from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line, told_crisis
 from .reply_rules import with_english_note
 from . import reminders
 from .eyes import routes as eyes_routes
@@ -240,10 +240,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 approvals_seen.add(approval.id)
             await asyncio.sleep(TOOLS_POLL_S)
 
-    async def whole_reply(text: str, line: str, session_id: str) -> AsyncIterator[tuple[str, dict]]:
+    async def whole_reply(text: str, line: str, session_id: str, **told) -> AsyncIterator[tuple[str, dict]]:
         """A client without `talk_stream` (mock): the same events from `talk()`, which also keeps the history."""
         yield "status", {"phase": "thinking", "detail": ""}
-        reply = await asyncio.wait_for(client.talk(text, line, session_id), settings.talk_timeout_s)
+        reply = await asyncio.wait_for(client.talk(text, line, session_id, **told), settings.talk_timeout_s)
         if not reply.fallback:
             yield "text", {"delta": reply.text}
             yield "status", {"phase": "speaking", "detail": ""}
@@ -311,8 +311,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             return gate is None or await gate.wait(gone, timeout=HOLD_S)
 
         medical_question = look is None and medical.is_medical(text)  # asked once per turn, as on /talk (spec 18.2)
-        line = context_line(context, medical_question,
-                            crisis=look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text))
+        by_phrase = look is None and ctx.state.get("crisis_screen") is not None and backstop.matches(text)
+        line = context_line(context, medical_question, crisis=by_phrase)
         # Crisis care (bridge/crisis.py, when loaded): his words are screened while she answers, as on /talk; the
         # `care` object rides on the last event (`done`, or `error` when her brain is down), and (care-after M5) goes
         # out alone as a `care` event the moment any layer flags them: the card never waits for her reply. Her
@@ -397,8 +397,9 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 extra["held"] = gate
             if verdict is not None:  # the id rides in the turn's `message` (D-469 H2)
                 extra["verdict_id"] = verdict.id
+            extra.update(told_crisis(client.talk_stream if streamed else client.talk, by_phrase))
             source = (client.talk_stream(text, line, session_id, **extra)
-                      if streamed else whole_reply(text, line, session_id))
+                      if streamed else whole_reply(text, line, session_id, **extra))
             if not holds:
                 count_when_confirmed()
         queue: asyncio.Queue = asyncio.Queue()

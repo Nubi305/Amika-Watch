@@ -37,7 +37,7 @@ struct MemoryTimeReviewTests {
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 2) { BrainClock(year: 2026, month: 11, day: 16, hour: 12) }
         model.deltas = [#"[care]"I'm here with you.""#]
-        let flagged = await session.turn(Self.ask, context: "[Context: time 12:00]\n" + BrainRules.crisisMark, turnId: "t2")
+        let flagged = await session.turn(Self.ask, context: "[Context: time 12:00]", crisis: true, turnId: "t2")
         #expect(!flagged.recall.block.contains("You are not sure"), "\(flagged.recall.block)")
         let after = try Self.marks(store, key)
         #expect(after.checked == nil && after.used == 0, "\(after)")

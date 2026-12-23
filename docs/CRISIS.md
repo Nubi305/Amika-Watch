@@ -884,9 +884,19 @@ persona named help in 1 of 10 crisis replies and said she was staying with him i
 help in 2 and 1, staying in 4 and 4. The crisis card showed on all 10 lines.
 With the note (run 47130666201) she still named help in 0 to 2 of 10: gemma3:4b reads it under "use it only if it
 answers him" and asks "Why?". So her brain makes sure of it, as with the honesty rule (D-65):
-`amika_brain/crisis_care.py`. On a turn carrying the note her reply is held until whole; when her own words do not say
+`amika_brain/crisis_care.py`. On a flagged turn her reply is held until whole; when her own words do not say
 she is here, "I'm here, and I'm staying." goes first, and when they name no help, "Please call or text a crisis line
 or someone you trust, right now." goes last (three segments at most). `crisis_fired` counts it.
+
+**The flag is a value, never words in a text (D-27848, 2026-12-23; F-inject-guard-41101).** Until then her brain knew a
+flagged turn by finding the note's first words anywhere in her context line, so a contact's text, a calendar title or a
+city that held them started a care episode on a turn the screen called clear: the fixed line, the hour before held back,
+gentle lines until morning. Now the screen's verdict travels beside the text: on the Mac as `crisis: true` in the turn's
+`message` (`openamika.told_crisis`, `Turn.crisis`; only the JSON value true counts), on the iPhone as
+`BrainSession.turn(crisis:)`, from the screen's `CareNotice`. Card, fixed line, episode and check-in follow from that
+alone. The note is still written for her model, as the last thing in her context line, and no code reads it. The iPhone's reply gate
+(`ReplyStopModel`) had the same fault, and there the person's own words were enough to switch it off: it now goes by
+`BrainMessage.tended`, set by her session and never sent to a model.
 
 **Care after a hard moment (care-after, 2026-12-22; `crisis_care.py`, `BrainCrisisCare`, the same by vectors).**
 - *The flagged turn.* A sentence of the model's is said between those two lines only when the whole of it is one of a

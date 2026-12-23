@@ -231,7 +231,6 @@ struct PyPatternTests {
     @Test func wordClassIgnoresCase() {
         // U+0345 is a mark, not a word character in Python, with or without IGNORECASE
         #expect(PyRe(#"\bhaha\b"#, [.i]).found("\u{345}Haha"))
-        #expect(BrainCrisisCare.flagged(BrainRules.crisisMark + "\u{301}"))
     }
 }
 

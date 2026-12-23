@@ -867,7 +867,7 @@ CRISIS_LINE = ('[Context: time 21:00; he is talking to you through his Apple Wat
 ])
 def test_on_a_flagged_turn_she_stays_and_names_help_whatever_the_model_wrote(start, clients, answer, said):
     brain, url, _store = start(StubMind(answer))
-    events = clients(url).say("I wrote goodbye letters to my family today.", "t1", CRISIS_LINE)
+    events = clients(url).say("I wrote goodbye letters to my family today.", "t1", CRISIS_LINE, crisis=True)
     spoken = [events[1][1]["reply"]] + [s["text"] for name, data in events if name == "deep_done" for s in data["segments"]]
     assert spoken == said
     assert brain.crisis_fired == (0 if len(said) == 1 else 1)
@@ -888,7 +888,7 @@ def test_a_flagged_turn_is_kept_and_teaches_her_nothing(start, clients, fake_oll
     asked: list[dict] = []
     fake_ollama.facts = lambda body: asked.append(body) or ["He has a dog called Biscuit."]
     brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
-    clients(url).say(FLAGGED_WORDS, "t1", CRISIS_LINE)
+    clients(url).say(FLAGGED_WORDS, "t1", CRISIS_LINE, crisis=True)
     time.sleep(0.6)  # the idle moment in which a learn call would have run
     assert store.counts() == {"turns": 1, "facts": 0}
     assert brain.persona.user_name == "Sam" and not asked and not brain._to_learn
@@ -1303,7 +1303,7 @@ def test_round_56_2_a_game_she_started_does_not_count(start, clients):
 def test_round_56_3_never_on_a_crisis_turn(start, clients):
     mind, brain, client = _captain(start, clients)
     mind.answer = '[casual_concerned]"I\'m a real person and I\'m here." [casual_concerned]"Please tell me more."'
-    said = " ".join(spoken_words(client.say("Captain I can't go on", "t2", CRISIS_LINE)))
+    said = " ".join(spoken_words(client.say("Captain I can't go on", "t2", CRISIS_LINE, crisis=True)))
     assert "real person" not in said, said
 
 

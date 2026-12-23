@@ -160,13 +160,13 @@ public final class CoreTurn: EvalTurn {
                           second: c.second ?? 0)
     }
 
-    public func turn(text: String, context: String, note: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult {
+    public func turn(text: String, context: String, note: Bool, crisis: Bool, now: Date, storeNow: Double, seed: Int) throws -> TurnResult {
         clock = Self.clock(now)
         memory.at(storeNow)
         model.seed = seed
         model.reset()
         // The app's route first (a note of hers is no turn of his: it goes to her mind, as in the app).
-        guard !note else { return try herTurn(text: text, context: context, note: true) }
+        guard !note else { return try herTurn(text: text, context: context, note: true, crisis: false) }
         let routed = mirror.route(text, now: now, calendar: ContextCalendar.from(context: context, now: now))
         func fixed(_ line: String) -> TurnResult {
             TurnResult(segments: [(text: line, tone: RouteMirror.lineTone)], raw: RouteMirror.raw(line), routed: routed)
@@ -178,7 +178,7 @@ public final class CoreTurn: EvalTurn {
         }
         switch routed.route.path {
         case .her:
-            var got = try herTurn(text: text, context: noted(context), note: false)
+            var got = try herTurn(text: text, context: noted(context), note: false, crisis: crisis)
             got.routed = routed
             return got
         case .mac:
@@ -190,7 +190,7 @@ public final class CoreTurn: EvalTurn {
             let line = routed.route.line ?? ""
             let note = routed.need.map(MacAway.contextNote) ?? ""
             var got = try herTurn(text: text, context: noted(note.isEmpty ? context : RouteMirror.context(context, note: note)),
-                                  note: false)
+                                  note: false, crisis: crisis)
             got.segments.insert((text: line, tone: RouteMirror.lineTone), at: 0)
             got.raw = RouteMirror.raw(line) + got.raw
             got.routed = routed
@@ -291,12 +291,12 @@ public final class CoreTurn: EvalTurn {
     }
 
     /// Her own mind's turn (BrainSession), as before the route.
-    func herTurn(text: String, context: String, note: Bool) throws -> TurnResult {
+    func herTurn(text: String, context: String, note: Bool, crisis: Bool) throws -> TurnResult {
         // the channel is one line at a time: her turn runs to its end on another thread while this one waits
         let box = ResultBox(session: session)
         let done = DispatchSemaphore(value: 0)
         Task.detached { @Sendable in
-            box.value = await box.session.turn(text, context: context, proactive: note, turnId: UUID().uuidString)
+            box.value = await box.session.turn(text, context: context, crisis: crisis, proactive: note, turnId: UUID().uuidString)
             done.signal()
         }
         done.wait()

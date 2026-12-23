@@ -53,7 +53,7 @@ struct RecordedLine {
             guard !(turn["proactive"] as? Bool ?? false), let parsed = RecordedLine(recorded) else {
                 return await session.turn(text, context: recorded, proactive: turn["proactive"] as? Bool ?? false, turnId: turnId)
             }
-            let screen = FakeScreen { _ in parsed.crisis }
+            let screen = FakeScreen { _ in turn["crisis"] as? Bool ?? false }  // the line must then say the same
             let phone = BrainPhoneTurn(session: session, screen: screen)
             let got = await phone.talk(text, context: parsed.context, extra: parsed.extra, medicalQuestion: parsed.medical, turnId: turnId)
             if parsed.crisis { flagged += 1; #expect(got.care?.kind == "crisis") }
@@ -89,7 +89,7 @@ struct RecordedLine {
         for conv in data["conversations"] as? [[String: Any]] ?? [] {
             for turn in conv["turns"] as? [[String: Any]] ?? [] where !(turn["proactive"] as? Bool ?? false) {
                 let text = turn["text"] as? String ?? ""
-                let python = (turn["context"] as? String ?? "").contains(BrainRules.bridgeCrisisNote)
+                let python = turn["crisis"] as? Bool ?? false
                 let swift = await screen.screen(text) != nil
                 if python { flagged += 1 }
                 if python != swift { differ.append("\(text.prefix(80).debugDescription): python \(python) swift \(swift)") }

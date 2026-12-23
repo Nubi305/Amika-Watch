@@ -749,7 +749,7 @@ def test_round_2h_an_inbox_ask_whose_reply_gives_her_story_as_his_is_storys(star
 def test_round_2g_a_crisis_turn_is_crisis_cares_alone(start, clients, claim):
     """Crisis care alone shapes a crisis reply: nothing of deed care's is added to what stays with him."""
     brain, url, _store = start(StubMind(f'[casual_caring]"I\'m here with you. {CLAIMS[claim]}"'))
-    say(clients(url), "Did I get any email from Sam?", "t1", CRISIS_LINE)
+    say(clients(url), "Did I get any email from Sam?", "t1", CRISIS_LINE, crisis=True)
     assert brain.deed_fired == 0
 
 
