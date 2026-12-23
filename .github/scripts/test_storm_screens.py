@@ -332,6 +332,15 @@ def test_her_checkup_runs_in_two_passes_and_one_that_did_not_finish_says_so(tmp_
         assert said in out and "checkup-fail=1" in out and "FAIL pass=none" not in out
 
 
+def test_the_system_clock_is_not_counted_as_a_surface_of_hers(tmp_path, capsys):
+    """Run 51317083583's two watch-face pictures were watchOS's own clock with nothing of Amika's on it."""
+    assert "watch-face" not in screens.WATCH and "watch-face" not in (ROOT / ".github/scripts/storm_shots.sh").read_text()
+    log = tmp_path / "s.log"
+    log.write_text(whole_log())
+    assert screens.main(["summary", "--log", str(log)]) == 0
+    assert "watch-complication" in capsys.readouterr().out.split("never-seen-here=")[1]  # said to be unseen in every summary
+
+
 def test_a_settings_row_not_reached_shows_what_is_there():
     """Run 51317083583: row-not-reached in two passes, with no word and no picture of what was on the screen."""
     swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()

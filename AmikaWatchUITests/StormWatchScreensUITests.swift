@@ -2,7 +2,7 @@
 import XCTest
 
 /// release-gate (docs/briefs/release-gate.md, step 2): the Watch app's Home and Talk, from the Release app with no test
-/// switch, one picture each (StormScreensUITests is the iPhone's). The job takes the Watch face itself with simctl.
+/// switch, one picture each (StormScreensUITests is the iPhone's).
 /// Every wait polls for its event; all of them share 300 s (within R-97200's 600). watchOS's own alert (notifications, on
 /// a first launch) is answered on the way: run 50974316515 waited 600 s behind it and took its picture for her Home.
 final class StormWatchScreensUITests: XCTestCase {
@@ -93,8 +93,6 @@ final class StormWatchScreensUITests: XCTestCase {
     func testHomeAndTalk() {
         let app = XCUIApplication()
         app.launch()
-        // For the face, which the job takes next (storm_shots.sh), whether or not Talk was reached.
-        defer { if !carousel.alerts.firstMatch.exists { print("SCREENS-WATCH pass=\(pass) no-alert-left") } }
         // Her stage, on Home's first screen: "Tap to Talk" is under the fold, so it says nothing of what covers Home.
         let stage = app.descendants(matching: .any)["holdToTalkArea"].firstMatch
         let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch

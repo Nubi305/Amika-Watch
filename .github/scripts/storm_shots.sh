@@ -118,20 +118,9 @@ fi
 if [ -n "${WATCH:-}" ]; then
   seed "$WATCH" "$WATCH_BUNDLE"
   tests "$WATCH" AmikaWatch watch AmikaWatchUITests/StormWatchScreensUITests
-  # The Watch face as it is with her app installed. A simulator has no way to put a complication on it.
-  xcrun simctl terminate "$WATCH" "$WATCH_BUNDLE" > /dev/null 2>&1 || true
-  sleep 5  # pacing: the app's closing animation
-  mkdir -p "build/screens-face-$PASS"
-  # simctl cannot tell the face from an alert over it; the test says at its end that none was left.
-  if ! grep -q "SCREENS-WATCH pass=$PASS no-alert-left" "$LOG"; then
-    echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=an-alert-may-be-over-it" | say
-  elif ! xcrun simctl io "$WATCH" screenshot "build/screens-face-$PASS/screen-watch-face.png" > /dev/null 2>&1; then
-    echo "SCREENS-NOT-MEASURED surface=watch-face device=watch pass=$PASS reason=no-screenshot" | say
-  fi
   pictures watch watch
-  python3 .github/scripts/storm_screens.py print --folder "build/screens-face-$PASS" --device watch --pass "$PASS" | say
 else
-  for s in watch-home watch-talk watch-face; do
+  for s in watch-home watch-talk; do
     echo "SCREENS-NOT-MEASURED surface=$s device=watch pass=$PASS reason=no-watch-simulator" | say
   done
 fi

@@ -58,10 +58,12 @@ IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "setu
 HERS = ("home", "setup-01")
 SMALLEST_FACE = 22  # pixels across in a 420 px picture: a smaller drawn figure is not read (test_storm_screens.py)
 IPHONE_APP = ("home", "crisis-card", "checkup", "settings-art")
-WATCH = ("watch-home", "watch-talk", "watch-face")
+WATCH = ("watch-home", "watch-talk")
 # No simulator can show these: named in every summary so a reviewer knows nobody saw them, never counted as captured.
 # iOS offers no Picture in Picture in CI's simulator (claude/v15-float; run 50974316515 saw no window in either pass), so
 # her window itself is for a real iPhone; "float-layer" is the picture the system would float, as Home holds it.
+# Nothing puts her complication on a simulator's face: a picture of that face was the system's clock with nothing of
+# Amika's on it, and it counted as captured (run 51317083583). Her complication is for a real Watch.
 NOT_IN_A_SIMULATOR = ("float", "watch-complication")
 WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if s != "crisis-card") + WATCH, "pack-dark-large": IPHONE_APP}
 
