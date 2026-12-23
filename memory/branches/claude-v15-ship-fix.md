@@ -45,3 +45,30 @@ In AmikaCore/Tests/AmikaCoreTests/WordsHoldTests.swift, #expect(WordsHold.bound 
 The source pin wholeLinesWaitToo in AmikaCore/Tests/AmikaCoreTests/WordsHoldTests.swift searched only model[start...].prefix(1400) of PhoneModel.swift and failed to find the expected call. Widened to prefix(3000) and the pin passed (185 tests in 21 suites, rc=0). A pin that slices a file by a fixed length needs a window big enough for the function it checks.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L594 tool","c4cabdc5:L601 agent","c4cabdc5:L602 tool"],"by":["claude-code"]} -->
+
+## D-85402 Speech to text joins phrases in the core, not in the glue
+Decision: every final phrase is joined in range order in AmikaCore (HeardPhrases.swift); the glue in AmikaPhone/Services/AnalyzerSpeech.swift only collects them with their starts.
+Why: the lead's sixth fault, 'speech to text keeps only the first phrase', confirmed in Apple's SpeechTranscriber.Result doc ('The phrases are sent in order.').
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L674 agent","c4cabdc5:L675 tool","c4cabdc5:L747 agent","c4cabdc5:L754 agent"],"by":["claude-code"]} -->
+
+## D-85403 Worker report to the lead goes in the commit message and the reply when send_message is refused
+Decision: the report for the lead goes in the last commit's message and in the reply to the user, who forwards it. This session does not retry send_message.
+Why: send_message was refused: 'non-retryable (elevated_session_untrusted_device)'. The file route in D-23652 was not used.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L683 tool","c4cabdc5:L838 agent"],"by":["claude-code"]} -->
+
+## F-tools-85401 Apple developer documentation JSON is reachable by curl from this session
+curl to https://developer.apple.com/tutorials/data/documentation/ returned the JSON for speech/speechtranscriber/result and its alternatives and range pages; the abstract text was read from it. The earlier note that the hosts were unreachable applied to other hosts.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L674 agent","c4cabdc5:L675 tool"],"by":["claude-code"]} -->
+
+## F-tools-85402 Swift toolchain on this Linux box sits in /opt/swift/usr/bin, off PATH by default
+The Swift 6 toolchain is in /opt/swift/usr/bin and is not on PATH by default (see F-tools-55). Runs worked with PATH=/opt/swift/usr/bin:$PATH set in the same command. /opt/swift/usr/bin/swiftc -parse on the Apple-only Swift files printed no error lines (grep count 0). The Apple files are not compiled on Linux.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L807 agent","c4cabdc5:L808 tool","c4cabdc5:L817 agent"],"by":["claude-code"]} -->
+
+## F-voice-85400 Speech to text keeps every final phrase, not only the first
+Speech to text (the glue in AmikaPhone/Services/AnalyzerSpeech.swift) kept only the first final phrase, so a two-sentence clip with a pause came back with the first sentence only. Apple's SpeechTranscriber.Result doc: 'A phrase or passage of transcribed speech. The phrases are sent in order.' Fixed in ship-fix 6: every final phrase is collected with its start and joined in range order in AmikaCore (HeardPhrases.swift). Not measured on a device.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L674 agent","c4cabdc5:L675 tool","c4cabdc5:L747 agent","c4cabdc5:L754 agent","c4cabdc5:L826 agent"],"by":["claude-code"]} -->
