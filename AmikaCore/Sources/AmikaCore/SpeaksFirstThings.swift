@@ -137,40 +137,9 @@ extension SpeaksFirstOpening {
     // MARK: what a locked screen may show (review-69)
 
     /// Her line rings as a notification, and "Keep her words off the locked screen" is off unless they turn it on: so
-    /// she names a thing only when every word of it is on these lists, with an everyday activity among them. Health, law,
-    /// money, faith, work trouble and what nobody thought of are not: "Thinking of you today." A word missing here costs
-    /// a name, never someone's news. The kind of table her-morning's PlainPlan holds.
-    static let everydayHeads: Set<String> = words("""
-        dentist orthodontist optician haircut interview exam exams midterm midterms finals quiz audition recital rehearsal \
-        rehearsals concert gig musical ballet opera match game final semifinal semi-final tournament championship race \
-        marathon half-marathon triathlon 5k 10k parkrun run hike climb swim ride walk trip flight cruise holiday vacation birthday wedding \
-        graduation prom reunion party dinner lunch brunch breakfast supper picnic potluck barbecue bbq festival fair fete \
-        carnival parade class lesson lessons practice lecture seminar tutorial workshop webinar presentation demo playdate \
-        sleepover housewarming shift launch catch-up catchup standup
-        """)
-    /// Heads that say something private with the wrong word before them, or none: only after one of these.
-    static let everydayPairs: [String: Set<String>] = [
-        "appointment": words("dentist dental orthodontist optician haircut hair nail nails"),
-        "test": words("driving theory spelling maths math science history biology chemistry physics geography english spanish french german italian eye"),
-        "meeting": words("team staff weekly monthly kickoff project client board teacher"), "session": words("study practice training jam gym tutoring"),
-        "review": words("design code sprint product"), "training": words("football soccer rugby hockey swim gym first-aid"),
-        "club": words("book chess film running"), "night": words("quiz movie film game games board date"), "day": words("sports moving open first last field beach"),
-        "course": words("pottery painting cooking baking photography sewing gardening writing drawing language spanish french german italian japanese"),
-        "job": words("new"), "viewing": words("house flat apartment"), "fitting": words("dress suit"), "show": words("school talent light magic"),
-        "play": words("school"), "sale": words("bake garage yard"), "round": words("final first second third next last"), "competition": words("dance chess baking swimming"),
-        "performance": words("dance choir band school"), "conference": words("teacher work"), "move": words("house flat big"), "meet": words("swim track"),
-    ]
-    /// What may stand beside a head: which one, or what of.
-    static let everydayBeside: Set<String> = words("""
-        first second third fourth final last next big new annual long of four three two five my start end beginning week half year school college uni university \
-        job driving theory practical mock maths math history biology chemistry physics geography science art music english \
-        spanish french german italian japanese chinese korean portuguese latin piano guitar violin cello drum drums choir \
-        orchestra band singing dance dancing dress yoga pilates gym swim swimming football soccer tennis basketball baseball hockey rugby \
-        cricket netball volleyball badminton golf chess running cycling climbing karate judo ski skiing book film movie theatre theater \
-        birthday christmas halloween thanksgiving team work office project product charity pub quiz trivia karaoke county street food \
-        cooking baking pottery painting writing language family kids engagement summer winter spring autumn road boat train beach camping \
-        fishing hiking sailing bike tutoring volunteering parent teacher house overnight proper night day dinner lunch party
-        """)
+    /// she names a thing only when PlainPlan's allow-list holds every word of it, with an everyday activity among them
+    /// (review-69 round 4: one list for every line of hers). Health, law, money, faith, work trouble and what nobody
+    /// thought of are not on it: "Thinking of you today." A word missing there costs a name, never someone's news.
     /// Whose it may be, when the thing is another's: no doctor, landlord, boss or ex.
     static let everydayWhose: Set<String> = words("""
         grandmother grandfather girlfriend boyfriend stepfather stepmother neighbour neighbor colleague housemate flatmate roommate \
@@ -187,14 +156,6 @@ extension SpeaksFirstOpening {
             guard everydayWhose.contains(who) || who == "best friend" else { return false }
             said = String(said[whose.upperBound...])
         }
-        let all = said.split(separator: " ").map(String.init)
-        var headed = false
-        for (i, w) in all.enumerated() {
-            if everydayHeads.contains(w) { headed = true; continue }
-            if i > 0, let after = everydayPairs[w], after.contains(all[i - 1]) { headed = true; continue }
-            if i + 1 < all.count, everydayPairs[all[i + 1]]?.contains(w) == true { continue }
-            guard everydayBeside.contains(w) || SpeaksFirstGate.found(number, w) else { return false }
-        }
-        return headed
+        return PlainPlan.fits(said)
     }
 }

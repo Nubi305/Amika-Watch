@@ -99,8 +99,8 @@ public struct HandsMemory: Sendable, Equatable {
 
     static var allPatternsCompile: Bool {
         [calledRule, lowMoment, whoAsked, countAsked, counted, was, goesOn, clockSaid, finished, settledOff, sharesWeek,
-         unsure, takenBack, mistaken, parted, due, oneThing, openersCut, asks, cue, pointsBack, hedged,
-         turnsRound, refers, theSubject, pastOfTheirs, whenAsked, aboutThem, someoneHas, ended, HandsOwn.joints].allSatisfy { $0.regex != nil }
+         unsure, takenBack, mistaken, parted, due, oneThing, openersCut, asks, hedged,
+         pastOfTheirs, whenAsked, aboutThem, romance, work, home, anew, grown, HandsOwn.joints].allSatisfy { $0.regex != nil } && HandsDoubt.patterns.allSatisfy { $0.regex != nil }
     }
 
     // MARK: a person or a thing they told her about
@@ -214,7 +214,9 @@ public struct HandsMemory: Sendable, Equatable {
         guard last.says else { return neutral }
         // Later words with no name in them that may change who they are ("I'm single again.", "My new boss is Idris.").
         let since = mentions[(lastAt + 1)...], what = MemoryRules.stems(role(name).map { String($0.dropFirst(name.count)) } ?? "").subtracting(["is", "your"])
-        let changed = since.contains { Self.ended.matches($0.text) || !MemoryRules.stems($0.text).isDisjoint(with: what) }
+        let ends = Self.endings(what), changed = since.contains { m in
+            ends?.matches(m.text) == true || (!MemoryRules.stems(m.text).isDisjoint(with: what) && Self.anew.matches(m.text) && Self.nameRuns(m.text).allSatisfy { $0 != name })
+        }
         let asked = detail(text, name: name)
         let gone = Self.parted.matches(MemoryRules.straight(last.text)) || Self.takesBack(last.text)
         if !asked.isEmpty {
@@ -231,12 +233,26 @@ public struct HandsMemory: Sendable, Equatable {
             }) { return again.says ? quote(again, clock: clock) + " Is that how it is now?" : neutral }
             let count = Self.countAsked.matches(text) && !Self.counted.matches(row.text) ? "You haven't told me how many. " : ""
             if row == last { return count + quote(row, clock: clock) }
+            guard HandsDoubt.changes(last.text) || Self.grown.matches(last.text) || !MemoryRules.stems(last.text).isDisjoint(with: asked) else { return count + quote(row, clock: clock) }
             return count + quote(row, clock: clock) + " " + quote(last, clock: clock, again: true) + " Is the first still so?"
         }
         let line = who(name, last: last, gone: gone, clock: clock)
         return changed && !line.hasSuffix("?") ? line + " Is that still so?" : line
     }
-    static let ended = HandsPattern(#"\b(?:single|divorc\w*|broke (?:it off|up)|dumped|split up|quit|resigned|got fired|laid off|new job|moved out)\b"#)
+    /// What ends it, by what they are to the person: said with no name in it ("I'm single again.").
+    private static func endings(_ role: Set<String>) -> HandsPattern? {
+        func any(_ words: String) -> Bool { !role.isDisjoint(with: MemoryRules.stems(words)) }
+        if any("girlfriend boyfriend wife husband partner fiance fiancee") { return romance }
+        if any("boss manager colleague coworker") { return work }
+        return any("flatmate roommate housemate lodger landlord tenant") ? home : nil
+    }
+    static let romance = HandsPattern(#"\b(?:i'm|i am|we're|we|she|he|they) (?:\w+ )?(?:single|divorc\w*|broke (?:it off|up)|broken up|dumped|split(?: up)?|separated|left)\b"#)
+    static let work = HandsPattern(#"\b(?:quit|resigned|got fired|was fired|laid off|left|lost|new) (?:my |the )?(?:job|work|company)\b|\bi (?:quit|resigned|got fired|was laid off)\b"#)
+    static let home = HandsPattern(#"\b(?:i|we|she|he|they)(?:'ve|'s)? (?:just )?(?:moved out|moved house|got (?:a|my) new (?:flat|place|house|apartment))\b"#)
+    /// "My new boss is Idris.", "My girlfriend left.": the word for what they are, changed.
+    static let anew = HandsPattern(#"\b(?:new|ex|former|old|left|gone|no longer|any ?more|quit|don't have)\b"#)
+    /// "Tamsin lives in Oslo now.", "Tamsin found her own place.": a change in their life that may end what they were.
+    static let grown = HandsPattern(#"\b(?:now|these days|moved|left|packed|kicked|gone back|own place|new (?:flat|place|house|job|apartment)|cheated|ran away|rehomed|done with|dead to me|haven't heard|expecting|pregnant|another|baby)\b"#)
 
     /// Who they told her it is, from the last thing they said of that one.
     private func who(_ name: String, last: Mention, gone: Bool, clock: HandsClock) -> String {
@@ -251,7 +267,8 @@ public struct HandsMemory: Sendable, Equatable {
             return "You told me \(role)." + (more.isEmpty ? "" : " " + said)
         }
         if gone || saysWhat(last.text, name) { return said }
-        return said + " Before that you told me \(role). Is that still so?"
+        // Something else about them changes nothing; a word that something changed brings the question.
+        return said + " Before that you told me \(role)." + (HandsDoubt.changes(last.text) || Self.grown.matches(last.text) ? " Is that still so?" : "")
     }
 
     /// "Bram is my neighbour": their plain word for what someone is, and no other form of it.
@@ -332,8 +349,8 @@ public struct HandsMemory: Sendable, Equatable {
     /// whole otherwise: a word left out may be the one that matters.
     func told(_ m: Mention, clock: HandsClock) -> String {
         guard let thing = HandsOwn.plainThing(m.text), let day = Self.day(m, clock: clock), !Self.due.matches(m.text),
-              let on = Self.dayPhrase(day, clock: clock) else { return quote(m, clock: clock) }
-        return "You told me \(Self.when(m.at, clock: clock)): \(thing), " + (on.past ? "that was " : "") + on.words + (Self.hour(m.text).map { " " + $0 } ?? "") + "."
+              let on = Self.dayPhrase(day, clock: clock), let words = Self.dayAndTime(m.text, on.words) else { return quote(m, clock: clock) }
+        return "You told me \(Self.when(m.at, clock: clock)): \(thing), " + (on.past ? "that was " : "") + words + "."
     }
 
     /// When they said it: "earlier today", "yesterday", "on Tuesday", "on March 1".

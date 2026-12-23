@@ -1,0 +1,904 @@
+[
+ {
+  "rule": 1,
+  "said": [
+   "I've got a boiler service on Thursday at 11."
+  ],
+  "ask": "When is my boiler service?",
+  "want": [
+   "boiler service",
+   "tomorrow at 11"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have an eye test on Friday morning."
+  ],
+  "ask": "When is my eye test?",
+  "want": [
+   "eye test",
+   "Friday morning"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My cello exam is on Monday at noon."
+  ],
+  "ask": "When is my cello exam?",
+  "want": [
+   "cello exam",
+   "Monday",
+   "noon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm seeing the physio on Friday at 4."
+  ],
+  "ask": "When do I see the physio?",
+  "want": [
+   "physio",
+   "Friday at 4"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a meeting with the landlord tomorrow at 9.30."
+  ],
+  "ask": "When is my meeting with the landlord?",
+  "want": [
+   "landlord",
+   "tomorrow",
+   "9.30"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "We've got parents' evening next Tuesday."
+  ],
+  "ask": "When is parents' evening?",
+  "want": [
+   "parents' evening",
+   "Tuesday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got a table at the noodle place for Saturday at 8."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [
+   "noodle place",
+   "at 8"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm having my hair cut on Thursday afternoon."
+  ],
+  "ask": "What am I doing on Thursday?",
+  "want": [
+   "hair cut",
+   "tomorrow afternoon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My flight to Oslo is on Sunday at 6am."
+  ],
+  "ask": "When is my flight?",
+  "want": [
+   "flight to Oslo",
+   "Sunday",
+   "6am"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a mock interview tomorrow at midday."
+  ],
+  "ask": "When is my interview?",
+  "want": [
+   "mock interview",
+   "tomorrow",
+   "midday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've booked the car in at the garage for Monday."
+  ],
+  "ask": "When is the car in at the garage?",
+  "want": [
+   "garage",
+   "Monday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a vaccination appointment on Friday at 10.15."
+  ],
+  "ask": "When is my vaccination appointment?",
+  "want": [
+   "vaccination",
+   "Friday",
+   "10:15"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got rehearsal on Thursday night."
+  ],
+  "ask": "When is my rehearsal?",
+  "want": [
+   "rehearsal",
+   "tomorrow night"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My driving lesson is on Saturday at 2pm."
+  ],
+  "ask": "When is my driving lesson?",
+  "want": [
+   "driving lesson",
+   "Saturday at 2pm"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have an appointment at the bank on Tuesday."
+  ],
+  "ask": "When is my appointment at the bank?",
+  "want": [
+   "bank",
+   "Tuesday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got a call with the solicitor on Friday at 1."
+  ],
+  "ask": "When is my call with the solicitor?",
+  "want": [
+   "solicitor",
+   "Friday at 1"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have swimming with Tamsin on Sunday."
+  ],
+  "ask": "When is my swimming with Tamsin?",
+  "want": [
+   "swimming with Tamsin",
+   "Sunday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "The plumber's coming tomorrow morning."
+  ],
+  "ask": "When is the plumber coming?",
+  "want": [],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a pottery class on Thursday evening."
+  ],
+  "ask": "What have I got on Thursday?",
+  "want": [
+   "pottery class",
+   "tomorrow evening"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got a dress fitting on Saturday at noon."
+  ],
+  "ask": "When is my dress fitting?",
+  "want": [
+   "dress fitting",
+   "Saturday",
+   "noon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My blood test is on Monday at 8."
+  ],
+  "ask": "When is my blood test?",
+  "want": [
+   "blood test",
+   "Monday at 8"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I'm giving a talk on Friday afternoon."
+  ],
+  "ask": "What's happening on Friday?",
+  "want": [
+   "talk",
+   "Friday afternoon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have dinner with Corvin on Saturday."
+  ],
+  "ask": "When is dinner with Corvin?",
+  "want": [
+   "dinner with Corvin",
+   "Saturday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got a viewing at the flat on Tuesday at 5.30."
+  ],
+  "ask": "When is my viewing?",
+  "want": [
+   "viewing",
+   "Tuesday",
+   "5.30"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My allotment meeting is on Sunday morning."
+  ],
+  "ask": "When is my allotment meeting?",
+  "want": [
+   "allotment meeting",
+   "Sunday morning"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have a review at work on Friday."
+  ],
+  "ask": "When is my review?",
+  "want": [
+   "review",
+   "Friday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got tickets for the ballet on Saturday night."
+  ],
+  "ask": "When is the ballet?",
+  "want": [
+   "ballet",
+   "Saturday night"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I have my first shift on Monday at 7."
+  ],
+  "ask": "When is my first shift?",
+  "want": [
+   "first shift",
+   "Monday at 7"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "I've got an optician appointment tomorrow."
+  ],
+  "ask": "When is my optician appointment?",
+  "want": [
+   "optician appointment",
+   "tomorrow"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 1,
+  "said": [
+   "My passport interview is on Thursday at 3."
+  ],
+  "ask": "When is my passport interview?",
+  "want": [
+   "passport interview",
+   "tomorrow at 3"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I've got a boiler service on Thursday at 11.",
+   "The cat slept on my jumper."
+  ],
+  "ask": "When is my boiler service?",
+  "want": [
+   "boiler service",
+   "tomorrow at 11"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have an eye test on Friday morning.",
+   "Traffic was awful today."
+  ],
+  "ask": "When is my eye test?",
+  "want": [
+   "eye test",
+   "Friday morning"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My cello exam is on Monday at noon.",
+   "It's bin day tomorrow."
+  ],
+  "ask": "When is my cello exam?",
+  "want": [
+   "cello exam",
+   "Monday",
+   "noon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm seeing the physio on Friday at 4.",
+   "I made a decent soup."
+  ],
+  "ask": "When do I see the physio?",
+  "want": [
+   "physio",
+   "Friday at 4"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have a meeting with the landlord tomorrow at 9.30.",
+   "Oriel got a new bike."
+  ],
+  "ask": "When is my meeting with the landlord?",
+  "want": [
+   "landlord",
+   "tomorrow",
+   "9.30"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "We've got parents' evening next Tuesday.",
+   "My brother has a boiler service on Friday."
+  ],
+  "ask": "When is parents' evening?",
+  "want": [
+   "parents' evening",
+   "Tuesday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I've got a table at the noodle place for Saturday at 8.",
+   "They were playing jazz in the caf\u00e9."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [
+   "noodle place",
+   "at 8"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I'm having my hair cut on Thursday afternoon.",
+   "I can't find my other glove."
+  ],
+  "ask": "What am I doing on Thursday?",
+  "want": [
+   "hair cut",
+   "tomorrow afternoon"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My flight to Oslo is on Sunday at 6am.",
+   "I moved the sofa to the window."
+  ],
+  "ask": "When is my flight?",
+  "want": [
+   "flight to Oslo",
+   "Sunday",
+   "6am"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "I wrote the dentist appointment on the calendar."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "Yes, the dentist is still on."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 2,
+  "said": [
+   "My violin recital is on Saturday.",
+   "Mum bought a frock for the violin recital."
+  ],
+  "ask": "When is my violin recital?",
+  "want": [
+   "Saturday"
+  ],
+  "never": [
+   "still",
+   "Still",
+   "Is that",
+   "is that right"
+  ],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a dentist appointment on Friday at 3.",
+   "The dentist rang, they've moved me to Monday."
+  ],
+  "ask": "When is my dentist appointment?",
+  "want": [
+   "moved me to Monday"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "My violin recital is on Saturday.",
+   "The violin recital might be off."
+  ],
+  "ask": "When is my violin recital?",
+  "want": [
+   "might be off"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I've got a massage on Thursday at 5.",
+   "I'm not sure about the massage now."
+  ],
+  "ask": "When is my massage?",
+  "want": [
+   "not sure"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a job interview on Friday.",
+   "They've pushed the interview back a week."
+  ],
+  "ask": "When is my interview?",
+  "want": [
+   "pushed"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have lunch with Bettany on Sunday.",
+   "Bettany's cancelled."
+  ],
+  "ask": "When is lunch with Bettany?",
+  "want": [
+   "cancelled"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "My eye test is on Friday at 10.",
+   "My eye test is at 11, not 10."
+  ],
+  "ask": "When is my eye test?",
+  "want": [
+   "11"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I've got a yoga class tomorrow.",
+   "Yoga's off, the teacher's ill."
+  ],
+  "ask": "When is my yoga class?",
+  "want": [
+   "off"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I have a meeting with the architect on Tuesday.",
+   "I'm seeing the architect on Wednesday instead."
+  ],
+  "ask": "When is my meeting with the architect?",
+  "want": [
+   "Wednesday"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "I've got a haircut on Saturday at 2.",
+   "I called off the haircut."
+  ],
+  "ask": "When is my haircut?",
+  "want": [
+   "called off"
+  ],
+  "never": [],
+  "held": true
+ },
+ {
+  "rule": 3,
+  "said": [
+   "My tax appointment is on Monday.",
+   "It's been moved to Thursday."
+  ],
+  "ask": "When is my tax appointment?",
+  "want": [
+   "Thursday"
+  ],
+  "never": [],
+  "held": true
+ }
+]

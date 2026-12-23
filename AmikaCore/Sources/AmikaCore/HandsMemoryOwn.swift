@@ -88,7 +88,7 @@ enum HandsOwn {
     }
     private static let writtenAs = SpeaksFirstOpening.written
 
-    private static func owns(_ w: OwnWord) -> Bool {
+    static func owns(_ w: OwnWord) -> Bool {
         (w.low.hasSuffix("'s") || w.low.hasSuffix("s'")) && !isWhen(w.low) && !["it's", "that's", "there's", "here's", "let's", "what's", "when's", "where's"].contains(w.low)
     }
 
@@ -148,11 +148,13 @@ enum HandsOwn {
             }
             let end = asked == nil ? rest.count : rest.firstIndex(where: isThing) ?? rest.count
             if acts(rest[..<min(end + 1, rest.count)], but: isThing) { return false }
-            var named = false, together = false
+            var named = false, together = false, planned = false
             for (i, w) in rest.enumerated() {
                 if i <= end {
                     // "taking the twins to the dentist", "glad the lads have it": someone stands between them and the thing.
-                    if named, asked != nil, i < end, handing.contains(w.low) || verbs.contains(w.low) { return false }
+                    // "an appointment at the garage", "a meeting with the notary" say where, or with whom, the plan is.
+                    if SpeaksFirstOpening.eventHeads.contains(w.low), !isWhen(w.low) { planned = true }
+                    if named, asked != nil, i < end, !(planned && ["at", "with", "in", "for", "about", "on"].contains(w.low)), handing.contains(w.low) || verbs.contains(w.low) { return false }
                     if named, asked == nil, ["has", "have", "is", "are", "goes", "got", "needs"].contains(w.low) { return false }
                     if determiners.contains(w.low) { named = true }
                 }
@@ -193,6 +195,25 @@ enum HandsOwn {
         }
         // No subject of its own ("and the dentist on Friday"): the one before it holds, when nothing in it is somebody's.
         return before && !acts(b, but: isThing) && !b.contains { verbs.contains($0.low) || person($0) || owns($0) }
+    }
+
+    /// Whether a row of her memory is theirs, its day in its words or only in `eventOn`.
+    static func theirRow(_ text: String, names: Set<String>) -> Bool {
+        if clauses(text).contains(where: { $0.contains { namesDay($0.low) } }) { return theirs(text, asked: nil, names: names) }
+        let core = HandsDoubt.core(text)
+        return !core.isEmpty && theirs(text, asked: core, names: names)
+    }
+
+    /// Whether a row is somebody else's thing: not theirs, and another person comes before it ("My brother has a driving
+    /// test"). A bare one ("Dentist tomorrow", "Lunch with Sam") says no one else's name before it.
+    static func anothersRow(_ text: String, names: Set<String>) -> Bool {
+        if theirRow(text, names: names) { return false }
+        let core = HandsDoubt.core(text), w = words(text)
+        guard let thing = w.firstIndex(where: { !core.isDisjoint(with: MemoryRules.stems(HandsMemory.bare($0.low))) && !isPerson($0, names: names, but: []) && !owns($0) })
+        else { return false }
+        let ahead = w[..<thing]
+        return ahead.contains { isPerson($0, names: names, but: []) || owns($0) }
+            || (ahead.contains { $0.low == "has" } && !ahead.contains { iWords.contains($0.low) })
     }
 
     /// Whether anybody else is in it.

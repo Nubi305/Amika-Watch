@@ -826,7 +826,7 @@ def _statements(text: str) -> str:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200)) if s.strip()]
+    return [s.strip() for s in re.findall(r"(?:[^.!?]|(?<=[0-9])\.(?=[0-9]))+[.!?]*", one_line(text, 1200)) if s.strip()]
 
 
 def chunks_from(user_text: str, limit: int = 200, skip: Iterable[str] = ()) -> list[str]:

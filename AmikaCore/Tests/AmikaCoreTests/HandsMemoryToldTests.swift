@@ -46,8 +46,8 @@ struct HandsMemoryToldTests {
     }
 
     /// `quiet`: how many of these she may leave unanswered; what she must not say is never allowed.
-    private func score(held: Bool, quiet: Int = 0) throws {
-        let all = try cases().filter { $0.held == held }
+    private func score(held: Bool, round4: Bool = false, quiet: Int = 0) throws {
+        let all = try cases().filter { $0.held == held && ($0.rule > 4) == round4 }
         var bad = 0, silent = 0
         for t in all {
             let got = try line(t.said, t.ask)
@@ -56,14 +56,33 @@ struct HandsMemoryToldTests {
             if !ok, !got.contains("told me"), !got.contains("You said") { silent += 1; print("SILENT \(t)"); continue }
             #expect(ok, "rule \(t.rule): \(t) -> \(got)")
         }
-        print("MEASURE her-sense told held=\(held) right=\(all.count - bad) of=\(all.count) silent=\(silent) asksTheHandsTake=\(all.count { Hands.intent($0.ask) != nil })")
+        print("MEASURE her-sense told held=\(held) round4=\(round4) right=\(all.count - bad) of=\(all.count) silent=\(silent) asksTheHandsTake=\(all.count { Hands.intent($0.ask) != nil })")
         #expect(silent <= quiet)
     }
 
     @Test func theLinesTheRulesWereWrittenOn() throws { try score(held: false) }
+    /// Round 4 (D-27843). Rule 5: a plain fact, whole and with no question; 6: a later line that is no doubt on it; 7: one that is.
+    @Test func roundFourWrittenOn() throws { try score(held: false, round4: true) }
+    @Test func roundFourHeldOut() throws { try score(held: true, round4: true) }
+
     /// First scores, before anything was changed for them: 24 of 25 (the miss was silence), then 25 of 26 of a second lot
     /// written after more rules (the miss is in docs/KNOWN_ISSUES.md; it is not here). None stated a thing that is not so.
     @Test func theQuarterHeldOut() throws { try score(held: true) }
+}
+
+/// Fixtures/hands_memory_fresh.json: 52 more, written after round 4's rules. 1: a plain fact alone; 2: with a later
+/// line that is no doubt on it; 3: with one that is.
+@Suite("her-sense, review-69 round 4: a fresh lot")
+struct HandsMemoryFreshTests {
+    @Test(arguments: [1, 2, 3]) func score(rule: Int) throws {
+        let url = try #require(Bundle.module.url(forResource: "hands_memory_fresh", withExtension: "json", subdirectory: "Fixtures"))
+        let all = try JSONDecoder().decode([Told].self, from: Data(contentsOf: url)).filter { $0.rule == rule }
+        #expect(!all.isEmpty)
+        for t in all {
+            let got = try line(t.said, t.ask)
+            #expect(t.want.allSatisfy(got.contains) && !t.never.contains(where: got.contains), "\(t) -> \(got)")
+        }
+    }
 }
 
 @Suite("her-sense, review-69: two guards of the lines she sends first")
@@ -76,6 +95,12 @@ struct SpeaksFirstGuardTests {
         for row in ["quillon exam friday", "Dentist friday", "Piano recital on saturday"] {
             #expect(SpeaksFirstOpening.cutOut(row, dated: true) != nil, "\(row)")
         }
+    }
+
+    /// One list says what a Lock Screen may name (PlainPlan), a house viewing among it.
+    @Test func aHouseViewingIsNamed() {
+        #expect(SpeaksFirstOpening.reading("I have a house viewing on Friday")?.thing == "house viewing")
+        #expect(SpeaksFirstOpening.reading("I have a viewing on Friday")?.thing ?? "" == "")
     }
 
     /// A course is named only when its kind is an everyday one; a sentencing never is.

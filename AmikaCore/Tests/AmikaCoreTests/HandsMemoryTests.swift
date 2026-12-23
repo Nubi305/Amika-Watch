@@ -106,9 +106,9 @@ struct HandsMemoryTrueTests {
 
     @Test func theirOwnDayStillStandsBesideOtherWords() throws {
         let own = "dentist appointment, Friday at 10am."
-        // Any later word on it brings the question; what a sister has is never the answer by itself.
-        for (said, want) in [([mine, "My sister has a dentist appointment on Thursday at 9am."], "Is Friday at 10am still on?"),
-                             ([mine, "I'm not looking forward to the dentist."], "Is Friday at 10am still on?"),
+        // Round 4: what a sister has, and how they feel about it, are no doubt on it: no question.
+        for (said, want) in [([mine, "My sister has a dentist appointment on Thursday at 9am."], own),
+                             ([mine, "I'm not looking forward to the dentist."], own),
                              (["The dentist is cancelled.", mine], own),  // called off, then a new one
                              ([mine, "I have a dentist appointment on Saturday at 9am."], "dentist appointment, Saturday at 9am. Is that still right?")] {
             let line = try asked(said)

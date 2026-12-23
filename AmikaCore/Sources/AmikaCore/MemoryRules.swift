@@ -897,7 +897,8 @@ public enum MemoryRules {
         sentences(text).filter { !$0.pyEndsWith("?") }.joined(separator: " ")
     }
 
-    /// re.findall(r"[^.!?]+[.!?]*", one_line(text, 1200)), stripped, without the empty ones.
+    /// re.findall(r"(?:[^.!?]|(?<=[0-9])\.(?=[0-9]))+[.!?]*", one_line(text, 1200)), stripped, without the empty ones: the
+    /// dot in "at 9.30" ends nothing.
     static func sentences(_ text: String) -> [String] {
         var out: [String] = []
         var current = String.UnicodeScalarView()
@@ -907,8 +908,10 @@ public enum MemoryRules {
             if !s.isEmpty { out.append(s) }
             current = String.UnicodeScalarView()
         }
-        for u in oneLine(text, limit: 1200).unicodeScalars {
-            let punct = u == "." || u == "!" || u == "?"
+        let all = Array(oneLine(text, limit: 1200).unicodeScalars)
+        func digit(_ i: Int) -> Bool { all.indices.contains(i) && ("0"..."9").contains(all[i]) }
+        for (i, u) in all.enumerated() {
+            let punct = (u == "." && !(digit(i - 1) && digit(i + 1))) || u == "!" || u == "?"
             if punct {
                 if current.isEmpty { continue }  // no part starts with its end
                 current.append(u)

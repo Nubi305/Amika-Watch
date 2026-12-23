@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from amika_brain.memory import MemoryStore, facts_from, one_line
+from amika_brain.memory import MemoryStore, chunks_from, facts_from, one_line
 
 
 def store_at(home: Path, **kw) -> MemoryStore:
@@ -64,6 +64,14 @@ def test_remember_and_likes_keep_his_own_words():
                                   "My name is not important.", "I'm so tired.", ""])
 def test_questions_and_small_talk_are_not_facts(said):
     assert facts_from(said) == []
+
+
+@pytest.mark.parametrize("said, expected", [
+    ("The recital is on Friday at 9.30. I'm nervous.", ["The recital is on Friday at 9.30. I'm nervous."]),
+    ("My run was 3.5 miles? The recital is at 7.15pm!", ["The recital is at 7.15pm!"]),
+    ("The recital is in room 9.Then dinner with Wren.", ["The recital is in room 9. Then dinner with Wren."])])
+def test_the_dot_in_a_time_ends_no_sentence(said, expected):
+    assert chunks_from(said) == expected
 
 
 def test_a_new_name_replaces_the_old_one(home):

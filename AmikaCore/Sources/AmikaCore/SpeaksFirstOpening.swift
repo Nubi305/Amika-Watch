@@ -137,7 +137,9 @@ public enum SpeaksFirstOpening {
     /// (`dated`), or one they said they look forward to (PlainPlan's allow-list, on the whole sentence), that touches nothing
     /// sore. Any other fact waits until they raise it (`raised`).
     static func opensWith(_ text: String, dated: Bool, care: CareSubjects = .none) -> Bool {
-        PlainPlan.opens(text, dated: dated) && !care.touchesPlan(text)
+        // Theirs by its grammar, the rule her hands answer by (review-69 round 4): "My brother has a driving test today"
+        // is no plan of theirs.
+        PlainPlan.opens(text, dated: dated) && !HandsOwn.anothersRow(text, names: []) && !care.touchesPlan(text)
     }
 
     /// Whether `words` (theirs, this turn) bring up `text`: the subject itself, the very word. A shared name, relation or
@@ -189,7 +191,7 @@ public enum SpeaksFirstOpening {
 
     /// The thing, and whether its owner was clear (round 4: a bare row names none). Round 5: thing "" when only a part
     /// of it could be cut: she then names its day, not it. Review-69: her line stands on a locked screen, so the same
-    /// goes for any thing that is not on the short everyday list (`everyday`).
+    /// goes for any thing that is not on the one everyday list (`everyday`, PlainPlan).
     public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
         cutOut(text, people: people, dated: dated).map { ($0.thing.isEmpty || everyday($0.thing) ? $0.thing : "", $0.owned) }
     }
@@ -507,6 +509,8 @@ public enum SpeaksFirstOpening {
         if ends(source, later: told) { return true }
         let later = told.filter { !here($0) }
         if later.contains(where: { off($0.text) && (asks || shares($0.text, source.text)) }) { return true }
+        // Review-69 round 4: the one rule for a later word that changes it, the same as her hands' (HandsMemoryDoubt.swift).
+        if let calendar, HandsDoubt.casts(on: source.text, at: source.at, eventOn: source.eventOn, later: later, calendar: calendar) { return true }
         if notes.contains(where: { $0.at >= source.at && $0.key != source.key && SpeaksFirstGate.found(moved, $0.text) && shares($0.text, source.text) }) { return true }
         if let first = later.first, SpeaksFirstGate.found(movedBare, first.text) { return true }
         if let on = source.eventOn, !on.isEmpty, let calendar {
@@ -670,7 +674,7 @@ public enum SpeaksFirstOpening {
             }
             guard var read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty) else { continue }
             // review-67: she names it only when it is an everyday plan and nothing sore; any other is its day alone.
-            if !PlainPlan.fits(read.thing) || care.touchesPlan(source.text) { read.thing = "" }
+            if care.touchesPlan(source.text) { read.thing = "" }
             guard let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned, day: source.eventOn) else { continue }
             return SpeaksFirstPick(source: source, thing: read.thing, relation: relation, line: line, asks: asks, owned: read.owned)
         }

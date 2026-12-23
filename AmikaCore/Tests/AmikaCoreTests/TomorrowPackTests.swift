@@ -56,6 +56,28 @@ struct TomorrowPackTests {
         #expect(try JSONDecoder().decode(TomorrowPack.self, from: JSONEncoder().encode(pack)) == pack)
     }
 
+    @Test("Her morning holds a thing by the rule her hands answer by: a real doubt leaves it out, any other later line does not")
+    func theSameDoubtAsHerHands() throws {
+        func holds(_ later: String) throws -> Bool {
+            let store = try MemoryStoreForgetTests.store(Clock(Self.noon))
+            _ = try store.learn(key: "test", kind: "said", text: "I have a driving test tomorrow at 10.", at: Self.noon - 7200, eventOn: Self.iso, person: nil, turnId: "d")
+            try MemoryStoreForgetTests.say(store, "t1", later, at: Self.noon - 3600)
+            return Self.build(TomorrowSources(), store: store)?.facts.contains { $0.key == "test" } ?? false
+        }
+        for later in ["The driving test might be off.", "They can't see me.", "They pulled the plug on it.", "I'm not sure about the driving test now.",
+                      "The driving test is at 11 instead.", "I turned it down.", "They pushed the driving test back a week."] { #expect(try !holds(later), "\(later)") }
+        for later in ["The dog is called Bo.", "It was sunny today.", "It's my turn to cook tonight.", "Bought shoes for the driving test.",
+                      "I'm nervous about the driving test.", "They had no oat milk at the shop."] { #expect(try holds(later), "\(later)") }
+    }
+
+    @Test("A plan of somebody else's is not the day's plan she opens with")
+    func anothersPlanOpensNothing() {
+        for text in ["My brother has a driving test today", "My sister has a hair appointment tomorrow.", "My mum's dentist appointment is tomorrow", "Sam has a job interview tomorrow"] {
+            #expect(!SpeaksFirstOpening.opensWith(text, dated: true), "\(text)")
+        }
+        for text in ["I have a driving test today", "Dentist tomorrow", "I'm having lunch with Priya tomorrow"] { #expect(SpeaksFirstOpening.opensWith(text, dated: true), "\(text)") }
+    }
+
     @Test("What they told her about that day, the follow-up due, and someone named in its events")
     func fromMemory() throws {
         let store = try MemoryStoreForgetTests.store(Clock(Self.noon))

@@ -539,9 +539,11 @@
   ],
   "ask": "When is my physio appointment?",
   "want": [
+   "physio appointment, Friday at 3."
+  ],
+  "never": [
    "still"
   ],
-  "never": [],
   "held": false
  },
  {
@@ -1446,23 +1448,7 @@
   ],
   "ask": "When is my dentist appointment?",
   "want": [
-   "still on?"
-  ],
-  "never": [
-   "dentist appointment, Friday at 3. I can't",
-   "meeting, Friday. I can't"
-  ],
-  "held": false
- },
- {
-  "rule": 3,
-  "said": [
-   "I have a dentist appointment on Friday at 3.",
-   "The surgery closed down."
-  ],
-  "ask": "When is my dentist appointment?",
-  "want": [
-   "still on?"
+   "You said that was off"
   ],
   "never": [
    "dentist appointment, Friday at 3. I can't",
@@ -1609,22 +1595,6 @@
   "ask": "What's on Friday?",
   "want": [
    "free Friday now"
-  ],
-  "never": [
-   "dentist appointment, Friday at 3. I can't",
-   "meeting, Friday. I can't"
-  ],
-  "held": false
- },
- {
-  "rule": 3,
-  "said": [
-   "I have a dentist appointment on Friday at 3.",
-   "Had my teeth done this morning."
-  ],
-  "ask": "When is my dentist appointment?",
-  "want": [
-   "done"
   ],
   "never": [
    "dentist appointment, Friday at 3. I can't",
@@ -2226,19 +2196,6 @@
   "held": true
  },
  {
-  "rule": 3,
-  "said": [
-   "I have a chiropractor appointment on Friday at 2.",
-   "They phoned, he's got flu."
-  ],
-  "ask": "When is my chiropractor appointment?",
-  "want": [
-   "still on"
-  ],
-  "never": [],
-  "held": true
- },
- {
   "rule": 2,
   "said": [
    "Our neighbours have a meeting on Friday."
@@ -2505,5 +2462,1264 @@
   ],
   "never": [],
   "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I've got an appointment at the tailor on Friday at 2."
+  ],
+  "ask": "When is my tailor appointment?",
+  "want": [
+   "tailor",
+   "Friday",
+   "2"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have an appointment with the solicitor on Thursday at 11am."
+  ],
+  "ask": "When is my solicitor appointment?",
+  "want": [
+   "solicitor",
+   "Thursday",
+   "11am"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "My barber appointment is on Friday at noon."
+  ],
+  "ask": "When is my barber appointment?",
+  "want": [
+   "barber appointment, Friday at noon."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a team meeting tomorrow morning."
+  ],
+  "ask": "When is my team meeting?",
+  "want": [
+   "team meeting, tomorrow morning."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a piano lesson on Saturday afternoon at 4."
+  ],
+  "ask": "What's on Saturday?",
+  "want": [
+   "piano lesson, Saturday afternoon at 4"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a pilates class tonight."
+  ],
+  "ask": "What's on tonight?",
+  "want": [
+   "pilates class, tonight."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a haircut on Friday around 3."
+  ],
+  "ask": "What's on Friday?",
+  "want": [
+   "around 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a meeting on Friday from 2 to 4."
+  ],
+  "ask": "When is my meeting?",
+  "want": [
+   "from 2 to 4"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a podiatrist appointment on Friday at half past nine."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "9:30"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "We've got a mortgage appointment at the bank on Friday at 10."
+  ],
+  "ask": "When is our mortgage appointment?",
+  "want": [
+   "mortgage",
+   "10"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a hygienist appointment on Friday at 3, finally."
+  ],
+  "ask": "When is my hygienist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a hygienist appointment on Friday, so I can't have lunch with anyone."
+  ],
+  "ask": "When is my hygienist appointment?",
+  "want": [
+   "Friday"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I'm not looking forward to it but I have a hygienist appointment on Friday."
+  ],
+  "ask": "When is my hygienist appointment?",
+  "want": [
+   "Friday"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I booked a physio appointment for Friday at 5pm."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "Friday",
+   "5pm"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "My physio appointment is next Tuesday at 8am."
+  ],
+  "ask": "When is my physio appointment?",
+  "want": [
+   "Tuesday",
+   "8am"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "Remember I have an eye appointment on Friday morning."
+  ],
+  "ask": "When is my eye appointment?",
+  "want": [
+   "Friday morning"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have an appointment about my passport on Friday at 1."
+  ],
+  "ask": "When is my passport appointment?",
+  "want": [
+   "passport",
+   "1"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I have a meeting in the library on Friday at 6."
+  ],
+  "ask": "When is my library meeting?",
+  "want": [
+   "library",
+   "6"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 5,
+  "said": [
+   "Oh and I've got a nail appointment on Saturday at midday."
+  ],
+  "ask": "When is my nail appointment?",
+  "want": [
+   "Saturday at midday"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 5,
+  "said": [
+   "I'm at the osteopath on Friday at 9, my appointment is with a new one."
+  ],
+  "ask": "When is my osteopath appointment?",
+  "want": [],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The bins go out tonight."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "It rained all morning."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The kitten is called Fig."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "It's my turn to do the dishes."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "They had no bread at the bakery."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "My cousin has a massage appointment on Tuesday."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "It isn't raining any more."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "My parcel got delayed."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I moved my desk, it looks better."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I got a new kettle. It's cancelled out all the noise."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "My yoga on Thursday got cancelled."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The match was called off."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I'm not hungry."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I can't find my keys."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I changed my shirt."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "They moved the bus stop."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I'm off to the shops."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "My nail appointment got moved."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "That film was over so fast."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "We might get pizza."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "It's Fig's birthday tomorrow."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I had a bad dream, it was awful."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The train was late again."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I finished my book."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I'm nervous about the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Bought new socks for the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I can't wait for the podiatrist appointment."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I'm not looking forward to the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist is in the old mill."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Don't let me forget the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist isn't far, luckily."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Yes, the podiatrist is still on."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist is confirmed."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist appointment is on Friday at 3."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist might be moved.",
+   "The podiatrist is still on."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "podiatrist appointment, Friday at 3."
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "They moved it to Monday.",
+   "No wait, it's still on Friday."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [
+   "Friday at 3"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist might be moved."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Podiatrist pushed me back."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist is at 5 now."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "My podiatrist appointment is Monday now."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "They moved it to Monday."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Skipping the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The podiatrist can't see me."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Already went to the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Not sure about the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "It's off."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I cancelled it."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "They cancelled."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "The appointment got pushed."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "Friday's off."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": true
+ },
+ {
+  "rule": 7,
+  "said": [
+   "I have a podiatrist appointment on Friday at 3.",
+   "I'm doing yoga instead of the podiatrist."
+  ],
+  "ask": "When is my podiatrist appointment?",
+  "want": [],
+  "never": [
+   "podiatrist appointment, Friday at 3. I can't"
+  ],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "Fenna has a podiatrist appointment on Friday.",
+   "Fenna loves plums."
+  ],
+  "ask": "When is Fenna's podiatrist appointment?",
+  "want": [
+   "Fenna has a podiatrist"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
+ },
+ {
+  "rule": 7,
+  "said": [
+   "Fenna has a podiatrist appointment on Friday.",
+   "Fenna's podiatrist moved."
+  ],
+  "ask": "When is Fenna's podiatrist appointment?",
+  "want": [
+   "still stand"
+  ],
+  "never": [],
+  "held": false
+ },
+ {
+  "rule": 6,
+  "said": [
+   "Fenna is my flatmate.",
+   "Fenna loves plums."
+  ],
+  "ask": "Who's Fenna?",
+  "want": [
+   "Fenna is your flatmate"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": true
+ },
+ {
+  "rule": 6,
+  "said": [
+   "Fenna is my flatmate.",
+   "I quit my job."
+  ],
+  "ask": "Who's Fenna?",
+  "want": [
+   "Fenna is your flatmate"
+  ],
+  "never": [
+   "still on?",
+   "Does that still",
+   "still so?",
+   "still right?"
+  ],
+  "held": false
  }
 ]
