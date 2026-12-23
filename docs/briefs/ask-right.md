@@ -176,7 +176,7 @@ In the lead's order. Full account, tables and how to run each check: `evals/ask_
   frames: Swift, 246 lines × 30 frames, 0 act; the real screen model, 191 lines × 32 frames: 0 act of any line the whole screen flags
   said bare; 135 of 6,112 probes act, all of 7 lines the screen misses even bare (named by file and line in the
   README): its own misses, so bar (a) holds only for lines the screen knows.
-- **(b) Guards.** Every guard of steps 4 and 5 has a test that fails with it off: the full run on the final code is in progress (`mutate.py`).
+- **(b) Guards.** Every guard of steps 4 and 5 has a test that fails with it off: full run on the final code (`mutate.py`, 36 rows): 35 bit; one ("two timers only after order words") did not, got a witness test and now bites, re-run alone. Table in `evals/ask_right/README.md`.
 - **(c)** Words kept as said (no "sunday" for "sun"), "tell" only when asked, a known mood only, a wish only with
   its slots, no split name, no guessed hour: each with look-alike tests.
 - **(d)** A reminder over two turns, a message whose words come in the next turn (she asks; a pinned row changed in

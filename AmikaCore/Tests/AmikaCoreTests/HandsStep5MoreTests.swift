@@ -156,6 +156,9 @@ struct HandsStep5JudgeTests {
             let r = reply(said)
             #expect(r?.text == HandsSaidFix.oneAtATime && r?.actions.isEmpty == true, "\(said): \(r?.text ?? "nil")")
         }
+        // words before the first length that are no order's and no timer's name: not plainly two timers
+        #expect(HandsSaidFix.twoTimers("the recipe says two timers, 5 minutes and 10 minutes") == nil)
+        #expect(HandsSaidFix.twoTimers("set two timers, 5 minutes and 10 minutes") != nil)
         #expect(HandsSaidFix.lengths("set a timer for 1 hour and 30 minutes") == nil)
         #expect(HandsSaidFix.lengths("a 3 minute timer and a 25 minute one")?.count == 2)
     }

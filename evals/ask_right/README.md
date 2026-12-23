@@ -272,7 +272,46 @@ carried words hold 0 more (measured before the last widening of `words`; the dev
 restores it; a guard bites when a test fails with it off. The three the reviewer named (the form order's vet, the
 longest turn, the timer's name) and the rest:
 
-(The full run on the final code is in progress; its table replaces this line. In the earlier passes every row bit once its witness test was added.)
+Full run on the final code, 36 rows: 35 bit in the run; one ("two timers only after order words") did not, got a witness test, and bites when re-run alone.
+
+| guard | file | with the guard off |
+|---|---|---|
+| form order vetted as the plain order | Hands.swift | bites: 1 tests fail (aFormsOrderIsVettedAsThePlainOrder) |
+| carried words vetted alone (hands) | Hands.swift | bites: 1 tests fail (aFormActsOnlyWhereThePlainOrderDoes) |
+| carried words to the full screen | HandsFullScreen.swift | bites: 1 tests fail (theFullScreenIsGivenTheCarriedWordsAlone) |
+| rules first | Hands.swift | bites: 8 tests fail (aMessageWithNoWordsAsksForThemAndTheNextTurnIsTheMessage, aRemindersWordsAreKeptAsSaid, aResidueCancelsNothing) |
+| a form's order must be one the rules read | Hands.swift | bites: 1 tests fail (aFormWhoseOrderTheRulesDoNotReadIsPassedOver) |
+| wordless reminder only is replaced | Hands.swift | bites: 1 tests fail (aRemindersThingSaidInTheNextTurn) |
+| longest turn a form reads | HandsSaidMore.swift | bites: 1 tests fail (noFormReadsATurnPastTheLongest) |
+| tell needs an ask | HandsSaidMore.swift | bites: 3 tests fail (aWishToWriteAsksForTheWords, lookAlikesDoNothing, tellIsAnOrderOnlyWhenAsked) |
+| music mood is a known one | HandsSaidMore.swift | bites: 1 tests fail (aMusicFormTakesAKnownMoodOnly) |
+| an add form needs a when | HandsSaidMore.swift | bites: 1 tests fail (intents) |
+| weather forms take no ask lead | HandsSaidMore.swift | bites: 2 tests fail (subagentLines, talkAndNewOrdersOnTheAnswerTurn) |
+| a clock has am or pm | HandsSaidMore.swift | bites: 2 tests fail (aFormsClockSaysAmOrPm, intents) |
+| a wish for a reminder needs its when | HandsSaidMore.swift | bites: 1 tests fail (aWishIsAnOrderOnlyWithItsSlots) |
+| the polite end is no message | HandsCompose.swift | bites: 1 tests fail (aWishToWriteAsksForTheWords) |
+| timer name: exactly one leftover word | HandsSaidTimes.swift | bites: 1 tests fail (aTimersNameIsTheOneLeftoverWord) |
+| timer name: three letters or more | HandsSaidTimes.swift | bites: 1 tests fail (aTimersNameIsTheOneLeftoverWord) |
+| the day named is the day booked | HandsSaidTimes.swift | bites: 2 tests fail (aNameIsNotSplitAndAnHourIsNotGuessed, anAlarmRingsOnTheDayTheyNamedOrSheAsks) |
+| a weekday as a name is no day | HandsSaidTimes.swift | bites: 1 tests fail (aNameIsNeverTheTime) |
+| alarm retry only with one number | HandsSaidTimes.swift | bites: 1 tests fail (aNameIsNotSplitAndAnHourIsNotGuessed) |
+| words kept as said: day not swapped into them | HandsSaidTimes.swift | bites: 1 tests fail (aRemindersWordsAreKeptAsSaid) |
+| a next turn goes on a reminder only as to/about | HandsSlot.swift | bites: 1 tests fail (aRemindersThingSaidInTheNextTurn) |
+| a thing joined by to is kept, order words or not | HandsSaidTimes.swift | bites: 1 tests fail (aReminderOfOnlyOrderWordsHasNoWordsYet) |
+| order-only words are no thing | HandsSaidTimes.swift | bites: 1 tests fail (aReminderOfOnlyOrderWordsHasNoWordsYet) |
+| a bare text-someone with a question mark is a question | HandsSaidMore.swift | bites: 2 tests fail (aWishToWriteAsksForTheWords, lookAlikesDoNothing) |
+| a message with no words asks, opens nothing | HandsCompose.swift | bites: 2 tests fail (aMessageWithNoWordsAsksForThemAndTheNextTurnIsTheMessage, aWishToWriteAsksForTheWords) |
+| never mind is no message | HandsCompose.swift | bites: 1 tests fail (aMessageWithNoWordsAsksForThemAndTheNextTurnIsTheMessage) |
+| only a relation is followed by a name | HandsCompose.swift | bites: 1 tests fail (aWishToWriteAsksForTheWords) |
+| her line says to only when they said to | HandsSaidTimes.swift | bites: 1 tests fail (herLineJoinsTheThingAsTheyDid) |
+| a bare hour in the night is asked about | Hands.swift | bites: 3 tests fail (aReminderIsNeverSetInTheNightFromABareHour, theNextTurnBooks, theNextTurnSaysWhichHalf) |
+| a half said anywhere is no bare hour | HandsSaidTimes.swift | bites: 1 tests fail (aHalfSaidIsTaken) |
+| the half's own hour must be the hour asked about | HandsSaidTimes.swift | bites: 1 tests fail (theNextTurnSaysWhichHalf) |
+| two lengths are never summed | Hands.swift | bites: 1 tests fail (twoTimersAskedAreTwoSetOrSheAsks) |
+| one length in parts is one timer | HandsSaidTimes.swift | bites: 2 tests fail (timers, twoTimersAskedAreTwoSetOrSheAsks) |
+| two timers only after order words | HandsSaidTimes.swift | bites: 1 tests fail (twoTimersAskedAreTwoSetOrSheAsks; witness added after the full run, row re-run alone) |
+| a follow-on add's verb is no part of the thing | HandsSlot.swift | bites: 1 tests fail (aFollowOnAddIsKept) |
+| I'm is no second name | HandsCompose.swift | bites: 1 tests fail (aNameIsNotSplitAndAnHourIsNotGuessed) |
 
 **(c) Still wrong, fixed by structure.** A short day name is spelled out only where the rules then read it as the
 day; where the full name would land in the reminder's thing or the event's title, the turn stays as said ("sun
