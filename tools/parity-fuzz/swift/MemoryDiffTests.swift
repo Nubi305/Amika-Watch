@@ -49,7 +49,6 @@ final class MemReviewDiffTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let now = Now()
         let store = try MemoryStore(path: folder.appendingPathComponent("m.sqlite3"), clock: { now.t }, zone: utc)
-        store.forgetsTranscript = false  // memory.py leaves other turns that say it in other words (docs/KNOWN_ISSUES.md)
         defer { store.close() }
         var out: [String] = []
         for op in ops {

@@ -82,7 +82,8 @@ def talk(client, text, auth, session="s1", route="/talk"):
     assert r.status_code == 200, r.text
     if route == "/talk":
         return r.json()
-    return [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")][-1]
+    # `done` carries the card; on a busy machine the card's own `care` event can come just after it
+    return json.loads(r.text.split("event: done\ndata: ", 1)[1].splitlines()[0])
 
 
 ROUTES = ["/talk", "/talk/stream"]

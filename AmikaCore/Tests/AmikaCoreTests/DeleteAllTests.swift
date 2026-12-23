@@ -69,6 +69,23 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
     }
 
+    @Test func deleteAllRemovesTheWatchsCrisisScreenFile() throws {
+        // watch-alone step 1: the file the iPhone sent (DeleteAll.Store.watchCrisisScreen).
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        let watch = try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch")
+        let wiped = try #require(watch.range(of: "WatchCrisisScreen.shared.deleteAll()"))
+        let queue = try #require(watch.range(of: "connectivity.wipeOutgoing()"))
+        #expect(queue.lowerBound < wiped.lowerBound, "its hello must outlive the queue's wipe, or the file is not sent again")
+        #expect(try body("AmikaWatch/Services/WatchCrisisScreen.swift", of: "deleteAll").contains("store.deleteAll()"))
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("WatchScreenSync.shared.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.watchCrisisScreen))
+    }
+
     @Test func deleteAllRemovesTheCrashReportsOnBothDevices() throws {
         // crash-shield: the reports and breadcrumbs (DeleteAll.Store.crashShield) go with both Delete Alls.
         func body(_ file: String, of function: String) throws -> Substring {

@@ -35,6 +35,9 @@ public enum WCMessage: Sendable, Equatable {
     case sendToPhone(PhoneHandoff)
     case quickIdea(QuickIdea)
     case quickIdeaAck(id: String, timestamp: TimeInterval)
+    /// watch-alone (review-69): a crisis flag the Watch raised by itself, and the iPhone's "I have it".
+    case careFlag(WatchCareFlag)
+    case careFlagAck(id: String, timestamp: TimeInterval)
     /// iPhone -> Watch: Delete All My Amika Data (spec 20.2, RT-13): forget the cached digest, the last line and
     /// every other store the Watch keeps (DeleteAll.swift).
     case deleteAll(id: String, timestamp: TimeInterval)
@@ -66,6 +69,8 @@ public enum WCMessage: Sendable, Equatable {
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case needsYou(NeedsYouMessage)
+    /// her-messages step 4: the "She sent" log on the Watch, and its one-tap pause (HerMessagesSentLog.swift).
+    case herSent(HerSentMessage)
     /// Round 3, habits (HabitsLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case habits(HabitsMessage)
     case unknown(type: String)
@@ -92,6 +97,8 @@ public enum WCMessage: Sendable, Equatable {
         case .sendToPhone: "send_to_phone"
         case .quickIdea: "quick_idea"
         case .quickIdeaAck: "quick_idea_ack"
+        case .careFlag: "care_flag"
+        case .careFlagAck: "care_flag_ack"
         case .deleteAll: "delete_all"
         case .speechEnded: "speech_ended"
         case .turnJudged: "turn_judged"
@@ -110,6 +117,7 @@ public enum WCMessage: Sendable, Equatable {
         case .errandResult: ErrandResultPush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
+        case .herSent(let m): m.type
         case .habits(let m): m.type
         case .unknown(let type): type
         }
@@ -160,6 +168,11 @@ public struct TextRequest: Sendable, Equatable {
     public var context: WatchContext
     /// v1.5 streaming: as `TalkChunk.streams`.
     public var streams = false
+    /// watch-alone: the Watch did this turn by itself: the iPhone files it, screens it, and never runs or answers it. Key
+    /// "done_on_watch", absent on every other turn.
+    public var doneOnWatch: WatchDone?
+    /// watch-alone (review-69): the Watch flagged these words: the iPhone takes the flag before the turn. Key "care_flag".
+    public var flaggedOnWatch: WatchCareFlag?
 
     public init(id: String, sessionId: String, text: String, timestamp: TimeInterval, context: WatchContext) {
         self.id = id
@@ -363,6 +376,9 @@ public struct SettingsSync: Sendable, Equatable {
     public var settings: AmikaSettings
     public var bridgeURL: String
     public var bridgeConnected: Bool
+    /// watch-alone: this iPhone files a turn the Watch marked as done and never runs it, and AGENT.md lets a timer run
+    /// unasked. Key "files_watch_timers"; an older iPhone app never sends it: false, and the Watch starts nothing alone.
+    public var filesWatchTimers = false
 
     public init(id: String, timestamp: TimeInterval, settings: AmikaSettings, bridgeURL: String, bridgeConnected: Bool) {
         self.id = id
@@ -457,6 +473,8 @@ extension WCMessage {
         case .textRequest(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text": m.text, "timestamp": m.timestamp, "context": m.context.dictionary()]
             if m.streams { d["streams"] = true }
+            if let done = m.doneOnWatch { d["done_on_watch"] = done.wire() }
+            if let flag = m.flaggedOnWatch { d["care_flag"] = flag.wire() }
         case .talkReply(let m):
             d += ["id": m.id, "session_id": m.sessionId, "text_chunk": m.textChunk, "text_is_final": m.textIsFinal,
                   "audio_chunk_index": m.audioChunkIndex, "audio_total_chunks": m.audioTotalChunks,
@@ -495,7 +513,8 @@ extension WCMessage {
             if !m.sourceStatus.isEmpty { d["source_status"] = m.sourceStatus }
         case .settings(let m):
             d += m.settings.wcDictionary()
-            d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected]
+            d += ["id": m.id, "timestamp": m.timestamp, "bridge_url": m.bridgeURL, "bridge_connected": m.bridgeConnected,
+                  "files_watch_timers": m.filesWatchTimers]
         case .replyRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "thread_id": m.threadId, "source": m.source.rawValue, "text": m.text,
                   "confirmed": m.confirmed]
@@ -525,7 +544,10 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
+        case .careFlag(let flag):
+            d += flag.wire()
+            d["timestamp"] = flag.saidAt
+        case .quickIdeaAck(let id, let timestamp), .careFlagAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
              .turnJudged(let id, let timestamp), .pauseHeld(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
@@ -543,6 +565,8 @@ extension WCMessage {
         case .replyLink(let m):
             d += m.fields
         case .needsYou(let m):
+            d += m.fields
+        case .herSent(let m):
             d += m.fields
         case .habits(let m):
             d += m.fields
@@ -586,6 +610,14 @@ extension WCMessage {
                                             context: WatchContext(d["context"] as? [String: Any] ?? [:])))
             if case .textRequest(var request) = self, r.bool("streams") == true {
                 request.streams = true
+                self = .textRequest(request)
+            }
+            if case .textRequest(var request) = self, let done = d["done_on_watch"] {
+                request.doneOnWatch = WatchDone(wire: done as? [String: Any] ?? [:])  // unreadable, still never run again
+                self = .textRequest(request)
+            }
+            if case .textRequest(var request) = self, let flag = d["care_flag"] as? [String: Any] {
+                request.flaggedOnWatch = WatchCareFlag(wire: flag)
                 self = .textRequest(request)
             }
         case "talk_reply":
@@ -653,8 +685,10 @@ extension WCMessage {
                 self = .digestPush(push)
             }
         case "settings":
-            self = .settings(SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
-                                          bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false))
+            var sync = SettingsSync(id: id, timestamp: ts, settings: AmikaSettings(wc: d),
+                                    bridgeURL: r.string("bridge_url") ?? "", bridgeConnected: r.bool("bridge_connected") ?? false)
+            sync.filesWatchTimers = r.bool("files_watch_timers") ?? false
+            self = .settings(sync)
         case "reply_request":
             guard let thread = r.string("thread_id"), let source = MessageSource(rawValue: r.string("source") ?? ""),
                   let text = r.string("text") else { return nil }
@@ -691,6 +725,12 @@ extension WCMessage {
         case "quick_idea_ack":
             guard !id.isEmpty else { return nil }
             self = .quickIdeaAck(id: id, timestamp: ts)
+        case "care_flag":
+            guard let flag = WatchCareFlag(wire: d) else { return nil }
+            self = .careFlag(flag)
+        case "care_flag_ack":
+            guard !id.isEmpty else { return nil }
+            self = .careFlagAck(id: id, timestamp: ts)
         case "delete_all":
             self = .deleteAll(id: id, timestamp: ts)
         case "speech_ended":
@@ -717,6 +757,9 @@ extension WCMessage {
         case _ where NeedsYouMessage.types.contains(type):
             guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
             self = .needsYou(m)
+        case _ where HerSentMessage.types.contains(type):
+            guard let m = HerSentMessage(type: type, dictionary: d) else { return nil }
+            self = .herSent(m)
         case _ where HabitsMessage.types.contains(type):
             guard let m = HabitsMessage(type: type, dictionary: d) else { return nil }
             self = .habits(m)

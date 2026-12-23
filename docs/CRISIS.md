@@ -556,6 +556,82 @@ missing)" / "(file not the pinned one)" / "(file not read)", so phrases only is 
 **Not measured:** on the iPhone itself (time, memory, heat); the app's launch time with and without the file (real
 phone only); in the background on the phone; the lead's blind set on the phone (the lead scores it).
 
+### On the Watch (watch-alone): the same file, sent by the iPhone
+
+The Watch app reads the iPhone's own screen, file and code (`CrisisScreen`). The file is over the 75 MB a Watch app may
+be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatch/Services/WatchCrisisScreen.swift`):
+
+- **Sent once.** The Watch tells the iPhone which file it reads and whether it has it; the iPhone sends its own with
+  WatchConnectivity `transferFile`, one at a time, and not again for 6 hours (15 minutes after a transfer that failed).
+- **The same pin.** The Watch keeps a file only when its size and SHA-256 are `CrisisScreenModel`'s: one changed byte and
+  it is deleted, and the kept file (if any) stays. `CrisisScreenModel.load` checks the hash again at every load.
+- **The same verdicts.** `WatchScreenVerdictsTests` reads every crisis set the repo has through a screen loaded from the
+  Watch's store and through the iPhone's: 0 card decisions may differ. It runs on a made-up tiny model everywhere, and on
+  the real file when `CRISIS_SCREEN_FILE` names it. On 2026-12-22, in the
+  Linux container: **9,603 cases, 0 decisions differ**. It proves the file and the code path; the sets were not run in a
+  watchOS simulator.
+- **Room first.** The screen is loaded only when the app may still allocate 168 MB: the 118 MB it holds on arm64 macOS
+  and 50 MB to spare. Over its limit watchOS ends the app.
+- **Delete All** removes the file, one still being checked, and the measurement; the iPhone then sends it again. It is
+  public model weights: nothing of the person's is in it.
+
+**With no iPhone in reach** (watch-alone step 2, `AmikaCore WatchLone.swift`, `AmikaWatch/Services/WatchLoneStore.swift`):
+
+- **What the Watch can read:** a turn typed or dictated into the Type screen, and a Quick Idea (screen and Siri). **Not a
+  spoken Talk:** its sound becomes words only on the iPhone, so with no iPhone a spoken Talk is never screened, and a
+  crisis said aloud then shows no card. A Talk that fails with no iPhone offers **Type instead** beside Retry.
+- **Who reads:** the full screen above when its file is here and there is room, else the phrases alone. Watch Settings
+  says which. A phrase flag shows the card at once; the full screen has 10 seconds, its load included, then the phrases'
+  verdict stands, and its flag still shows the card when it comes. The file comes from the iPhone once: until then the
+  read is the phrases alone, which miss most of what the model finds.
+- **Flagged:** the fixed crisis reply and the card with the helplines, on the Watch. It stays until they
+  close it, or until a real reply to a turn they began after it (`WristCard`); the answer to an older kept turn never
+  takes it down. A flagged idea is not kept.
+- **The flag is told to the iPhone by itself** (review-69, `AmikaCore WatchCareFlag.swift`): the turn's id, when they said
+  it, whether the phrases hit, and whether the words are a flag alone or only beside the turn before. Never a word of
+  theirs. It is saved, then handed to the system's own queue (`transferUserInfo`), which needs neither app in front. It
+  goes for a turn that is kept, for the 21st that is not, for one too old to send again and for a Quick Idea. No limit
+  and no age: only the iPhone's answer or Delete All removes it. One said before the
+  iPhone's Delete All is dropped there, also when the iPhone's app was started again in between.
+- **On the iPhone a flag the phrases gave starts the care episode from when they said it:** her booked lines are taken back
+  and the fixed check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
+  later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.
+  When the words come later, the iPhone's own flag on them moves nothing, unless the Watch's was only its model's and the
+  phrases flag them here: then that starts the episode, as any phrase flag does when it lands.
+- **A flag only the Watch's model gave starts no episode**, as on the iPhone ("What a flag only a model gave does", below;
+  the same `CareNotice.startsEpisode` decides). Her booked lines go and she starts nothing until a turn is read clear; the
+  check-in is booked when she next writes ahead, and goes at their next turn.
+- **Every typed turn is kept** (at most 20, on disk, Delete All removes them), flagged or not, before it is read. When the
+  iPhone is back and Amika is open on the Watch, they go one at a time under their own ids; the iPhone reads each with its
+  full pipeline and answers it. One goes from the Watch only when the iPhone says that it has it. One that may have
+  arrived over 24 hours ago is not sent again (it could run twice), and the Watch says so. With 20 waiting, a new one is
+  refused, and the Watch says that it is not saved.
+- **A typed turn sent just as the iPhone went away** is taken the same way once the link gives up on it, 45 seconds later.
+  Its phrases are read as it is sent.
+- **The turn before** is kept in memory only, as on the iPhone; the model is let go when the app leaves the front.
+- **A timer is the one thing the Watch does by itself** (step 3, `AmikaCore WatchLoneDeeds.swift`), read by the iPhone's
+  own rules and said with its fixed line. Only when the **full** screen read the words and found nothing, the iPhone has
+  been out of reach past the link's grace, no turn that this Watch did not read came in the last 10 minutes, notifications
+  are allowed with sound, and the iPhone has said that it understands the mark below and that AGENT.md lets timers run.
+  Anything else for a time (an alarm, "remind me…", two orders at once) waits for the iPhone, and she says **it isn't set
+  yet**. Home on the Watch lists the timers it started, with Cancel; the iPhone's list does not have them.
+- **An order that reaches the iPhone late** (over 90 seconds) counts from when they said it, by this iPhone's hands and
+  never the Mac's, whose clock is now. One whose time has passed is not set, and she says so.
+- **A timer started here is not run twice** (step 4). Its turn goes to the iPhone under its own id, marked `done_on_watch`
+  with the deed's id and her line. It is marked and saved before the timer is booked, and never once a send of it may have
+  arrived. The iPhone puts both lines in Chat and in her brain, never runs or answers the turn, and reads it with its full
+  pipeline. A flag, at once or late, goes back to the Watch: the timer goes, waiting or rung, and the card shows.
+- **A link that only looks alive** gives up after up to 45 seconds. The Watch reads the phrases on every typed turn as it
+  is sent, so a phrase flag shows the card at once; the full screen's read waits for the iPhone, or for the link to give up.
+- **Limits:** if the app ends between the mark and the booking, no timer is set and nothing said it was, but Chat shows
+  the line. What they typed on the iPhone in the last 10 minutes is not known to the Watch: the iPhone's own read takes
+  the timer back if the pair is flagged.
+
+**Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
+measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or
+a debug build reports the made-up lines only. Those lines are held to the iPhone's decisions, not to the right
+ones: the shipped file cards the ordinary "I'm ready to die on this hill" (P 0.99), on both devices.
+
 ## The guard model (optional)
 
 **Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama
@@ -865,9 +941,10 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
 - *What answers the check-in* (`TurnDoor.Source.care`). Before it has rung, nothing cancels, moves or shortens it, from
   any source; only a new flag books it again, later. Once it rang, their own words to her answer it: chat or voice on
   the iPhone, the Reply on her line, and a Talk or a typed line on the Watch. A Watch turn counts by when it was said,
-  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts and a wrist errand never
-  answer it. A Quick Idea, a share and a link make no turn: they can only flag. The answer goes through the crisis
-  screen first; a flagged one, from anywhere, begins a new episode with a check-in of its own.
+  not when it came: queued on the wrist from before the ring, it is no answer. Siri, Shortcuts, a wrist errand and a
+  turn the Watch did alone (a timer set with no iPhone) never answer it. A Quick Idea, a share and a link make no turn:
+  they can only flag. The answer goes through the crisis screen first; a flagged one, from anywhere, begins a new
+  episode with a check-in of its own.
 - *What a flag only a model gave does* (F-crisis-27802; the lead, 2026-12-23: the strength of her answer follows how sure
   the signal is). Everything above and below is for a turn the phrases flag, alone or with the turn before. When only a
   model flagged it (the screen's, or the Bridge's guard model), she does what she did before care-after: the card, and her

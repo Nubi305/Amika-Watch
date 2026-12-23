@@ -69,22 +69,15 @@ struct MemoryStraightKeysTests {
         #expect(try store.threads().filter { $0.text.contains("cannery") }.map(\.state) == ["settled"])
     }
 
-    @Test func forgetThatLeavesNothingOfTheThreadSheAskedAbout() throws {
+    @Test func forgetThatTakesWhatWasSaidAgainAfterTheUpdateAndNothingOlder() throws {
         let store = try Self.open(try Self.copy())
         defer { store.close() }
-        _ = try store.learnFrom(Self.lines[5], at: Self.start + Self.day)
-        #expect(try store.learnFrom("Forget that.", at: Self.start + Self.day + 60) == 0)
-        #expect(try Self.holding(store, "cannery").isEmpty)
-    }
-
-    @Test func forgetThatOnAThreadFiledTwiceTakesEveryCopy() throws {
-        let path = try Self.copy { db in
-            try db.query("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE '%driving%'", [.real(Self.start + Self.day)])
-        }
-        let store = try Self.open(path)
-        defer { store.close() }
+        func rows() throws -> [[MemoryValue]] { try store.read("SELECT key, text FROM facts UNION ALL SELECT key, text FROM threads ORDER BY 1, 2") }
+        let before = try rows()
+        try store.addTurn(turnId: "again", userText: Self.lines[5], replyText: "Mm.", replyRaw: "Mm.", at: Self.start + Self.day)
+        _ = try store.learnFrom(Self.lines[5], at: Self.start + Self.day, turnId: "again")
         #expect(try store.forgetThread(at: Self.start + Self.day + 60))
-        #expect(try Self.holding(store, "driving").isEmpty)
+        #expect(try rows() == before)
     }
 
     @Test func aNewStoreIsMarkedAndASecondOpenMovesNothing() throws {

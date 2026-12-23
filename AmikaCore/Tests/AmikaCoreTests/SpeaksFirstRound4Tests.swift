@@ -268,7 +268,7 @@ struct SpeaksFirstOpenTests {
         #expect(found.open?.key == pottery.key, "\(String(describing: found.open))")
         let slot = SpeaksFirstSlot(kind: .morning, fireDate: ring, identifier: SpeaksFirstPlan.identifier(.morning, on: ring, calendar: cal), thread: nil)
         let w = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
-        #expect(w.pick?.relation == .open && w.text == "Good morning. How's your court case going?", "\(w.dropped)")
+        #expect(w.pick == nil && w.text == nil, "\(w.text ?? "")")  // review-67: a court case is theirs to bring up
         // words of distress in the last day: memory's rule, no thread at all
         try store.addTurn(turnId: "t3", userText: "I want to end it all", replyText: "", replyRaw: "", kind: "talk", at: clock.now + 60)
         #expect(SpeaksFirstWriter.sources(store, ringDay: "2026-12-08").open == nil)
@@ -284,7 +284,8 @@ struct SpeaksFirstOpenTests {
         }
         #expect(open("I'm having surgery") == nil)
         #expect(open("I have an operation") == nil)
-        #expect(open("I have a court case")?.line == "Good morning. How's your court case going?")
+        #expect(open("I have a court case") == nil)  // review-67: no everyday plan
+        #expect(open("I have a pottery course")?.line == "Good morning. How's your pottery course going?")
     }
 }
 

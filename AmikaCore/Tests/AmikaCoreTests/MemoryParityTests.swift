@@ -214,10 +214,13 @@ struct MemoryParityTests {
         case "is_forget":
             return .bool(try store.isForget(a.str("text") ?? "", at: a.num("at")))
         case "forget_spoken":
-            guard let f = try store.forgetSpoken(a.str("text") ?? "", at: a.num("at"), turnId: a.str("turn_id"), before: a.str("before")) else { return .null }
+            guard let f = try store.forgetSpoken(a.str("text") ?? "", at: a.num("at"), turnId: a.str("turn_id"), before: a.str("before"),
+                                                     care: a["care"] == .bool(true)) else { return .null }
             func list(_ s: [String]) -> MemoryJSON { .array(s.map { .string($0) }) }
-            return .object(["state": .string(f.state.rawValue), "name": .string(f.name), "other": .string(f.other), "choice": .bool(f.choice),
-                            "left": .number(Double(f.left)), "turns": list(f.turns), "cut": list(f.cut), "texts": list(f.texts)])
+            return .object(["state": .string(f.state.rawValue), "quote": .string(f.quote), "private": .bool(f.isPrivate),
+                            "left": .number(Double(f.left)), "turns": list(f.turns), "texts": list(f.texts)])
+        case "flag_turn":
+            return strings(try store.flagTurn(turnId: a.str("turn_id") ?? "").ids)
         case "due_thread":
             return try store.dueThread(today: day(a["today"])).map(json) ?? .null
         case "mark_asked":
@@ -278,7 +281,7 @@ struct MemoryParityTests {
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
         "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
         "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
-        "forget_thread": ["at"], "forget_spoken": ["text", "at", "turn_id", "before"], "is_forget": ["text", "at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
+        "forget_thread": ["at"], "forget_spoken": ["text", "at", "turn_id", "before", "care"], "is_forget": ["text", "at"], "flag_turn": ["turn_id"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
         "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
         "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark", "calm"], "fill_vectors": ["limit"],
         // module functions
@@ -351,7 +354,10 @@ struct MemoryParityTests {
     ]
 
     static func replay(_ scenario: Scenario, _ tally: inout Tally) throws {
-        if notOnThePhone[scenario.id] != nil { tally.notApplicable += 1; return }
+        // these empty the Mac's take-back tables with SQL, and the phone's record is another table: ForgetSaidTests
+        // `whatItChangedIsAsItWas` asks for the same with the phone's record emptied
+        let noRecord = scenario.id.hasPrefix("tests/test_forget_that.py::test_what_it_changed_is_as_it_was[") && scenario.id.hasSuffix("-False]")
+        if noRecord || notOnThePhone[scenario.id] != nil { tally.notApplicable += 1; return }
         let zone = try #require(TimeZone(identifier: scenario.tz))
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("amika-memory-parity-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }
@@ -376,9 +382,6 @@ struct MemoryParityTests {
                 do {
                     let store = try MemoryStore(path: file, keepTurns: op.keep_turns ?? 5000, maxFacts: op.max_facts ?? 2000,
                                                 clock: { now }, budgetTokens: op.budget_tokens ?? 140, zone: zone)
-                    // Both delete the forgotten message by id; only the iPhone also takes other turns that say it in
-                    // other words (ForgetNeedles), so that is off here.
-                    store.forgetsTranscript = false
                     if op.raises != nil { tally.fail("\(at): Python raised \(op.raises!), Swift opened"); broken.insert(op.store!); continue }
                     stores[op.store!] = store
                     if let dump = op.dump {

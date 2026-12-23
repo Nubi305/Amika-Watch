@@ -228,14 +228,18 @@ struct HerNotesTests {
         #expect(shift.theirs && item.kind == .herNoteAsked && !item.kind.counted)
     }
 
-    @Test func withTheDaysTwoSpentTheirsStillRingsAndHersWaits() {
+    /// The day's budget spent (D-27809: the person's setting, default 4; it was 2 when this test was written), hers
+    /// waits and theirs still rings: spent at the gate's own budget, so the rule holds at any setting.
+    @Test func withTheDaysBudgetSpentTheirsStillRingsAndHersWaits() {
         let gate = ProactiveGate(quiet: QuietHours(), calendar: cal)
+        #expect(gate.budget == ProactiveGate.dailyBudget)
         var ledger = ProactiveLedger()
         let noon = at(2027, 3, 4, 12)
-        for i in 0..<2 {
+        for i in 0..<gate.budget {
             let spent = promise(turnId: "s\(i)", n: 0, text: "I'll ask you about the garden \(i) tomorrow.", saidAt: wed,
                                              askedFor: false, calendar: cal)
-            ledger.record(ProactiveItem.herNote(spent, at: at(2027, 3, 4, 10 + i)), now: at(2027, 3, 4, 10 + i))
+            let when = at(2027, 3, 4, 10).addingTimeInterval(TimeInterval(i * 600))
+            ledger.record(ProactiveItem.herNote(spent, at: when), now: when)
         }
         let theirs = ProactiveItem.herNote(promise(turnId: "r1", n: 0, text: "I'll remind you about the vet tomorrow.",
                                                                 saidAt: wed, askedFor: true, calendar: cal), at: noon)
@@ -245,7 +249,7 @@ struct HerNotesTests {
         let hers = ProactiveItem.herNote(promise(turnId: "r2", n: 0, text: "I'll ask you about the trip tomorrow.",
                                                               saidAt: wed, askedFor: false, calendar: cal), at: noon)
         if case .pass = gate.check(hers, ledger: ledger, now: noon, careEpisode: false).decision {
-            Issue.record("hers passed with the day's 2 spent")
+            Issue.record("hers passed with the day's budget spent")
         }
         let care = gate.check(theirs, ledger: ProactiveLedger(), now: noon, careEpisode: true)
         if case .skip(.careEpisode) = care.decision {} else { Issue.record("theirs not held in care: \(care)") }

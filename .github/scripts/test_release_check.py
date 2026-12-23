@@ -13,12 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OTHER = "f" * 40
 
 
-def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), **fields):
+def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
-              "crashes": 0, "screens run": 50900000003, "verdict": verdict}
+              "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
-    rows = "\n".join(f"| {j} | {'fail' if j in fails else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
+    rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
     return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n"
 
 
@@ -123,6 +123,34 @@ def test_a_journey_that_already_failed_is_not_worse(repo, check):
     assert check()[0] == 0
 
 
+def test_a_journey_the_baseline_never_measured_neither_blocks_nor_goes_through_unnamed(repo, check):
+    repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting", "voice"))
+    repo.release(52, repo.sha, fails=("alive", "texting"))
+    code, said, _ = check()
+    assert code == 0 and "journey=texting now=fail last=not-measured" in said, said
+    repo.release(52, repo.sha, fails=("alive", "texting"), known_failing="alive")
+    refused(check(), "it fails texting and does not name that under 'known failing'")
+    repo.release(52, repo.sha, fails=("alive", "texting"), known_failing=None)
+    refused(check(), "it fails alive, texting and does not name that")
+    repo.release(52, repo.sha, known_failing="alive, voice")
+    refused(check(), "'known failing' names voice, which did not fail")
+
+
+def test_naming_a_failure_excuses_neither_crisis_nor_a_worse_journey(repo, check):
+    repo.release(52, repo.sha, fails=("alive", "crisis", "voice"))
+    said = check()
+    refused(said, "crisis is fail, not pass")
+    refused(said, "worse than build 51: voice, crisis")
+
+
+def test_only_a_baseline_may_say_not_measured(repo, check):
+    repo.release(52, repo.sha, unseen=("watch",))
+    refused(check(), "the bar has no result for watch")
+    sha = repo.commit("App.swift", "three")
+    repo.release(53, sha)
+    refused(check(), "build 52's record cannot be compared with: no result for watch")
+
+
 def test_a_hold_in_between_does_not_lower_the_bar(repo, check):
     repo.release(52, repo.sha, "HOLD", fails=("alive", "texting"))
     sha = repo.commit("App.swift", "three")
@@ -204,7 +232,10 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
     assert "| texting | pass | pass | 2/2 seeds; took 5 ms |" in text
     repo.commit("docs/releases/52.md", text)
     refused(check(), "verdict is PENDING, not SHIP")
-    repo.commit("docs/releases/52.md", text.replace("PENDING", "SHIP").replace("| voice | fail", "| voice | pass"))
+    text = text.replace("PENDING", "SHIP").replace("| voice | fail", "| voice | pass")
+    repo.commit("docs/releases/52.md", text)
+    refused(check(), "it fails alive and does not name that")  # the draft names nothing: a person does
+    repo.commit("docs/releases/52.md", text.replace("- known failing: ", "- known failing: alive"))
     assert check()[0] == 0
 
 
@@ -277,3 +308,5 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
 def test_the_repos_own_records_read_cleanly():
     for r in release_check.load(ROOT / "docs/releases"):
         assert r.problems == [], r.build
+        if r.verdict == "BASELINE":  # a later record can be compared with it
+            assert set(r.journeys) >= set(JOURNEYS), r.build

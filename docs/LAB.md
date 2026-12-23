@@ -349,7 +349,7 @@ out on, is ended and the Watch is told at once (talk_timeout), not left to wait 
 Two sets of numbers only the phone can give, per real Talk:
 - **The crisis screen** (phone-turn records it with `PhonePocket.screened(id, ms:, late:)`): `pocket.screen.timed`, `.p95_ms`, `.max_ms`, and `.late`, the Talks whose verdict came after the 2 s the turn waits. The parser prints the screen's p95 and late count beside each first-sound number: Talks' beside B7-unlocked and B7-locked, the scripted turns' (`script.tN.screen_ms` over 2 s) beside B7-run; "not measured" when none was timed.
 - **The learn call in its own context (A/B)**: the scripted run is one conversation, each turn carrying the earlier lines and her replies as a Talk does, and it makes a learn call after every turn but the last, as her memory does after a Talk. With the switch off, the learn call clears her KV and the next turn reads the whole conversation again; with it on, only what is new. Per turn: `script.tN.learn_ms`, `.learn_side` (1 if it ran in the side context), `.learn_read_tokens`, and `.reply_hash` (her reply's hash, so two runs can be compared without the words). For the script: `script.peak_footprint_mb` (the app's memory sampled before and after each turn and learn call, so it can miss a call's passing peak), `script.read_tokens_median_after_learn` (her prompt tokens read again on the turn after a learn call), and `mind.learn_context` (512 with the switch on, 0 off).
-  To run it: in Lab, leave **Learn call in its own context (512)** off; quit and reopen the app; run the Device day script and copy the report. Turn the switch on; quit and reopen the app (it takes effect at the next launch); run the script again and copy that report. Share both. `python3 tools/device_day_report.py --compare off.txt on.txt` judges them: the switch is set right in each (LC-switch), the app's peak memory since launch (`memory.footprint_peak_mb`; the relaunch makes it this run's) on is at most 1.05x off (LC-memory), read tokens after a learn call drop with it on (LC-read), and her replies are the same (LC-same). Facts: the learn call's median time, the script's sampled peak, and her prefix on the turn after a learn call (off: restored; on: reused). A simulator report is not measured.
+  To run it (the switch is on from the start on an iPhone with 6.5 GB or more, off on a smaller one, since 2026-12-23): in Lab, turn **Learn call in its own context (512)** off; quit and reopen the app; run the Device day script and copy the report. Turn the switch on; quit and reopen the app (it takes effect at the next launch); run the script again and copy that report. Share both. `python3 tools/device_day_report.py --compare off.txt on.txt` judges them: the switch is set right in each (LC-switch), the app's peak memory since launch (`memory.footprint_peak_mb`; the relaunch makes it this run's) on is at most 1.05x off (LC-memory), read tokens after a learn call drop with it on (LC-read), and her replies are the same (LC-same). Facts: the learn call's median time, the script's sampled peak, and her prefix on the turn after a learn call (off: restored; on: reused). A simulator report is not measured.
 
 A Talk nobody timed reads `-`, never 0.
 
@@ -612,6 +612,25 @@ down any such text exactly: it is what a drop list would hold.
 
 Report: per sound and per device, tries that gave text out of 10, and the texts. Also: whether "Hey Amika"
 woke her on any of them (count it under 9's false wakes too).
+
+### 20. Crisis screen on the Watch (Watch, up to 7 minutes; watch-alone)
+
+Whether the iPhone's full crisis screen fits on this Watch (docs/CRISIS.md "On the Watch"). The iPhone's checkup asks for
+the same run, so one of the two is enough.
+
+1. Open the iPhone app and the Watch app once, and leave them near each other. The iPhone sends the file (about 77 MB);
+   how long that takes on a real pair is **not measured**. Until it is there the page says "Not on this Watch yet."
+2. Watch Lab > **Crisis screen** > **Measure**. Keep the page open, off the charger. It reads made-up turns 200 times.
+3. Write down what the page says:
+
+| Line | Bar |
+|---|---|
+| Made-up lines unlike the iPhone | 0 |
+| A 40-word turn, slowest 1 in 20 | under 2000 ms |
+| Memory spare | at least 50 MB |
+| Battery used | none; the Watch gives whole percents |
+
+"Not enough memory to load it" is a fail. A debug build or the simulator says "not measured" for all but the first line.
 
 ## Checked automatically on CI
 

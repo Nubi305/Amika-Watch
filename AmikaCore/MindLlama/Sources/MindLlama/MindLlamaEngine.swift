@@ -611,7 +611,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             do {
                 try decode([token], from: position, logitsAtEnd: true, ctx: ctx, seq: seq, batch: replyBatch)
             } catch is Aborted {
-                if !side { held = [] }  // the cut ubatch may or may not be in the KV: the next reply starts clean
+                // The cut came while this token was being read. llama.cpp takes an aborted token out of the context
+                // itself (b13004, llama-context.cpp: the last ubatch's positions are removed before it returns 2); it
+                // is taken out here too, so this does not rest on that, and then the KV holds her prompt and the
+                // words read before it, exactly `held`: her next turn reads only what is new. Only if it cannot be
+                // taken out does the next reply start clean, as every cut reply did before (the lead, D-27835: the
+                // app ends each reply of hers with a cut, so no turn reused the one before it).
+                if !side, !llama_memory_seq_rm(llama_get_memory(ctx), seq, llama_pos(position), -1) { held = [] }
+                llama_synchronize(ctx)  // the cut token was counted as queued: not left to be counted as read by the next reply
                 stop = .stopped
                 break generation
             }

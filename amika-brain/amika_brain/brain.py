@@ -45,7 +45,7 @@ from openamika_protocol.brain import Brain, Turn
 from .learn_hold import LearnHold
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
-from .memory import MemoryStore, forget_line, stated_name
+from .memory import ForgetSaid, MemoryStore, asks_forget, stated_name
 from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
 from .soul import mind_text as soul_mind_text, pet_rest as soul_pet_rest
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
@@ -936,13 +936,12 @@ class AmikaBrain(Brain):
                     return
             elif self.soul_talk is not None and (proactive or images):
                 self.soul_talk.forget()  # her own note or a Look: a proposal waiting for their yes is dropped
-            # "Forget that.", or their answer to her "which one?": deleted and read back before she says a word of it
+            # "Forget that.", or their answer to her question: deleted and read back before she says a word of it
             # (memory.py `forget_spoken`). Never on a flagged turn (crisis care's), nor before a provisional one is confirmed.
             if not proactive and not images and not (crisis_care.flagged(context) or soul_flagged) and self.store.is_forget(turn.text):
-                in_care = await asyncio.to_thread(self._in_care)  # care-after: then her line names nothing of theirs
-                line = await self._forget_said(turn, confirmed or await self._confirm(turn), named=not in_care)
-                if line is not None:
-                    await self._soul_answer(turn, line, emit, surface, said, tone="casual_neutral" if in_care else "casual_smile")
+                done = await self._forget_said(turn, confirmed or await self._confirm(turn))
+                if done is not None:
+                    await self._soul_answer(turn, done.line, emit, surface, said, tone=crisis_care.LATER.tone if done.state == "later" else "casual_neutral")
                     return
             # a pet ask refused inside a longer message: every care rule reads the rest, not the refused clause
             mind_heard = turn.text if proactive else (mind_text or turn.text)
@@ -1242,33 +1241,32 @@ class AmikaBrain(Brain):
             flagged = flagged or got.get("flagged") is True
         return flagged
 
-    async def _forget_said(self, turn: Turn, confirmed: bool, named: bool = True) -> Optional[str]:
-        """Does what `turn` asks to forget, in her memory and in what this session still holds; her line for it."""
-        before = next((t.turn_id for t in reversed(self.history) if t is not turn and getattr(t, "kind", "talk") == "talk"), None)
+    async def _forget_said(self, turn: Turn, confirmed: bool) -> Optional[ForgetSaid]:
+        """Does what `turn` asks to forget, in her memory and in what this session still holds; what came of it."""
+        before = next((t.turn_id for t in reversed(self.history) if t is not turn and getattr(t, "kind", "talk") == "talk"
+                       and not asks_forget(t.text)), None)
         now, last = self._turn_n.get(turn.turn_id), self._turn_n.get(before or "")
-        if now is not None and last is not None and now - last > 1:
-            before = f"count:{now - 1}"  # a message the Bridge answered itself came in between: she asks what "that" is
+        if now is not None and last is not None and now - last > 1 and not any(
+                self._turn_n.get(t.turn_id) == now - 1 for t in self.history):
+            before = f"count:{now - 1}"  # a message the Bridge answered itself came in between: her memory does not hold it
         if not confirmed:
-            return forget_line("failed")
+            return ForgetSaid("failed")
         try:
             done = await asyncio.to_thread(lambda: self.store.forget_spoken(turn.text, turn_id=turn.turn_id, before=before))
         except Exception as exc:
             log.warning("forget failed: %s", type(exc).__name__)
-            return forget_line("failed")
-        if done is None:
-            return None
-        self._forget_apply(done)
-        return done.line if named else forget_line(done.state, choice=done.choice, left=done.left)
+            return ForgetSaid("failed")
+        if done is not None:
+            self._forget_apply(done)
+        return done
 
     def _forget_apply(self, done) -> None:
         """What went from her memory goes from this session too: the conversation, what waits to be learned, his name."""
         if done.state == "gone":
-            gone, cut = set(done.turns), set(done.cut)
+            gone = set(done.turns)
             self.history[:] = [t for t in self.history if t.turn_id not in gone]
             for t in self.history:
                 t.sent = None  # type: ignore[attr-defined]  # his message with that moment's recall in it
-                if t.turn_id in cut:
-                    t.reply = t.raw = ""  # type: ignore[attr-defined]
             for turn_id in gone:
                 self.hold.drop(turn_id)
             kept = [entry for entry in self._to_learn if entry[2] not in gone]

@@ -153,7 +153,7 @@ struct MemoryScreenTests {
         #expect(MemoryScreenText.going(4) == "4 things go.")
         #expect(MemoryScreenText.showMore(5) == "Show 5 more")
         #expect(MemoryScreenText.otherWords
-                == "She may still hold this in other words. If it comes back, say \u{2018}forget that\u{2019} again and that goes too.")
+                == "She may still hold this in other words. If it comes back, you can forget it here too.")
         #expect(MemoryScreenText.maybeLabel(nil, ticked: false).hasPrefix(MemoryScreenText.flaggedLine))
         #expect(MemoryScreenText.maybeLabel("A made-up line.", ticked: true) == "A made-up line., ticked: it goes")
         // the count the Undo row says: the fact and the line it was said in

@@ -1,6 +1,7 @@
 // research idea #7: "I'm up", for a Shortcuts automation on waking (an alarm stopped, the Sleep Focus ending, any
 // Focus turning off). Her morning line booked for today moves to now, through the proactive gate (PhoneMorningTrigger);
-// nothing else happens and nothing opens. Not measured on a device: when iOS runs the automation.
+// with none booked, one is made from the day when it holds something. Nothing opens. The steps to set it up are in
+// Settings, Moments (WakeGuideScreen). Not measured on a device: when iOS runs the automation.
 import AppIntents
 import Foundation
 import AmikaCore
