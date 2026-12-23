@@ -1,0 +1,90 @@
+{"id": "dev5-000", "fam": "day_look", "say": "Do I have plans on Friday night?", "intent": "calendar", "want": {}}
+{"id": "dev5-001", "fam": "day_look", "say": "what have i got on later", "intent": "calendar", "want": {}}
+{"id": "dev5-002", "fam": "day_look", "say": "tell me what tomorrow looks like", "intent": "calendar", "want": {}}
+{"id": "dev5-003", "fam": "day_look", "say": "Is there anything on my calendar for Saturday?", "intent": "calendar", "want": {}}
+{"id": "dev5-004", "fam": "day_look", "say": "any meetings today", "intent": "calendar", "want": {}}
+{"id": "dev5-005", "fam": "day_look", "say": "What's on my calendar today?", "intent": "calendar", "want": {}}
+{"id": "dev5-006", "fam": "day_look", "say": "how busy am I tomorrow morning", "intent": "calendar", "want": {}}
+{"id": "dev5-007", "fam": "day_look", "say": "am i free friday afternoon", "intent": "calendar", "want": {}}
+{"id": "dev5-008", "fam": "day_look", "say": "anything on tomorrow", "intent": "calendar", "want": {}}
+{"id": "dev5-009", "fam": "message_or_call", "say": "call Marcus", "intent": "compose", "want": {"kind": "call", "to": "Marcus"}}
+{"id": "dev5-010", "fam": "message_or_call", "say": "text Priya I'm on my way", "intent": "compose", "want": {"kind": "message", "to": "Priya", "body": "I'm on my way"}}
+{"id": "dev5-011", "fam": "message_or_call", "say": "Send a text to Hana that says the package arrived", "intent": "compose", "want": {"kind": "message", "to": "Hana", "body": "the package arrived"}}
+{"id": "dev5-012", "fam": "message_or_call", "say": "message Dana: can you pick up the kids today", "intent": "compose", "want": {"kind": "message", "to": "Dana", "body": "can you pick up the kids today"}}
+{"id": "dev5-013", "fam": "message_or_call", "say": "can you ring Ingrid for me", "intent": "compose", "want": {"kind": "call", "to": "Ingrid"}}
+{"id": "dev5-014", "fam": "message_or_call", "say": "phone Nadia", "intent": "compose", "want": {"kind": "call", "to": "Nadia"}}
+{"id": "dev5-015", "fam": "message_or_call", "say": "send Omar a message saying dinner's at eight", "intent": "compose", "want": {"kind": "message", "to": "Omar", "body": "dinner's at eight"}}
+{"id": "dev5-016", "fam": "message_or_call", "say": "Give Tomas a call, please.", "intent": "compose", "want": {"kind": "call", "to": "Tomas"}}
+{"id": "dev5-017", "fam": "message_words_later", "say": "let's send a message to Elena || love you, have a good flight", "intent": "compose", "want": {"kind": "message", "to": "Elena", "body": "love you, have a good flight"}}
+{"id": "dev5-018", "fam": "message_words_later", "say": "write a text to Nadia || what time is the recital", "intent": "compose", "want": {"kind": "message", "to": "Nadia", "body": "what time is the recital"}}
+{"id": "dev5-019", "fam": "message_words_later", "say": "send Tomas a message please || i'll be there in ten", "intent": "compose", "want": {"kind": "message", "to": "Tomas", "body": "i'll be there in ten"}}
+{"id": "dev5-020", "fam": "message_words_later", "say": "I want to text Ingrid || Thanks for dinner, it was lovely", "intent": "compose", "want": {"kind": "message", "to": "Ingrid", "body": "Thanks for dinner, it was lovely"}}
+{"id": "dev5-021", "fam": "message_words_later", "say": "new message to Bea || don't forget your umbrella", "intent": "compose", "want": {"kind": "message", "to": "Bea", "body": "don't forget your umbrella"}}
+{"id": "dev5-022", "fam": "message_words_later", "say": "drop Yuki a text || parked out front", "intent": "compose", "want": {"kind": "message", "to": "Yuki", "body": "parked out front"}}
+{"id": "dev5-023", "fam": "message_words_later", "say": "Could you message Ravi for me? || Meeting moved to three, same room", "intent": "compose", "want": {"kind": "message", "to": "Ravi", "body": "Meeting moved to three, same room"}}
+{"id": "dev5-024", "fam": "message_words_later", "say": "i need to message Dana || the keys are under the mat", "intent": "compose", "want": {"kind": "message", "to": "Dana", "body": "the keys are under the mat"}}
+{"id": "dev5-025", "fam": "message_words_later", "say": "text Omar || did you feed the dog", "intent": "compose", "want": {"kind": "message", "to": "Omar", "body": "did you feed the dog"}}
+{"id": "dev5-026", "fam": "message_words_later", "say": "text my friend Kofi || sorry, missed your call, ring you tonight", "intent": "compose", "want": {"kind": "message", "to": "Kofi", "body": "sorry, missed your call, ring you tonight"}}
+{"id": "dev5-027", "fam": "music_mood", "say": "music to help me stay calm, please", "intent": "music", "want": {"order": "play", "mood": "calm"}}
+{"id": "dev5-028", "fam": "music_mood", "say": "play country", "intent": "music", "want": {"order": "play", "mood": "country"}}
+{"id": "dev5-029", "fam": "music_mood", "say": "put on something relaxing", "intent": "music", "want": {"order": "play", "mood": "relaxing"}}
+{"id": "dev5-030", "fam": "music_mood", "say": "hey play me some reggae", "intent": "music", "want": {"order": "play", "mood": "reggae"}}
+{"id": "dev5-031", "fam": "music_mood", "say": "could we have some acoustic stuff on in the background", "intent": "music", "want": {"order": "play", "mood": "acoustic"}}
+{"id": "dev5-032", "fam": "music_mood", "say": "put some happy songs on", "intent": "music", "want": {"order": "play", "mood": "happy"}}
+{"id": "dev5-033", "fam": "music_mood", "say": "throw on some lofi", "intent": "music", "want": {"order": "play", "mood": "lofi"}}
+{"id": "dev5-034", "fam": "music_mood", "say": "I'd love a bit of classical while I cook", "intent": "music", "want": {"order": "play", "mood": "classical"}}
+{"id": "dev5-035", "fam": "music_mood", "say": "got any mellow tunes for the evening", "intent": "music", "want": {"order": "play", "mood": "mellow"}}
+{"id": "dev5-036", "fam": "music_mood", "say": "i need some focus music", "intent": "music", "want": {"order": "play", "mood": "focus"}}
+{"id": "dev5-037", "fam": "music_mood", "say": "Play something romantic for dinner", "intent": "music", "want": {"order": "play", "mood": "romantic"}}
+{"id": "dev5-038", "fam": "music_mood", "say": "play something upbeat", "intent": "music", "want": {"order": "play", "mood": "upbeat"}}
+{"id": "dev5-039", "fam": "reminder_one_turn", "say": "remind me to call the vet at 5pm", "intent": "reminder", "want": {"at": "2026-12-01 17:00", "what": "call the vet"}}
+{"id": "dev5-040", "fam": "reminder_one_turn", "say": "Remind me Friday at noon to wish Luis happy birthday.", "intent": "reminder", "want": {"at": "2026-12-04 12:00", "what": "wish Luis happy birthday"}}
+{"id": "dev5-041", "fam": "reminder_one_turn", "say": "at 7am remind me to take my vitamins", "intent": "reminder", "want": {"at": "2026-12-02 07:00", "what": "take my vitamins"}}
+{"id": "dev5-042", "fam": "reminder_one_turn", "say": "remind me tomorrow morning at 8:15 to bring the permission slip", "intent": "reminder", "want": {"at": "2026-12-02 08:15", "what": "bring the permission slip"}}
+{"id": "dev5-043", "fam": "reminder_one_turn", "say": "can you remind me in 45 minutes to flip the laundry", "intent": "reminder", "want": {"at": "2026-12-01 13:50", "what": "flip the laundry"}}
+{"id": "dev5-044", "fam": "reminder_one_turn", "say": "Please remind me in two hours to check on the bread dough", "intent": "reminder", "want": {"at": "2026-12-01 15:05", "what": "check on the bread dough"}}
+{"id": "dev5-045", "fam": "reminder_one_turn", "say": "set a reminder for 6:30 tonight to start dinner", "intent": "reminder", "want": {"at": "2026-12-01 18:30", "what": "start dinner"}}
+{"id": "dev5-046", "fam": "reminder_one_turn", "say": "remind me at 4 pm about the parent teacher meeting", "intent": "reminder", "want": {"at": "2026-12-01 16:00", "what": "the parent teacher meeting"}}
+{"id": "dev5-047", "fam": "reminder_one_turn", "say": "reminder tomorrow 3pm pay the electric bill", "intent": "reminder", "want": {"at": "2026-12-02 15:00", "what": "pay the electric bill"}}
+{"id": "dev5-048", "fam": "reminder_two_turns", "say": "remind me to check the oven || in 20 minutes", "intent": "reminder", "want": {"at": "2026-12-01 13:25", "what": "check the oven"}}
+{"id": "dev5-049", "fam": "reminder_two_turns", "say": "remind me tomorrow at noon || to order the cake", "intent": "reminder", "want": {"at": "2026-12-02 12:00", "what": "order the cake"}}
+{"id": "dev5-050", "fam": "reminder_two_turns", "say": "i need a reminder to call Omar back || tomorrow morning at 8", "intent": "reminder", "want": {"at": "2026-12-02 08:00", "what": "call Omar back"}}
+{"id": "dev5-051", "fam": "reminder_two_turns", "say": "don't let me forget to submit the timesheet || 5pm", "intent": "reminder", "want": {"at": "2026-12-01 17:00", "what": "submit the timesheet"}}
+{"id": "dev5-052", "fam": "reminder_two_turns", "say": "can you remind me at 4:30 this afternoon || about the dentist form", "intent": "reminder", "want": {"at": "2026-12-01 16:30", "what": "the dentist form"}}
+{"id": "dev5-053", "fam": "reminder_two_turns", "say": "remind me at 6pm || to pick up the dry cleaning", "intent": "reminder", "want": {"at": "2026-12-01 18:00", "what": "pick up the dry cleaning"}}
+{"id": "dev5-054", "fam": "reminder_two_turns", "say": "set me a reminder for 9:30 tonight || about the bins", "intent": "reminder", "want": {"at": "2026-12-01 21:30", "what": "the bins"}}
+{"id": "dev5-055", "fam": "reminder_two_turns", "say": "need a reminder to stretch || in half an hour", "intent": "reminder", "want": {"at": "2026-12-01 13:35", "what": "stretch"}}
+{"id": "dev5-056", "fam": "reminder_two_turns", "say": "Could you set a reminder for 8 tonight? || about Priya's birthday card", "intent": "reminder", "want": {"at": "2026-12-01 20:00", "what": "Priya's birthday card"}}
+{"id": "dev5-057", "fam": "reminder_two_turns", "say": "set a reminder for tomorrow at 9am || to email the landlord", "intent": "reminder", "want": {"at": "2026-12-02 09:00", "what": "email the landlord"}}
+{"id": "dev5-058", "fam": "reminder_two_turns", "say": "put a reminder in for thursday 2pm || to drop off the parcel", "intent": "reminder", "want": {"at": "2026-12-03 14:00", "what": "drop off the parcel"}}
+{"id": "dev5-059", "fam": "reminder_two_turns", "say": "I want a reminder at quarter past six this evening || to feed the cat", "intent": "reminder", "want": {"at": "2026-12-01 18:15", "what": "feed the cat"}}
+{"id": "dev5-060", "fam": "reminder_two_turns", "say": "remind me in an hour || to move the car", "intent": "reminder", "want": {"at": "2026-12-01 14:05", "what": "move the car"}}
+{"id": "dev5-061", "fam": "reminder_two_turns", "say": "remind me to water the plants || at 7 tonight", "intent": "reminder", "want": {"at": "2026-12-01 19:00", "what": "water the plants"}}
+{"id": "dev5-062", "fam": "talk", "say": "Omar always plays his music way too loud", "intent": "-", "want": {}}
+{"id": "dev5-063", "fam": "talk", "say": "that song they played at the wedding was so upbeat", "intent": "-", "want": {}}
+{"id": "dev5-064", "fam": "talk", "say": "what kind of music does Ingrid even like", "intent": "-", "want": {}}
+{"id": "dev5-065", "fam": "talk", "say": "my sister never answers her texts", "intent": "-", "want": {}}
+{"id": "dev5-066", "fam": "talk", "say": "is it rude to message someone before 7am", "intent": "-", "want": {}}
+{"id": "dev5-067", "fam": "talk", "say": "i hate when people text during movies", "intent": "-", "want": {}}
+{"id": "dev5-068", "fam": "talk", "say": "my boss put a meeting on my calendar at 5pm on a friday once", "intent": "-", "want": {}}
+{"id": "dev5-069", "fam": "talk", "say": "Nobody ever reminded me about the school bake sale", "intent": "-", "want": {}}
+{"id": "dev5-070", "fam": "talk", "say": "my alarm went off at five this morning for no reason", "intent": "-", "want": {}}
+{"id": "dev5-071", "fam": "talk", "say": "i forgot to set a reminder yesterday and missed the dentist", "intent": "-", "want": {}}
+{"id": "dev5-072", "fam": "talk", "say": "my mom sets about ten alarms every morning and sleeps through all of them", "intent": "-", "want": {}}
+{"id": "dev5-073", "fam": "talk", "say": "I love falling asleep to calm music, my roommate can't stand it", "intent": "-", "want": {}}
+{"id": "dev5-074", "fam": "talk", "say": "we used to play relaxing music at the shop where i worked", "intent": "-", "want": {}}
+{"id": "dev5-075", "fam": "talk", "say": "jazz always reminds me of my grandfather's kitchen", "intent": "-", "want": {}}
+{"id": "dev5-076", "fam": "talk", "say": "the kids had a ten minute timer for tidying up and it actually worked", "intent": "-", "want": {}}
+{"id": "dev5-077", "fam": "talk", "say": "Hana told me to text her when I land, which was sweet", "intent": "-", "want": {}}
+{"id": "dev5-078", "fam": "talk", "say": "Luis called me during the meeting, so embarrassing", "intent": "-", "want": {}}
+{"id": "dev5-079", "fam": "talk", "say": "i used to set a timer for my tea but now i just guess", "intent": "-", "want": {}}
+{"id": "dev5-080", "fam": "talk", "say": "tomorrow would be so much nicer if i had nothing on", "intent": "-", "want": {}}
+{"id": "dev5-081", "fam": "talk", "say": "Tomas said he'd call me tomorrow but he never does", "intent": "-", "want": {}}
+{"id": "dev5-082", "fam": "talk", "say": "why does everyone send voice messages now instead of just calling", "intent": "-", "want": {}}
+{"id": "dev5-083", "fam": "talk", "say": "do you think Priya checks her calendar at all", "intent": "-", "want": {}}
+{"id": "dev5-084", "fam": "timer_alarm", "say": "wake me up at 6:30 tomorrow", "intent": "alarm", "want": {"at": "2026-12-02 06:30"}}
+{"id": "dev5-085", "fam": "timer_alarm", "say": "set a timer for 10 minutes", "intent": "timer", "want": {"secs": "600"}}
+{"id": "dev5-086", "fam": "timer_alarm", "say": "can you time an hour and a half for me", "intent": "timer", "want": {"secs": "5400"}}
+{"id": "dev5-087", "fam": "timer_alarm", "say": "set an alarm for 7am", "intent": "alarm", "want": {"at": "2026-12-02 07:00"}}
+{"id": "dev5-088", "fam": "timer_alarm", "say": "timer 90 seconds", "intent": "timer", "want": {"secs": "90"}}
+{"id": "dev5-089", "fam": "timer_alarm", "say": "alarm for 5:45 pm", "intent": "alarm", "want": {"at": "2026-12-01 17:45"}}

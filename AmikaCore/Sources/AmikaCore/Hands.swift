@@ -152,7 +152,7 @@ public enum Hands {
         let canon = SpokenForms.canon(text)
         let own = HandsSaidOrders.order(canon)
         if own != canon { return (own, []) }
-        if HandsSaidMore.first.matches(canon) { return (HandsSaidMore.firstOrder, []) }
+        if let first = HandsSaidMore.firsts.first(where: { $0.pattern.matches(canon) }) { return (first.order, []) }
         let plain = HandsSaidTimes.plain(canon)
         if let found = ruled(plain) { return (HandsSaidTimes.days(plain, intent: found), []) }
         for read in HandsSaidMore.reads(plain) where ruled(read.order) != nil { return (read.order, read.free) }
@@ -901,7 +901,8 @@ extension Hands {
         // ask-right step 4: nothing new past the vet. A form's order is vetted as the plain order it is, and each
         // slot of free words it moved is read as their own ("I want to <words>"); flagged, nothing is done.
         if read.text != SpokenForms.canon(text), HandsVet.flagged(read.text, screen: screen, bridge: bridge) { return nil }
-        if read.free.contains(where: { screen.flags($0) || screen.flags("I want to \($0)") || screen.flags("I \($0)") }) { return nil }
+        // Step 5: the same for the rules' own orders. What any order carries of their words is read as their own.
+        if HandsSaidVet.flagged(text, screen: screen) { return nil }
         let text = read.text
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
@@ -977,7 +978,15 @@ extension Hands {
                                        strength: strength, every: every)
             let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
             // ask-right step 4: the day they named is the day she rings, or she asks.
-            return HandsSaidTimes.checked(HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed), said: text, clock: clock)
+            var made = HandsSaidTimes.checked(HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed), said: text, clock: clock)
+            // Step 5: "remind me at 5pm", then "to pick up the parcel": the one with no words yet, set for that same
+            // minute, becomes this one (the new one first, as a move does).
+            if case .book(let new)? = made.actions.first, made.actions.count == 1, new.text != HandsReminder.defaultText,
+               let old = ledger.pending(.reminder, now: clock.now).first(where: { $0.text == HandsReminder.defaultText && abs($0.fireAt - new.fireAt) < 60 }) {
+                made.actions = [.book(new), .cancel([old])]
+                made.moves = true
+            }
+            return made
         case .listReminders:
             let set = ledger.pending(.reminder, now: clock.now)
             if careEpisode, let plain = HandsCare.list(set, clock: clock) { return plain }

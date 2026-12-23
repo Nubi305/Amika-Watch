@@ -155,10 +155,12 @@ public enum HandsCompose {
         func capital(_ w: String) -> Bool { w.first?.isUppercase == true }
         let mine = words.first?.lowercased() == "my"
         var count = 1
-        if mine { count = 2 } else if words.count >= 3, capital(words[0]), capital(words[1]) { count = 2 }
+        // "text Sam I'm running late": "I'm" carries a capital and is no name.
+        func theirs(_ w: String) -> Bool { ["i", "i'm", "i'll", "i've", "i'd", "im", "ill", "ive"].contains(w.lowercased()) }
+        if mine { count = 2 } else if words.count >= 3, capital(words[0]), capital(words[1]), !theirs(words[1]) { count = 2 }
         guard words.count > count else { return nil }
         // two words: a name of two unless the first alone carries a capital ("Dana hello")
-        if !mine, words.count == 2, !(capital(words[0]) && !capital(words[1])) { return nil }
+        if !mine, words.count == 2, !(capital(words[0]) && (!capital(words[1]) || theirs(words[1]))) { return nil }
         return (words[..<count].joined(separator: " "), words[count...].joined(separator: " "))
     }
 
@@ -166,6 +168,7 @@ public enum HandsCompose {
 
     /// ask-right step 4: a message with no words yet opens with the name alone, as before. A next turn that says
     /// it is the words ("tell him…", "say…", "it should say…") is that message; any other next turn is not.
+    public static func askWords(_ to: String) -> String { "What should the message to \(shown(to)) say?" }
     static let noWords = HandsPattern(#"^\W*(?:never\s*mind|nvm|nothing|cancel(?:\s+(?:it|that))?|forget\s+(?:it|that)|no|stop|don'?t)\W*$"#)
     static let wordsLead = HandsPattern(#"^\W*(?:(?:just\s+)?(?:say|tell\s+(?:him|her|them))(?:\s+that)?|it\s+should\s+say|saying)\s+"#)
     static func withWords(_ said: String, to: String) -> String? {

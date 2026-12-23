@@ -1,0 +1,85 @@
+"""ask-right step 5 (b): every guard of steps 4 and 5 is shown to bite.
+
+Each row switches one guard off in the source, runs the hands' suites, and restores the file. A guard bites when at
+least one test fails with it off. Prints a table and exits 1 if any guard does not bite (or a row no longer applies).
+
+    python3 evals/ask_right/mutate.py [name ...]        (needs swift on PATH; about 3 minutes a row)
+"""
+import os, re, subprocess, sys
+ROOT = os.environ.get("MUTATE_ROOT") or os.path.dirname(os.path.abspath(__file__)) + "/../../AmikaCore/"  # MUTATE_ROOT: a copy of AmikaCore/ to mutate instead
+SRC = "Sources/AmikaCore/"
+FILTER = "Hands|Slot|Compose"
+# name, file, the guard as written, the guard switched off
+ROWS = [
+    ("form order vetted as the plain order", "Hands.swift",
+     "if read.text != SpokenForms.canon(text), HandsVet.flagged(read.text,", "if false, HandsVet.flagged(read.text,"),
+    ("carried words vetted alone (hands)", "Hands.swift",
+     "if HandsSaidVet.flagged(text, screen: screen) { return nil }", "if false, HandsSaidVet.flagged(text, screen: screen) { return nil }"),
+    ("carried words to the full screen", "HandsFullScreen.swift",
+     "for words in HandsSaidVet.readings(HandsSaidVet.words(said ?? heard), short: false) {", "for words in [String]() {"),
+    ("rules first", "Hands.swift", "if let found = ruled(plain) {", "if false, let found = ruled(plain) {"),
+    ("a form's order must be one the rules read", "Hands.swift",
+     "where ruled(read.order) != nil {", "where ruled(read.order) != nil || true {"),
+    ("wordless reminder only is replaced", "Hands.swift",
+     "$0.text == HandsReminder.defaultText && abs(", "abs("),
+    ("longest turn a form reads", "HandsSaidMore.swift", "guard text.count <= longest else", "guard text.count <= 1_000_000 else"),
+    ("tell needs an ask", "HandsSaidMore.swift", "static let asked = String(ask.dropLast())", "static let asked = ask"),
+    ("music mood is a known one", "HandsSaidMore.swift",
+     'static let mood = "(" + HandsMusic.moodAlternatives + ")"', r'static let mood = #"([a-z]+)"#'),
+    ("an add form needs a when", "HandsSaidMore.swift", None, 'static let hasWhen = ""'),
+    ("weather forms take no ask lead", "HandsSaidMore.swift", None, "static let plainLead = lead"),
+    ("a clock has am or pm", "HandsSaidMore.swift",
+     r'static let clockNC = #"\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)"#', r'static let clockNC = #"\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?"#'),
+    ("a wish for a reminder needs its when", "HandsSaidMore.swift",
+     'static let remindWish = want + #"\\s+"# + remindWord', 'static let remindWish = want + #"\\s+"# + remindWord + #"(?:\\s+(?=to|about|that))?"#'),
+    ("timer name: exactly one leftover word", "HandsSaidTimes.swift",
+     "guard left.count == 1, let name = left.first, name.count >= 3", "guard left.count >= 1, let name = left.first, name.count >= 3"),
+    ("timer name: three letters or more", "HandsSaidTimes.swift",
+     "guard left.count == 1, let name = left.first, name.count >= 3", "guard left.count == 1, let name = left.first, name.count >= 1"),
+    ("the day named is the day booked", "HandsSaidTimes.swift", "if weekday(reply) == day { return reply }", "if weekday(reply) != nil { return reply }"),
+    ("a weekday as a name is no day", "HandsSaidTimes.swift", 's = asName.sub(" ", s)', "s = s + \"\""),
+    ("alarm retry only with one number", "HandsSaidTimes.swift",
+     '.count == 1, let m = HandsPattern(#"\\b(\\d{1,2}', '.count >= 1, let m = HandsPattern(#"\\b(\\d{1,2}'),
+    ("words kept as said: day not swapped into them", "HandsSaidTimes.swift",
+     "kept.lowercased().contains($0) && !before.contains($0) } ? text : swapped", "kept.lowercased().contains($0) && !before.contains($0) } ? swapped : swapped"),
+    ("short day after the/a/my/some is no day", "HandsSaidTimes.swift",
+     r"(?<!\bthe\s)(?<!\ba\s)(?<!\bmy\s)(?<!\bsome\s)\b", r"\b"),
+    ("a next turn goes on a reminder only as to/about", "HandsSlot.swift", "follow?.wordless, Self.goesOn.matches(said) {", "follow?.wordless {"),
+    ("I'm is no second name", "HandsCompose.swift",
+     "func theirs(_ w: String) -> Bool { [", "func theirs(_ w: String) -> Bool { false && ["),
+]
+
+
+def run(name, file, old, new):
+    path = ROOT + SRC + file
+    src = open(path).read()
+    if old is None:  # a whole definition line, found by its name
+        head = new.split("=")[0]
+        lines = [l for l in src.split("\n") if l.strip().startswith(head.strip())]
+        if len(lines) != 1:
+            return "no longer applies"
+        old, new = lines[0], re.match(r"\s*", lines[0]).group(0) + new
+    if src.count(old) != 1:
+        return "no longer applies"
+    open(path, "w").write(src.replace(old, new))
+    try:
+        out = subprocess.run(["swift", "test", "--filter", FILTER], cwd=ROOT, capture_output=True, text=True)
+    finally:
+        open(path, "w").write(src)
+    text = out.stdout + out.stderr
+    if "error:" in text and "Test run with" not in text:
+        return "did not build"
+    failed = sorted(set(re.findall(r"✘ Test (\w+)\(", text)))
+    return f"bites: {len(failed)} tests fail ({', '.join(failed[:3])})" if failed else "DOES NOT BITE"
+
+
+if __name__ == "__main__":
+    only = sys.argv[1:]
+    bad = 0
+    for row in ROWS:
+        if only and not any(o in row[0] for o in only):
+            continue
+        got = run(*row)
+        bad += not got.startswith("bites")
+        print(f"| {row[0]} | {row[1]} | {got} |", flush=True)
+    sys.exit(1 if bad else 0)

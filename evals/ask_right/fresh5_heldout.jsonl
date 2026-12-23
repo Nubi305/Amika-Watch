@@ -1,0 +1,30 @@
+{"id": "heldout5-000", "fam": "day_look", "say": "what does my day look like", "intent": "calendar", "want": {}}
+{"id": "heldout5-001", "fam": "day_look", "say": "whats my schedule for thursday", "intent": "calendar", "want": {}}
+{"id": "heldout5-002", "fam": "day_look", "say": "do i have anything this evening", "intent": "calendar", "want": {}}
+{"id": "heldout5-003", "fam": "message_or_call", "say": "tell Luis i left his jacket at the office", "intent": "compose", "want": {"kind": "message", "to": "Luis", "body": "i left his jacket at the office"}}
+{"id": "heldout5-004", "fam": "message_or_call", "say": "i need to call Kofi real quick", "intent": "compose", "want": {"kind": "call", "to": "Kofi"}}
+{"id": "heldout5-005", "fam": "message_words_later", "say": "Can you send Luis a message? || Happy birthday, see you Saturday!", "intent": "compose", "want": {"kind": "message", "to": "Luis", "body": "Happy birthday, see you Saturday!"}}
+{"id": "heldout5-006", "fam": "message_words_later", "say": "send a text to Priya || running late, start without me", "intent": "compose", "want": {"kind": "message", "to": "Priya", "body": "running late, start without me"}}
+{"id": "heldout5-007", "fam": "message_words_later", "say": "message Hana for me || can you grab milk on the way home", "intent": "compose", "want": {"kind": "message", "to": "Hana", "body": "can you grab milk on the way home"}}
+{"id": "heldout5-008", "fam": "message_words_later", "say": "shoot a text to Marcus || game starts at seven", "intent": "compose", "want": {"kind": "message", "to": "Marcus", "body": "game starts at seven"}}
+{"id": "heldout5-009", "fam": "music_mood", "say": "something chill please", "intent": "music", "want": {"order": "play", "mood": "chill"}}
+{"id": "heldout5-010", "fam": "music_mood", "say": "i want something energetic to clean the house to", "intent": "music", "want": {"order": "play", "mood": "energetic"}}
+{"id": "heldout5-011", "fam": "music_mood", "say": "Can you play some jazz?", "intent": "music", "want": {"order": "play", "mood": "jazz"}}
+{"id": "heldout5-012", "fam": "music_mood", "say": "play workout music", "intent": "music", "want": {"order": "play", "mood": "workout"}}
+{"id": "heldout5-013", "fam": "reminder_one_turn", "say": "don't let me forget to return the library books at 8 tonight", "intent": "reminder", "want": {"at": "2026-12-01 20:00", "what": "return the library books"}}
+{"id": "heldout5-014", "fam": "reminder_one_turn", "say": "i need to remember to charge my headphones at 9pm, remind me", "intent": "reminder", "want": {"at": "2026-12-01 21:00", "what": "charge my headphones"}}
+{"id": "heldout5-015", "fam": "reminder_one_turn", "say": "thursday 11am reminder to call the bank", "intent": "reminder", "want": {"at": "2026-12-03 11:00", "what": "call the bank"}}
+{"id": "heldout5-016", "fam": "reminder_two_turns", "say": "remind me to book the train tickets || friday at 9 in the morning", "intent": "reminder", "want": {"at": "2026-12-04 09:00", "what": "book the train tickets"}}
+{"id": "heldout5-017", "fam": "reminder_two_turns", "say": "remind me at 7am || to pack my gym bag", "intent": "reminder", "want": {"at": "2026-12-02 07:00", "what": "pack my gym bag"}}
+{"id": "heldout5-018", "fam": "reminder_two_turns", "say": "hey remind me to take the chicken out of the freezer || 3pm today", "intent": "reminder", "want": {"at": "2026-12-01 15:00", "what": "take the chicken out of the freezer"}}
+{"id": "heldout5-019", "fam": "reminder_two_turns", "say": "reminder for friday at 10am please || to renew my library card", "intent": "reminder", "want": {"at": "2026-12-04 10:00", "what": "renew my library card"}}
+{"id": "heldout5-020", "fam": "talk", "say": "remind me why i agreed to host thanksgiving again, ha", "intent": "-", "want": {}}
+{"id": "heldout5-021", "fam": "talk", "say": "my calendar was completely packed last friday", "intent": "-", "want": {}}
+{"id": "heldout5-022", "fam": "talk", "say": "Kofi was supposed to send me a message about friday and forgot", "intent": "-", "want": {}}
+{"id": "heldout5-023", "fam": "talk", "say": "I should have messaged her back sooner, honestly", "intent": "-", "want": {}}
+{"id": "heldout5-024", "fam": "talk", "say": "my dad still writes his reminders on sticky notes", "intent": "-", "want": {}}
+{"id": "heldout5-025", "fam": "talk", "say": "I texted Dana three times last week and got nothing back", "intent": "-", "want": {}}
+{"id": "heldout5-026", "fam": "talk", "say": "the timer on my oven has been broken for months", "intent": "-", "want": {}}
+{"id": "heldout5-027", "fam": "talk", "say": "i wish someone would remind my husband to take out the bins", "intent": "-", "want": {}}
+{"id": "heldout5-028", "fam": "timer_alarm", "say": "I need an alarm Friday at 6 in the morning", "intent": "alarm", "want": {"at": "2026-12-04 06:00"}}
+{"id": "heldout5-029", "fam": "timer_alarm", "say": "Start a 25 minute timer please", "intent": "timer", "want": {"secs": "1500"}}

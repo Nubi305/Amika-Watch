@@ -44,11 +44,23 @@ enum HandsSaidTimes {
         case .alarm, .cancelAlarm, .calendar, .weather:
             return swap(atEnd, group: 2, in: swap(after, group: 2, in: swap(beside, group: 1, in: text)))
         case .reminder, .calendarAdd:
-            let tail = HandsPattern(#"\b"# + short + #"\b(?=,?\s+(?:at\s+)?"# + clockish + #"\W*$)"#)
-            return swap(atEnd, group: 2, in: swap(tail, group: 1, in: text))
+            // Their words are kept as said: the day is spelled out only where the rules then read it as the day.
+            // Where the full name would land in the reminder's thing or the event's title ("call sun at 5pm"), the
+            // turn is left as they said it.
+            let tail = HandsPattern(#"(?<!\bthe\s)(?<!\ba\s)(?<!\bmy\s)(?<!\bsome\s)\b"# + short + #"\b(?=,?\s+(?:at\s+)?"# + clockish + #"\W*$)"#)
+            let swapped = swap(atEnd, group: 2, in: swap(tail, group: 1, in: text))
+            guard swapped != text else { return text }
+            let kept = intent == .reminder ? HandsReminder.askedFor(swapped) : (HandsCalendarAdd.parts(swapped).map { title(of: $0.rest) } ?? swapped)
+            let before = text.lowercased()
+            return full.values.contains { kept.lowercased().contains($0) && !before.contains($0) } ? text : swapped
         default:
             return text
         }
+    }
+
+    /// An add order's rest with its when cut off the end: what stays is the title's words.
+    static func title(of rest: String) -> String {
+        HandsPattern(#"(?:\s+(?:on|this|for|at))?\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|tonight)(?:\s+(?:at\s+)?"# + clockish + #")?\W*$"#).sub("", rest)
     }
 
     // MARK: the day they named is the day she rings
@@ -93,7 +105,8 @@ enum HandsSaidTimes {
         if weekday(reply) == day { return reply }
         // The rules lost the day ("an alarm monday morning at 6", "alarm for friday, 6am"): read again from its parts,
         // the clock they said (am or pm said, or the morning or the evening) and the day; else she asks.
-        if b.kind == .alarm, let m = HandsPattern(#"\b(\d{1,2}(?::\d{2})?)\s*(am|pm|a\.m\.|p\.m\.)?(?![\w:])"#).search(words), let time = m.group(1) {
+        // Only when they said one number: with two ("alarm friday for the 2 of us at 6") which is the hour is a guess.
+        if b.kind == .alarm, HandsReminder.findAll(HandsPattern(#"\d+"#), words.replacingOccurrences(of: ":", with: "")).count == 1, let m = HandsPattern(#"\b(\d{1,2}(?::\d{2})?)\s*(am|pm|a\.m\.|p\.m\.)?(?![\w:])"#).search(words), let time = m.group(1) {
             let half = m.group(2).map { $0.hasPrefix("p") ? "pm" : "am" }
                 ?? (words.contains("morning") ? "am" : words.contains("evening") || words.contains("afternoon") || words.contains("night") ? "pm" : nil)
             let names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]

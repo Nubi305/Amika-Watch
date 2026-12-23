@@ -30,6 +30,12 @@ public enum HandsFullScreen {
     /// from an earlier turn, the full screen's verdict on that order (and on it said as their own wish, as HandsVet
     /// reads it). The stronger one wins: a card once seen is never dropped.
     public static func care(heard: String, said: String?, care: StreamCare?, screen: Screen) async -> StreamCare? {
+        // ask-right step 5: the words an order carries (a list's items, a message's words, a reminder's thing, an
+        // event's title) are read by the full screen as their own, whatever frame carried them: the frame reads as an
+        // ordinary order to the model too.
+        for words in HandsSaidVet.readings(HandsSaidVet.words(said ?? heard), short: false) {
+            if let flagged = HandsVet.care(bridge: care, screened: await screen(words)), flagged.kind == "crisis" { return flagged }
+        }
         guard let said, let order = composed(heard: heard, said: said) else { return care }
         if let flagged = HandsVet.care(bridge: care, screened: await screen(order)), flagged.kind == "crisis" { return flagged }
         let what = HandsReminder.askedFor(order)

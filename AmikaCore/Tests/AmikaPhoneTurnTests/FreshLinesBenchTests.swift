@@ -18,7 +18,7 @@ import Testing
             for turn in line.components(separatedBy: " || ") {
                 let got = mirror.route(turn, now: now)
                 turns.append(["say": turn, "path": "\(got.route.path)", "intent": got.intent?.rawValue ?? "-", "actions": got.actions,
-                              "details": got.details, "line": got.route.line ?? ""])
+                              "details": got.details, "line": got.route.line ?? "", "words": HandsSaidVet.words(turn)])
             }
             rows.append(["turns": turns])
         }

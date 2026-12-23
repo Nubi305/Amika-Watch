@@ -67,7 +67,7 @@ struct HandsSaidMoreTests {
         ("forecast for sat morning", "whats the forecast for saturday morning", .weather),
         ("is friday supposed to be snowy", "is it going to snow friday", .weather),
         ("how cold will it get tonight", "whats the temperature tonight", .weather),
-        ("throw on some jazz", "play some jazz", .music),
+        ("throw on some jazz", "play some jazz music", .music),
         ("kill the music", "pause the music", .music),
         ("unpause the music", "resume the music", .music),
         ("what does my day look like", "what's on my calendar today", .calendar),
@@ -216,27 +216,6 @@ struct HandsWrongKindsTests {
         #expect(HandsCompose.order("text Dana Okafor")?.to == "Dana Okafor")
         #expect(HandsCompose.order("text 555 0100")?.to == "555 0100")
         #expect(HandsCompose.order("call Dana Okafor") == ComposeOrder(kind: .call, to: "Dana Okafor"))
-    }
-
-    /// A message with no words yet opens with the name alone; a next turn that says it is the words is the message.
-    @Test func aMessageWithNoWordsThenANextTurnThatSaysItIsTheWords() {
-        #expect(reply("text Omar")?.actions == [.compose(ComposeOrder(kind: .message, to: "Omar"))])
-        var slot = HandsSlot()
-        #expect(slot.turn("text Omar", now: t0)?.intent == .compose)
-        let second = slot.turn("tell him the meeting moved to noon", now: t0.addingTimeInterval(8))
-        #expect(second?.intent == .compose)
-        #expect(second.flatMap { HandsCompose.order($0.text) } == ComposeOrder(kind: .message, to: "Omar", body: "the meeting moved to noon"))
-        // look-alikes: "never mind" is no message; a turn two minutes on is not its words
-        var gone = HandsSlot()
-        _ = gone.turn("text Omar", now: t0)
-        #expect(gone.turn("never mind", now: t0.addingTimeInterval(5)) == nil)
-        var late = HandsSlot()
-        _ = late.turn("text Omar", now: t0)
-        #expect(late.turn("tell him the meeting moved to noon", now: t0.addingTimeInterval(400)) == nil)
-        // ordinary talk right after is not its words
-        var talk = HandsSlot()
-        _ = talk.turn("text Omar", now: t0)
-        #expect(talk.turn("the meeting moved to noon", now: t0.addingTimeInterval(8)) == nil)
     }
 
     /// An alarm on the day they named, or none: never tomorrow instead.

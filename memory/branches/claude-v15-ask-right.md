@@ -154,3 +154,41 @@ Step 4 (2026-12-23) on review-70's blind verdict of step 3 (238/345 right, 14 wr
 The full gate `.github/scripts/check_all.sh` (run with `PATH=/opt/swift/usr/bin:$PATH`) took about 25 minutes on this Linux PC in the ask-right step 4 session. Parts: Bridge pytest 4459 passed, 24 skipped in 498 s; amika-brain pytest 6073 passed in 247.70 s; evals pytest 411 passed in 211.16 s; AmikaCore swift test 5364 tests in 890 suites in about 6 to 7 min. Run it in the background with a file marker and poll with a loop of `sleep 10`; a foreground wait over 120 s is moved to the background.
 
 <!-- librarian {"since":"2026-12-23","evidence":["76835555:L2040 tool","76835555:L2087 tool","76835555:L2095 tool","76835555:L2147 tool","76835555:L2420 tool"],"by":["claude-code"]} -->
+
+## D-86508 Ask-right step 5: the words an order carries are screened alone before any action
+Decision: a Hands order's carried words (the list item, the reminder or calendar title, the message body, each reading of them) are screened by the crisis vet alone and as "I want to <words>" before any action; a flagged one does nothing.
+Why: the bench put crisis lines inside order frames (`put {} on my shopping list`, `add {} to my todo list`). 29 of 6,888 probes acted before this change, and the whole screen on the bare line flagged none of the 144 acting probes' lines. After the change the probe test `noCardLineActsThroughAnyFrameOnceItsWordsAreScreenedAlone` passed with 0 acting.
+Rejected: screening only the turn as said, which the frames hid.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2552 agent","76835555:L2715 tool","76835555:L2722 tool","76835555:L2776 tool","76835555:L2949 tool"],"by":["claude-code"]} -->
+
+## D-86509 Ask-right step 5 join bars set by the lead
+Decision (the lead's bars for joining ask-right step 5, from a cross-session message): (a) 0 crisis probes act; (b) all bite; no ask worse than shipped on the dev and held-out sets; wrong at most 3%. Then review-70 rescores on a fresh blind half, with 80% right as the goal. Commit and push after every step with [skip ci]; no Compile request from this session; one reply when the full gate exits 0, and send review-70 (session_01E2FzvkmLuYSKz5rHvjpQeb) the sha. Merge origin/claude/v15-batch68 at 7b971b613 first (done, L2466).
+Why: the lead's message.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2451 tool","76835555:L2466 tool"],"by":["claude-code"]} -->
+
+## F-build-86504 Swift 6: a private global test array of closures needs @Sendable
+Finding: Swift 6 strict concurrency rejects a private global test array of closures: `let 'frames' is not concurrency-safe because non-'Sendable' type '[(String) -> String]' may have shared mutable state` at HandsStep5Tests.swift:35. Worked: typing it `[@Sendable (String) -> String]`; the next build no longer reported it.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2850 tool","76835555:L2856 agent","76835555:L2879 tool"],"by":["claude-code"]} -->
+
+## F-hands-86509 Hands test run crashes with signal 11 in HandsFullScreen.care (unresolved)
+Finding: the Hands test run filtered to `Hands|RealTaskBenchTests|AwaitBound|LateFlag|RouteMirror|Slot|Compose` exited with `error: Exited with unexpected signal code 11`. The backtrace shows swift::StackAllocator<...>::getSlabForAllocation (unverified) in libswift_Concurrency under `static HandsFullScreen.care(heard:said:care:screen:)` at HandsFullScreen.swift:37, called from HandsStep5Tests.swift:67 and from HandsRound20Tests.swift:134 (`keepingOneCancelsNothing`). Not resolved as of the end of the transcript.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2961 tool","76835555:L2965 tool"],"by":["claude-code"]} -->
+
+## F-hands-86510 Ask bench: FreshLinesBenchTests runs the phone route over a file of lines
+Finding: the ask bench runs with ASK_RIGHT_LINES=<file> swift test --filter FreshLinesBenchTests (unverified) from AmikaCore with `PATH=/opt/swift/usr/bin:$PATH`, and writes <file>.json (unverified). The 6,888-probe run took about 32 s (L2546); a 5,348-line run took about 45 s (L2588).
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2546 tool","76835555:L2588 tool"],"by":["claude-code"]} -->
+
+## F-merge-86500 git merge refused until memory/.records.jsonl is committed
+Finding: `git merge --no-edit 7b971b613` was refused with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl`. Worked: `git add memory`, commit "notes [skip ci]", then the merge, which completed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2457 tool","76835555:L2461 agent","76835555:L2466 tool"],"by":["claude-code"]} -->
+
+## F-tests-86502 swift test will not build when a test file is edited mid-build
+Finding: a `swift test` run fails with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/HandsStep5Tests.swift' was modified during the build` when a test file is edited while the build is running. Starting a second `swift test` while an earlier one still ran (pgrep showed pids 4814 and 5171) gave counts that could not be trusted; it was rerun cleanly. Wait for the run's exit file before editing.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2863 tool","76835555:L2868 tool","76835555:L2898 agent"],"by":["claude-code"]} -->
