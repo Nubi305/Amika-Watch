@@ -41,9 +41,13 @@ def life(home):
 
 def tell(store: MemoryStore, day: str, *said: str) -> None:
     store.test_clock.set(day)  # type: ignore[attr-defined]
-    for index, text in enumerate(said):
-        store.add_turn(f"{day}-{index}", text, "Mm.", "Mm.")
-        store.learn_from(text)
+    for text in said:
+        if text == "Forget that.":
+            store.forget_thread()  # she asked, and they said yes
+            continue
+        turn_id = f"{day}-{store.db.execute('SELECT COUNT(*) FROM turns').fetchone()[0]}"
+        store.add_turn(turn_id, text, "Mm.", "Mm.")
+        store.learn_from(text, turn_id=turn_id)
 
 
 # ------------------------------------------------------------------------------------------------ words
@@ -438,48 +442,26 @@ def _everything(store: MemoryStore) -> list[str]:
 
 @pytest.mark.parametrize("change", ["Actually the interview at the cannery is on Monday now.",
                                     "I'm not going to the interview at the cannery anymore."])
-def test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_it(life, change):
-    """Reviewer finding 11-2 (privacy): "Forget that" after he moved or called off an event deleted one key; his
-    correcting words stayed in her prompt and the event's first words in fact_history. Now none of it stays."""
+def test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_the_change(life, change):
+    """Only the last message goes, with what it did: the plan told before it is as it was, on its own day."""
     tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    before, day = _everything(life), life.threads()[0].event_on
     tell(life, "2026-10-20", change)
-    assert any("cannery" in line for line in _everything(life))
+    assert _everything(life) != before
     tell(life, "2026-10-21", "Forget that.")
-    assert not [line for line in _everything(life) if "cannery" in line]
+    assert _everything(life) == before and life.threads()[0].event_on == day
 
 
-def test_forget_that_keeps_other_corrections_and_facts(life):
-    """Only his words about the thing he asked her to forget go: another correction, and a fact sharing one word, stay."""
+def test_forget_that_takes_the_whole_last_message_and_keeps_the_others(life):
+    """"That" is the last thing they told her, all of it (review 67): one part kept would be half forgotten."""
     tell(life, "2026-10-19", "Football is on Tuesday this week.", "I have an interview at the cannery on Friday.",
          "My cousin works at the cannery.")
-    tell(life, "2026-10-20", "Actually football is on Thursday now.", "Actually the interview at the cannery is on Monday now.")
-    tell(life, "2026-10-21", "Forget that.")
-    left = _everything(life)
-    assert not [line for line in left if "interview" in line]
-    assert any("football is on Thursday" in line for line in left), left
-    assert any("cousin" in line for line in left), left
-
-
-def test_forget_that_takes_the_whole_last_message_and_what_it_moved(life):
-    """"That" is the last thing they told her, all of it (review 67): one part kept would be half forgotten."""
-    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
+    tell(life, "2026-10-20", "Actually football is on Thursday now.")
+    before = _everything(life)
     tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
     tell(life, "2026-10-21", "Forget that.")
     left = _everything(life)
-    assert not [line for line in left if "cannery" in line], left
-    assert not [line for line in left if "Ivy" in line], left
-
-
-def test_forget_that_on_a_thread_she_asked_about_takes_only_the_moving_sentence_of_another_message(life):
-    """The sentence that moved it goes; the rest of that message stays, with no day it no longer says."""
-    tell(life, "2026-10-19", "I have an interview at the cannery on Friday.")
-    tell(life, "2026-10-20", "Actually the interview at the cannery is on Monday now. My sister had a baby girl named Ivy.")
-    life.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE 'I have an interview%'", (life.clock() + 3600,))
-    tell(life, "2026-10-21", "Forget that.")
-    left = _everything(life)
-    assert not [line for line in left if "cannery" in line], left
-    ivy = [f for f in life.facts() if "Ivy" in f.text and f.kind == "said"]
-    assert ivy and ivy[0].event_on is None and "Monday" not in ivy[0].text, ivy
+    assert left == before and not [line for line in left if "Ivy" in line], left
 
 
 NEW_JOB = "I'm starting at Halden next Monday. My first day is going to be scary."
@@ -529,24 +511,12 @@ def test_forget_that_after_a_newer_job_takes_the_newer_one(life):
     assert any("Harbor Books" in h.text for h in life.history())  # replaced before by Halden, which is still so
 
 
-def test_forget_that_on_the_older_job_she_asked_about_keeps_the_newer_one(life):
+def test_forget_that_twice_takes_the_message_before(life):
+    """She names it in her question each time, so the second is never a guess."""
     tell(life, "2026-10-19", OLD_JOB)
     tell(life, "2026-10-20", NEW_JOB)
-    tell(life, "2026-10-21", "I'm starting at Marlow Foods on Friday.")
-    life.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE text LIKE '%Halden%'", (life.clock() + 60,))
-    tell(life, "2026-10-22", "Forget that.")
-    assert [f.text for f in life.facts() if f.key == "work"] == ["He works at Marlow Foods now (a new job)."]
-    assert not _words(life, "Halden")
-    assert any("Harbor Books" in h.text for h in life.history())
-
-
-def test_forget_that_twice_does_nothing_the_second_time(life):
-    tell(life, "2026-10-19", OLD_JOB)
-    tell(life, "2026-10-20", NEW_JOB)
-    tell(life, "2026-10-20", "Forget that.")
-    once = _everything(life)
-    tell(life, "2026-10-20", "Forget that.")
-    assert _everything(life) == once
+    tell(life, "2026-10-20", "Forget that.", "Forget that.")
+    assert _everything(life) == []
 
 
 def test_forget_that_takes_a_move_said_in_the_same_message(life):
@@ -621,37 +591,16 @@ def test_a_word_with_i_inside_is_not_i_am():
     assert [t for k, _kind, t in memory.facts_from("Tim moved to Leeds. Kim's from York.") if k == "home"] == []
 
 
-def test_forget_that_after_the_new_job_was_said_twice_brings_the_old_job_back(life):
+def test_forget_that_after_the_new_job_was_said_twice_takes_each_saying_in_its_turn(life):
     # round 14-2: the second saying moved the fact's time; what the new job replaced is still the old job.
     tell(life, "2026-10-19", OLD_JOB)
     before = {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")}
     tell(life, "2026-10-20", NEW_JOB, "I'm starting at Halden next Monday.")
     tell(life, "2026-10-20", "Forget that.")
+    assert _words(life, "Halden")  # the first saying of it stays
+    tell(life, "2026-10-20", "Forget that.")
     assert {f.key: f.text for f in life.facts() if f.key in ("work", "person:priya")} == before
     assert not _words(life, "Halden")
-
-
-def test_forget_that_reaches_a_move_filed_by_an_earlier_version_of_the_rule(life):
-    # round 14-4: before the place ended at the place, the move was filed with the rest of the sentence. The fact
-    # written by the forgotten words opens with their place and was written with them, so it is the same fact.
-    tell(life, "2026-10-19", "I live in York.")
-    tell(life, "2026-10-20", "I've moved to Leeds and the movers come back on Friday. The flat is tiny.")
-    moved_at = next(f.at for f in life.facts() if f.key == "home")
-    life.learn("home", "core", "He lives in Leeds and the movers come back on Friday (he moved there).", at=moved_at)
-    tell(life, "2026-10-20", "Forget that.")
-    assert [f.text for f in life.facts() if f.key == "home"] == ["He said he lives in or comes from York."]
-    assert not _words(life, "Leeds", "movers")
-
-
-def test_an_earlier_rules_move_written_at_another_time_is_not_taken(life):
-    """Only the fact these words wrote: one with the same opening written at another time is another saying."""
-    tell(life, "2026-10-19", "I live in York.")
-    tell(life, "2026-10-20", "I've moved to Leeds and the movers come back on Friday. The flat is tiny.")
-    moved_at = next(f.at for f in life.facts() if f.key == "home")
-    life.learn("home", "core", "He lives in Leeds and the movers come back on Friday (he moved there).", at=moved_at - 86_400)
-    tell(life, "2026-10-20", "Forget that.")
-    assert [f.text for f in life.facts() if f.key == "home"] == [
-        "He lives in Leeds and the movers come back on Friday (he moved there)."]
 
 
 # ---- round 15 (lead, 2026-12-06): talk is not filed as his name, home or job; each way of writing "I'm" is read; a

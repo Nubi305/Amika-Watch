@@ -695,7 +695,9 @@ final class MindDownload {
 
     private func ended(_ outcome: ModelFetchOutcome) {
         switch outcome {
-        case .ready: ready = true; row.clear(); voicePart = 0
+        case .ready:
+            ready = true; row.clear(); voicePart = 0
+            Task { await PhonePocket.shared.readyAhead() }  // D-27832: loaded before first run's "Say hi"
         case .interrupted:  // resumes when the network allows (networkChanged) or they tap Resume
             cut = MindPause.ended(urlErrorCode: BackgroundModelTransport.shared.lastEndCode, pausedByPerson: pausedByPerson)
         case .failed(let reason): failure = reason; row.clear()  // Try again shows what was kept at once

@@ -105,7 +105,7 @@ struct TurnDoorTests {
         #expect(model.components(separatedBy: "phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) }").count == 3)
         #expect(!model.contains("streaming.queue.count > 0 { Task { await phoneTurns"))
         // 32-4: a Watch turn holds the door while it runs, typed and spoken
-        #expect(model.components(separatedBy: "watchTurns.begin(id, now: Date())\n        defer { watchTurns.end(id) }").count == 3)
+        #expect(model.components(separatedBy: "watchTurns.begin(id, now: Date())\n        defer { watchTurns.end(id) }").count == 4)  // and one done on the Watch alone
         #expect(model.contains("watchTurns.clear()"))  // Delete All
         #expect(!body.contains("streaming.input"))
         // the screen first: the turn's one verdict (TurnVerdicts, once per id), told once before her mind answers
@@ -120,8 +120,8 @@ struct TurnDoorTests {
         #expect(model.contains("if told.first, door?.id == id { door?.screened(told.result) }"))  // the caller: first tell only
         // every person's turn tells its screen once: the iPhone's own, and the Watch's typed and spoken turns
         #expect(model.contains("reports.begin(id, source ?? (text != nil ? .typed : .talk))"))
-        #expect(model.components(separatedBy: "reports.begin(id, .watch)").count == 3)
-        #expect(model.components(separatedBy: "await screenEnds(id)").count == 4)
+        #expect(model.components(separatedBy: "reports.begin(id, .watch)").count == 4)  // typed, spoken, done on the Watch alone
+        #expect(model.components(separatedBy: "await screenEnds(id)").count == 5)
         #expect(model.contains("if text == nil, !heard.isEmpty { screenFirst(id, heard) }"))
         for steps in ["answerTextSteps", "answerAudioSteps", "phoneTurnSteps"] {
             #expect(model.components(separatedBy: steps + "(").count == 3, "\(steps): one wrapper calls it")

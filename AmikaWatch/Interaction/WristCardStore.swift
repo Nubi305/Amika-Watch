@@ -25,6 +25,7 @@ final class WristCardStore {
     func after(_ moment: WristCard.Moment) {
         var next = card
         next.after(moment)
+        if case .flagged = moment { MomentsWatch.shared.careShown() }  // her-morning: tonight's wind-down stays quiet
         guard next != card else { return }
         let wentDown = card.care != nil && next.care == nil
         let changed = card.care != next.care

@@ -15,10 +15,11 @@ public struct CalendarEvent: Sendable, Equatable, Codable {
     public var isAllDay: Bool
 
     public init(title: String, start: Date, end: Date? = nil, location: String? = nil, isAllDay: Bool = false) {
-        self.title = title
+        // review-67: words written to hurt the reader never get past here (AimedWords)
+        self.title = AimedWords.title(title)
         self.start = start
         self.end = end
-        self.location = location
+        self.location = location.flatMap { AimedWords.found(in: $0) ? nil : $0 }
         self.isAllDay = isAllDay
     }
 
@@ -140,8 +141,10 @@ public enum NextEventText {
     public static let maxTitle = 22
 
     /// "Next: 3pm Lunch with Sarah", "Now: Lunch with Sarah", "Tomorrow 9:30am Dentist", "Today: Mom's birthday".
-    public static func line(_ event: CalendarEvent, now: Date, calendar: Calendar, clock: HourClock) -> String {
-        let title = short(event.title)
+    /// `inHerWords`: inside a line of hers the title is quoted only when it is an everyday plan (OutsideWords).
+    public static func line(_ event: CalendarEvent, now: Date, calendar: Calendar, clock: HourClock, inHerWords: Bool = false,
+                            care: CareSubjects = .none) -> String {
+        let title = inHerWords ? OutsideWords.event(event.title, care: care) : short(event.title)
         if event.isAllDay {
             return "\(calendar.isDate(event.start, inSameDayAs: now) || event.start < now ? "Today" : "Tomorrow"): \(title)"
         }
@@ -203,9 +206,10 @@ extension ComplicationTimeline {
 
     public static func nextEventEntry(at date: Date, events: [CalendarEvent], calendar: Calendar,
                                       clock: HourClock) -> NextEventEntry {
-        guard let event = CalendarContext.next(events, now: date, limit: 1).first else {
+        guard var event = CalendarContext.next(events, now: date, limit: 1).first else {
             return NextEventEntry(date: date, line: nil, spoken: noEvents)
         }
+        event.title = OutsideWords.glance(event.title)  // the Watch face: anyone near can read it, and VoiceOver says it aloud
         return NextEventEntry(date: date, line: NextEventText.line(event, now: date, calendar: calendar, clock: clock),
                               spoken: NextEventText.spoken(event, now: date, calendar: calendar, clock: clock))
     }

@@ -18,7 +18,7 @@ struct MeaningSharesAThreadTests {
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func aTaskBesideAnEndlessFillRunsOnTheSameThread() async throws {
+    @Test(.timeLimit(.minutes(25))) func aTaskBesideAnEndlessFillRunsOnTheSameThread() async throws {
         let (encoder, fixture) = try tinyMeaning()
         let texts = Array(fixture.texts.map(\.text).prefix(8))
         let one = OneThread()
@@ -35,12 +35,12 @@ struct MeaningSharesAThreadTests {
         while !started.load(ordering: .relaxed) { try await Task.sleep(for: .milliseconds(5)) }
         let ran = Atomic<Bool>(false)
         let beside = Task(executorPreference: one) { ran.store(true, ordering: .relaxed) }
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(600)  // R-97200: a full runner left it waiting past a minute (Compile 50986832529)
         while !ran.load(ordering: .relaxed), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
         let ranBeside = ran.load(ordering: .relaxed)
         reading.cancel()  // vectors checks for it, so the loop ends either way and the test fails instead of hanging
         _ = try? await reading.value
         await beside.value
-        #expect(ranBeside, "a task on meaning's thread did not run in 10 s while vectors read: vectors must yield")
+        #expect(ranBeside, "a task on meaning's thread did not run in 600 s while vectors read: vectors must yield")
     }
 }

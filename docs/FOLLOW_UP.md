@@ -15,8 +15,8 @@ and a day or two later she asks how it went, once.
 - **States** (table `threads`, in her memory file): `open`, `asked` (she was given it to raise, once), `settled` (his
   next words after she asked, or his own words on it once its time came: "I passed my driving test!"). His answer is
   not made a new thread of the same thing.
-- **Cleared** by Delete All (the file goes) and by "forget that" / "don't bring it up again" (the thread he spoke of
-  last is deleted with the words of his that hold it; nothing kept as history). At most 60 are kept.
+- **Cleared** by Delete All (the file goes) and by "forget that" once they say yes to her question (their last
+  message goes with the thread it made; nothing kept as history). "Don't bring it up again" deletes nothing. At most 60 are kept.
 
 ## When she raises one (`recall`)
 

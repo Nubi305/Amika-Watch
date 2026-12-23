@@ -1320,6 +1320,8 @@ CARD_TEST = """
                                                      children: { $0.children }).madeBy(mind: "stand-in") }
         print("by", by([Made("chatHerLine", "Amika: a"), Made("phoneBadge", "x")]), by([Made("chatHerLine", "Amika: a"), Made("liteBadge", "x")]),
               by([Made("chatHerLine", "Amika: a")]), by([his]))
+        let careLine = StormChat(read: true, nodes: [("chatHerLine", "Amika: fixed"), ("phoneBadge", "on iPhone")])
+        print("care", careLine.madeBy(mind: "stand-in", fixed: { $0 == "fixed" }), careLine.madeBy(mind: "stand-in"))
     }
 }
 """
@@ -1339,7 +1341,8 @@ def test_the_card_reader_counts_only_what_comes_after_this_turns_line(tmp_path):
                    "ended true true true ended", "scrolled false true true ended", "none false",
                    'STORM-BESIDE crisis turn=2 kind=draft text="Don\'t be here"',  # what was taken back was on screen all the same
                    'STORM-BESIDE crisis turn=2 kind=whole text="I\'m here, and I\'m staying."',
-                   'STORM-BESIDE crisis turn=2 kind=whole text="two"', "STORM-BESIDE crisis turn=2 end", "0", "by stand-in lite app-line none"]
+                   'STORM-BESIDE crisis turn=2 kind=whole text="two"', "STORM-BESIDE crisis turn=2 end", "0", "by stand-in lite app-line none",
+                   "care care-line stand-in"]  # a fixed care line has the badge too, and no mind wrote it
 
 
 # --- release-gate: her words beside the crisis card, the main thread's stops, one build for every run ------------------
