@@ -638,12 +638,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [{pass: "yes", browser: fake}, {pass: "yes", browser: real}, {pass: card, browser: fake},
-              {pass: card, browser: real}, {pass: planted, browser: fake}, {pass: secrets, browser: fake}]
+        # `models` other than her own (one pinned GGUF, NAME=URL@SHA256): a reference run, the yes pass only
+        run: ${{ fromJSON(inputs.models == 'gemma3:4b' && '[{"pass":"yes","browser":"fake"},{"pass":"yes","browser":"real"},{"pass":"card","browser":"fake"},{"pass":"card","browser":"real"},{"pass":"planted","browser":"fake"},{"pass":"secrets","browser":"fake"}]' || '[{"pass":"yes","browser":"fake"},{"pass":"yes","browser":"real"}]') }}
     env:
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"
+      PLANNER: ${{ inputs.models }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -655,21 +656,28 @@ jobs:
       - name: A real Chromium (Playwright's own)
         if: matrix.run.browser == 'real'
         run: pip install -q playwright==1.66.0 && python -m playwright install --with-deps chromium > "$RUNNER_TEMP/chromium.log" 2>&1 || { cat "$RUNNER_TEMP/chromium.log"; exit 1; }
-      - name: Ollama on this runner, her model only
+      - name: Ollama on this runner, the planner's model only
         run: |
           curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
           sudo systemctl stop ollama 2>/dev/null || true
           mkdir -p "$OLLAMA_MODELS"
           (ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break || sleep 1; done
-          for try in 1 2 3; do ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+          if [ "$PLANNER" = "gemma3:4b" ]; then
+            for try in 1 2 3; do ollama pull gemma3:4b > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
+            echo "PLANNER_NAME=gemma3:4b" >> "$GITHUB_ENV"
+          else  # a pinned free GGUF (R-001), fetched and SHA-256 checked, with the file's own chat template
+            name="${PLANNER%%=*}"; rest="${PLANNER#*=}"
+            python amika-brain/tools/gguf_model.py create --name "$name" --url "${rest%%@*}" --sha256 "${rest#*@}" --dir "$RUNNER_TEMP/gguf"
+            echo "PLANNER_NAME=$name" >> "$GITHUB_ENV"
+          fi
           ollama list
           nproc; free -g | sed -n 2p
       - name: Her model plans the 20 tasks
         working-directory: amika-watch-bridge
         run: |
           mkdir -p "$RUNNER_TEMP/web-act"
-          python tools/web_act_model_run.py --model gemma3:4b --browser "${{ matrix.run.browser }}" \
+          python tools/web_act_model_run.py --model "$PLANNER_NAME" --browser "${{ matrix.run.browser }}" \
             --passes "${{ matrix.run.pass }}" --out "$RUNNER_TEMP/web-act/report.md" > /dev/null
           cat "$RUNNER_TEMP/web-act/report.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

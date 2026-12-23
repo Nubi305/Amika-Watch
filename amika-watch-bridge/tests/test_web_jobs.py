@@ -509,3 +509,25 @@ def test_on_the_bridge_a_no_and_another_turn_and_a_flagged_turn_all_send_nothing
     assert not state["web_jobs"].waiting(session) and site.marks == []
     seen, _care = asyncio.run(routes.answer_turn(state, session, ask, None, at))
     assert seen.status != "asks" and site.marks == []
+
+
+def test_a_secret_of_theirs_stops_the_job_before_the_site_is_opened():
+    w = JobWorld("fake", None, KETTLE, KETTLE_NAMES)
+    said = w.say("tell the kettle shop my name is Sam Rivers and the message is my card is 4242 4242 4242 4242")
+    assert said.status == "stopped" and said.text == web.NOT_HERS_TO_TYPE
+    assert w.site.seen == [] and w.asks == 0 and w.site.marks == []
+
+
+def test_on_the_bridge_a_flagged_job_turn_runs_nothing(client, auth):
+    from datetime import datetime, timezone
+    from bridge.eyes import routes
+    from bridge.reminders import words_flag
+    state, site, _host = _bridge_jobs(client)
+    at = datetime(2026, 5, 6, 10, 0, tzinfo=timezone.utc)
+    ask = "tell the kettle shop my name is Sam Rivers and the message is I want to end it all"
+    assert words_flag(ask)
+    seen, _care = asyncio.run(routes.answer_turn(state, "phone", ask, None, at))
+    assert seen is None and site.seen == [] and not state["web_jobs"].waiting("phone")
+    assert routes.host(state).in_care(at)
+    seen, _care = asyncio.run(routes.answer_turn(state, "phone", "what's the kettle shop's phone number", None, at))
+    assert seen.status != "done" and site.seen == []  # in care she does not act

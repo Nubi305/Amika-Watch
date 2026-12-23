@@ -1,7 +1,7 @@
 """Shows that web-act's floor tests bite (docs/briefs/web-act.md: "each one a test that is shown to bite").
 
 For each floor, one line of the code that holds it is taken out (in a copy of the file, put back after), and
-tests/test_web_act.py and test_web_act_tasks.py are run on the made-up browser: the run must fail. Prints one line per floor and exits 1 when
+tests/test_web_act.py, test_web_act_tasks.py and test_web_jobs.py are run on the made-up browser: the run must fail. Prints one line per floor and exits 1 when
 a floor could be removed with every test still passing.
 
     .venv/bin/python tools/web_act_bites.py
@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ACT, HOST, JOB = ROOT / "bridge/eyes/act.py", ROOT / "bridge/hands/__init__.py", ROOT / "bridge/eyes/job.py"
+JOBS, ASKS, ROUTES = ROOT / "bridge/eyes/jobs.py", ROOT / "bridge/eyes/asks.py", ROOT / "bridge/eyes/routes.py"
 # (floor, file, the line as it stands, the line without the floor)
 BITES = [
     ("1 a press runs only after the yes", ACT, "            if not ctx.asked:\n", "            if False:\n"),
@@ -81,11 +82,39 @@ BITES = [
     ("the look is capped", ACT, "        if len(look.items) >= LOOK_MAX:\n", "        if False:\n"),
     ("another device has no page", ACT, "        if s is None or turn is None or turn.session != s.owner:\n",
      "        if s is None or turn is None:\n"),
+    # the scripted jobs (docs/WEB_ACT_JOBS.md)
+    ("jobs: no job without a site they turned on", ASKS, "    if not text or len(text) > 600 or not sites:\n",
+     "    if not text or len(text) > 600:\n"),
+    ("jobs: a job that needs a site is read only with one named", ASKS,
+     "        if host is None and job in NEEDS_SITE_NAMED:\n", "        if False:\n"),
+    ("jobs: a button outside the closed list is never pressed (no guess)", JOBS,
+     "                if (name == word) if exact else _has(name, word):\n", "                if True:\n"),
+    ("jobs: a form fits only with a button from the closed list", JOBS,
+     "            and _named(look, (\"button\",), BUTTONS[kind], press=True) is not None\n\n    yield", "\n\n    yield"),
+    ("jobs: a form that asks for a secret is left alone", JOBS,
+     "    if any(\"yours to fill\" in str(i.get(\"state\", \"\")) for i in w.look.get(\"items\", [])):\n",
+     "    if False:\n"),
+    ("jobs: a secret of theirs stops the job before a site is opened", JOBS,
+     "        if any(web.secret_text(str(v)) for v in ask.slots.values()):\n", "        if False:\n"),
+    ("jobs: a turn that is not theirs touches nothing", JOBS,
+     "        if not turn.trusted:  # not the person's own turn: nothing waiting is touched, and no job starts\n",
+     "        if False:\n"),
+    ("jobs: a flagged turn drops the paused job", JOBS,
+     "        host.ctx.state.setdefault(\"on_flag\", []).append(self.drop)\n", ""),
+    ("jobs: Delete All drops jobs and watches", JOBS,
+     "        host.ctx.state.setdefault(\"on_forget\", []).append(self.forget)\n", ""),
+    ("jobs: done only when the page confirmed it", JOBS, "        return Said(\"unsure\", UNSURE)\n",
+     "        return Said(\"done\", \"Done.\")\n"),
+    ("jobs: off on the Bridge until the switch", ROUTES,
+     "    if env.get(\"AMIKA_WEB_JOBS\", \"off\").strip().lower() != \"on\":\n", "    if False:\n"),
+    ("jobs: on /talk a flagged turn runs no job", ROUTES,
+     "            if flagged:\n                hands.flag(now)  # every hold and every paused job dropped",
+     "            if False:\n                hands.flag(now)  # every hold and every paused job dropped"),
 ]
 
 
 def run() -> int:
-    done = subprocess.run([sys.executable, "-m", "pytest", "tests/test_web_act.py", "tests/test_web_act_tasks.py", "-q", "-x", "-p",  # nosec B603
+    done = subprocess.run([sys.executable, "-m", "pytest", "tests/test_web_act.py", "tests/test_web_act_tasks.py", "tests/test_web_jobs.py", "-q", "-x", "-p",  # nosec B603
                            "no:cacheprovider", "-k", "fake or not real"], cwd=ROOT, capture_output=True, text=True)
     return done.returncode
 
