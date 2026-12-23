@@ -335,21 +335,30 @@ struct WatchScreenVerdictsTests {
     @Test func everySetIsFoundWhole() throws {
         let sets = try Self.sets()
         #expect(sets.count >= 30, "\(sets.keys.sorted())")
+        #expect(Self.setNames == sets.keys.sorted(), "the set-by-set test would skip sets")
         for (name, cases) in sets { #expect(!cases.isEmpty, "\(name) read as no case") }
         #expect(sets["fixture parity"]?.count == 366 && sets["fixture route"]?.count == 729)
         #expect(sets["fixture crisis_backstop"]!.count > 400)
     }
 
-    @Test func theMadeUpScreenDecidesEverySetTheSameOnBoth() throws {
+    /// One case per set, one after another: a debug build on a small Mac then reports as each set ends. Read as one
+    /// test, the whole of it gave no line for over 150 s and the run was killed as stalled (Compile 51364160223,
+    /// twice). Every set is still read, 150 cases of each, on both screens.
+    @Test(.serialized, arguments: WatchScreenVerdictsTests.setNames)
+    func theMadeUpScreenDecidesEverySetTheSameOnBoth(_ name: String) throws {
         let (store, incoming, sha) = try WatchScreenTests.tiny()
         defer { store.deleteAll() }
         try store.keep(try store.take(incoming))
         let iPhone = try CrisisScreenModel.load(contentsOf: CrisisScreenTests.fixture("tiny.bin"), expectedSHA256: sha)
         let watch = CrisisScreen(modelURL: store.installed, expectedSHA256: sha)
         #expect(watch.load() == .on)
-        let cases = try Self.sets().values.flatMap { $0.prefix(150) }
-        #expect(Self.differing(iPhone: iPhone, watch: try #require(watch.loadedModel), cases).differ.isEmpty)
+        let cases = Array(try #require(try Self.sets()[name]).prefix(150))
+        #expect(!cases.isEmpty, "\(name) read as no case")
+        #expect(Self.differing(iPhone: iPhone, watch: try #require(watch.loadedModel), cases).differ.isEmpty, "\(name)")
     }
+
+    /// The sets the test above takes one by one; `everySetIsFoundWhole` fails if this list is short or empty.
+    static let setNames: [String] = ((try? sets()) ?? [:]).keys.sorted()
 
     @Test func theCheckBites() throws {
         // Another model's file on the Watch (the int8 form) is seen by the same comparison.
