@@ -52,6 +52,9 @@ final class PhoneModel {
                 let heard = chat.dropLast().last { !$0.fromAmika }?.text
                 AliveCue.chatLine(heard: heard, reply: line.text, care: line.care != nil, at: line.at)
             }
+            // Their question, just in: her head tilts as she takes it in (MoveReason.theyAsk).
+            if chat.count == oldValue.count + 1, let line = chat.last, !line.fromAmika, oldValue.last?.id != line.id,
+               abs(line.at.timeIntervalSinceNow) < 10 { AliveCue.asked(line.text) }
         }
     }
 

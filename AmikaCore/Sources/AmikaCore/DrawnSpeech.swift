@@ -238,6 +238,10 @@ struct DrawnSpeech: Sendable, Equatable {
     private(set) var wide: [ClosedRange<TimeInterval>] = []
     /// Where she takes a breath in.
     private(set) var breaths: [TimeInterval] = []
+    /// The words her head goes with, still to come (HeadWords).
+    private(set) var headWords: [HeadWord] = []
+    /// Her head starts this long before the word, so the nod is at its lowest on it.
+    static let headWordAhead: TimeInterval = 0.12
     /// How long this reply's voice was before the line, and when that ended.
     private var saidBefore: TimeInterval = 0
     private var lastEnd: TimeInterval = -.infinity
@@ -258,6 +262,7 @@ struct DrawnSpeech: Sendable, Equatable {
         leanSide = random.unit() < 0.5 ? -1 : 1
         // In before she speaks, when she was told ahead; then at the pauses (BreathCycle keeps their number down).
         breaths = (plan.start - now > 0.1 ? [max(now, plan.start - SpokenLine.headStart)] : []) + performance.pauses.filter { $0 > now }
+        headWords = plan.isSad ? [] : plan.headWords.filter { $0.at > now }
         planEyes(plan, now: now, face: face)
         planClips(plan, now: now, timings: timings, last: last, free: free)
         planMoves(plan, now: now)
@@ -286,6 +291,7 @@ struct DrawnSpeech: Sendable, Equatable {
         up = nil
         wide = []
         breaths = []
+        headWords = []
         lastEnd = min(lastEnd, t)
     }
 
@@ -300,6 +306,7 @@ struct DrawnSpeech: Sendable, Equatable {
         clips = clips.map { var c = $0; c.start += d; c.stroke += d; return c }
         wide = wide.map { $0.lowerBound + d...$0.upperBound + d }
         breaths = breaths.map { $0 + d }
+        headWords = headWords.map { HeadWord(at: $0.at + d, reason: $0.reason) }
         lastEnd += d
     }
 
@@ -372,6 +379,13 @@ struct DrawnSpeech: Sendable, Equatable {
         guard let due, t - due.at < 0.5 else { return nil }
         made = due
         return due
+    }
+
+    /// The word her head goes with now, if there is one (one long missed is forgotten).
+    mutating func headWordDue(at t: TimeInterval) -> MoveReason? {
+        let due = headWords.last { $0.at - Self.headWordAhead <= t }
+        headWords.removeAll { $0.at - Self.headWordAhead <= t }
+        return due.flatMap { t - ($0.at - Self.headWordAhead) < 0.3 ? $0.reason : nil }
     }
 
     /// How far she looks up before she speaks, 0...1.

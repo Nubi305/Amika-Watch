@@ -98,13 +98,17 @@ struct HeadLook: Sendable, Equatable {
     static let askedFor: TimeInterval = 0.9
     static let seenFor: ClosedRange<Double> = 0.6...1.2
     /// A shake is two swings, this wide and this long; a nod is one dip.
-    static let shakeSize = 5.5
-    static let shakeTime: TimeInterval = 0.85
+    static let shakeSize = 5.2
+    static let shakeTime: TimeInterval = 0.89
     static let nodTime: TimeInterval = 0.42
     /// The second of two nods starts this long after the first.
     static let nodAgain: TimeInterval = 0.35
     /// Her head is asked to go no faster than this (degrees a second), however far it has to: a big turn takes longer.
     static let fastest = HeadTurn(turn: 58, nod: 55, roll: 45)
+    /// Whatever adds up (a shake on the way back from a look), her head is drawn no faster than this, degrees a second.
+    static let fastestShown = 62.0
+    /// She comes back to them this long before her first word, when she was told that early.
+    static let backBeforeWords: TimeInterval = 0.5
     /// A turn this big brings a blink with it.
     static let blinkTurn = 6.0
 
@@ -161,11 +165,21 @@ struct HeadLook: Sendable, Equatable {
     /// How much of a nod or shake shows: it runs out in a moment when care begins in the middle of one.
     private var beating = 1.0
     private var aimed = HeadTurn.front
+    /// What asked for `aimed`: it is still the reason while a newer one has only her eyes.
+    private var aimedFor: MoveReason?
     /// Where the springs are pulled: on its way to `aimed`, at most at `fastest`.
     private var pull = HeadTurn.front
     private var last: TimeInterval?
+    /// How her head was drawn last frame.
+    private var drawn = HeadTurn.front
+    /// The way she tilted at her last word (-1 or 1), and when: the next one soon after goes the other way.
+    private var tiltWay = 1.0
+    private var tiltAt: TimeInterval = -.infinity
     /// Why her head is where it is now; nil: she faces them and nothing asks for more.
     private(set) var reason: MoveReason?
+    /// When she was last away from facing them for a reason: her drawing comes back a moment after her head's springs.
+    private var awayAt: TimeInterval = -.infinity
+    static let comesBackIn: TimeInterval = 0.25
     /// The latest moves, oldest first (at most `logged`).
     private(set) var log: [ReasonedMove] = []
     static let logged = 128
@@ -213,7 +227,9 @@ struct HeadLook: Sendable, Equatable {
 
     /// A word of hers that a head goes with, said at `t`.
     mutating func said(_ word: MoveReason, at t: TimeInterval) {
-        let side = random.unit() < 0.5 ? -1.0 : 1.0
+        var side = random.unit() < 0.5 ? -1.0 : 1.0
+        if t - tiltAt < 5 { side = -tiltWay }
+        if word == .unsure || word == .goodNews { (tiltWay, tiltAt) = (side, t) }
         switch word {
         case .agree:
             beats.append(Beat(reason: word, at: t, size: 6.5))
@@ -252,8 +268,9 @@ struct HeadLook: Sendable, Equatable {
     }
 
     /// `side`: the side she tilts to as she listens (HeadMotion). `touch`: where a touch or a finger has her eyes
-    /// (BodyLife.attentionGaze). `free`: nothing is asked of her and no gesture plays, so she may look around.
-    mutating func step(at t: TimeInterval, state now: PetState, side: Double, touch: VPoint?, free: Bool, care: Bool) -> Now {
+    /// (BodyLife.attentionGaze). `words`: when her first word is said, if she has a line; she faces them by then. `free`: nothing is asked of her and no gesture plays, so she may look around.
+    mutating func step(at t: TimeInterval, state now: PetState, side: Double, touch: VPoint?, words: TimeInterval? = nil,
+                       free: Bool, care: Bool) -> Now {
         let dt = last.map { t - $0 } ?? -1
         last = t
         let unseen = dt > BlinkSchedule.catchUp || dt < 0
@@ -265,6 +282,14 @@ struct HeadLook: Sendable, Equatable {
             stance = Stance()
             nextIdle = nil
         } else {
+            if state == .thinking, stance.reason != .answering, let words, words > t, words - t <= Self.backBeforeWords {
+                // The answer is there: her eyes are back on them, then her head, then she speaks.
+                if let a = act, a.reason.weight < MoveReason.newOnScreen.weight { act = nil }
+                stance = Stance(reason: .answering, eyes: VPoint(0, 0), at: t + random.uniform(Self.headAfter))
+                nextThought = .infinity
+                backAt = t
+                note(.answering, .front, at: t)
+            }
             think(at: t, side: side)
             follow(touch, at: t)
             lookAround(at: t, free: free)
@@ -277,13 +302,13 @@ struct HeadLook: Sendable, Equatable {
 
         // Her eyes are there at once, her head `late` after them, on the way out and on the way back.
         var aim = stance.aim, eyes = stance.eyes, why = stance.reason
-        if t < stance.at { aim = stance.until ?? aimed }
+        if t < stance.at { (aim, why) = (stance.until ?? aimed, why ?? aimedFor) }
         if let a = act {
             if t < a.to { eyes = a.eyes ?? eyes }
-            if t >= a.from + a.late { (aim, why) = (a.aim, a.reason) } else { aim = aimed }
+            if t >= a.from + a.late { (aim, why) = (a.aim, a.reason) } else { (aim, why) = (aimed, aimedFor) }
         }
         if abs(aim.turn - aimed.turn) >= Self.blinkTurn { blinkAt = t }
-        aimed = aim
+        (aimed, aimedFor) = (aim, why)
         if dt > 0, dt < 1 {
             func on(_ from: Double, _ to: Double, _ most: Double) -> Double { from + min(most * dt, max(-most * dt, to - from)) }
             pull = HeadTurn(turn: on(pull.turn, aim.turn, Self.fastest.turn), nod: on(pull.nod, aim.nod, Self.fastest.nod),
@@ -305,16 +330,31 @@ struct HeadLook: Sendable, Equatable {
             let v = beating * b.value(t)
             if b.shake { head.turn += v } else { head.nod += v }
         }
-        let away = abs(turn.value) > 0.5 || abs(nod.value) > 0.5 || abs(roll.value) > 0.5
-        if let w = why { reason = w } else if let b = beats.first(where: { t >= $0.at }) { reason = b.reason } else if !away { reason = nil }
-        return Now(head: head.held, eyes: eyes)
+        head = head.held
+        if dt > 0, dt < 1, !care {
+            let most = Self.fastestShown * dt
+            func on(_ from: Double, _ to: Double) -> Double { from + min(most, max(-most, to - from)) }
+            head = HeadTurn(turn: on(drawn.turn, head.turn), nod: on(drawn.nod, head.nod), roll: on(drawn.roll, head.roll))
+        }
+        drawn = head
+        let away = abs(head.turn) > 0.3 || abs(head.nod) > 0.3 || abs(head.roll) > 0.3
+        if away { awayAt = t }
+        if let w = why {
+            reason = w
+        } else if let b = beats.first(where: { t >= $0.at }) {
+            reason = b.reason
+        } else if t < awayAt || t - awayAt > Self.comesBackIn {
+            reason = nil
+        }
+        return Now(head: head, eyes: eyes)
     }
 
     /// Back to facing them at once (a calm still).
     mutating func rest() {
         (act, beats, state, reason, last, nextIdle) = (nil, [], nil, nil, nil, nil)
         stance = Stance()
-        (aimed, pull) = (.front, .front)
+        (awayAt, aimedFor) = (-.infinity, nil)
+        (aimed, pull, drawn) = (.front, .front, .front)
         turn.snap(0); nod.snap(0); roll.snap(0)
     }
 
@@ -338,7 +378,7 @@ struct HeadLook: Sendable, Equatable {
             nextThought = max(t, act.map { $0.reason == .theyAsk ? $0.to : t } ?? t)
         case .talking:
             if let a = act, a.reason.weight < MoveReason.newOnScreen.weight { act = nil }
-            if before != nil, !quiet, old.reason == .thinking || old.reason == .theyTalk { note(.answering, .front, at: t) }
+            if before != nil, !quiet, old.reason == .thinking || old.reason == .theyTalk || old.reason == .theyAsk { note(.answering, .front, at: t) }
         default: break
         }
     }

@@ -330,8 +330,32 @@ One drawing, no new art. `BodyBend`'s dome turns her face (woora's rounded volum
   gesture (`AliveFrame.flat`), then `AmikaPhone/Pet/BodyBend.metal` moves all of it in one pass, so no seam can open.
   A gesture's frame takes the turn where that frame has her head (`clipHeadShift`). `figureLean` is off then.
 - **Where not:** the Watch, widgets, the Live Activity, her head and shoulders in a square, a process without the shader, and
-  the float window (it draws its own frames into a video layer in the background, where the GPU may be refused):
+  the float window (it draws its own frames into a video layer in the background, where the GPU may be refused; the cost there is not measured):
   drawn as before, head turned a little on her neck and the whole leaned about her feet.
+
+### Every move has a reason
+
+Any turn of her head past her small living movement is a `MoveReason`; `AliveDirector.moves` keeps the last 128 with their
+time and size, and HeadReasonTests prints a 60 s talk as a script (`SCRIPT` lines).
+
+| Reason | What she does | Told by |
+|---|---|---|
+| `theyTalk` | eyes and head come to them, then a small tilt; she leans in | she listens |
+| `theyPause` | one or two nods | ListenCues: quiet after 0.6 s of voice |
+| `theyAsk` | a tilt for 0.9 s while she takes it in | `AliveCue.asked`: their line in Chat ends in "?" |
+| `thinking` | eyes up and to one side, head 80-150 ms after; another spot every 2.6-4.2 s; hand to chin past 1.5 s | she thinks |
+| `answering` | back to them half a second before her voice (eyes, then head), a breath in, then the first word | her line's start, or she starts to talk |
+| `agree`, `disagree` | a nod on her yes; two small swings on her no, under 0.9 s | HeadWords, from the text she says |
+| `unsure`, `goodNews` | a tilt (a shrug where the pack draws one); head up (open hands where it draws them) | the same |
+| `stress` | 2-5 degrees with her shoulders on a phrase | DrawnSpeech's moves |
+| `newOnScreen` | looks where it is for 0.6-1.2 s, then back at them | `AliveCue.show`: a line of hers that rings on Home |
+| `touched`, `cameBack` | looks at the touch; turns to them, nods, waves | `attend`, a greeting |
+| `idle` | a look round of 7-11 degrees every 6-10 s, left and right about equally | nothing asked of her |
+
+One pose at a time, by weight: a touch, then something new, then a question or their coming back, then her own words. Nods and shakes
+lie on top, and the sum is held inside 12, 9 and 5 degrees. `HeadWords` gives at most one word a sentence and none in a sad or soft
+one; "no problem", "no one came" and "is there no milk?" are no no. In care none of it runs. The crisis card is not in the
+table for that reason: with it up she faces them and only breathes.
 
 ### Previewing a pack as the apps draw it (step 3)
 

@@ -148,12 +148,15 @@ public struct SpeechPlan: Sendable, Equatable {
     public var phrases: [SpeechPhrase]
     /// Its sentences and what each does (LineMeaning), in order; empty: nothing known of its words.
     public var sentences: [SpokenSentence]
+    /// The words of it her head goes with (HeadWords), in order: a nod on her yes, a shake on her no.
+    public var headWords: [HeadWord]
     /// How her voice moves over it, when its audio was measured (`voiced(by:)`); nil: from the words' timing alone.
     public private(set) var voice: VoiceProsody?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
                 gestures: [GestureCue] = [], face: MotionExpression? = nil, lips: [ClosedRange<TimeInterval>] = [],
-                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = []) {
+                phrases: [SpeechPhrase] = [], sentences: [SpokenSentence] = [], headWords: [HeadWord] = []) {
+        self.headWords = headWords.sorted { $0.at < $1.at }
         self.sentences = sentences.sorted { $0.start < $1.start }
         self.phrases = phrases.sorted { $0.start < $1.start }
         self.start = start
@@ -181,7 +184,8 @@ public struct SpeechPlan: Sendable, Equatable {
                           gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: $0.wordTime + d, holdUntil: $0.holdUntil.map { $0 + d }) },
                           face: face, lips: lips.map { $0.lowerBound + d...$0.upperBound + d },
                           phrases: phrases.map { SpeechPhrase(start: $0.start + d, end: $0.end + d, asks: $0.asks) },
-                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) })
+                          sentences: sentences.map { SpokenSentence(start: $0.start + d, end: $0.end + d, meaning: $0.meaning) },
+                          headWords: headWords.map { HeadWord(at: $0.at + d, reason: $0.reason) })
             .voiced(by: voice)
     }
 }

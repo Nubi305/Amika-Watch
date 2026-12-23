@@ -253,6 +253,8 @@ private struct HomeFace: View {
             // comes close (and walks home if she was out) while it is held, and the hold still starts a talk where
             // hold-to-talk is on. In care she only looks at them, calmly.
             .onGeometryChange(for: CGSize.self) { $0.size } action: { faceSize = $0 }
+            // Where she stands on the screen: what is new there is to her left or right, above or below (AliveCue.show).
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { AliveCue.face = $0 }
             // A finger moved on her: her eyes follow it (FingerLook, steal #20). Alongside the tap and the hold; a
             // move of 8 points or more ends the hold, as before.
             .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { drag in
@@ -342,6 +344,8 @@ private struct HomeWords: View {
             ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
                 .accessibilityIdentifier(line.fromAmika ? "homeHerLine" : "homeHisLine")
                 .accessibilitySortPriority(line.fromAmika ? PhoneHomeOrder.herLine.priority : PhoneHomeOrder.hisLine.priority)
+                // Her newest line's place: she looks at it when it shows by itself (PhoneAttention.call).
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if line.fromAmika { AliveCue.spot = $0 } }
         }
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {

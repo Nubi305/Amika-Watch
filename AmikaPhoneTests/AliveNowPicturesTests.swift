@@ -169,6 +169,19 @@ final class AliveNowPicturesTests: XCTestCase {
         return frame
     }
 
+    /// The poses side by side in the log, as the other CI pictures (screens_from_log.py reads them): at rest, turned
+    /// left and right, nodded, tilted, her weight moved, all at once. The painted test figure, never her art.
+    private func printSheet(_ frames: [AliveFrame], _ art: AliveArtSet) {
+        let renderer = ImageRenderer(content: HStack(spacing: 0) {
+            ForEach(Array(frames.enumerated()), id: \.offset) { _, frame in AliveLayers(art: art, frame: frame, size: 300) }
+        }.background(Color.white))
+        renderer.scale = 0.5
+        guard let jpeg = renderer.uiImage?.jpegData(compressionQuality: 0.6) else { return XCTFail("no sheet") }
+        print("SCREENSHOT-BEGIN bend-sheet.png")
+        print(jpeg.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]))
+        print("SCREENSHOT-END")
+    }
+
     /// The shader is in the app and her finished figure goes through it: her eyes move with a turn as far as the field
     /// says, her feet not at all, a pose of zeros is the picture itself, and on a gesture her head turns too.
     func testHerHeadTurnsOnHerDrawing() throws {
@@ -196,10 +209,13 @@ final class AliveNowPicturesTests: XCTestCase {
             let low = zip(zero.data[from...], shown.data[from...]).filter { abs(Int($0) - Int($1)) > 8 }.count
             XCTAssertLessThan(low, 40, "her body moved with her head's turn")
         }
+        var sheet: [AliveFrame] = [AliveDirector.still(.idle), bent { $0.turn = -12 }, bent { $0.turn = 12 }]
         for (name, frame) in [("nod", bent { $0.nod = 9 }), ("roll", bent { $0.roll = -5 }), ("hips", bent { $0.hipShift = 20; $0.lean = -8 }),
                               ("all", bent { $0.turn = 12; $0.nod = -9; $0.roll = 5; $0.hipShift = -20; $0.breath = 1; $0.hair = 10 })] {
             _ = try pixels(frame, name)
+            sheet.append(frame)
         }
+        printSheet(sheet, art)
         // Over a gesture: her live head on it turns as well.
         var waving = bent { $0.turn = 12 }
         waving.body.clip = ClipNow(name: .wave, elapsed: 1)
@@ -207,7 +223,7 @@ final class AliveNowPicturesTests: XCTestCase {
         XCTAssertGreaterThan(try share(HerLookTestPack.violet, waving, "bend-wave"), 0.05)
     }
 
-    /// The player's own frames carry the bend, and her head turns to what new thing shows, then back.
+    /// The player's own frames carry the bend, she looks round by herself, and in care her head stays with them.
     func testThePlayerBendsHer() throws {
         let art = try whole()
         let measures = try XCTUnwrap(HerBend.measures(art))

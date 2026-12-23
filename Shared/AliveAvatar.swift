@@ -217,6 +217,39 @@ enum AliveCue {
         return knew
     }
 
+    /// They asked her something: her head tilts a little while she takes it in (MoveReason.theyAsk). Only a face whose
+    /// drawing can turn its head, never in care; a cue older than a second is not acted on later.
+    private(set) static var askedSerial = 0
+    private(set) static var askedDate = Date.distantPast
+
+    static func asked(_ words: String, at date: Date = Date()) {
+        guard HeadWords.asks(words) else { return }
+        askedSerial += 1
+        askedDate = date
+    }
+
+    /// Something new of hers or theirs shows on the screen (MoveReason.newOnScreen): from `date` on she looks where it
+    /// is, then back at them. Where: `spot`, kept by the view that draws it, against `face`, kept by hers (global
+    /// points); nothing is asked of her while either is unknown.
+    private(set) static var showSerial = 0
+    private(set) static var showDate = Date.distantPast
+    static var spot: CGRect?
+    static var face: CGRect?
+
+    static func show(at date: Date = Date()) {
+        showSerial += 1
+        showDate = date
+    }
+
+    /// Where `spot` is from her, -1...1 each way across what she can look over.
+    static var direction: (x: Double, y: Double)? {
+        guard let spot, let face, spot.width > 0, spot.height > 0, face.width > 0, face.height > 0 else { return nil }
+        // Her eyes: the top part of her frame. A frame's width away is as far as she looks.
+        let eyes = CGPoint(x: face.midX, y: face.minY + 0.15 * face.height)
+        func far(_ d: CGFloat) -> Double { min(1, max(-1, Double(d / face.width))) }
+        return (far(spot.midX - eyes.x), far(spot.midY - eyes.y))
+    }
+
     /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
     private(set) static var fingerSerial = 0
     private(set) static var finger: (x: Double, y: Double) = (0, 0)
@@ -298,6 +331,8 @@ final class AliveDirectorBox {
     private var letGoSeen = AliveCue.letGoSerial
     private var fingerSeen = AliveCue.fingerSerial
     private var feltSeen = AliveCue.feltSerial
+    private var askedSeen = AliveCue.askedSerial
+    private var showSeen = AliveCue.showSerial
     /// What she feels about the sentence she is saying (FeltFace), until it lets go.
     private(set) var felt: FeltFace?
     /// What bends her drawing (BodyBend.Driver), while she is on a surface that can.
@@ -343,6 +378,17 @@ final class AliveDirectorBox {
             gestureSeen = AliveCue.gestureSerial
             if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
                 director.cue(cue, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
+        if askedSeen != AliveCue.askedSerial {
+            askedSeen = AliveCue.askedSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.askedDate) < 1 { director.asked(at: date.timeIntervalSinceReferenceDate) }
+        }
+        // Something new on the screen: when its time comes (she greets them first), where it is by then.
+        if showSeen != AliveCue.showSerial, date >= AliveCue.showDate {
+            showSeen = AliveCue.showSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.showDate) < 1, let to = AliveCue.direction {
+                director.show(x: to.x, y: to.y, at: date.timeIntervalSinceReferenceDate)
             }
         }
         if heardSeen != AliveCue.heardSerial {

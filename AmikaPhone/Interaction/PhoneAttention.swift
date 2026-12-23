@@ -20,6 +20,7 @@ enum PhoneAttention {
         guard !SpeaksFirstPhone.careEpisode(at: date) else { return }
         AliveCue.touch(.call, at: date)
         AliveCue.gesture(.greeting, at: date)
+        AliveCue.show(at: date.addingTimeInterval(1.8))  // to them first, then to her line on Home, and back to them
         AmikaLog.app.info("alive-phone: she calls for attention")
     }
 

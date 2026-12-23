@@ -82,3 +82,5 @@ Full gate exit 0 for anything committed.
    stop, and in a clip, one flat picture, that broke her legs under the hem (seen in a strip; now a test).
 3. Still to come: the talking drawings (`talk_right_presses`, then `talk_left_lifts`, `talk_both_hands`), `laugh` and `stand_shift`. A pack
    names its stroke frame. Not measured: her own art, a phone, the cost of the bands per frame, the drawn outline at a clip's ends.
+4. (2026-12-23) Her head turns, nods and tilts on her drawing (docs/ALIVE.md "Her head turns"), and every such move has a reason that
+   a test reads back ("Every move has a reason"). Tests: HeadTurnTests, HeadReasonTests.

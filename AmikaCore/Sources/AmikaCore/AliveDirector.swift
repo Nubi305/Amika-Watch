@@ -915,7 +915,7 @@ public struct AliveDirector: Sendable, Equatable {
                 && body.clipNow(at: t) == nil
             let touch = conditions.care ? nil : body.attentionGaze(at: t).map { VPoint($0.x, $0.y) }
             let now = headLook.step(at: t, state: state == .listeningForWakeWord ? .idle : state, side: head.side, touch: touch,
-                                    free: free, care: conditions.care)
+                                    words: speech.plays(at: t) ? speech.plan?.start : nil, free: free, care: conditions.care)
             frame.look = now.head
             frame.lookReason = headLook.reason
             let eyes = lookGaze.value(now.eyes, own: VPoint(frame.gazeX, frame.gazeY), at: t)
@@ -930,7 +930,8 @@ public struct AliveDirector: Sendable, Equatable {
             }
         }
         // Before the first words of a reply she looks up, and comes back to you as she starts.
-        let lookUp = conditions.care || listeningNow ? 0 : speech.lookUp(at: t)
+        // (Where her head turns she has looked up already, thinking: HeadLook brings her back.)
+        let lookUp = conditions.care || listeningNow || headLook.reason == .answering ? 0 : speech.lookUp(at: t)
         if lookUp > 0 { frame.gazeY += (min(frame.gazeY, -0.7) - frame.gazeY) * lookUp }
         // A big gaze jump brings a blink with it.
         let jump = gaze.lastJump
@@ -991,6 +992,8 @@ public struct AliveDirector: Sendable, Equatable {
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
         if let clip = speech.clipDue(at: t, ahead: BodyLife.settleTime), inLine { body.play(clip.name, length: clip.length, start: clip.start, at: t) }
+        // Her own words: a nod on her yes, a small shake on her no (HeadWords). Her voice may lag its state by a frame.
+        if inLine, let word = speech.headWordDue(at: t), turnsHead, !conditions.care { headLook.said(word, at: t) }
         if inLine, let move = speech.moveDue(at: t) {
             body.step(move, at: t)
             if turnsHead, speaking, !conditions.care {
