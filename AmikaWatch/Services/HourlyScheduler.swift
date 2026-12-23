@@ -52,10 +52,12 @@ final class HourlyScheduler: NSObject {
             UNNotificationAction(identifier: action.rawValue, title: action.title,
                                  options: action.opensApp ? [.foreground] : action == .muteToday ? [.destructive] : [])
         }
-        // setNotificationCategories takes a Set; everywhere step 4 adds Yes, Later and Done.
-        center.setNotificationCategories(Set([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
-                                                                     actions: actions, intentIdentifiers: [])]
-                                             + WatchSurfaces.categories))
+        // One call for every Watch category (a second call replaces the first). Her line from the iPhone gets Talk,
+        // which opens the app listening (watch-alive step 2, WristTap); everywhere step 4 adds Yes, Later and Done.
+        let talk = UNNotificationAction(identifier: WristTap.talkAction, title: WristTap.talkTitle, options: [.foreground])
+        let hers = [UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier, actions: actions, intentIdentifiers: []),
+                    UNNotificationCategory(identifier: SpeaksFirstPlan.categoryIdentifier, actions: [talk], intentIdentifiers: [])]
+        center.setNotificationCategories(Set(hers + WatchSurfaces.categories))
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
         #if DEBUG
         uiTestMouth()
@@ -288,6 +290,16 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
             let done = UncheckedCompletion(completionHandler)
             Task { @MainActor in
                 WatchSurfaces.answered(action, text: text)
+                done.call()
+            }
+            return
+        }
+        // She tapped their wrist and they tapped back (watch-alive step 2): open listening. The turn's words go to the
+        // iPhone over watch-link's acked messages, as any Talk.
+        if WristTap.route(category: content.categoryIdentifier, action: response.actionIdentifier) == .talk {
+            let done = UncheckedCompletion(completionHandler)
+            Task { @MainActor in
+                IntentInbox.shared.requestTalk()
                 done.call()
             }
             return

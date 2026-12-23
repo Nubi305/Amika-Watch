@@ -28,11 +28,25 @@ struct HerMessageTests {
         #expect(HerMessage.isHers(identifier: item.id))
     }
 
-    @Test func herFaceComesFromThePackOrTheStandInAndPlainWithoutTheEntitlement() {
-        #expect(HerMessage.style(entitled: true, packFace: true) == .communication(.pack))
-        #expect(HerMessage.style(entitled: true, packFace: false) == .communication(.standIn))
-        #expect(HerMessage.style(entitled: false, packFace: true) == .plain)
-        #expect(HerMessage.style(entitled: false, packFace: false) == .plain)
+    /// R-27806: her picture on a message is her one look: her imported art, else no picture. No drawing of
+    /// ours, and a 3D model alone cannot be drawn there.
+    @Test func herFaceIsHerOneLookAndPlainWithoutTheEntitlement() throws {
+        let art = HerLook.pick(.init(model3D: true, artPack: true), on: .notification)
+        let none = HerLook.pick(.init(model3D: true, artPack: false), on: .notification)
+        #expect(HerMessage.style(entitled: true, look: art) == .communication(.artPack))
+        #expect(HerMessage.style(entitled: true, look: none) == .communication(.placeholder))
+        #expect(HerMessage.style(entitled: false, look: art) == .plain)
+        #expect(HerMessage.showsPicture(art) && !HerMessage.showsPicture(none))
+        let face = try EverywhereFlagTests.source("AmikaPhone/Services/PhoneMessageFace.swift")
+        #expect(face.contains("HerMessage.showsPicture(look) ? face("))
+        #expect(face.contains("HerLookSource.now(on: .notification)"))
+        #expect(face.contains("surface: .notification, care: calm)"))
+    }
+
+    @Test func theCheckInsPictureIsTheCalmOneHerOtherLinesAreNot() {
+        #expect(HerMessage.calmFace(kind: SpeaksFirstKind.checkIn.rawValue))
+        for kind in SpeaksFirstKind.allCases where kind != .checkIn { #expect(!HerMessage.calmFace(kind: kind.rawValue)) }
+        #expect(!HerMessage.calmFace(kind: nil))
     }
 
     @Test func replyingToHerGoesThroughTheTurnDoorAsATalk() {
@@ -349,7 +363,7 @@ struct EverywhereWatchTests {
         let entry = SurfaceTimeline.entry(at: now, snapshot: snap(care: at(2026, 12, 28, 11), previews: true), quiet: quiet,
                                           calendar: cal, clock: .twelve)
         #expect(entry.line == nil && entry.short == nil && entry.relevance == 0)
-        #expect(SurfaceAlwaysOn.show(on: true, entry: entry) == .face(.idle, next: nil))
+        #expect(SurfaceAlwaysOn.show(on: true, entry: entry) == .face(.idle, next: nil, care: true))
     }
 
     @Test func theAlwaysOnSwitchIsTheirs() {
@@ -441,6 +455,7 @@ struct AlivePaceTests {
 /// review-57's three MUSTs: a flag, in time or late (D-67002's one path), reaches every surface at once.
 @Suite("everywhere review-57: a flag, late or not, reaches the widgets, the Live Activity and the Watch at once")
 struct EverywhereFlagTests {
+    let cal = newYork()
     let now = at(2026, 12, 21, 10)
 
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -527,39 +542,150 @@ struct EverywhereFlagTests {
         #expect(!SurfaceAlwaysOn.coversHome(dimmed: false, care: false))
     }
 
-    @Test func theWatchReadsCareFromALateFlagToo() throws {
+    /// The one card (WristCard, review-64) is the one care reading: the greeting, the dimmed screen and Home's card all
+    /// read it, so they cannot disagree.
+    @Test func theWatchReadsCareFromTheOneCard() throws {
         let app = try Self.source("AmikaWatch/AmikaWatchApp.swift")
         let line = try #require(app.split(separator: "\n").first { $0.contains(".watchEverywhere(careHere:") })
-        #expect(line.contains("model.careHere"), "the greeting and the dimmed screen miss a late flag's care")
+        #expect(line.contains("model.showsCare"), "the greeting and the dimmed screen miss a crisis card that is up")
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        #expect(model.contains("var homeCare: CareNotice? { lastCare ?? lateCare ?? IdeaStore.shared.care }"))
-        #expect(model.contains("var careHere: Bool { homeCare != nil || ErrandStore.shared.careNotice != nil }"))
+        #expect(model.contains("var showsCare: Bool { WristCardStore.shared.care != nil }"))
+        #expect(model.contains("CrisisCard.forReply(WristCardStore.shared.care, settings: settings)"))
         let everywhere = try Self.source("AmikaWatch/Services/WatchEverywhere.swift")
         #expect(everywhere.contains("SurfaceAlwaysOn.coversHome(dimmed: dimmed, care: careHere())"))
+        #expect(everywhere.contains("careHere: careHere())"))
+        #expect(everywhere.contains("if let line, !dimmed, !careHere() {"))
     }
 
-    /// review-57 round 5: whatever a crisis card on the Watch reads is care for the greeting and the dimmed screen.
-    /// Every `CrisisCard.forReply(<source>,` in the view model names a source careHere (or homeCare under it) reads.
-    @Test func everyCrisisCardSourceIsCareForTheWrist() throws {
+    /// review-57 round 5 MUST: a flagged Quick Idea's or errand's care is care for the wrist too. Each source raises the
+    /// one card with its notice, and the raised card is what hides the greeting and keeps Home on the dimmed screen.
+    @Test func aFlaggedIdeaOrErrandIsCareForTheWrist() throws {
+        let idea = try Self.source("AmikaWatch/Interaction/QuickIdea.swift")
+        #expect(idea.contains("WristCardStore.shared.after(.flagged(notice))"), "a flagged Quick Idea is not care for the wrist")
+        let errand = try Self.source("AmikaWatch/Interaction/WristErrandWatch.swift")
+        #expect(errand.contains("if let notice = push.careNotice { WristCardStore.shared.after(.flagged(notice)) }"),
+                "a flagged errand is not care for the wrist")
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        let lines = model.split(separator: "\n").map(String.init)
-        let careHere = try #require(lines.first { $0.contains("var careHere: Bool {") })
-        let homeCare = try #require(lines.first { $0.contains("var homeCare: CareNotice? {") })
-        let covered = careHere + homeCare
-        let sources = lines.compactMap { line -> String? in
-            guard let r = line.range(of: "CrisisCard.forReply(") else { return nil }
-            let rest = line[r.upperBound...]
-            return rest.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(model.contains("if let lateCare { cardMoment(.flagged(lateCare)) }"), "a late flag is not care for the wrist")
+        for sources in [["phrase"], ["model"]] {
+            var card = WristCard()
+            card.after(.flagged(CareNotice(categories: [.distress], sources: sources)))
+            var greeting = WristGreeting()
+            #expect(card.care != nil)
+            #expect(greeting.greet(wake: "w", snapshot: nil, quiet: QuietHours(enabled: false), now: now, calendar: cal, clock: .twelve,
+                                   careHere: card.care != nil) == nil)
+            #expect(!SurfaceAlwaysOn.coversHome(dimmed: true, care: card.care != nil))
         }
-        #expect(sources.count >= 2, "the view model's crisis cards were not found")
-        for source in sources {
-            let parts = source.components(separatedBy: "??").map { $0.trimmingCharacters(in: .whitespaces) }
-            for part in parts {
-                #expect(covered.contains(part), "\(part) shows a crisis card but is not care for the wrist")
+    }
+
+    /// No other place on the Watch shows a crisis card from a notice of its own: such a card would not be care here.
+    @Test func everyCrisisCardOnTheWatchIsTheOneCard() throws {
+        let folder = Self.root.appendingPathComponent("AmikaWatch")
+        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        var seen = 0
+        for file in files {
+            for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") where line.contains("CrisisCard.forReply(") {
+                seen += 1
+                // Quick Idea's own page reads the idea's notice, which is never set without raising the one card (below)
+                let own = file.lastPathComponent == "QuickIdea.swift" && line.contains("CrisisCard.forReply(store.care,")
+                #expect(own || line.contains("CrisisCard.forReply(WristCardStore.shared.care,"), "\(file.lastPathComponent): \(line)")
             }
         }
-        for part in ["lastCare", "lateCare", "IdeaStore.shared.care", "ErrandStore.shared.careNotice"] {
-            #expect(covered.contains(part), "\(part) is missing from careHere")
+        #expect(seen > 0)
+        let idea = try Self.source("AmikaWatch/Interaction/QuickIdea.swift")
+        let sets = idea.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("care = ") && $0 != "care = nil" }
+        #expect(sets == ["care = TurnVerdicts.stronger(care, notice)"], "an idea's care is set where the one card is not raised")
+        #expect(try Self.body(of: "flagged", in: idea).contains("WristCardStore.shared.after(.flagged(notice))"))
+    }
+
+    // The final care rule (D-27830) on every surface: a flag that starts an episode empties them; a model-only flag is
+    // that turn only, so their day stays, with her calm picture while care holds.
+
+    @Test func onlyAFlagThatStartsAnEpisodeEmptiesTheSurfaces() throws {
+        let phone = try Self.body(of: "refresh", in: Self.source("AmikaPhone/Services/PhoneSurfaces.swift"))
+        #expect(phone.contains("careEpisode: SpeaksFirstPhone.book.startedEpisode(at: now),"))
+        #expect(phone.contains("calm: SpeaksFirstPhone.careEpisode(at: now),"))
+
+        let reminder = HandsBooking(id: "r1", kind: .reminder, fireAt: at(2026, 12, 21, 15).timeIntervalSince1970,
+                                    text: "a made-up reminder")
+        func shown(_ sources: [String]) -> SurfaceSnapshot {
+            let care = CareNotice(categories: [.distress], sources: sources)
+            var ledger = SpeaksFirstLedger()
+            ledger.turnEnded(.flagged, at: now, turnOnly: !care.startsEpisode, fixedLine: care.answersWithTheFixedLine)
+            return SurfaceSnapshot.make(mood: .idle, events: [], reminders: [reminder], done: [],
+                                        careEpisode: ledger.startedEpisode(at: now, calendar: cal),
+                                        calm: ledger.careEpisode(at: now, calendar: cal), showPreviews: false, replyWaiting: false, now: now)
         }
+        func drawn(_ snapshot: SurfaceSnapshot) -> SurfaceEntry {
+            SurfaceTimeline.entry(at: at(2026, 12, 21, 7, 30), snapshot: snapshot, quiet: QuietHours(), calendar: cal, clock: .twelve)
+        }
+        let phrase = drawn(shown(["phrase"])), model = drawn(shown(["model"]))
+        #expect(phrase.line == nil && phrase.short == nil && phrase.doneId == nil && phrase.relevance == 0)
+        #expect(phrase.care && phrase.face == .resting)
+        #expect(model.line != nil, "a model-only flag is that turn only: their day stays")
+        #expect(model.care && model.face == .resting, "her morning face while care holds")
+        var greeting = WristGreeting()
+        for snapshot in [shown(["phrase"]), shown(["model"])] {
+            #expect(greeting.greet(wake: UUID().uuidString, snapshot: snapshot, quiet: QuietHours(), now: now, calendar: cal,
+                                   clock: .twelve) == nil)
+        }
+    }
+
+    /// A snapshot an older build kept, or an older iPhone sent, has no `calm`: it still reads, and is not calm.
+    @Test func aSnapshotFromAnOlderBuildStillReads() throws {
+        let old = SurfaceSnapshot(mood: .idle, things: [], updatedAt: now)
+        #expect(!String(decoding: old.encoded(), as: UTF8.self).contains("calm"))
+        #expect(SurfaceSnapshot.decode(old.encoded()) == old)
+        let content = HerActivityContent(HerDoing(kind: .thinking))
+        let text = String(decoding: try JSONEncoder().encode(content), as: UTF8.self)
+        #expect(!text.contains("care") && !text.contains("look"))
+    }
+
+    /// The activity up when care begins, or when she has a new look, is drawn again with it.
+    @Test func herActivityTurnsCalmInCareAndFollowsHerLook() throws {
+        let doing = HerDoing(kind: .timer, endsAt: now.addingTimeInterval(600))
+        let up = HerActivityContent(doing, look: "a")
+        func next(care: Bool, look: String?) -> HerActivityPlan.Action {
+            HerActivityPlan.next(active: up, doings: [doing], countdownLive: false, flaggedTurns: [], care: care, look: look, now: now)
+        }
+        #expect(next(care: false, look: "a") == .nothing)
+        #expect(next(care: true, look: "a") == .update(HerActivityContent(doing, care: true, look: "a")))
+        #expect(next(care: false, look: "b") == .update(HerActivityContent(doing, look: "b")))
+        let views = try Self.source("Shared/HerActivity.swift")
+        #expect(views.contains("surface: .liveActivity, care: content.care ?? false)"))
+        let phone = try Self.source("AmikaPhone/Services/PhoneHerActivity.swift")
+        #expect(phone.contains("care: AliveCareSource.now, look: ArtPackFiles.kept.version, now: now)"))
+    }
+
+    /// The fixed care line is never cut: no surface here draws a line of hers in care at all, so none can cut it, and
+    /// her check-in's notification keeps its words whole.
+    @Test func noSurfaceCutsAFixedCareLine() throws {
+        let care = SurfaceSnapshot.make(mood: .idle, events: [], reminders: [], done: [], careEpisode: true,
+                                        showPreviews: true, replyWaiting: true, now: now)
+        for hour in 0..<24 {
+            let entry = SurfaceTimeline.entry(at: at(2026, 12, 21, hour), snapshot: care, quiet: QuietHours(), calendar: cal, clock: .twelve)
+            #expect(entry.line == nil && entry.short == nil && entry.care)
+            #expect(SurfaceAlwaysOn.show(on: true, entry: entry) == .face(entry.face.pet, next: nil, care: true))
+        }
+        let face = try Self.source("AmikaPhone/Services/PhoneMessageFace.swift")
+        #expect(!face.contains(".body ="), "her line on a message is changed by its styling")
+        for file in ["Shared/SurfaceViews.swift", "Shared/HerActivity.swift", "AmikaWatch/Services/WatchEverywhere.swift"] {
+            let text = try Self.source(file)
+            #expect(!text.contains("CareReply") && !text.contains("SpeaksFirstCheckIn") && !text.contains("LateFlag"), "\(file)")
+        }
+    }
+
+    /// R-27806: each surface asks the one look source; none draws a figure of its own.
+    @Test func everySurfaceDrawsHerThroughTheOneLookSource() throws {
+        for file in ["Shared/SurfaceViews.swift", "Shared/HerActivity.swift", "AmikaWatch/Services/WatchEverywhere.swift",
+                     "AmikaPhone/Services/PhoneMessageFace.swift"] {
+            let text = try Self.source(file)
+            #expect(text.contains("AmikaStill("), "\(file)")
+            for drawing in ["Canvas", "Path {", "Image(\"", "Ellipse()"] { #expect(!text.contains(drawing), "\(file): \(drawing)") }
+        }
+        let pet = try Self.source("AmikaPhone/Pet/PhonePet.swift")
+        let changed = try Self.body(of: "herLookChanged", in: pet)
+        #expect(changed.contains("publishPet()") && changed.contains("PhoneSurfaces.refresh()") && changed.contains("PhoneHerActivity.endOrphans()"))
     }
 }

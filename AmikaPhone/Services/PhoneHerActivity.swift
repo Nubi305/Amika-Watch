@@ -28,15 +28,24 @@ enum PhoneHerActivity {
     static func start() {
         guard !started else { return }
         started = true
-        for activity in Activity<AmikaPetAttributes>.activities {
-            let id = activity.id
-            inOrder { await Activity<AmikaPetAttributes>.activities.first { $0.id == id }?.end(nil, dismissalPolicy: .immediate) }
-        }
+        endOrphans()
         // ActivityKit starts one only in front: a doing that began in the background gets its activity here.
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { @Sendable _ in
             Task { @MainActor in PhoneHerActivity.sourcesChanged() }
         }
         sourcesChanged()
+    }
+
+    /// Every activity no run of this app updates any more ends: an older build's pet activity, and one of hers that an
+    /// earlier run left up (at launch, and when her look changes: PhoneModel.herLookChanged).
+    static func endOrphans() {
+        for id in Activity<AmikaPetAttributes>.activities.map(\.id) {
+            inOrder { await Activity<AmikaPetAttributes>.activities.first { $0.id == id }?.end(nil, dismissalPolicy: .immediate) }
+        }
+        let mine = activityId
+        for id in Activity<HerActivityAttributes>.activities.map(\.id) where id != mine {
+            inOrder { await live(id)?.end(nil, dismissalPolicy: .immediate) }
+        }
     }
 
     // MARK: what she is doing
@@ -56,7 +65,9 @@ enum PhoneHerActivity {
         let thinking = talking ? HerDoing(kind: .thinking, turnId: turnNow) : nil
         let working = jobsRunning > 0 ? HerDoing(kind: .working, count: jobsRunning) : nil
         let waiting = needsYou > 0 ? HerDoing(kind: .needsYou, count: needsYou) : nil
-        guard doings[.thinking] != thinking || doings[.working] != working || doings[.needsYou] != waiting else { return }
+        // Care began or ended, or she has a new look: what is up is drawn again with it.
+        let stale = content.map { ($0.care ?? false) != AliveCareSource.now || $0.look != ArtPackFiles.kept.version } ?? false
+        guard stale || doings[.thinking] != thinking || doings[.working] != working || doings[.needsYou] != waiting else { return }
         (doings[.thinking], doings[.working], doings[.needsYou]) = (thinking, working, waiting)
         move()
     }
@@ -110,7 +121,8 @@ enum PhoneHerActivity {
     static func move(now: Date = Date()) {
         guard !PhoneIntentDoor.deleting, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = HerActivityPlan.next(active: content, doings: Array(doings.values), countdownLive: countdownLive,
-                                          flaggedTurns: Set(flagged).union(PhoneHands.shared.flaggedTurns), now: now)
+                                          flaggedTurns: Set(flagged).union(PhoneHands.shared.flaggedTurns),
+                                          care: AliveCareSource.now, look: ArtPackFiles.kept.version, now: now)
         switch action {
         case .start(let next):
             guard UIApplication.shared.applicationState == .active else { return }  // ActivityKit: only in front

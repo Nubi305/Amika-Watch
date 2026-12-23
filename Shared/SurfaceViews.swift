@@ -1,7 +1,8 @@
 // everywhere steps 2 and 4: how her Lock Screen, StandBy and Watch-face surfaces draw one SurfaceEntry (AmikaCore,
 // tested there). Compiled by the widget extensions, the Watch face's, and both apps (the -AmikaSurfaceShowcase launch,
-// which the UI tests screenshot, since XCUITest can't reach the Lock Screen). Her face: AmikaStill, the imported pack
-// when this bundle can read it (D-009), else the drawn stand-in. Never her words; their words only with previews on.
+// which the UI tests screenshot, since XCUITest can't reach the Lock Screen). Her face: AmikaStill, so
+// the one look source (HerLookSource): her imported art when this bundle can read it, else the glow. In care the calm
+// picture (SurfaceEntry.care). Never her words; their words only with previews on.
 import SwiftUI
 import WidgetKit
 import AmikaCore
@@ -33,13 +34,13 @@ struct SurfaceView<Done: View, Talk: View>: View {
             // Her face and mood, nothing else: never a line, so nothing of theirs on a locked screen.
             ZStack {
                 AccessoryCircleBackground()
-                AmikaStill(state: face, size: 44)
+                AmikaStill(state: face, size: 44, care: entry.care)
             }
         case .corner:
-            AmikaStill(state: face, size: 28)
+            AmikaStill(state: face, size: 28, care: entry.care)
         case .rectangular:
             HStack(spacing: 6) {
-                AmikaStill(state: face, size: 40)
+                AmikaStill(state: face, size: 40, care: entry.care)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Amika").font(.headline).lineLimit(1)
                     Text(entry.line ?? (entry.standIn ? SurfaceTimeline.standInLine : entry.face.restLine))
@@ -52,7 +53,7 @@ struct SurfaceView<Done: View, Talk: View>: View {
             Text(entry.short.map { "Amika · \($0)" } ?? "Amika")
         case .standBy:
             VStack(spacing: 6) {
-                AmikaStill(state: face, size: 96)
+                AmikaStill(state: face, size: 96, care: entry.care)
                     .scaleEffect(entry.face == .quiet ? (entry.breathIn ? 1.0 : 0.95) : 1.0)
                     .opacity(entry.face == .quiet ? 0.7 : 1.0)  // dimmed at night
                     .animation(.easeInOut(duration: 4), value: entry.breathIn)

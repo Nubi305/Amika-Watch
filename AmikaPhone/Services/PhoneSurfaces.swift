@@ -7,7 +7,7 @@ import UIKit
 /// tested there): her mood, the next day's events (the calendar she let her read) and her reminders, whether a care
 /// episode is on (then nothing), and "Show previews". Written when the app comes to the front or goes, and when the
 /// calendar is read; the Done a widget queued is finished here, as the notification's Done does. Without the App
-/// Group nothing is written (SurfaceStore), and the widgets show the stand-in. Step 4: the same snapshot goes to the
+/// Group nothing is written (SurfaceStore), and the widgets show her glow. Step 4: the same snapshot goes to the
 /// Watch (surface_push), App Group or not.
 @MainActor
 enum PhoneSurfaces {
@@ -43,9 +43,12 @@ enum PhoneSurfaces {
             && !UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)  // "Keep her words off" wins
         let snapshot = SurfaceSnapshot.make(mood: PetStore.read()?.snapshot.state ?? .idle, events: events,
                                             reminders: reminders, done: done,
-                                            careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
+                                            // D-27830: only a flag that starts an episode empties them; any flag's
+                                            // hold makes her face the calm one, as on Home (AliveCareSource)
+                                            careEpisode: SpeaksFirstPhone.book.startedEpisode(at: now),
+                                            calm: SpeaksFirstPhone.careEpisode(at: now),
                                             showPreviews: previews, replyWaiting: false, now: now)
-        SurfaceStore.write(snapshot)  // without the App Group: nothing (the widgets show the stand-in)
+        SurfaceStore.write(snapshot)  // without the App Group: nothing (the widgets show her glow)
         sendToWatch(snapshot, now: now)
     }
 

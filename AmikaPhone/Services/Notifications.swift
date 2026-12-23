@@ -253,7 +253,14 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         let route = NotificationRouter.route(category: content.categoryIdentifier, action: response.actionIdentifier,
                                              userInfo: info, text: (response as? UNTextInputNotificationResponse)?.userText)
         let done = NotificationCompletion(completionHandler)
+        let herMessages = content.categoryIdentifier == HerMessages.notificationCategory
+        // her-messages step 3 (#23): Send on a held reply or a due send, Dismiss on a held reply; a tap opens it
+        let herSends = content.categoryIdentifier == HerMessages.heldCategory || content.categoryIdentifier == HerMessages.dueCategory
+        let herItem = info[HerMessages.itemKey]
+        let herAction = response.actionIdentifier
         Task { @MainActor in
+            if herMessages { PhoneHerMessages.shared.showSetup = true }  // her-messages: the setup screen, where held replies wait
+            if herSends { PhoneHerMessages.shared.notificationAction(herAction, item: herItem) }
             await AmikaNotifications.shared.handle(route)
             done.call()
         }
@@ -274,6 +281,9 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         if request.identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) {
             Task { @MainActor in await AmikaNotifications.shared.herLineRang() }
         }
+        // alive-phone step 3: her line or a reminder rang with the app open: she comes to the front and waves.
+        let identifier = request.identifier, thread = request.content.threadIdentifier
+        Task { @MainActor in PhoneAttention.rang(identifier: identifier, thread: thread) }
     }
 
     /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).
@@ -337,6 +347,8 @@ final class AppNavigator {
     var memoryLine: String?
 
     func open(_ url: URL) {
+        // her-messages step 3: Shortcuts' word back after the Amika Send shortcut ran (amika://her-sent/<id>)
+        if PhoneHerMessages.shared.shortcutSaid(url) { return }
         // UI tests only (KeepMemoryUITests, the lead's order: Open in Amika with a sheet already up): amika://memory-file
         // puts a made-up file in the Inbox iOS hands an opened file to and opens it through the same path below, which
         // reads it and deletes it (DeleteAll.knownStoringCalls).

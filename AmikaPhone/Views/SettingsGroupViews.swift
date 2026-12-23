@@ -51,7 +51,6 @@ struct SettingsGroupScreen: View {
                 // Her mind's download first, on its own screen (size, licence, Wi-Fi; ModelDownloadViews.swift): fourth,
                 // below Art, Brain and Lite, eight swipes never reached its row at the largest size (probe run 47538123209).
                 MindDownloadLinkSection()
-                AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
@@ -65,7 +64,9 @@ struct SettingsGroupScreen: View {
                 KeepMemorySection(model: model)
                 DeleteAllSection(model: model)
             case .appearance:
+                HerLookSettingsSection()  // her look first: where people look for it (docs/briefs/first-run.md)
                 AppearanceSettingsSection()
+                FloatSettingsSection()  // docs/briefs/float.md: she floats over the screen
             case .about:
                 AboutSettingsSection()
                 CrashReportsSettingsSection()  // crash-hunt: their crash and hang reports, in every build
@@ -140,7 +141,7 @@ struct MessageSourcesSettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Message sources") {
+        Section(amika: "Message sources") {
             Toggle("Gmail", isOn: $model.settings.gmail)
             Toggle("Outlook", isOn: $model.settings.outlook)
             // D-45: no iMessage switch (it needs a Mac Bridge that v1 does not have).
@@ -154,7 +155,7 @@ struct HourlySettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Hourly") {
+        Section(amika: "Hourly") {
             Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
             Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
             Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
@@ -182,7 +183,7 @@ struct WatchTalkSettingsSection: View {
             LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
             if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
         } header: {
-            Text("Watch Talk")
+            Text("Watch Talk").foregroundStyle(.amikaText)
         } footer: {
             Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.").foregroundStyle(.amikaText)
         }
@@ -193,7 +194,7 @@ struct VoiceSettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Voice") {
+        Section(amika: "Voice") {
             Toggle("Amika voice", isOn: $model.settings.voice)
             Picker("Voice speed", selection: $model.settings.voiceSpeed) {
                 ForEach(VoiceSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
@@ -205,24 +206,11 @@ struct VoiceSettingsSection: View {
     }
 }
 
-struct AmikaArtSettingsSection: View {
-    var body: some View {
-        Section {
-            ArtPackRow()
-            Live2DToggle()
-        } header: {
-            Text("Amika")
-        } footer: {
-            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
-        }
-    }
-}
-
 struct PrivacySettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Privacy") {
+        Section(amika: "Privacy") {
             Toggle("Health Context", isOn: $model.settings.healthContext)
             FaceIDLockToggle()
         }
@@ -249,7 +237,7 @@ struct CrisisSettingsSection: View {
                     }
                 }
         } header: {
-            Text("Crisis support")
+            Text("Crisis support").foregroundStyle(.amikaText)
         } footer: {
             Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. On this iPhone she learns nothing from that message.").foregroundStyle(.amikaText)
         }
@@ -259,7 +247,6 @@ struct CrisisSettingsSection: View {
 struct AppearanceSettingsSection: View {
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
     @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
-    @AppStorage(Look3DSwitch.key) var look3D = Look3DSwitch.defaultOn
     @State private var picking = false
     private var her3D: Her3DModel { Her3DModel.shared }
 
@@ -270,16 +257,20 @@ struct AppearanceSettingsSection: View {
                 ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
             }
             .accessibilityIdentifier("themePicker")
-            // docs/briefs/alive-body.md: her whole drawn body on Home instead of head and shoulders.
+            // docs/briefs/one-look.md: what every screen shows, her 3D model, her art pack, or nothing imported.
+            LabeledContent("Her look", value: HerLookSource.settingsLine)
+                .accessibilityIdentifier("herLookStatus")
+            // Home shows her and the widgets can't: say so, and what fixes it.
+            if HerLookSource.now(on: .home).look != .placeholder, !HerLookSharing.extensionsShare {
+                Text(HerLookText.extensionsCannotShow)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(.amikaText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("herLookNoAppGroup")
+            }
+            // docs/briefs/alive-body.md: her whole body on Home instead of head and shoulders.
             Toggle(FullBodySwitch.title, isOn: $fullBody)
                 .accessibilityIdentifier("fullBodySwitch")
-            // D-605, docs/briefs/live-3d.md: her live 3D look, in beta. Drawn stays the default until the person has
-            // seen the 3D look and approved it.
-            Picker(Look3DSwitch.title, selection: $look3D) {
-                Text(Look3DSwitch.drawn).tag(false)
-                Text(Look3DSwitch.threeD).tag(true)
-            }
-            .accessibilityIdentifier("look3DPicker")
             // Round 3: her own VRM from VRoid Studio, checked and tuned here, kept only on this iPhone (Live3DImport.swift).
             Button(Her3DModelText.importTitle) { picking = true }
                 .disabled(her3D.working != nil)
@@ -298,14 +289,15 @@ struct AppearanceSettingsSection: View {
             }
         } header: {
             Text("Appearance")
+                .foregroundStyle(.amikaText)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if let result = her3D.lastResult {
                     Text(result).foregroundStyle(.amikaText).accessibilityIdentifier("her3DModelResult")
                 }
-                if look3D {
-                    Text(her3D.kept ? Look3DSwitch.footerHers : Look3DSwitch.footer).foregroundStyle(.amikaText)
-                }
+                Text(her3D.kept
+                     ? "Her 3D model shows in the app, in beta. Her floating window, widgets, notifications and your Watch show her art pack."
+                     : "Only the look you import shows: her 3D model, or her art pack (Amika's art).").foregroundStyle(.amikaText)
             }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: Her3DModelTypes.all) { result in
@@ -317,7 +309,7 @@ struct AppearanceSettingsSection: View {
 
 struct AboutSettingsSection: View {
     var body: some View {
-        Section("About") {
+        Section(amika: "About") {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
@@ -399,7 +391,7 @@ struct DebugSettingsSection: View {
     let model: PhoneModel
 
     var body: some View {
-        Section("Debug") {
+        Section(amika: "Debug") {
             NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                 .accessibilityIdentifier("labLink")
             NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md

@@ -29,7 +29,7 @@ struct EverywhereSettingsSection: View {
         .onChange(of: alwaysOn) { Task { await PhoneSurfaces.refresh() } }
         .task {
             lines = EverywhereSetup.lines(appGroupShared: EverywhereSetup.appGroupShared(PhoneDeviceDay.appGroup()),
-                                          communicationEntitled: PhoneHerMessages.entitled)
+                                          communicationEntitled: PhoneMessageFace.entitled)
         }
     }
 }

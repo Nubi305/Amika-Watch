@@ -3,7 +3,7 @@ import Foundation
 // Everywhere steps 2 and 4: what her Lock Screen, StandBy and Watch-face surfaces show, entry by entry. The app leaves
 // a SurfaceSnapshot in the App Group (her mood, the next things of their day, whether a care episode is on, whether
 // they turned on "Show previews"); the widget and complication extensions hand WidgetKit `SurfaceTimeline.build`.
-// Without the App Group they read nothing and show the stand-in (D-606). Glances, not interruptions: nothing here
+// Without the App Group they read nothing and show her glow (D-606). Glances, not interruptions: nothing here
 // spends the D-66001 budget.
 
 /// One thing of their day a surface may point at.
@@ -48,15 +48,20 @@ public struct SurfaceSnapshot: Codable, Sendable, Equatable {
 
     public var mood: PetState
     public var things: [SurfaceThing]
-    /// A care episode, or the check-in window after a flagged turn, runs until this: nothing of theirs or hers shows.
+    /// A care episode (a flag that starts one: CareNotice.startsEpisode, D-27830) runs until this: nothing of theirs or
+    /// hers shows, only her calm face.
     public var careUntil: Date?
+    /// Care holds what she starts on her own (any flag's: SpeaksFirstLedger.careEpisode): her face is the calm one, as
+    /// on Home, and their day still shows. nil: no (and in a snapshot kept by an older build).
+    public var calm: Bool?
     public var showPreviews: Bool
     /// A reply of hers waits unread (the Watch's Smart Stack rises for it, step 4).
     public var replyWaiting: Bool
     public var updatedAt: Date
 
-    public init(mood: PetState, things: [SurfaceThing], careUntil: Date? = nil, showPreviews: Bool = false,
+    public init(mood: PetState, things: [SurfaceThing], careUntil: Date? = nil, calm: Bool = false, showPreviews: Bool = false,
                 replyWaiting: Bool = false, updatedAt: Date) {
+        self.calm = calm ? true : nil
         self.mood = mood.lasting
         self.things = things.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         (self.careUntil, self.showPreviews, self.replyWaiting, self.updatedAt) = (careUntil, showPreviews, replyWaiting, updatedAt)
@@ -125,7 +130,9 @@ public struct SurfaceEntry: Sendable, Equatable {
     public var doneId: String?
     /// Smart Stack relevance, 0...1 (step 4).
     public var relevance: Double
-    /// No snapshot to read (no App Group, or nothing written yet): the stand-in, honestly.
+    /// Her calm picture, whatever the face says (AmikaStill(care:)): a care episode, or care holds.
+    public var care: Bool = false
+    /// No snapshot to read (no App Group, or nothing written yet): nothing of theirs to show, said honestly.
     public var standIn: Bool
     /// VoiceOver.
     public var spoken: String
@@ -195,15 +202,16 @@ public enum SurfaceTimeline {
         // A care episode or the check-in window: her face at rest and nothing else, on every surface (R-2200).
         if let care = snapshot.careUntil, date < care {
             return SurfaceEntry(date: date, face: asleep ? .quiet : .resting, line: nil, short: nil, doneId: nil,
-                                relevance: 0, standIn: false, spoken: "Amika")
+                                relevance: 0, care: true, standIn: false, spoken: "Amika")
         }
+        let calm = snapshot.calm ?? false
         if asleep {
             return SurfaceEntry(date: date, face: .quiet, line: nil, short: nil, doneId: nil, relevance: 0,
-                                standIn: false, spoken: "Amika is asleep")
+                                care: calm, standIn: false, spoken: "Amika is asleep")
         }
         let next = snapshot.things.first { $0.over > date && $0.at < date.addingTimeInterval(horizon) }
         let isSoon = next.map { $0.at.timeIntervalSince(date) <= soon } ?? false
-        let face: SurfaceFace = isSoon ? .nextUp : (inMorning(date, quiet: quiet, calendar: calendar) ? .morning : .resting)
+        let face: SurfaceFace = isSoon ? .nextUp : (!calm && inMorning(date, quiet: quiet, calendar: calendar) ? .morning : .resting)
         var line: String?, short: String?, spoken = "Amika"
         if let next {
             let time = TimeText.spoken(next.at, calendar: calendar, clock: clock)
@@ -216,7 +224,7 @@ public enum SurfaceTimeline {
         if isSoon { relevance = 1 } else if snapshot.replyWaiting { relevance = 0.8 }
         return SurfaceEntry(date: date, face: face, line: line, short: short,
                             doneId: next.flatMap { $0.kind.canBeDone && $0.at <= date ? $0.id : nil },
-                            relevance: relevance, standIn: false, spoken: spoken)
+                            relevance: relevance, care: calm, standIn: false, spoken: spoken)
     }
 
     static func inMorning(_ date: Date, quiet: QuietHours, calendar: Calendar) -> Bool {
@@ -265,11 +273,11 @@ extension SurfaceSnapshot {
 
     /// The snapshot the app leaves: the next day's events and her reminders (pending, or fired within
     /// `SurfaceTimeline.dueFor` and not done). Timers and alarms are theirs and iOS shows them already. In a care
-    /// episode it keeps no things at all and holds the surfaces blank until written again.
+    /// episode it keeps no things at all and holds the surfaces blank until written again. `calm`: see `calm` above.
     public static func make(mood: PetState, events: [CalendarEvent], reminders: [HandsBooking], done: Set<String>,
-                            careEpisode: Bool, showPreviews: Bool, replyWaiting: Bool, now: Date) -> SurfaceSnapshot {
+                            careEpisode: Bool, calm: Bool = false, showPreviews: Bool, replyWaiting: Bool, now: Date) -> SurfaceSnapshot {
         if careEpisode {
-            return SurfaceSnapshot(mood: .idle, things: [], careUntil: now.addingTimeInterval(careHolds),
+            return SurfaceSnapshot(mood: .idle, things: [], careUntil: now.addingTimeInterval(careHolds), calm: true,
                                    showPreviews: false, replyWaiting: false, updatedAt: now)
         }
         let end = now.addingTimeInterval(SurfaceTimeline.horizon)
@@ -283,7 +291,7 @@ extension SurfaceSnapshot {
             things.append(SurfaceThing(id: r.id, kind: .reminder, title: r.name ?? r.text, at: at))
         }
         things.sort { ($0.at, $0.id) < ($1.at, $1.id) }
-        return SurfaceSnapshot(mood: mood, things: Array(things.prefix(thingsKept)), showPreviews: showPreviews,
+        return SurfaceSnapshot(mood: mood, things: Array(things.prefix(thingsKept)), calm: calm, showPreviews: showPreviews,
                                replyWaiting: replyWaiting, updatedAt: now)
     }
 }

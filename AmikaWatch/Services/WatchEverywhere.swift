@@ -7,7 +7,7 @@ import WatchKit
 /// everywhere step 4: her on the Watch, from the snapshot the iPhone sends (surface_push; AmikaCore SurfacePush,
 /// WristGreeting, SurfaceAlwaysOn, WatchQuickReply, tested there). The newest push is kept in the App Group for her
 /// Watch-face complication (SurfaceStore) and in the app's own defaults for its screens: without the App Group the
-/// face shows the stand-in, and the app still greets with what's next (D-606).
+/// face shows her glow, and the app still greets with what's next (D-606).
 @MainActor
 enum WatchSurfaces {
     /// The app's own copy (the complication reads the App Group's).
@@ -34,7 +34,7 @@ enum WatchSurfaces {
         UserDefaults.standard.object(forKey: SurfaceAlwaysOn.key) as? Bool ?? SurfaceAlwaysOn.defaultOn
     }
 
-    /// Delete All on the Watch (its defaults sweep takes the keys; the face redraws as the stand-in).
+    /// Delete All on the Watch (its defaults sweep takes the keys; the face redraws with nothing of theirs).
     static func wipe() { SurfaceStore.clear() }
 
     // MARK: quick replies on her reminders (Done, Later), and her nudge's own tap
@@ -66,7 +66,7 @@ enum WatchSurfaces {
 /// The wrist raise and the Always On display, around Home: a greeting once per wake (shown, never spoken), and while
 /// the screen is dimmed her dimmed face and the next thing, or only her name when its switch is off (R-016).
 struct WatchEverywhereModifier: ViewModifier {
-    /// The Watch's own care reading (its last reply was flagged).
+    /// A crisis card is up on this Watch (WatchViewModel.showsCare: the one WristCard, whoever raised it).
     let careHere: () -> Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -121,8 +121,8 @@ struct WatchAlwaysOnView: View {
     var body: some View {
         VStack(spacing: 6) {
             switch show {
-            case .face(let state, let next):
-                AmikaStill(state: state, size: 72).opacity(0.6)
+            case .face(let state, let next, let care):
+                AmikaStill(state: state, size: 72, surface: .here, care: care).opacity(0.6)
                 if let next { Text(next).font(.system(.footnote, design: .rounded)).foregroundStyle(.secondary) }
             case .nameOnly:
                 Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(.secondary)
@@ -138,7 +138,7 @@ extension View {
 }
 
 /// The surface showcase's Watch part (-AmikaSurfaceShowcase): the wrist-raise greeting and the Always On display, on
-/// and off, at the showcase's fixed moment (R-024), with the stand-in art.
+/// and off, at the showcase's fixed moment (R-024).
 struct WatchEverywhereShowcase: View {
     private var morning: SurfaceEntry { SurfaceShowcase.entry(SurfaceShowcase.at(11, 40), SurfaceShowcase.snapshot(previews: false)) }
 

@@ -18,7 +18,14 @@ public enum AlivePace {
     /// The body's frame interval: bodyFrameInterval, lowered to `stillInterval` while nothing but her idle moves.
     /// `moving`: the last drawn frame's `moving`; the first frame of a new gesture draws at the still rate, then fast.
     public static func bodyInterval(state: PetState, speaking: Bool, conditions: AliveConditions, moving: Bool) -> TimeInterval? {
-        guard let full = AliveDirector.bodyFrameInterval(state: state, speaking: speaking, conditions: conditions) else { return nil }
+        paced(AliveDirector.bodyFrameInterval(state: state, speaking: speaking, conditions: conditions), state: state,
+              speaking: speaking, moving: moving)
+    }
+
+    /// The same for a rate the app already read (AliveEnvironment.bodyFrameInterval: on the Watch, nil with the wrist down).
+    /// A walk or a touch she answers counts as `moving`.
+    public static func paced(_ full: TimeInterval?, state: PetState, speaking: Bool, moving: Bool) -> TimeInterval? {
+        guard let full else { return nil }
         guard !moving, !speaking, state != .talking, full < stillInterval else { return full }
         return stillInterval
     }

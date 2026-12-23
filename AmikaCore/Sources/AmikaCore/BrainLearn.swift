@@ -118,8 +118,8 @@ public actor BrainLearner {
         (self.mind, self.store, self.idle, self.now, self.zone, self.file) = (mind, store, idle, now, zone, file)
         self.learnsHisWords = learnsHisWords
         let loaded = file?.load() ?? []
-        queue = loaded.filter { !store.wasForgotten(turnId: $0.turnId) }
-        // didSet does not run in init: a forgotten turn's words leave the file now, not at the next change.
+        queue = loaded.filter { !store.wasForgotten(turnId: $0.turnId) && !store.isCare(turnId: $0.turnId) }
+        // didSet does not run in init: a forgotten turn's words (or a flagged moment's) leave the file now, not at the next change.
         if queue.count != loaded.count { file?.save(queue) }
     }
 
@@ -208,7 +208,17 @@ public actor BrainLearner {
             // is learned from, so the turn before leaves the queue too.
             let before = turnBefore(kept?.turnId)
             let waiting = queue.count
-            queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId }
+            // care-after: so does everything they said in the hour before the flag, and since (MemoryStore.flagTurn).
+            // Not for a flag only a model gave (CareNotice.answersWithTheFixedLine): this turn and the one before it, no more.
+            if verdict?.answersWithTheFixedLine == true {
+                let around = kept.flatMap { try? store.flagTurn(turnId: $0.turnId, turnOnly: verdict?.startsEpisode == false) }
+                counts.takenBack += around?.takenBack ?? 0
+            } else if let kept {
+                try? store.markFlagged(turnId: kept.turnId)  // its words are shown on no screen (memory-see)
+                try? store.clearOwed(turnId: kept.turnId)
+                counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
+            }
+            queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId || store.isCare(turnId: $0.turnId) }
             counts.skippedCrisis += 1 + (waiting - queue.count)
             // Round 3 (C-2): the screen pairs turns up to CrisisScreen.pairWindow apart, the learn call runs after
             // `idle`: the turn before may have been learned from already. What it taught her is taken back: what its
@@ -220,11 +230,7 @@ public actor BrainLearner {
             // within the pair window, the phone's screen and the Bridge's card alike. A disclosure that builds over two
             // turns, plain words last, would otherwise leave the first turn's words as a fact; the record restores
             // what was there before, so a fact known before the pair keeps its first time and text.
-            if let kept {
-                try? store.markFlagged(turnId: kept.turnId)  // its words are shown on no screen (memory-see)
-                try? store.clearOwed(turnId: kept.turnId)  // flagged: owed no more, nothing learned
-                counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
-            }
+            // (`flagTurn` above did it for `kept`: marked, so its words are shown on no screen, owed no more, taken back.)
             if let before {
                 // Round 11 (fable-review-core 11-1): the turn before may still be owed (kept, its own end not yet
                 // come): owed no more, and never queued when its end comes later.
@@ -234,13 +240,14 @@ public actor BrainLearner {
                 pairedOut = Array((pairedOut + [before.turnId]).suffix(16))
             }
             // The card that offered what they taught her goes with it (memory-see MS-4).
-            let back = [kept?.turnId, before?.turnId].compactMap { $0 }
+            let back = Array(Set([kept?.turnId, before?.turnId].compactMap { $0 } + store.lateCareTurns())).sorted()
             if let onTakenBack, !back.isEmpty { onTakenBack(back) }
             return
         }
         guard let kept, kept.kind == "talk" else { return }
-        // The turn before a flagged turn, whose own end came after that verdict: nothing of it is learned.
-        if pairedOut.contains(kept.turnId) {
+        // The turn before a flagged turn, whose own end came after that verdict, and a turn of the care episode after one
+        // (care-after): nothing of it is learned.
+        if pairedOut.contains(kept.turnId) || store.isCare(turnId: kept.turnId) {
             try? store.clearOwed(turnId: kept.turnId)
             counts.skippedCrisis += 1
             return
@@ -267,18 +274,22 @@ public actor BrainLearner {
     /// turn and the one the screen paired it with are learned from no more: a call in flight on either stops and
     /// stores nothing, the queue drops them, what they taught her is taken back, and an end that comes later learns
     /// nothing (as `turnEnded` with a crisis verdict).
-    public func flaggedLate(_ turnId: String) async {
+    /// `fixedLine` false (CareNotice.answersWithTheFixedLine): a flag only a model gave takes back those two turns only.
+    public func flaggedLate(_ turnId: String, turnOnly: Bool = false, fixedLine: Bool = true) async {
         let before = turnBefore(turnId)
-        let ids = Set([turnId, before?.turnId].compactMap { $0 })
+        // care-after: the hour before the flagged turn, and what they said since, are learned from no more either
+        let around = fixedLine ? try? store.flagTurn(turnId: turnId, turnOnly: turnOnly) : nil
+        counts.takenBack += around?.takenBack ?? 0
+        let ids = Set([turnId, before?.turnId].compactMap { $0 } + (around?.ids ?? []))
         if running != nil, let first = queue.first?.turnId, ids.contains(first) { await stopLearning(spendsRetry: false) }
         let waiting = queue.count
         queue.removeAll { ids.contains($0.turnId) }
         counts.skippedCrisis += waiting - queue.count
         for id in ids {
-            try? store.markFlagged(turnId: id)
+            if id == turnId || id == before?.turnId { try? store.markFlagged(turnId: id) }
             try? store.clearOwed(turnId: id)
             counts.takenBack += (try? store.takeBack(turnId: id)) ?? 0
-            pairedOut = Array((pairedOut.filter { $0 != id } + [id]).suffix(16))
+            if id == turnId || id == before?.turnId { pairedOut = Array((pairedOut.filter { $0 != id } + [id]).suffix(16)) }
         }
         if let onTakenBack { onTakenBack(ids.sorted()) }
         if !queue.isEmpty { learnLater() }
@@ -476,10 +487,11 @@ public actor BrainLearner {
             guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }
             let found = MemoryLearnCall.his(parsed, said: first.user)  // another's fact is filed under them or dropped
             let at = store.clock()
-            // Forgotten meanwhile (the screen, or "Forget that"): checked and stored under one hold of the store's
+            // Forgotten meanwhile (the screen, or "Forget that"), or a flag came around it (care-after): checked and
+            // stored under one hold of the store's
             // lock, so a Forget cannot land between the two (review finding 8).
             let stored: Int? = store.lock.withLock {
-                if store.wasForgotten(turnId: first.turnId) { return nil }
+                if store.wasForgotten(turnId: first.turnId) || store.isCare(turnId: first.turnId) { return nil }
                 if found.isEmpty { return 0 }
                 return try? store.learnInferred(found.map(MemoryJSON.string), at: at, said: first.user, turnId: first.turnId)
             }

@@ -4,7 +4,7 @@ import Foundation
 // the private art (D-009), so the iPhone downloads the pack the Bridge serves (GET /art/manifest, /art/file/...),
 // keeps the phone target and the paired Watch's target, and sends the Watch its target with WatchConnectivity. Every
 // file is checked against its SHA-256 before it is kept; a pack is switched to only whole. The players then load the
-// downloaded pack first, then the bundled catalog, then the drawn face.
+// downloaded pack first, then the bundled catalog, then the placeholder (HerLook.swift).
 //
 // Everything here is plain Foundation, tested on Linux: what to download, the hashes, staging and committing files,
 // deleting. The app layer adds what only Apple's platforms have: file protection, backup exclusion, the transfer.
@@ -16,7 +16,9 @@ public struct ArtPackIndex: Codable, Sendable, Equatable {
     public static let schemaV1 = "amika-art-pack/1"
     public static let manifestFile = "manifest.json"
     public static let maxFileBytes = 16 * 1024 * 1024
-    public static let maxFiles = 256
+    /// Files in one target, manifest included. 512 since art pack v9 (its phone-full target: 250 files and a walk of
+    /// 64 frames); 256 before. Clip frames are decoded a few at a time (ClipFrameCache), never a whole target.
+    public static let maxFiles = 512
 
     public struct File: Codable, Sendable, Equatable, Hashable {
         public var name: String
@@ -155,9 +157,14 @@ public struct ArtPackStore: Sendable {
     /// file is private art too, so nothing waits for a commit.
     public let protect: @Sendable (URL) -> Void
 
-    public init(root: URL, protect: @escaping @Sendable (URL) -> Void = { _ in }) {
+    /// Called with what is kept now, right after a commit, a finished switch or a delete here (KeptPack.set).
+    let changed: @Sendable (ArtPackInstalled?) -> Void
+
+    public init(root: URL, protect: @escaping @Sendable (URL) -> Void = { _ in },
+                changed: @escaping @Sendable (ArtPackInstalled?) -> Void = { _ in }) {
         self.root = root
         self.protect = protect
+        self.changed = changed
     }
 
     public enum Problem: Error, Equatable {
@@ -168,6 +175,8 @@ public struct ArtPackStore: Sendable {
 
     var current: URL { root.appendingPathComponent("current", isDirectory: true) }
     var next: URL { root.appendingPathComponent("next", isDirectory: true) }
+    /// The kept pack while a new one takes its place (`commit`).
+    var previous: URL { root.appendingPathComponent("previous", isDirectory: true) }
     func staging(_ version: String) -> URL {
         root.appendingPathComponent("staging", isDirectory: true).appendingPathComponent(version, isDirectory: true)
     }
@@ -196,9 +205,23 @@ public struct ArtPackStore: Sendable {
         guard let url = fileURL(target: target, name: ArtPackIndex.manifestFile), let data = try? Data(contentsOf: url),
               var manifest = try? AliveManifest.decode(data) else { return nil }
         if manifest.target == nil { manifest.target = target }
-        // A clip with a frame the pack does not keep is left out (her figure would flip to the drawn body there).
+        // A clip with a frame the pack does not keep is left out (her figure would vanish there).
         let kept = Set(installed()?.targets[target]?.files.map(\.name) ?? [])
         return manifest.keepingClips { kept.contains($0) }
+    }
+
+    /// A pack was committed here, whether or not it can still be read (a damaged pack is not "not imported").
+    public var keepsPack: Bool {
+        !((try? FileManager.default.contentsOfDirectory(atPath: current.path)) ?? []).isEmpty
+    }
+
+    /// The kept file is there at the size it was checked at: a file cut short is not drawn. (Bytes changed at the same
+    /// size are not seen: hashing on every look would cost too much.)
+    public func isWhole(target: String, name: String) -> Bool {
+        guard let listed = installed()?.targets[target]?.files.first(where: { $0.name == name }),
+              let url = fileURL(target: target, name: name) else { return false }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+        return size?.intValue == listed.bytes
     }
 
     /// Makes `folder` and every folder missing on the way to it, outermost first, and hands each one made to the
@@ -237,7 +260,7 @@ public struct ArtPackStore: Sendable {
     /// Anything on disk: a kept pack or staged files of an unfinished download (Settings offers to remove it).
     public var hasFiles: Bool {
         let fm = FileManager.default
-        for sub in ["current", "next", "staging"] {
+        for sub in ["current", "next", "previous", "staging"] {
             let url = root.appendingPathComponent(sub, isDirectory: true)
             if let items = try? fm.contentsOfDirectory(atPath: url.path), !items.isEmpty { return true }
         }
@@ -246,6 +269,7 @@ public struct ArtPackStore: Sendable {
 
     /// A download that failed or was abandoned (the PC's pack is gone): its staged files go; a kept pack stays.
     public func discardStaging() {
+        finishSwitch()  // `next` may be the only whole pack, when a switch was stopped
         try? FileManager.default.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
         try? FileManager.default.removeItem(at: next)
     }
@@ -308,6 +332,7 @@ public struct ArtPackStore: Sendable {
     /// Switches to `version` with exactly `targets`. Throws `incomplete` (and changes nothing) if a file is missing.
     public func commit(version: String, targets: [String: ArtPackIndex.Target], source: String? = nil) throws {
         let fm = FileManager.default
+        finishSwitch()
         let kept = installed()
         try? fm.removeItem(at: next)
         try prepare()
@@ -325,26 +350,94 @@ public struct ArtPackStore: Sendable {
                 protect(copy)
             }
         }
-        let record = try JSONEncoder().encode(ArtPackInstalled(version: version, targets: targets, source: source))
+        let pack = ArtPackInstalled(version: version, targets: targets, source: source)
+        let record = try JSONEncoder().encode(pack)
         try record.write(to: next.appendingPathComponent("pack.json"), options: .atomic)
         protect(next.appendingPathComponent("pack.json"))
+        // Two renames, and the old pack is deleted only after them: stopped anywhere, one whole pack is on disk and
+        // `finishSwitch` puts it in its place.
+        if fm.fileExists(atPath: current.path) { try fm.moveItem(at: current, to: previous) }
+        do {
+            try fm.moveItem(at: next, to: current)
+        } catch {
+            try? fm.moveItem(at: previous, to: current)
+            throw error
+        }
+        changed(pack)
+        protectKept()
+        try? fm.removeItem(at: previous)
+        try? fm.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
+    }
+
+    /// Finishes a switch that was stopped between its renames: the new pack if it is all there, else the old one. For the
+    /// one process that writes this folder, at launch and before every write; no switch may be under way.
+    public func finishSwitch() {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: current.appendingPathComponent("pack.json").path) {
+            if fm.fileExists(atPath: previous.path) { try? fm.removeItem(at: previous) }
+            return
+        }
+        guard let whole = [next, previous].first(where: Self.isWholePack) else { return }
         try? fm.removeItem(at: current)
-        try fm.moveItem(at: next, to: current)
-        // A move keeps each item's flags; protecting the kept tree again by its new paths costs little and is sure.
+        guard (try? fm.moveItem(at: whole, to: current)) != nil else { return }
+        changed(installed())
+        protectKept()
+        try? fm.removeItem(at: previous)
+    }
+
+    /// `folder` holds a pack.json (written last) and every file it lists, at its size.
+    private static func isWholePack(_ folder: URL) -> Bool {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("pack.json")),
+              let pack = try? JSONDecoder().decode(ArtPackInstalled.self, from: data) else { return false }
+        return pack.targets.allSatisfy { target, listed in
+            listed.files.allSatisfy { file in
+                let path = folder.appendingPathComponent(target, isDirectory: true).appendingPathComponent(file.name).path
+                let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber
+                return size?.intValue == file.bytes
+            }
+        }
+    }
+
+    /// A move keeps each item's flags; protecting the kept tree again by its new paths costs little and is sure.
+    private func protectKept() {
         protect(current)
-        if let items = fm.enumerator(at: current, includingPropertiesForKeys: nil) {
+        if let items = FileManager.default.enumerator(at: current, includingPropertiesForKeys: nil) {
             for case let url as URL in items { protect(url) }
         }
-        try? fm.removeItem(at: root.appendingPathComponent("staging", isDirectory: true))
     }
 
     /// Delete All: the whole downloaded pack, staged files included.
     public func deleteAll() {
         try? FileManager.default.removeItem(at: root)
+        changed(nil)
     }
 }
 
 // MARK: - deleting on the Watch, and a pack that left the PC
+
+/// Delete All while something is still writing the pack (a download, an import, the move to the App Group): what it writes
+/// after the delete goes when it ends. Killed before that, nothing would remember the delete and her art would be back
+/// at the next launch. So the delete is written down first and crossed off only when the folders are empty and nothing
+/// writes them; a launch that finds one still owed deletes again before anything reads the pack.
+public struct ArtPackErase {
+    static let key = "amika.artPack.deleteOwed"
+    private let defaults: UserDefaults
+
+    public init(_ defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    public var owed: Bool { defaults.bool(forKey: Self.key) }
+
+    public func run(_ stores: [ArtPackStore], stillWriting: Bool) {
+        defaults.set(true, forKey: Self.key)
+        for store in stores { store.deleteAll() }
+        if !stillWriting, !stores.contains(where: \.hasFiles) { defaults.removeObject(forKey: Self.key) }
+    }
+
+    /// At launch, before anything reads or writes the pack: a delete that was stopped, else a switch that was.
+    public func finishStopped(_ stores: [ArtPackStore]) {
+        if owed { run(stores, stillWriting: false) } else { stores.forEach { $0.finishSwitch() } }
+    }
+}
 
 /// The iPhone owes the Watch an `art_pack_delete` from the moment the art is removed until the Watch says it keeps
 /// none. WatchConnectivity may not be activated at that moment, and a queued message can be cancelled (Delete All

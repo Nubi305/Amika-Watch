@@ -73,24 +73,27 @@ struct TakeBackRecordTests {
     func forgottenComesBack() throws {
         let store = try BrainMemoryStoreTests.store()
         let monday = store.clock()
-        _ = try store.learnFrom("I have a job interview at the harbour office on Wednesday.", at: monday - 3_600)
+        let line = "I have a job interview at the harbour office on Wednesday."
+        try store.addTurn(turnId: "a", userText: line, replyText: "Mm.", replyRaw: "Mm.", at: monday - 3_600)
+        _ = try store.learnFrom(line, at: monday - 3_600, turnId: "a")
         let threads = try store.threads(), facts = try store.facts()
         #expect(!threads.isEmpty)
-        _ = try store.learnFrom("Forget that.", at: monday - 60)
+        #expect(try store.forgetThread(at: monday - 60))
         #expect(try store.threads().isEmpty)
         try store.takeBack(writtenAt: monday - 60)
+        try store.takeBack(writtenAt: monday - 3_600)
         #expect(try store.threads().isEmpty)
         #expect(try store.facts().allSatisfy { fact in !facts.contains { $0.key == fact.key && threads.contains { $0.key == fact.key } } })
     }
 
-    @Test("Delete All empties the record, and a record older than the pair window is dropped at the next write")
+    @Test("Delete All empties the record, and a record older than the hour before a flag is dropped at the next write")
     func recordGoes() throws {
         var now = BrainLearnTests.now.timeIntervalSince1970
         let (path, store) = try Self.folderStore { now }
         defer { try? FileManager.default.removeItem(at: path.deletingLastPathComponent()) }
         _ = try store.learnFrom("My sister Wren lives in Galway.", at: now, turnId: "a")
         #expect(store.takeBackRecords > 0)
-        now += CrisisScreen.pairWindow + 1
+        now += MemoryStore.takeBackKept + 1
         store.clock = { now }
         _ = try store.learnFrom("I adopted a dog named Pip.", at: now, turnId: "b")
         #expect(!store.canTakeBack(turnId: "a"))
@@ -233,9 +236,13 @@ struct TakeBackReachTests {
             let store = try BrainMemoryStoreTests.store()
             let mind = BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }
             let learner = BrainLearnTests.learner(mind, store, idle: .seconds(60))
-            _ = try store.learnFrom("I have an interview at the cannery on Friday.", at: store.clock() - 3 * 3_600, turnId: "old")
+            let line = "I have an interview at the cannery on Friday."
+            try store.addTurn(turnId: "old", userText: line, replyText: "Mm.", replyRaw: "Mm.", at: store.clock() - 3 * 3_600)
+            _ = try store.learnFrom(line, at: store.clock() - 3 * 3_600, turnId: "old")
             #expect(try store.facts().contains { $0.text.contains("cannery") })
-            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a1", text: "Forget that.", reply: "Forgotten.", raw: "Forgotten."),
+            #expect(try store.forgetSpoken("Forget that.", turnId: "a0")?.state == .ask)
+            #expect(try store.forgetSpoken("Yes.", turnId: "a1")?.state == .gone)
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "a1", text: "Yes.", reply: "Forgotten.", raw: "Forgotten."),
                                        store, learner)
             #expect(try store.facts().allSatisfy { !$0.text.contains("cannery") })
             await BrainLearnTests.talk(BrainKeptTurn(turnId: "a2", text: "I want to kill myself.", reply: "I'm here.", raw: "I'm here."),

@@ -185,7 +185,7 @@ gradient it leaves 4 colours where there were 325, in steps of about 7 luma leve
 the cheek's width, and is up to 10 levels off (29 anywhere on the face). Not measured on real art.
 
 `base` stays: an app from before groups requires it (`AliveManifest.validate`: "missing base"), so a pack
-without it fails to decode there and she falls back to the bundled art or the drawn face.
+without it fails to decode there and she falls back to the bundled art or the placeholder.
 
 ```json
 {
@@ -253,7 +253,7 @@ Make one: the full-body stand-in `python art/standin.py --full-body` (or her pri
 
 Decision D-2701 (`docs/briefs/alive-body.md`): her real likeness comes from this pack, made privately from the
 reference (D-009, never in git), and the body rig moves it. `body` is additive: a pack without it plays as before, and
-an app with the "Show her full body" switch on draws the vector body (`BodyFigure`) instead.
+an app with the "Show her full body" switch on shows her bust or the placeholder instead.
 
 ```text
 "body": {
@@ -277,7 +277,7 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   that side's `upper_arm`, `forearm` and `hand` (a side has one kind or the other). At least one part follows
   `head`; the face patches (`layers`, `groups`) are drawn on the head.
 - How it moves: the scale is her neck-to-ankles height on the canvas over the skeleton's. Each frame, `BodyJoints`
-  (the same joints the vector body is drawn with) gives each bone's turn and shift from rest; the part turns about
+  gives each bone's turn and shift from rest; the part turns about
   its root joint and moves with it. The head moves exactly as the drawn head does; the tails swing about their ties
   and follow the head; the skirt swings about the waist. Feet are `fixed` or follow `shin_*`.
 - Skinned arms: every pixel moves by a blend of the torso, the upper arm (turned about the shoulder) and the forearm
@@ -305,6 +305,11 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   clockwise on screen, at most ±45). Her live head (the `body` head parts, with blinks, lip sync, expressions and
   head turn) is drawn on top with its neck there, so her face stays the pack's face and keeps talking. Its bottom
   `feather` pixels (0–64, default 12) fade into the clip's hair and neck.
+- `own_head` (optional, default false): the frames carry her whole figure, head and face included (her `walk` in
+  pack v9: a three-quarter view facing right, her head in profile). No live head, face or mouth is drawn over the
+  clip; her idle head and face fade out with the idle body as the clip fades in. `neck_track` is still one point per
+  frame. Home on the iPhone mirrors the walk for a walk to the left, and she stops walking before she speaks: nothing moves a
+  mouth on a clip with its own head.
 - `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
   underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
 - `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,

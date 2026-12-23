@@ -61,8 +61,14 @@ public struct HerActivityContent: Codable, Sendable, Hashable {
     public var endsAt: Date?
     public var progress: Double?
     public var turnId: String?
+    /// Care holds (AliveCareSource, any flag's): her calm picture. nil: no. The extension cannot ask, so it is told.
+    public var care: Bool?
+    /// Her art pack's version, so a new look redraws an activity already up. Nothing in the views reads it.
+    public var look: String?
 
-    public init(_ doing: HerDoing) {
+    public init(_ doing: HerDoing, care: Bool = false, look: String? = nil) {
+        self.care = care ? true : nil
+        self.look = look
         kind = doing.kind
         turnId = doing.turnId
         endsAt = doing.endsAt
@@ -115,11 +121,11 @@ public enum HerActivityPlan {
     /// `flaggedTurns`: turns the crisis screen flagged (late or not); an activity one of them started ends at once,
     /// and none of them starts one again.
     public static func next(active: HerActivityContent?, doings: [HerDoing], countdownLive: Bool,
-                            flaggedTurns: Set<String>, now: Date) -> Action {
+                            flaggedTurns: Set<String>, care: Bool = false, look: String? = nil, now: Date) -> Action {
         if let active, let turn = active.turnId, flaggedTurns.contains(turn) { return .end(immediately: true) }
         let allowed = doings.filter { d in d.turnId.map { !flaggedTurns.contains($0) } ?? true }
         guard !countdownLive, let top = pick(allowed, now: now) else { return active == nil ? .nothing : .end(immediately: false) }
-        let content = HerActivityContent(top)
+        let content = HerActivityContent(top, care: care, look: look)
         guard let active else { return .start(content) }
         return active == content ? .nothing : .update(content)
     }

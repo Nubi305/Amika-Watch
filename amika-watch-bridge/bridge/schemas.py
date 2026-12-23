@@ -62,7 +62,7 @@ class TalkResponse(BaseModel):
     # avatar_state is derived from it for the Watch; the iPhone's Live2D can use the key itself.
     emotion: str = ""
     # Crisis care (D-31, bridge/crisis.py): present when the app should show the crisis card beside this reply.
-    # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise. Her text is never changed.
+    # {kind: "crisis", categories: [...], sources: [...], version: 1}; null otherwise.
     care: Optional["Care"] = None
     # Wrist part 4 (bridge/reminders.py): "Remind me at 4pm to stretch" -> {id, at, day, fire_at, text}; the apps book
     # it as a local notification on the Watch. null on every other turn.

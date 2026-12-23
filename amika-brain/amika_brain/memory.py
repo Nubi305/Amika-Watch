@@ -31,8 +31,10 @@ events of the days around today; older exchanges come last, when there is room.
 from __future__ import annotations
 
 import array
+import contextlib
 import functools
 import hashlib
+import logging
 import math
 import re
 import sqlite3
@@ -43,6 +45,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Sequence
+
+from . import backstop
+
+log = logging.getLogger("amika_brain")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS turns (
@@ -88,7 +94,49 @@ CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about lat
     asked_at REAL,
     settled_at REAL
 );
+CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);  -- the turns the crisis screen flagged: ids only
+CREATE TABLE IF NOT EXISTS care_turns (turn_id TEXT PRIMARY KEY);     -- the turns around one (care-after): ids only
+CREATE TABLE IF NOT EXISTS care_turn_only (turn_id TEXT PRIMARY KEY); -- the flags that start no episode (flag_turn): ids only
+CREATE TABLE IF NOT EXISTS care_flags (turn_id TEXT PRIMARY KEY, at REAL NOT NULL);  -- when each flag was: the episode's
+                                        -- start, also of a flagged turn that was never kept (she was cut off, her mind failed)
 """
+# Care-after (docs/briefs/care-after.md; MemoryStoreCare.swift holds the same). What they said in CARE_BEFORE_S before a
+# flagged turn, and from it until `care_until`, is never kept as an ordinary fact, moment or thread. The episode lasts to
+# the first CHECK_IN (her morning slot, SpeaksFirst.swift) at least CHECK_IN_AFTER_S after the newest flagged turn.
+CARE_BEFORE_S = 3600.0
+TAKE_BACK_KEPT_S = 4200.0  # the take-back record's rows: that hour, and ten minutes for a verdict that comes late
+CHECK_IN_AFTER_S = 8 * 3600.0
+CHECK_IN = (7, 10)
+CHECK_IN_TEXT = "Thinking of you. I'm here whenever you want to talk."  # SpeaksFirst.swift SpeaksFirstCheckIn.text
+CARE_ASK = "How are you doing today? You've been on my mind."  # her own words for it when none was sent (crisis_care.ASK)
+CARE_UNANSWERED_S = 24 * 3600.0  # an episode they never answered ends this long after that slot
+# What each learning write changed, with the state before, so a flag that comes later takes it back exactly (MemoryStore.
+# swift takeBackSchema). In this connection's memory only (TEMP, temp_store MEMORY): nothing of it reaches the file. The
+# rows of the last TAKE_BACK_KEPT_S are kept. After a restart the record is empty: `_take_back` then goes by `turn_id`.
+_TB = {"facts": ("id", "key", "kind", "text", "at", "event_on", "person", "vec", "turn_id", "valid_from", "sure", "seen",
+                 "used", "used_at", "checked_at"),
+       "threads": ("id", "key", "text", "said_at", "event_on", "state", "asked_at", "settled_at")}
+
+
+def _take_back_log() -> str:
+    out = ["PRAGMA temp_store = MEMORY;",
+           "CREATE TEMP TABLE IF NOT EXISTS recording (wid INTEGER NOT NULL, turn_id TEXT NOT NULL, at REAL NOT NULL);",
+           "CREATE TEMP TABLE IF NOT EXISTS taken_history (wid INTEGER NOT NULL, id INTEGER NOT NULL);"]
+    for table, columns in _TB.items():
+        names = ", ".join(f"old_{c}" for c in columns)
+        out.append(f"CREATE TEMP TABLE IF NOT EXISTS taken_{table} (wid INTEGER NOT NULL, turn_id TEXT NOT NULL, at REAL NOT NULL, "
+                   f"key TEXT NOT NULL, existed INTEGER NOT NULL, {names}, UNIQUE (wid, key));")
+        for event, row, existed in (("INSERT", "new", 0), ("UPDATE", "old", 1), ("DELETE", "old", 1)):
+            values = ", ".join(f"old.{c}" if existed else "NULL" for c in columns)
+            out.append(f"CREATE TEMP TRIGGER IF NOT EXISTS taken_{table}_{event.lower()} AFTER {event} ON main.{table} BEGIN "
+                       f"INSERT INTO taken_{table} SELECT r.wid, r.turn_id, r.at, {row}.key, {existed}, {values} FROM recording r "
+                       f"WHERE NOT EXISTS (SELECT 1 FROM taken_{table} t WHERE t.wid = r.wid AND t.key = {row}.key); END;")
+    out.append("CREATE TEMP TRIGGER IF NOT EXISTS taken_history_insert AFTER INSERT ON main.fact_history BEGIN "
+               "INSERT INTO taken_history SELECT r.wid, new.id FROM recording r; END;")
+    return "\n".join(out)
+
+
+TAKE_BACK_LOG = _take_back_log()
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
 # Facts that know their time (docs/briefs/memory-time.md), also added by `_open`, in this order (MemoryStore.swift
 # `addedColumns` holds the same): the turn their words came from, when these words became true (`valid_from`; `at` is
@@ -103,6 +151,7 @@ HISTORY_COLUMNS = {"valid_from": "REAL", "turn_id": "TEXT", "why": "TEXT"}
 # exchange; their own words are confirmed; said again a day or more after they became true, established.
 SURE = ("suspected", "confirmed", "established")
 ESTABLISHED_AFTER = 86400.0
+FORGET_ASK_S = 300  # her question can be answered this long
 CLOSED = ("changed", "retired", "merged", "settled")
 # The one write of a fact (memory.py and MemoryStore.swift run the same statement). Its parameters: key, kind, text,
 # at, event_on, person, turn_id, valid_from (at), sure (suspected for what her mind drew, else confirmed), and
@@ -125,11 +174,14 @@ FACT_UPSERT = (
     "used = CASE WHEN facts.text = excluded.text THEN facts.used ELSE 0 END, "
     "used_at = CASE WHEN facts.text = excluded.text THEN facts.used_at ELSE NULL END, "
     "checked_at = CASE WHEN facts.text = excluded.text THEN facts.checked_at ELSE NULL END")
-MAX_FACT_CHARS = 240# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
+MAX_FACT_CHARS = 240
+
+# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
 # one): every rule reads his words with them straightened, so "I can’t eat gluten" is read as "I can't eat gluten".
 # What she keeps and shows stays as he wrote it: a rule's match gives his own characters back (each mark is one
 # character, so the offsets are the same). Lead, round 15; tests/test_memory_life.py lints that no rule reads around it.
 _MARKS = str.maketrans({c: "'" for c in "’‘´`ʼʹʻ′‛＇"})
+APOSTROPHES = "".join(map(chr, _MARKS))  # the same marks as text, for crisis_care.py and the copies made from it
 
 
 def straight(text: str) -> str:
@@ -690,7 +742,6 @@ def _place(captured: str) -> str:
     return (m.group(1) if (m := _PLACE.search(captured.strip())) else captured).strip()
 
 
-_CHANGED_LIFE = {"home": " (he moved there).", "work": " now (a new job)."}  # the facts a move or a new job makes
 _NEW_WORK = _Rule(r"\b(?i:i)(?:\s?'?m| am)?\s+(?:start(?:ing|ed)?|begin(?:ning)?|join(?:ing|ed)?)\s+(?:a new job\s+)?at\s+([A-Z][^.!?,]{1,50}?)(?=\s+(?:on|next|in|this|tomorrow)\b|[.!?,]|$)")
 _REMEMBER = _Rule(r"\b(?:please\s+)?remember(?:\s+that)?\s+([^.!?]{4,160})", re.I)
 _LIKES = _Rule(r"\bi (?:really |also |do not |don't |dont )?(?:like|love|enjoy|hate|prefer)\s+[^.!?]{2,120}", re.I)
@@ -916,10 +967,33 @@ _DISTRESS = _Rule(
 _LOW = _Rule(r"\b(?:sad|awful|terrible|horrible|rough|bad day|crying|cried|upset|depressed|lonely|angry|furious|scared|"
                   r"miserable|devastated|heartbroken|exhausted|panic\w*|not (?:okay|ok|good|great|well))\b", re.I)
 _LONG_AGO = _Rule(r"\b(?:last (?:year|month|week|summer|winter|spring|autumn)|years? ago|months? ago|used to|when i was)\b", re.I)
-_END = r"(?=\s*(?:[.!,;]|$|please\b|amika\b|ok\b|okay\b))"  # "drop it." but not "drop it off"
-_FORGET = _Rule(rf"(?<!don't )(?<!dont )(?<!not )(?<!never )\b(?:forget (?:that|it|about (?:that|it)){_END}|"
-                     rf"forget (?:i said that|what i (?:said|told you))|never mind (?:that|about (?:that|it)){_END}|"
-                     rf"don'?t (?:ask(?: me)?|bring (?:it|that) up)(?: about (?:it|that))?(?: again)?{_END}|drop it{_END})", re.I)
+# "Forget that" said to her as the whole message (ForgetSpoken.swift reads the same): an opener, the ask, a closer. "Forget
+# it", "never mind", "drop it" are no ask: people say them to let a thing go.
+_FORGET_ALL = _Rule(
+    r"(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*"
+    r"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)"
+    r"(?:forget (?:that|about that|what i (?:just )?(?:said|told you)|i said that|i (?:just )?said that)"
+    r"|don't remember that|scratch that from your memory|delete that from your memory)"
+    r"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely))*")
+# Their answer to her question, the whole message: only a clear yes deletes ("thanks", "it" and "ok" are none). "Forget it"
+# alone lets the question go, so it keeps the message; after a yes ("Yes, forget it") it is a yes.
+_FORGET_YES = _Rule(r"(?:yes|yeah|yep|yup)(?: (?:yes|please|amika|do it|forget it))*|(?:please )?do it(?: (?:please|amika))*")
+# All a yes may hold: a to z, spaces and plain punctuation. Any other sign ("Yes\uff1f", "Yes \u274c") makes it no clear yes.
+_YES_MARKS = _Rule(r"[A-Za-z' \t\r\n\u00a0.,!;:\u2026\u2013\u2014-]*")
+_FORGET_NO = _Rule(r"(?:no|nope|nah)(?: (?:no|thanks|thank you|please|amika|don't|leave it|keep it))*|"
+                   r"(?:please )?(?:don't|leave it|keep it|forget it|never ?mind)(?: (?:please|amika))*")
+# What she does not read aloud: health, sex, money, the law, loss, faith, a number or a password, and anything low.
+_PRIVATE = _Rule(
+    r"\b(?:doctor\w*|gp|hospital\w*|clinic\w*|diagnos\w*|cancer\w*|tumou?r\w*|hiv|aids|sti|std|herpes|pregnan\w*|miscarr\w*|"
+    r"abort\w*|ivf|fertility|depress\w*|anxi\w*|bipolar|adhd|autis\w*|therap\w*|counsell?\w*|psych\w*|medic\w*|pills?|"
+    r"tablets?|prescri\w*|dos(?:e|es|age)|insulin|surg\w*|operation|ill|illness\w*|sick\w*|disease\w*|disorder\w*|condition|"
+    r"blood|biops\w*|scans?|symptom\w*|infect\w*|rash\w*|lump\w*|pain\w*|hurt\w*|injur\w*|periods?|weight|overweight|sex\w*|"
+    r"gay|lesbian|bisexual|trans\w*|queer|virgin\w*|porn\w*|affair\w*|cheat\w*|divorc\w*|separat\w*|abus\w*|assault\w*|rap(?:e|ed|ist)|"
+    r"violen\w*|hit|drunk|drinking|alcohol\w*|drugs?|cocaine|weed|addict\w*|rehab|gambl\w*|debts?|owe[sd]?|bankrupt\w*|"
+    r"loans?|salar\w*|wages?|sacked|fired|redundan\w*|arrest\w*|police|court|prison|jail|crim\w*|lawyer\w*|solicitor\w*|"
+    r"immigra\w*|asylum|visa|religi\w*|church|mosque|synagogue|temple|funeral\w*|died|dead|death|die|dying|kill\w*|"
+    r"suicid\w*|secret\w*|asham\w*|embarrass\w*|passed away|laid off|bab(?:y|ies)|ex|lie[ds]?|lying|cr(?:y|ied|ying)|mortgage|vot(?:e|ed|ing)|"
+    r"password\w*|passcode\w*|pin|crush|kiss\w*|slept|naked|nudes?|stole|steal\w*|hate[ds]?|\d+\w*)\b", re.I)
 _GREETING = _Rule(r"^\W*(?:hi|hey|hello|hiya|heya|hey there|yo|howdy|morning|evening|afternoon|good (?:morning|afternoon|evening|day))"
                        r"\b[\s,!.~-]*(?:amika\b)?[\s,!.~-]*", re.I)
 _HOW_ARE_YOU = _Rule(r"^(?:how(?:'s| is| are| was|'re)? (?:you|ya|u|it going|things|your day|life|everything|you doing)|"
@@ -931,6 +1005,88 @@ _WHEN_WORDS = frozenset(stem(w) for w in _WEEKDAYS + _MONTHS + ("next", "week", 
 def _topic(text: str) -> frozenset[str]:
     """What a thread is about: its words that carry meaning, without the days and the small talk."""
     return stems(text) - _WHEN_WORDS - _SMALL_TALK - _SAID_WORDS
+
+
+def _plain(text: str) -> str:
+    """Their words for a closed grammar: lower case, one apostrophe, no punctuation. A digit, or a letter past a to z,
+    stays as "#", which no grammar here holds: "Yes, 42." is no yes."""
+    return " ".join(re.sub(r"[^a-z'# ]+", " ", re.sub(r"(?![a-z])[^\W_]", "#", straight(text).lower().replace("#", " "))).split())
+
+
+def asks_forget(text: str) -> bool:
+    """The whole message asks her to forget ("Okay, forget that please.")."""
+    return _FORGET_ALL.fullmatch(_plain(text)) is not None
+
+
+FORGET_LATER = "Let's leave that one for now. We can come back to it later."  # crisis_care.LATER, word for word
+FORGET_QUOTE = 80  # their words in her question, on one line
+
+
+@dataclass(frozen=True)
+class ForgetSaid:
+    """What came of "forget that" (`MemoryStore.forget_spoken`): gone | ask | none | kept | failed | later, and her line."""
+    state: str
+    quote: str = ""           # ask: their own words, on one line
+    private: bool = False     # ask: she does not read them aloud
+    left: int = 0             # gone: how many other things they said still hold a sentence of it
+    turns: tuple[str, ...] = ()  # the turns that went: that message, and the one she asked her question in
+    texts: tuple[str, ...] = ()  # their words that went
+
+    @property
+    def line(self) -> str:
+        """What she says aloud."""
+        return forget_line(self.state, self.quote, self.private, self.left)
+
+    @property
+    def shown(self) -> str:
+        """What the screen shows: the same, with their words where she does not read them aloud."""
+        return forget_line(self.state, self.quote, False, self.left)
+
+
+def forget_quote(text: str) -> str:
+    """Their words for her question, cut to one line."""
+    said = one_line(text, 1200).replace('"', "'")
+    return said if len(said) <= FORGET_QUOTE else said[:FORGET_QUOTE - 1].rstrip() + "\u2026"
+
+
+def forget_private(text: str) -> bool:
+    return bool(_PRIVATE.search(text) or _DISTRESS.search(text) or _LOW.search(text))
+
+
+def forget_line(state: str, quote: str = "", private: bool = False, left: int = 0) -> str:
+    """Her closed line (ForgetSpoken.swift `line` says the same). "forgotten" only for `gone`: read back and not there."""
+    if state == "gone":
+        line = "Okay, I've forgotten what you just told me."
+        if left:
+            things = "1 other thing you said" if left == 1 else f"{left} other things you said"
+            line += f" {things} may still mention it. You can check in Memory on your iPhone."
+        return line
+    if state == "ask" and private:
+        return "Forget the last thing you said? It's on the screen."
+    if state == "ask":
+        return f'Forget "{quote}"?' if quote else "Forget the last thing you said?"
+    if state == "kept":
+        return "Okay, I'm keeping it."
+    if state == "later":
+        return FORGET_LATER
+    if state == "failed":
+        return "I couldn't forget that just now, so I still have it. Please try again."
+    return "I can't find your last message in my memory, so I haven't deleted anything. You can check in Memory on your iPhone."
+
+
+def _same_words(text: str) -> str:
+    """Words and numbers only, lower case: two copies of the same words are the same."""
+    return " ".join(re.findall(r"[^\W_]+", straight(text).lower()))
+
+
+def _forget_answer(text: str) -> Optional[bool]:
+    """Their answer to her question: a clear yes, a no, or None (any other message)."""
+    said = _plain(text)
+    if "?" in text:
+        return None
+    if _FORGET_YES.fullmatch(said):
+        return True if _YES_MARKS.fullmatch(straight(text)) else None
+    return False if _FORGET_NO.fullmatch(said) else None
 
 
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
@@ -1341,6 +1497,7 @@ class MemoryStore:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA secure_delete=ON")
         self.db.executescript(SCHEMA)
+        self._recording_on = False
         have = {row[1] for row in self.db.execute("PRAGMA table_info(facts)")}
         for column, kind in [*COLUMNS.items(), *TIME_COLUMNS.items()]:
             if column not in have:
@@ -1358,6 +1515,7 @@ class MemoryStore:
             pass
         self._rekey_marks()
         self._backfill()
+        self.db.executescript(TAKE_BACK_LOG)
 
     _THREAD_STEP = {"open": 0, "asked": 1, "settled": 2}
 
@@ -1568,7 +1726,8 @@ class MemoryStore:
             out[straight(name).lower()] = m.group(1) if m else ""  # O’Neil and O'Neil are one person (round 17)
         return out
 
-    def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None) -> bool:
+    def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None,
+                  turn_id: Optional[str] = None) -> bool:
         """A sentence that says something changed retires the older fact on the same topic: the one fact that shares
         the most of its meaningful words with it, when it shares two ("I quit Harbor Books" and "I work at Harbor
         Books"), or one and each names a different day or number ("football is on Thursday now" and "football on
@@ -1609,12 +1768,12 @@ class MemoryStore:
         old = best[0]
         if old.event_on and day is not None and day.isoformat() != old.event_on and not cancel \
                 and old.event_on >= date.fromtimestamp(before).isoformat():
-            self._move_event(old, day, before)
+            self._move_event(old, day, before, turn_id)
             return True
         self.retire(old.key, before, why="changed")  # a contradiction closes the old window
         return False
 
-    def _move_event(self, fact: Fact, day: date, at: float) -> None:
+    def _move_event(self, fact: Fact, day: date, at: float, turn_id: Optional[str] = None) -> None:
         """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
         and its thread's day the new one."""
         text = fact.text
@@ -1623,7 +1782,8 @@ class MemoryStore:
             text = re.sub(rf"\b{named[0]}\b", day.strftime("%A"), text, flags=re.I)
         else:
             text = f"{text} (moved to {day.strftime('%A')} {day.day} {day.strftime('%B')})"
-        self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person)
+        self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person,
+                   turn_id=turn_id)
         with self.lock:
             assert self.db is not None
             self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
@@ -1634,12 +1794,15 @@ class MemoryStore:
         they told her about their life (with the day of an event), corrections first retiring what they replace.
         `turn_id`: the recorded turn their words are (each fact links to it). Only their words are read: her reply never
         writes a fact."""
-        at = self.clock() if at is None else at
+        with self._recorded(turn_id):
+            return self._learn_from(user_text, self.clock() if at is None else at, turn_id)
+
+    def _learn_from(self, user_text: str, at: float, turn_id: Optional[str]) -> int:
         said_on = date.fromtimestamp(at)
         count = 0
         keys: set[str] = set()
-        if _FORGET.search(user_text):
-            self.forget_thread(at)
+        if asks_forget(user_text) or turn_id in self._forget_done():
+            return 0  # "Forget that.", or their answer to her question (`forget_spoken`): learning never deletes
         settled = self._settle_from(user_text, at)
         known = self.people()
         for name, relation in people_from(user_text, known):
@@ -1655,7 +1818,7 @@ class MemoryStore:
             day = event_day(chunk, said_on)
             moved = False
             for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
-                moved |= self._corrects(sentence, at, keys, day)
+                moved |= self._corrects(sentence, at, keys, day, turn_id)
             key = _key_for(chunk, "life")
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
@@ -1663,6 +1826,154 @@ class MemoryStore:
             if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
+
+    # --------------------------------------------------------------------------------------------- care-after
+    def care_until(self, at: Optional[float] = None) -> Optional[float]:
+        """While a care episode is on at `at` (now): the soonest it ends by time alone. None: no episode; a flag
+        that starts none (`flag_turn`, `turn_only`) leaves the turns after it ordinary, and an episode that is on no longer
+        than it was: when it moved the check-in to a later morning, their first turn from the due morning on ends it. From
+        the morning its check-in was due it goes on until she has asked how they are (CHECK_IN_TEXT rang, or a reply of hers
+        said CARE_ASK) and they have answered (their next kept turn, itself still care); unanswered, it ends
+        CARE_UNANSWERED_S after that morning."""
+        found = self._care_now(at, starts=True)
+        if found is None:
+            return None
+        ends, asked, now = found
+        if now < ends:
+            return ends
+        if now >= ends + CARE_UNANSWERED_S:
+            return None
+        newest = self._care_now(at)
+        if asked is None and (newest is None or newest[0] <= ends):
+            return ends + CARE_UNANSWERED_S
+        with self.lock:
+            assert self.db is not None
+            answered = self.db.execute("SELECT 1 FROM turns WHERE kind = 'talk' AND id > ? AND at > ? AND at <= ? LIMIT 1",
+                                       (asked or 0, 0 if asked else ends, now)).fetchone()
+        return None if answered else ends + CARE_UNANSWERED_S
+
+    def care_asks(self, at: Optional[float] = None) -> bool:
+        """Her reply now is the one that asks how they are: the morning has come, and neither the check-in nor a reply
+        of hers has asked since the newest flag, or since the one that started the episode (the Mac sends no check-in, so
+        here it is always her reply)."""
+        return any(found is not None and found[1] is None and found[0] <= found[2] < found[0] + CARE_UNANSWERED_S
+                   for found in (self._care_now(at), self._care_now(at, starts=True)))
+
+    def _care_now(self, at: Optional[float], starts: bool = False) -> Optional[tuple[float, Optional[int], float]]:
+        """The newest flag's (`starts`: the newest that started an episode) due morning, the turn that asked them since (its row; None: not asked), and now."""
+        now = self.clock() if at is None else at
+        with self.lock:
+            assert self.db is not None
+            row = self.db.execute("SELECT MAX(at) FROM care_flags WHERE at <= ? AND (? = 0 OR turn_id NOT IN "
+                                  "(SELECT turn_id FROM care_turn_only))", (now, int(starts))).fetchone()
+        if row is None or row[0] is None:
+            return None
+        ready = row[0] + CHECK_IN_AFTER_S
+        slot = datetime.fromtimestamp(ready).replace(hour=CHECK_IN[0], minute=CHECK_IN[1], second=0, microsecond=0)
+        if slot.timestamp() < ready:
+            slot += timedelta(days=1)
+        ends = slot.timestamp()
+        with self.lock:
+            asked = self.db.execute(
+                "SELECT MIN(id) FROM turns WHERE at > ? AND at <= ? AND "
+                "((kind = 'note' AND reply_text = ?) OR (kind = 'talk' AND at >= ? AND instr(reply_text, ?) > 0))",
+                (row[0], now, CHECK_IN_TEXT, ends, CARE_ASK)).fetchone()[0]
+        return ends, asked, now
+
+    def mark_care(self, turn_id: str) -> None:
+        """A turn of the care episode: kept in the transcript, never learned from, never brought back as a moment."""
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("INSERT OR IGNORE INTO care_turns (turn_id) VALUES (?)", (turn_id[:80],))
+
+    def flag_turn(self, turn_id: str, turn_only: Optional[bool] = False) -> list[str]:
+        """The crisis screen flagged this turn (kept already, or being answered): it is marked, and what they said in the
+        CARE_BEFORE_S before it and since (a late flag) is taken back: no fact, thread or moment of it stays. Returns
+        those turns' ids, this one's first, so the caller learns nothing of them later either.
+
+        `turn_only`: a model alone flagged it (bridge crisis.py `starts_episode`): the turns after it are ordinary, and an
+        episode that is on ends when it would have. A flag that started an episode is never undone by one told later for
+        the same turn. None: told before, as it was told then."""
+        turn_id = turn_id[:80]
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("INSERT OR IGNORE INTO flagged_turns (turn_id) VALUES (?)", (turn_id,))
+            row = self.db.execute("SELECT at FROM turns WHERE turn_id = ? ORDER BY id DESC LIMIT 1", (turn_id,)).fetchone()
+            at = self.clock() if row is None else row[0]
+            known = self.db.execute("SELECT 1 FROM care_flags WHERE turn_id = ?", (turn_id,)).fetchone() is not None
+            only = self.db.execute("SELECT 1 FROM care_turn_only WHERE turn_id = ?", (turn_id,)).fetchone() is not None
+            self.db.execute("INSERT OR IGNORE INTO care_flags (turn_id, at) VALUES (?, ?)", (turn_id, at))
+            if (only if turn_only is None else turn_only) and (only or not known):
+                self.db.execute("INSERT OR IGNORE INTO care_turn_only (turn_id) VALUES (?)", (turn_id,))
+            else:
+                self.db.execute("DELETE FROM care_turn_only WHERE turn_id = ?", (turn_id,))
+            since = at - CARE_BEFORE_S
+            ids = [turn_id] + [t for (t,) in self.db.execute(
+                "SELECT DISTINCT turn_id FROM turns WHERE kind = 'talk' AND at >= ? AND turn_id != ?", (since, turn_id))]
+            self.db.executemany("INSERT OR IGNORE INTO care_turns (turn_id) VALUES (?)", [(t,) for t in ids[1:]])
+            self._take_back(ids, since)
+        return ids
+
+    @contextlib.contextmanager
+    def _recorded(self, turn_id: Optional[str]):
+        """What this write changes is recorded with its state before (TAKE_BACK_LOG), under its turn."""
+        with self.lock:
+            if turn_id is None or self._recording_on:
+                yield
+                return
+            assert self.db is not None
+            now = self.clock()
+            self.db.execute("DELETE FROM taken_history WHERE wid IN (SELECT wid FROM taken_facts WHERE at < ? UNION "
+                            "SELECT wid FROM taken_threads WHERE at < ?)", (now - TAKE_BACK_KEPT_S,) * 2)
+            for table in _TB:
+                self.db.execute(f"DELETE FROM taken_{table} WHERE at < ?", (now - TAKE_BACK_KEPT_S,))  # nosec B608: _TB's names
+            wid = self.db.execute("SELECT 1 + MAX((SELECT COALESCE(MAX(wid), 0) FROM taken_facts), "
+                                  "(SELECT COALESCE(MAX(wid), 0) FROM taken_threads), "
+                                  "(SELECT COALESCE(MAX(wid), 0) FROM taken_history))").fetchone()[0]
+            self.db.execute("INSERT INTO recording (wid, turn_id, at) VALUES (?, ?, ?)", (wid, turn_id[:80], now))
+            self._recording_on = True
+            try:
+                yield
+            finally:
+                self._recording_on = False
+                self.db.execute("DELETE FROM recording")
+
+    def _take_back(self, ids: Sequence[str], since: float) -> None:
+        """Every fact and thread the turns' learning touched is as it was before (MemoryStore.swift takeBack), newest
+        write first; a key a later write of another turn touched is that write's, and stays. A fact with no record (her
+        brain was started again since) goes when one of these turns wrote it since `since`, and what it replaced comes
+        back. Caller holds the lock."""
+        assert self.db is not None
+        db, marks = self.db, ", ".join("?" * len(ids))
+        for table, columns in _TB.items():
+            names = ", ".join(f"old_{c}" for c in columns)
+            # nosec below: the tables and columns are _TB's, the marks are question marks
+            for row in db.execute(f"SELECT wid, key, existed, {names} FROM taken_{table} WHERE turn_id IN ({marks}) "  # nosec B608
+                                  "ORDER BY wid DESC", ids).fetchall():
+                wid, key, existed = row[:3]
+                if db.execute(f"SELECT 1 FROM taken_{table} WHERE key = ? AND wid > ? AND turn_id NOT IN ({marks}) LIMIT 1",  # nosec B608
+                              (key, wid, *ids)).fetchone():
+                    continue
+                db.execute(f"DELETE FROM {table} WHERE key = ?", (key,))  # nosec B608
+                if existed:
+                    db.execute(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", row[3:])  # nosec B608
+        wids = [w for (w,) in db.execute(f"SELECT wid FROM taken_facts WHERE turn_id IN ({marks}) UNION "  # nosec B608
+                                         f"SELECT wid FROM taken_threads WHERE turn_id IN ({marks})", (*ids, *ids))]
+        for wid in wids:
+            db.execute("DELETE FROM fact_history WHERE id IN (SELECT id FROM taken_history WHERE wid = ?)", (wid,))
+            db.execute("DELETE FROM taken_history WHERE wid = ?", (wid,))
+        for table in _TB:
+            db.execute(f"DELETE FROM taken_{table} WHERE turn_id IN ({marks})", ids)  # nosec B608
+        for key, at in db.execute(f"SELECT key, valid_from FROM facts WHERE turn_id IN ({marks}) AND valid_from >= ?",  # nosec B608
+                                  (*ids, since)).fetchall():
+            db.execute("DELETE FROM facts WHERE key = ?", (key,))
+            old = db.execute("SELECT id, kind, text, at, valid_from, turn_id FROM fact_history WHERE key = ? AND replaced_at = ? "
+                             "ORDER BY id DESC LIMIT 1", (key, at)).fetchone()
+            if old is None:
+                db.execute("DELETE FROM threads WHERE key = ?", (key,))
+                continue
+            db.execute("DELETE FROM fact_history WHERE id = ?", (old[0],))
+            db.execute("INSERT INTO facts (key, kind, text, at, valid_from, turn_id) VALUES (?, ?, ?, ?, ?, ?)", (key, *old[1:]))
 
     # --------------------------------------------------------------------------------------------- open threads
     def threads(self) -> list[Thread]:
@@ -1708,91 +2019,218 @@ class MemoryStore:
         return settled
 
     def forget_thread(self, at: Optional[float] = None) -> bool:
-        """"Forget that": the thread he spoke of last (the one she asked about last, or else the newest) is deleted,
-        with the words of his that hold it. Nothing is kept as history: not its older words (an event he moved keeps
-        its first day in `fact_history`), and not his words since that moved or called it off ("Actually the interview
-        at the cannery is on Monday now.") (reviewer finding 11-2). Those are the sentences of his own words (facts of
-        kind "said") that say something changed (`_CHANGE`, `_CANCEL`) and share two meaningful words with it (`_topic`:
-        no days or small talk). The rest of such a fact stays ("Nora had a little girl named Mia"), with its day and
-        thread worked out again from what is left; a fact with nothing left goes. A new job or a move the rules made
-        from a sentence of it that opens a thread on its own ("I'm starting at Halden next Monday.") is taken back too,
-        with what it replaced restored (`_unlearn_change`); a person named beside it is not part of it and stays."""
+        """"Forget that." and "Yes.", said now: whether anything went (`forget_spoken`)."""
+        asked = self.forget_spoken("Forget that.", at)
+        said = self.forget_spoken("Yes.", at) if asked is not None and asked.state == "ask" else None
+        return said is not None and said.state == "gone"
+
+    def forget_spoken(self, text: str, at: Optional[float] = None, turn_id: Optional[str] = None,
+                      before: Optional[str] = None, care: bool = False) -> Optional[ForgetSaid]:
+        """"Forget that." is always about their last message before it, whatever it said: she asks, with their words in
+        the question, and only a clear yes deletes that message and what came from it. Read back after: `gone` only when
+        nothing of it is found. Never a flagged message, one with words of crisis, or one in a care episode (`later`).
+        None when the message is neither a "forget that" nor an answer to her question: it drops the question.
+        `before`: the message heard just before this one, which her memory may not hold (the iPhone's hands, a Look).
+        `care`: the app knows that a care episode is on."""
         at = self.clock() if at is None else at
-        threads = [t for t in self.threads() if t.said_at <= at]
-        if not threads:
-            return False
-        last = max(threads, key=lambda t: max(t.said_at, t.asked_at or 0))
         with self.lock:
             assert self.db is not None
-            words = [last.text] + [r[0] for r in self.db.execute("SELECT text FROM facts WHERE key = ? UNION ALL "
-                                                                 "SELECT text FROM fact_history WHERE key = ?", (last.key, last.key))]
-            about = frozenset().union(*(_topic(w) for w in words)) - _CHANGE_WORDS - _CANCEL_WORDS
+            if turn_id and turn_id in self._forget_done():
+                return ForgetSaid("none")  # this very message was done already
+            asked, strict = self._forget_asked(at), asks_forget(text)
+            answer = None if asked is None or strict else _forget_answer(text)
+            last = self._last_said(text, at, turn_id, before) if strict or answer is not None else None
+            if not strict and (answer is None or asked is None or last is None or last[0] != asked[0]):
+                if asked is not None:
+                    self._forget_mark(None, at, None, None)
+                return None
+            if answer is False:
+                self._forget_mark(None, at, None, turn_id)
+                return ForgetSaid("kept")
+            if care or self.care_until(at) is not None or (last is not None and self._is_hard(*last)):
+                self._forget_mark(None, at, None, turn_id)
+                return ForgetSaid("later")
+            if last is None:
+                self._forget_mark(None, at, None, turn_id)
+                return ForgetSaid("none")
+            if not answer:
+                self._forget_mark(last[0], at, turn_id, turn_id)
+                return ForgetSaid("ask", forget_quote(last[1]), forget_private(last[1]))
+            try:
+                return self._forget_messages([last[0]], at, turn_id, asked[1] if asked else "")
+            except Exception as exc:  # a full or locked disk: nothing went (one transaction), and she says so
+                log.warning("forget failed: %s", type(exc).__name__)
+                self._forget_failed(turn_id)
+                return ForgetSaid("failed")
 
-            def moves_it(sentence: str) -> bool:
-                return bool(_CHANGE.search(sentence) or _CANCEL.search(sentence)) \
-                    and len(about & (_topic(sentence) - _CHANGE_WORDS - _CANCEL_WORDS)) >= 2
+    def forget_turns(self, ids: list[str], turn_id: str) -> ForgetSaid:
+        """A "Forget that." the iPhone did (phone_turns.py): the turns that went there go here, with all they left, and
+        message `turn_id` is never read as one again."""
+        with self.lock:
+            assert self.db is not None
+            at, found = self.clock(), []
+            for tid in ids:
+                row = self.db.execute("SELECT user_text FROM turns WHERE turn_id = ? LIMIT 1", (tid,)).fetchone()
+                if row and not self._is_hard(tid, row[0]):
+                    found.append(tid)
+            if found:
+                return self._forget_messages(found, at, turn_id)
+            self._forget_mark(None, at, None, turn_id)
+            return ForgetSaid("none")
 
-            said_on = date.fromtimestamp(last.said_at)
-            derived = {k: t for w in words for s in _sentences(w) if thread_of(s, said_on) is not None
-                       for k, _kind, t in facts_from(s) if k in _CHANGED_LIFE and t.endswith(_CHANGED_LIFE[k])}
-            for table in ("threads", "facts", "fact_history"):
-                self.db.execute(f"DELETE FROM {table} WHERE key = ?", (last.key,))  # nosec B608: the three names above
-            for key, text in derived.items():
-                self._unlearn_change(key, text, last.said_at, at)
-            for key, text, said_at in self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
-                                                      (last.said_at, at)).fetchall():
-                sentences = _sentences(text)
-                kept = [s for s in sentences if not moves_it(s)]
-                if len(kept) == len(sentences):
-                    continue
-                self.db.execute("DELETE FROM fact_history WHERE key = ?", (key,))
-                if not kept:
-                    self.db.execute("DELETE FROM threads WHERE key = ?", (key,))
-                    self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
-                    continue
-                rest, said_on = one_line(" ".join(kept)), date.fromtimestamp(said_at)
-                day, found = event_day(rest, said_on), thread_of(rest, said_on)
-                self.db.execute("UPDATE facts SET text = ?, event_on = ?, vec = NULL WHERE key = ?",
-                                (rest, day.isoformat() if day else None, key))
-                if found is None:
-                    self.db.execute("DELETE FROM threads WHERE key = ?", (key,))
-                else:
-                    self.db.execute("UPDATE threads SET text = ?, event_on = ? WHERE key = ?",
-                                    (rest, found[0].isoformat() if found[0] else None, key))
-        return True
+    def is_forget(self, text: str, at: Optional[float] = None) -> bool:
+        """Whether `forget_spoken` may take this message (it changes nothing)."""
+        if asks_forget(text):
+            return True
+        with self.lock:
+            return self._forget_asked(self.clock() if at is None else at) is not None and _forget_answer(text) is not None
 
-    def _unlearn_change(self, key: str, text: str, since: float, until: float) -> None:
-        """A new job or a move ("He works at Halden now (a new job).") the forgotten words made, as if never said: the
-        fact goes, and what it replaced comes back from history (the old job, and "Priya is his boss." for "Priya is his
-        old boss."), unless something newer replaced it since; then only its words in history go. What it replaced is
-        the newest history row of its key: a second saying moves the fact's time but replaces nothing (round 14-2). A
-        fact filed by an earlier version of the rule ("He lives in Leeds last week and the new (he moved there).") is
-        the same fact when it was written between `since` and `until` and opens with these words' place (14-4).
-        Caller holds the lock."""
+    def _is_hard(self, turn_id: str, text: str) -> bool:
+        """A message her voice never deletes: flagged, around a flagged one, or with words of crisis: the memory rule's, and
+        the phrase screen's (backstop.py, the Bridge's own), for a flag that is late or missing."""
         assert self.db is not None
-        suffix = _CHANGED_LIFE[key]
-        head = text[: -len(suffix)] + " "
-        row = self.db.execute("SELECT at, text FROM facts WHERE key = ? AND (text = ? OR (substr(text, 1, ?) = ? AND "
-                              "substr(text, -?) = ? AND at >= ? AND at <= ?))",
-                              (key, text, len(head), head, len(suffix), suffix, since, until)).fetchone()
-        if row is None:  # replaced since by something newer, or gone: only its own words go
-            self.db.execute("DELETE FROM fact_history WHERE key = ? AND text = ?", (key, text))
+        return bool(_DISTRESS.search(text)) or backstop.matches(text) or self.db.execute(
+            "SELECT 1 FROM flagged_turns WHERE turn_id = ? UNION SELECT 1 FROM care_turns WHERE turn_id = ?", (turn_id, turn_id)).fetchone() is not None
+
+    def _meta(self, name: str) -> Optional[str]:
+        assert self.db is not None
+        row = self.db.execute("SELECT value FROM meta WHERE name = ?", (name,)).fetchone()
+        return row[0] if row else None
+
+    def _set_meta(self, name: str, value: Optional[str]) -> None:
+        assert self.db is not None
+        if value is None:
+            self.db.execute("DELETE FROM meta WHERE name = ?", (name,))
+        else:
+            self.db.execute("INSERT INTO meta (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+                            (name, value))
+
+    def _forget_done(self) -> list[str]:
+        """The messages that were a "forget that" or the answer to her question (the newest 50)."""
+        return [t for t in (self._meta("forget_done") or "").split("\n") if t]
+
+    def _forget_mark(self, about: Optional[str], at: float, asking: Optional[str], turn_id: Optional[str]) -> None:
+        """The message she asks about and the one she asked in (ids only, never words; None: no question), and the
+        message that was dealt with."""
+        self._set_meta("forget_ask", None if about is None else f"{int(at)}\n{about}\n{asking or ''}")
+        if turn_id:  # each is read again when it is learned from, on the iPhone minutes later (MemoryStore.learnOwed)
+            self._set_meta("forget_done", "\n".join([*(t for t in self._forget_done() if t != turn_id), turn_id][-50:]))
+
+    def _forget_failed(self, turn_id: Optional[str]) -> None:
+        """The answer whose delete failed is no message of their life; her question stands, so they can say yes again."""
+        try:
+            if turn_id:
+                self._set_meta("forget_done", "\n".join([*self._forget_done(), turn_id][-50:]))
+        except Exception as exc:
+            log.warning("forget mark failed: %s", type(exc).__name__)
+
+    def _forget_asked(self, at: float) -> Optional[tuple[str, str]]:
+        """The message she asked about in the last FORGET_ASK_S, and the one she asked in."""
+        kept = (self._meta("forget_ask") or "").split("\n")
+        return (kept[1], kept[2]) if len(kept) == 3 and 0 <= at - int(kept[0]) <= FORGET_ASK_S else None
+
+    def _last_said(self, text: str, at: float, turn_id: Optional[str], before: Optional[str]) -> Optional[tuple[str, str]]:
+        """Their last message before this one (its turn and words), however short; the messages of a "forget that" itself
+        are passed over. None when there is none, or when the message just before is one she does not hold (`before`)."""
+        assert self.db is not None
+        done = set(self._forget_done())
+        if before is not None and before != turn_id and before not in done \
+                and self.db.execute("SELECT 1 FROM turns WHERE turn_id = ? LIMIT 1", (before,)).fetchone() is None:
+            return None
+        rows = self.db.execute("SELECT turn_id, user_text FROM turns WHERE kind = 'talk' AND at <= ? ORDER BY id DESC LIMIT 120", (at,)).fetchall()
+        return next(((tid, said) for tid, said in rows if tid != turn_id and tid not in done and not asks_forget(said)), None)
+
+    def _forget_messages(self, ids: list[str], at: float, turn_id: Optional[str], asking: str = "") -> ForgetSaid:
+        """Deletes the messages `ids` and what came from them, and the turn she asked in, in one transaction, and reads
+        her memory again. Every other message stays. Caller holds the lock."""
+        assert self.db is not None
+        db = self.db
+        db.execute("SAVEPOINT forget")
+        try:
+            said = [r[0] for t in ids for r in db.execute("SELECT user_text FROM turns WHERE turn_id = ?", (t,))]
+            notes = [r for table in ("facts", "fact_history") for r in db.execute(f"SELECT text, turn_id FROM {table} ORDER BY id")]  # nosec B608
+            known = {_same_words(t) for t, tid in notes if tid not in ids}  # what other messages told her stays
+            for tid in ids:
+                known |= {_same_words(t) for t, was in db.execute("SELECT old_text, old_turn_id FROM taken_facts WHERE existed = 1 "
+                                                                  "AND turn_id = ?", (tid,)) if was not in ids}
+                self._unlearn_turn(tid)
+            turns = tuple(sorted({*ids, *([asking] if asking else [])}))
+            for tid in turns:
+                db.execute("DELETE FROM turns WHERE turn_id = ?", (tid,))
+                db.execute("DELETE FROM promise_marks WHERE turn_id = ?", (tid,))
+            now = [r[0] for table in ("facts", "fact_history", "threads") for r in db.execute(f"SELECT text FROM {table}")]  # nosec B608
+            mine = any(db.execute(f"SELECT 1 FROM {table} WHERE turn_id = ?{more}", (t,)).fetchone() for t in ids  # nosec B608
+                       for table, more in (("turns", ""), ("facts", " AND kind != 'list'"), ("fact_history", "")))
+            whole = {_same_words(t) for t in said} - known - {""}
+            if mine or any(_same_words(t) in whole for t in now):
+                raise RuntimeError("still there")
+            parts = {_same_words(s) for t in said for s in _sentences(t) if len(stems(s)) >= 2}
+            others = now + [r[1] for r in db.execute("SELECT turn_id, user_text FROM turns") if r[0] != turn_id]
+            left = len({w for w in map(_same_words, others) if any(f" {p} " in f" {w} " for p in parts)})
+            texts = tuple(dict.fromkeys([*said, *(t for t, tid in notes if tid in ids and t not in now)]))
+            self._forget_mark(None, at, None, turn_id)
+            db.execute("RELEASE forget")
+        except BaseException:
+            db.execute("ROLLBACK TO forget")
+            db.execute("RELEASE forget")
+            raise
+        if not db.in_transaction:
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return ForgetSaid("gone", left=left, turns=turns, texts=texts)
+
+    def _unlearn_turn(self, tid: str) -> None:
+        """What the message `tid` changed is as before: by the take-back record, and past its hour by the times and turn
+        ids of what the message left. A plan it moved or called off, and a home or a job it replaced, come back."""
+        assert self.db is not None
+        db = self.db
+        times = {r[0] for r in db.execute("SELECT COALESCE(valid_from, at) FROM facts WHERE turn_id = ? AND kind != 'list'", (tid,))}
+        self._take_back([tid], math.inf)
+        for key, since in db.execute("SELECT key, COALESCE(valid_from, at) FROM facts WHERE turn_id = ? AND kind != 'list' ORDER BY id",
+                                     (tid,)).fetchall():
+            self._restore(key, since)
+        db.execute("DELETE FROM fact_history WHERE turn_id = ?", (tid,))
+        db.execute("DELETE FROM taken_facts WHERE old_turn_id = ?", (tid,))  # nor does the record of a later write hold it
+        for since in sorted(times):
+            if db.execute("SELECT 1 FROM turns WHERE at = ? AND turn_id != ? LIMIT 1", (since, tid)).fetchone():
+                continue  # another message has the very same time: what closed then may be its doing
+            for (key,) in db.execute("SELECT key FROM fact_history WHERE replaced_at = ? AND key NOT IN (SELECT key FROM facts) "
+                                     "AND COALESCE(why, 'changed') IN ('changed', 'retired') ORDER BY id", (since,)).fetchall():
+                self._restore(key, since)
+            db.execute("UPDATE threads SET state = CASE WHEN asked_at IS NULL THEN 'open' ELSE 'asked' END, settled_at = NULL "
+                       "WHERE settled_at = ?", (since,))
+
+    def _restore(self, key: str, since: float) -> None:
+        """The fact under `key` goes, and what it replaced or closed since `since` comes back, with its thread."""
+        assert self.db is not None
+        db = self.db
+        db.execute("DELETE FROM facts WHERE key = ?", (key,))
+        db.execute("DELETE FROM threads WHERE key = ? AND said_at >= ?", (key, since))
+        old = db.execute("SELECT id, kind, text, at, replaced_at, valid_from, turn_id FROM fact_history WHERE key = ? AND "
+                         "replaced_at >= ? ORDER BY id LIMIT 1", (key, since)).fetchone()
+        db.execute("DELETE FROM fact_history WHERE key = ? AND replaced_at >= ?", (key, since))
+        if old is None:
             return
-        self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
-        self.db.execute("DELETE FROM fact_history WHERE key = ? AND text IN (?, ?)", (key, text, row[1]))
-        before = self.db.execute("SELECT id, kind, text, at, replaced_at, valid_from, turn_id FROM fact_history WHERE key = ? "
-                                 "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
-        if before is None:
-            return
-        self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
-        self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, turn_id) "
-                        "VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)", (key, before[1], before[2], before[3], before[5], before[6]))
-        if key == "work":  # the work people the new job relabelled ("old boss") are his again
-            for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
-                                                    (before[4],)).fetchall():
-                if self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ? AND text LIKE '% is his old %'",
-                                   (ptext, pkey)).rowcount:
-                    self.db.execute("DELETE FROM fact_history WHERE id = ?", (hid,))
+        said_on = date.fromtimestamp(old[3])
+        day = event_day(old[2], said_on) if old[1] in ("said", "learned") else None
+        person = None
+        if old[1] == "person":
+            m = re.match(r"(.+?) is ", old[2])
+            person = m.group(1) if m else None
+        db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, turn_id) "
+                   "VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)",
+                   (key, old[1], old[2], old[3], day.isoformat() if day else None, person, old[5], old[6]))
+        db.execute("UPDATE threads SET text = ?, event_on = ? WHERE key = ?", (one_line(old[2]), day.isoformat() if day else None, key))
+        if key == "work":
+            self._same_boss(old[4])
+
+    def _same_boss(self, replaced_at: float) -> None:
+        """The work people a new job relabelled ("old boss") are his again."""
+        assert self.db is not None
+        for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
+                                                (replaced_at,)).fetchall():
+            if self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ? AND text LIKE '% is his old %'",
+                               (ptext, pkey)).rowcount:
+                self.db.execute("DELETE FROM fact_history WHERE id = ?", (hid,))
 
     def due_thread(self, today: Optional[date] = None) -> Optional[Thread]:
         """The one thread to raise now, if any: a dated one first (the earliest day), then an undated one (the oldest)."""
@@ -1806,6 +2244,9 @@ class MemoryStore:
         that (the Bridge's crisis card is not stored anywhere, D-31; his words are, here)."""
         with self.lock:
             assert self.db is not None
+            if self.db.execute("SELECT 1 FROM flagged_turns f JOIN turns t ON t.turn_id = f.turn_id WHERE t.at >= ? LIMIT 1",
+                               (now - 86400,)).fetchone():
+                return True  # flagged by the screen, with no phrase `_DISTRESS` knows (MemoryStoreForget.flaggedLately)
             rows = self.db.execute("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200",
                                    (now - 86400,)).fetchall()
         return any(_DISTRESS.search(text) for (text,) in rows)
@@ -1897,7 +2338,8 @@ class MemoryStore:
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
-            rows = self.db.execute("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? ORDER BY id",
+            rows = self.db.execute("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? AND turn_id NOT IN "
+                                   "(SELECT turn_id FROM flagged_turns UNION SELECT turn_id FROM care_turns) ORDER BY id",
                                    (now - PROMISE_DAYS * 86400,)).fetchall()
             marks = {(t, n): (state, when) for t, n, state, when in
                      self.db.execute("SELECT turn_id, n, state, at FROM promise_marks").fetchall()}
@@ -1935,7 +2377,10 @@ class MemoryStore:
         corrects an older fact retires it, one with a date is an event, one with a person and relation adds them.
         `said`: his words in that exchange. The learn call reads her reply too, so a name, number or day in an item
         that his words do not have came from her, and is not kept: what she said is never a fact of his."""
-        at = self.clock() if at is None else at
+        with self._recorded(turn_id):
+            return self._learn_inferred(sentences, self.clock() if at is None else at, said, turn_id)
+
+    def _learn_inferred(self, sentences: Iterable[object], at: float, said: Optional[str], turn_id: Optional[str]) -> int:
         count = 0
         for item in sentences:
             if isinstance(item, str):
@@ -2140,7 +2585,8 @@ class MemoryStore:
             with self.lock:
                 assert self.db is not None
                 rows = self.db.execute("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
-                                       "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
+                                       "(SELECT MAX(id) FROM turns) - ? AND turn_id NOT IN (SELECT turn_id FROM flagged_turns "
+                                       "UNION SELECT turn_id FROM care_turns) ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
             shown = [f.text for f in picked]
             scored = []
             for index, (user, reply) in enumerate(rows):

@@ -3,8 +3,8 @@
 // and the short next thing; rectangular: her face and what's next; inline). The same timeline as the iPhone's Lock
 // Screen (AmikaCore SurfaceTimeline, tested there), from the snapshot the iPhone sends (surface_push, kept by the
 // Watch app in the App Group: SurfaceStore). Smart Stack: each entry carries its relevance (a thing within 30 minutes,
-// a reminder or habit check-in due: 1; a reply waiting: 0.8), as TimelineEntryRelevance. Without the App Group: the
-// stand-in (D-606). NOT MEASURED on a real Watch: where the Smart Stack places her, how often watchOS reloads.
+// a reminder or habit check-in due: 1; a reply waiting: 0.8), as TimelineEntryRelevance. Without the App Group: her
+// glow (D-606). NOT MEASURED on a real Watch: where the Smart Stack places her, how often watchOS reloads.
 import SwiftUI
 import WidgetKit
 import AmikaCore

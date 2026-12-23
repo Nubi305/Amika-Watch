@@ -3,7 +3,7 @@
 // inline) and StandBy (systemSmall: her face larger, dimmed and breathing at night). The timeline follows her day
 // (AmikaCore SurfaceTimeline: morning greeting face, next-event face, quiet at night; tested there). Buttons: Done on
 // a reminder that is due (queued for the app through the App Group, SurfaceStore.markDone) and Talk (PhoneTalkIntent,
-// which opens the app on a listening turn). Without the App Group: the stand-in and no Done. NOT MEASURED on a real
+// which opens the app on a listening turn). Without the App Group: her glow and no Done. NOT MEASURED on a real
 // iPhone: StandBy's night tint and how often iOS lets the breath entries through.
 import AppIntents
 import SwiftUI

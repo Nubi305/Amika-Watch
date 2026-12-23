@@ -2,7 +2,7 @@
 import XCTest
 
 /// everywhere (docs/briefs/everywhere.md): her Lock Screen and StandBy widgets and her Live Activity, drawn at their
-/// real sizes in the app's surface showcase (stand-in art, made-up data; XCUITest can't reach the Lock Screen), in
+/// real sizes in the app's surface showcase (nothing imported: the glow, made-up data; XCUITest can't reach the Lock Screen), in
 /// light and dark and at the largest text size. Screenshots go to the CI log.
 final class EverywhereUITests: XCTestCase {
     private func launch(scheme: String, largest: Bool) -> XCUIApplication {

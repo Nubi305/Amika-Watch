@@ -201,3 +201,17 @@ def test_the_probe_reads_only_her_first_token_of_a_streaming_mind(start):
     brain, url, store = start(mind)
     assert httpx.post(url + PROBE, json={}).json()["ok"] is True
     assert mind.read == 2  # stopped at the first token with text in it
+
+
+def test_a_forget_that_said_on_the_iphone_takes_exactly_what_went_there(start, clients):
+    """Review 67 A: the forgotten turn may never have reached this Mac (it left the iPhone's outbox), so "that" is not
+    worked out again here: the ids that went say it."""
+    brain, url, store = start(StubMind())
+    held = lambda word: [f for f in store.facts() if word in f.text]  # noqa: E731
+    file(url, ("p1", "I love ginger tea.", "Nice."), ("p2", "My padlock number is 4471.", "Got it."))
+    say = lambda i, ids: httpx.post(url + TURNS, json={"turns": [{"turn_id": i, "user": "Forget that.", "reply": "Okay.", "forgot": ids}]})  # noqa: E731
+    assert say("p3", ["never-here"]).json()["filed"] == 1
+    assert held("ginger") and held("4471")
+    assert say("p4", ["p2"]).json()["filed"] == 1
+    assert held("ginger") and not held("4471")
+    assert all("4471" not in t.text for t in brain.history)

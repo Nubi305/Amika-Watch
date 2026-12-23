@@ -88,6 +88,24 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(shown, "the step '\(title)' did not show", file: file, line: line)
     }
 
+    /// Her look's step after the greeting, offered only while no pack is kept: a made-up pack left on the simulator by
+    /// an earlier suite (-AmikaUITestFullBodyPack) rightly takes it away, so either step is waited for (R-97200).
+    private func lookOffered(_ app: XCUIApplication) -> Bool {
+        let look = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", "Her look")).firstMatch
+        let next = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", "Before we start")).firstMatch
+        let started = Date()
+        while !look.exists, !next.exists, Date().timeIntervalSince(started) < 600 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTAssertTrue(look.exists || next.exists, "her look's step or the disclaimer after the greeting")
+        if !look.exists { print("ONBOARDING her look's step not offered (a pack is kept)") }
+        return look.exists
+    }
+
+    private func passLook(_ app: XCUIApplication) {
+        if lookOffered(app) { tap(app, "onboardingLookLater") }
+    }
+
     private func labelled(_ app: XCUIApplication, _ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
@@ -96,6 +114,7 @@ final class OnboardingUITests: XCTestCase {
     private func passWelcome(_ app: XCUIApplication) {
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        passLook(app)
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
         passMind(app)
@@ -122,6 +141,14 @@ final class OnboardingUITests: XCTestCase {
         try check("welcome")
         tap(app, "onboardingHearHer")
         tap(app, "onboardingNext")
+
+        // First-run brief: with no pack kept, her look's step, with the glow and both ways on.
+        if lookOffered(app) {
+            XCTAssertTrue(labelled(app, "a soft glow stands in her place").exists, "it says what stands in her place")
+            XCTAssertTrue(app.buttons["onboardingLookAdd"].exists && app.buttons["onboardingLookLater"].exists)
+            try check("look")
+            tap(app, "onboardingLookLater")
+        }
 
         waitForTitle(app, "Before we start")
         XCTAssertTrue(labelled(app, "Amika is an AI companion, not a medical professional.").exists)
@@ -215,6 +242,29 @@ final class OnboardingUITests: XCTestCase {
         let again = launch(["-AmikaOnboarding"])
         XCTAssertTrue(again.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
         XCTAssertFalse(again.staticTexts["onboardingTitle"].exists)
+    }
+
+    /// hig-audit finding 4 (App Review 5.1.1): the privacy policy is one tap from the first-run disclaimer. It opens
+    /// the bundled PRIVACY.md (its first section heading on screen), passes the audit, and Done goes back to the
+    /// disclaimer with the terms and "I understand" as they were.
+    func testTheDisclaimerOpensThePrivacyPolicy() throws {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK"])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        passLook(app)
+        waitForTitle(app, "Before we start")
+        XCTAssertTrue(labelled(app, "Amika is an AI. She is not a human").exists, "the AI disclosure stays (TECH-11)")
+        tap(app, "onboardingPrivacy")
+        let headline = app.staticTexts["privacyHeadline"].firstMatch
+        XCTAssertTrue(headline.waitForExistence(timeout: 600), "the privacy policy's screen")
+        let section = app.staticTexts.matching(NSPredicate(format: "label == %@", "What leaves your iPhone")).firstMatch
+        XCTAssertTrue(section.waitForExistence(timeout: 600), "PRIVACY.md's first section, from the bundle")
+        XCTAssertFalse(labelled(app, "not in this build").exists, "the bundled file was found")
+        shot(app, "privacy-policy")
+        try audit(app, "privacy-policy")
+        tap(app, "privacyDone")
+        waitForTitle(app, "Before we start")
+        XCTAssertTrue(app.buttons["onboardingAgree"].waitForExistence(timeout: 600), "back on the disclaimer")
     }
 
     /// docs/briefs/wrist.md part 2: the last step asks to put Amika on the watch face, says why (her hourly and her face

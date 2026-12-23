@@ -1,5 +1,5 @@
 # Amika on the Mac (D-52, docs/MAC_APP.md): builds the AmikaMac target with real Xcode and runs its UI tests
-# (accessibility audit of every window, screenshots with the drawn face).
+# (accessibility audit of every window, screenshots with the placeholder that stands in for her art).
 # macOS runners are the scarce part (one job at a time), so this never runs on a push: start it by hand
 # (Actions > Mac app > Run workflow, or `gh api -X POST repos/<owner>/<repo>/actions/workflows/mac-app.yml/dispatches
 # -f ref=<branch>`). The lead's CI apple job compiles the same sources on the lead and on main.

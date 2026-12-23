@@ -18,6 +18,7 @@ enum LiteError: Error {
     case nothingHeard
     case refused
     case failed
+    case stalled  // its bound cut it (MindBound.apple)
 }
 
 /// The on-device session. One per lite conversation; renewed when LiteBudget says so.
@@ -26,6 +27,8 @@ final class LiteAmika {
     private var budget = LiteBudget()
     #if canImport(FoundationModels)
     private var session: LanguageModelSession?
+    /// The reply the model writes now (`stop`).
+    private var writing: Task<Void, Never>?
     #endif
 
     /// Checked before every lite turn (the model can be downloading, or Apple Intelligence turned off, at any time).
@@ -64,10 +67,24 @@ final class LiteAmika {
         let prompt = LitePrompt.turn(text, time: context.time)
         do {
             var latest = ""
-            for try await snapshot in session.streamResponse(to: prompt, options: options) {
-                latest = snapshot.content
+            // crash-hunt: bounded. A model that never answers must not hold the turn (and Send) for good.
+            let (raw, output) = AsyncThrowingStream<String, Error>.makeStream()
+            let model = Task { @MainActor in
+                do {
+                    for try await snapshot in session.streamResponse(to: prompt, options: options) { output.yield(snapshot.content) }
+                    output.finish()
+                } catch {
+                    output.finish(throwing: error)
+                }
+            }
+            output.onTermination = { _ in model.cancel() }
+            writing = model
+            defer { if writing == model { writing = nil } }
+            for try await partial in MindBound.apple.stream(raw) {
+                latest = partial
                 onPartial(latest)
             }
+            try Task.checkCancellation()  // a cancelled caller ends the read quietly: part of a reply is not one
             let clipped = LiteBudget.clip(latest)
             guard !clipped.isEmpty else { throw LiteError.failed }
             return clipped
@@ -79,12 +96,26 @@ final class LiteAmika {
             }
         } catch let error as LiteError {
             throw error
+        } catch is MindStalled {
+            self.session = nil
+            throw LiteError.stalled
         } catch {
             self.session = nil
             throw LiteError.failed
         }
         #else
         throw LiteError.unavailable(.unknown)
+        #endif
+    }
+
+    /// Stop while she writes: the model's answer ends now and its session goes with it (one half-written reply in it, and
+    /// a session answers one request at a time), so the next turn starts a fresh one.
+    func stop() {
+        #if canImport(FoundationModels)
+        guard let writing else { return }
+        writing.cancel()
+        self.writing = nil
+        session = nil
         #endif
     }
 
@@ -120,15 +151,15 @@ enum LiteListener {
     /// finalized at the end of the turn, "Amika" as a contextual string); SFSpeechRecognizer when it can't run.
     /// `sampleRate`: the Watch's upload rate (D-47: 16 kHz; a chunk from an older Watch says 24 kHz).
     static func transcribe(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
-        do {
-            let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+        // review-62: its set-up has no limit of its own and its task group waits for each part, so the whole of it is
+        // bounded here. nil: unavailable, model not installed yet, failed or late: the SFSpeechRecognizer path below.
+        let texts = await Deadline.value(within: AwaitBound.speechToText) {
+            try? await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
+        }
+        if let texts {
             guard let best = texts.first else { throw LiteError.nothingHeard }
             await PhoneDeviceDay.heard(best, path: .analyzer)  // counts only, for the Device day report
             return best
-        } catch let error as LiteError {
-            throw error
-        } catch {
-            // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
         }
         let heard = try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
         await PhoneDeviceDay.heard(heard, path: .recognizer)  // counts only, for the Device day report
@@ -222,5 +253,27 @@ private final class Once: @unchecked Sendable {
         guard !done else { return }
         done = true
         body()
+    }
+}
+
+// her-messages step 1 (docs/briefs/her-messages.md): one short text drafted by the same on-device model, in a session
+// of its own (the instructions are AmikaCore HerMessages.instructions; the one persona prompt stays LitePrompt's).
+extension LiteAmika {
+    /// The model's text for `prompt`, or nil: not available, refused, failed or empty. Never throws.
+    nonisolated static func draftText(instructions: String, prompt: String) async -> String? {
+        #if canImport(FoundationModels)
+        let model = SystemLanguageModel.default
+        guard case .available = model.availability else { return nil }
+        let session = LanguageModelSession(instructions: instructions)
+        let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: 120)
+        do {
+            let text = try await session.respond(to: prompt, options: options).content
+            return text.isEmpty ? nil : text
+        } catch {
+            return nil
+        }
+        #else
+        return nil
+        #endif
     }
 }

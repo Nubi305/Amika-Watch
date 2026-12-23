@@ -2,59 +2,35 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-/// memory-see round 4d (the lead): spoken "Forget that" removes only what heading 1 holds, and her confirmation never
-/// sounds as if everything went when the second heading would have offered rows: one closed line with the count.
-/// Every name and place here is made up.
+/// Spoken "Forget that": her closed lines, and which whole messages ask. Every name and place here is made up.
 struct ForgetSpokenTests {
     @Test func theLineSaysTheCountOnlyWhenThereIsOne() {
-        #expect(ForgetSpoken.line(offered: 0) == ForgetSpoken.forgotten)
-        #expect(!ForgetSpoken.line(offered: 0).contains("Memory"))
-        let one = ForgetSpoken.line(offered: 1), three = ForgetSpoken.line(offered: 3)
-        #expect(one.contains("1 other thing you said may still mention it") && one.contains("Memory on your iPhone"), "\(one)")
-        #expect(three.contains("3 other things you said may still mention it") && three.contains("Memory on your iPhone"), "\(three)")
-        #expect(!one.contains("all") && !three.contains("everything"))
+        func line(_ left: Int) -> String { ForgetSaid(state: .gone, left: left).line }
+        #expect(line(0) == "Okay, I've forgotten what you just told me.")
+        #expect(line(1).contains("1 other thing you said may still mention it") && line(1).contains("Memory on your iPhone"))
+        #expect(line(3).contains("3 other things you said may still mention it"))
+        #expect(!line(1).contains("all") && !line(3).contains("everything"))
     }
 
-    @Test func notAForgetOrNothingToTakeGivesNoLine() throws {
+    @Test func onlyADeleteIsCalledForgotten() {
+        for state in [ForgetSaid.State.ask, .none, .kept, .failed, .later] {
+            let said = ForgetSaid(state: state, quote: "I quit.")
+            #expect(!said.line.contains("forgotten") && !said.shown.contains("forgotten") && !said.keptLine.contains("quit"))
+        }
+        #expect(ForgetSaid(state: .gone, texts: ["I quit."]).keptLine == ForgetSaid(state: .gone).line)
+    }
+
+    @Test func notAForgetGivesNoLine() throws {
         let s = try ForgetThatTests.Said()
-        #expect(try s.store.spokenForgetOffered("Forget that.") == nil)  // no thread yet
+        #expect(try s.store.forgetSpoken("Forget that.")?.state == ForgetSaid.State.none)  // nothing told yet
         try s.tell(FableRound11Tests.interview, day: 0)
-        #expect(try s.store.spokenForgetOffered("The weather is grim today.") == nil)
+        #expect(try s.store.forgetSpoken("The weather is grim today.") == nil)
     }
 
-    @Test func nothingElseMaySayItMeansOnlyForgotten() throws {
-        let s = try ForgetThatTests.Said()
-        try s.tell(FableRound11Tests.interview, day: 0)
-        let n = try #require(try s.store.spokenForgetOffered("Forget that."))
-        #expect(n == 0)
-        #expect(ForgetSpoken.line(offered: n) == ForgetSpoken.forgotten)
-    }
-
-    @Test func whatTheSecondHeadingWouldOfferIsCountedAndStays() throws {
-        let s = try ForgetThatTests.Said()
-        try s.tell(FableRound11Tests.interview, day: 0)
-        try s.tell("Friday is the day of my interview, and I am nervous.", day: 1)
-        let n = try #require(try s.store.spokenForgetOffered("Forget that."))
-        // the thread "Forget that" takes (the latest, as forgetThread picks it) and what its plan offers
-        var last = try #require(try s.store.threads().first)
-        for t in try s.store.threads() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
-        let offered = try #require(try s.store.forgetPlan(key: last.key)).maybe.map(\.id)
-        print("spoken forget: offered \(n): \(offered)")
-        #expect(n >= 1 && n == offered.count)
-        #expect(ForgetSpoken.line(offered: n).contains("\(n) other thing"))
-        try s.tell("Forget that.", day: 2)
-        // voice never removes on a guess: every row the second heading offered is still there
-        let turns = Set(try s.store.read("SELECT turn_id FROM turns").compactMap { $0[0].text.map { "turn:" + $0 } })
-        let keys = Set(try s.store.facts().map { "fact:" + $0.key } + s.store.threads().map { "fact:" + $0.key })
-        let history = Set(try s.store.read("SELECT id FROM fact_history").compactMap { $0[0].int.map { "history:\($0)" } })
-        let left = turns.union(keys).union(history)
-        #expect(offered.allSatisfy(left.contains), "gone: \(offered.filter { !left.contains($0) })")
-    }
-
-    static let strict = ["Forget that.", "Forget it.", "Forget about it.", "Oh, forget that.", "Actually, forget what I said.",
-                         "Amika, forget that.", "Please forget it.", "Wait, forget I said that.", "Okay, forget what I told you.",
+    static let strict = ["Forget that.", "Oh, forget that.", "Actually, forget what I said.",
+                         "Amika, forget that.", "Wait, forget I said that.", "Okay, forget what I told you.",
                          "Forget about that, please."]
-    static let lookAlikes = ["Friday cannot come soon enough.", "I can't wait for Friday, honestly.",
+    static let lookAlikes = ["Forget it.", "Forget about it.", "Please forget it.", "Friday cannot come soon enough.", "I can't wait for Friday, honestly.",
                              "I can't make it sound better than it is, forget it.", "I'm not going to forget that in a hurry.",
                              "I told him to forget about it.", "Don't forget that I'm out on Friday.",
                              "She said I should just forget it and move on.", "I can't forget what I said to her.",
@@ -65,13 +41,13 @@ struct ForgetSpokenTests {
             let s = try ForgetThatTests.Said()
             try s.tell(FableRound11Tests.interview, day: 0)
             #expect(ForgetSpoken.isStrict(text), "\(text)")
-            #expect(try s.store.spokenForgetOffered(text) != nil, "a strict Forget gets the line: \(text)")
+            #expect(try s.store.forgetSpoken(text)?.state == .ask, "a strict Forget gets her question: \(text)")
         }
         for text in Self.lookAlikes {
             let s = try ForgetThatTests.Said()
             try s.tell(FableRound11Tests.interview, day: 0)
             #expect(!ForgetSpoken.isStrict(text), "\(text)")
-            #expect(try s.store.spokenForgetOffered(text) == nil, "a look-alike gets her own reply: \(text)")
+            #expect(try s.store.forgetSpoken(text) == nil, "a look-alike gets her own reply: \(text)")
         }
     }
 
@@ -82,13 +58,35 @@ struct ForgetSpokenTests {
         var prompts: [[BrainMessage]] { lock.withLock { _prompts } }
         func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
             lock.withLock { _prompts.append(messages) }
-            let forget = messages.last?.content.contains("Forget that") == true
+            let forget = messages.last?.content.lowercased().contains("forget") == true
             return AsyncThrowingStream { go in
                 go.yield(forget ? #"[casual_smile]"Sure, and the ferry to Brackwater stays our secret.""#
                                 : #"[casual_smile]"Good luck, that sounds like a big day.""#)
                 go.finish()
             }
         }
+    }
+
+    /// care-after: in the careful time nothing is deleted by voice, she says the careful line in its tone, and the careful
+    /// time stays on. By the app's ledger, and by her memory's own flag.
+    @Test(arguments: [true, false]) func inTheEpisodeNothingIsDeletedAndSheSaysTheCarefulLine(byLedger: Bool) async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: SayingModel(), maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let context = BrainTalkContext(time: "18:00")
+        try store.addTurn(turnId: "k1", userText: FableRound11Tests.interview, replyText: "Mm.", replyRaw: "Mm.")
+        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard", turnOnly: false) }
+        #expect(session.memory.inCare() == !byLedger)
+        var said: [String] = []
+        let result = ResultBox()
+        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context,
+                                             closing: { store.closeForget("Forget that.", turnId: "k2", before: "k1", care: $0) }, turnId: "k2",
+                                             finished: { result.set($0) }) { said.append(text) }
+        await turn.settled()
+        #expect(said == [BrainRules.careLater.0] && session.memory.inCare() == !byLedger)
+        #expect(result.value?.turn.segments == [BrainSegment(BrainRules.careLater.0, BrainRules.careLater.1)])
+        #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'k1'")).isEmpty)
     }
 
     @Test func whatIsKeptIsTheLineSheSaidNotTheReplySheDidNot() async throws {
@@ -102,26 +100,106 @@ struct ForgetSpokenTests {
         let context = BrainTalkContext(time: "18:00")
         for try await _ in turn.snapshots(FableRound11Tests.interview, verdict: nil, context: context, turnId: "k1") {}
         await turn.settled()
-        let n = try #require(try store.spokenForgetOffered("Forget that."))
-        let line = ForgetSpoken.line(offered: n)
+        let plain = ForgetSaid(state: .gone).line
         var said: [String] = []
         var kept: BrainKeptTurn?
         let box = KeptBox()
-        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context, closed: line, turnId: "k2",
+        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context,
+                                             closing: { store.closeForget("Forget that.", turnId: "k1b", before: "k1", care: $0) }, turnId: "k1b") { said.append(text) }
+        #expect(said == ["Forget \"\(FableRound11Tests.interview)\"?"], "her question, in their words: \(said)")
+        said = []
+        for try await text in turn.snapshots("Yes. Forget it.", verdict: nil, context: context,
+                                             closing: { store.closeForget("Yes. Forget it.", turnId: "k2", before: "k1b", care: $0) }, turnId: "k2",
                                              finished: { box.set($0.turn.kept) }) { said.append(text) }
         await turn.settled()
         kept = box.value
-        #expect(said == [line], "she says the line and nothing of her reply: \(said)")
-        #expect(kept?.reply == line, "what goes on (Chat, the Watch, the outbox, the learn call) holds the line")
+        #expect(said == [plain], "she says the line and nothing of her reply: \(said)")
+        #expect(kept?.reply == plain, "what is kept (her memory, the learn call) names nothing")
         let turns = try store.read("SELECT user_text, reply_text, reply_raw FROM turns").map { $0.compactMap(\.text).joined(separator: " ") }
-        #expect(turns.allSatisfy { !$0.contains("Brackwater") && !$0.contains("cannery") }, "\(turns)")
+        #expect(turns.allSatisfy { !$0.contains("Brackwater") && !$0.contains("cannery") && !$0.contains("interview") }, "\(turns)")
         #expect(session.history.allSatisfy { !$0.reply.contains("Brackwater") && !$0.raw.contains("Brackwater") && !$0.text.contains("cannery") })
-        if let k2 = session.kept("k2") { #expect(k2.reply == line) }
+        if let k2 = session.kept("k2") { #expect(k2.reply == plain) }
         for try await _ in turn.snapshots("How was your day?", verdict: nil, context: context, turnId: "k3") {}
         await turn.settled()
         let prompt = try #require(model.prompts.last)
         let hers = prompt.filter { $0.role == "assistant" }.map(\.content).joined(separator: "\n")
         #expect(!hers.contains("Brackwater") && !prompt.map(\.content).joined().contains("cannery"), "\(hers)")
+    }
+
+    /// Says its reply, then holds its end until it is let go: a turn whose words are said and not yet kept.
+    final class HeldModel: BrainModel, @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: AsyncThrowingStream<String, Error>.Continuation?
+        private var free = false
+        func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+            AsyncThrowingStream { go in
+                go.yield(#"[casual_smile]"Good luck, that sounds like a big day.""#)
+                let now = lock.withLock { () -> Bool in
+                    if !free { held = go }
+                    return free
+                }
+                if now { go.finish() }
+            }
+        }
+        func release() {
+            let go = lock.withLock { () -> AsyncThrowingStream<String, Error>.Continuation? in
+                free = true
+                defer { held = nil }
+                return held
+            }
+            go?.finish()
+        }
+    }
+
+    final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _said: ForgetSaid?, _rows: Int?
+        var said: ForgetSaid? { lock.withLock { _said } }
+        var rows: Int? { lock.withLock { _rows } }
+        func set(_ said: ForgetSaid?, rows: Int?) { lock.withLock { (_said, _rows) = (said, rows) } }
+    }
+
+    /// "Forget that." asked while the turn before it is still being answered: it waits for that turn's own write, so the
+    /// delete finds the words, and they are not kept a moment after she said they are gone.
+    @Test func aForgetRightAfterATurnWaitsForThatTurnsWrite() async throws {
+        let store = try BrainMemoryStoreTests.store()
+        let model = HeldModel()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
+                                   model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
+        let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
+        let wired = UncheckedBox(turn)
+        store.onForgot { wired.value.forget($0) }
+        let context = BrainTalkContext(time: "18:00"), seen = Seen()
+        func rows() throws -> Int { try store.read("SELECT turn_id FROM turns WHERE turn_id = 'k1'").count }
+
+        let first = turn.snapshots(FableRound11Tests.interview, verdict: nil, context: context, turnId: "k1")
+        #expect(try rows() == 0, "the turn before is not kept yet")
+        let second = turn.snapshots("Forget that.", verdict: nil, context: context, closing: { care in
+            let before = try? store.read("SELECT turn_id FROM turns WHERE turn_id = 'k1'").count
+            let said = store.closeForget("Forget that.", turnId: "k2", before: "k1", care: care)
+            seen.set(said, rows: before)
+            return said
+        }, turnId: "k2")
+        model.release()
+        for try await _ in first {}
+        for try await _ in second {}
+        await turn.settled()
+
+        #expect(seen.rows == 1, "she asked after the turn's write")
+        #expect(seen.said?.state == .ask && seen.said?.quote == FableRound11Tests.interview)
+        #expect(try store.forgetSpoken("Yes.", turnId: "k3")?.state == .gone)
+        await turn.settled()
+        #expect(try rows() == 0, "and nothing was written after it")
+        let left = try store.read("SELECT text FROM facts UNION ALL SELECT text FROM threads UNION ALL SELECT user_text FROM turns")
+            .compactMap { $0.first?.text }
+        #expect(left.allSatisfy { !$0.contains("cannery") && !$0.contains("interview") }, "\(left)")
+    }
+
+    final class ResultBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _value: BrainPhoneTurnResult?
+        var value: BrainPhoneTurnResult? { lock.withLock { _value } }
+        func set(_ v: BrainPhoneTurnResult?) { lock.withLock { _value = v } }
     }
 
     final class KeptBox: @unchecked Sendable {

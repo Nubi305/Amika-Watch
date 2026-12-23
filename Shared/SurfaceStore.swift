@@ -1,6 +1,6 @@
 // everywhere steps 2 and 4: where the apps leave her surfaces' snapshot (AmikaCore SurfaceSnapshot) for the widgets
 // and the Watch face, in the App Group's defaults (PetStore.shared). Without the group nothing is shared: the
-// extensions read nil and draw the stand-in (D-606), and no Done button is offered.
+// extensions read nil and draw her glow and nothing of theirs (D-606), and no Done button is offered.
 import Foundation
 import WidgetKit
 import AmikaCore
@@ -11,7 +11,7 @@ enum SurfaceStore {
     static let complicationKind = "AmikaSurfaceComplication"
 
     /// True when this bundle has the group's defaults (the extension may still be signed without the group: then
-    /// iOS hands it a store the app never writes, and `read` finds nothing, the stand-in).
+    /// iOS hands it a store the app never writes, and `read` finds nothing).
     static var shared: Bool { PetStore.shared != nil }
 
     static func write(_ snapshot: SurfaceSnapshot) {
@@ -51,7 +51,7 @@ enum SurfaceStore {
             ?? SurfaceDoneQueue()
     }
 
-    /// Delete All: every surface forgets her and their day and redraws as the stand-in.
+    /// Delete All: every surface forgets her and their day and redraws with nothing of theirs.
     static func clear() {
         for defaults in [PetStore.shared, .standard].compactMap({ $0 }) {
             defaults.removeObject(forKey: SurfaceSnapshot.key)

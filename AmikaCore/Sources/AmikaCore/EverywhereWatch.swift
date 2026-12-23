@@ -57,14 +57,15 @@ public enum SurfaceAlwaysOn {
 
     public enum Show: Equatable, Sendable {
         /// Her face, dimmed, and the short next thing ("Next 3:00 PM"), never their words.
-        case face(PetState, next: String?)
+        /// `care`: her calm picture.
+        case face(PetState, next: String?, care: Bool = false)
         case nameOnly
     }
 
     /// What the Watch app shows while the screen is dimmed (isLuminanceReduced).
     public static func show(on: Bool, entry: SurfaceEntry) -> Show {
         guard on, !entry.standIn else { return .nameOnly }
-        return .face(entry.face.pet, next: entry.short)
+        return .face(entry.face.pet, next: entry.short, care: entry.care)
     }
 }
 
@@ -94,6 +95,8 @@ public struct WristGreeting: Sendable, Equatable {
         lastWake = wake
         // `careHere`: the Watch's own reading (its last reply was flagged), for when the phone's snapshot is late.
         if careHere { return nil }
+        // Any flag holds what she starts on her own (D-27830), a model-only one too: no hello of hers.
+        if snapshot?.calm ?? false { return nil }
         if let until = snapshot?.careUntil, now < until { return nil }
         if quiet.contains(now, calendar: calendar) { return nil }
         let hello = Self.hello(hour: calendar.component(.hour, from: now))

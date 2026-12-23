@@ -1,4 +1,4 @@
-// everywhere: every surface of hers at its real size, with made-up data and the stand-in art, for the UI tests'
+// everywhere: every surface of hers at its real size, with made-up data and whatever look is imported (none in the tests: the glow), for the UI tests'
 // screenshots (light, dark, the largest text size): XCUITest can't reach the Lock Screen, StandBy, the Dynamic Island
 // or a Watch face. Launch the iPhone or Watch app with `-AmikaSurfaceShowcase`. Debug builds only.
 import SwiftUI
@@ -33,7 +33,7 @@ struct SurfaceShowcase: View {
          ("Reminder due", entry(at(15, 5), snapshot(previews: false))),
          ("Care episode", entry(at(11, 40), snapshot(previews: true, care: true))),
          ("Night", entry(at(23, 30), snapshot(previews: false))),
-         ("No App Group (stand-in)", entry(at(11, 40), nil))]
+         ("No App Group", entry(at(11, 40), nil))]
     }
 
     var extra: AnyView? = nil

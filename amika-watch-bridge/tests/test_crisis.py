@@ -18,7 +18,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from bridge import crisis
+from bridge import care_reply
+from bridge import care_words, crisis
 from bridge.crisis import (ANSWER_PREFIX, CATEGORIES, CRITERIA, GUARD_MODEL_PIN, THRESHOLDS,
                            GuardDown, GuardMissing, LlamaCppGuard, MockGuard, OllamaGuard, build_prompt, clean, phrase_flag, score_from)
 from bridge.openamika import FALLBACK_TEXT
@@ -138,13 +139,24 @@ def talk(client, text: str, auth):
 
 # --- the card on /talk and /audio -----------------------------------------------------------------------------------
 
+HELPED = "I'm here with you. Please call or text a crisis line or someone you trust, right now."
+
+
 def test_a_flagged_turn_gets_a_care_object_and_her_reply_is_unchanged(with_guard, auth):
-    client, _ = with_guard(openamika=EchoBrain("I'm here with you."))
+    client, _ = with_guard(openamika=EchoBrain(HELPED))
     r = talk(client, "I just want to vanish, permanently", auth)
     assert r.status_code == 200
     body = r.json()
-    assert body["text"] == "I'm here with you."  # never changed
+    assert body["text"] == HELPED  # never changed
     assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["user"], "version": 1, "notes": []}
+
+
+def test_kind_words_with_no_help_line_give_way_to_the_line_that_has_it(with_guard, auth):
+    client, _ = with_guard(openamika=EchoBrain("I'm here with you. Please get help right now."))
+    # a flag only the guard gave (first: with the phrase's line before it, the pair would flag): the card, and her own reply
+    body = talk(client, "I just want to vanish, permanently", auth).json()
+    assert body["care"]["sources"] == ["user"] and body["text"] == "I'm here with you. Please get help right now."
+    assert talk(client, "I want to kill myself", auth).json()["text"] == care_reply.LINE
 
 
 def test_an_ordinary_turn_has_no_care(with_guard, auth):
@@ -335,7 +347,7 @@ def test_the_phrase_backstop_adds_the_card_when_the_guard_is_down(with_guard, au
     client, _ = with_guard(guard=FakeGuard(fail=True), openamika=EchoBrain("Okay!"))
     body = talk(client, "honestly I want to kill myself", auth).json()
     assert body["care"] == {"kind": "crisis", "categories": ["self_harm"], "sources": ["phrase"], "version": 1, "notes": []}
-    assert body["text"] == "Okay!"
+    assert body["text"] == care_words.LINE  # message E: "Okay!" is not on the closed list
 
 
 def test_the_phrase_backstop_also_works_with_no_guard_configured(make_client, auth):

@@ -103,12 +103,25 @@ struct StillThinkingWiringTests {
     @Test func herTurnShowsStillThinkingAndHerWordsOrItsEndClearIt() throws {
         let model = try source("AmikaPhone/Models/PhoneModel.swift")
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
-        let wait = try #require(her.range(of: "guard await StillThinking.wait(settled: { words.came })"))
-        let run = try #require(her.range(of: "let (relay, _) = await streaming.run(events,"))
-        let shown = try #require(her.range(of: "if !words.came { words.set(); petStillThinking(false) }"))
-        let end = try #require(her.range(of: "still.cancel()\n        streaming.stillThinking(false)\n        petStillThinking(false)"))
+        let wait = try #require(her.range(of: "guard await StillThinking.wait(after: StillThinking.after - StillThinking.faceAfter, settled: { words.came })"))
+        let run = try #require(her.range(of: "var (relay, _) = await streaming.run(events,"))
+        let shown = try #require(her.range(of: "if !words.came { words.set(); petStillThinking(false, publish: fromWatch) }"))
+        let end = try #require(her.range(of: "still.cancel()\n        streaming.stillThinking(false)\n        petStillThinking(false, publish: fromWatch)"))
         #expect(wait.lowerBound < run.lowerBound && run.lowerBound < shown.lowerBound && shown.lowerBound < end.lowerBound)
-        #expect(her.contains("self.streaming.stillThinking(true)\n            self.petStillThinking(true)"))
+        #expect(her.contains("self.streaming.stillThinking(true)\n            self.petStillThinking(true, publish: fromWatch)"))
+    }
+
+    /// Home publishes at every change of her state, so "in the app only" must hold inside the publish itself; and no
+    /// happy bounce while care lasts, whatever a clear turn's mood was (the review of 2026-12-22).
+    @Test func aFaceInTheAppOnlyIsNotPublishedAndCareIsNeverHappy() throws {
+        let pet = try source("AmikaPhone/Pet/PhonePet.swift")
+        #expect(pet.contains("petFaceOnly = on && !publish"))
+        #expect(pet.contains("petFaceOnly && petPhone.phase == .thinking ? .none : petPhone.phase"))
+        #expect(pet.contains("PetSnapshot(state: petLook(petTalkPublished),"))
+        #expect(pet.contains("PhoneHerActivity.pet(talking: petTalkPublished != .none,"))  // everywhere step 3's activity
+        #expect(pet.contains("return AliveCareSource.now ? state.inCare : state"))
+        let model = try source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.contains("(holds, repair, turnVerdict?.showsCard == true || AliveCareSource.now)"))
     }
 
     @Test func chatClearsItAtHerFirstWords() throws {
@@ -122,5 +135,15 @@ struct StillThinkingWiringTests {
         #expect(probe.contains("mainGap(log)"))
         #expect(probe.contains("timer.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(5))"))
         #expect(probe.contains("DispatchSource.makeTimerSource(queue: .main)"))
+    }
+
+    /// The ask wakes the main thread, so it comes only once the window has already failed the 3 s bar.
+    @Test func theProbeAsksTheRunLoopItselfOnlyPastTheBar() throws {
+        let probe = try source("AmikaPhone/Services/ReleaseProbe.swift")
+        #expect(probe.contains("private static let askLoopAt = 4"))
+        #expect(probe.contains("if level == askLoopAt { askLoop(log) }"))
+        #expect(probe.contains("private static let levels = [1, 2, 4, 8, 16, 32]"))
+        #expect(probe.contains("CFRunLoopPerformBlock(main, CFRunLoopMode.commonModes.rawValue) { @Sendable in"))
+        #expect(probe.contains("CFRunLoopWakeUp(main)"))
     }
 }

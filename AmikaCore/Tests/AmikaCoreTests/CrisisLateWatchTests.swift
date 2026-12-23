@@ -114,21 +114,20 @@ struct CrisisLateWatchTests {
 
     @Test func theWatchShowsTheLateLineAndCard() throws {
         let watch = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        #expect(watch.contains("case .talkReply(let r) where r.lateFlag:\n            applyLate(receiver.receive(r, at: now))"))
+        #expect(watch.contains("case .talkReply(let r) where r.lateFlag:\n            if r.id == talkId, r.spokenOnPhone { replySpokenOnPhone = true }  // the iPhone says the line, not the Watch\n            applyLate(receiver.receive(r, at: now))"))
         let late = try #require(watch.range(of: "fileprivate func applyLate(_ step: ReplyReceiver.Step) {"))
-        let body = String(watch[late.upperBound...].prefix(1400))
+        let body = String(watch[late.upperBound...].prefix(1500))
         #expect(body.contains("transcript[i] = late.line"))
         #expect(body.contains("lateCare = TurnVerdicts.stronger(lateCare, care)"))
-        // idea-care: a flagged Quick Idea's care after the turn's own (QuickIdeaCareTests)
-        // review-57 round 5: Home's card and careHere read the same homeCare (EverywhereFlagTests)
-        #expect(watch.contains("var homeCare: CareNotice? { lastCare ?? lateCare ?? IdeaStore.shared.care }"))
-        #expect(watch.contains("CrisisCard.forReply(homeCare, settings: settings)"))
+        // review-64: every card on the Watch is the one WristCard keeps (WristCardTests); a late flag raises it
+        #expect(watch.contains("if let lateCare { cardMoment(.flagged(lateCare)) }"))
+        #expect(watch.contains("CrisisCard.forReply(WristCardStore.shared.care, settings: settings)"))
         #expect(watch.components(separatedBy: "transcriptTurns[talkId] = transcript.count - 1").count == 4)
     }
 
     @Test func theIPhoneSendsItAndGivesSiriTurnsASurface() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }"))
+        #expect(model.contains("guard !wiped(id), LateFlag.isLate(first: first && !doneOnWatch.contains(id), undone: undone) else { return }"))
         #expect(model.contains("chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))"))
         #expect(model.contains("if source == .intent, let card = CrisisCard.forReply(care, settings: settings) {"))
         #expect(model.contains("await AmikaNotifications.shared.postLateCard()"))

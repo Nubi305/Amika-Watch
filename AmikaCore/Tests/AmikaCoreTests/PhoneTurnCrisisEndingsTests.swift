@@ -61,7 +61,8 @@ struct PhoneTurnCrisisEndingsTests {
             _ = r.consume(.sentence(StreamSentence(index: 0, text: "I'm glad you told me.")), now: 1)
             let sent = r.streamBroke(now: 2)
             #expect(try #require(sent.last).care?.showsCard == true)
-            #expect(r.chatLine?.care?.showsCard == true && r.chatLine?.text == "I'm glad you told me.")
+            #expect(r.chatLine?.care?.showsCard == true && CareReply.passes(r.chatLine?.text ?? "")
+                    && r.chatLine?.text.contains("I'm glad you told me.") == true)
         }
     }
 

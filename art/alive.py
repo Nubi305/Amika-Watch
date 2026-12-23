@@ -940,7 +940,7 @@ SOLID_ALPHA = 250              # alpha at or above this is solid: a real soft ma
 BAND_CAP = 0.97                # the cut's soft band never makes the layer solid outside its mask (247 < SOLID_ALPHA)
 DROP_LIMIT = 0.02              # a re-cut patch may lose at most this share of its pixels off the solid head
 MAX_TURN_DEG = 1.8             # head.max_turn_deg written by default: her head turns at most this far
-MAX_TURN_LIMIT = 8.0           # the most a manifest may ask for (the drawn face's own limit)
+MAX_TURN_LIMIT = 8.0           # the most a manifest may ask for (AmikaCore HeadMotion.rollLimit)
 SEAM_TURN_STEP = 0.1           # seam_turn_limit is rounded down to this, degrees
 
 

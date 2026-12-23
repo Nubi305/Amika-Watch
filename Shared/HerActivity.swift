@@ -2,7 +2,7 @@
 // everywhere step 3: her one Live Activity and Dynamic Island while she does something for them. The attributes
 // (the app starts, updates and ends it: PhoneHerActivity; when and what is AmikaCore HerActivityPlan, tested there)
 // and the views the AmikaWidgets extension draws (HerLiveActivity) and the surface showcase screenshots. Her face from
-// the imported pack (AmikaStill), the stand-in otherwise (D-009). A short status only: never words of theirs.
+// the one look source (AmikaStill on `.liveActivity`), the calm one in care. A short status only: never words of theirs.
 // Local updates only (D-005).
 #if os(iOS)
 import ActivityKit
@@ -30,7 +30,7 @@ struct HerActivityView: View {
         switch place {
         case .lockScreen:
             HStack(spacing: 12) {
-                AmikaStill(state: content.face, size: 56)
+                still(56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     state
@@ -41,14 +41,14 @@ struct HerActivityView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
         case .compactLeading:
-            AmikaStill(state: content.face, size: 24)
+            still(24)
         case .compactTrailing:
             trailing.font(.caption2.monospacedDigit()).foregroundStyle(AmikaColor.pink).lineLimit(1).frame(maxWidth: 64)
         case .minimal:
-            AmikaStill(state: content.face, size: 22)
+            still(22)
         case .expanded:
             HStack(spacing: 12) {
-                AmikaStill(state: content.face, size: 52)
+                still(52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Amika").font(.system(.headline, design: .rounded)).foregroundStyle(AmikaColor.pink)
                     state
@@ -98,6 +98,11 @@ struct HerActivityView: View {
         } else {
             Text(timerInterval: Date()...max(Date(), end), countsDown: true)
         }
+    }
+
+    /// Her face: her imported art or the glow (HerLookSource), calm while care holds (HerActivityContent.care).
+    private func still(_ size: CGFloat) -> some View {
+        AmikaStill(state: content.face, size: size, surface: .liveActivity, care: content.care ?? false)
     }
 
     private var spoken: String { "\(content.face.spokenLabel). \(content.line)" }

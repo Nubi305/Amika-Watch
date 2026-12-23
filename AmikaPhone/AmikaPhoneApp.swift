@@ -10,9 +10,13 @@ struct AmikaPhoneApp: App {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
         #endif
+        #if DEBUG || targetEnvironment(simulator)
+        HerLookTestPack.installIfAsked()  // -AmikaUITestLookPack only: a made-up art pack, or none
+        #endif
         ReleaseProbe.startStageLog()  // crash-hunt stall step 1: her turn's stages in the probe's log (simulator only)
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         PhoneCrashShield.shared.start()
+        ArtPackFiles.finishStopped()  // a delete or a switch of her pack that was stopped half way, before anything reads it
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
@@ -29,12 +33,24 @@ struct AmikaPhoneApp: App {
         // research idea #3: a Done or Snooze tapped on the Lock Screen countdown, answered here once it is saved
         ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
-        model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
-        AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
+        model.onScreened = { [weak model] id, source, screened in
+            SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))
+        }
+        // Her face and body keep care through the care episode (not only the hold: review-64 MUST 1). DEBUG:
+        // `-AmikaUITestCare` stands in for a care episode (HomeTouchUITests: a tap in care gets calm), no flagged words.
+        #if DEBUG
+        let careTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITestCare")
+        AliveCareSource.reading = { careTest || SpeaksFirstPhone.careEpisode() }
+        #else
+        AliveCareSource.reading = { SpeaksFirstPhone.careEpisode() }
+        #endif
+        AliveCareSource.refreshed = { [weak model] in model?.publishPet() }  // the Lock Screen's still keeps care too
+        Task { await ArtPackSync.shared.launched() }  // an app update or another pack: widgets and Live Activity drawn again
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneHerMessages.shared.start()  // her-messages step 3: what waits to be sent goes when the app comes in front
         PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneSurfaces.start(model)  // everywhere step 2: her Lock Screen and StandBy widgets follow the app
@@ -52,7 +68,18 @@ struct AmikaPhoneApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaSurfaceShowcase") {
                 SurfaceShowcase().amikaTheme()  // everywhere: her Lock Screen, StandBy and Live Activity surfaces, for screenshots
             } else {
-                PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
+                PhoneFirstRunGate(model: model) {
+                    PhoneRootView(model: model)
+                        // alive-phone step 2: she greets them once Home is shown (after the first run), and again
+                        // each time the app comes back (the scene phase below; OpenGreeting.minGap between).
+                        .task {
+                            PhoneOpenGreeting.rootShown = true
+                            await PhoneOpenGreeting.opened(model: model)
+                            #if DEBUG
+                            await PhoneAttention.uiTestCall(model: model)  // -AmikaUITestCall only
+                            #endif
+                        }
+                }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
                         AppNavigator.shared.open($0)
                         PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
@@ -79,18 +106,27 @@ struct AmikaPhoneApp: App {
                     #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
+                        // docs/briefs/float.md: in the background her frame loop runs only while she floats.
+                        AmikaFloat.shared.sceneChanged(background: phase == .background)
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
+                        AliveArtLibrary.shared.recheck()  // art that could not be read before (the first unlock)
+                        Task { await ArtPackSync.shared.learnKept() }  // and its stamp, if it is still not known
                         model.publishPet()
+                        AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
+                        Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
+                        Task { await PhonePocket.shared.readyAhead() }  // D-27832: her model loaded before their first message
                     }
             }
         }
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
         .onChange(of: scenePhase) { _, phase in
+            // review-62 MUST 2: leaving the screen, Chat's last lines are on disk before iOS can end the app.
+            if phase != .active { PhonePrivateFiles.chatWriter.flush() }
             PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
             PhoneCrashShield.shared.sceneChanged(phase)  // crash-shield: breadcrumbs written, the running marker cleared
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
@@ -122,8 +158,13 @@ struct AmikaPhoneApp: App {
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
+                    await HerFocusFilter.readNow()  // her-morning: a filter they changed or removed meanwhile
+                    await PhoneLockVisit.plan(settings: model.settings)  // her-morning: after her lines, which come first
                 }
             }
+        }
+        .onChange(of: model.settings.quietHours) {
+            Task { await PhoneLockVisit.plan(settings: model.settings) }  // her-morning: a waiting visit never lands in them
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
@@ -131,6 +172,18 @@ struct AmikaPhoneApp: App {
             // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
             await PhoneMorningTrigger.checkSleep(settings: model.settings)
             await PhoneRecap.plan(settings: model.settings)
+            // awake, first part (the lead, D-27834): what each opening books a day or a week ahead is booked again at
+            // this wake, so her check-ins, the birthdays and what they asked her to bring up go on through days the
+            // app is not opened. Each pass leaves what is booked when its source does not answer and books nothing in
+            // a care episode, as at an opening. Not the leave-time nudges (PhoneLeaveTime asks where they are with the
+            // app in front, and a pass without a place would plan from no events) and nothing that asks her mind or
+            // starts a Live Activity. How often iOS gives this wake: not measured.
+            if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+                await PhoneBirthdays.pass()
+                await PhoneHerNotes.pass()
+                await PhoneHabits.shared.pass()
+                await PhoneHabits.shared.pushToWatch()
+            }
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

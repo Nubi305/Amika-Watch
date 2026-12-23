@@ -1,7 +1,7 @@
-// Her full body, alive (docs/briefs/alive-body.md, step 1). What she does each instant is AliveDirector's (with its
-// BodyLife) and what she looks like is BodyFigure's, both in AmikaCore and tested on Linux; this file only draws that
-// scene. Behind the person's switch, Settings > Appearance > "Show her full body" (FullBodySwitch); off, every screen
-// keeps the bust (AmikaAvatar) exactly as before.
+// Her full body, alive (docs/briefs/alive-body.md). What she does each instant is AliveDirector's (with its BodyLife),
+// in AmikaCore and tested on Linux; what she looks like is her art pack's (HerLookSource, Shared/HerLook.swift). Behind
+// the person's switch, Settings > Appearance > "Show her full body" (FullBodySwitch); off, every screen keeps the
+// bust (AmikaAvatar).
 import SwiftUI
 import AmikaCore
 #if canImport(UIKit)
@@ -13,6 +13,7 @@ enum FullBodySwitch {
     static let key = "amika.fullBody.enabled"
     static let defaultOn = false
     static let title = "Show her full body"
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? defaultOn }
     /// Set once the switch has been turned on for an installed full-body pack.
     static let autoOnKey = "amika.fullBody.autoOnForArt"
 
@@ -23,6 +24,18 @@ enum FullBodySwitch {
         guard !defaults.bool(forKey: autoOnKey) else { return }
         defaults.set(true, forKey: autoOnKey)
         defaults.set(true, forKey: key)
+    }
+}
+
+/// Home's wander this instant (HomeStage sets it; HomeWander in AmikaCore). nil: she stands where she is drawn.
+private struct HomeWalkKey: EnvironmentKey {
+    static let defaultValue: WanderFrame? = nil
+}
+
+extension EnvironmentValues {
+    var homeWalk: WanderFrame? {
+        get { self[HomeWalkKey.self] }
+        set { self[HomeWalkKey.self] = newValue }
     }
 }
 
@@ -37,8 +50,8 @@ enum AliveHour {
     }
 }
 
-/// Her full body, drawn from BodyFigure's scene, `height` points tall at `framing`'s aspect. Same accessibility as the
-/// bust ("amikaFace", her state in a few words), so every screen and audit reads her the same.
+/// Her whole figure from her art pack, `height` points tall, else the placeholder (HerLookSource). Same accessibility
+/// as the bust ("amikaFace", her state in a few words), so every screen and audit reads her the same.
 struct AliveBodyView: View {
     let state: PetState
     var framing: BodyFraming = .threeQuarter
@@ -49,67 +62,62 @@ struct AliveBodyView: View {
     @State private var box = AliveDirectorBox()
     /// everywhere step 5: 60 frames a second while a gesture, clip or change moves her, 20 while only her idle does.
     @State private var moving = true
+    /// Home's wander this instant (HomeWander; nil elsewhere): she steps, or loops the pack's walk clip.
+    @Environment(\.homeWalk) private var walk
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
 
-    /// Her figure's width over its height as drawn: the pack's full-body canvas, else `framing`'s.
+    /// Her figure's width over its height as drawn: the pack's full-body canvas, its bust's when that is all it has,
+    /// else `framing`'s (the rigged body, the 3D model's room and the placeholder).
     @MainActor
     static func aspect(framing: BodyFraming) -> Double {
-        if let canvas = AliveArtLibrary.shared.fullBody?.manifest.canvas {
-            return canvas.width / max(canvas.height, 1)
-        }
-        return framing.aspect
+        let now = HerLookSource.now(on: .here)
+        guard now.look == .artPack, let manifest = (now.wholeBody ?? now.bust)?.manifest,
+              now.wholeBody != nil || manifest.body == nil else { return framing.aspect }
+        return manifest.canvas.width / max(manifest.canvas.height, 1)
     }
 
     var body: some View {
-        // Her painted whole body from the pack (art/MANIFEST.md "Full body"), else the drawn body (the fallback).
-        if let art = AliveArtLibrary.shared.fullBody {
-            let canvas = art.manifest.canvas
-            let fit = PhoneHomeLayout.fullBodyFrame(canvasWidth: canvas.width, canvasHeight: canvas.height,
-                                                    face: Double(height), windowWidth: Double(maxWidth), padding: 0)
-            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art)
-                .frame(width: max(CGFloat(fit.width), 1), height: height, alignment: .top)
+        let now = HerLookSource.now(on: .here)
+        if let art = now.wholeBody {
+            painted(art)  // art/MANIFEST.md "Full body"
+        } else if let art = now.bust, art.manifest.body != nil {
+            rigged(art)  // art/MANIFEST.md "Body", D-2701
+        } else if let art = now.bust {
+            painted(art)  // a pack with her head and shoulders only
         } else {
-            drawn
+            HerPlaceholder(state: state, width: min(height * CGFloat(framing.aspect), maxWidth), height: height)
         }
     }
 
-    private var drawn: some View {
+    /// Her picture whole, fitted into `height` and `maxWidth`.
+    private func painted(_ art: AliveArtSet) -> some View {
+        let canvas = art.manifest.canvas
+        let fit = PhoneHomeLayout.fullBodyFrame(canvasWidth: canvas.width, canvasHeight: canvas.height,
+                                                face: Double(height), windowWidth: Double(maxWidth), padding: 0)
+        return AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art)
+            .frame(width: max(CGFloat(fit.width), 1), height: height, alignment: .top)
+    }
+
+    private func rigged(_ art: AliveArtSet) -> some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AlivePace.bodyInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                  conditions: conditions, moving: moving))
+        let full = AliveEnvironment.bodyFrameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase)
+        let interval = AliveDebug.interval(AlivePace.paced(full, state: state, speaking: VoiceMouth.shared.on,
+                                                           moving: moving || walk?.walking == true))
+        let size = CGSize(width: height * CGFloat(framing.aspect), height: height)
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
-            let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths)
-            let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
-                                  reduceMotion: alive.still || AliveDebug.testing)
-            // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
-            let sprites = BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: alive)
-            let oldSprites = alive.outgoing.flatMap {
-                BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0, ownsClipCache: false)
-            }
-            let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced)
-            // Emotion change: the old look under the new one while it fades in (AliveFrame.outgoing, as AliveFace).
-            let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced) }
-            let opacity = alive.incomingOpacity
-            let view = framing.view
-            let canvasView = sprites == nil ? nil : AliveArtLibrary.shared.art?.manifest.body?.canvasRect(framing)
-            let dimmed = luminanceReduced
-            Canvas { context, size in
-                if let sprites, let canvasView {
-                    if let oldSprites { BodySprites.draw(oldSprites, view: canvasView, size: size, in: &context) }
-                    context.opacity = opacity * (dimmed ? 0.7 : 1)
-                    BodySprites.draw(sprites, view: canvasView, size: size, in: &context)
-                } else {
-                    if let old { BodyCanvas.draw(old, view: view, size: size, in: &context) }
-                    context.opacity = opacity
-                    BodyCanvas.draw(scene, view: view, size: size, in: &context)
-                }
-                BodyFrameProbe.end(started)
-            }
+            let alive = box.frame(at: context.date, state: state, conditions: conditions, clips: art.manifest.clipLengths,
+                                  walk: walk)
+            // The pack's walk clip faces right: drawn mirrored while she walks left (only the clip; her front-facing
+            // idle body never is).
+            let mirror = (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk
+            HerFigureView(figure: HerLookSource.figure(art, frame: alive, framing: framing), box: size,
+                          dimmed: luminanceReduced, mirrored: mirror, started: started)
         }
-        .frame(width: height * CGFloat(framing.aspect), height: height)
+        .frame(width: size.width, height: size.height)
         .onAppear { [box] in box.onPaceChange = { moving = $0 } }
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
@@ -119,6 +127,24 @@ struct AliveBodyView: View {
             if BodyFrameProbe.enabled {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     Text(BodyFrameProbe.summary).font(.caption2).accessibilityIdentifier("bodyFrameProbe")
+                }
+            }
+            if BodyFrameProbe.auditBait {
+                VStack {
+                    // Words nobody can read: nearly white on white, a fixed size, cut off.
+                    Text("Bait words nobody can read")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color(white: 0.88))
+                        .lineLimit(1)
+                        .frame(width: 120, height: 24)
+                        .background(Color.white)
+                        .accessibilityIdentifier("bodyAuditBaitText")
+                    Button("Bait") {}
+                        .buttonStyle(.plain)
+                        .font(.system(size: 6))
+                        .frame(width: 10, height: 10)
+                        .clipped()
+                        .accessibilityIdentifier("bodyAuditBait")
                 }
             }
         }
@@ -145,6 +171,24 @@ enum BodySprites {
     @MainActor
     static func resolve(art: AliveArtSet?, frame: AliveFrame, ownsClipCache: Bool = true) -> [Item]? {
         guard let art, let list = art.manifest.bodyDrawList(for: frame) else { return nil }
+        return items(list, art: art, frame: frame, ownsClipCache: ownsClipCache)
+    }
+
+    /// The gesture over her painted whole body this frame (AliveManifest.paintedClip); nil: none plays, or a picture of
+    /// it is missing, and her painted body shows as it is.
+    @MainActor
+    static func overPainted(art: AliveArtSet, frame: AliveFrame, ownsClipCache: Bool = true) -> (items: [Item], covers: Bool)? {
+        guard art.manifest.isFullBody, art.manifest.clips?.isEmpty == false else { return nil }
+        guard let clip = art.manifest.paintedClip(for: frame) else {
+            if ownsClipCache { AliveClipCache.clear() }
+            return nil
+        }
+        return items(clip.draws, art: art, frame: frame, ownsClipCache: ownsClipCache).map { ($0, clip.covers) }
+    }
+
+    @MainActor
+    private static func items(_ list: [AliveManifest.BodyDraw], art: AliveArtSet, frame: AliveFrame,
+                              ownsClipCache: Bool) -> [Item]? {
         let playing = art.manifest.playingClipFrame(for: frame)
         if playing == nil, ownsClipCache { AliveClipCache.clear() }
         var items: [Item] = []
@@ -161,7 +205,7 @@ enum BodySprites {
                     continue
                 }
             }
-            // A missing image would leave a hole in her: draw the vector body instead.
+            // A missing image would leave a hole in her: her bust is drawn instead (HerLookSource.figure).
             guard let image = art.image(draw.file) else { return nil }
             items.append(Item(image: image, draw: draw))
         }
@@ -308,49 +352,18 @@ enum AliveClipCache {
     static var holdsFrames: Bool { cache.clip != nil }
 }
 
-/// Draws a VScene into a Canvas, `view` (design units) fitted into `size`.
-enum BodyCanvas {
-    static func draw(_ scene: VScene, view: VRect, size: CGSize, in context: inout GraphicsContext) {
-        let k = min(size.width / CGFloat(view.width), size.height / CGFloat(view.height))
-        var c = context
-        c.translateBy(x: (size.width - CGFloat(view.width) * k) / 2, y: (size.height - CGFloat(view.height) * k) / 2)
-        c.scaleBy(x: k, y: k)
-        c.translateBy(x: -CGFloat(view.x), y: -CGFloat(view.y))
-        for shape in scene.shapes {
-            let path = Self.path(shape.path)
-            var layer = c
-            layer.opacity = context.opacity * shape.opacity
-            if let fill = shape.fill { layer.fill(path, with: .color(Color(amikaHex: fill))) }
-            if let stroke = shape.stroke {
-                layer.stroke(path, with: .color(Color(amikaHex: stroke)),
-                             style: StrokeStyle(lineWidth: CGFloat(shape.lineWidth), lineCap: .round, lineJoin: .round))
-            }
-        }
-    }
-
-    static func path(_ v: VPath) -> Path {
-        var p = Path()
-        for command in v.commands {
-            switch command {
-            case .move(let q): p.move(to: CGPoint(x: q.x, y: q.y))
-            case .line(let q): p.addLine(to: CGPoint(x: q.x, y: q.y))
-            case .curve(let c1, let c2, let q):
-                p.addCurve(to: CGPoint(x: q.x, y: q.y), control1: CGPoint(x: c1.x, y: c1.y), control2: CGPoint(x: c2.x, y: c2.y))
-            case .close: p.closeSubpath()
-            }
-        }
-        return p
-    }
-}
-
 /// DEBUG, with `-AmikaBodyFrameProbe` only: how long each frame of her body takes to build and draw, read by the
 /// frame-time UI test from a small label under her ("frames N p50 X ms p95 Y ms"). Release: nothing. The Canvas
 /// draws off the main actor's isolation, so the times are kept behind a lock.
 enum BodyFrameProbe {
     #if DEBUG
     static let enabled = ProcessInfo.processInfo.arguments.contains("-AmikaBodyFrameProbe")
+    /// Words on her that nobody can read and a button far too small to tap, so a UI test can show the accessibility
+    /// audit fails on both, by name.
+    static let auditBait = ProcessInfo.processInfo.arguments.contains("-AmikaBodyAuditBait")
     #else
     static let enabled = false
+    static let auditBait = false
     #endif
     private static let lock = NSLock()
     nonisolated(unsafe) private static var times: [Double] = []

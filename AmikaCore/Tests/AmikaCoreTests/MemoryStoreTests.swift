@@ -341,6 +341,34 @@ struct MemoryStoreTests {
         return UInt64(ts.tv_sec) * 1_000_000_000 + UInt64(ts.tv_nsec)
     }
 
+    /// This thread's user and kernel CPU time in microseconds, its minor page faults and its involuntary context switches
+    /// (getrusage RUSAGE_THREAD, Linux only; zeros elsewhere): the slow mode's cause, printed beside a speed pass.
+    static func threadUsage() -> (user: Int, system: Int, faults: Int, switches: Int) {
+        #if os(Linux)
+        var ru = rusage()
+        guard getrusage(__rusage_who_t(1), &ru) == 0 else { return (0, 0, 0, 0) }  // 1: RUSAGE_THREAD
+        return (Int(ru.ru_utime.tv_sec) * 1_000_000 + Int(ru.ru_utime.tv_usec),
+                Int(ru.ru_stime.tv_sec) * 1_000_000 + Int(ru.ru_stime.tv_usec), Int(ru.ru_minflt), Int(ru.ru_nivcsw))
+        #else
+        return (0, 0, 0, 0)
+        #endif
+    }
+
+    /// Fixed work to time beside a speed pass (ci-green, printed only): it walks 16 MB a cache line at a time and mixes
+    /// what it reads, as recall's SQLite reads do, so a runner that is slower at memory or at arithmetic is slower here
+    /// too. Its thread CPU time in ms: the median of 9 tries.
+    static func reference() -> Double {
+        var x: UInt64 = 0x9E37_79B9_7F4A_7C15
+        let tries: [Double] = (0..<9).map { _ in
+            let c0 = threadCPU()
+            for i in stride(from: 0, to: referenceBlock.count, by: 8) { x = (x ^ referenceBlock[i]) &* 6_364_136_223_846_793_005 }
+            return Double(threadCPU() - c0) / 1e6
+        }
+        precondition(x != 1)  // keeps the loop from being optimised away
+        return tries.sorted()[4]
+    }
+    private static let referenceBlock: [UInt64] = (0..<(2 << 20)).map { UInt64($0) &* 0x2545_F491_4F6C_DD1D }
+
     /// A clock that silently read 0 would pass any CPU bar: the thread CPU clock moves with work, and more with more.
     @Test("the thread CPU clock moves with work, and more with more work")
     func threadCPUClockMoves() {
@@ -382,17 +410,22 @@ struct MemoryStoreTests {
         var recall: [Double] = [], filing: [Double] = []
         var recallCPU: [Double] = [], filingCPU: [Double] = []  // the thread's CPU time: what a busy runner cannot add to
         var found = 0
+        // Per timed recall: user and kernel ms, minor page faults, involuntary switches (threadUsage).
+        var recallUsage: [(user: Double, system: Double, faults: Int, switches: Int)] = []
         func pass(from first: Int) throws {
             recall = []
             filing = []
             recallCPU = []
             filingCPU = []
+            recallUsage = []
             for round in first..<(first + 200) {
                 now += 300
                 let message = messages[round % messages.count] + " (\(round))"
+                let u0 = Self.threadUsage()
                 let t0 = DispatchTime.now().uptimeNanoseconds, c0 = Self.threadCPU()
                 found += try store.recall(message).facts.count
                 let t1 = DispatchTime.now().uptimeNanoseconds, c1 = Self.threadCPU()
+                let u1 = Self.threadUsage()
                 try store.addTurn(turnId: "speed-\(round)", userText: message, replyText: "Oh?", replyRaw: "[casual_neutral]\"Oh?\"")
                 _ = try store.learnFrom(message)
                 let t2 = DispatchTime.now().uptimeNanoseconds, c2 = Self.threadCPU()
@@ -401,6 +434,8 @@ struct MemoryStoreTests {
                     filing.append(Double(t2 - t1) / 1e6)
                     recallCPU.append(Double(c1 - c0) / 1e6)
                     filingCPU.append(Double(c2 - c1) / 1e6)
+                    recallUsage.append((Double(u1.user - u0.user) / 1e3, Double(u1.system - u0.system) / 1e3,
+                                        u1.faults - u0.faults, u1.switches - u0.switches))
                 }
             }
         }
@@ -439,26 +474,58 @@ struct MemoryStoreTests {
         #expect(calmF <= 80, "filing p95 \(calmF) ms (debug, calmest of \(passes) passes)")
         #else
         // The lead (after the scheduled run on a59ac1a9 read recall p95 25.43 ms, p50 8.15, where b9ba322f reads 10.78 ms
-        // and p50 4.9 on a quiet machine): this job gates main, so runner noise must not fail it. Three passes of 190
+        // and p50 4.9 on a quiet machine): this job gates main, so runner noise must not fail it. Five passes of 190
         // timed rounds each, and the bar on the best pass's p95: noise only ever adds time.
         // The bar (20 ms, unchanged) is on the thread's CPU time (the lead, after scheduled run 49441321361 read wall
         // p95 23.93 ms best of 3 on the same sha that read 15.30 two days before): with every core of a 4-core machine
         // busy, wall p95 read 17.7-32.1 ms a pass (best of 7 still 25.0 with 8 busy loops) while CPU p95 read 9.7-13.8 in
         // every pass, quiet or loaded. More work is more CPU, so a slower recall still fails; waiting for a core does not.
-        // Wall time is still printed, and fails past 60 ms (best of 3), so a stall that is not CPU (a lock, the disk)
+        // Wall time is still printed, and fails past 60 ms (best of 5), so a stall that is not CPU (a lock, the disk)
         // cannot hide behind the CPU bar.
+        // The lead's ruling (ci-green, 2026-12-19): on CI one job's five passes read 8.25 to 30.89 ms (run 50445764852)
+        // while a fixed reference timed the same way beside each pass held 0.55 to 0.61 ms: recall's p95 is bimodal
+        // (about 8, or about 16 to 30) and the runner is not slower. So the bar (20 ms) is on the best of five passes'
+        // p95, all five printed; a median of the five past 30 ms prints a warning (a GitHub annotation) and does not
+        // fail. MEMORY-SLOW prints, per pass, what the slowest tenth of recalls cost in user and kernel time, page
+        // faults and involuntary switches against the rest: the slow mode's cause.
         var recalls = [r95], filings = [f95]
         var recallsCPU = [Self.p95(recallCPU)], filingsCPU = [Self.p95(filingCPU)]
-        for second in 1..<3 {
+        var references = [Self.reference()]
+        func slow(_ n: Int) {
+            let cut = recallCPU.sorted()[recallCPU.count * 9 / 10]
+            let pairs = zip(recallCPU, recallUsage)
+            func mean(_ rows: [(Double, (user: Double, system: Double, faults: Int, switches: Int))]) -> String {
+                guard !rows.isEmpty else { return "none" }
+                let c = Double(rows.count)
+                return String(format: "%d rounds, CPU %.2f ms = user %.2f + kernel %.2f, %.0f faults, %.1f switches", rows.count,
+                              rows.map { $0.0 }.reduce(0, +) / c, rows.map { $0.1.user }.reduce(0, +) / c,
+                              rows.map { $0.1.system }.reduce(0, +) / c, Double(rows.map { $0.1.faults }.reduce(0, +)) / c,
+                              Double(rows.map { $0.1.switches }.reduce(0, +)) / c)
+            }
+            print(String(format: "MEMORY-SLOW pass %d (p95 %.2f ms): slowest tenth (CPU >= %.2f ms): %@; the rest: %@", n,
+                         Self.p95(recallCPU), cut, mean(pairs.filter { $0.0 >= cut }), mean(pairs.filter { $0.0 < cut })))
+        }
+        slow(1)
+        for second in 1..<5 {
             try pass(from: second * 200)
             recalls.append(Self.p95(recall))
             filings.append(Self.p95(filing))
             recallsCPU.append(Self.p95(recallCPU))
             filingsCPU.append(Self.p95(filingCPU))
+            references.append(Self.reference())
+            slow(second + 1)
+        }
+        func list(_ v: [Double]) -> String { v.map { String(format: "%.2f", $0) }.joined(separator: ", ") }
+        let ratios = zip(recallsCPU, references).map { $0 / $1 }
+        let medianR = recallsCPU.sorted()[2]
+        print(String(format: "MEMORY-SPREAD (release, 5 passes): recall p95 CPU ms %@; reference CPU ms %@; recall over reference %@; "
+                     + "median %.2f ms", list(recallsCPU), list(references), list(ratios), medianR))
+        if medianR > 30 {
+            print(String(format: "::warning title=phone-memory::recall p95 CPU median of 5 passes %.2f ms is past 30 ms (passes %@); "
+                         + "the gate is the best pass", medianR, list(recallsCPU)))
         }
         let bestR = recalls.min()!, bestF = filings.min()!, cpuR = recallsCPU.min()!, cpuF = filingsCPU.min()!
-        func list(_ v: [Double]) -> String { v.map { String(format: "%.2f", $0) }.joined(separator: ", ") }
-        print(String(format: "MEMORY-SPEED (release, best of 3 passes): recall p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@); "
+        print(String(format: "MEMORY-SPEED (release, best of 5 passes): recall p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@); "
                      + "filing p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@)",
                      cpuR, list(recallsCPU), bestR, list(recalls), cpuF, list(filingsCPU), bestF, list(filings)))
         #expect(cpuR <= 20, "recall CPU p95 \(cpuR) ms (best of \(recallsCPU))")

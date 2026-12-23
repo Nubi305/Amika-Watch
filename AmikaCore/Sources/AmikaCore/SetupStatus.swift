@@ -61,21 +61,35 @@ public enum MindMemory {
         case notMeasured
     }
 
+    /// Each mind's measured peak, by its GGUF's sha256, for the mind the person chose (mind-up's "Which mind"). Gemma 3
+    /// 4B: `needed` above (macOS runner). Gemma 4 12B QAT Q4_0: 7,816,986,624 B peak RSS on Linux CPU, llama-server
+    /// b13004 at this engine's shape (ctx 4096, batch 512, one sequence, no CPU repack, a 2,436-token turn and its
+    /// reply; gemma3 gave 2,926,223,360 B the same way), mind-up 2026-12-21. Not measured on a phone.
+    public static let measuredPeak: [String: UInt64] = [
+        "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": needed,
+        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": 7_816_986_624 as UInt64,
+    ]
+
+    /// The bar for the mind with this file: its measured peak, or `needed` for a file not measured here.
+    public static func needed(forMindSHA256 sha256: String?) -> UInt64 {
+        sha256.flatMap { measuredPeak[$0.lowercased()] } ?? needed
+    }
+
     public static let withoutHerMind = "Without her mind, Amika still answers as Lite: shorter replies, on this iPhone."
 
     /// `availableBytes`: os_proc_available_memory, what the app may still allocate; nil or 0 is unknown.
-    public static func verdict(availableBytes: UInt64?) -> Verdict {
+    public static func verdict(availableBytes: UInt64?, needed bar: UInt64 = needed) -> Verdict {
         guard let availableBytes, availableBytes > 0 else { return .notMeasured }
-        return availableBytes >= needed ? .enough : .tooLittle(available: availableBytes)
+        return availableBytes >= bar ? .enough : .tooLittle(available: availableBytes)
     }
 
     /// The line under her mind's ask, or nil when there is enough.
-    public static func line(_ verdict: Verdict) -> String? {
+    public static func line(_ verdict: Verdict, needed bar: UInt64 = needed) -> String? {
         switch verdict {
         case .enough:
             return nil
         case .tooLittle(let available):
-            return "Her mind needs about \(SetupBytes.text(Int64(needed))) of memory while she thinks, and this iPhone "
+            return "Her mind needs about \(SetupBytes.text(Int64(bar))) of memory while she thinks, and this iPhone "
                 + "gives Amika \(SetupBytes.text(Int64(available))) now. You can still download her mind, but it may not load. "
                 + withoutHerMind
         case .notMeasured:
@@ -206,6 +220,7 @@ public enum SetupMind: Sendable, Equatable {
         case .checksum: "The download failed its check. Nothing was kept."
         case .network: "The download stopped: no connection. Try again when this iPhone is online."
         case .notAllowed: "The download's address is not one Amika trusts, so nothing was fetched. Try again later."
+        case .refused: "The download stopped: this iPhone didn't start it. Try again."
         case .disk:
             shortBy.map { "This iPhone ran out of space. Free \(SetupBytes.text($0)), then tap Check again." }
                 ?? "This iPhone ran out of space. Free some space, then try again."
@@ -244,9 +259,13 @@ public struct SetupInputs: Sendable, Equatable {
     public var expiry: SideloadExpiry.Status
     /// Real tasks step 3: "Turn on everything" has walked the iOS permissions once (the optional row is then done).
     public var abilitiesWalked: Bool
+    /// Her mind's percentage went back, and why (bar-fix): said on its row while it downloads or is paused.
+    public var mindRestart: ModelRestart?
 
     public init(mind: SetupMind, spaceShortBy: Int64? = nil, watch: WatchLink, hello: SetupHello.State = .idle,
-                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown, abilitiesWalked: Bool = false) {
+                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown, abilitiesWalked: Bool = false,
+                mindRestart: ModelRestart? = nil) {
+        self.mindRestart = mindRestart
         self.mind = mind
         self.spaceShortBy = spaceShortBy
         self.watch = watch
@@ -394,6 +413,7 @@ public struct SetupStatus: Sendable, Equatable {
         func row(_ line: String, _ state: SetupRowState, _ action: SetupAction?) -> SetupRow {
             SetupRow(id: .mind, line: line, state: state, action: action)
         }
+        let wentBack = inputs.mindRestart.map { ". " + MindDownloadText.startedOver($0) } ?? ""
         switch inputs.mind {
         case .unavailable:
             return row("Not offered in this version. She answers as \"lite\", on this iPhone.", .notApplicable, nil)
@@ -404,14 +424,14 @@ public struct SetupStatus: Sendable, Equatable {
             return row("Not downloaded yet (\(SetupBytes.text(bytes))). Until then she answers as \"lite\".", .needsAction,
                        .downloadMind)
         case .downloading(let done, let total):
-            let line = "Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))"
+            let line = "Downloading: \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))" + wentBack
             if let short = inputs.spaceShortBy {  // review E2: the disk is filling mid-download
-                return row(line + ". This iPhone is nearly full: free \(SetupBytes.text(short)) so it can finish.",
+                return row(line + (wentBack.isEmpty ? "." : "") + " This iPhone is nearly full: free \(SetupBytes.text(short)) so it can finish.",
                            .needsAction, .checkSpace)
             }
             return row(line, .inProgress, nil)
         case .paused(let done, let total):
-            return row("Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))", .needsAction,
+            return row("Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))" + wentBack, .needsAction,
                        .resumeMind)
         case .waitingForWiFi(let done, let total):
             return row("Waiting for Wi-Fi (\(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total)))",
@@ -438,8 +458,7 @@ public struct SetupStatus: Sendable, Equatable {
         if !link.activated { return row("Looking for your Watch...", .waiting, nil) }  // nothing to say hello to yet
         if !link.paired { return row("No Apple Watch is paired with this iPhone.", .needsAction, .pairWatch) }
         if !link.appInstalled {
-            return row("Amika is not on your Watch yet. In the Watch app, find Amika under Available Apps and tap Install.",
-                       .needsAction, .installOnWatch)
+            return row(SetupWatchInstall.rowLine, .needsAction, .installOnWatch)
         }
         switch inputs.hello {
         case .answered:
@@ -477,6 +496,30 @@ public struct SetupStatus: Sendable, Equatable {
             return SetupRow(id: .expiry, line: "This install has expired.", state: .needsAction, action: .renewInstall)
         }
     }
+}
+
+// MARK: - Amika's Watch app: the exact way to install it
+
+/// Amika is not on the Watch yet (docs/briefs/first-run.md, step 4): the exact path, both ways, in one place. The row
+/// updates itself: PhoneSetup reads WCSession.isWatchAppInstalled every second, and the hello follows once it is.
+public enum SetupWatchInstall {
+    public static let line = "Amika is not on your Watch yet."
+    /// The two ways, one short paragraph each. TestFlight first (review-56): a TestFlight build is not in the Watch's
+    /// App Store Purchased list. DEVICE CHECK: TestFlight's exact words for the Watch install, and that Available Apps
+    /// lists a TestFlight build, are not measured on a device here (`deviceCheck`).
+    public static let ways = [
+        "In TestFlight on your iPhone: open Amika, then install it on your Apple Watch.",
+        "Or in the Watch app on your iPhone: My Watch \u{2192} Available Apps \u{2192} Amika \u{2192} Install.",
+    ]
+    /// What a device has to confirm about `ways` (the report's "not measured" list).
+    public static let deviceCheck = "TestFlight's wording for installing on Apple Watch, and Available Apps listing a TestFlight build"
+    /// The Setup card's row: the line and both ways.
+    public static var rowLine: String { ([line] + ways).joined(separator: " ") }
+    /// The button: the iPhone's Watch app. iOS documents no link to a page inside it, so it opens on My Watch; that
+    /// it opens at all is not measured on a device here (the scheme is itms-watchs://).
+    public static let openWatchApp = "Open the Watch app"
+    public static let appURL = "itms-watchs://"
+    public static let updates = "This updates by itself once Amika is on your Watch."
 }
 
 // MARK: - The Watch's one line

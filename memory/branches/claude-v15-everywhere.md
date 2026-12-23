@@ -266,3 +266,29 @@ Why: one of the two quick fixes the lead listed for everywhere round 5.
 The person's rule, relayed by the lead: "the built-in drawn artwork is deleted everywhere — widgets, Lock Screen, StandBy, Dynamic Island, Live Activities, notifications with her face included. Her look comes only from her imported 3D model or her approved art pack, else a neutral non-character placeholder." The worker one-look (claude/v15-one-look) owns the deletion and the single look-source function. Other workers route their surfaces through it once it lands and add no drawing or fallback art of their own.
 
 <!-- librarian {"since":"2026-12-22","evidence":["79e0347f:L3509 tool","79e0347f:L3532 agent"],"by":["claude-code"]} -->
+
+## F-art-34600 one-look is not in batch68 (7b971b613)
+`git merge-base --is-ancestor origin/claude/v15-one-look 7b971b613` reported one-look-not-in, so the one-look deletion of built-in drawn art is not on the merged base. AmikaStill already routes through the one look source (HerLookSource, Shared/HerLook.swift; AmikaCore HerLook.swift).
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3586 tool","79e0347f:L3608 agent"],"by":["claude-code"]} -->
+
+## F-merge-34604 Merging origin/claude/v15-batch68 (7b971b613) into the everywhere branch conflicts in ten files
+Merging `origin/claude/v15-batch68` at 7b971b613 into the everywhere branch gave 'Automatic merge failed' with ten conflicts: AmikaCore/Tests/AmikaCoreTests/CrisisLateWatchTests.swift, AmikaPhone/Models/PhoneModel.swift, AmikaPhone/Pet/PhonePet.swift, AmikaPhone/Services/ModelDownloads.swift, AmikaPhone/Services/PhoneHerMessages.swift (add/add, both sides have the file), AmikaWatch/Services/HourlyScheduler.swift, AmikaWatch/ViewModels/WatchViewModel.swift, Shared/AliveBodyView.swift, docs/compile/REQUEST.md, and one more. Hunks were read with awk over the unmerged files before resolving.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3567 tool","79e0347f:L3581 tool","79e0347f:L3598 tool"],"by":["claude-code"]} -->
+
+## F-phone-34601 Her fixed prefix is read ahead of the first message (batch68 7b971b613)
+After the load-ahead, once her model is loaded and has read nothing, MindGovernor.prime reads her fixed prefix (BrainPersona.primeRequest) so their first message reads only its own words. Before this change the first read was 2,664 tokens and 39 s (Stability 51292323551); on candidate 2 it was 2,585 tokens and 35.7 s (Compile 51316919168). Rules each have a test that fails if the guard is removed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3568 tool"],"by":["claude-code"]} -->
+
+## F-ship-34600 Candidate 2 (claude/v15-batch67) is held; its screens run failed
+Candidate 2 (`claude/v15-batch67` at 381f396be) is held (F-release-27800): its screens run 51317083583 (job 158556315892) failed. Most of that is the harness, but release-qa lists five app faults; the person is on build 51, which fails setup and the crisis line. Fix branch: `claude/v15-ship-fix` from batch68, brief docs/briefs/ship-fix.md; candidate 3 is cut from batch68 with the lead's fixes (D-27839).
+Unsure (self-check): The note says release-qa lists five app faults, but the brief says release-qa lists five things that look like the app, and that each must be fixed or shown with evidence not to be the app. The transcript: "release-qa lists five things that look like the app" (L3690).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["79e0347f:L3690 tool"],"by":["claude-code"]} -->
+
+## F-tools-34602 Decision ids D-27830 and D-27838 are not in context-librarian
+`node .context-librarian/cli.mjs show D-27830 D-27838` returned 'no entry' for both. The commits of batch68 cite them, so read the commit message for the reason.
+
+<!-- librarian {"since":"2026-12-23","evidence":["79e0347f:L3655 tool"],"by":["claude-code"]} -->

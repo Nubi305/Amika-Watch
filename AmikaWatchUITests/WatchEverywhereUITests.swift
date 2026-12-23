@@ -2,7 +2,7 @@
 import XCTest
 
 /// everywhere step 4 (docs/briefs/everywhere.md): her Watch-face complications (circular, corner, rectangular), the
-/// wrist-raise greeting and the Always On display on and off, drawn in the app's surface showcase (stand-in art,
+/// wrist-raise greeting and the Always On display on and off, drawn in the app's surface showcase (nothing imported: the glow,
 /// made-up data; XCUITest can't reach a Watch face), in light and dark and at the largest text size. Screenshots go to
 /// the CI log.
 final class WatchEverywhereUITests: XCTestCase {

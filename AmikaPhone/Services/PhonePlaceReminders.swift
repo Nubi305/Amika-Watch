@@ -262,9 +262,11 @@ final class PhonePlaceReminders {
 
     /// The hands' yes: watch it. nil when it is watched, else her line for why not (said, and shown in Settings).
     func set(_ order: PlaceRemindOrder) async -> String? {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        if settings.authorizationStatus == .denied { return HandsLine.notAllowed }
-        if settings.authorizationStatus == .notDetermined {
+        let status = await Deadline.value(within: AwaitBound.settings) { () async -> UNAuthorizationStatus? in
+            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        }
+        if status == .denied { return HandsLine.notAllowed }
+        if status == .notDetermined {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         }
         let failed = await core.set(order, now: Date())
@@ -287,7 +289,10 @@ final class PhonePlaceReminders {
             let span = HandsPlaces.routeMeters * 2
             request.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: span, longitudinalMeters: span)
         }
-        let items = (try? await MKLocalSearch(request: request).start().mapItems) ?? []
+        let asked = Handed(request)
+        let items = await Deadline.value(within: AwaitBound.maps) { @MainActor () async -> Handed<[MKMapItem]>? in
+            Handed((try? await MKLocalSearch(request: asked.value).start().mapItems) ?? [])
+        }?.value ?? []
         let nearest = here.map { h in items.min { h.distance(from: $0.location) < h.distance(from: $1.location) } } ?? items.first
         let found = nearest.map { item in
             PlaceSpot(name: item.name ?? lookup.query, latitude: item.location.coordinate.latitude,

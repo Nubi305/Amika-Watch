@@ -201,7 +201,7 @@ measured**.
 ### Her look
 
 The apps are built without Amika's own art (it is private and never in this repository), so until the Mac has it
-they show a **drawn stand-in face**. Her real look arrives as one file you were given: `amika-art-pack.zip`.
+they show a **soft glow instead of her**. Her real look arrives as one file you were given: `amika-art-pack.zip`.
 
 ```bash
 ./setup-mac.sh --art-pack ~/Downloads/amika-art-pack.zip
@@ -219,7 +219,7 @@ real Mac.) The script:
 - sets `ART_PACK_DIR` in the Bridge's `.env` to that folder (a folder you set there yourself is not replaced) and
   restarts the Bridge;
 - asks the Bridge what it serves and prints `Her look  ok  her own art (8 sizes)`, or
-  `Her look  drawn  the drawn face (no art pack found: ...)` with the reason.
+  `Her look  missing  a soft glow (no art pack found: ...)` with the reason.
 
 The Bridge hands the art only to your paired iPhone and Watch, on your own network or tailnet
 ([docs/ALIVE.md](ALIVE.md), "Art from your PC"). The script never prints the names of the art files. **Delete All**
@@ -633,7 +633,7 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 | `Xcode  waiting  ... its tools are not the ones in use yet` | Open Xcode once, then `sudo xcode-select -s /Applications/Xcode.app` (the one command here that needs your password). |
 | `iPhone  waiting  Xcode sees none` | Not a failure. Cable in, iPhone unlocked, tap Trust; the Watch shows up through its iPhone. |
 | `PROBLEM  the art pack was not used: ...` | The file is damaged or is not Amika's art pack; nothing was changed. Get the zip again and run `./setup-mac.sh --art-pack PATH`. "Her look", in step 1. |
-| `Her look  drawn  the drawn face (...)` after the pack was installed | Run `./setup-mac.sh` once more (the Bridge restarts). If `.env` names another `ART_PACK_DIR`, the line says so: set it to the folder the script printed. |
+| `Her look  missing  a soft glow (...)` after the pack was installed | Run `./setup-mac.sh` once more (the Bridge restarts). If `.env` names another `ART_PACK_DIR`, the line says so: set it to the folder the script printed. |
 | `iPhone` or `Watch` line says `check` or `PROBLEM` | "When Xcode refuses your iPhone or Watch", in step 2. |
 | `her brain's ears and stock voice did not install on this Mac` | Their packages have no build for this Mac yet (Intel: PyTorch). She answers typed messages; `~/Library/Logs/Amika/setup.log` has pip's reason; every later run tries again. |
 | `git is missing` | `xcode-select --install` (Apple's command-line tools; Xcode from step 2 also brings git), then run it again. |
@@ -856,7 +856,7 @@ checklist below passes on your devices, treat it as an experiment.
 2. **Amika's own art:** CI-built apps never contain it (it is private, D-009). Put the art tools' output in the
    Bridge's `ART_PACK_DIR` (default `art/out/alive`): the iPhone downloads it from the Bridge and passes the Watch its
    part; see docs/ALIVE.md, ["Art from your PC"](ALIVE.md#art-from-your-pc) (that work is on its way from the alive
-   session; **not measured** on a device). Without it, or until it lands, **the CI-built app shows the drawn face**.
+   session; **not measured** on a device). Without it, or until it lands, **the CI-built app shows a soft glow instead of her**.
 3. **Sign and install with WatchBridge** (<https://github.com/AdminZachary/WatchBridge>, MIT, v0.1.8): it signs an
    iPhone app *with* its Watch app from Windows with a free Apple ID and installs it over USB. Its README has the steps.
    **Use a separate Apple ID made only for sideloading, not your main one.** WatchBridge asks for that Apple ID's

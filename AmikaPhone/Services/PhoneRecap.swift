@@ -49,7 +49,7 @@ enum PhoneRecap {
             note.body = LockScreenWords.body(recap.text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
             // Review 52 re-check, MUST 3: committed once iOS took it, released when it did not
             let (content, trigger) = ReminderBooking.request(note)
-            let styled = await PhoneHerMessages.styled(content, identifier: note.identifier)  // everywhere 1: her thread, her face
+            let styled = await PhoneMessageFace.styled(content, identifier: note.identifier)  // everywhere 1: her thread, her face
             _ = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: styled, trigger: trigger))
             if !recap.failed.isEmpty {
                 AmikaLog.app.info("recap: \(recap.failed.count, privacy: .public) source(s) left out")  // no words
@@ -69,12 +69,12 @@ enum PhoneRecap {
     private static func read(_ kind: RecapKind, ring: Date, settings: AmikaSettings, cal: Calendar) async -> RecapInputs {
         let policy = PhoneSoul.policy()
         let on: (RecapSection) -> Bool = { $0.enabled(UserDefaults.standard.object(forKey: $0.switchKey) as? Bool) }
-        var inputs = RecapInputs()
+        var inputs = RecapInputs(care: await PhoneTomorrow.sore())
         let day = cal.startOfDay(for: ring)
         let start = kind == .evening ? day : (cal.date(byAdding: .day, value: -6, to: day) ?? day)
         if on(.calendar), settings.calendarContext {
             let ahead = cal.date(byAdding: .day, value: kind == .evening ? 2 : 8, to: day) ?? ring
-            inputs.calendar = PhoneMorningDay.events(from: ring, to: ahead)
+            inputs.calendar = await PhoneMorningDay.events(from: ring, to: ahead)
         }
         if on(.reminders), policy.gate("reminders") == .run {
             let fired = PhoneHands.shared.firedReminders(now: ring).filter { $0.fireAt >= start.timeIntervalSince1970 }
@@ -88,6 +88,9 @@ enum PhoneRecap {
         }
         if on(.health), policy.gate("health.read") == .run {
             inputs.health = await PhoneHealth.recap(from: start, to: ring, days: kind == .evening ? 1 : 7)
+        }
+        if on(.herSent) {  // her-messages step 4: who she texted, read from her log (never the words)
+            inputs.herSent = .read(HerMessages.sent(PhoneHerMessages.shared.state.sentLog, for: kind, at: ring, calendar: cal))
         }
         if kind == .evening, on(.weather), settings.weatherContext, policy.gate("weather") == .run {
             let tomorrow = cal.date(byAdding: .day, value: 1, to: day) ?? ring
@@ -106,8 +109,13 @@ enum PhoneMorningTrigger {
         cal.timeZone = .current
         let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
         let center = UNUserNotificationCenter.current()
-        guard let request = await center.pendingNotificationRequests().first(where: { $0.identifier == id }),
-              let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
+        await SpeaksFirstPhone.refreshMornings(settings: settings, now: now)  // the day as it is now, before it moves
+        guard let request = await center.pendingNotificationRequests().first(where: { $0.identifier == id }) else {
+            // her-morning step 3: none booked for today: one made now, when the day holds something
+            if case .woke = event { await SpeaksFirstPhone.wokeUnbooked(settings: settings, now: now, calendar: cal) }
+            return
+        }
+        guard let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
               let ring = MorningTrigger.moved(fixed: fixed, by: event, now: now, calendar: cal) else { return }
         let item = ProactiveItem(id: id, kind: .morning, topic: "morning", text: request.content.body, at: ring, need: .normal)
         // never later than its fixed time (it only moves earlier); a release puts the fixed one back in the count
@@ -116,6 +124,7 @@ enum PhoneMorningTrigger {
         guard case .pass(let at, _, _) = verdict.decision else { return }  // held: it stays at its fixed time
         let moved = UNTimeIntervalNotificationTrigger(timeInterval: max(1, at.timeIntervalSince(now)), repeats: false)
         guard await PhoneProactive.book(UNNotificationRequest(identifier: id, content: request.content, trigger: moved)) else { return }
+        _ = SpeaksFirstPhone.book.update { $0.moved(id, to: at) }  // opened at once, it is in Chat, not at its old time
         AmikaLog.app.info("morning moved to their waking")
     }
 

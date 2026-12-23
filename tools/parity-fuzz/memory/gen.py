@@ -40,7 +40,7 @@ for t in texts:
     run("prompt", [t], lambda: facts_call(t, t, "{}")[1])
 
 said = date(2026, 11, 18)  # a Wednesday
-RX = {"distress": M._DISTRESS, "low": M._LOW, "forget": M._FORGET, "change": M._CHANGE, "cancel": M._CANCEL,
+RX = {"distress": M._DISTRESS, "low": M._LOW, "change": M._CHANGE, "cancel": M._CANCEL,
       "calledOff": M._CALLED_OFF, "ongoing": M._ONGOING, "longAgo": M._LONG_AGO, "past": M._PAST, "planToday": M._PLAN_TODAY}
 def per_text(t):
     """Every rule on `t`. Where `t` holds code points the running Python's unicodedata has unassigned (Cn: newer than

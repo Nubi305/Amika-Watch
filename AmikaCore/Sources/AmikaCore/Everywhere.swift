@@ -8,7 +8,7 @@ import Foundation
 
 /// Her lines as messages from a person: a communication notification from "Amika" with her face, in one thread.
 /// The iPhone donates an INSendMessageIntent whose sender is `HerMessage.sender…` and whose image is her resting face,
-/// drawn on the device from the imported pack (D-009), or the stand-in when there is no pack. The intent carries NO
+/// drawn on the device from her one look (HerLookSource: her imported art; without it, no picture). The intent carries NO
 /// words: her line is the notification's body, which already follows "Keep her words off the locked screen", so no
 /// word of hers or theirs reaches Siri's suggestions, and a flagged turn's words can never ride along.
 public enum HerMessage {
@@ -31,26 +31,25 @@ public enum HerMessage {
         identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) || identifier.hasPrefix(RecapKind.identifierPrefix)
     }
 
-    /// Where her face on the message comes from.
-    public enum Face: String, Sendable, Equatable {
-        /// The imported private pack's resting face, drawn on the device (D-009).
-        case pack
-        /// The drawn stand-in (no pack imported, or the pack could not be read).
-        case standIn
-    }
-
     /// How her message is shown.
     public enum Style: Sendable, Equatable {
-        /// A communication notification from Amika with her face.
-        case communication(Face)
+        /// A communication notification from Amika with her look (HerLook.pick on `.notification`).
+        case communication(HerLook)
         /// A plain notification titled "Amika": the build lacks the Communication Notifications entitlement
         /// (`entitled` false), or iOS refused the update.
         case plain
     }
 
-    public static func style(entitled: Bool, packFace: Bool) -> Style {
-        entitled ? .communication(packFace ? .pack : .standIn) : .plain
+    public static func style(entitled: Bool, look: HerLook) -> Style {
+        entitled ? .communication(look) : .plain
     }
+
+    /// Only her imported art is a picture of her on a message: the glow would say nothing there (as on her reminders).
+    public static func showsPicture(_ look: HerLook) -> Bool { look == .artPack }
+
+    /// Whether her picture on this message is the calm one: the check-in after a flagged turn, by its `kind`
+    /// (SpeaksFirstKind's raw value, in userInfo["kind"]), as the Watch draws it (WristTap.card).
+    public static func calmFace(kind: String?) -> Bool { kind == SpeaksFirstKind.checkIn.rawValue }
 
     /// The Info.plist key the build sets when it was signed with Communication Notifications (testflight.yml's
     /// `communication_notifications` on). Without it the app never asks iOS to update the content.
@@ -64,7 +63,7 @@ public enum HerMessage {
 /// One line each for "Is she working?" (the first-run branch's check) and Settings' "Where she shows up": what this
 /// build and this phone give her surfaces, and what the missing piece would add. Never the group's name or a team id.
 public enum EverywhereSetup {
-    public static let appGroupMissing = "Widgets and the Watch face show a stand-in, not her face or her day: their App "
+    public static let appGroupMissing = "Widgets and the Watch face show a soft glow, not her face or her day: their App "
         + "Group isn't on this build yet. With it, they'd show her face, her mood and what's next."
     public static let appGroupPresent = "Widgets and the Watch face share her face and her day with the app."
     public static let communicationMissing = "Her messages come as plain notifications. With Communication "

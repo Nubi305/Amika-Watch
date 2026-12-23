@@ -2,8 +2,8 @@ import Foundation
 
 // Her checkup's run (docs/briefs/checkup.md items 1, 3 and 5): each check in turn, each with its own bound, so a
 // step that never ends is reported as timed out and the checkup goes on. The whole run is sealed (CheckupSeal).
-// The device's side (her model, voice, the Watch, MetricKit) is behind `CheckupProbes`; the app gives the real one,
-// the tests fakes. Every number in the report is a number; nothing a probe says as text reaches it.
+// The device's side (her model, voice, the Watch, crash-shield's crashes and hangs) is behind `CheckupProbes`; the
+// app gives the real one, the tests fakes. Every number in the report is a number; nothing a probe says as text reaches it.
 
 /// One turn of her mind, as the model counted it.
 public struct CheckupTurnNumbers: Sendable, Equatable {
@@ -31,7 +31,12 @@ public struct CheckupSample: Sendable, Equatable {
 public struct CheckupLaunch: Sendable, Equatable {
     public var coldMs: Double?
     public var warmMs: Double?
-    public init(coldMs: Double?, warmMs: Double?) { (self.coldMs, self.warmMs) = (coldMs, warmMs) }
+    /// False when iOS started the process (prewarm, a background relaunch for a place reminder or the Watch): its
+    /// start-to-active time is minutes or hours, not a launch, so cold is not measured (review-63 item 1).
+    public var coldForeground: Bool
+    public init(coldMs: Double?, warmMs: Double?, coldForeground: Bool = true) {
+        (self.coldMs, self.warmMs, self.coldForeground) = (coldMs, warmMs, coldForeground)
+    }
 }
 
 public enum CheckupFileKind: String, Sendable, CaseIterable { case mind, voice, crisis }
@@ -50,6 +55,14 @@ public struct CheckupDiagnostics: Sendable, Equatable {
     public var crashes: Int
     public var hangs: Int
     public init(crashes: Int, hangs: Int) { (self.crashes, self.hangs) = (crashes, hangs) }
+}
+
+public struct CheckupNight: Sendable, Equatable {
+    public var byIOS: Double?
+    public var any: Double?
+    /// Since iOS last started her visit to the Lock Screen (LockVisit); nil when never, or their switch is off.
+    public var visit: Double?
+    public init(byIOS: Double?, any: Double?, visit: Double? = nil) { (self.byIOS, self.any, self.visit) = (byIOS, any, visit) }
 }
 
 public enum CheckupWatch: Sendable, Equatable { case none, unreachable, reachable }
@@ -72,13 +85,23 @@ public protocol CheckupProbes: Sendable {
     func watch() async -> CheckupWatch
     /// One ping to the Watch and its ack: true when the ack carries the ping's id.
     func watchPing(id: String) async throws -> Bool
+    /// The full crisis screen measured on the Watch itself (WatchScreenRun): its report once that run has ended; nil when
+    /// the Watch app is too old to know it.
+    func watchScreen() async throws -> WatchScreenReport?
     func files() async -> [CheckupFile]
+    /// What each surface shows of her, Home first (docs/briefs/one-look.md).
+    func looks() async -> [CheckupLook]
     func sample() async -> CheckupSample
     /// Starts counting main-thread hangs over `CheckupBars.hangMs`.
     func startHangWatch() async
     /// Stops it; how many it counted.
     func stopHangWatch() async -> Int?
+    /// The freeze probe's own processor time since `startHangWatch`, ms in each minute; nil when it is off.
+    func freezeProbeCost() async -> Double?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
+    /// Hours since iOS last ran her nightly pass by itself, and since it last ran at all (iOS's task or the "Tidy Her
+    /// Memory" automation); nil when never (her-morning: only the device knows).
+    func nightPass() async -> CheckupNight
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -173,10 +196,11 @@ public final class CheckupRunner: Sendable {
     }
 
     /// The steps, in order: what the progress line counts.
-    public static let steps = ["launch", "files", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
-                               "MetricKit", "device readings"]
+    public static let steps = ["launch", "files", "her look", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
+                               "Watch crisis screen",
+                               "crashes and hangs", "device readings"]
 
-    /// Runs every check (about 5 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
+    /// Runs every check (about 5 to 10 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
     /// at the next step with what it has, marked cancelled.
     public func run(progress: @escaping @Sendable (CheckupProgress) -> Void = { _ in }) async -> CheckupReport {
         await CheckupSeal.$active.withValue(true) { await runSealed(progress: progress) }
@@ -213,7 +237,9 @@ public final class CheckupRunner: Sendable {
         // Launch.
         step("launch")
         if case .value(let launch) = await CheckupWait.bounded(limits.quick, { await probes.launch() }) {
-            results.append(CheckupResult(.launchCold, value: launch.coldMs, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs), note: .thisLaunch))
+            let cold = launch.coldForeground ? launch.coldMs : nil
+            results.append(CheckupResult(.launchCold, value: cold, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs),
+                                         note: launch.coldForeground ? .thisLaunch : .notForegroundLaunch))
             results.append(CheckupResult(.launchWarm, value: launch.warmMs, unit: .ms, bar: .atMost(CheckupBars.warmLaunchMs)))
         } else {
             results.append(.timedOut(.launchCold, unit: .ms, bar: .atMost(CheckupBars.coldLaunchMs)))
@@ -243,6 +269,17 @@ public final class CheckupRunner: Sendable {
                 }
             } else {
                 results.append(.timedOut(.fileMind, unit: .mb, bar: nil))
+            }
+        }
+
+        // Her look, one line per surface.
+        if !cancelled() {
+            step("her look")
+            switch await CheckupWait.bounded(limits.quick, { await probes.looks() }) {
+            case .value(let looks):
+                let home = looks.first { $0.surface == .home }?.look
+                results += looks.map { CheckupResult($0, home: home) }
+            case .timedOut, .failed, .cancelled: results.append(.timedOut(.herLook, unit: .count, bar: nil))
             }
         }
 
@@ -358,6 +395,16 @@ public final class CheckupRunner: Sendable {
                         results.append(CheckupResult(.watchRoundTrip, index: i, value: nil, unit: .ms, bar: bar, verdict: .error))
                     }
                 }
+                if !cancelled() {
+                    step("Watch crisis screen")
+                    switch await CheckupWait.bounded(limits.watchScreen, { try await probes.watchScreen() }) {
+                    case .value(let report): results.append(contentsOf: CheckupResult.watchScreen(report))
+                    case .timedOut, .cancelled: results.append(.timedOut(.watchScreenTime, unit: .ms, bar: .atMost(WatchScreenBars.p95Ms)))
+                    case .failed:
+                        errors += 1
+                        results.append(CheckupResult(.watchScreenTime, value: nil, unit: .ms, bar: .atMost(WatchScreenBars.p95Ms), verdict: .error))
+                    }
+                }
             case .value(.unreachable):
                 results.append(CheckupResult(.watchReachable, value: nil, unit: .count, bar: nil, verdict: .fail, note: .unreachable))
             case .value(.none):
@@ -379,6 +426,19 @@ public final class CheckupRunner: Sendable {
             }
         }
 
+        // her-morning: whether iOS gives her the night's pass. Never whether tomorrow's pack was made (none is in a care
+        // episode, and this report can be sent).
+        if !cancelled() {
+            let bar = CheckupBar.atMost(CheckupBars.nightPassHours)
+            if case .value(let night) = await CheckupWait.bounded(limits.quick, { await probes.nightPass() }) {
+                for (check, hours) in [(CheckupCheck.nightPass, night.byIOS), (.nightAny, night.any), (.lockVisit, night.visit)] {
+                    results.append(CheckupResult(check, value: hours, unit: .hours, bar: bar, note: hours == nil ? .neverRan : nil))
+                }
+            } else {
+                results.append(.timedOut(.nightPass, unit: .hours, bar: bar))
+            }
+        }
+
         // What the device read over the run.
         step("device readings")
         sampling.cancel()
@@ -396,6 +456,12 @@ public final class CheckupRunner: Sendable {
                                          bar: .atMost(Double(CheckupBars.hangsAllowed)), note: hangs == nil ? .hangWatchOff : nil))
         } else {
             results.append(.timedOut(.hangs, unit: .count, bar: .atMost(Double(CheckupBars.hangsAllowed))))
+        }
+        let costBar = CheckupBar.atMost(CheckupBars.freezeProbeMsPerMinute)
+        if case .value(let cost) = await CheckupWait.bounded(limits.quick, { await probes.freezeProbeCost() }) {
+            results.append(CheckupResult(.freezeProbeCost, value: cost, unit: .ms, bar: costBar, note: cost == nil ? .hangWatchOff : nil))
+        } else {
+            results.append(.timedOut(.freezeProbeCost, unit: .ms, bar: costBar))
         }
         results.append(CheckupResult(.errors, value: Double(errors), unit: .count, bar: .atMost(0)))
         progress(CheckupProgress(done: total, total: total, step: "done"))
