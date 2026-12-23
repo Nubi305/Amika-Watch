@@ -359,3 +359,20 @@ Batch 68's texting turns ran on three Mac runs (51255795556, 51292323551, 513170
 gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip (unverified) fails with `Forbidden (agent proxy: no rule or network setting allows this host)` on `productionresultssa11.blob.core.windows.net`. The same happens for other productionresults* (unverified) hosts. Use gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), which prints the same bar lines. One gh api ...actions/runs/.../jobs (unverified) call also returned `gh: Server Error (HTTP 502)`.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2912 tool","4a4609a7:L2917 tool","4a4609a7:L2921 agent","4a4609a7:L2922 agent","4a4609a7:L2923 tool"],"by":["claude-code"]} -->
+
+## D-51221 release_check refuses a speed journey the bar calls NOT-MEASURED
+Decision: a speed journey that crash-storm's bar calls NOT-MEASURED (a Mac too slow, or a harness that stopped) is refused, and the bar must be run again; it cannot be named under known failing and shipped.
+Why: the commit message: "it could be named under known failing and shipped before." A bar that passes on work it never ran is a false green (R-002).
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3140 agent","4a4609a7:L3124 agent"],"by":["claude-code"]} -->
+
+## D-51222 Watch microphone NOT-MEASURED accepted only with the iPhone-Watch link up
+Decision: release_check accepts the Watch microphone's 'could not start' NOT-MEASURED line only when the iPhone-Watch link is up (the STORM-WATCHLINK line). A silent loopback stays a fail. The test rule: never crisis, never a journey that passed before, never unsaid.
+Why: the commit message: "that is the phrase that lets a Watch row be not-measured, with the link up. A silent loopback stays a fail."
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3140 agent","4a4609a7:L3116 tool","4a4609a7:L3121 tool"],"by":["claude-code"]} -->
+
+## F-release-51221 Crash-storm bar now prints a Watch microphone NOT-MEASURED line
+crash-storm's storm_bar.py (claude/v15-crash-storm at 6fdaeee92) prints NOT-MEASURED: harness: the Watch simulator's audio input could not start in N tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC) (unverified) when the simulator gives no microphone, and `NOT-MEASURED: harness: the loopback device gave back no sound for the clip`. release_check.py's old pattern did not match these lines, so a Watch row with the link up could not be marked not-measured. Fixed on claude/v15-release-gate in 6b36fc9f7.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3121 tool","4a4609a7:L3124 agent","4a4609a7:L3140 agent"],"by":["claude-code"]} -->
