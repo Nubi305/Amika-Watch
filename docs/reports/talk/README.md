@@ -1,5 +1,39 @@
 # A 30 s reply, two ways (2026-12-23)
 
+Two stages: **the drawn figure, which is what ships** (first), and the 3D one, which does not ship (below).
+
+## On the drawn figure
+
+`reply-drawn-near.mp4` (waist up: judge mouth and head here) and `reply-drawn.mp4` (whole figure). Same reply, voice and
+seed on both sides, the sides are the same in both files. **Watch them before you read the key.**
+
+Each side is moved by its own version's code for the drawn Amika: the same frames the app would draw from, 30 a second.
+The picture is her-3d's stand-in drawn once, flat, and bent in Python, not by the app's shader on a GPU, and not her look.
+No arm moves on either side: a flat drawing has no arms to move, and the gestures an art pack brings as clips are not in it.
+How to make it again: `docs/motion/clips-handoff/drawn-video/`.
+
+**Ten runs of the reply** (seeds 1 7 42 1234 98765 11 12 13 14 15; the video is seed 1; pixels of a 1080 x 1920 canvas)
+
+| mean of ten | candidate 3 | this branch |
+|---|---|---|
+| mouth opening against the sound's loudness, r | 0.79 | 0.79 |
+| mouth ahead of the sound, s | 0.10 | 0.10 |
+| how far her face travels, side to side / up and down, px | 32 / 22 | 57 / 28 |
+| how fast her face moves, px/s | 14.7 | 22.3 |
+| head dip on the 35 loud syllables, px | 0.39 | 0.75 |
+| that dip against the same count at shifted times, z | 1.8 (1.3 to 2.2) | 3.4 (2.9 to 3.8) |
+
+So the mouth follows her line equally well in both; what is new is that her head does too. The dip is small: under a pixel
+of 1920 on average. Whether a person sees it, or prefers it, is not measured.
+
+<details><summary>Key to the two drawn videos</summary>
+
+Left: candidate 3 (`7b971b613`). Right: this branch (`7f4e9a9e4`).
+
+</details>
+
+## On the 3D stage (not in what ships)
+
 `reply.mp4`: the same reply, the same voice, the same seed, side by side. **Watch it before you read the key at the bottom.**
 
 The words are made up; the voice is the stock Kokoro af_heart. The figure is her-3d's stand-in, not her look. Both sides

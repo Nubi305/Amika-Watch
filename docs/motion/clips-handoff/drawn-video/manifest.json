@@ -1,0 +1,11 @@
+{"schema": "amika-alive/1", "target": "phone-full", "method": "layers",
+ "canvas": {"width": 1080, "height": 1920}, "base": "base.png", "pivot": {"x": 0.5, "y": 0.95},
+ "full_body": {"head_top_y": 68, "waist_y": 800, "feet_y": 1887},
+ "groups": [
+   {"name": "body", "file": "body.png", "x": 0, "y": 0, "width": 1080, "height": 1920, "follow": 0},
+   {"name": "head", "file": "head.png", "x": 412, "y": 68, "width": 256, "height": 274, "follow": 1}],
+ "head": {"pivot": {"x": 540, "y": 385}, "max_turn_deg": 1.8},
+ "layers": {"eyes": {"default": "open", "states": {"open": {"file": null},
+                                                  "closed": {"file": "e.png", "x": 460, "y": 200, "width": 160, "height": 60}}},
+            "mouth": {"default": "closed", "states": {"closed": {"file": null},
+                                                     "a": {"file": "m.png", "x": 510, "y": 285, "width": 60, "height": 50}}}}}
