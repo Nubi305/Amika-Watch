@@ -711,3 +711,9 @@ Builder speaks-up (claude/v15-speaks-up, brief docs/briefs/speaks-up.md): mornin
 Why: The person, 2026-12-23: 'more alive, more active, more proactive, not reactive … actually learn things about the user, w
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27808 Phone session d1223k (build 51): reminder set but wrongly worded and not seen arriving in her chat; she cannot say what
+'Remind me in two minutes that this is a test.' → 'Okay. I'll remind you at 11:20am to this is a test.' (set; the sentence is built wrong for 'that …'); in the 150 s after it nothing new appeared on her screen with the app open (no line of hers in the chat when it came due: to check in the recording whether a banner showed). 'What can you help me with?' → 'Anything, really. Just… let me know.' Replies appear 4.6 to 8.2 s after the Send tap ends. iph facts: 'iph scroll up' puts the keyboard away; 'iph scroll <up|down> --until <label> [--max N]'; 'iph key return|esc|tab'. Sent on: ship-fix (Home scroll, Setup card, Morning card '8am' at 11am), her-voice (replies), speaks-up started (session_01E2FzvkdE1d3tTq5rdroemd). Still to send: ask-right (the reminder sentence; a due reminder shows in her chat when the app is open), memory-max (keep likes, people and plans as knowledge).
+Why: The lead's third scripted phone session, 2026-12-23 about 18:25 UTC (~/Amika-Private/logs/d1223k_report.md, device_full2
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
