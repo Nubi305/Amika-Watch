@@ -7,7 +7,7 @@ import XCTest
 final class DigestReplyUITests: XCTestCase {
     func testDigestThreadReplyNeedsConfirmation() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest"]
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestDigestTab"]  // app-pro step 2: no Digest tab with no Mac
         app.launch()
         app.tabBars.buttons["Digest"].tap()
         // Rows combine their texts, starting with the sender (AmikaCore DemoMode.digest: Sarah Lee, needs reply).

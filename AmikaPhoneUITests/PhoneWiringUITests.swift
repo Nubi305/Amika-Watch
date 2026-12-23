@@ -279,11 +279,12 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testCameraDeniedOffersOpenSettings() throws {
         let app = launch(["-AmikaUITestCameraDenied"])
-        app.tabBars.buttons["Camera"].tap()
+        Tabs.openEyes(in: app)  // app-pro step 2: Settings > Camera & Eyes holds what the Camera tab did
         let open = element(app, "cameraOpenSettingsButton")
         reach(app, open, swipes: 4)
         XCTAssertTrue(open.waitForExistence(timeout: 5), "no Open Settings when the camera is denied")
-        XCTAssertTrue(element(app, "deskModePlaceholder").exists, "no Desk Mode placeholder")
+        XCTAssertFalse(element(app, "deskModePlaceholder").exists, "a Desk Mode line that does nothing")
+        XCTAssertFalse(labelled(app, "Coming in v2").exists, "'Coming in v2' on screen")
         try audit(app, "camera-denied")
     }
 }

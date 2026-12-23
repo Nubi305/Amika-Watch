@@ -1966,6 +1966,7 @@ extension PhoneModel {
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
+        wiring.talkMovedOn()  // app-pro step 2: the last Talk's "try again" line is behind them
         // 46-1: during Delete All his words stay in the field; the fixed line shows, with the card if they are flagged.
         guard !refusesTurns else { return refuseDuringWipe(id: nil, sessionId: nil, typed: text) }
         // docs/briefs/float.md: "Amika, come with me" lets her out (a closed set of whole sayings). The crisis

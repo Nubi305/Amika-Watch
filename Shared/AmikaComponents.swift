@@ -191,6 +191,24 @@ struct AmikaCardButtonStyle: ButtonStyle {
     }
 }
 
+/// A quiet text action (docs/design/SYSTEM.md, Buttons: tertiary): her colour, no box, a 44 pt target. For an action
+/// beside a note, where a boxed button would be louder than the note.
+struct AmikaQuietButtonStyle: ButtonStyle {
+    @Environment(\.amikaPalette) var palette
+    @Environment(\.isEnabled) var isEnabled
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .amikaFont(AmikaType.phoneHeadline)
+            .foregroundStyle(isEnabled ? palette.colors.accentText : palette.colors.textSecondary)
+            .frame(minWidth: AmikaSpacing.minTap, minHeight: AmikaSpacing.minTap, alignment: .leading)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .animation(.amika(AmikaMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
 // MARK: ChatBubble
 
 /// One chat line. Amika: pink wash on the left with her name; you: surface on the right.
@@ -198,6 +216,11 @@ struct ChatBubble: View {
     let text: String
     let fromAmika: Bool
     var time: Date?
+    /// Grouping (AmikaCore ChatGrouping, docs/design/SYSTEM.md): her name once a run of her lines, the time once a
+    /// group. Both true is a line standing alone, as everywhere outside Chat. VoiceOver hears the name and the time
+    /// of every line either way (the label and value below).
+    var showsName = true
+    var showsTime = true
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -205,14 +228,14 @@ struct ChatBubble: View {
         HStack(alignment: .bottom) {
             if !fromAmika { Spacer(minLength: amikaOnWatch ? 12 : 48) }
             VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
-                if fromAmika {
+                if fromAmika, showsName {
                     Text("Amika").amikaFont(AmikaType.chip).foregroundStyle(colors.accentText)
                 }
                 Text(text)
                     .amikaFont(amikaOnWatch ? AmikaType.watchAmika : AmikaType.phoneBody)
                     .foregroundStyle(colors.text)
                     .fixedSize(horizontal: false, vertical: true)
-                if let time {
+                if let time, showsTime {
                     Text(time, style: .time).amikaFont(AmikaType.chip).foregroundStyle(colors.textSecondary)
                 }
             }

@@ -28,11 +28,12 @@ struct PhoneRootView: View {
                 ChatView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
                     .safeModeBanner()
             }
-            Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
-                PhoneDigestView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
-            }
-            Tab("Camera", systemImage: "eye.fill", value: PhoneTab.camera) {
-                CameraView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
+            // app-pro step 2 (AmikaCore PhoneTabs): nothing dead on the bar. Digest only with mail behind it or in
+            // Demo Mode; Camera is Settings > Camera & Eyes (EyesScreen) and Look on Home.
+            if model.showsDigestTab {
+                Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
+                    PhoneDigestView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
+                }
             }
             Tab("Settings", systemImage: "gearshape.fill", value: PhoneTab.settings) {
                 PhoneSettingsView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
@@ -53,7 +54,14 @@ struct PhoneRootView: View {
         // 47091853132). On the TabView itself it didn't inset the tabs' content on iOS 26 (lead run 46865233056).
         .amikaAppLock()
         .onChange(of: navigator.tab, initial: true) { _, tab in  // crash-shield: the screen, as a fixed name
+            // A link's tab that is not on the bar lands where its content is (PhoneTabs.landing): never a blank tab.
+            let to = PhoneTabs.landing(tab, digest: model.showsDigestTab)
+            if to.eyes { navigator.settingsPath = []; navigator.eyesShown = true }
+            if to.tab != tab { navigator.tab = to.tab; return }
             AppCrashShield.shared.breadcrumbs.screen(ShieldScreen.of(tab))
+        }
+        .onChange(of: model.showsDigestTab) { _, shown in  // the Mac was unpaired while they were on Digest
+            if !shown, navigator.tab == .digest { navigator.tab = .amika }
         }
     }
 }
@@ -75,6 +83,9 @@ struct HomeView: View {
     /// Her page's visible height: the scroll view's own, above the pinned message bar (and the keyboard).
     @State private var pageHeight: CGFloat = 0
     @State private var keyboardUp = false
+    /// The time Home's dated lines are drawn for (the Morning card): moved on each half minute and on coming back.
+    @State private var clock = Date()
+    private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { outer in
@@ -133,7 +144,10 @@ struct HomeView: View {
         .onChange(of: model.settings.voice, initial: true) { _, on in AmikaFloat.shared.voiceOn = on }
         .amikaScreenBackground()
         .onDisappear { look.close() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { look.close() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { look.close() } else { clock = Date() }
+        }
+        .onReceive(tick) { clock = $0 }
     }
 
     /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
@@ -166,10 +180,10 @@ struct HomeView: View {
             SetupHomeCard(model: model)
             FloatOfferCard()  // docs/briefs/float.md: let her float over the screen (once)
             FloatProbeLine()  // DEBUG, -AmikaFloatProbe only
-            MorningHomeCard(model: model)  // speaks-first: the morning with no Mac (HeartRelay.swift)
+            MorningHomeCard(model: model, now: clock)  // speaks-first: the morning with no Mac (HeartRelay.swift)
             if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
             // No Mac paired: there is nothing to fetch, so no "Bridge offline" here (review E1: the iPhone-only path
-            // never says Bridge); the Digest tab shows the labelled made-up digest instead.
+            // never says Bridge), and no Digest tab or chip either (app-pro step 2: nothing made up outside Demo Mode).
             if let error = model.digestError, !model.apiKey.isEmpty {
                 // Spec 19.4 Home error: what failed, Retry, and how old the last digest is.
                 Banner(.error, title: error,
@@ -215,7 +229,7 @@ struct HomeView: View {
     @ViewBuilder private var homeChips: some View {
         StatusChip(model.watchReachable ? "Watch connected" : "Watch not connected", symbol: AmikaSymbol.watch,
                    tone: model.watchReachable ? .success : .neutral)
-        if let digest = model.shownDigest {  // in Demo Mode the mock digest (labelled on the Digest tab)
+        if model.showsDigestTab, let digest = model.shownDigest {  // in Demo Mode the mock digest (labelled on the Digest tab)
             StatusChip(digest.needsReplyCount == 0 ? "All caught up" : "\(digest.needsReplyCount) need you",
                        symbol: digest.needsReplyCount == 0 ? AmikaSymbol.done : AmikaSymbol.needsReply,
                        tone: digest.needsReplyCount == 0 ? .success : .danger)
@@ -226,6 +240,7 @@ struct HomeView: View {
 /// Screen 2 (spec 4.2). Bridge-held history arrives in M4 (/chat/history); until then the turns relayed this session.
 struct ChatView: View {
     @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether Chat follows its newest line, and the one place that scrolls it (ChatFollow below).
     @State private var newest = ChatFollow()
@@ -247,6 +262,8 @@ struct ChatView: View {
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
+        // app-pro step 3 (AmikaCore ChatGrouping): each line's place in its group, by its id.
+        let marks = Dictionary(uniqueKeysWithValues: zip(lines.map(\.id), ChatGrouping.marks(lines.map { ($0.fromAmika, $0.at) }, calendar: .current)))
         NavigationStack {
             ScrollViewReader { proxy in  // following the newest line, and the crisis card brought into view
             ScrollView {
@@ -265,7 +282,7 @@ struct ChatView: View {
                     // come yet, as ONE list (AmikaCore TurnCards.rows): when her line lands the same card moves under it.
                     ForEach(TurnCards.rows(lines, early: model.earlyCard, turn: \.turnId, care: { $0.fromAmika ? $0.care : nil })) { row in
                         switch row {
-                        case .line(let line): lineRow(line, last: line.id == lines.last?.id)
+                        case .line(let line): lineRow(line, last: line.id == lines.last?.id, mark: marks[line.id])
                         case .card(let key, let care):
                             // Crisis care (D-31): beside her reply, or before it: fixed words and the country's numbers.
                             if let card = CrisisCard.forReply(care, settings: model.settings) {
@@ -322,6 +339,9 @@ struct ChatView: View {
             }
             .amikaScreenBackground()
             .navigationTitle("Chat")
+            // Inline (app-pro step 3, design-audit's SPEC): the large title left a band of empty screen over the
+            // conversation and shrank mid-audit when the list moved (run 49031857745).
+            .navigationBarTitleDisplayMode(.inline)
             // With her voice off, VoiceOver hears her reply when it lands (swiftui-pro round 2): nothing else says she
             // answered. Only a line that just came, never one loaded from history; with her voice on she says it herself.
             .onChange(of: model.chat.last?.id) {
@@ -341,8 +361,17 @@ struct ChatView: View {
     }
 
     /// One line of the conversation and what belongs to it (its crisis card is a row of its own).
-    @ViewBuilder private func lineRow(_ line: ChatLine, last: Bool) -> some View {
-        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+    @ViewBuilder private func lineRow(_ line: ChatLine, last: Bool, mark: ChatGrouping.Mark?) -> some View {
+        if mark?.day == true {  // the day, once (docs/design/SYSTEM.md, Conversation)
+            Text(line.at, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                .amikaFont(AmikaType.phoneCaption).foregroundStyle(palette.colors.textSecondary)
+                .frame(maxWidth: .infinity).padding(.top, AmikaSpacing.s)
+                .accessibilityAddTraits(.isHeader)
+        }
+        ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at,
+                   showsName: mark?.first ?? true, showsTime: mark?.last ?? true)
+            // Inside a group the bubbles sit close (the list's own spacing is the gap between groups).
+            .padding(.top, mark?.first == false ? AmikaChat.gapInGroup - AmikaSpacing.s : AmikaChat.gapBetweenGroups - AmikaSpacing.s)
             .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
         if line.fromAmika, last { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
         if line.mode.madeOnIPhone && line.fromAmika {
@@ -695,8 +724,9 @@ struct PhoneDigestRow: View {
     }
 }
 
-/// Screen 4 (spec 4.2, 19.3): last description, Look Now, and the log proving no photo is kept.
-struct CameraView: View {
+/// Settings > Camera & Eyes (was the Camera tab; spec 4.2 screen 4, 19.3; app-pro step 2): what she last saw, Look
+/// Now, the switches, iOS's permission in one line, and the log proving no photo is kept. Pushed in Settings' stack.
+struct EyesScreen: View {
     @Bindable var model: PhoneModel
     @Environment(\.amikaPalette) var palette
     @State private var looking = false
@@ -704,7 +734,7 @@ struct CameraView: View {
 
     var body: some View {
         let colors = palette.colors
-        NavigationStack {
+        Group {
             // A ScrollView of cards like Home, not a List: Apple's audit flagged these two List rows (the empty
             // line and Look Now) as "Text clipped" even with vertical fixedSize; Home's identical controls pass.
             ScrollView {
@@ -752,10 +782,9 @@ struct CameraView: View {
                             Divider()
                             Toggle("Auto Look", isOn: $model.settings.autoLook)
                             Divider()
-                            // phone-wiring (CameraWiringViews.swift): the permission row and the Desk Mode line.
+                            // phone-wiring (CameraWiringViews.swift): iOS's permission, with Open Settings when denied.
                             VStack(alignment: .leading, spacing: AmikaSpacing.s) {
                                 CameraPermissionRow(looking: looking)
-                                DeskModePlaceholder()
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -786,6 +815,7 @@ struct CameraView: View {
             .onChange(of: model.settings) { model.pushSettings() }
             .amikaScreenBackground()
             .navigationTitle("Eyes")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -818,6 +848,13 @@ struct PhoneSettingsView: View {
                             .accessibilityIdentifier(group.identifier)
                     }
                 }
+                // app-pro step 2: what the Camera tab held (EyesScreen); amika://look pushes the same screen
+                // (navigator.eyesShown, below). After the groups, in a section of its own: the rows above keep their
+                // places (at the largest text the Mac group's row must be in the list as Settings opens, SettingsNav).
+                Section {
+                    NavigationLink { EyesScreen(model: model) } label: { Text("Camera & Eyes") }
+                        .accessibilityIdentifier("settingsEyes")
+                }
             }
             .headerProminence(.increased)
             .amikaScreenBackground()
@@ -830,6 +867,7 @@ struct PhoneSettingsView: View {
             .navigationDestination(for: SettingsGroup.self) { group in SettingsGroupScreen(group: group, model: model) }
             // A tap on one of her messages' notifications (an alert, a reply she holds) opens the setup screen.
             .navigationDestination(isPresented: $herMessages.showSetup) { HerMessagesScreen() }
+            .navigationDestination(isPresented: $navigator.eyesShown) { EyesScreen(model: model) }
         }
     }
 }

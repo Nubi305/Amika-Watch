@@ -200,7 +200,7 @@ final class PhoneHomeUITests: XCTestCase {
         if demo {
             XCTAssertTrue(hers.label.contains("Demo Mode: I can't see yet"), "Demo Mode Look answer: '\(hers.label)'")
             // No photo was taken (spec 17): the Eyes log says so.
-            Tabs.open("Camera", in: app)
+            Tabs.openEyes(in: app)
             XCTAssertTrue(app.staticTexts["No photos taken"].waitForExistence(timeout: 5), "a photo was logged in Demo Mode")
             Tabs.open("Amika", in: app)
         }

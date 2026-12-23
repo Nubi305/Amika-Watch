@@ -437,4 +437,12 @@ extension PhoneModel {
     }
 
     var showsDemoDigest: Bool { shownDigest.map(DemoMode.isDemo) ?? false }
+
+    /// app-pro step 2 (AmikaCore PhoneTabs): Digest is a tab only with mail behind it or in Demo Mode. With no Mac
+    /// set up and her mind live there is nothing real to list, so there is no tab and no "2 need you" chip on Home.
+    /// UI tests of the Digest's own screens ask for it by name (the launch argument -AmikaUITestDigestTab).
+    var showsDigestTab: Bool {
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestDigestTab") { return true }
+        return PhoneTabs.showsDigest(macSetUp: !apiKey.isEmpty, demoMode: isDemoMode, hasRealDigest: digest != nil)
+    }
 }

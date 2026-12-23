@@ -20,7 +20,7 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
 | Mac clock warning, hints after a failed test, "Bridge moved? Re-scan", OpenAmika down in the spec's words | Settings > Bridge | `ConnectionTrouble`, `OpenAmikaStatus` |
 | Debug info, Report Bug (copy, share) | Settings > Debug > Debug Info | `DebugSnapshot`, `DebugReport` |
 | Send Feedback; Export My Data only when the Bridge offers it | Settings > Debug > Feedback & My Data | `FeedbackForm`, `ExportData` |
-| Camera permission row with Open Settings; Desk Mode placeholder; log capped at 50 entries, 7 days | Camera tab | `CameraPermission`, `DeskMode`, `CameraLog` |
+| Camera permission row with Open Settings; log capped at 50 entries, 7 days (the "Desk Mode, Coming in v2" line was removed by app-pro) | Settings > Camera & Eyes (was the Camera tab) | `CameraPermission`, `CameraLog` |
 | Photo: capture size, upright, session stopped on every path, 300 KB target | `CameraManager` | `PhotoBudget` |
 
 ## Decisions (for the lead to number)

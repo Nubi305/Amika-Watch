@@ -774,12 +774,6 @@ public struct CameraLog: Codable, Sendable, Equatable {
     }
 }
 
-public enum DeskMode {
-    /// Spec 24.1: a placeholder, disabled in v1.
-    public static let title = "Desk Mode"
-    public static let note = "Coming in v2: Amika keeps looking while the iPhone sits on your desk."
-}
-
 // MARK: - The iPhone's Talk button (spec 4.2 screen 1, 19.4 Chat Empty)
 
 /// Tap to talk: she listens until you stop speaking (UtteranceRecorder: 1.5 s of silence, 10 s at most, or nothing
@@ -817,6 +811,18 @@ public struct PhoneTalk: Sendable, Equatable {
 
     public var canTap: Bool { state != .thinking && state != .speaking }
 
+    /// How long a problem line stays on screen (docs/briefs/app-pro.md: "I didn't catch that - try again" stayed for
+    /// good, over a conversation that had moved on). A moment's miss goes by itself and when their next message is
+    /// sent; a denied microphone is a state, not a moment, and stays until they tap Talk again or send.
+    public static let problemStays: TimeInterval = 8
+    private static var deniedLine: String { (ErrorMatrix.row(.micDenied).phoneText ?? "Mic denied") + " - allow it in iPhone Settings" }
+    public var problemFades: Bool { problem != nil && problem != Self.deniedLine }
+
+    /// The problem line has been up long enough (`problemStays`): gone, unless it is the denied microphone.
+    public mutating func problemShown() { if problemFades { state = .idle } }
+    /// They sent a message another way: the last Talk's problem is behind them.
+    public mutating func movedOn() { if case .failed = state { state = .idle } }
+
     /// The button was tapped.
     public mutating func tap() -> Action? {
         switch state {
@@ -838,8 +844,7 @@ public struct PhoneTalk: Sendable, Equatable {
     }
 
     public mutating func micFailed(denied: Bool) {
-        state = .failed(denied ? (ErrorMatrix.row(.micDenied).phoneText ?? "Mic denied") + " - allow it in iPhone Settings"
-            : "The microphone is busy - try again")
+        state = .failed(denied ? Self.deniedLine : "The microphone is busy - try again")
     }
 
     /// Her reply is here: `spoken` false with her voice off or in quiet hours (text in Chat only).

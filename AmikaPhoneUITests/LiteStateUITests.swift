@@ -8,7 +8,7 @@ import XCTest
 /// must open (its button selected), and the Lite line must be on Home only at this size (LiteBannerSlot). On a miss
 /// it prints what was where (LITE-WALK lines) and keeps a screenshot.
 final class LiteStateUITests: XCTestCase {
-    private static let tabs = ["Amika", "Chat", "Digest", "Camera", "Settings"]
+    private static let tabs = ["Amika", "Chat", "Settings"]  // app-pro step 2: the Lite state has no Mac, so three tabs
 
     func testEveryTabAndSettingsAreReachableInTheLiteStateAtTheLargestSize() {
         resetToPlainAfterwards()
@@ -36,7 +36,6 @@ final class LiteStateUITests: XCTestCase {
             AuditRules.waitStill(app)
             // The interruption monitor answers a camera prompt at the next interaction: tap the selected tab again
             // (a tab-bar tap, not a point the line or a control could be under).
-            if name == "Camera" { button.tap(); AuditRules.waitStill(app) }
             let opened = button.isSelected
             if !opened { report(app, "\(name) did not open") }
             XCTAssertTrue(opened, "\(name): the tab did not open at accessibilityXXXL in the Lite state")

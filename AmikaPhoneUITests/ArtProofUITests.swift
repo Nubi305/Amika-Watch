@@ -319,7 +319,23 @@ final class ArtProofUITests: XCTestCase {
 /// wait. Now it polls for the tab, bounded at 600 s (R-97200): a swipe down while it is missing (the minimized bar), a
 /// tap on the bar's collapsed button (it opens the bar), else a short wait; and it prints what the bar held if not.
 enum Tabs {
+    /// app-pro step 2: what the Camera tab held is Settings > Camera & Eyes (EyesScreen, titled "Eyes").
+    static let eyes = "Eyes"
+
+    /// Settings > Camera & Eyes, from wherever the app is: Settings' root, its row (reached by short drags), the screen.
+    static func openEyes(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        SettingsNav.root(in: app, file: file, line: line)
+        let row = app.buttons["settingsEyes"].firstMatch
+        let reached = Reach.element(row, in: app, drags: 20, below: { true })  // Settings' last row, under the groups
+        XCTAssertTrue(reached, "no Camera & Eyes row in Settings", file: file, line: line)
+        guard reached else { return }
+        row.tap()
+        let title = app.navigationBars[eyes].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 600), "Settings > Camera & Eyes did not open", file: file, line: line)
+    }
+
     static func open(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        if name == eyes { return openEyes(in: app, file: file, line: line) }
         let tab = app.tabBars.buttons[name]
         let started = Date()
         var swipes = 0, waits = 0, expands = 0

@@ -1,5 +1,6 @@
 // Written on Linux; judged by the macOS CI (docs/DECISIONS.md D-07).
-// phone-wiring: the Camera tab's permission row and the Desk Mode placeholder (spec 4.2 screen 4, 16.5, 16.10).
+// phone-wiring: the camera's permission row (spec 4.2 screen 4, 16.5, 16.10), on Settings > Camera & Eyes.
+// Desk Mode's "Coming in v2" line is gone (app-pro step 2: nothing on screen that does nothing).
 import SwiftUI
 import UIKit
 import AmikaCore
@@ -25,18 +26,5 @@ struct CameraPermissionRow: View {
             }
             .accessibilityIdentifier("cameraOpenSettingsButton")
         }
-    }
-}
-
-/// Spec 4.2: Desk Mode is v2. A labelled line, not a control: nothing to tap that does nothing.
-struct DeskModePlaceholder: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(DeskMode.title)
-            Text(DeskMode.note).font(.footnote).foregroundStyle(.amikaText)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("deskModePlaceholder")
     }
 }

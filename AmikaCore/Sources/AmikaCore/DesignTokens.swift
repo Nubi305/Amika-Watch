@@ -314,6 +314,56 @@ public enum AmikaMotion {
     public static let appear = MotionToken(duration: 0.35, curve: .spring, repeats: false)
     /// Button press feedback.
     public static let press = MotionToken(duration: 0.15, curve: .easeInOut, repeats: false)
+
+    // The design language's four named timings for the interface (docs/design/SYSTEM.md, Motion; design-audit's SPEC).
+    // New interface motion uses one of these and no other number: `press` above; `arrive` for a thing that comes
+    // (a bubble, a card, a row); `settle` for a thing that changes size or place (her page's crop, the bar growing,
+    // a scroll-to); `ambient` for the one slow loop (her glow while she thinks). The tokens above it are her own
+    // drawing's (breathing, blinking, her mouth), not the interface's.
+    public static let arrive = MotionToken(duration: 0.35, curve: .spring, repeats: false)
+    public static let settle = MotionToken(duration: 0.5, curve: .spring, repeats: false)
+    public static let ambient = MotionToken(duration: 2.0, curve: .easeInOut, repeats: true)
+}
+
+/// The conversation's layout (docs/design/SYSTEM.md, Conversation): one bubble style on Home and in Chat.
+public enum AmikaChat {
+    /// Lines from the same side within this long form a group: her name once above it, one time under it.
+    public static let groupWindow: TimeInterval = 5 * 60
+    /// Between bubbles in a group, and between groups.
+    public static let gapInGroup: Double = 2
+    public static let gapBetweenGroups: Double = 12
+    /// The most of the row a bubble takes: the rest is the side it leans away from.
+    public static let bubbleShare: Double = 0.78
+    public static let bubbleShareLargeText: Double = 0.92
+}
+
+/// Where each line of a conversation stands in its group (her name once a run, the time once a group, the day once a
+/// day), decided here so Home and Chat draw the same and the rule is tested on Linux.
+public enum ChatGrouping {
+    public struct Mark: Sendable, Equatable {
+        /// A new calendar day starts at this line: the day is named above it.
+        public let day: Bool
+        /// First of its group: her name shows above it (hers only), and the wider gap is above it.
+        public let first: Bool
+        /// Last of its group: the time shows under it.
+        public let last: Bool
+
+        public var gapAbove: Double { first ? AmikaChat.gapBetweenGroups : AmikaChat.gapInGroup }
+    }
+
+    /// `lines` oldest first: who said each and when.
+    public static func marks(_ lines: [(fromAmika: Bool, at: Date)], calendar: Calendar) -> [Mark] {
+        func joined(_ a: (fromAmika: Bool, at: Date), _ b: (fromAmika: Bool, at: Date)) -> Bool {
+            a.fromAmika == b.fromAmika && abs(b.at.timeIntervalSince(a.at)) <= AmikaChat.groupWindow
+                && calendar.isDate(a.at, inSameDayAs: b.at)
+        }
+        return lines.indices.map { i in
+            let before = i > 0 ? lines[i - 1] : nil, after = i + 1 < lines.count ? lines[i + 1] : nil
+            return Mark(day: before.map { !calendar.isDate($0.at, inSameDayAs: lines[i].at) } ?? true,
+                        first: before.map { !joined($0, lines[i]) } ?? true,
+                        last: after.map { !joined(lines[i], $0) } ?? true)
+        }
+    }
 }
 
 /// What the user feels, per event (spec 16.9, 19.2). `watch` is the WKHapticType name, `phone` the iPhone feedback.

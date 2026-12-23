@@ -59,6 +59,11 @@ struct PhoneTalkProblem: View {
                 .padding(.horizontal, AmikaSpacing.s)
                 .padding(.vertical, AmikaSpacing.xs)
                 .background(palette.colors.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                // app-pro step 2: it stayed for good. A miss goes by itself; a denied microphone stays (PhoneTalk).
+                .task(id: problem) {
+                    try? await Task.sleep(for: .seconds(PhoneTalk.problemStays))
+                    if !Task.isCancelled { model.wiring.talkProblemShown() }
+                }
         }
     }
 }

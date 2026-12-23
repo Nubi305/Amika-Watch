@@ -531,6 +531,31 @@ public enum PhoneTab: String, CaseIterable, Sendable, Hashable {
     case amika, chat, digest, camera, settings
 }
 
+/// The tab bar (docs/briefs/app-pro.md step 2): Amika, Chat and Settings, always. Nothing dead on it: Digest is a tab
+/// only while there is mail behind it (a Mac set up, a real digest) or in Demo Mode, whose banner says the people are
+/// made up; on a phone with no Mac it is absent, not a list of made-up people. Camera is no tab: Look is on Home,
+/// and what the Camera tab held (what she last saw, the switches, iOS's permission, the log that no photo is kept)
+/// is Settings > Camera & Eyes. `PhoneTab` keeps all five cases: a link still names where it meant to go.
+public enum PhoneTabs {
+    public static func showsDigest(macSetUp: Bool, demoMode: Bool, hasRealDigest: Bool) -> Bool {
+        macSetUp || demoMode || hasRealDigest
+    }
+
+    public static func shown(digest: Bool) -> [PhoneTab] {
+        digest ? [.amika, .chat, .digest, .settings] : [.amika, .chat, .settings]
+    }
+
+    /// Where a wanted tab (a link's, a notification's) lands: itself when it is on the bar; Camera on Settings with
+    /// its Eyes screen pushed; a Digest that is not on the bar on Amika (Home), never a blank tab.
+    public static func landing(_ wanted: PhoneTab, digest: Bool) -> (tab: PhoneTab, eyes: Bool) {
+        switch wanted {
+        case .camera: (.settings, true)
+        case .digest: (digest ? .digest : .amika, false)
+        case .amika, .chat, .settings: (wanted, false)
+        }
+    }
+}
+
 /// `amika://<host>/...` from an alert, Bark's `url` or a notification's Open, as the tab to select. Approvals, jobs,
 /// ideas, moments and the journal live on the Amika tab (Sparks opens from its helpers row). `amika://pair` only
 /// selects Settings: a link never pairs by itself (pairing stays the scanner's, with its own checks).

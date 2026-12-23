@@ -1274,7 +1274,7 @@ struct MemoryLearnedCardView: View {
             ForEach(card.entries) { entry in
                 VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
                     Text(MemoryLearnedCard.line(entry))
-                        .amikaFont(AmikaType.phoneBody)
+                        .amikaFont(AmikaType.phoneCallout)  // app-pro step 3: a quiet line under the conversation, not a card
                         .foregroundStyle(colors.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(MemoryLearnedCard.accessibilityLabel(entry))
@@ -1285,13 +1285,13 @@ struct MemoryLearnedCardView: View {
                             .foregroundStyle(colors.textSecondary)
                             .accessibilityHidden(true)
                     }
-                    HStack(spacing: AmikaSpacing.s) {
+                    HStack(spacing: AmikaSpacing.l) {
                         Button(MemoryLearnedCard.keep) { learned.keep(entry, in: card) }
-                            .buttonStyle(AmikaCardButtonStyle())
+                            .buttonStyle(AmikaQuietButtonStyle())
                             .accessibilityLabel("\(MemoryLearnedCard.keep): \(entry.text)")
                             .accessibilityIdentifier("learnedKeep")
                         Button(MemoryLearnedCard.forget) { learned.forget(entry, in: card) }
-                            .buttonStyle(AmikaCardButtonStyle())
+                            .buttonStyle(AmikaQuietButtonStyle())
                             .disabled(learned.busy.contains(entry.key))
                             .accessibilityLabel("\(MemoryLearnedCard.forget): \(entry.text)")
                             .accessibilityIdentifier("learnedForget")
@@ -1299,9 +1299,15 @@ struct MemoryLearnedCardView: View {
                 }
             }
         }
-        .padding(AmikaSpacing.m)
+        // app-pro step 3 (docs/design/SYSTEM.md, Conversation): what she learned is a quiet note beside the
+        // conversation, marked by a thin rule in her colour; no filled card, no boxed buttons. The words, the two
+        // actions and what they do are memory-max's, unchanged.
+        .padding(.leading, AmikaSpacing.m)
+        .padding(.vertical, AmikaSpacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1.5).fill(colors.accentText).frame(width: 3).accessibilityHidden(true)
+        }
         // a containing element of its own: an identifier on a plain stack goes down to every element in it and
         // replaces theirs ("learnedFact", "learnedForget" were never found: F-memory-2304)
         .accessibilityElement(children: .contain)

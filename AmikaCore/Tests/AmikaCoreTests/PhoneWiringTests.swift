@@ -382,6 +382,30 @@ private func digest(_ items: [DigestItem], more: Int = 0, status: [String: Strin
         #expect(talk.problem == "Mic denied - allow it in iPhone Settings")
         talk.micFailed(denied: false)
         #expect(talk.problem == "The microphone is busy - try again")
+    }
+
+    @Test("app-pro: a miss does not stay on screen for good; a denied microphone stays until they act")
+    func aProblemLineGoesAway() {
+        var talk = PhoneTalk()
+        _ = talk.tap()
+        talk.recorded(heard: false)
+        #expect(talk.problemFades)
+        talk.problemShown()
+        #expect(talk.problem == nil && talk.state == .idle && talk.buttonTitle == "Talk")
+        talk.micFailed(denied: false)
+        #expect(talk.problemFades)
+        talk.movedOn()
+        #expect(talk.problem == nil)
+        talk.micFailed(denied: true)
+        #expect(!talk.problemFades)
+        talk.problemShown()
+        #expect(talk.problem == "Mic denied - allow it in iPhone Settings", "a denied microphone is a state: it stays")
+        talk.movedOn()
+        #expect(talk.problem == nil)
+        _ = talk.tap()  // listening: neither call ends a turn in flight
+        talk.problemShown(); talk.movedOn()
+        #expect(talk.state == .listening)
+        #expect(PhoneTalk.problemStays >= 5, "long enough to read at any text size")
         talk.replyArrived(spoken: false)  // voice off or quiet hours: text only
         #expect(talk.state == .idle)
     }

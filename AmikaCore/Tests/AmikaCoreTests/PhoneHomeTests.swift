@@ -312,3 +312,80 @@ struct PhoneHomePageTests {
         #expect(PhoneHomeLayout.square(stage: large, slot: slot.figure) >= 100)
     }
 }
+
+@Suite("app-pro: nothing dead on the tab bar")
+struct PhoneTabsTests {
+    @Test("a phone with no Mac has Amika, Chat and Settings; Digest comes with mail or Demo Mode; Camera is never a tab")
+    func tabs() {
+        #expect(!PhoneTabs.showsDigest(macSetUp: false, demoMode: false, hasRealDigest: false))
+        #expect(PhoneTabs.showsDigest(macSetUp: true, demoMode: false, hasRealDigest: false))
+        #expect(PhoneTabs.showsDigest(macSetUp: false, demoMode: true, hasRealDigest: false))
+        #expect(PhoneTabs.showsDigest(macSetUp: false, demoMode: false, hasRealDigest: true))
+        #expect(PhoneTabs.shown(digest: false) == [.amika, .chat, .settings])
+        #expect(PhoneTabs.shown(digest: true) == [.amika, .chat, .digest, .settings])
+        for digest in [true, false] { #expect(!PhoneTabs.shown(digest: digest).contains(.camera)) }
+    }
+
+    @Test("a link lands on a tab that is on the bar: Camera on Settings' Eyes, a hidden Digest on Home")
+    func landing() {
+        for digest in [true, false] {
+            for wanted in PhoneTab.allCases {
+                let to = PhoneTabs.landing(wanted, digest: digest)
+                #expect(PhoneTabs.shown(digest: digest).contains(to.tab))
+                #expect(to.eyes == (wanted == .camera))
+            }
+        }
+        #expect(PhoneTabs.landing(.digest, digest: true).tab == .digest)
+        #expect(PhoneTabs.landing(.digest, digest: false).tab == .amika)
+        #expect(PhoneTabs.landing(.camera, digest: true).tab == .settings)
+    }
+}
+
+@Suite("app-pro: the conversation is grouped (her name once a run, the time once a group, the day once a day)")
+struct ChatGroupingTests {
+    private static var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+    /// 2026-03-10 12:00 UTC, a fixed made-up day (R-024).
+    private static let noon = Date(timeIntervalSince1970: 1_773_144_000)
+    private static func at(_ minutes: Double) -> Date { noon.addingTimeInterval(minutes * 60) }
+
+    @Test("lines from one side within five minutes are one group; the other side, a long gap or a new day starts another")
+    func groups() {
+        let lines: [(fromAmika: Bool, at: Date)] = [
+            (false, Self.at(0)), (true, Self.at(0.2)), (true, Self.at(0.4)), (true, Self.at(4)),  // hers: one group of three
+            (true, Self.at(12)),                                                                  // hers, 8 min later: a new group
+            (false, Self.at(13)), (false, Self.at(13.5)),                                         // theirs: a group of two
+            (false, Self.at(24 * 60 + 13.6)),                                                     // the next day
+        ]
+        let marks = ChatGrouping.marks(lines, calendar: Self.calendar)
+        #expect(marks.map(\.first) == [true, true, false, false, true, true, false, true])
+        #expect(marks.map(\.last) == [true, false, false, true, true, false, true, true])
+        #expect(marks.map(\.day) == [true, false, false, false, false, false, false, true])
+        #expect(marks[2].gapAbove == AmikaChat.gapInGroup && marks[4].gapAbove == AmikaChat.gapBetweenGroups)
+        #expect(marks.filter(\.last).count == marks.filter(\.first).count, "every group has one first and one last")
+    }
+
+    @Test("one line is its own group; none gives none; midnight splits a group though a minute apart")
+    func edges() {
+        #expect(ChatGrouping.marks([], calendar: Self.calendar).isEmpty)
+        let one = ChatGrouping.marks([(true, Self.noon)], calendar: Self.calendar)
+        #expect(one == [ChatGrouping.Mark(day: true, first: true, last: true)])
+        let midnight = Self.noon.addingTimeInterval(12 * 3600)
+        let across = ChatGrouping.marks([(true, midnight.addingTimeInterval(-30)), (true, midnight.addingTimeInterval(30))],
+                                        calendar: Self.calendar)
+        #expect(across[0].last && across[1].first && across[1].day)
+    }
+
+    @Test("the interface has four named timings, and Reduce Motion stops the loop")
+    func motion() {
+        #expect(AmikaMotion.press.duration == 0.15 && AmikaMotion.arrive.duration == 0.35 && AmikaMotion.settle.duration == 0.5)
+        #expect(AmikaMotion.ambient.repeats && AmikaMotion.ambient.resolved(reduceMotion: true) == nil)
+        for token in [AmikaMotion.press, AmikaMotion.arrive, AmikaMotion.settle] {
+            #expect((token.resolved(reduceMotion: true)?.duration ?? 1) <= 0.2)
+        }
+        #expect(AmikaChat.gapInGroup < AmikaChat.gapBetweenGroups && AmikaChat.bubbleShare < AmikaChat.bubbleShareLargeText)
+    }
+}

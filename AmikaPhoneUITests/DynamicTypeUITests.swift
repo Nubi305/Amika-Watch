@@ -9,6 +9,7 @@ final class DynamicTypeUITests: XCTestCase {
     /// Where a key text lives: a tab, Settings' root list, or a screen pushed from one of Settings' groups.
     private enum Route {
         case tab(String)
+        case eyes  // app-pro step 2: Settings > Camera & Eyes, what the Camera tab held
         case settingsRoot
         case settingsPush(SettingsNav.Group, link: String)
     }
@@ -32,7 +33,7 @@ final class DynamicTypeUITests: XCTestCase {
         Key(screen: "Amika", route: .tab("Amika")) { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
         Key(screen: "Chat", route: .tab("Chat")) { DynamicTypeUITests.labelled($0, "Say Hi to Amika") },
         Key(screen: "Digest", route: .tab("Digest")) { $0.navigationBars.staticTexts["Digest"].firstMatch },
-        Key(screen: "Camera", route: .tab("Camera")) { DynamicTypeUITests.labelled($0, "hasn't looked yet") },
+        Key(screen: "Camera", route: .eyes) { DynamicTypeUITests.labelled($0, "hasn't looked yet") },
         // Settings is a short root list of groups (SettingsGroupViews.swift). Its key text is the first row, so its
         // audit runs on the screen as it opens, every row in it (D-97201): scrolled at all at this size, a row drawn
         // blurred under the top bar's soft edge was read as clipped, in every scrolled state tried (probe runs
@@ -88,7 +89,8 @@ final class DynamicTypeUITests: XCTestCase {
         // 47009983251, both sizes).
         // A named start (UITestStart): no first run saved, as these launches met before any test finished one (Compile
         // 49060850008: the Lite state an earlier test left behind put a 308 pt line above every tab here).
-        app.launchArguments = ["-AmikaUITestResetCaches", "-AmikaStartState", "plain"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+        // -AmikaUITestDigestTab: the plain start has no Mac, so no Digest tab (app-pro step 2); its screen is still judged here.
+        app.launchArguments = ["-AmikaUITestResetCaches", "-AmikaStartState", "plain", "-AmikaUITestDigestTab"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
             for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
                 alert.buttons[label].tap()
@@ -111,6 +113,8 @@ final class DynamicTypeUITests: XCTestCase {
             switch key.route {
             case .tab(let name):
                 XCTAssertTrue(tapTab(app, name), "\(key.screen): tab not reachable at \(sizeName)")
+            case .eyes:
+                Tabs.openEyes(in: app)
             case .settingsRoot:
                 SettingsNav.root(in: app)
             case .settingsPush(let group, let link):

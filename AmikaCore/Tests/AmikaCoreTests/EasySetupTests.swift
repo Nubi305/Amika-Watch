@@ -862,8 +862,8 @@ struct EasySetupReviewTests {
         let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
         #expect(setup.contains("guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }"))
         let tabs = Self.source("AmikaPhone/Views/PhoneViews.swift")
-        #expect(tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner").count == 6,
-                "the Lite line on all five tabs")
+        #expect(tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner").count == 5,
+                "the Lite line on every tab: Amika, Chat, Digest when it is shown, Settings (app-pro step 2: Camera is in Settings)")
         // At the accessibility sizes on Home only (Compile 49060850008: 35% of the window stacked): Home says so.
         #expect(tabs.components(separatedBy: "PhoneSetup.shared.showsLiteBanner, home: true)").count == 2, "Home's line at every size")
         let slot = Self.source("AmikaPhone/Views/SetupViews.swift")

@@ -388,6 +388,10 @@ final class PhoneWiring {
         }
     }
 
+    /// app-pro step 2 (AmikaCore PhoneTalk): a miss's line goes after `PhoneTalk.problemStays`, or when they send.
+    func talkProblemShown() { talk.problemShown() }
+    func talkMovedOn() { talk.movedOn() }
+
     private func talkRecorded(_ data: Data?) async {
         guard talk.state == .listening else { return }  // cancelled: the audio is dropped
         talkCapture?.stop()

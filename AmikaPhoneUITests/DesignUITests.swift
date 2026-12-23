@@ -4,7 +4,7 @@ import XCTest
 /// The design pass (docs/DESIGN.md, spec 19.5): every iPhone screen in light and dark, the design showcase, and
 /// Apple's accessibility audit in dark mode too (the light-mode audit is LookUITests). Screenshots go to the CI log.
 final class DesignUITests: XCTestCase {
-    private let tabs = ["Amika", "Chat", "Digest", "Camera", "Settings"]
+    private let tabs = ["Amika", "Chat", "Settings", Tabs.eyes]  // app-pro step 2: no Mac, three tabs; Eyes is in Settings
 
     private func launch(scheme: String, showcase: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
@@ -25,9 +25,8 @@ final class DesignUITests: XCTestCase {
         for scheme in ["light", "dark"] {
             let app = launch(scheme: scheme)
             for tab in tabs {
-                let button = app.tabBars.buttons[tab]
-                XCTAssertTrue(button.waitForExistence(timeout: 10), "missing tab \(tab)")
-                button.tap()
+                XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 600), "no tab bar")
+                Tabs.open(tab, in: app)
                 screenshot(app, "design-\(scheme)-\(tab.lowercased())")
             }
             app.terminate()
@@ -66,7 +65,7 @@ final class DesignUITests: XCTestCase {
     func testAccessibilityAuditInDarkMode() throws {
         let app = launch(scheme: "dark")
         for tab in tabs {
-            app.tabBars.buttons[tab].tap()
+            Tabs.open(tab, in: app)
             AuditRules.settle(app)
             let tabBar = AuditRules.tabBarFrame(app)
             add(AuditRules.evidence(app, "dark-\(tab.lowercased())"))

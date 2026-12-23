@@ -863,7 +863,10 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the Lite line")
         XCTAssertEqual(line.label, "Lite for now. Download her mind to hear her properly.")
         XCTAssertTrue(app.buttons["liteBannerDownload"].exists, "with Download")
-        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
+        for tab in ["Digest", "Camera"] {  // app-pro step 2: no Mac, so no made-up mail and no dead tab
+            XCTAssertFalse(app.tabBars.buttons[tab].exists, "a \(tab) tab on the Later path")
+        }
+        for tab in ["Amika", "Chat", "Settings"] {
             app.tabBars.buttons[tab].tap()
             XCTAssertTrue(element(app, "liteBannerLine").waitForExistence(timeout: 5), "the Lite line on \(tab)")
             XCTAssertFalse(element(app, "demoModeBanner").exists, "no Demo Mode banner on \(tab)")

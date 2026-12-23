@@ -170,8 +170,8 @@ final class PairingUITests: XCTestCase {
         let app = launch()
         let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 5), "no Demo Mode banner")
-        for tab in ["Amika", "Chat", "Digest", "Camera", "Settings"] {
-            app.tabBars.buttons[tab].tap()
+        for tab in ["Amika", "Chat", "Digest", "Settings", Tabs.eyes] {  // Demo Mode keeps Digest (PhoneTabs)
+            Tabs.open(tab, in: app)
             sleep(1)
             XCTAssertTrue(banner.exists, "\(tab): no Demo Mode banner")
             let below = banner.frame.maxY - 1
@@ -183,7 +183,7 @@ final class PairingUITests: XCTestCase {
                 }
                 continue
             }
-            let name = tab == "Camera" ? "Eyes" : tab  // the Camera tab's screen is titled "Eyes" (PhoneViews.swift)
+            let name = tab
             let title = app.navigationBars.staticTexts[name].firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 5), "\(tab): no navigation title '\(name)'")
             print("AUDIT FRAMES [demo-\(tab)] banner=\(banner.frame) title=\(title.frame)")
