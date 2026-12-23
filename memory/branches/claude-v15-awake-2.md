@@ -120,3 +120,14 @@ On 200 made-up days, a kept line rang within 2 minutes when a wake came in the h
 When iOS's Show Previews hides a reminder's body, the banner shows the placeholder 'Amika has a reminder for you.' (HerReminder.hiddenPreviewsPlaceholder in AmikaCore/Sources/AmikaCore/RemindMe.swift). Lock Screen words follow the switch HerReminder.wordsKey; with them shown, iOS's own Show Previews still applies.
 
 <!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1048 tool"],"by":["claude-code"]} -->
+
+## D-84908 Awake-2 step 6 reminder ruling is D-27853
+Decision: a reminder says its own words in the banner by default; she says it in Chat when due with the app open. The ruling is D-27853.
+Why: the lead's correction at 18:46 UTC: the number was D-27852, but D-27852 is the design ruling for app-pro; the reminder ruling is D-27853. The agent renamed it in code, tests and reports (commit 2540dee).
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1164 tool","a3106984:L1168 agent","a3106984:L1170 tool"],"by":["claude-code"]} -->
+
+## F-build-84903 check_all's amika-phone-turn build step hides its output
+check_all.sh runs `swift build --product amika-phone-turn >/dev/null` in AmikaCore/ (line 50), so a failed build leaves no message. On 2026-12-23 the evals test test_the_swift_brain_answers_the_harness_on_every_flow failed with the binary built at 18:36:28 while AmikaCore/Sources/AmikaCore/RemindMe.swift was edited at 18:42:31. The cause was not confirmed in the session.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L1197 tool","a3106984:L1211 tool"],"by":["claude-code"]} -->
