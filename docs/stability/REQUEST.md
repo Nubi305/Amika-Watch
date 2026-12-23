@@ -49,3 +49,5 @@ run: product-bar app: 343fcda65cf8b5229427887c552a6093aa740d46 seed: 27800 seeds
 run: product-bar app: 381f396be32e66580106c41f93786b09a28068a3 seed: 27800 seeds: 1
 - 2026-12-23 release candidate 3, batch68 7b0a736f6 (the join of release-gate, ship-fix, speed-root and watch-alone), on the harness as merged at 5d366aa74 (a Watch microphone is excused only by a program outside the app; a Talk that needs a second tap fails), one seed
 run: product-bar app: 7b0a736f6efd629d8e611e7562c0a9ac4222f56b seed: 27800 seeds: 1
+- 2026-12-23 release candidate 4, batch69 ac46086f0 (candidate 3 plus watch-alone, speed-root, ship-fix with the fix for a Talk that stopped listening after a click, and the harness), on the harness at daa1d982c, one seed
+run: product-bar app: ac46086f0f78853fc5878a92a071e8ca165b5b1f seed: 27800 seeds: 1
