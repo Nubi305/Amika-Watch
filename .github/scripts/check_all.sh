@@ -25,6 +25,7 @@ step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
 step "lint_crash"           python3 .github/scripts/lint_crash.py
 step "lint_core_access"     python3 .github/scripts/lint_core_access.py
 step "lint_shared_names"    python3 .github/scripts/lint_shared_names.py
+step "lint_ui_helpers"      python3 .github/scripts/lint_ui_helpers.py
 step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
 step "lint_ui_links"        python3 .github/scripts/lint_ui_links.py
 step "lint_apostrophes"     python3 .github/scripts/lint_apostrophes.py

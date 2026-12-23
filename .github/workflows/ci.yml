@@ -80,6 +80,7 @@ jobs:
       - run: python3 .github/scripts/lint_crash.py  # try!, as!, traps, force unwraps of outside input, blocking waits in shipping code (crash-proof)
       - run: python3 .github/scripts/lint_core_access.py  # app code uses only public AmikaCore names (else Xcode: 'inaccessible due to internal')
       - run: python3 .github/scripts/lint_shared_names.py  # every Name.shared is declared here or is Apple's (a join can leave a call to a deleted type; Linux never compiles the apps)
+      - run: python3 .github/scripts/lint_ui_helpers.py  # a UI test's helper is in its own target (candidate 3 called one only another branch had; Linux never compiles UI tests)
       - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
       - run: python3 .github/scripts/lint_ui_links.py  # a UI test's link goes through AppLinks: XCUIApplication.open starts a new process
       - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
