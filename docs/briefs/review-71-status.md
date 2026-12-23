@@ -26,3 +26,10 @@ line that would have been a message is written here and in the commit subject.
   MUST and SHOULD: evals/blind71/reach/notes-diff.md and notes-crisis-guards.md. Not run: Apple glue never compiled,
   no device, guards and crisis run on 3f197275f only (the files they touch are unchanged at e2a9957).
 - awake-2: no gate-0 sha received yet. Trial on pre-final f5d5970: 0 of 20 days fail a bar (not a verdict).
+- awake-2 2540dee: **NOT YET** (close). My 20 days: 0 fail on all five bars (14 of 14 must-ring within 2 minutes, 5 of 5
+  must-not-ring; 4 days open only). Its 200 days, re-run here on three seeds: timing 73-75% (bar not met as written;
+  82-87% leaving out care and quiet hours, where not ringing is the rule), the other four bars 0. No continuous location
+  (pin bites), Always-location off until turned on (pin bites). 62 of 79 guard edits bitten, 17 by no test.
+  MUST: learned places kept with no way to see or forget them and PRIVACY untrue on it; the default (switch off) not
+  described or simulated; given-way lines and the nudge-through-the-gate unpinned in the glue; Delete All races;
+  docs. Lists: evals/blind71/awake/notes-diff.md and notes-run.md. Not run: nothing compiled for Apple, no device.
