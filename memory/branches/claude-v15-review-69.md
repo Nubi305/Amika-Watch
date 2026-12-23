@@ -86,3 +86,8 @@ Unsure (self-check): The note says the Bash tool moves foreground commands to th
 Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),……
 
 <!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L845 tool"],"by":["claude-code"]} -->
+
+## F-watch-30804 Watch-side crisis flag reaches the iPhone by transferUserInfo; real-device delivery not measured
+On `claude/v15-watch-alone` at `ba3350b9e` (fix for F-watch-30803) the Watch's own crisis flag is sent without the words. The iPhone receives it through WCSession `didReceiveUserInfo` at AmikaPhone/Services/PhoneServices.swift:466, and the Watch side is at AmikaWatch/Services/WatchConnectivityManager.swift:385. The system's queue decides when it arrives. docs/KNOWN_ISSUES.md says its delivery is not measured on real devices, and a booked line can still ring until it arrives.
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L948 tool","e21d01de:L964 tool","e21d01de:L983 tool"],"by":["claude-code"]} -->
