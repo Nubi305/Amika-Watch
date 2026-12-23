@@ -398,6 +398,21 @@ def test_an_attachments_exported_name_is_its_surface():
     assert screens.surface(Path("screen-setup-03.png")) == "setup-03"
 
 
+def test_a_talk_that_needs_a_second_tap_fails(tmp_path, capsys):
+    """release-qa's MUST 5: the walker taps until it works, so an app whose first tap does nothing passed."""
+    walker = (ROOT / "AmikaWatchUITests/StormWatchScreensUITests.swift").read_text()
+    assert r'print("SCREENS-WATCH pass=\(pass) home talk \(reached ? "tap \(taps)" : "not in reach")")' in walker
+    log = tmp_path / "s.log"
+    once = "".join(f"\nSCREENS-WATCH pass={w} home talk {t}" for w in ("none", "pack") for t in ("not in reach", "tap 1"))
+    log.write_text(whole_log() + once)
+    assert screens.main(["summary", "--log", str(log)]) == 0 and " watch-talk=ok " in capsys.readouterr().out
+    log.write_text(whole_log() + once + "\nSCREENS-WATCH pass=pack home talk tap 2")
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    out = capsys.readouterr().out
+    assert "SCREENS-TALK-FAIL pass=pack Home's Talk was tapped 2 times" in out and "pass=none Home" not in out
+    assert " watch-talk=needed-more-than-one-tap " in out
+
+
 def fake_sips(source, target, *options):
     """What sips makes of a made-up 2 x 1 picture: a BMP to read, a JPEG's bytes to print."""
     if "bmp" in options:

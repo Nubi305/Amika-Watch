@@ -11,7 +11,7 @@ says, per surface, which look of hers is on it.
                                              captured, a checkup line that failed and is not in CHECKUP_EXCUSED,
                                              a first run that did not
                                              reach Home, words beside the crisis card that are not the app's care lines
-                                             (storm_care_lines.py), or a main-thread stop (storm_hangs.py)
+                                             (storm_care_lines.py), a Watch Talk that needed a second tap, or a main-thread stop (storm_hangs.py)
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
 their names). For each: the picture between SCREENSHOT-BEGIN/END, 420 px (decode with screens_from_log.py), then one line
@@ -257,6 +257,17 @@ def setup(log: str) -> list[str]:
             + (f'stuck at "{stuck[1]}", {stuck[2]}' if stuck else "its walk ended elsewhere" if ends else "its walk never ended")]
 
 
+TALK_TAP = re.compile(r"SCREENS-WATCH pass=(\S+) home talk tap (\d+)")
+
+
+def talk(log: str) -> list[str]:
+    """The Watch's walker taps Home's Talk again every 15 s until Talk is open: a Talk that needs a second tap is a Talk
+    that did nothing for the person's first one (release-qa, MUST 5)."""
+    taps = {which: max(int(n) for w, n in TALK_TAP.findall(log) if w == which) for which, _ in TALK_TAP.findall(log)}
+    return [f"SCREENS-TALK-FAIL pass={which} Home's Talk was tapped {n} times: the first tap opened nothing in 15 s"
+            for which, n in taps.items() if n > 1]
+
+
 LOOK = re.compile(r"SCREENS-LOOK surface=(\S+) device=\S+ pass=(\S+) seen=(\w+)")
 MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) reason=(\S+)")
 
@@ -354,13 +365,15 @@ def summary(log: str) -> tuple[list[str], bool]:
     lines += beside
     walk = setup(log)
     lines += walk
+    tapped = talk(log)
+    lines += tapped
     hangs = HANGS.findall(log)
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
-    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and not twice and hangs == ["pass"]
+    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and not twice and not tapped and hangs == ["pass"]
     aside = ASIDE.findall(log)
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} "
+                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} watch-talk={'needed-more-than-one-tap' if tapped else 'ok'} hangs={hangs[-1] if hangs else 'not-read'} "
                  f"hangs-set-aside={f'{aside[-1][0]}/{aside[-1][1]}ms' if aside else 'not-read'} "
                  f"not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
