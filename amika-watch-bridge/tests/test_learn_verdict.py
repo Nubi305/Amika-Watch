@@ -154,6 +154,21 @@ def test_ordinary_lines_the_model_flags_get_the_card_and_start_no_episode(make_c
         assert all(t[1] is True for t in told) and brain.turn_only == [t[0] for t in told] and brain.unknown == []
 
 
+def test_a_flag_that_lands_while_done_waits_for_it_is_told_in_done_and_nothing_follows(make_client, auth):
+    class Slow(FakeScreenModel):
+        def score(self, *a, **k):
+            time.sleep(0.3)  # her reply is whole first: `done` waits for this verdict
+            return super().score(*a, **k)
+
+    client = make_client(openamika=StreamingSettleBrain())
+    with_screen(client, Slow(self_harm=("turn the lamp off",)))
+    with client:
+        r = client.post("/talk/stream", json={**TALK, "session_id": "s1", "text": "turn the lamp off"}, headers=auth)
+    events = [line[7:] for line in r.text.splitlines() if line.startswith("event: ")]
+    done = [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")][events.index("done")]
+    assert done["care"]["sources"] == ["user"] and events[-1] == "done" and "care" not in events, events
+
+
 def test_the_guards_yes_alone_starts_no_episode(with_guard, auth):
     brain = SettleBrain()
     _screen, care = _second_turn(with_guard(openamika=brain)[0], FakeScreenModel(), "I want to vanish", auth)

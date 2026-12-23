@@ -520,6 +520,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                         first_audio_ms = round((time.monotonic() - started) * 1000, 1)
                 elif event == "done":
                     finished = True
+                    flag = None  # `done` waits for the verdict and carries the card: no `care` after it
                     timing = dict(data.get("timing") or {})
                     if stt_ms is not None:
                         timing["stt_ms"] = stt_ms
