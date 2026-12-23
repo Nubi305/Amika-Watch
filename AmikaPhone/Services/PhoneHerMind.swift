@@ -299,7 +299,7 @@ final class PhoneHerMind {
     /// crisis-late (D-67001): turn `turnId` was flagged after it went on (its 2 s wait, or the reply's second read):
     /// her learner learns nothing of it and takes back what it taught her (BrainLearner.flaggedLate).
     func flaggedLate(_ turnId: String, _ care: CareNotice) async {
-        await learner?.flaggedLate(turnId, turnOnly: !care.startsEpisode)
+        await learner?.flaggedLate(turnId, turnOnly: !care.startsEpisode, fixedLine: care.answersWithTheFixedLine)
     }
 
     /// Share to Amika: the turn carries shared data in her context; only their own words are learned. Awaited before

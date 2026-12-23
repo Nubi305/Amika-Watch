@@ -44,7 +44,7 @@ private final class ReviewEvents: @unchecked Sendable {
             go.finish(throwing: CancellationError())
         }
         let ending = await PhoneBrainTurn.run(snapshots: snapshots, voice: { _ in nil },
-                                              care: { StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"]) },
+                                              care: { StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"]) },
                                               emit: { events.add($0) })
         #expect(ending == .failed(sentAnything: true))
         var relay = StreamRelay(id: "t1", sessionId: "s")

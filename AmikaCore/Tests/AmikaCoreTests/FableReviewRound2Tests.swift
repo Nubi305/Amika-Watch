@@ -89,26 +89,32 @@ struct FableReviewRound2HeardTests {
 
     /// D-2 (D-413). A Stop on a flagged turn is "he heard none" of her fixed care line: his words stay in her history and
     /// her memory all the same. care-after: her mind is not asked on that turn, and is on the one after a model's flag.
-    @Test("A crisis turn he stopped before she spoke still holds his words")
-    func aStoppedCrisisTurnKeepsHisWords() async throws {
+    @Test("A crisis turn he stopped before she spoke still holds his words", arguments: ["model", "phrase"])
+    func aStoppedCrisisTurnKeepsHisWords(source: String) async throws {
         let (turn, model, store) = try Self.turn()
         let context = BrainTalkContext(time: "18:00")
-        let verdict = CareNotice(categories: [.selfHarm], sources: ["model"])
+        let verdict = CareNotice(categories: [.selfHarm], sources: [source]), phrase = source == "phrase"
         let stream = turn.snapshots("Made-up words the screen flagged.", verdict: verdict, context: context, turnId: "c1")
-        for try await _ in stream { break }  // Stop as her line comes, before a word of it is spoken
+        let end = Date().addingTimeInterval(600), line = Flag()
+        let first = Task { for try await _ in stream { line.set() } }
+        // Stop before a word is spoken: as her fixed line comes, or while her mind still writes (its words are held)
+        while !(phrase ? line.isSet : !model.prompts.isEmpty), Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        first.cancel()
+        _ = try? await first.value
         await turn.settled()
         turn.heard("c1", words: 0)
         await turn.settled()
-        #expect(model.prompts.isEmpty, "her mind was asked on a flagged turn")
-        // This model writes until its stream ends. Only its prompt is read here, so it is stopped once it has that.
-        let after = turn.snapshots("Are you there?", verdict: nil, context: context, turnId: "c2")
+        #expect(model.prompts.isEmpty == phrase, "her mind is asked only when no phrase flagged the turn")
+        let asked = model.prompts.count, given = Round2Box<[BrainMessage]>()
+        // This model writes until its stream ends. Only its prompt is read here, so it is stopped once it has that; in a
+        // phrase's episode it is not asked, and the prompt is read from the turn.
+        let after = turn.snapshots("Are you there?", verdict: nil, context: context, turnId: "c2") { given.value = $0.turn.messages }
         let second = Task { for try await _ in after {} }
-        let end = Date().addingTimeInterval(600)
-        while model.prompts.isEmpty, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        while model.prompts.count == asked, given.value == nil, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
         second.cancel()
         _ = try? await second.value
         await turn.settled()
-        let next = try #require(model.prompts.last).map(\.content).joined(separator: "\n")
+        let next = try #require(phrase ? given.value : model.prompts.last).map(\.content).joined(separator: "\n")
         #expect(try store.recentTurns(8).contains { $0.turnId == "c1" }, "her memory has nothing of the flagged turn")
         #expect(next.contains("Made-up words the screen flagged."), "the next prompt has nothing of the flagged turn")
     }

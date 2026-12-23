@@ -191,12 +191,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
 - **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
-  If it was a true one and no phrase is flagged after it, she answers the rest of that evening as on any day; the card, the
-  fixed reply and the morning check-in stay. The model flags about one ordinary ask in ten (39 of 358 measured), so such an
-  ask still gets the card and the fixed reply instead of its answer or action, and she says nothing first, and keeps a calm
-  face and voice, until the next morning's check-in.
-  On the Mac a flag that only the screen's model
-  gives may land after her mind has begun: the fixed words then replace it when it lands, not within 2 seconds. Lite's
+  Such a turn has the card and her own reply, not the fixed care line (docs/CRISIS.md, "What a flag only a model gave does").
+  If the flag was a true one, that reply is checked by a list of bad words only, and a teasing line on no list ("Oh come on,
+  drama queen.") passes; on the Mac it is not checked at all, because the flag is known only after she has answered. The rest of that
+  evening is as on any day, and the check-in goes at their next message.
+  If it was a false one (review-70: 33 of 345 ordinary asks, 9.6%), the ask still gets the card, and what it booked is undone
+  with the late line. Lite's
   own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
 - **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the

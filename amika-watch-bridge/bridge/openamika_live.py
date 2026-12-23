@@ -541,7 +541,7 @@ class LiveOpenAmika:
     async def settle(self, verdict_id: str, flagged: bool, unknown: bool = False, turn_only: bool = False) -> None:
         """crisis-reach (d): the crisis verdict for a turn whose `message` carried `verdict_id` (bridge/crisis.py
         LearnVerdict). amika-brain learns from that turn only on flagged=False; OpenAmika on a PC has no such event and
-        ignores it. `unknown`: flagged only because it was not read: no care episode starts. `turn_only`: this turn is care, the
+        ignores it. `unknown`: flagged because it was not read, or only by a model: no care episode starts, her words stay. `turn_only`: this turn is care, the
         turns after it are not (crisis.py starts_episode). Raises OpenAmikaDown or the socket's error when it cannot be told (the caller logs it, no text)."""
         sio = await self.brain.ensure()
         await sio.emit("settle", {"verdict_id": verdict_id, "flagged": bool(flagged), **({"unknown": True} if unknown else {}),

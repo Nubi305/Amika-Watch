@@ -478,7 +478,10 @@ final class MacModel {
         let pump = Task { @MainActor [weak self] in
             do {
                 for try await event in events {
-                    if case .care(let care) = event, care.notice.showsCard { self?.flaggedMidReply(care.notice) }
+                    if case .care(let care) = event, care.notice.showsCard, let self {
+                        // the card now, whoever flagged it; her words go only for a phrase's flag
+                        if care.notice.answersWithTheFixedLine { flaggedMidReply(care.notice) } else { flagged(shared.crisisCard ? care.notice : nil) }
+                    }
                     input.yield(event)
                 }
                 input.finish()
@@ -505,7 +508,7 @@ final class MacModel {
                 if !text.isEmpty { append(text, fromAmika: false) }
                 flagged(MacCare.atOnce(text, settings: shared))  // as soon as the words are heard, before her voice
             case .care(let care):
-                flagged(care)
+                flagged(shared.crisisCard ? care : nil)
             case .words where flagSeen, .play where flagSeen:
                 break  // written before the flag, not out yet: the flag, next in the feed, decides
             case .words(let text):

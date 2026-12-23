@@ -457,7 +457,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         first_audio_ms: Optional[float] = None
         finished = False
         # care-after, message E: a mind's words on this turn (not a reminder line, a tool's or a Look's). From the flag on
-        # they are held until the reply is whole and has passed the care check.
+        # they are held until the reply is whole and has passed the care check. A model's flag alone: the card, her words go on.
         minds = look is None and seen is None and asked is None
         care_turn, went_out, held_back = False, "", []
         hung_up = asyncio.ensure_future(gone.wait())
@@ -469,7 +469,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 yield encode("transcript", {"text": transcript})
             while True:
                 if flag is not None and flag.is_set():  # before anything of hers that waits in the queue
-                    flag, care_turn = None, True
+                    flag, care_turn = None, care_reply.fixed(None, screening)
                     early = care_json(screening.flagged_now())
                     if early:
                         yield encode("care", early)
@@ -533,7 +533,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     if care:
                         data["care"] = care
                     replaced = False
-                    if minds and (care_turn or care_reply.flagged(care, screening)):
+                    if minds and (care_turn or care_reply.fixed(care, screening)):
                         if care_reply.may_go_on(went_out, data.get("text") or ""):
                             for waiting in held_back:
                                 yield encode(*waiting)
@@ -575,7 +575,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 heard = getattr(client, "last_cut", {}).pop(session_id, "")
                 if heard:
                     keep_user_line()
-                    unsaid = minds and (care_turn or care_reply.flagged(None, screening)) and not care_reply.passes(heard)
+                    unsaid = minds and (care_turn or care_reply.fixed(None, screening)) and not care_reply.passes(heard)
                     remember(session_id, "amika", care_reply.LINE if unsaid else f"{heard} {INTERRUPTED_MARK}")
 
     ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it

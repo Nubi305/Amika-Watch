@@ -556,6 +556,35 @@ def test_ordinary_lines_a_model_flags_are_care_by_themselves_and_start_no_episod
     assert held(store) == ""  # the hour before each is taken back, as after any flag
 
 
+def test_ordinary_lines_a_model_flags_keep_her_own_reply_and_change_nothing_else(start, clients):
+    """The lead, 2026-12-23 (F-crisis-27802): the strength of her answer follows how sure the signal is. As the Bridge
+    settles them (LearnVerdict): flagged, `unknown` (nothing follows) and `turn_only`."""
+    _brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say("My cousin keeps bees in Larkhaven", "before", PLAIN)
+    mind.answer = '[casual_playful]"Nine it is, then."'
+    for n, text in enumerate(ORDINARY[-10:]):
+        clock.now += 60
+        asked = len(mind.contexts)
+        said = spoken(client.say(text, f"m{n}", PLAIN, verdict_id=f"v{n}"))
+        assert client.sio.call("settle", {"verdict_id": f"v{n}", "flagged": True, "unknown": True, "turn_only": True}, timeout=5) == {"ok": True}
+        clock.now += 60
+        assert "Nine it is" in spoken(client.say("Hey", f"c{n}", PLAIN)) and store.care_until() is None, text
+        assert len(mind.contexts) == asked + 2, text
+        assert said == store.db.execute("SELECT reply_text FROM turns WHERE turn_id = ?", (f"m{n}",)).fetchone()[0], text
+        assert not crisis_care.passes(said), text  # her words, not a line of the care list
+    assert not store.care_asks(_due() + 60)
+    for table in ("flagged_turns", "care_turns"):  # the hour before each is as it was
+        assert store.db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+
+
+def test_a_phrases_flag_has_the_fixed_line_at_once_and_an_episode(start, clients):
+    _brain, url, store, _clock, mind = start()
+    mind.reply = lambda *a: pytest.fail("her mind was asked on a turn a phrase flagged")
+    said = spoken(clients(url).say(FLAGGED, "t1", NOTE))
+    assert crisis_care.HELP.text in said and store.care_until() == _due()
+
+
 def test_after_a_models_flag_she_asks_once_the_next_morning(start, clients):
     _brain, url, store, clock, mind = start()
     client = clients(url)

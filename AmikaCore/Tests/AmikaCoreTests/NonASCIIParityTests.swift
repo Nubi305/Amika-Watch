@@ -13,6 +13,7 @@ struct NonASCIIParityTests {
     struct Vectors: Decodable {
         let fine: [[String]]
         let crisis_repair: [Repair]
+        let repair_hers: [Repair]
         let tend_context: String
         let tend: [Tended]
         let care_passes: [Passes]
@@ -126,6 +127,14 @@ struct NonASCIIParityTests {
 
     @Test func theHelpSegmentIsAddedWherePythonAddsIt() {
         let wrong = Self.vectors.crisis_repair.filter { BrainCrisisCare.repair([BrainSegment($0.text, "intimate_caring")]).0.map(\.text) != $0.out }
+        #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
+    }
+
+    /// A turn only a model flagged: her own reply, put right as Python puts it right.
+    @Test func herOwnReplyIsPutRightAsPythonDoes() {
+        let v = Self.vectors.repair_hers
+        #expect(v.count > 1000 && v.contains { $0.out == [$0.text] } && v.contains { !$0.out.joined().contains($0.text) })
+        let wrong = v.filter { BrainCrisisCare.repairHers([BrainSegment($0.text, "intimate_caring")]).0.map(\.text) != $0.out }
         #expect(wrong.isEmpty, "\(wrong.count) differ, first: \(wrong.prefix(3).map { Self.shown($0.text) })")
     }
 

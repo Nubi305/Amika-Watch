@@ -99,7 +99,7 @@ public struct CareTurns: Sendable, Equatable {
 
     public func isFlagged(_ id: String) -> Bool { flagged.contains(id) }
 
-    /// What the words of turn `id` must pass, nil on an ordinary turn. `episode`: SpeaksFirstBook.careEpisode for it.
+    /// What the words of turn `id` must pass, nil on an ordinary turn. `episode`: SpeaksFirstBook.careWords for it.
     public mutating func check(_ id: String?, episode: Bool, context: String) -> CareReply.Check? {
         let isFlagged = id.map(isFlagged) ?? false
         guard isFlagged || episode else { return nil }

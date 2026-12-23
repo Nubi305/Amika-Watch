@@ -112,6 +112,37 @@ struct CareUnansweredTests {
         #expect(l.startedEpisode(at: hours(-1), calendar: cal), "a phrase after them starts one")
     }
 
+    @Test("A flag only a model gave: the hold and the check-in as before care-after, and none of the episode's own rules")
+    func herOwnWords() {
+        var l = SpeaksFirstLedger()
+        l.turnEnded(.flagged, at: flagged, turnOnly: true, fixedLine: false, turn: "a", calendar: cal)
+        #expect(l.modelOnly && l.careHold && decide(l, now: flagged.addingTimeInterval(60)).slots.map(\.kind) == [.checkIn])
+        #expect(!l.askDue(at: hours(1), calendar: cal) && !l.endedUnanswered(at: hours(30), calendar: cal))
+        l.turnEnded(.clear, at: flagged.addingTimeInterval(120), turn: "b", calendar: cal)
+        #expect(!l.careHold && !l.checkInDue(calendar: cal), "they talked to her: no check-in")
+        let twoHours = flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum)
+        #expect(l.careEpisode(at: twoHours.addingTimeInterval(-1), calendar: cal) && !l.careEpisode(at: twoHours, calendar: cal))
+        // inside an episode a phrase started, a model's flag is the episode's
+        l.turnEnded(.flagged, at: twoHours, turn: "c", calendar: cal)
+        l.turnEnded(.flagged, at: twoHours.addingTimeInterval(60), turnOnly: true, fixedLine: false, turn: "d", calendar: cal)
+        #expect(!l.modelOnly && l.startedEpisode(at: hours(-1), calendar: cal))
+    }
+
+    @Test("After a flag only a model gave her words are her own, and the booked check-in goes at their next turn or the Mac's", arguments: [true, false])
+    func herOwnWordsInTheApp(theyTalk: Bool) {
+        let book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: FakeCenter()), later = flagged.addingTimeInterval(600)
+        book.turnBegins("a", at: flagged)
+        book.turnEnded(.flagged, at: flagged, turnOnly: true, fixedLine: false, turn: "a", calendar: cal)
+        book.update { $0.book(SpeaksFirstBooking(identifier: "made-up-check-in", kind: .checkIn, fireDate: rang, hers: true, text: SpeaksFirstCheckIn.text), now: flagged) }
+        #expect(!book.careWords(turn: "a", at: later, calendar: cal) && !book.careWords(turn: "b", at: later, calendar: cal))
+        #expect(book.careEpisode(turn: "b", at: later, calendar: cal), "her hands' lookups are held")
+        #expect(book.ledger.pending(at: later).count == 1)
+        if theyTalk { book.turnEnded(.unread, at: later, turn: "b", calendar: cal) } else { book.macAnswered(now: later) }
+        #expect(book.ledger.pending(at: later).isEmpty)
+        book.turnEnded(.flagged, at: later, turn: "c", calendar: cal)
+        #expect(book.careWords(turn: "c", at: later, calendar: cal), "a phrase's")
+    }
+
     @Test("A model's flag in an episode ends it no later and no sooner, though the check-in moves a day", arguments: [true, false])
     func noLonger(older: Bool) {
         var l = SpeaksFirstLedger()

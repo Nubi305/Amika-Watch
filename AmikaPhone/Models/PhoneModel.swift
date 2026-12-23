@@ -2128,7 +2128,9 @@ extension PhoneModel {
     private func raise(_ id: String, _ care: CareNotice?) {
         guard let care, care.showsCard, !refusesTurns, !wiped(id) else { return }  // a turn Stop ended still gets its card (R-022)
         SpeaksFirstPhone.turnRead(.flagged, care: care, turn: id)
-        defer { if careTurns.flag(id) { takeBackWords(id, care) } }  // message E: after the card, whatever its switch says
+        defer {  // message E: after the card, whatever its switch says. Not for a flag only a model gave: her own reply stays
+            if fixesWords(care, id: id), careTurns.flag(id) { takeBackWords(id, care) }
+        }
         guard settings.crisisCard, !hasCard(id), cards.raise(id, care, at: Date()) else { return }
         guard let session = watchSessions.last(where: { $0.id == id })?.session else { return }
         connectivity.send(.talkReply(TurnCards.watchChunk(id: id, sessionId: session, care: care, timestamp: Date().timeIntervalSince1970)))
@@ -2136,12 +2138,20 @@ extension PhoneModel {
 
     // MARK: message E: no words of a mind's stand on a care turn without the care check (AmikaCore CareReply)
 
-    /// What the words of turn `id` must pass, nil on an ordinary turn (nil id: a Look with no turn, in the episode).
+    /// Does this flag give turn `id` the fixed care line? A phrase's does (CareNotice.answersWithTheFixedLine), and inside the
+    /// episode one of those started, any flag. One only a model gave has the card, and her own reply.
+    private func fixesWords(_ care: CareNotice?, id: String?) -> Bool {
+        guard let care, care.showsCard else { return false }
+        let book = SpeaksFirstPhone.book
+        return care.answersWithTheFixedLine || (id.map { book.careWords(turn: $0, at: Date()) } ?? book.startedEpisode(at: Date()))
+    }
+
+    /// What the words of turn `id` must pass, nil on an ordinary turn and on one only a model flagged (nil id: a Look with no turn, in the episode).
     private func careTurn(_ id: String?) -> CareReply.Check? {
         var here = BrainTalkContext(context())  // the clock her plain answers read (CarePlain); no message or Look of theirs
         (here.digestSummary, here.lastLookDescription) = (nil, nil)
         let book = SpeaksFirstPhone.book
-        var check = careTurns.check(id, episode: id.map { book.careEpisode(turn: $0, at: Date()) } ?? book.startedEpisode(at: Date()),
+        var check = careTurns.check(id, episode: id.map { book.careWords(turn: $0, at: Date()) } ?? book.startedEpisode(at: Date()),
                                     context: BrainContextLine.build(here, includeHealth: false))
         check?.emergency = CareReply.emergency(settings)
         return check
@@ -2158,7 +2168,7 @@ extension PhoneModel {
     func careChecked(_ reply: TalkResponse, id: String?, his: String) -> TalkResponse {
         if let id { raise(id, reply.care) }
         var out = reply
-        let flaggedAlone = id == nil && reply.care?.showsCard == true
+        let flaggedAlone = id == nil && fixesWords(reply.care, id: nil)
         out.text = flaggedAlone ? CareReply.said(reply.text, his: his, check: .init(flagged: true, emergency: CareReply.emergency(settings))) : careSaid(reply.text, id: id, his: his)
         if out.text != reply.text {
             out.audioBase64 = nil
@@ -2295,7 +2305,10 @@ extension PhoneModel {
                           refused: [HandsBooking.Kind]) async {
         guard !wiped(id), LateFlag.isLate(first: first, undone: undone) else { return }
         let line = LateFlag.line(undone: undone, refused: refused)  // the re-audit, item 4: never "stopped" what iOS kept
-        if let session = watchSessions.last(where: { $0.id == id })?.session {
+        // A flag only a model gave takes back a deed, never her own words while she still says them: the card is up
+        // already (`raise`), and it lands beside her reply (`landCard`).
+        let fixed = careTurns.isFlagged(id), waited = runningTurns.contains(id), ownWords = !fixed && waited && !undone && refused.isEmpty
+        if !ownWords, let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
                                                             timestamp: Date().timeIntervalSince1970, undone: undone, refused: refused)))
         }
@@ -2308,11 +2321,10 @@ extension PhoneModel {
         // M5: she is still answering: the card is up already (`raise`), and the turn's one line is written once she has
         // ended, in place of everything she said without knowing. Never two cards. A turn Stop ended before her words has
         // no reply to wait for: its card is written now, also when Stop comes during this wait.
-        let waited = runningTurns.contains(id)
         while runningTurns.contains(id), !turnsAtWork.isStopped(id) { try? await Task.sleep(for: .milliseconds(100)) }
-        guard !wiped(id) else { return }
+        guard !wiped(id), !(ownWords && hasCard(id)) else { return }
         defer { cards.remove(id) }
-        keepInstead(id, line)
+        if fixed { keepInstead(id, line) }
         if waited, let last = chat.lastIndex(where: { $0.turnId == id && $0.fromAmika }) {
             let keep = chat[last].id
             chat.removeAll { $0.turnId == id && $0.fromAmika && $0.id != keep }
@@ -2924,7 +2936,8 @@ extension PhoneModel {
         }
         // message E: her own mind that knew of the flag checked every word itself (BrainSession.turn), and a fixed line
         // of the app's is no mind's. Apple's model is checked here, on a flagged turn and in the episode.
-        let tended = awayLine != nil && !hers || hers && turnVerdict?.showsCard == true
+        // One only a model flagged: her own reply, put right there too; a phrase's flag that comes later still takes it back.
+        let tended = awayLine != nil && !hers || hers && turnVerdict?.answersWithTheFixedLine == true
         var (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,

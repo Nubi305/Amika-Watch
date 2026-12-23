@@ -222,23 +222,43 @@ struct CareAfterTests {
         return (BrainPhoneTurn(session: try Self.session(store, model), screen: Told(source)), store, clock)
     }
 
-    @Test("Ordinary lines a model flags are care by themselves, and her mind answers the next turn, however many in the hour")
-    func ordinaryLines() async throws {
-        let (turn, store, clock) = try Self.told("user")
-        let context = BrainTalkContext(time: "21:00")
-        for (n, text) in Self.ordinary.enumerated() {
+    @Test("A flag only a model gave: the card and her own reply put right, and nothing else changes", arguments: ["user", "model"])
+    func ordinaryLines(source: String) async throws {
+        let (turn, store, clock) = try Self.told(source)
+        let model = try #require(turn.session.model as? ReplayModel)
+        try store.learn(key: "cousin", kind: "fact", text: "Their cousin keeps bees in Larkhaven.", at: Self.evening - 60)
+        let context = BrainTalkContext(time: "21:00"), before = try Self.held(store)
+        #expect(!before.isEmpty)
+        for (n, text) in Self.ordinary.suffix(10).enumerated() {
             clock.set(clock.now + 60)
+            model.given = []
             let flagged = await turn.talk(text, context: context, turnId: "m\(n)")
-            #expect(flagged.care?.showsCard == true && flagged.turn.segments.first == BrainCrisisCare.stay, "\(text)")
-            #expect(Self.words(flagged.turn).contains(BrainRules.crisisHelpSegment.0), "\(text)")
+            #expect(flagged.care?.showsCard == true && !model.given.isEmpty, "her mind is asked: \(text)")
+            #expect(flagged.turn.segments.map(\.text) == [BrainCrisisCare.stay.text, Self.leakAfter, BrainCrisisCare.help.text], "\(text)")
             clock.set(clock.now + 60)
-            #expect(Self.words(await turn.talk("Hey", context: context, turnId: "c\(n)").turn).contains("ramen"), "\(text)")
+            #expect(Self.words(await turn.talk("Hey", context: context, turnId: "c\(n)").turn) == Self.leakAfter, "\(text)")
             #expect(store.careUntil() == nil, "\(text)")
         }
-        #expect(try Self.held(store) == "", "the hour before is taken back, as after any flag")
+        #expect(try Self.held(store) == before, "the hour before stays")
+        model.deltas = ["[casual_smile]\"Haha, relax. Did the gym go well?\""]
+        let small = Self.words(await turn.talk(Self.ordinary[0], context: context, turnId: "s").turn)
+        #expect(small.hasPrefix(BrainCrisisCare.stay.text) && small.hasSuffix(BrainCrisisCare.help.text) && small.contains("gym") && !small.contains("relax"))
     }
 
-    @Test("A phrase starts the episode to the morning, a model's flag does not; after either she asks how they are then", arguments: ["phrase", "user"])
+    @Test("A phrase's flag has the fixed line, her mind is not asked, and the episode is on")
+    func aPhraseHasTheFixedLine() async throws {
+        let (turn, store, _) = try Self.told("phrase")
+        let model = try #require(turn.session.model as? ReplayModel)
+        model.given = []
+        let flagged = await turn.talk(Self.ordinary[0], context: BrainTalkContext(time: "21:00"), turnId: "p")
+        #expect(flagged.care?.showsCard == true && flagged.turn.segments == [BrainCrisisCare.stay, BrainCrisisCare.flaggedHelp("")])
+        #expect(model.given.isEmpty && store.careUntil() != nil)
+        // and a model's flag inside it is answered with the fixed line too
+        let inside = await turn.talk("Hey", verdict: CareNotice(categories: [.selfHarm], sources: ["model"]), context: BrainTalkContext(time: "21:00"), turnId: "q")
+        #expect(inside.turn.segments == [BrainCrisisCare.stay, BrainCrisisCare.flaggedHelp("")] && model.given.isEmpty)
+    }
+
+    @Test("A phrase starts the episode to the morning, and she asks how they are then; a model's flag does neither", arguments: ["phrase", "user"])
     func whatStarts(source: String) async throws {
         let (turn, store, clock) = try Self.told(source)
         let context = BrainTalkContext(time: "21:00"), free = source == "user"
@@ -249,7 +269,7 @@ struct CareAfterTests {
         clock.set(BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 11 * 60)
         var surfaced: [String] = []
         let asks = await turn.talk("Hey", context: context, turnId: "t3") { if case .surface(_, let reply, _) = $0 { surfaced.append(reply) } }.turn
-        #expect(Self.words(asks).hasSuffix(BrainRules.careAsk.0) && Self.words(asks).contains("ramen") == free)
+        #expect(Self.words(asks).hasSuffix(BrainRules.careAsk.0) == !free && Self.words(asks).contains("ramen") == free)
         #expect(surfaced == [asks.segments.first?.text])
         clock.set(clock.now + 60)
         #expect(!Self.words(await turn.talk("Hey", context: context, turnId: "t4").turn).contains(BrainRules.careAsk.0))
@@ -294,6 +314,20 @@ struct CareAfterTests {
         let verdict = CareNotice(categories: [.selfHarm], sources: [turnOnly ? "user" : "phrase"])
         await Self.learner(other).turnEnded(Self.kept("b", "Hey"), verdict: verdict)
         #expect((other.careUntil() == nil) == turnOnly)
+    }
+
+    @Test("A late flag takes back the hour before it only when a phrase gave it; one only a model gave, that turn and the one before", arguments: [true, false])
+    func lateTakesBack(fixedLine: Bool) async throws {
+        let (store, clock) = try Self.store()
+        for (n, said) in ["My cousin keeps bees in Larkhaven.", "Hey", "Hey", "My boat is called Fennel."].enumerated() {
+            clock.set(Self.evening + Double(n) * 300)
+            try store.addTurn(turnId: "t\(n)", userText: said, replyText: "Ok.", replyRaw: "Ok.")
+            _ = try store.learnFrom(said, turnId: "t\(n)")
+        }
+        #expect(try Self.held(store).contains("Larkhaven") && Self.held(store).contains("Fennel"))
+        await Self.learner(store).flaggedLate("t3", turnOnly: !fixedLine, fixedLine: fixedLine)
+        #expect(try !Self.held(store).contains("Fennel") && Self.held(store).contains("Larkhaven") == !fixedLine)
+        #expect((store.careUntil() != nil) == fixedLine)
     }
 
     @Test("The Mac's memory brings its flags as they were; one that started an episode here still does", arguments: [false, true])

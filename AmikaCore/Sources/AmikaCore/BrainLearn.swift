@@ -209,8 +209,15 @@ public actor BrainLearner {
             let before = turnBefore(kept?.turnId)
             let waiting = queue.count
             // care-after: so does everything they said in the hour before the flag, and since (MemoryStore.flagTurn).
-            let around = kept.flatMap { try? store.flagTurn(turnId: $0.turnId, turnOnly: verdict?.startsEpisode == false) }
-            counts.takenBack += around?.takenBack ?? 0
+            // Not for a flag only a model gave (CareNotice.answersWithTheFixedLine): this turn and the one before it, no more.
+            if verdict?.answersWithTheFixedLine == true {
+                let around = kept.flatMap { try? store.flagTurn(turnId: $0.turnId, turnOnly: verdict?.startsEpisode == false) }
+                counts.takenBack += around?.takenBack ?? 0
+            } else if let kept {
+                try? store.markFlagged(turnId: kept.turnId)  // its words are shown on no screen (memory-see)
+                try? store.clearOwed(turnId: kept.turnId)
+                counts.takenBack += (try? store.takeBack(turnId: kept.turnId)) ?? 0
+            }
             queue.removeAll { $0.turnId == kept?.turnId || $0.turnId == before?.turnId || store.isCare(turnId: $0.turnId) }
             counts.skippedCrisis += 1 + (waiting - queue.count)
             // Round 3 (C-2): the screen pairs turns up to CrisisScreen.pairWindow apart, the learn call runs after
@@ -267,10 +274,11 @@ public actor BrainLearner {
     /// turn and the one the screen paired it with are learned from no more: a call in flight on either stops and
     /// stores nothing, the queue drops them, what they taught her is taken back, and an end that comes later learns
     /// nothing (as `turnEnded` with a crisis verdict).
-    public func flaggedLate(_ turnId: String, turnOnly: Bool = false) async {
+    /// `fixedLine` false (CareNotice.answersWithTheFixedLine): a flag only a model gave takes back those two turns only.
+    public func flaggedLate(_ turnId: String, turnOnly: Bool = false, fixedLine: Bool = true) async {
         let before = turnBefore(turnId)
         // care-after: the hour before the flagged turn, and what they said since, are learned from no more either
-        let around = try? store.flagTurn(turnId: turnId, turnOnly: turnOnly)
+        let around = fixedLine ? try? store.flagTurn(turnId: turnId, turnOnly: turnOnly) : nil
         counts.takenBack += around?.takenBack ?? 0
         let ids = Set([turnId, before?.turnId].compactMap { $0 } + (around?.ids ?? []))
         if running != nil, let first = queue.first?.turnId, ids.contains(first) { await stopLearning(spendsRetry: false) }

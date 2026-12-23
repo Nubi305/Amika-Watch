@@ -51,3 +51,17 @@ is handled, but everything around it is not. Made-up text only in tests.
 - Guards switched off one at a time: 20 in Python and 19 in Swift, each caught by a test.
 - Her care words, a stand-in mind that takes 5 s (Python, whole turn): 0.01 s, an ordinary turn 5.01 s. Swift, with one that
   takes a minute: under 2 s by test. Not measured: any device, and the Bridge in between.
+
+## A flag only a model gave keeps her own reply (the lead, 2026-12-23 05:21; F-crisis-27802)
+
+- What changed and why: docs/CRISIS.md, "What a flag only a model gave does". Who gets a card did not change.
+- Brought back from the lead at `f5eca981d`: `_SMALL`, `_STAYS`, `_HELP` and `repair` (crisis_care.py, now `repair_hers`),
+  `BrainCrisisCare.repair` (now `repairHers`) with `PromptLeak.cleaned` before it, the learner's take-back of the turn and the
+  one before it, and the ledger's hold and check-in rules (`SpeaksFirstLedger.modelOnly`).
+- Kept different from the lead, on purpose: inside an episode a phrase started, a model's flag has the fixed line; the
+  check-in stays outside the day's count.
+- Vectors: `repair_hers`, 3,362 texts, Swift the same as Python.
+- Measured on this change: cards on 2,705 lines, 2,948 turns: 0 differ (Python port; `CrisisScreen.swift` is unchanged). Both blind
+  sets: output the same as base. Week-sim: Swift 21/31, 11/11 and Python 28/45, 16/17, the same as before the change. Guards
+  off: 7 in Python and 14 in Swift, each caught, the switch on both sides in both ports. Whole Swift suite: 5,349 tests, exit 0.
+- Not measured: a device, a Compile, any UI test, a real mind's reply on a turn only a model flagged.

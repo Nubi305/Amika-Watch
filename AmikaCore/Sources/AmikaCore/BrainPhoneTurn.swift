@@ -131,7 +131,8 @@ public final class BrainPhoneTurn {
                                               crisis: care?.kind == "crisis")
             let turn = await session.turn(text, context: line, turnId: turnId, inCare: inCare?(turnId) ?? false,
                                           careAsks: careAsks?(turnId), emergency: emergency?() ?? "",
-                                          turnOnly: care?.startsEpisode == false, listener: listener)
+                                          turnOnly: care?.startsEpisode == false, fixedLine: care?.answersWithTheFixedLine ?? true,
+                                          listener: listener)
             if let said = turn.kept?.reply { herReply?(said) }
             return BrainPhoneTurnResult(turn: turn, contextLine: line, care: medical ? CrisisBackstop.withMedicalNote(care) : care)
         }

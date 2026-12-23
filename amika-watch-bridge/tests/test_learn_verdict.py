@@ -150,8 +150,9 @@ def test_ordinary_lines_the_model_flags_get_the_card_and_start_no_episode(make_c
         for n, text in enumerate(ORDINARY):
             assert talk(client, text, auth, session=f"s{n}", route=route)["care"]["sources"] == ["user"], text
         told = brain.wait_settled(len(ORDINARY))
-        # the reminders and alarms among them were read before her brain had them: told as flagged too, not as unread
-        assert all(t[1] is True for t in told) and brain.turn_only == [t[0] for t in told] and brain.unknown == []
+        # flagged, and nothing more follows (`unknown`): she keeps her words and nothing is taken back; the reminders and
+        # alarms among them, read before her brain had them, the same
+        assert all(t[1] is True for t in told) and brain.turn_only == brain.unknown == [t[0] for t in told]
 
 
 def test_a_flag_that_lands_while_done_waits_for_it_is_told_in_done_and_nothing_follows(make_client, auth):

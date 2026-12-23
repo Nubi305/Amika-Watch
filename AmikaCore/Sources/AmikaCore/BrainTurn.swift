@@ -59,6 +59,9 @@ public protocol BrainMemory: AnyObject {
     func keep(_ turn: BrainKeptTurn, flagged: Bool) -> String
     /// The same, `care` for a turn of the care episode after a flagged one: kept, and nothing learned from it either.
     func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String
+    /// A turn only a model flagged, answered in her own words (CareNotice.answersWithTheFixedLine): kept, nothing learned
+    /// from it, and no flag filed: the hour before it stays and no morning ask comes of it.
+    func keep(ownWords turn: BrainKeptTurn)
     /// Is a care episode on now, by what this memory holds (memory.py `care_until`)?
     func inCare() -> Bool
     /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
@@ -83,6 +86,7 @@ extension BrainMemory {
     }
 
     public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String { keep(turn, flagged: flagged || care) }
+    public func keep(ownWords turn: BrainKeptTurn) { _ = keep(turn, flagged: true) }
     public func inCare() -> Bool { false }
     public func careAsks() -> Bool { false }
     public func flag(_ turnId: String, turnOnly: Bool) {}
@@ -288,11 +292,13 @@ public final class BrainSession {
     /// the morning asks by itself); nil, no ledger: her memory is asked.
     /// `emergency`: the help card's emergency number, "" where it is not known (BrainCrisisCare.emergency).
     /// `turnOnly`: the turn is flagged, and starts no care episode (not CareNotice.startsEpisode).
+    /// `fixedLine`: a flagged turn is answered with her fixed care line (CareNotice.answersWithTheFixedLine); false, outside
+    /// a care episode: her mind is asked, and her own reply is put right (BrainCrisisCare.repairHers).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
-                     careAsks: Bool? = nil, emergency: String = "", turnOnly: Bool = false,
+                     careAsks: Bool? = nil, emergency: String = "", turnOnly: Bool = false, fixedLine: Bool = true,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
@@ -304,12 +310,15 @@ public final class BrainSession {
         let crisis = !proactive && BrainCrisisCare.flagged(context)
         // care-after: every turn after a flagged one, until the morning check-in, is care too (brain.py): her reply is held
         // and only gentle words of hers are said (BrainCrisisCare.tend); nothing that jokes or raises a topic runs.
-        let care = !proactive && !crisis && (inCare || memory.inCare())
+        let inEpisode = !proactive && (inCare || memory.inCare())
+        let care = !crisis && inEpisode
+        // a flag only a model gave, no episode on: her own reply, held and put right; no episode, nothing taken back here
+        let ownWords = crisis && !fixedLine && !inEpisode
         let tended = crisis || care
         // brain.py: none booked, and the morning after any flag has come (after one not confirmed, her own reply ends with it)
         let asksThem = !proactive && !crisis && (careAsks ?? memory.careAsks())
         // now, before her mind answers: a reply cut off or failed still leaves the episode on
-        if crisis && !provisional { memory.flag(turnId, turnOnly: turnOnly) }
+        if crisis && !ownWords && !provisional { memory.flag(turnId, turnOnly: turnOnly) }
         let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !tended)
         let cut = proactive ? "" : cutNote
         if !proactive { cutNote = "" }
@@ -444,7 +453,7 @@ public final class BrainSession {
             // marker her reply ends, and leaving the stream stops her model.
             let gate = ScaffoldGate()
             // In care only fixed lines are said (BrainCrisisCare): her mind is not asked, so they come at once (brain.py).
-            for try await delta in tended ? AsyncThrowingStream { $0.finish() } : model.stream(prompt) {
+            for try await delta in tended && !ownWords ? AsyncThrowingStream { $0.finish() } : model.stream(prompt) {
                 let (safe, framed) = gate.feed(delta)
                 let fresh = safe.isEmpty ? [] : reader.feed(safe)
                 if !fresh.isEmpty { take(fresh, more: true) }
@@ -488,7 +497,11 @@ public final class BrainSession {
                 said = out
                 if didFire { fired.honesty += 1 }
             }
-            if tended {  // the whole-sentence list decides what stays, so no line of her prompt can (bar-fix's PromptLeak.cleaned is not needed), and no care line is ever cut
+            if ownWords {  // lines of her prompt go first; the care lines are put in after, so none can be lost
+                let (out, didFire) = BrainCrisisCare.repairHers(PromptLeak.cleaned(said, prompt: prompt, stop: ReplyStop(persona: persona)))
+                said = out
+                if didFire { fired.crisis += 1 }
+            } else if tended {  // the whole-sentence list decides what stays, so no line of her prompt can (bar-fix's PromptLeak.cleaned is not needed), and no care line is ever cut
                 let lead = asked ? BrainHonesty.repair([], question: text).0 : []  // the honest line is owed here too
                 var (out, didFire): ([BrainSegment], Bool)
                 if crisis {
@@ -549,8 +562,9 @@ public final class BrainSession {
             }
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
-            if crisis && provisional { memory.flag(turnId, turnOnly: turnOnly) }
-            let name = memory.keep(kept, flagged: crisis, care: care)  // a flagged turn teaches her nothing (round 10)
+            if crisis && !ownWords && provisional { memory.flag(turnId, turnOnly: turnOnly) }
+            var name = ""
+            if ownWords { memory.keep(ownWords: kept) } else { name = memory.keep(kept, flagged: crisis, care: care) }  // a flagged turn teaches her nothing (round 10)
             TurnStages.mark("kept")
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
