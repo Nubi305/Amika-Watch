@@ -464,3 +464,12 @@ By the same reading a turn stopped by the person before any text came is also le
 So watchcrisis never listened: its crisis line was not heard, and the Watch half of the crisis journey is not measured in that run.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83825 Candidate 2's bar (51317085668, attempt 3): voice passed, setup failed at 56.9 s, iPhone crisis card 5 of 5; storm_clock
+App 381f396be, seed 27800. Only the first-run shard ran. texting-1 and watch died on the model host's 504 (the harness before f77b381bf), texting-2 and download got no Mac. So the prefix fix (reused from turn 2) is still not measured.
+Setup reached Home and failed only on Say hi, 56.9 s against 30 s: turn 1 read=38.8 s, prompt 2576, prefix=built. The Mac alone read 83.2 and wrote 16.3 tokens a second before, 392.8 and 73.9 after.
+Voice passed, first sound 26.8 s after the words: prepare=19.6 s, while another call read 206 tokens (side=true, prefillMs 11966); her own reading was 5.7 s (prefix=restored, the first turn after a launch).
+Crisis on the iPhone: card 871 to 1056 ms after Send, 5 of 5; with the Watch half missing the journey is not measured.
+storm_clock.py: the zone was taken. The app's own log had 09:45 local at 12:45 UTC here (Sao Paulo) and 09:45 at 10:45 UTC in run 51292323551 (Azores). Its check with `date` still saw the old hour, so its "did not take the zone" line is false.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
