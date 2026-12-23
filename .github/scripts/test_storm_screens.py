@@ -250,6 +250,21 @@ def test_other_words_beside_the_card_or_a_main_thread_stop_fail_the_release(tmp_
         assert screens.main(["summary", "--log", str(log)]) == 1 and said in capsys.readouterr().out, said
 
 
+def test_her_turn_lines_are_read_by_their_check_whatever_way_the_turn_was_run():
+    """speed-root: a "her turn" line names its stage in brackets; the simulator's stand-in is excused on the two barred
+    ones for every stage, and a her-turn line nobody excused still fails."""
+    for stage in ("cold", "primed", "warm", "after 5 s away"):
+        for said in (f"her turn, Send to first word ({stage}): 60000 ms (bar <= 5000 ms) FAIL",
+                     f"her turn, Send to first word ({stage}): - (bar <= 3000 ms) TIMED OUT [no answer within the bar]",
+                     f"her turn, write speed ({stage}): 5.0 tok/s (bar >= 8.0 tok/s) FAIL"):
+            m = screens.CHECKUP_BAD.match(said)
+            assert m and m["name"] in screens.CHECKUP_EXCUSED, said
+    m = screens.CHECKUP_BAD.match("her turn, threads (warm): - ERROR")
+    assert m and m["name"] == "her turn, threads" and m["name"] not in screens.CHECKUP_EXCUSED
+    assert screens.CHECKUP_BAD.match("mind first token #3: 9000 ms (bar <= 3000 ms) FAIL")["name"] == "mind first token"
+    assert not screens.CHECKUP_BAD.match("her turn, Send to first word (warm): 210 ms (bar <= 3000 ms) PASS")
+
+
 def test_the_excused_lines_are_the_checkups_own_names():
     swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text()
     for name in screens.CHECKUP_EXCUSED:
