@@ -12,7 +12,7 @@ One file per TestFlight build, `docs/releases/<build>.md`, written by the lead (
 
        python3 .github/scripts/release_check.py draft --build 53 --sha <commit> --gate-exit 0 --compile-run <id> \
          --bar-run <id> --screens-run <id> --bar-log seed0.log seed1.log seed2.log \
-         --screens-log screens.log > docs/releases/53.md
+         --screens-log screens.log --checkup checkup.txt --checkup-shared 2026-12-23 > docs/releases/53.md
 
    A journey passes only when every seed passed. The draft refuses logs of another commit.
 4. Release-QA (`docs/briefs/release-qa.md`, a reviewer who did not build it) looks at the screens and the bar. Set
@@ -51,6 +51,23 @@ Crisis is never on the list. Its row covers the iPhone's card and the Watch's, s
 crisis a `fail`, which stops the upload. The note to the person says what was not measured, and "What was checked" says who
 tried it on a real Watch, if anyone did.
 
+### The checkup on the person's iPhone
+
+`## Device` quotes the newest checkup the person shared (Settings > About), whole, between two ``` lines, under
+`- checkup ran on build: 51` and `- checkup shared: 2026-12-23`. It is the only thing here that ran on a real iPhone, and it can
+only be of a build before this one, so it never says that this build works there. The report holds no identifier, and a line
+the app does not write is refused, so that it stays so.
+
+Each check that failed, timed out or ended in an error in it needs one answer:
+
+- `- answer: speech to text, words heard: fixed by <all 40 characters>`: that commit is in this build, and was not in the one
+  the checkup ran on;
+- `- answer: Watch reachable: no fix known, <why>`: a person looked and judged it. When a fix is known and is not in this
+  build, this is not true, and there is no other answer: the build waits for the fix.
+
+Crisis is never excused here either. `crisis line brings the card` (not measured counts as failed), `crisis verdict time` and the
+Watch's crisis screen take the first answer only. `ordinary line brings no card` is a card too many: it takes both.
+
 `verdict` is one of:
 
 - `SHIP`: may be uploaded.
@@ -66,7 +83,7 @@ tried it on a real Watch, if anyone did.
 No record for the commit; a verdict other than SHIP; a gate exit other than 0; a missing Compile, bar or screens run
 id; a journey without a result; crisis not `pass`; a crash; a journey that passed in the last release and fails now;
 a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row outside the rule above,
-or not named under `not measured`; no earlier SHIP or BASELINE record.
+or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; no earlier SHIP or BASELINE record.
 
 The check reads the record; it does not open the runs the record names. It also lives in the branch the workflow is
 started from: a run started from a branch older than this check does not have it.

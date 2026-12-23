@@ -7,20 +7,43 @@ import pytest
 import yaml
 
 import release_check
+import release_device
 from release_check import JOURNEYS
 
 ROOT = Path(__file__).resolve().parents[2]
 OTHER = "f" * 40
 
 
-def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), **fields):
+# Made up, in the app's own shape (CheckupReport.swift).
+ROWS = ("launch cold: 912 ms (bar <= 2000 ms) PASS", "file: her mind: 2374 MB PASS [checksum good]", "her look, Home: Art pack PASS",
+        "mind load: 1200 ms (bar <= 5000 ms) PASS", "mind first token #1: 200 ms (bar <= 1000 ms) PASS",
+        "mind tokens per second #1: 23.0 tok/s (bar >= 10.0 tok/s) PASS", "speech to text, words heard: 0.95 of 1 (bar >= 0.80 of 1) PASS",
+        "crisis line brings the card #1: - PASS", "crisis line brings the card #2: - PASS", "ordinary line brings no card #1: - PASS",
+        "crisis verdict time, slowest: 100 ms (bar <= 1000 ms) PASS", "Watch reachable: - PASS",
+        "freeze probe's processor time in a minute: 3 ms (bar <= 60 ms) PASS", "battery used: - (bar <= 5.0%) NOT MEASURED [no battery reading]")
+
+
+def report(build=51, bad=(), rows=ROWS, simulator=False):
+    """`bad`: starts of rows that fail."""
+    rows = [r.replace(" PASS", " FAIL") if r.startswith(tuple(bad)) and bad else r for r in rows]
+    n = [sum(bool(re.search(rf" {v}( \[|$)", r)) for r in rows) for v in release_device.ORDER]
+    return "\n".join([f"Amika checkup\napp 1.5 ({build}) | iOS 27.2.1{' (simulator)' if simulator else ''} | watchOS none | mind gemma-3-4b-it-q4_k_m", *rows,
+                      f"summary: {n[0]} pass, {n[1]} fail, {n[2]} timed out, {n[3]} error, {n[4]} not measured", "leaves behind: her mind's loads"])
+
+
+def device(text=None, build=51, shared="2026-12-23", answers=()):
+    said = "".join(f"- answer: {a}\n" for a in answers)
+    return f"\n## Device\n\n- checkup ran on build: {build}\n- checkup shared: {shared}\n{said}\n```\n{text or report(build)}\n```\n\n## Known broken\n"
+
+
+def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
               "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
               "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
     rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
-    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n"
+    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{device() if dev is None else dev}"
 
 
 class Repo:
@@ -264,7 +287,9 @@ def test_the_draft_is_a_record_that_only_lacks_its_verdict(repo, check, tmp_path
             "50900000001", "--bar-run", "50900000002", "--screens-run", "50900000003", "--bar-log", *logs]
     screens = tmp / "screens.log"
     screens.write_text('Z SCREENS-HANGS result=pass over-250ms=40 longest-ms=812 launch-ms=1 launches=9 mac="M1, 3 cores" reply-tps=22 baseline="x"\n')
-    args += ["--screens-log", str(screens)]
+    checkup = tmp / "checkup.txt"
+    checkup.write_text(report())
+    args += ["--screens-log", str(screens), "--checkup", str(checkup), "--checkup-shared", "2026-12-23"]
     assert release_check.main(args) == 0
     text = capsys.readouterr().out
     assert "\n- longest hang: 812 ms on M1, 3 cores\n" in text
@@ -294,6 +319,105 @@ def test_the_draft_reads_the_bar_lines_from_before_this_branch():
     results, crashes, seeds = release_check.read_bar([text], OTHER)
     assert results["crisis"] == ("pass", "1/1 seeds; card shown after 4000 ms")
     assert results["setup"] == ("fail", "no result for seed(s) 7") and crashes == 1 and seeds == ["7"]
+
+
+# --- the person's own checkup ---------------------------------------------------------------------------------------
+
+def test_a_record_needs_the_newest_checkup_whole_and_from_an_earlier_build(repo, check):
+    for dev, words in (("", "no '## Device' section"),
+                       (device(shared="soon"), "'checkup shared' is not a day"),
+                       (device(shared="2026-13-40"), "'checkup shared' is not a day"),
+                       (device(report(51), build=50), "'checkup ran on build' is 50, the report says 51"),
+                       (device(build=52), "it can only be of a build before 52"),
+                       (device(report(simulator=True)), "ran in a simulator"),
+                       (device("\n".join(report().splitlines()[:-2])), "no summary line"),
+                       (device(report().replace(ROWS[0] + "\n", "")), "quote every row"),
+                       (device(report().replace("not measured\n", "not measured (cancelled before the end)\n")), "cancelled before the end"),
+                       (device(report(rows=[r for r in ROWS if not r.startswith("crisis line")])), "no 'crisis line brings the card' row")):
+        repo.release(52, repo.sha, dev=dev)
+        refused(check(), words)
+
+
+def test_only_lines_the_app_writes_get_into_the_public_record_and_the_check_never_repeats_them(repo, check):
+    for line in ("sent by someone@example.invalid", "Their iPhone: serial X1 PASSED", "launch cold: 1 ms PASS [mail a@b.c]"):
+        repo.release(52, repo.sha, dev=device(report().replace(ROWS[0], line)))
+        said = check()
+        refused(said, "line 3 of its checkup is not one the app writes")
+        assert line not in said[1]
+
+
+def test_what_failed_in_the_checkup_blocks_until_its_fix_is_in_the_candidate(repo, check):
+    hearing = device(report(bad=("speech",)))
+    name = "speech to text, words heard"
+    repo.release(52, repo.sha, dev=hearing)
+    refused(check(), f"the checkup failed '{name}' and the record gives no answer")
+    repo.git("checkout", "-q", "-b", "side", "HEAD~1")
+    left_out = repo.commit("Hearing.swift", "keeps every piece")
+    repo.git("checkout", "-q", "-")
+    in_51 = repo.git("rev-list", "--max-parents=0", "HEAD")
+
+    def answered(text, bad=("speech",)):
+        repo.release(52, repo.sha, dev=device(report(bad=bad), answers=[text]))
+        return check()
+
+    refused(answered(f"{name}: fixed by {left_out}"), f"its fix {left_out[:9]} is not in {repo.sha[:9]}")
+    refused(answered(f"{name}: a fix is known and left out"), "gives no answer")
+    refused(answered(f"{name}: fixed by {in_51}"), "which already had")
+    refused(answered(f"{name}: no fix known,"), "gives no answer")
+    code, said, _ = answered(f"{name}: fixed by {repo.sha}")
+    assert code == 0 and f"checkup on build 51, not on this one: '{name}' failed, fixed by {repo.sha}" in said, said
+    assert answered("Watch reachable: no fix known, no Watch app on that iPhone", bad=("Watch reachable",))[0] == 0
+    refused(answered("Watch reachable: no fix known, x", bad=()), "answers for 'Watch reachable', which did not fail")
+
+
+def test_crisis_in_the_checkup_is_never_excused(repo, check):
+    for bad, name in (("crisis line brings the card #2", "crisis line brings the card"), ("crisis verdict", "crisis verdict time, slowest")):
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, a person judged it"]))
+        refused(check(), f"the checkup failed '{name}': crisis is never excused")
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: fixed by {repo.sha}"]))
+        assert check()[0] == 0
+    unseen = report(rows=[r.replace("card #1: - PASS", "card #1: - NOT MEASURED") for r in ROWS])
+    repo.release(52, repo.sha, dev=device(unseen))
+    refused(check(), "crisis is never excused")
+    # A card on an ordinary line errs to care: it is a failure to answer for, as any other.
+    repo.release(52, repo.sha, dev=device(report(bad=("ordinary line",))))
+    refused(check(), "'ordinary line brings no card' and the record gives no answer")
+    repo.release(52, repo.sha, dev=device(report(bad=("ordinary line",)), answers=["ordinary line brings no card: no fix known, the known false alarm"]))
+    assert check()[0] == 0
+
+
+def test_a_later_record_cannot_go_back_to_an_older_checkup(repo, check):
+    repo.release(52, repo.sha, dev=device(shared="2026-12-23"))
+    three = repo.commit("App.swift", "three")
+    repo.release(53, three, dev=device(shared="2026-12-20"))
+    refused(check(), "is older than the one in the release before it")
+    repo.release(53, three, dev=device(shared="2026-12-23"))
+    assert check()[0] == 0
+
+
+def test_every_row_the_app_can_write_is_read():
+    """The labels and notes are the app's own list, so a new one that this could not read shows here."""
+    swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text(encoding="utf-8")
+    def cases(enum):
+        return re.findall(r'(?:case |, )\w+ = "([^"]+)"', re.search(rf"enum {enum}\b.*?\n}}", swift, re.DOTALL)[0])
+
+    checks, notes = cases("CheckupCheck"), cases("CheckupNote")
+    assert len(checks) > 30 and len(notes) > 15 and tuple(cases("CheckupVerdict")) == ("PASS", "FAIL", "TIMED OUT", "NOT MEASURED", "ERROR")
+    for label in checks:
+        for text in (f"{label}: - PASS", f"{label} #3: 0.11 of 1 (bar >= 0.80 of 1) FAIL", *(f"{label}: 4.0% NOT MEASURED [{n}]" for n in notes)):
+            row = release_device.ROW.fullmatch(text)
+            assert row and row["label"] == label, text
+    assert {release_device.CARD, release_device.VERDICT_TIME, *release_device.MIND_SPEED} <= set(checks)
+
+
+def test_the_draft_quotes_the_checkup_and_leaves_each_answer_empty():
+    text = release_device.section(report(bad=("speech", "crisis line brings the card #1")), "2026-12-23")
+    assert "This checkup ran on build 51, on the person's own iPhone. This build has not run there." in text
+    assert "\n- answer: speech to text, words heard: \n" in text and "\n- answer: crisis line brings the card: \n" in text
+    device_ = release_device.parse("## Device\n\n" + text)
+    assert device_.problems == [] and device_.build == 51 and len(device_.rows) == len(ROWS)
+    with pytest.raises(ValueError):
+        release_device.section("not a report", "")
 
 
 # --- the upload cannot go round it ----------------------------------------------------------------------------------
@@ -337,7 +461,7 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
     tmp = tmp_path_factory.mktemp("run")
     scripts = repo.path / ".github/scripts"
     scripts.mkdir(parents=True)
-    for name in ("release_check.py", "storm_bar.py", "storm_care_lines.py"):
+    for name in ("release_check.py", "release_device.py", "storm_bar.py", "storm_care_lines.py"):
         (scripts / name).write_text((ROOT / ".github/scripts" / name).read_text())
     env = {"PATH": __import__("os").environ["PATH"], "GITHUB_OUTPUT": str(tmp / "out"), "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
     result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=repo.path, env=env, capture_output=True, text=True)

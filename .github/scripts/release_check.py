@@ -16,7 +16,8 @@ now; a failing journey the record does not name under `known failing`, or a name
 to compare with. A BASELINE row may say `not-measured` (nobody measured that journey on that build): it is neither a pass
 nor a fail, so a later failure there is not "worse", and it must be named all the same. In any other record only a journey
 GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
-last release; never crisis. The last release is the newest lower-numbered record that shipped (SHIP) or
+last release; never crisis. The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
+this commit, or a person's word that none is known (release_device.py). The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -32,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_device  # noqa: E402
 from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +60,7 @@ class Record:
     fields: dict[str, str]
     journeys: dict[str, str]
     problems: list[str] = field(default_factory=list)
+    device: release_device.Device = field(default_factory=release_device.Device)
 
     @property
     def sha(self) -> str:
@@ -88,7 +91,7 @@ def parse(build: int, text: str) -> Record:
         problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
     if not SHA.fullmatch(fields.get("sha", "")):
         problems.append("its sha is not a whole 40-character commit id")
-    return Record(build, fields, journeys, problems)
+    return Record(build, fields, journeys, problems, release_device.parse(text))
 
 
 def load(folder: Path) -> list[Record]:
@@ -193,10 +196,13 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
     if record is None:
         return None, [f"RELEASE-CHECK HOLD {head_sha[:9]}: no release record for this commit ({none}). "
                       f"Write {FOLDER}/<build>.md first ({FOLDER}/README.md)."]
-    why = refusals(record, records)
     last = previous(record, records)
+    ran = next((r.sha for r in records if r.build == record.device.build and SHA.fullmatch(r.sha)), None)
+    why = refusals(record, records) + release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
+    lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
+              f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
     if why:
         lines += [f"RELEASE-CHECK refused: {w}" for w in why]
         lines.append(f"RELEASE-CHECK HOLD {record.sha[:9]}: {FOLDER}/{record.build}.md does not allow an upload "
@@ -289,6 +295,9 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 |---|---|---|---|
 {rows}
 
+## Device
+
+{release_device.section(Path(a.checkup).read_text(encoding="utf-8") if a.checkup else None, a.checkup_shared)}
 ## Release-QA
 
 (the reviewer's reasons)
@@ -312,6 +321,8 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--sha", required=True)
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
+    d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
+    d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):
         d.add_argument(name, default="")
     a = ap.parse_args(argv)
