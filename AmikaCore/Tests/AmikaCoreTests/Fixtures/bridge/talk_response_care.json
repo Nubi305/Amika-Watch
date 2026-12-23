@@ -1,7 +1,7 @@
 {
-  "audio_base64": null,
+  "audio_base64": "AAAEABIAKQBIAG8AnADOAAQBPQF2Aa0B4gETAjwCXgJ3AoQChgJ6AmACOAICAr0B",
   "audio_format": "pcm16_24k_mono",
-  "avatar_state": "idle",
+  "avatar_state": "talking",
   "care": {
     "categories": [
       "self_harm"
@@ -13,10 +13,10 @@
     ],
     "version": 1
   },
-  "emotion": "intimate_worried",
+  "emotion": "casual_neutral",
   "error": "",
   "eyes": null,
   "fallback": false,
   "reminder": null,
-  "text": "I'm here with you. If things feel like too much, you can talk to someone right now. It's free and confidential."
+  "text": "Hi, it's Amika (mock Bridge). I heard: I feel like vanishing for good."
 }

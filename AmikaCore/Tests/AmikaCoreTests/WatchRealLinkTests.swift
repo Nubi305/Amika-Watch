@@ -504,7 +504,7 @@ extension ReplyLedger.Resend {
 struct ReplyScript {
     static let wholeText = "Hi there, it's a made-up line."
     static let oneLine = "Just one made-up line."
-    static let care = CareNotice(categories: [.selfHarm])
+    static let care = CareNotice(categories: [.selfHarm], sources: ["phrase"])
     var onePart = false
     /// 38-8: a stop phrase took the turn: its one message is the iPhone's StopEnding (no text, no voice, no card).
     var stopEnding = false

@@ -64,6 +64,8 @@ public struct MindGovernorStats: Sendable, Equatable {
     /// Resign-active gave up waiting for a GPU reply to stop (the model could not be freed in time).
     public var resignTimeouts = 0
     public var idleUnloads = 0
+    /// Loads made ahead of a message (`loadAhead`) that landed.
+    public var loadsAhead = 0
     /// Loads the loadCheck refused (mind-up's memory guard): the model file was not loaded.
     public var refusedLoads = 0
 }
@@ -98,6 +100,10 @@ public final class MindGovernor: @unchecked Sendable {
     private var loadCut = false
     /// stop() came while the busy reply was loading or between its steps: it ends before the engine runs it.
     private var stopPending = false
+    /// `busy` is held by a load ahead (`loadAhead`), not by a reply: there is no reply of hers to stop.
+    private var ahead = false
+    /// A memory warning, or her mind being replaced, came during a load ahead: what lands is freed.
+    private var aheadUnwanted = false
     /// Tickets handed out and not yet ended (stop(ticket) does nothing for any other), the busy reply's, and those
     /// stopped before their reply got the engine.
     private var nextTicket = 0
@@ -319,6 +325,7 @@ public final class MindGovernor: @unchecked Sendable {
     public func stop() {
         cond.lock()
         defer { cond.unlock() }
+        if ahead { return }  // only a load ahead holds the governor: no reply to stop, nothing left set for the next
         if inEngine != nil { engine.cancel() } else if busy { stopPending = true }
         if busy, stopAskedAt == nil { stopAskedAt = clock(); markCutWhileReading() }
     }
@@ -337,10 +344,14 @@ public final class MindGovernor: @unchecked Sendable {
         TurnStages.mark("cut-reading-prompt", String(format: "s=%.1f", clock().timeIntervalSince(from)))
     }
 
-    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record).
+    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record), how her
+    /// prefix was used (none, built, restored, reused) and whether the call ran beside her conversation (`side`: on a
+    /// learn call, true means her next turn keeps what she had read; false, with the learn call's own context on,
+    /// means its prompt and reply room did not fit that context and her next turn reads everything again).
     static func promptReadDetail(_ record: MindTurnRecord?, compute: MindCompute, attempt: Int) -> String {
         guard let r = record else { return "compute=\(compute) attempt=\(attempt) record=none" }
         return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
+            + "prefix=\(r.prefixUse.rawValue) side=\(r.sideSequence) "
             + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
     }
 
@@ -480,6 +491,59 @@ public final class MindGovernor: @unchecked Sendable {
         }
     }
 
+    /// Loads her model ahead of the first message, on what a reply would choose now (enterEngine's compute and
+    /// threads), so the first reply after the app comes to the front does not begin with the load (the lead,
+    /// D-27832: on the product bar the load was 41.9 s of the first turn's 101 s, Stability 51255795556; on an
+    /// iPhone her GPU model is freed at every resign-active, so each return to the app paid it again).
+    /// Only while the app is active: nothing of hers is loaded ahead in the background, and a load that
+    /// resign-active cuts is not made again on the CPU (`load`, the pocket's, does that: its turn is coming).
+    /// Returns at once, nil, while a reply or a load holds the governor: that one loads what it needs. A reply
+    /// that comes during it waits for it and finds her model loaded. A Stop during it stops nothing and leaves
+    /// nothing set. A memory warning during it frees what lands. Unused for `idleUnloadSeconds`, it is unloaded as
+    /// after a Talk. Returns what is loaded when it ends.
+    @discardableResult
+    public func loadAhead() throws -> MindCompute? {
+        cond.lock()
+        guard appActive, !busy, !resigning else { cond.unlock(); return nil }
+        busy = true
+        ahead = true
+        aheadUnwanted = false
+        defer {
+            busy = false
+            ahead = false
+            aheadUnwanted = false
+            stopPending = false
+            forgetIfPending()
+            lastUse = clock()
+            cond.broadcast()
+            cond.unlock()
+        }
+        let wanted = { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }
+        while true {
+            while resigning { cond.wait() }
+            if aheadUnwanted {
+                if loadedNow != nil {
+                    engine.unload()
+                    loadedNow = nil
+                    residentNow = nil
+                    _stats.unloads += 1
+                }
+                return nil
+            }
+            guard appActive else { return loadedNow }  // they left meanwhile: nothing more is loaded for the background
+            let compute = wanted()
+            if loadedNow == compute { return compute }
+            let threads = policy.threads(thermal: thermal)
+            TurnStages.mark("ahead-load", "compute=\(compute) threads=\(threads)")
+            if let ms = try loadUnlocked(compute, threads: threads, wanted: wanted) {
+                _stats.loadsAhead += 1
+                TurnStages.mark("ahead-loaded", "ms=\(Int(ms))")
+            } else {
+                TurnStages.mark("ahead-load-cut")
+            }
+        }
+    }
+
     /// Resign-active by another name (phone-pocket's leaveGPU): no GPU work of hers when it returns.
     public func leaveGPU() { appWillResignActive() }
 
@@ -520,6 +584,7 @@ public final class MindGovernor: @unchecked Sendable {
     public func memoryWarning() -> Bool {
         cond.lock()
         defer { cond.unlock() }
+        if ahead { aheadUnwanted = true }  // nobody asked for that load yet: what lands is freed (loadAhead)
         guard !busy, !resigning, loadedNow != nil else { return false }
         engine.unload()
         loadedNow = nil

@@ -76,7 +76,7 @@ struct ForgetSpokenTests {
         let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
         let context = BrainTalkContext(time: "18:00")
         try store.addTurn(turnId: "k1", userText: FableRound11Tests.interview, replyText: "Mm.", replyRaw: "Mm.")
-        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard") }
+        if byLedger { turn.inCare = { _ in true } } else { session.memory.flag("hard", turnOnly: false) }
         #expect(session.memory.inCare() == !byLedger)
         var said: [String] = []
         let result = ResultBox()

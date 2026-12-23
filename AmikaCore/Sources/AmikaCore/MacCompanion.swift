@@ -892,6 +892,7 @@ public struct MacStreamTurn: Sendable, Equatable {
     private var his = ""
     private let emergency: String
     private var heldVoice = Data()
+    private var care: CareNotice?  // one that came while she spoke stands (M5)
 
     /// `his`: their typed words (a spoken turn's come with the stream), read by the phrase backstop at once.
     /// `emergency`: the help card's number on this Mac (CareReply.emergency).
@@ -946,23 +947,24 @@ public struct MacStreamTurn: Sendable, Equatable {
             }
             return sentence.audio.map(Step.play) ?? .nothing
         case .done(let done):
-            if done.care?.notice.showsCard == true { flag(done.care?.notice) }
+            if done.care?.notice.answersWithTheFixedLine == true { flag(done.care?.notice) }
             if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: done.text, avatarState: done.avatarState, fallback: done.fallback, error: done.error,
                                      emotion: done.emotion)
-            reply.care = done.care?.notice
+            reply.care = done.care?.notice ?? care
             return .finish(checked(reply))
         case .error(let failure):
             // Nothing of hers could go out: the Bridge's fallback line, as a 503 from /talk carried it.
-            if failure.care?.notice.showsCard == true { flag(failure.care?.notice) }
+            if failure.care?.notice.answersWithTheFixedLine == true { flag(failure.care?.notice) }
             if let takenBack { return .finish(takenBack) }
             finished = true
             var reply = TalkResponse(text: failure.fallbackText, avatarState: "sad", fallback: true, error: failure.error)
-            reply.care = failure.care?.notice
+            reply.care = failure.care?.notice ?? care
             return .finish(checked(reply))
         case .care(let care):
-            if care.notice.showsCard { flag(care.notice) }
+            if care.notice.showsCard { self.care = care.notice }
+            if care.notice.answersWithTheFixedLine { flag(care.notice) }  // one only a model gave: the card, and her own reply
             return .care(care.notice)
         case .status, .tool, .approval:
             return .nothing

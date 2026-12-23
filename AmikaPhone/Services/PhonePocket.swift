@@ -349,6 +349,24 @@ final class PhonePocket {
         }
     }
 
+    /// The lead, D-27832: her model is loaded as the app comes to the front and when her download ends, so the first
+    /// message does not begin with the load (her GPU model is freed at every resign-active). Only where the plan for
+    /// this moment answers with her model and not in Low Power Mode (MindAhead.wanted); the governor loads nothing
+    /// once the app has left the front again, and gives way to a reply (MindGovernor.loadAhead). How long the load
+    /// takes on an iPhone: not measured.
+    func readyAhead() async {
+        guard await Self.makeHerMind() != nil, let governor else { return }
+        guard UIApplication.shared.applicationState == .active else { return }
+        let plan = await planNow()
+        guard MindAhead.wanted(plan: plan, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled) else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            Thread.detachNewThread {
+                _ = try? governor.loadAhead()  // a refused or failed load: the first reply finds out as it did before
+                done.resume()
+            }
+        }
+    }
+
     /// fable-app review item 4: a Talk that came before her mind was made (a background relaunch: talk_start first)
     /// waits for the launch's check of her file, makes her mind if the file passed, and gets it. Free once it exists.
     static let herMindWhenReady: PocketTurn.MindSource = { await makeHerMind() }

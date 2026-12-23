@@ -234,6 +234,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
+- **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
+  Such a turn has the card and her own reply, not the fixed care line (docs/CRISIS.md, "What a flag only a model gave does").
+  If the flag was a true one, that reply is checked by a list of bad words only, and a teasing line on no list ("Oh come on,
+  drama queen.") passes; on the Mac it is not checked at all, because the flag is known only after she has answered. The rest of that
+  evening is as on any day, and the check-in goes at their next message.
+  If it was a false one (review-70: 33 of 345 ordinary asks, 9.6%), the ask still gets the card, and what it booked is undone
+  with the late line. Lite's
+  own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
 - **"Forget that." said aloud (review 67 A and its second round).** It always means the person's LAST message before it,
   however short. She never deletes on the ask: she asks with their own words on the card (`Forget "I'm pregnant."?`, one
@@ -1064,6 +1072,20 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
   dispatched from this branch (R-011).
 
 ## Not measured
+
+- **The learn call's own context holds 512 tokens (the lead, D-27831, 2026-12-23; crash-storm's reading of
+  MindLlamaEngine.reply).** The learn call runs beside her conversation only when its prompt and its 200 tokens of
+  reply room fit: the fixed prompt is about 145 tokens, so what they said and what she said may be about 165 tokens
+  together (about 650 characters). A longer exchange runs the learn call in her context as before, and her next turn
+  reads the whole conversation again. Counted here by characters, not by her tokenizer. The stage log's prompt-read
+  line now says `side=` and `prefix=` for every call, so a product bar shows how often it fits. Not measured: an
+  iPhone; a larger context (768 or 1,024) against the memory bar (peak at most 1.05x).
+- **Her model loaded as the app opens (the lead, D-27832, 2026-12-23).** `MindGovernor.loadAhead` loads her model when
+  the app comes to the front and when her download ends. On Linux its rules are tested with stand-in engines (never in
+  the background, gives way to a reply, a Stop or a memory warning during it). Not measured: how long the load takes on
+  an iPhone's GPU, what one load at every return to the app costs in battery and heat, and whether the first reply
+  after opening is sooner on a phone by the load's whole time (the simulator's next product bar says what it is there).
+  A switch for it does not exist: Low Power Mode turns it off.
 
 - **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the

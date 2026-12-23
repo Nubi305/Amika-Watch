@@ -20,9 +20,10 @@ struct LearnHoldParityTests {
         return try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
     }
 
-    /// The Bridge's card as the app decodes it: a turn whose verdict is flagged.
+    /// The Bridge's card as the app decodes it: a turn the phrases flagged, which starts an episode (CareNotice.startsEpisode),
+    /// as `flagged` does in the Mac's own run of these turns.
     static func card() throws -> CareNotice {
-        try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"],"sources":["user"],"version":1}"#.utf8))
+        try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"],"sources":["user","phrase"],"version":1}"#.utf8))
     }
 
     @Test("The pair window is the Mac brain's")

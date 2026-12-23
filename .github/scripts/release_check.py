@@ -12,7 +12,9 @@ docs/releases/ and memory/ (RECORD_ONLY). Any other difference and HEAD is code 
 
 Refused: no record for the commit; a verdict other than SHIP; a gate exit other than 0; no Compile, bar or screens
 run id; a bar without every journey; crisis not pass; a crash; a journey that passed in the last release and does not
-now; no earlier release to compare with. The last release is the newest lower-numbered record that shipped (SHIP) or
+now; a failing journey the record does not name under `known failing`, or a named one that passes; no earlier release
+to compare with. A BASELINE row may say `not-measured` (nobody measured that journey on that build): it is neither a pass
+nor a fail, so a later failure there is not "worse", and it must be named all the same. Only a BASELINE row may. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -36,7 +38,7 @@ RECORD_ONLY = ("docs/releases/", "memory/")
 SHA = re.compile(r"[0-9a-f]{40}")
 RUN_ID = re.compile(r"[1-9][0-9]{5,}")
 FIELD = re.compile(r"^- ([A-Za-z][A-Za-z -]*?): *(.*?)\s*$")
-ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail) *\|", re.MULTILINE)
+ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MULTILINE)
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
 
 
@@ -100,7 +102,7 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     for name, what in RUNS:
         if not RUN_ID.fullmatch(record.fields.get(name, "")):
             why.append(f"no {what} run id ('{name}')")
-    missing = [j for j in JOURNEYS if j not in record.journeys]
+    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail")]
     if missing:
         why.append(f"the bar has no result for {', '.join(missing)}")
     if record.journeys.get("crisis") != "pass":
@@ -108,11 +110,18 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     crashes = record.fields.get("crashes", "")
     if crashes != "0":
         why.append(f"crashes in the bar: {crashes or 'missing'}, not 0")
+    failing = {j for j in JOURNEYS if record.journeys.get(j) == "fail"}
+    named = {n for n in re.split(r"[,\s]+", record.fields.get("known failing", "")) if n and n != "none"}
+    if failing - named:
+        why.append(f"it fails {', '.join(sorted(failing - named))} and does not name that under 'known failing'")
+    if named - failing:
+        why.append(f"'known failing' names {', '.join(sorted(named - failing))}, which did not fail")
     last = previous(record, records)
     if last is None:
         why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
         return why
-    unknown = [j for j in JOURNEYS if j not in last.journeys]
+    results = ("pass", "fail", "not-measured") if last.verdict == "BASELINE" else ("pass", "fail")
+    unknown = [j for j in JOURNEYS if last.journeys.get(j) not in results]
     if unknown or last.problems:
         detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
         why.append(f"build {last.build}'s record cannot be compared with: {detail}")
@@ -239,6 +248,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - crashes: {crashes}
 - screens run: {a.screens_run}
 - longest hang: {longest_hang(a.screens_log)}
+- known failing: 
 - verdict: PENDING
 - reviewer: 
 
