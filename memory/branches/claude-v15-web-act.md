@@ -259,3 +259,8 @@ check_all.sh's `bandit` step (`python -m bandit -q -r bridge main.py -b bandit-b
 Reference run 51371356393 (planner Gemma 4 12B QAT Q4_0) on claude/v15-web-act: job `158716812317` (yes, fake) completed success with all 20 tasks logged `done` (marks=0 or 1 per task, meaning not stated). Job `158716812082` (yes, real Chromium) completed failure after it lost its runner after 4 tasks; rerun-failed-jobs was started. Chromium count not measured yet. This is a separate planner from F-web-act-76705 and F-web-eyes-76701 (gemma3:4b).
 
 <!-- librarian {"since":"2026-12-23","evidence":["aad61882:L3110 tool","aad61882:L3114 tool","aad61882:L3119 agent"],"by":["claude-code"]} -->
+
+## F-web-act-76712 Reference run: Gemma 4 12B as web-act planner, 20 of 20 on the made-up browser
+Character run 51371356393 (set web-act, yes pass only): mind-up's opt-in mind (Gemma 4 12B QAT Q4_0, pinned GGUF) as planner did 20 of 20 of the planner tasks on the made-up browser (her model gemma3:4b: 4 of 20; Chromium 6 of 20). The Chromium job lost its hosted runner after 4 tasks (4 of 4 done); it was re-run once. Floors were not measured with that model (no refused, planted or secrets pass). About 8-10 min a task on a 4-core runner. The lead's ruling D-27842: nothing is built on it.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
