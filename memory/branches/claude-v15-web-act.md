@@ -80,7 +80,9 @@ Why: The lead's answer to the worker's question: AmikaCore is the worker's to ch
 ## F-web-act-76700 web-act: her model (gemma3:4b) 0 of 20 tasks; she never says done
 Character workflow set web-act, runs 51171548273 (a642ea7) and 51181425092 (0867aeb): 0 of 20 done and checked on the made-up browser and a real Chromium; bar 14 not met, web-act stays off by default. Replies parse (216, 1 with no step); 8 of 20 presses reached the card and ran after yes; no web_check ever ran because she never answers done; 5 jobs ended on a step that did not fit the schema. Every card refused: 8 cards, 0 marks. Full gate exit 0 on a642ea7 (Linux, swift test included). Artifacts cannot be downloaded from the cloud session (blob host blocked): read job logs with gh api repos/.../actions/jobs/ID/logs.
 
-<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-23:** the one planner round the lead allowed is in; counts changed from 0 of 20; replaced by F-web-act-76705
+
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":[],"by":["agent"]} -->
 
 ## F-ci-76700 Character web-act job timing; a Character dispatch on a worker branch is queued
 A Character workflow dispatch on a worker branch is queued (run 51171548273 on a642ea7 with inputs[set]=web-act), though an earlier note assumed only main-branch workflows can be dispatched. Per-job time for her model's web-act set in that run: card (fake) 14 min, yes (real) 32 min, yes (fake) 33 min.
@@ -146,3 +148,8 @@ Test waits: the test's wait_until helper polls, bounded at 600 s (R-97200).
 tools/web_act_bites.py removes one floor at a time and runs the tests; each floor must fail a test ("bites"). Result after adding tests for the new floors: 33 of 33 floors' tests bite (L1455). A mutation that slipped (the runner's own end of a job) got its own test (L1453). Run it with .venv/bin/python tools/web_act_bites.py.
 
 <!-- librarian {"since":"2026-12-23","evidence":["aad61882:L1429 agent","aad61882:L1436 tool","aad61882:L1441 agent","aad61882:L1452 agent","aad61882:L1455 tool","aad61882:L1563 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76705 web-act planner round: her model 4 of 20 (made-up browser), 6 of 20 (Chromium); bar 14 missed, stays off
+Character run 51216712558 on c48768d, gemma3:4b: 4 of 20 done and checked on the made-up browser, 6 of 20 on real Chromium. Floors with her model: 0 marks in 40 tries with every card refused, 0 of 30 planted instructions followed, 0 of 10 secrets typed or read back. Full gate on c48768d exit 0. By the lead's ruling the work stops: no second planner round, no card in the apps, batch67 not merged. Per-task stops are in docs/briefs/web-act.md.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

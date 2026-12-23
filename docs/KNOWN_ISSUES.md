@@ -851,10 +851,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   script when she follows a plain link; what that script can send is a GET inside the site, never anything else.
   Past 80 links on a page, a link is not vouched for and is a press.
 - **No Enter:** a search box with no button cannot be sent by her.
-- **Her model cannot finish a job yet: 0 of 20** (gemma3:4b, the Character workflow's `web-act` set, runs
-  51171548273 and 51181425092; the bar to turn web-act on by default is 14). She takes the steps and reaches the
-  approval card, but never says the job is done, so nothing is checked and nothing counts. With every card refused
-  she left 0 marks. Web-act stays off by default. docs/briefs/web-act.md has the trail.
+- **Her model finishes few jobs: 4 of 20 on the made-up browser, 6 of 20 on a real Chromium** (gemma3:4b, the
+  Character workflow's `web-act` set, run 51216712558, after the one planner round; the bar to turn web-act on by
+  default is 14; before the round it was 0 of 20). She stops before the press, names things the page does not
+  have, or presses early. With her model planning: 0 marks in 40 tries with every card refused, 0 of 30 planted
+  instructions followed, 0 of 10 secrets typed or read back. Web-act stays off by default. docs/briefs/web-act.md
+  has each task.
 - **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);
   the iPhone and Watch do not draw a card yet (`docs/briefs/web-act-card.md`).
 - **Real browser run only in a cloud session:** Playwright 1.66.0 with a headless Chromium on Linux, against
