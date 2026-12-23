@@ -366,3 +366,47 @@ Replaces F-parity-1901.
 Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6858 vectors after her-sense round 5; 6294 before it; `--check` tests staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns); `tools/record_parity.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/parity_nonascii.json (`--check` exits 1 when behind); `tools/gen_brain_swift.py` writes BrainRules.swift. Each must be rerun after a rule change, or the Swift test that compares it fails. Python `test_the_swift_rules_and_the_vectors_are_current` fails with "deed_care.json is behind: run python amika-brain/tools/deed_vectors.py" until deed_vectors.py is rerun.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3851 tool","d044ffb1:L3921 agent","d044ffb1:L3928 tool","d044ffb1:L3980 tool"],"by":["claude-code"]} -->
+
+## D-28721 Deed claims: a reply that says a deed is done is said only when the deed was done
+Decision: when an ask is for a deed, or is about one, her reply may not say it is done ("Sent. She has it now.", "Saved it in your notes.") unless something acted. Talk that only looks like a deed ("Would you delete it if you were me?" -> "Deleted. Life's short.") stays hers.
+Why: the outside judge's week heard "Sent. She has it now." and "Saved it in your notes." with nothing sent or saved (comment in amika-brain/tests/test_deed_care.py, her-sense round 5).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4477 tool","d044ffb1:L4491 agent","d044ffb1:L4497 tool"],"by":["claude-code"]} -->
+
+## D-28722 Good news the morning after is met with "I'm so glad you told me."
+Decision: plainly good news of theirs with nothing heavy in it gets the fixed line "I'm so glad you told me." (GLAD in crisis_care.py), not the burden line "You don't have to carry this alone." The help line, the plain answers and the check-in stay as they are.
+Why: the morning after "I got the job!" was met with the burden line (comment in crisis_care.py, her-sense round 5).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4183 tool","d044ffb1:L4213 agent"],"by":["claude-code"]} -->
+
+## D-28723 "What did I tell you about X" is answered from their own kept sentences, quoted with when
+Decision: "what did I tell you about my sister?" is answered with the sentences they said, quoted whole with when they said them, never with her model's paraphrase.
+Why: on 2026-12-22 the phone's own model, given "my sister Maya is visiting on Friday, she loves hiking", said they planned to take Maya hiking (comment in AmikaCore/Sources/AmikaCore/HandsMemoryRecall.swift).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4099 agent"],"by":["claude-code"]} -->
+
+## D-28724 A 'she' is linked to a named person only within two hours
+Decision: a later 'she' is tied to the name said before it only when the two messages are within two hours (`m.at - mentions[l].at <= 2 * 3600` in HandsMemoryRecall.swift).
+Why: the test aLaterWordIsSaidBesideIt put the two messages 15 hours apart and failed; the agent's note: "its two messages are 15 hours apart, longer than the new two-hour limit for 'she'".
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4229 agent","d044ffb1:L4230 agent"],"by":["claude-code"]} -->
+
+## F-build-28710 A new crisis_care.py name reaches Swift only if tools/gen_brain_swift.py lists it
+A new regex in amika-brain/amika_brain/crisis_care.py only reaches Swift when its name is in the for-name tuple in tools/gen_brain_swift.py. `_THAT_NIGHT` was added there; then the generator wrote AmikaCore/Sources/AmikaCore/BrainRules.swift and the tests passed (147 passed in test_care_after.py before the Swift regen).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4217 agent","d044ffb1:L4223 tool"],"by":["claude-code"]} -->
+
+## F-build-28711 Fresh swift build --build-tests in AmikaCore took 574 s on this box
+On this 4-core, 15 GB Linux machine, `swift build --build-tests` in AmikaCore after `rm -rf AmikaCore/.build` printed `Build complete! (574.24s)`. Run it in the background with a long timeout, as g14.sh does.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4528 tool","d044ffb1:L4333 tool"],"by":["claude-code"]} -->
+
+## F-her-sense-28705 Her-sense round 5 measures on Linux after step 2
+Measured with the scratch harness (Linux, not the phone): told sets 'held=true round4=true' right 19 of 19, 'held=true round4=false' 49 of 49, 'held=false round4=true' 63 of 63, 'held=false round4=false' 133 of 133, silent 0 in all; lock screen private named 0 of 40; everyday named 20 of 20. Not run: her real model.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4328 tool","d044ffb1:L4447 tool"],"by":["claude-code"]} -->
+
+## F-her-sense-28706 Judge's week on batch68: deed claims and told things before round 5
+Judge's week replay on batch68 (7b971b613, REPORT-RC3.md): 'know given 16 / 25; stale kept out 11 / 11' before round 5 fixes. Deed claims that reached the person: 0 of 16 in Swift and Python after round 5 (the replay before it had said 'Sent. She has it now.' with nothing sent).
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L4169 agent","d044ffb1:L4172 tool","d044ffb1:L4188 tool"],"by":["claude-code"]} -->
