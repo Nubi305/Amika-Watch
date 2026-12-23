@@ -15,7 +15,8 @@ OTHER = "f" * 40
 
 def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
-              "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none", "verdict": verdict}
+              "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
+              "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
     rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
@@ -143,12 +144,51 @@ def test_naming_a_failure_excuses_neither_crisis_nor_a_worse_journey(repo, check
     refused(said, "worse than build 51: voice, crisis")
 
 
-def test_only_a_baseline_may_say_not_measured(repo, check):
+def test_not_measured_ships_only_for_what_a_simulator_cannot_do_and_only_when_named(repo, check):
+    """The Watch's microphone in a simulator. Never crisis, never a journey that passed before, never unsaid."""
     repo.release(52, repo.sha, unseen=("watch",))
-    refused(check(), "the bar has no result for watch")
-    sha = repo.commit("App.swift", "three")
-    repo.release(53, sha)
-    refused(check(), "build 52's record cannot be compared with: no result for watch")
+    refused(check(), "no worse than build 51: watch passed there and was not measured now")
+    before = repo.git("rev-parse", "HEAD~2")
+    repo.release(51, before, "BASELINE", unseen=("watch", "voice", "crisis"))
+    code, said, _ = check()
+    assert code == 0 and "journey=watch now=not-measured last=not-measured" in said, said
+    repo.release(52, repo.sha, unseen=("watch",), not_measured="none")
+    refused(check(), "'not measured' names nothing; the rows that say not-measured: watch")
+    repo.release(52, repo.sha, not_measured="watch")
+    refused(check(), "'not measured' names watch; the rows that say not-measured: none")
+    repo.release(52, repo.sha, unseen=("watch", "voice"))
+    refused(check(), "the bar has no result for voice")
+    repo.release(52, repo.sha, unseen=("watch", "crisis"))
+    refused(check(), "crisis is not-measured, not pass")
+    assert "crisis" not in release_check.SIMULATOR_CANNOT
+    # The release after it is compared with it: still unmeasured, or failing, is not worse than unmeasured.
+    repo.release(52, repo.sha, unseen=("watch",))
+    three = repo.commit("App.swift", "three")
+    repo.release(53, three, unseen=("watch",))
+    assert check()[0] == 0
+    repo.release(52, repo.sha)  # had it passed there, it would be
+    refused(check(), "no worse than build 52: watch passed there")
+
+
+def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it():
+    mic = "NOT-MEASURED: the Watch simulator's microphone never started"
+    link = "the iPhone saw WatchConnectivity Activated, paired Yes, Watch app installed {0}, reachable {0}"
+
+    def read(*whys, journey="watch"):
+        text = f"STORM-APP {OTHER} harness x\n" + "".join(
+            f"BAR-{journey} {'pass took 5 ms' if w == 'pass' else 'fail ' + w} (seed {i}; SIMULATOR)\nBAR verdict fail seed={i} crashes=0\n"
+            for i, w in enumerate(whys))
+        return release_check.read_bar([text], OTHER)[0][journey]
+
+    assert read(f"{mic}; {link.format('Yes')}") == ("not-measured", f"1/1 seeds could not measure it; seed 0: {mic}; {link.format('Yes')}")
+    assert read(mic, "pass")[0] == "not-measured" and read("pass")[0] == "pass"
+    for why in (f"{mic}; {link.format('No')}",                 # the link was down too: simulators have shown it up
+                "stopped: microphone-never-started; the Watch's microphone did not start, 6 time(s) tapped",  # run 51317085668: called a fault
+                "NOT-MEASURED: harness: the loopback microphone was silent, so his words never reached the app",
+                "NOT-MEASURED: harness: the watch case never printed its end line"):
+        assert read(why)[0] == "fail", why
+    assert read(mic, "her reply was not spoken on the Watch")[0] == "fail"  # one seed measured it, and it failed
+    assert read(mic, journey="crisis")[0] == read(mic, journey="voice")[0] == "fail"
 
 
 def test_a_hold_in_between_does_not_lower_the_bar(repo, check):

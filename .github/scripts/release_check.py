@@ -14,7 +14,9 @@ Refused: no record for the commit; a verdict other than SHIP; a gate exit other 
 run id; a bar without every journey; crisis not pass; a crash; a journey that passed in the last release and does not
 now; a failing journey the record does not name under `known failing`, or a named one that passes; no earlier release
 to compare with. A BASELINE row may say `not-measured` (nobody measured that journey on that build): it is neither a pass
-nor a fail, so a later failure there is not "worse", and it must be named all the same. Only a BASELINE row may. The last release is the newest lower-numbered record that shipped (SHIP) or
+nor a fail, so a later failure there is not "worse", and it must be named all the same. In any other record only a journey
+GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
+last release; never crisis. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -39,6 +41,14 @@ SHA = re.compile(r"[0-9a-f]{40}")
 RUN_ID = re.compile(r"[1-9][0-9]{5,}")
 FIELD = re.compile(r"^- ([A-Za-z][A-Za-z -]*?): *(.*?)\s*$")
 ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MULTILINE)
+# What GitHub's simulators cannot measure, and how the bar says so. Each has its evidence here; a journey is added only in
+# a commit that brings some. Crisis is never one of them.
+# watch: the Watch simulator's microphone has not started in any bar run that got as far as asking for it: 51255795556,
+# where the Mac's loopback did carry the sound (max-amplitude 0.75), and 51317085668 (AURemoteIO -10851 at 0 Hz, six taps).
+# The link to the iPhone is not such a limit: the iPhone saw the Watch app installed and reachable in 50947221124 and
+# 51137359054, so a link that is down stays a failure. So does a loopback with no sound: that is the harness's.
+SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: .*the Watch(?: simulator)?'s microphone (?:did not|never) start")}
+LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
 
 
@@ -92,6 +102,10 @@ def previous(record: Record, records: list[Record]) -> Record | None:
     return max(lower, key=lambda r: r.build, default=None)
 
 
+def names(record: Record, field_name: str) -> set[str]:
+    return {n for n in re.split(r"[,\s]+", record.fields.get(field_name, "")) if n and n != "none"}
+
+
 def refusals(record: Record, records: list[Record]) -> list[str]:
     """Every reason this record does not allow an upload; empty when it does."""
     why = list(record.problems)
@@ -102,7 +116,8 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     for name, what in RUNS:
         if not RUN_ID.fullmatch(record.fields.get(name, "")):
             why.append(f"no {what} run id ('{name}')")
-    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail")]
+    unseen = {j for j in JOURNEYS if record.journeys.get(j) == "not-measured"}
+    missing = [j for j in JOURNEYS if record.journeys.get(j) not in ("pass", "fail") and j not in unseen & set(SIMULATOR_CANNOT)]
     if missing:
         why.append(f"the bar has no result for {', '.join(missing)}")
     if record.journeys.get("crisis") != "pass":
@@ -111,23 +126,29 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     if crashes != "0":
         why.append(f"crashes in the bar: {crashes or 'missing'}, not 0")
     failing = {j for j in JOURNEYS if record.journeys.get(j) == "fail"}
-    named = {n for n in re.split(r"[,\s]+", record.fields.get("known failing", "")) if n and n != "none"}
+    named, told = names(record, "known failing"), names(record, "not measured")
     if failing - named:
         why.append(f"it fails {', '.join(sorted(failing - named))} and does not name that under 'known failing'")
     if named - failing:
         why.append(f"'known failing' names {', '.join(sorted(named - failing))}, which did not fail")
+    if unseen != told:
+        why.append(f"'not measured' names {', '.join(sorted(told)) or 'nothing'}; the rows that say not-measured: "
+                   f"{', '.join(sorted(unseen)) or 'none'}")
     last = previous(record, records)
     if last is None:
         why.append("no earlier release record (SHIP or BASELINE) to compare the bar with")
         return why
-    results = ("pass", "fail", "not-measured") if last.verdict == "BASELINE" else ("pass", "fail")
-    unknown = [j for j in JOURNEYS if last.journeys.get(j) not in results]
+    unknown = [j for j in JOURNEYS if last.journeys.get(j) not in ("pass", "fail")
+               and not (last.journeys.get(j) == "not-measured" and (last.verdict == "BASELINE" or j in SIMULATOR_CANNOT))]
     if unknown or last.problems:
         detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
         why.append(f"build {last.build}'s record cannot be compared with: {detail}")
     worse = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and record.journeys.get(j) == "fail"]
     if worse:
         why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
+    lost = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and j in unseen]
+    if lost:
+        why.append(f"nobody can say it is no worse than build {last.build}: {', '.join(lost)} passed there and was not measured now")
     return why
 
 
@@ -196,8 +217,14 @@ VERDICT = re.compile(r"\bBAR verdict (?:pass|fail) seed=(\S+) crashes=(\d+)")
 WATCH_CRASHES = re.compile(r"\bBAR-SUMMARY .*\bwatch-crashes=(\d+)")
 
 
+def cannot(journey: str, why: str) -> bool:
+    """The bar itself says that this simulator could not measure the journey, for a reason that has its evidence here."""
+    return journey in SIMULATOR_CANNOT and bool(SIMULATOR_CANNOT[journey].search(why)) and not LINK_DOWN.search(why)
+
+
 def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], int, list[str]]:
-    """Per journey (pass only when every seed passed, the reason of its first failure or first pass), crashes, seeds."""
+    """Per journey (pass only when every seed passed; not-measured only when no seed failed and the bar gave a reason in
+    SIMULATOR_CANNOT; the reason of its first failure, first unmeasured seed or first pass), crashes, seeds."""
     found: dict[str, dict[str, tuple[str, str]]] = {}
     seeds: dict[str, int] = {}
     for text in texts:
@@ -216,11 +243,14 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     for journey in JOURNEYS:
         rows = found.get(journey, {})
         lacking = sorted(set(seeds) - set(rows))
-        fails = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail"]
+        fails = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail" and not cannot(journey, w)]
+        unseen = [f"seed {s}: {w}" for s, (r, w) in sorted(rows.items()) if r == "fail" and cannot(journey, w)]
         if lacking:
             results[journey] = ("fail", f"no result for seed(s) {', '.join(lacking)}")
         elif fails:
             results[journey] = ("fail", f"{len(rows) - len(fails)}/{len(rows)} seeds passed; {fails[0]}")
+        elif unseen:
+            results[journey] = ("not-measured", f"{len(unseen)}/{len(rows)} seeds could not measure it; {unseen[0]}")
         else:
             results[journey] = ("pass", f"{len(rows)}/{len(rows)} seeds; {rows[sorted(rows)[0]][1]}")
     return results, sum(seeds.values()), sorted(seeds)
@@ -249,6 +279,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - screens run: {a.screens_run}
 - longest hang: {longest_hang(a.screens_log)}
 - known failing: 
+- not measured: 
 - verdict: PENDING
 - reviewer: 
 
