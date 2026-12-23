@@ -311,6 +311,13 @@ Off by default: the Bridge installs the jobs only with `AMIKA_WEB_JOBS=on`; then
 | Her model as planner (gemma3:4b, run 51216712558) | 4 of 20 | 6 of 20 | 14 |
 | Reference: mind-up's opt-in mind as planner (Gemma 4 12B QAT Q4_0, run 51371356393) | running | running | none: nothing is built on it |
 
+Full gate (`.github/scripts/check_all.sh`) on `30c391b`: **exit 0** (Bridge 4819 passed, 26 skipped; amika-brain
+6202 passed, 2 skipped, 1 xfailed; scripts 1131 passed, 1 skipped; evals 411; AmikaCore 5724 tests with 1 known
+issue, and 19). The run before it, on `66c2a7f`'s tree, exited 1 on one test of mine
+(`test_character_workflow.py` still expected the workflow's old shape); that test now follows the workflow.
+The reference run's Chromium job lost its runner after 4 tasks (4 of 4 done by then); that job is re-run once,
+as the same run.
+
 The scripts were written before the interim set existed and were changed once after it (the reader fix above).
 The interim set's file is as its author wrote it.
 
