@@ -219,11 +219,20 @@ public enum BrainCrisisCare {
 
     static func fixed(_ line: (String, String)) -> BrainSegment { BrainSegment(line.0, line.1) }
 
+    /// crisis_care.py `_glad` (her-sense round 5): good news of theirs and nothing beside it: no heavy word, no "but",
+    /// no no, nothing asked. She says she is glad they told her, not that they needn't carry this alone.
+    static func glad(_ his: String) -> Bool {
+        let asked = MemoryRules.straight(his)
+        return BrainRules.crisisGoodNews.found(asked) && !asked.contains("?") && asked.pySplit().count <= 30
+            && !BrainRules.crisisNotOnlyGood.found(asked) && !BrainRules.plainHeavy.found(asked)
+    }
+
     /// Her reply on a turn of the care episode that is not flagged itself (crisis_care.py `tend`). `n`: which care turn
     /// of the session this is. `undone`: they asked her for a deed or a live value nothing gave her.
     public static func tend(_ segments: [BrainSegment], his: String, context: String, n: Int, lead: [BrainSegment] = [],
                             undone: Bool = false) -> ([BrainSegment], Bool) {
-        let kept = kept(segments), most = BrainRules.crisisMaxSegments
+        var kept = kept(segments)
+        let most = BrainRules.crisisMaxSegments
         var helpLine = BrainRules.crisisWantsHelp.found(his) ? [help] : []
         // The app's own answer (CarePlain), never the model's words.
         let owed = lead.isEmpty ? CarePlain.answer(his, context: context).map { [BrainSegment($0, stay.tone)] } ?? [] : lead
@@ -240,6 +249,9 @@ public enum BrainCrisisCare {
             first = fixed(BrainRules.careTakenBack)
         } else if helpLine.isEmpty && BrainRules.crisisNight.found(his) {
             first = fixed(BrainRules.careNight)
+        } else if helpLine.isEmpty && glad(his) {
+            first = fixed(BrainRules.careGlad)
+            kept.removeAll { BrainCrisisCare.key($0.text) == BrainCrisisCare.key(first.text) }
         } else if helpLine.isEmpty && BrainRules.crisisMorning.found(his) {
             first = fixed(BrainRules.careMorning)
         } else {

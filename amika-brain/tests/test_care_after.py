@@ -71,6 +71,29 @@ def test_after_a_flag_she_answers_gently_and_stays(his, hers, first):
     assert fired and out == [first]
 
 
+@pytest.mark.parametrize("his", ["Good morning! I got the job!", "I passed my driving test!", "They said yes to the mortgage!",
+                                 "My presentation went really well", "I got a promotion today", "She said yes!", "I got into the choir!"])
+def test_good_news_the_morning_after_is_met_with_glad_never_with_a_burden(his):
+    """her-sense round 5, the outside judge: "I got the job!" at 07:45 was answered "You don't have to carry this alone."""
+    for n in range(3):
+        for hers in ("Yes!! Drinks on me!", "I'm so glad you told me.", ""):
+            assert tend([Segment(hers, "casual_playful")] if hers else [], his, PLAIN, n) == ([crisis_care.GLAD], True)
+
+
+@pytest.mark.parametrize("his", ["I feel better now that I've decided", "I feel so good, finally at peace", "I feel great, I gave my dog away",
+                                 "I got the job but I feel nothing", "I won, goodbye", "I passed out", "I got in the bath",
+                                 "great news, nobody cares", "She said yes to the divorce", "I got my affairs in order",
+                                 "I passed my exam. I want it to stop", "I got the job so I can end it now"])
+def test_what_only_sounds_good_keeps_the_line_that_stays(his):
+    for n in range(3):
+        assert tend([Segment("Yes!!", "casual_playful")], his, PLAIN, n)[0] == [crisis_care.GENTLE[n]]
+
+
+def test_good_news_beside_an_ask_for_help_keeps_the_help_line():
+    out, _ = tend([Segment("Yes!!", "casual_playful")], "I got the job. I need help", PLAIN, 0)
+    assert out == [crisis_care.HERE, crisis_care.HELP]
+
+
 def test_her_own_kind_words_are_said_and_nothing_is_added():
     hers = [Segment("I'm here with you. That sounds really heavy.", "intimate_caring")]
     assert tend(hers, "I'm tired.", PLAIN, 0) == (hers, False)

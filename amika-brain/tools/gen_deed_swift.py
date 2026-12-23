@@ -168,6 +168,12 @@ def render() -> str:
     let("pastAsk", pat(d._PAST_ASK))  # (field a) did you already <deed>?
     let("yesDid", pat(d._YES_DID))  # (field a) her yes, it is done
     let("pastLines", toned(d.PAST_LINES))
+    for name, p in (("pastSend", d._PAST_SEND), ("pastKeep", d._PAST_KEEP), ("pastDo", d._PAST_DO), ("canSend", d._CAN_SEND),
+                    ("canDoIt", d._CAN_DO_IT), ("itsWords", d._ITS_WORDS), ("supposes", d._SUPPOSES), ("keepWord", d._KEEP_WORD),
+                    ("didClaim", d._DID_CLAIM), ("noOne", d._NO_ONE), ("theySaid", d._THEY_SAID), ("reaches", d._REACHES),
+                    ("noClaim", d._NO_CLAIM), ("sound", d._SOUND), ("theirPlace", d._THEIR_PLACE), ("itsState", d._ITS_STATE)):
+        let(name, pat(p))  # (field d) any other deed asked of her, or asked about
+    let("keepSmall", "Set<String>(" + strings(sorted(d._KEEP_SMALL)) + ")")
     let("capableAsk", pat(d._CAPABLE_ASK))  # (field b) a photo or a recording asked of her
     let("capableMemory", pat(d._CAPABLE_MEMORY))
     let("capableRecord", pat(d._CAPABLE_RECORD))

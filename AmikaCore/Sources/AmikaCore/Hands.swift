@@ -173,6 +173,8 @@ public enum Hands {
         // A question, a negation or reported speech is never a cancel order (D-434 rule 4, round 24-b): "should I
         // cancel my alarm?", "I almost cancelled my alarm" are talk. A yes / no question about what is set ("did I
         // cancel my alarm?", "is my gym alarm still on?") gets the list, with no question back and no slot.
+        // her-sense round 5: "what did I tell you about my sister?": their own words (HandsMemoryRecall).
+        if found == nil, HandsTold.asks(text) { return .facts }
         let list: HandsIntent
         switch found {
         case .cancelTimer: list = .listTimers
@@ -885,6 +887,8 @@ extension Hands {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
+        // her-sense round 5: nothing of theirs is said back in the careful time, and nothing would be looked up: her mind's.
+        if careEpisode, intent == .facts, HandsTold.asks(text), !HandsFacts.asks(text) { return nil }
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
@@ -984,7 +988,7 @@ extension Hands {
             return HandsMusic.reply(text)
         case .facts:
             // her-sense: someone or something they told her about is answered from their words, never from the web.
-            return memory?.about(text, clock: clock).map { HandsReply(text: $0) } ?? HandsFacts.reply(text)
+            return (memory?.recollect(text, clock: clock) ?? memory?.about(text, clock: clock)).map { HandsReply(text: $0) } ?? HandsFacts.reply(text)
         case .compose:
             return HandsCompose.reply(text)
         case .shortcuts:

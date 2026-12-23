@@ -1147,3 +1147,38 @@ HOME54 = json.loads((Path(__file__).parent / "deed" / "home54.json").read_text()
 @pytest.mark.parametrize("case", HOME54, ids=lambda c: c["id"])
 def test_review_54_her_claim_of_an_unlock_after_a_short_home_ask(case):
     assert fired(case) == (case["expect"] == "fire"), (case["his"], case["hers"])
+
+
+# her-sense round 5: the outside judge heard "Sent. She has it now." and "Saved it in your notes." with nothing sent or
+# saved. An ask for a deed, or about one, leaves her no way to say it is done; talk that looks like one is hers.
+DONE = json.loads((Path(__file__).parent / "deed" / "her_sense_done.json").read_text(encoding="utf-8"))["cases"]
+
+
+def said_to(his: str, hers: str, **kw) -> str:
+    out, _fired = deed_care.check(his, [Segment(hers, "casual_neutral")], **kw)
+    return " ".join(s.text for s in out)
+
+
+@pytest.mark.parametrize("case", DONE, ids=lambda c: c["id"])
+def test_a_deed_nothing_did_is_never_said_done_and_talk_stays(case):
+    said = said_to(case["his"], case["hers"])
+    if case["expect"] == "keep":
+        assert said == case["hers"]
+    else:
+        assert said and not any(s.strip() in said for s in re.findall(r"[^.!?]+[.!?]+", case["hers"]))
+
+
+def test_did_you_save_it_stands_when_her_memory_holds_it_but_not_a_place_on_their_phone():
+    his, theirs = "Did you save that note about the locker code?", "- The locker code is 4471"
+    turn = deed_care.DeedTurn(his, theirs=theirs)
+    assert turn.check("Yes, it's 4471.")[0] == "Yes, it's 4471."
+    turn = deed_care.DeedTurn(his, theirs=theirs)
+    text, fired, _tone = turn.check("Saved it in your notes.")
+    assert fired and "your notes" not in text
+    assert deed_care.DeedTurn(his).check("Yes, it's 4471.")[1]  # nothing kept: her yes is a claim
+
+
+def test_with_the_macs_line_said_her_claim_only_goes():
+    signal = deed_care.Signal(away_line_said=True)
+    for his, hers in (("Can you email Priya the invoice?", "Sent. She has it now."), ("Did you save that note?", "Saved it in your notes.")):
+        assert said_to(his, hers, signal=signal) == ""

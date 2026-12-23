@@ -75,7 +75,7 @@ public enum CareReply {
 
     private static let fixed: Set<String> = {
         let lines = [BrainRules.crisisStaySegment, BrainRules.crisisHelpSegment, BrainRules.careSorry, BrainRules.careTakenBack,
-                     BrainRules.careNight, BrainRules.careMorning, BrainRules.careNotNow, BrainRules.careLater, BrainRules.careHere, BrainRules.careAsk]
+                     BrainRules.careNight, BrainRules.careMorning, BrainRules.careNotNow, BrainRules.careLater, BrainRules.careHere, BrainRules.careGlad, BrainRules.careAsk]
             + BrainRules.careGentle
         let texts = lines.map(\.0) + [line, Honesty.honestLine, Honesty.honestNoLine, Honesty.honestPlainLine]
         return Set(texts.flatMap { BrainRules.crisisSentence.findall($0).map(BrainCrisisCare.key) })

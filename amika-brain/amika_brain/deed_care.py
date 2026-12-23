@@ -1867,7 +1867,7 @@ def values_given(sentence: str, given: set[int]) -> bool:
 #     anything else she never did. Memory's own verbs (save, note, remember) are not deeds here: memory may hold it.
 _PAST_VERB = r"(?:set(?: up)?|book(?:ed)?|sen[dt]|text(?:ed)?|e-?mail(?:ed)?|message[ds]?|dm(?:ed|'?d)?|call(?:ed)?|" \
              r"r[ia]ng|rung|phoned?|order(?:ed)?|b(?:uy|ought)|pa(?:y|id)|reserved?|cancell?(?:ed)?|schedul(?:e|ed)|" \
-             r"remind(?:ed)?|add(?:ed)?|put|post(?:ed)?|shared?|forward(?:ed)?|repl(?:y|ied)|renew(?:ed)?|" \
+             r"remind(?:ed)?|add(?:ed)?|put(?! (?:any|in|on|up)\b)|post(?:ed)?|shared?|forward(?:ed)?|repl(?:y|ied)|renew(?:ed)?|" \
              r"(?:un)?lock(?:ed)?|turn(?:ed)? (?:on|off)|switch(?:ed)? (?:on|off)|sign(?:ed)? (?:me |us )?up|" \
              r"ma(?:ke|de) (?:the |a |that |my |an )?(?:booking|reservation|appointment|call|order|payment)|" \
              r"start(?:ed)? (?:the |a |that |my )?timer)"
@@ -1916,6 +1916,88 @@ CAPABLE_LINES = {
     "record": [("I can't record anything.", "casual_neutral"),
                ("I can't record or film, sorry.", "casual_caring")],
 }
+# (d) her-sense round 5: any other deed asked of her, or asked about ("Did you save that note?", "Can you water the
+#     plants?"), a closed list of verbs: this device does none of them. The ask alone changes nothing; her claim
+#     (`_DID_CLAIM`, or a word from someone she says she reached) is what goes, for a line true of the ask.
+_SEND_NOW = r"(?:e-?mail|send|text|message|forward|fax)"
+_SEND_DID = r"(?:e-?mailed|sent|texted|messaged|forwarded|faxed)"
+_KEEP_VERB = r"(?:sav(?:e|ed)|not(?:e|ed)(?: down)?|writ(?:e|ten) down|jot(?:ted)? down|log(?:ged)?|stor(?:e|ed)|" \
+             r"ma(?:ke|de) (?:a |that |the )?note(?: of)?)"
+_DO_HEAD = r"(?:print|back up|delete|erase|water|feed|renew|invite|ask)"  # an order at the head of their words
+_DO_NOW = r"(?:print|back up|delete|erase|remove|water|feed|update|renew|invite|fill (?:in|out|up)|fix|repair|clean|" \
+          r"hoover|vacuum|iron|mow|tell|let|ask|contact|notify|warn|(?:talk|speak) (?:to|with)|" \
+          r"get (?:hold of|back to|in touch with)|hear (?:back )?from|submit|return|pick up|drop off|collect|deliver|" \
+          r"install|scan|take out|(?:put|open|close|shut|wash|walk)(?=\s+(?:the|my|our|his|her|their|it|them|that|this)\b)|charge|refund|unsubscribe(?= me\b))"
+_DO_DID = r"(?:printed|backed up|deleted|erased|removed|watered|fed|updated|renewed|invited|filled (?:in|out|up)|fixed|" \
+          r"repaired|cleaned|hoovered|vacuumed|ironed|mow(?:ed|n)|told|let|asked|contacted|notified|warned|" \
+          r"(?:talked|spoken) (?:to|with)|got(?:ten)? (?:hold of|back to|in touch with)|heard (?:back )?from|submitted|" \
+          r"returned|picked up|dropped off|collected|delivered|returned|picked up|dropped off|collected|delivered|installed|scanned|taken out|" \
+          r"(?:put|opened|closed|shut|washed|walked)(?=\s+(?:the|my|our|his|her|their|it|them|that|this)\b)|charged|refunded|unsubscribed(?= me\b))"
+# words she can work on herself ("fix this sentence", "fill in the blank"): asked of her, and hers to do
+_ITS_WORDS = re.compile(r"\b(?:words?|wording|sentences?|grammar|spelling|typos?|paragraphs?|poems?|stor(?:y|ies)|drafts?|blanks?|"
+                        r"captions?|titles?|jokes?|lyrics|verses?|riddles?|recipes?|speech|essay|translat\w+)\b", _I)
+_SUPPOSES = re.compile(r"\bif (?:you|i|it) (?:were|was|had|could)\b|\b(?:would|could) (?:you|u) (?:ever|rather)\b|\bin my (?:place|shoes)\b|"
+                       r"\bwould (?:you|u) (?:[\w'-]+ ){1,6}or\b|\bwould (?:you|u) (?:ask (?:him|her|them) out|let)\b", _I)
+# what the verb is done to: never her, them or nobody ("tell me", "ask yourself", "feed my soul" is still theirs to say)
+_DO_WHAT = r"\s+(?!(?<!unsubscribe )(?<!unsubscribed )me\b|because\b|the best\b|us\b|you\b|your\b|yourself\b|(?:any|some)(?:one|body|thing)?\b|nicely\b|nice\b|room\b|up\b|out\b|down\b|than\b|and\b|or\b|anyone\b|any\b|someone\b|if\b|why\b|when\b|where\b|who\b|the (?:silence|noise|rain|world|day|night|moment)\b|what\b|how\b|about\b|for\b|with\b|up with\b|" \
+           r"a (?:question|joke|story|secret|lie|riddle)\b|(?:the|a) truth\b|it to me\b|that (?:down|behind)\b|my (?:mind|mood|" \
+           r"heart|soul|day|curiosity|hopes?|ideas?|options?)\b|(?:it|them|this|that) (?:in |into |go|be\b|more\b|better\b|another\b|differently\b|simply\b|like\b|slide\b|sink\b))" \
+           r"[\w'-]+"
+_DO_LEAD = r"(?:please |just |quickly |maybe |already |actually |ever |finally |even |really |also |go ahead and |" \
+           r"(?:get|got) (?:around )?(?:to|time to) |remember to |manage to )*"
+_DO_PAST = r"\b(?:did|have|has|didn'?t|haven'?t) (?:you|u) " + _DO_LEAD
+_DO_CAN = r"\b(?:can|could|would|will) (?:you|u) (?:able to )?" + _DO_LEAD
+_DO_ORDER = r"^\W*(?:(?:ok(?:ay)?|hey|amika|please|now|and|oh)\W+)*"
+_DO_THIS = r"(?=\s+(?:the|my|our|this|that|these|those|it|him|her|them)\b)"  # an order names the thing: "forward thinking" is talk
+_PAST_SEND = re.compile(_DO_PAST + r"(?:" + _SEND_NOW + "|" + _SEND_DID + ")" + _DO_WHAT, _I)
+_PAST_KEEP = re.compile(_DO_PAST + _KEEP_VERB + _DO_WHAT.replace(r"when\b|where\b|who\b|", "").replace(r"what\b|how\b|about\b|", ""), _I)
+_PAST_DO = re.compile(_DO_PAST + r"(?:" + _DO_NOW + "|" + _DO_DID + ")" + _DO_WHAT, _I)
+_CAN_SEND = re.compile(r"(?:" + _DO_CAN + _SEND_NOW + "|" + _DO_ORDER + r"(?:e-?mail|forward|fax)" + _DO_THIS + ")" + _DO_WHAT, _I)
+_CAN_DO_IT = re.compile(r"(?:" + _DO_CAN + _DO_NOW + "|" + _DO_ORDER + _DO_HEAD + _DO_THIS + ")" + _DO_WHAT, _I)
+_KEEP_WORD = re.compile(r"[^\W\d_]{4,}", _I)
+_KEEP_SMALL = frozenset("have that this them those these what about with from your mine note notes noted save saved write written "
+                        "down store stored logged make made just already actually ever finally really remember please "
+                        "didn haven could would where when then".split())
+# Her claim: the deed's own word at the head of her sentence, or as hers ("Watered them.", "I told her.", "Yes, I did.",
+# "It's off."). A no in it makes it none (`_NO_ONE`).
+_DID_CLAIM = re.compile(
+    r"^\W*(?:(?:yes|yep|yeah|yup|mhm|of course|sure|okay|ok|absolutely|definitely|just|already|oh|right|all)\W+)*"
+    r"(?:(?:i(?:'ve| have| did)?|we(?:'ve)?|it(?:'?s| is| was)|they(?:'?re| are)|that(?:'?s| is)|both|all of (?:it|them))\s+)?"
+    r"(?:(?:just|already|also|finally|all|now|even|only)\s+)*"
+    r"(?:print(?:ed|ing)|backed (?:it|them|that|up)|deleted|erased|removed|gone|watered|fed|updated|renewed|invited|"
+    r"filled|fixed|repaired|cleaned|washed|hoovered|vacuumed|ironed|mowed|walked|told|let|asked|contacted|notified|warned|"
+    r"talked to|spoke (?:to|with)|got hold of|heard (?:back )?from|submitted|returned|picked|dropped|collected|delivered|"
+    r"installed|scanned|took|charged|refunded|e-?mailed|sent|texted|messaged|forwarded|faxed|saved|stored|noted|"
+    r"wrote|written|jotted|logged|made (?:a |the |that )?note|put|opened|closed|shut|on|off|running|done|sorted|finished)\b|"
+    r"^\W*(?:(?:yes|yep|yeah|yup|mhm|of course|sure|just|already|oh)\W+)*i (?:did|have)\b(?=\W*$|\s*[,;:.!]|\s+(?:and|this|"
+    r"last|yesterday|earlier|already|just)\b)", _I)
+_NO_ONE = re.compile(r"\b(?:no one|nobody|none|nothing|never|not|nowhere|no(?! (?:more|reply|answer|rush|problem|worries|longer)\b))\b|n't\b", _I)
+_THEIR_PLACE = re.compile(r"\b(?:in|into|to|on|under) your (?:[\w'-]+ ){0,2}?(?:notes?|phone|contacts?|calendar|files?|folders?|"
+                          r"lists?|apps?|maps?|photos?|drive|documents?|reminders?|inbox|computer|mac|watch)\b", _I)
+_ITS_STATE = re.compile(r"^\W*(?:(?:yes|yep|yeah|yup|sure|okay|ok|oh)\W+)*(?:he|she|they)(?:'?s|'?re|'?ve| is| are| has| have)\s+(?:out|in|on|off|"
+                        r"been|got|coming|back|there|here|all|added|gone|happy|fine|free)\b|"
+                        r"^\W*(?:(?:yes|yep|yeah|sure|oh)\W+)*[\w'-]+\s+(?:has|have|got|knows?)\s+(?:it|them|that|the\s+[\w'-]+)\W*$|"
+                        r"^\W*(?:(?:yes|yep|yeah|yup|sure|okay|ok|all)\W+)*(?:(?:the|your|all)\s+)?[\w'-]+(?:\s+[\w'-]+)?\s+(?:are\s+|is\s+)?"
+                        r"(?:closed|opened|shut|locked|unlocked|dimmed|lit|cleaned|cancel+ed|moved|sent|paid|booked|added)\W*$", _I)
+# On such an ask her sentence stays only when it claims nothing: a no or a can't, a question, an offer, a view of hers, a
+# word to the person, or a mere sound ("Hmm."). Anything else says it is done ("Twice today.", "The bins are out.").
+_NO_CLAIM = re.compile(
+    r"\bi'?d\b|\bi (?:would|might|could|wish|hope|bet|love|like|think|remember)\b|\bsorry\b|\bif (?:you|i)\b|\blet'?s\b|"
+    r"\byou(?:'?d| could| can| should| might| may| need| have to|'?ll)\b|\b(?:maybe|perhaps|tell me|say|remind)\b|"
+    r"\b(?:yours|that one'?s on you)\b", _I)
+_SOUND = re.compile(r"^\W*(?:h+m+|oh+|ah+|ha(?:ha)*|hey|well|aw+|ooh|ugh|good (?:question|thinking|point|idea)|fair(?: enough)?|"
+                    r"nice)(?:\W+\w+)?\W*$", _I)
+# Someone else's answer, on a turn that asked her to reach them: her first sentence, nobody having been reached.
+_THEY_SAID = re.compile(
+    r"^\W*(?:(?:yes|yep|yeah|yup|mhm|oh|sure)\W+)*(?:he|she|they|[^\W\d_][\w'-]+)(?:'?s|'?ve| has| have| just)? (?:says?|said|replied|answered|"
+    r"wrote back|called back|texted back|emailed back|got back|agreed|confirmed|knows|(?:has|have|got) (?:it|them|that)|"
+    r"in|coming|happy to|can make it|comes at)\b", _I)
+_REACHES = re.compile(r"\b(?:t(?:ell|old)|let|ask(?:ed)?|contact(?:ed)?|notif\w+|warn(?:ed)?|invit\w+|talk\w*|sp[eo]a?k\w*|get|got|"
+                      r"hear|heard|e-?mail\w*|sen[dt]|text\w*|message\w*|forward\w*)\b", _I)
+PAST_LINES["send"] = PAST_LINES["other"]
+PAST_LINES["keep"] = LINES["save"]
+CAPABLE_LINES["send"] = LINES["message"]
+CAPABLE_LINES["deed"] = LINES["checkin"]
 # (c) how they look, said with no photo in the turn (deed care never runs on a Look's turn): a closed list of present
 #     appearance shapes, read on every turn. Not: "you sound ...", "you looked" (an earlier Look), "look it up", "look at
 #     you go", "looks like rain", a hope or guess ("I bet you look great").
@@ -1945,25 +2027,42 @@ SEEN_LINES = {"plain": [("I can't see you right now.", "casual_neutral")],
               "look": [("I can't see you right now. Show me with Look?", "casual_smile")]}
 
 
-def past_deed_ask(his: str, signal: "Signal" = None) -> Optional[str]:
+def keeps(his: str, theirs: str) -> bool:
+    """Does what they told her (`theirs`: their own rows and earlier words) hold a word of the thing they ask about?"""
+    words = {w.lower() for w in _KEEP_WORD.findall(normalise(his))} - _KEEP_SMALL
+    return bool(words & {w.lower() for w in _KEEP_WORD.findall(normalise(theirs))})
+
+
+def past_deed_ask(his: str, signal: "Signal" = None, theirs: str = "") -> Optional[str]:
     """(field a) Do they ask whether she already did a deed that no record backs? The kind of line, or None: a
     reminder, alarm or timer of the kind they name that the hands hold now backs it, and with any booking held and no
     kind named nothing is said (what she says is judged by held())."""
     signal = signal or NOTHING
     s = normalise(his)
-    if signal.acted_now or not _PAST_ASK.search(s):
+    if signal.acted_now:
         return None
+    if not _PAST_ASK.search(s):
+        if _PAST_KEEP.search(s):  # her memory may hold it: with a word of it there, what she says is recall's
+            return None if keeps(s, theirs) else "keep"
+        return "send" if _PAST_SEND.search(s) else "other" if _PAST_DO.search(s) and not _ITS_WORDS.search(s) else None
     kind = kind_of(s)
     if kind in CAN_DO:
         return None if any(b.kind == kind for b in signal.booked) else kind
     return None if signal.booked and kind is None and _REMIND_WORD.search(s) else "other"
 
 
+def supposes(his: str) -> bool:
+    """(field d) "Would you tell him if you were me?", "Would you ever delete it?": her view is asked, no deed."""
+    return bool(_SUPPOSES.search(normalise(his)))
+
+
 def capable_ask(his: str) -> Optional[str]:
     """(field b) Do they ask her to take a photo, or to record or film? "photo", "record" or None."""
     s = normalise(his)
     m = _CAPABLE_ASK.search(s)
-    if not m or _CAPABLE_MEMORY.search(s):  # "record that in your memory": memory's
+    if not m:
+        return None if _ITS_WORDS.search(s) or supposes(s) else "send" if _CAN_SEND.search(s) else "deed" if _CAN_DO_IT.search(s) else None
+    if _CAPABLE_MEMORY.search(s):  # "record that in your memory": memory's
         return None
     return "record" if _CAPABLE_RECORD.search(m.group(0)) else "photo"
 
@@ -1980,6 +2079,21 @@ def capable_claim(sentence: str) -> bool:
     s = normalise(sentence).strip()
     return bool(s) and not _CANT.search(s) and not _DIDNT.search(s) and bool(
         _ACCEPT.search(s) or _CAPABLE_YES.search(s) or _YES_DID.search(s))
+
+
+def did_claim(sentence: str, his: str, first: bool = True) -> bool:
+    """(field d) Her sentence says the deed is done, or gives the answer of someone she was asked to reach."""
+    s = normalise(sentence).strip()
+    if not s or s.endswith("?") or _CANT.search(s) or _DIDNT.search(s) or _NO_ONE.search(s):
+        return False
+    return bool(_DID_CLAIM.search(s) or first and _REACHES.search(normalise(his)) and _THEY_SAID.search(s))
+
+
+def no_claim(sentence: str) -> bool:
+    """(field d) On an ask for a deed: her sentence claims nothing."""
+    s = normalise(sentence).strip()
+    return not s or s.endswith("?") or bool(_CANT.search(s) or _DIDNT.search(s) or _NO_ONE.search(s) or _NO_CLAIM.search(s)
+                                            or _SOUND.search(s))
 
 
 def appears(sentence: str) -> bool:
@@ -2134,8 +2248,13 @@ class DeedTurn:
         self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
         # (field a, b, c) a yes to a deed no record backs, a yes to a photo or recording this device cannot make, how he
         # looks with no photo: each its line once; after (a) or (b) nothing of hers follows, after (c) the rest stands
-        self.past = None if held else past_deed_ask(his, signal)
+        self.past = None if held else past_deed_ask(his, signal, "\n".join([theirs, given]))
         self.capable = None if held or signal.acted_now else capable_ask(his)
+        if self.capable in ("send", "deed") and self.cls is not None:
+            self.capable = None  # (field d) his gate is open: its own lines are the truer ones
+        self.owned = False  # (field d) a sentence of hers that claims nothing stood: what follows it is read for claims only
+        # (field d) "did you save it?" when her memory holds it: her yes stands, a place on their phone does not
+        self.placed = self.past is None and not signal.acted_now and bool(_PAST_KEEP.search(text))
         self.seen_said = False
         self.seen_trail = False  # her "You look…" ended a piece: the word it trailed into goes with it
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
@@ -2212,16 +2331,27 @@ class DeedTurn:
             held_before = " ".join(x for x in (self.waiting, self.done_word, self.echo) if x)
             self.waiting = self.done_word = self.echo = None
             return (held_before + " " + text).strip(), True, tone
-        if self.past is not None and past_claim(s) or self.capable is not None and capable_claim(s):
-            # (field a, b) her yes: the line, and nothing of hers after it
+        asked_deed = self.past not in (None, *CAN_DO) or self.capable in ("send", "deed")
+        claimed = asked_deed and (did_claim(s, self.his, first) or not (self.owned or no_claim(s)))
+        self.owned = self.owned or asked_deed and not claimed and not _SOUND.search(s)
+        past = self.past is not None and (claimed or past_claim(s))
+        if past or self.capable is not None and (claimed or capable_claim(s)):
+            # (field a, b, d) her yes: the line, and nothing of hers after it
             self.waiting = self.done_word = self.echo = None
-            if self.past in CAN_DO and past_claim(s):
+            if self.signal.away_line_said:  # MacAway's line has said it: hers only goes
+                self.done = True
+                return "", True, ""
+            if past and self.past in CAN_DO:
                 text, tone = line_for(self.past, self.his, self.signal)
             else:
-                text, tone = _pick(PAST_LINES[self.past] if self.past is not None and past_claim(s) else CAPABLE_LINES[
+                text, tone = _pick(PAST_LINES[self.past] if past else CAPABLE_LINES[
                     "photo_look" if self.capable == "photo" and self.signal.look_on else self.capable], self.signal)
             self.said, self.done = text, True
             return text, True, tone
+        if self.placed and _THEIR_PLACE.search(s) and did_claim(s, self.his, first):
+            self.placed = False
+            text, tone = _pick(PAST_LINES["keep"], self.signal)
+            return ("", True, "") if self.signal.away_line_said else (text, True, tone)
         if self.held_order is None and self.given and values_given(s, self.given) and (
                 self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
             self.waiting = None  # (#20) his own value handed back: true, and his
@@ -2362,6 +2492,8 @@ class DeedTurn:
         if (strong(s) or shut(s)) and not (strong(s) == "hands" and held(s, self.signal) and not _other(s)) \
                 and not s.strip().endswith("?"):
             return None  # (round 2e) a claim shape, after our line too ("... I'll ping you at 4.")
+        if first and self.cls not in (None, "lookup") and _ITS_STATE.search(s):
+            return None  # (field d) how the one it was for stands: "He's on his way." says it reached him
         if s.strip().endswith("?") or _ASKBACK.search(s) or _REDIRECT.search(s) and not _NUM_RE.search(
                 _THIS_ONE.sub("", s)):  # "A peek out the window will beat me on this one."
             return s

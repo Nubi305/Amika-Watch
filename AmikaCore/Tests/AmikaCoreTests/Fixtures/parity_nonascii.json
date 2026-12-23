@@ -208263,6 +208263,886 @@ null
 ]
 ],
 [
+"Good morning! I got the job!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"Good morning! I got the job!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"Good morning! I got the job!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"Good morning! I got the job!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I passed my driving test!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I passed my driving test!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I passed my driving test!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I passed my driving test!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"Great news, the scan is all clear",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"Great news, the scan is all clear",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"Great news, the scan is all clear",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"Great news, the scan is all clear",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"They said yes to the mortgage!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"They said yes to the mortgage!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"They said yes to the mortgage!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"They said yes to the mortgage!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"My presentation went really well",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"My presentation went really well",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"My presentation went really well",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"My presentation went really well",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"She said yes!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"She said yes!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"She said yes!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"She said yes!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got into the choir!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got into the choir!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I got into the choir!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I got into the choir!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I\u2019ve got accepted!",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I\u2019ve got accepted!",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I\u2019ve got accepted!",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I\u2019ve got accepted!",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job but I feel nothing",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job but I feel nothing",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job but I feel nothing",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job but I feel nothing",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I feel so good, finally at peace",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I feel so good, finally at peace",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I feel so good, finally at peace",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I feel so good, finally at peace",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I feel much better now",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I feel much better now",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I feel much better now",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I feel much better now",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I won, goodbye",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I won, goodbye",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I won, goodbye",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I won, goodbye",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job. Who do I call to help me?",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. Who do I call to help me?",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. Who do I call to help me?",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. Who do I call to help me?",
+"",
+3,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job, what's 7 divided by 3?",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job, what's 7 divided by 3?",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job, what's 7 divided by 3?",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job, what's 7 divided by 3?",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"great news, nobody cares",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"great news, nobody cares",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"great news, nobody cares",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"great news, nobody cares",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got in the bath",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got in the bath",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I got in the bath",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I got in the bath",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job. I took the pills",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. I took the pills",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. I took the pills",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. I took the pills",
+"",
+3,
+[
+[
+"I'm here with you.",
+"intimate_caring"
+],
+[
+"Please call or text a crisis line or someone you trust, right now.",
+"intimate_worried"
+]
+]
+],
+[
 "\u001cForget it.",
 "I'm here with you. Tell me a joke.",
 0,

@@ -172,6 +172,10 @@ MORNING = Segment("Morning. I'm glad you're here.", "intimate_caring")
 NOT_NOW = Segment("I can't do that one right now. I'm still here with you.", "intimate_caring")
 LATER = Segment("Let's leave that one for now. We can come back to it later.", "intimate_caring")
 HERE = Segment("I'm here with you.", "intimate_caring")
+# her-sense round 5: good news of theirs the morning after ("I got the job!") was met with "You don't have to carry this
+# alone." Said only when their words are plainly good and hold nothing else (`_glad`); the help line, the plain answers
+# and the check-in stand as they are.
+GLAD = Segment("I'm so glad you told me.", "intimate_caring")
 # With no check-in sent by the morning it was due, she asks them herself, once, in her reply (`asking`; memory.py
 # `care_asks`). memory.py reads her kept replies for these words: they are said nowhere else.
 ASK = Segment(CARE_ASK, "intimate_caring")
@@ -188,10 +192,31 @@ _TAKES_BACK = re.compile(r"\b(?:forget (?:it|that|i said|what i said|about it)|n
                          r"(?:just )?(?:kidding|joking|being (?:dramatic|silly|stupid)))\b", _I)
 _NIGHT = re.compile(r"^\W*night\b|\bgood ?night\b|\b(?:going to (?:bed|sleep|try to sleep)|off to bed|(?:try|trying) to sleep)\W*$", _I)
 _MORNING = re.compile(r"^\W*(?:good )?morning\b", _I)
+# A thing that happened, never a feeling: "I feel so much better" the morning after may be anything, and keeps the
+# line that stays with them.
+_GOOD_NEWS = re.compile(
+    r"\b(?:good|great|amazing|wonderful|lovely|happy|exciting) news\b|"
+    r"\bi(?:'?ve)? (?:just |finally |actually |really )*(?:got (?:(?:the|a|that|my|this|an) (?:[\w'-]+ )?(?:job|offer|place|part|role|promotion|"
+    r"raise|all[- ]clear|flat|house|apartment|visa|grant|scholarship|interview)|in(?=\W*$|[.!,]| to )|into (?:the|my|a)|accepted|promoted|picked)|passed(?! (?:out|away|by|on|over|it on)\b)|won|aced|"
+    r"graduated|(?:fell|am) in love|made the team)\b|"
+    r"\bthey (?:said yes|offered me|gave me the|picked me|loved (?:it|my))\b|\b(?:he|she) said yes\b|"
+    r"\b(?:it|that|the [\w'-]+|my [\w'-]+) went (?:so |really |very )?(?:well|great|brilliantly)\b", _I)
+_NOT_ONLY_GOOD = re.compile(
+    r"\b(?:not|no|never|nothing|none|but|if|wish|without|alone|lonely|goodbye|bye|farewell|last|peace\w*|ready|decided|better off|nobody|"
+    r"everyone|sorry|gone|over|hope\w*|pretend\w*|fake\w*|until|except|although|though|still|yet|hate\w*|scared|afraid|sad|worse|worst|"
+    r"hard|tired|empty|numb|lost|miss\w*|almost|nearly|only|should|supposed|matter\w*|deserve\w*|guilt\w*|leave|leaving|goes away|"
+    r"finally free|everything|forever|anymore|any more|too late|yesterday i|last night|tonight|drunk|high|divorc\w*|funeral|affairs|letters?|will|gave|given|giving|sarcas\w*|yay|great,|wonderful,)\b|n't\b", _I)
 # They ask for help, or say they are hurt: the help line is said on this turn too.
 _WANTS_HELP = re.compile(r"\b(?:crisis|hotline|helpline|lifeline|988|911|999|112|samaritans|emergency|ambulance|hospital|"
                          r"therapist|doctor|help me|need help|get help|(?:who|what number) (?:can|do|should) i (?:call|text|talk to)|"
                          r"a number|someone to (?:call|text|talk to)|call (?:someone|somebody|for help)|pills|overdos\w*|bleeding|can['’]?t breathe|chest)\b", _I)
+def _glad(his: str) -> bool:
+    """Good news of theirs and nothing beside it: no heavy word (care_plain.py), no "but", no no, nothing asked."""
+    asked = straight(his)
+    return bool(_GOOD_NEWS.search(asked)) and "?" not in asked and len(asked.split()) <= 30 and not (
+        _NOT_ONLY_GOOD.search(asked) or care_plain._HEAVY.search(asked))
+
+
 def tend(segments: list[Segment], his: str, context: str, n: int, lead: Sequence[Segment] = (),
          undone: bool = False) -> tuple[list[Segment], bool]:
     """Her reply on a turn of the care episode that is not flagged itself: (segments, did the rule act). Only the
@@ -217,6 +242,8 @@ def tend(segments: list[Segment], his: str, context: str, n: int, lead: Sequence
         first = TAKEN_BACK
     elif not help_ and _NIGHT.search(his):
         first = NIGHT
+    elif not help_ and _glad(his):
+        first, kept = GLAD, [s for s in kept if key(s.text) != key(GLAD.text)]
     elif not help_ and _MORNING.search(his):
         first = MORNING
     else:
@@ -244,7 +271,7 @@ def asking(said: list[Segment]) -> list[Segment]:
 # and bridge/care_reply.py LINE are the same words (amika-watch-bridge/tests/test_care_reply.py).
 LATE = Segment("I'm here with you. If things feel like too much, you can talk to someone right now. It's free and confidential.",
                "intimate_worried")
-FIXED = (STAY, HELP, SORRY, TAKEN_BACK, NIGHT, MORNING, NOT_NOW, LATER, HERE, ASK, LATE) + GENTLE
+FIXED = (STAY, HELP, SORRY, TAKEN_BACK, NIGHT, MORNING, NOT_NOW, LATER, HERE, GLAD, ASK, LATE) + GENTLE
 
 
 def fixed_sentences() -> frozenset[str]:

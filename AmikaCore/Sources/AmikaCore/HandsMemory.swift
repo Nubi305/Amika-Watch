@@ -100,7 +100,7 @@ public struct HandsMemory: Sendable, Equatable {
     static var allPatternsCompile: Bool {
         [calledRule, lowMoment, whoAsked, countAsked, counted, was, goesOn, clockSaid, finished, settledOff, sharesWeek,
          unsure, takenBack, mistaken, parted, due, oneThing, openersCut, asks, hedged,
-         pastOfTheirs, whenAsked, aboutThem, romance, work, home, anew, grown, HandsOwn.joints].allSatisfy { $0.regex != nil } && HandsDoubt.patterns.allSatisfy { $0.regex != nil }
+         pastOfTheirs, whenAsked, aboutThem, romance, work, home, anew, grown, HandsOwn.joints, HandsTold.said, HandsTold.known, HandsTold.who].allSatisfy { $0.regex != nil } && HandsDoubt.patterns.allSatisfy { $0.regex != nil }
     }
 
     // MARK: a person or a thing they told her about
@@ -258,8 +258,9 @@ public struct HandsMemory: Sendable, Equatable {
     private func who(_ name: String, last: Mention, gone: Bool, clock: HandsClock) -> String {
         let said = quote(last, clock: clock)
         guard let role = role(name) else {
+            // Round 5: one sentence kept twice (the row and its message) is said once.
             let first = mentions.first { Self.has($0.text, name) && $0.says }
-            return first.map { $0 == last ? said : said + " " + quote($0, clock: clock, before: true) } ?? said
+            return first.map { Self.words($0.text) == Self.words(last.text) ? said : said + " " + quote($0, clock: clock, before: true) } ?? said
         }
         // The last word says itself what they are, or that they are not that any more: nothing older is said beside it.
         if states(last.text, name) {
