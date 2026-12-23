@@ -79,3 +79,8 @@ is handled, but everything around it is not. Made-up text only in tests.
   (`turn`'s `crisis`) do. The week-sim harness on `claude/v15-week-sim` (`run.py`, both `b.call("turn", ...)`) needs
   `crisis=` or its flagged turns run as ordinary ones. inject-guard's `starts` (openamika_live.py) reads `CRISIS_NOTE in
   context_line`: after a merge it should take `talk`'s and `talk_stream`'s `crisis` instead.
+- Checked on `8ed11e5ea`: full gate exit 0 (Bridge 4,479 passed, 24 skipped; Swift 5,730 tests, 1 known issue); her brain's
+  suite 6,227 passed. Crisis blind sets unchanged; cards over 2,705 lines and 2,948 turns: 1,107, 0 differ; week-sim word for
+  word as before in all six runs (Swift 21/31 and 11/11, Python 28/45 and 16/17). The harness ran with the value passed.
+- Guards off, one at a time: the old read in brain.py, 18 of 30 tests fail; the Bridge not sending the value, 3; the old reads
+  in BrainTurn and ReplyStop, 4 tests; the phone turn not passing it, the care tests fail.
