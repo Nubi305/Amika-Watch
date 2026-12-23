@@ -141,6 +141,8 @@ public enum HandsCompose {
             // Dana and the rest is the message, never a name of seven words with nothing to say.
             // Step 5: "text my friend Kofi": who they are to them, then their name. The name is who; nothing is said yet.
             if kind == .message, body == nil, let named = relationThenName(name) { return ComposeOrder(kind: .message, to: named) }
+            // Step 5: "message Hana for me": the words after the name are only the order's polite end, no message.
+            if kind == .message, body == nil, let parts = nameThenWords(name), politeOnly.matches(parts.body) { return ComposeOrder(kind: .message, to: parts.to) }
             if kind == .message, body == nil, let parts = nameThenWords(name) { return ComposeOrder(kind: .message, to: parts.to, body: String(parts.body.prefix(maxBody))) }
             // the lead's review, NIT 8: "facetime Sam" opens FaceTime, not a phone call
             let asked = kind == .call && low.range(of: #"\b(?:facetime|video (?:call|chat))\b"#, options: .regularExpression) != nil ? .facetime : kind
@@ -149,6 +151,7 @@ public enum HandsCompose {
         return nil
     }
 
+    static let politeOnly = HandsPattern(#"^(?:(?:please|pls|plz|for\s+me|now|right\s+now|real\s+quick|quickly|thanks|thank\s+you)[\s,]*)+\W*$"#)
     static let relations: Set<String> = ["friend", "sister", "brother", "mom", "mum", "mother", "dad", "father", "wife", "husband", "partner", "boss",
         "cousin", "aunt", "uncle", "neighbour", "neighbor", "colleague", "coworker", "girlfriend", "boyfriend", "son", "daughter", "roommate", "flatmate",
         "mate", "buddy", "pal", "landlord", "manager", "doctor", "dentist", "nephew", "niece", "grandma", "grandpa"]

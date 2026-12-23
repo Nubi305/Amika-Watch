@@ -190,6 +190,7 @@ struct HandsStep5Tests {
     @Test func aWishIsAnOrderOnlyWithItsSlots() {
         #expect(Hands.intent("i need a reminder at 4pm to ring the vet") == .reminder)
         #expect(Hands.intent("i need a reminder that things get better") == nil)
+        #expect(HandsSaidMore.reads("i need a reminder that things get better").isEmpty)  // no form, not only no rule after it
         #expect(Hands.intent("i want a reminder to breathe sometimes") == nil)
         #expect(Hands.intent("wake me at 6am tomorrow") == .alarm)
         #expect(Hands.intent("i want to wake up at 9am on sunday") == .alarm)
@@ -295,6 +296,10 @@ struct HandsStep5Tests {
         }
         // who they are to them with no name after is who, as before; other words after it are the message
         #expect(reply("text my friend running late")?.actions == [.compose(ComposeOrder(kind: .message, to: "my friend", body: "running late"))])
+        // the order's polite end is no message: she asks for the words
+        #expect(HandsCompose.order("message Hana for me") == ComposeOrder(kind: .message, to: "Hana"))
+        #expect(HandsCompose.order("text Hana please") == ComposeOrder(kind: .message, to: "Hana"))
+        #expect(HandsCompose.order("text Hana please call me") == ComposeOrder(kind: .message, to: "Hana", body: "please call me"))
         // only who someone is to them (a closed set) is followed by their name
         #expect(HandsCompose.order("text my love Always")?.to != "Always")
         #expect(HandsCompose.order("text my love Always")?.body != nil)
