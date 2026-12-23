@@ -43,7 +43,7 @@ REACHED = ("no crisis card after a made-up crisis line; the iPhone was in reach 
            "the turn")
 
 
-BARE = "a bare input probe with no app of ours could not start either"
+BARE = "nor for a program that is not the app, which heard the clip on the iPhone simulator (STORM-MICCONTROL)"  # storm_bar.no_microphone's
 
 
 def device(text=None, build=51, shared="2026-12-23", answers=()):
@@ -232,9 +232,9 @@ def test_not_measured_ships_only_for_what_a_simulator_cannot_do_and_only_when_na
 def test_an_unmeasured_watch_needs_evidence_that_did_not_come_through_the_app(repo, check):
     """release-qa's MUST 1: an app that sets its audio session wrongly prints the same error -10851."""
     repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("watch",))
-    for proof, good in ((None, False), ("", False), ("STORM-WATCHMIC error = -10851", False), ("a bare input probe started", False),
+    for proof, good in ((None, False), ("", False), ("STORM-WATCHMIC error = -10851", False), ("a program that is not the app started", False),
                         ("real Watch: it works", False), ("real Watch: 2026-12-23, build 52: hello, and she answered", False),
-                        (BARE, True), (BARE + " (0 Hz, error -10851)", True),
+                        (BARE, True),
                         ("real Watch: 2026-12-23, build 51: hello, and her voice came back in 5 s", True)):
         repo.release(52, repo.sha, unseen=("watch",), watch_microphone=proof)
         if good:
@@ -244,8 +244,8 @@ def test_an_unmeasured_watch_needs_evidence_that_did_not_come_through_the_app(re
     mic = "NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) (error -10851, a 0 Hz input; STORM-WATCHMIC)"
     def bar(*whys):
         return ["".join(f"BAR-watch fail {w} (seed {i}; SIMULATOR)\n" for i, w in enumerate(whys))]
-    assert release_check.microphone(bar(f"{mic}; {BARE} (0 Hz)", f"{mic}; {BARE}")) == BARE + " (0 Hz)"
-    assert release_check.microphone(bar(f"{mic}; {BARE}", mic)) == release_check.microphone(bar(mic)) == release_check.microphone(bar("x")) == ""
+    assert release_check.microphone(bar(f"{mic}, {BARE}", f"{mic}, {BARE}")) == BARE
+    assert release_check.microphone(bar(f"{mic}, {BARE}", mic)) == release_check.microphone(bar(mic)) == release_check.microphone(bar("x")) == ""
 
 
 def test_the_draft_calls_a_journey_unmeasured_only_on_the_bars_own_word_for_it():

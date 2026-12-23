@@ -57,7 +57,8 @@ ROW = re.compile(r"^\| *([a-z][a-z-]*) *\| *(pass|fail|not-measured) *\|", re.MU
 SIMULATOR_CANNOT = {"watch": re.compile(r"^NOT-MEASURED: harness: the Watch simulator's audio input could not start in \d+ tap")}
 # The audio system's error in the job comes from the app's own audio engine too, so an app that sets its session up wrongly
 # gives the same line (release-qa, MUST 1). A row that says not-measured needs one of these beside it, `watch microphone`:
-BARE = re.compile(r"a bare input probe with no app of ours could not start either(?: \([^;)]*\))?")  # the bar's words, before the app runs
+# storm_bar.no_microphone's words, from STORM-MICCONTROL (storm_mic.sh):
+BARE = re.compile(r"nor for a program that is not the app, which heard the clip on the iPhone simulator \(STORM-MICCONTROL\)")
 REAL_WATCH = re.compile(r"real Watch: (\d{4}-\d\d-\d\d), build (\d+): \S.*")  # a spoken turn there: what was said and what came back
 LINK_DOWN = re.compile(r"(?:Watch app installed|reachable) No\b")  # as storm_bar.py tells what the iPhone saw
 RUNS = (("Compile run", "Compile"), ("bar run", "product bar"), ("screens run", "release-screens"))
@@ -292,7 +293,7 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
 
 
 def microphone(texts: list[str]) -> str:
-    """The bar's word on a bare input probe, from every seed whose Watch heard nothing; empty when one of them has none."""
+    """The bar's word on a program that is not the app, from every seed whose Watch heard nothing; empty when one of them has none."""
     whys = [w for text in texts for j, _, _, w in NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)]
             if cannot(j, w)]
     said = [BARE.search(w) for w in whys]

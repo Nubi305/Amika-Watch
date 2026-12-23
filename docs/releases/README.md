@@ -51,8 +51,8 @@ say that only when all of this holds, so that it hides nothing:
 - the bar itself gave that reason (`BAR-watch fail NOT-MEASURED: harness: the Watch simulator's audio input could not start in 6 tap(s) ...`) and
   the link was up; any other fault in the same journey makes it a `fail`;
 - `watch microphone` says that the app was not at fault, for the audio system's error comes from the app's own engine too. It is
-  `a bare input probe with no app of ours could not start either` (the bar's words, from a probe on the same simulator before the
-  app runs; `draft` copies them when every such seed has them), or `real Watch: 2026-12-23, build 51: <what was said to her and
+  `nor for a program that is not the app, which heard the clip on the iPhone simulator (STORM-MICCONTROL)` (the bar's words, from
+  storm_mic.sh on the same simulator; `draft` copies them when every such seed has them), or `real Watch: 2026-12-23, build 51: <what was said to her and
   what came back>`, a spoken turn on a real Watch, on an earlier build;
 - it did not pass in the last release: passed then and unmeasured now is refused, as nobody can say it is no worse.
 
