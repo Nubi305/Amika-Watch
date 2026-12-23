@@ -31,3 +31,9 @@ setup, download and texting on the simulator. The gate and Compile check code; n
 - No secrets, certificate names or identifiers in logs (CI logs are public); no private art (made-up test pack only).
 - R-024, R-97200, full gate, one Compile, and a dry run of the release check on the current lead (expected to HOLD
   today because the bar fails — that's the point).
+
+## State, 2026-12-23: release-qa's seven MUSTs, for candidate 4
+
+Full gate (`check_all.sh`) exit 0, ALL PASSED, on `e1158f4dfba78dea483473515994d75f550dab6d`, which holds crash-storm `62745a4ca`. Take that sha. The parts in this branch's files are done at: 1 (the record's half) `f53cab578` and `554e4c36a`; 2 `d7d33034f`; 3 `6953e5b85`; 4 `31d0b5e34`; 5 `df3b7af2d`; 6 `00c0eca7c`; 7 `13eba31d3`. 1's other half is crash-storm's, in `62745a4ca`.
+
+Not measured: whether the UI tests compile (Linux only parses them; `lint_ui_helpers.py` finds a helper the target lacks, not a wrong argument), and everything the Mac runs measure.
