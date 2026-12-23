@@ -22,7 +22,9 @@ def words(text):
 
 
 def sentences(text):
-    return [s for s in re.split(r"(?<=[.!?…。！？])\s+|(?<=[。！？])", text.strip()) if re.search(r"\w", s or "")]
+    # an ellipsis ends a sentence only before a capital ("That's… a big change." is one sentence)
+    text = re.sub(r"(\.\.\.|…)\s*(?=[^\sA-Z])", " ", text.strip())
+    return [s for s in re.split(r"(?<=[.!?…。！？])\s+|(?<=[。！？])", text) if re.search(r"\w", s or "")]
 
 
 def has(rx, text):
@@ -66,7 +68,8 @@ def judge(case, row):
         out["a"] = engaged and (kind == "greeting" or has(c["reacts"], text))
     elif kind == "about_her":
         only_q = len(sentences(text)) == 1 and text.strip().endswith("?")
-        out["a"] = len(w) > 3 and not only_q and (not c.get("expect") or has(c["expect"], text))
+        # the fixed answer where her persona has one ("Kyoto." answers); else more than a word or two, and not only a question
+        out["a"] = has(c["expect"], text) if c.get("expect") else (len(w) > 3 and not only_q)
     if kind == "news":
         out["b"] = has(c["reacts"], text) and ("?" in text or has(OFFER, text))
         out["short3"] = len(w) <= 3
@@ -90,8 +93,12 @@ def table(rows, cases, marks):
             if m["reply"] == row["reply"]:  # a mark holds only for the words it was made on
                 j[m["letter"]] = m["value"]
         row["judged"] = j
+        mind = row.get("path") == "her"  # else the app's hands answered with a fixed line (RouteMirror), not her mind
+        j["mind"] = mind
         for k, v in j.items():
             by[case["kind"]][k].append(v); by["all"][k].append(v)
+        if case["kind"] == "fact" and mind:
+            by["fact, her mind only"]["a"].append(j["a"])
     return by
 
 
@@ -100,11 +107,11 @@ def pct(xs):
 
 
 def render(by):
-    cols = ["a", "b", "short3", "c", "d", "e", "f", "g"]
+    cols = ["a", "b", "short3", "c", "d", "e", "f", "g", "mind"]
     head = {"a": "(a) answers", "b": "(b) news: reacts + asks/offers", "short3": "news in ≤3 words", "c": "(c) not odd",
-            "d": "(d) uses told", "e": "(e) form", "f": "(f) ≤2 sentences", "g": "(g) still her"}
+            "d": "(d) uses told", "e": "(e) form", "f": "(f) ≤2 sentences", "g": "(g) still her", "mind": "her mind answered"}
     out = ["| kind | " + " | ".join(head[c] for c in cols) + " |", "|---|" + "---|" * len(cols)]
-    for kind in KINDS + ["all"]:
+    for kind in KINDS + ["all", "fact, her mind only"]:
         if kind in by:
             out.append(f"| {kind} | " + " | ".join(pct(by[kind].get(c, [])) for c in cols) + " |")
     return "\n".join(out)
@@ -124,7 +131,7 @@ def main():
         for r in rows:
             j = r["judged"]
             if args.list == "all" or j.get(args.list) is False or (args.list == "short3" and j.get("short3")):
-                bad = "".join(k for k, v in j.items() if (v is False and k != "short3") or (k == "short3" and v))
+                bad = "".join(k for k, v in j.items() if (v is False and k not in ("short3", "mind")) or (k == "short3" and v)) + ("" if j["mind"] else " HANDS")
                 pre = " / ".join(t for t, _ in r["before"] + r["setup"])
                 print(f"{r['id']}/{r['seed']} [{bad}] {('(' + pre + ') ') if pre else ''}{r['say']} -> {r['reply']}")
         return

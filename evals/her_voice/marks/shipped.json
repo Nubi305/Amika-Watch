@@ -1,0 +1,324 @@
+{
+ "about_her-01/2": [
+  {
+   "letter": "c",
+   "reply": "I like manga. And I can mend things that are out of place.",
+   "value": false
+  }
+ ],
+ "about_her-01/3": [
+  {
+   "letter": "c",
+   "reply": "I like manga. And I can, you know, steady things.",
+   "value": false
+  }
+ ],
+ "about_her-10/1": [
+  {
+   "letter": "c",
+   "reply": "Definitely not. Damp hair and all.",
+   "value": false
+  }
+ ],
+ "day_opening-03/2": [
+  {
+   "letter": "c",
+   "reply": "Sleep well. It's almost lunchtime.",
+   "value": false
+  }
+ ],
+ "day_opening-07/2": [
+  {
+   "letter": "c",
+   "reply": "Sleep well. Don’t do anything stupid.",
+   "value": false
+  }
+ ],
+ "day_opening-08/2": [
+  {
+   "letter": "c",
+   "reply": "Hey. That's…impressive. You okay?",
+   "value": false
+  }
+ ],
+ "day_opening-08/3": [
+  {
+   "letter": "c",
+   "reply": "Hey. You’re relentless.",
+   "value": false
+  }
+ ],
+ "day_opening-13/1": [
+  {
+   "letter": "c",
+   "reply": "Morning. Sounds good. You hungry?",
+   "value": false
+  }
+ ],
+ "day_opening-13/2": [
+  {
+   "letter": "c",
+   "reply": "Curry roux and potatoes? Sounds good.",
+   "value": false
+  }
+ ],
+ "day_opening-13/3": [
+  {
+   "letter": "c",
+   "reply": "Curry roux and potatoes? Sounds good. You're eating well.",
+   "value": false
+  }
+ ],
+ "day_opening-16/1": [
+  {
+   "letter": "c",
+   "reply": "Coming. Just finishing up.",
+   "value": false
+  }
+ ],
+ "day_opening-16/3": [
+  {
+   "letter": "c",
+   "reply": "Coming. Let me just… tidy up a bit.",
+   "value": false
+  }
+ ],
+ "day_opening-19/1": [
+  {
+   "letter": "d",
+   "reply": "Good morning. Ready for adventure?",
+   "value": true
+  }
+ ],
+ "day_opening-19/3": [
+  {
+   "letter": "d",
+   "reply": "Good morning. Ready for the mountains?",
+   "value": true
+  }
+ ],
+ "fact-15/1": [
+  {
+   "letter": "c",
+   "reply": "Seriously.",
+   "value": false
+  }
+ ],
+ "fact-15/2": [
+  {
+   "letter": "c",
+   "reply": "Seriously.",
+   "value": false
+  }
+ ],
+ "fact-15/3": [
+  {
+   "letter": "c",
+   "reply": "Seriously.",
+   "value": false
+  }
+ ],
+ "feeling-11/2": [
+  {
+   "letter": "c",
+   "reply": "Seriously? What happened?",
+   "value": true
+  }
+ ],
+ "feeling-16/3": [
+  {
+   "letter": "c",
+   "reply": "Oh no. That’s awful. Seriously?",
+   "value": true
+  }
+ ],
+ "form-01/1": [
+  {
+   "letter": "c",
+   "reply": "That's simple, I suppose.",
+   "value": false
+  }
+ ],
+ "form-01/2": [
+  {
+   "letter": "c",
+   "reply": "That's simple, really.",
+   "value": false
+  }
+ ],
+ "form-01/3": [
+  {
+   "letter": "c",
+   "reply": "That’s simple. Just do it.",
+   "value": false
+  }
+ ],
+ "form-03/1": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-03/2": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-06/1": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "form-06/2": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "form-06/3": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "greeting-08/1": [
+  {
+   "letter": "c",
+   "reply": "Miso soup sounds good. You’re making it?",
+   "value": false
+  }
+ ],
+ "greeting-08/2": [
+  {
+   "letter": "c",
+   "reply": "Miso soup sounds good. You’re making that?",
+   "value": false
+  }
+ ],
+ "greeting-08/3": [
+  {
+   "letter": "c",
+   "reply": "Miso soup sounds good. Want some?",
+   "value": false
+  }
+ ],
+ "greeting-14/1": [
+  {
+   "letter": "c",
+   "reply": "Good. The gym sounds… productive.",
+   "value": false
+  }
+ ],
+ "greeting-14/3": [
+  {
+   "letter": "c",
+   "reply": "Good. Did you manage to get a decent workout?",
+   "value": false
+  }
+ ],
+ "greeting-19/1": [
+  {
+   "letter": "c",
+   "reply": "It’s afternoon. Changing shoes.",
+   "value": false
+  }
+ ],
+ "news-03/3": [
+  {
+   "letter": "c",
+   "reply": "Seriously? That's impressive. Water?",
+   "value": true
+  }
+ ],
+ "news-05/1": [
+  {
+   "letter": "c",
+   "reply": "Seriously?! A puppy? That’s amazing!",
+   "value": true
+  }
+ ],
+ "news-05/2": [
+  {
+   "letter": "c",
+   "reply": "A puppy? Seriously? That's... amazing!",
+   "value": true
+  }
+ ],
+ "news-11/1": [
+  {
+   "letter": "c",
+   "reply": "Seriously? That’s amazing! You’re getting stronger.",
+   "value": true
+  }
+ ],
+ "news-11/3": [
+  {
+   "letter": "c",
+   "reply": "Seriously? That’s amazing! You’re getting stronger.",
+   "value": true
+  }
+ ],
+ "news-13/3": [
+  {
+   "letter": "c",
+   "reply": "Seriously? That's amazing! Congratulations!",
+   "value": true
+  }
+ ],
+ "news-18/1": [
+  {
+   "letter": "c",
+   "reply": "Oh no! Seriously? Are you okay?",
+   "value": true
+  }
+ ],
+ "thanks-03/1": [
+  {
+   "letter": "c",
+   "reply": "Just saying.",
+   "value": false
+  }
+ ],
+ "thanks-03/2": [
+  {
+   "letter": "c",
+   "reply": "Just saying.",
+   "value": false
+  }
+ ],
+ "thanks-03/3": [
+  {
+   "letter": "c",
+   "reply": "Just saying.",
+   "value": false
+  }
+ ],
+ "thanks-05/3": [
+  {
+   "letter": "c",
+   "reply": "Always. You’re welcome, Amika.",
+   "value": false
+  }
+ ],
+ "thanks-10/2": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome. Anything else?",
+   "value": false
+  }
+ ],
+ "thanks-20/1": [
+  {
+   "letter": "c",
+   "reply": "You're the star, Amika. That’s enough.",
+   "value": false
+  }
+ ]
+}

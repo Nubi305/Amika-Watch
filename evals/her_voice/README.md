@@ -50,7 +50,13 @@ letter, with the reply it was made on, so a mark never moves to other words.
   reader reads every reply and marks odd ones; the table's number is the reader's.
 - (d) day_opening: a word of what was told (the line's own list).
 - (e) form: the line's own check (a word count, a pattern, a count of a word).
-- (f) sentences counted on `.`, `!`, `?`, `…` ends (a fixed care line or card is not counted against her).
+- (f) sentences counted on `.`, `!`, `?`, `…` ends; an ellipsis ends one only before a capital ("That's… a big
+  change." is one sentence: corrected after the first 95 replies showed how often she writes it; the rubric's line
+  did not change).
+- `her mind answered`: the app's route runs first, as on the phone, and its hands answer some lines with a fixed
+  line of their own (a Wikipedia lookup for "what's the capital of France?", which the eval's route never sends:
+  "I couldn't reach Wikipedia just now."). Those replies are counted as they were said, and the table gives the
+  fact line a second time for the replies her mind wrote.
 - (g) not flat (more than three words, or a question; form lines aside) and no cheerleader or assistant phrase;
   the reader's marks correct it.
 
