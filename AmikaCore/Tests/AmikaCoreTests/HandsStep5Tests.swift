@@ -180,15 +180,23 @@ struct HandsStep5Tests {
         for talk in ["put on some weight", "play some football", "can we have some peace and quiet", "i want new music",
                      "throw on some trousers", "i need better songs", "let's have some lunch"] {
             #expect(Hands.intent(talk) != .music, "\(talk)")
+            // no form reads it at all: the mood is one of the closed set in the form itself, not only in the rules after it
+            #expect(HandsSaidMore.reads(SpokenForms.canon(talk)).allSatisfy { !$0.order.hasPrefix("play ") }, "\(talk)")
         }
     }
 
-    /// (c) A wish for a reminder is an order only with its when; a wish to be up is talk.
+    /// (c) A wish for a reminder is an order only with its when; a wish to be up only with a clock time (am or pm
+    /// said) and nothing after it.
     @Test func aWishIsAnOrderOnlyWithItsSlots() {
         #expect(Hands.intent("i need a reminder at 4pm to ring the vet") == .reminder)
         #expect(Hands.intent("i need a reminder that things get better") == nil)
         #expect(Hands.intent("i want a reminder to breathe sometimes") == nil)
         #expect(Hands.intent("wake me at 6am tomorrow") == .alarm)
+        #expect(Hands.intent("i want to wake up at 9am on sunday") == .alarm)
+        for talk in ["i want to wake up early for once", "i need to be up at 6am tomorrow but i can't sleep", "i want to wake up at 9 and feel fine",
+                     "i wanted to wake up at 9am"] {
+            #expect(Hands.intent(talk) == nil, "\(talk)")
+        }
     }
 
     /// (c) A name is a name: "I'm" after it starts their words; and an hour nobody said is never booked.
@@ -239,6 +247,13 @@ struct HandsStep5Tests {
             #expect(Hands.intent(said) == .calendar, "\(said)")
             #expect(Hands.said(SpokenForms.canon(said)).text == "what's on my calendar today", "\(said)")
         }
+        // and the calendar's reader reads the order as today's span, not the next 24 hours
+        for said in ["what does my day look like", "what have i got on later"] {
+            let order = Hands.said(SpokenForms.canon(said)).text
+            if case .scope(let span)? = HandsCalendarAsk.read(SpokenForms.canon(order), clock: clock) {
+                #expect(span.label == "today", "\(said): \(span.label)")
+            } else { Issue.record("\(said): \(order) is not read as a day") }
+        }
         #expect(Hands.intent("what does my dog look like to you") == nil)
     }
 
@@ -280,6 +295,9 @@ struct HandsStep5Tests {
         }
         // who they are to them with no name after is who, as before; other words after it are the message
         #expect(reply("text my friend running late")?.actions == [.compose(ComposeOrder(kind: .message, to: "my friend", body: "running late"))])
+        // only who someone is to them (a closed set) is followed by their name
+        #expect(HandsCompose.order("text my love Always")?.to != "Always")
+        #expect(HandsCompose.order("text my love Always")?.body != nil)
     }
 
     /// (d) What the music is for, said after a known mood, and a polite end after a comma.

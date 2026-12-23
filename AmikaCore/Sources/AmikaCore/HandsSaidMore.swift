@@ -125,7 +125,7 @@ enum HandsSaidMore {
     static let alarmDet = #"(?:(?:an?|the|my|another|one|a\s+new)\s+)?"#
     static let atClock = #"(?:(?:at|for|by|around)\s+)?"# + clock
     static let onDay = #"(?:(?:on|for|this)\s+)?"# + day + #"(?:\s+"# + partNC + ")?"
-    static let wake = #"(?:wake\s+me(?:\s+up)?|get\s+me\s+up|make\s+sure\s+i(?:'m|\s+am)\s+(?:up|awake)|make\s+sure\s+i\s+(?:wake\s+up|get\s+up))"#
+    static let wake = #"(?:wake\s+me(?:\s+up)?|get\s+me\s+up|i\s+(?:want|wanna|need|would\s+like|'d\s+like)\s+(?:to\s+)?(?:wake\s+up|get\s+up|be\s+up|be\s+awake)|make\s+sure\s+i(?:'m|\s+am)\s+(?:up|awake)|make\s+sure\s+i\s+(?:wake\s+up|get\s+up))"#
     static let alarms: [Form] = [
         // verb × alarm × clock × day, in the orders the language allows
         Form(pattern: lead + alarmAsk + alarmDet + #"alarm\s+"# + atClock + #",?\s+"# + onDay + end, order: "set an alarm for $1 $2", days: [2]),
