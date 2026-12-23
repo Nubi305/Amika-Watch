@@ -2843,17 +2843,17 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
-            // review 67 A: "Forget that." (the whole utterance), or the answer to her "which one?": the delete runs in
-            // the turn's place in her chain, is read back, and only then does she say so, naming the thing in a few
-            // words. A flagged turn keeps her own reply and forgets nothing. `before`: the message shown just before
-            // this one; when her memory does not hold it (the hands, a Look, the Mac) she asks what "that" is.
-            var closing: (@Sendable () -> ForgetSaid?)?
+            // review 67 A: "Forget that." (the whole utterance) is about their last message: she asks, and on a clear yes
+            // the delete runs in the turn's place in her chain, is read back, and only then does she say so. A flagged
+            // turn keeps her own reply and forgets nothing. `before`: the message shown just before this one; when her
+            // memory does not hold it (the hands, a Look, the Mac) nothing goes, and she says so.
+            var closing: (@Sendable (Bool) -> ForgetSaid?)?
             if turnVerdict?.showsCard != true {
                 let (store, asked) = (PhoneHerMind.shared.memory(), mindHeard)
                 let before = chat.last { !$0.fromAmika && $0.turnId != id }.map { $0.turnId ?? "chat" }
-                closing = {
+                closing = { care in
                     guard let store else { return ForgetSpoken.isStrict(asked) ? ForgetSaid(state: .failed) : nil }
-                    return store.closeForget(asked, turnId: id, before: before)
+                    return store.closeForget(asked, turnId: id, before: before, care: care)
                 }
             }
             // her-morning: the day's first turn knows what today holds (tomorrow's pack); never a flagged one
@@ -3027,7 +3027,9 @@ extension PhoneModel {
         if let line = relay.chatLine {
             // crash-hunt stall step 2: a reply her bound cut partway ends with MindCut.partLine, inside her reply
             // (MindCut.endingWithPartLine): said, sent to the Watch and kept here with the rest of it.
-            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
+            // Her question about a Forget: a private message is shown here and not read aloud (ForgetSaid.shown).
+            let shownText = relay.careReplaced ? line.text : herEnding.forgot?.shown ?? line.text
+            chat.append(ChatLine(fromAmika: true, text: shownText, at: Date(), mode: label, care: line.care, turnId: id))
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))

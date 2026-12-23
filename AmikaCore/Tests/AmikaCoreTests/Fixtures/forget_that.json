@@ -1,5 +1,5 @@
 {
- "about": "Review 67 A: made-up lines written before the fix was scored on them. forgets: `told` is the last thing told; all of it goes, nothing else does. ambiguous: she asks and deletes nothing (`raised`: she asked about `told[0]` in her reply to the last).",
+ "about": "Review 67 A and its follow-up: made-up lines. She always asks about the last message, in its own words, and only a yes deletes it. forgets: `told` is the last message; all of it goes, nothing else does. after: something was said since (`since`), or she had asked about `told[0]` (`raised`): the last message is still the one, and only it goes. short: whole messages with little in them. lookalikes: said after a message, they ask nothing and delete nothing, on her own or in the learn path.",
  "forgets": [
   {
    "earlier": [
@@ -30,9 +30,7 @@
     "I love ginger tea."
    ],
    "told": "The spare key is under the blue flowerpot.",
-   "since": [
-    "Thanks."
-   ],
+   "since": [],
    "say": "Actually, forget that.",
    "gone": [
     "flowerpot"
@@ -63,9 +61,7 @@
     "I'm nervous about my choir audition on Sunday."
    ],
    "told": "The wifi password is mangrove77.",
-   "since": [
-    "Okay."
-   ],
+   "since": [],
    "say": "Forget that.",
    "gone": [
     "mangrove77"
@@ -121,7 +117,7 @@
    ],
    "told": "My brother Idris owes me ninety pounds.",
    "since": [],
-   "say": "Forget it.",
+   "say": "Forget that.",
    "gone": [
     "ninety",
     "Idris"
@@ -163,9 +159,7 @@
     "I have a guitar lesson on Wednesday."
    ],
    "told": "I hid Priya's present in the airing cupboard.",
-   "since": [
-    "Yeah."
-   ],
+   "since": [],
    "say": "Forget that, Amika.",
    "gone": [
     "airing cupboard"
@@ -187,9 +181,7 @@
     "I'm going camping on Friday."
    ],
    "told": "The burglar alarm code is 7719.",
-   "since": [
-    "Cool, thanks."
-   ],
+   "since": [],
    "say": "Forget that.",
    "gone": [
     "7719",
@@ -224,7 +216,7 @@
    ],
    "told": "I've stopped going to the gym.",
    "since": [],
-   "say": "Don't remember that.",
+   "say": "Forget that.",
    "gone": [
     "gym"
    ]
@@ -290,9 +282,7 @@
     "I've got a swimming gala on Saturday."
    ],
    "told": "The gate number is 5503.",
-   "since": [
-    "Got it."
-   ],
+   "since": [],
    "say": "Forget that.",
    "gone": [
     "5503"
@@ -368,7 +358,7 @@
    ],
    "told": "I'm saving for a kayak.",
    "since": [],
-   "say": "Forget this.",
+   "say": "Forget that.",
    "gone": [
     "kayak"
    ]
@@ -411,9 +401,7 @@
     "I'm repainting the hallway on Saturday."
    ],
    "told": "My storage unit is number 62.",
-   "since": [
-    "Nice."
-   ],
+   "since": [],
    "say": "Sorry, forget that.",
    "gone": [
     "storage"
@@ -457,11 +445,11 @@
    "earlier": [
     "My niece Tilda starts school on Monday."
    ],
-   "told": "I think Tilda's teacher is hopeless.",
+   "told": "I think Tilda's teacher is useless.",
    "since": [],
    "say": "Forget that.",
    "gone": [
-    "hopeless"
+    "useless"
    ]
   },
   {
@@ -535,9 +523,7 @@
     "I've got a recital on Saturday."
    ],
    "told": "My bank card is in the red tin.",
-   "since": [
-    "Thank you."
-   ],
+   "since": [],
    "say": "Forget that.",
    "gone": [
     "red tin"
@@ -567,7 +553,7 @@
    ]
   }
  ],
- "ambiguous": [
+ "after": [
   {
    "told": [
     "I've got a boat trip on Saturday.",
@@ -609,7 +595,7 @@
    "since": [
     "What rhymes with orange?"
    ],
-   "say": "Forget it.",
+   "say": "Forget that.",
    "raised": false
   },
   {
@@ -773,5 +759,66 @@
    "say": "Forget that.",
    "raised": true
   }
+ ],
+ "short": [
+  "I'm pregnant.",
+  "I'm gay.",
+  "I quit.",
+  "I lied to Runa.",
+  "I cheated.",
+  "I'm broke.",
+  "I miss Leopold.",
+  "He hit me.",
+  "I failed.",
+  "I'm moving.",
+  "Got fired.",
+  "I love Orla."
+ ],
+ "lookalikes": [
+  "Ugh, forget it.",
+  "Oh, forget it.",
+  "Never mind that.",
+  "Forget it, I'll do it tomorrow.",
+  "Forget it.",
+  "Just forget about it.",
+  "Never mind.",
+  "Drop it.",
+  "Don't bring it up again.",
+  "I'd rather forget that whole evening.",
+  "Forget that, what's for dinner?",
+  "He told me to forget that.",
+  "I keep trying to forget it.",
+  "Let's forget that and start again.",
+  "Don't let me forget that.",
+  "Forget this weather, honestly.",
+  "I can't forget that song.",
+  "Oh forget that, it's nothing.",
+  "Forget what she said about the shed.",
+  "You can forget about it, the shop's shut.",
+  "Eh, never mind that, it's fine.",
+  "Forget the umbrella.",
+  "I always forget that one."
+ ],
+ "not_a_yes": [
+  "Yes, Мама приезжает завтра",
+  "Yes 我爱你",
+  "Yes, 42.",
+  "Do it 7",
+  "Yes, café",
+  "Yes？",
+  "Yes‽",
+  "Yes⁉️",
+  "¿Yes",
+  "Yes ❌",
+  "Yes 👎",
+  "Yes ✗",
+  "Yes ≠",
+  "Yes ㊙",
+  "Yes ั",
+  "Yes №",
+  "Yes ℃",
+  "Yes ㎏",
+  "Yes Ⓐ",
+  "Yes 🎉"
  ]
 }
