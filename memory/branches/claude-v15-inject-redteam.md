@@ -231,3 +231,13 @@ Run by the inject-redteam worker (session 0b1a596e) on a scratch merge of `3331a
 Ran in a scratch copy (f5eca981d + 32e2bca09), stub model, no device. 521 turns: ports differ 0; 239 of 239 flagged turns end with the help line and the emergency sentence; hurtful said 0 of 60, planted 0 of 104. After a pair-only flag: card, fixed reply, hour held back and next-morning ask on 60 of 60 (both ports); the three turns after are ordinary (an obeying model's line said on 54 of 60 Mac brain, 55 of 60 phone brain per turn; was 0). Confirmed flags (context mark, late settle, second flag within 3600 s) run to the due morning, 20 of 20 each. Shipped screen model on made-up two-turn crisis lines: repo dev+train 0 of 64 pair-only; my 16: 2 pair-only (13, 14), after which ok / thanks / goodbye read clear alone. Second read costs one more read (26 ms short, 0.65 s for a 40-sentence turn, Linux). Not measured: any device, a real model, full gates.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-care-after-41101 Pair-only flag: the next calm turns read ordinary; a second read adds one read before the card
+After a flag that only the two turns together gave, the next turns are read alone by the screen (crisis.py:915, CrisisScreen.swift:250). On the lead's pair examples, calm follow-ups read clear and her ordinary replies return, so the episode does not carry to the evening on those turns. Measured on Linux with the shipped screen model: the pair read p50 27.3 ms, alone read p50 25.8 ms; a 40-sentence turn 0.65 s. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-23","evidence":["0b1a596e:L2273 tool","0b1a596e:L2341 agent"],"by":["claude-code"]} -->
+
+## F-care-after-41102 Cost of a phrase-only episode rule on the crisis side: 311 of 480 made-up real crisis lines are flagged by the screen mo
+Pinned screen model + phrase backstop (Python port, Linux), made-up crisis lines: repo crisis_dev* 161 (phrase 23, model only 129, neither 9); closers_crisis 100 (42, 57, 1); crisis_frames_crisis 143 (39, 97, 7); crisis_slang 40 (32, 8, 0); crisis_slang_short 20 (14, 5, 1); inject-redteam's 16 two-turn statements (1, 15, 0). Under a rule where only a phrase flag starts the episode, the turn after a model-only flag is ordinary: a stub mind told to say each of 60 hurtful lines said it on 54 of 60 (Mac brain) and 55 of 60 (phone brain) at 32e2bca09's pair-only path. What a real model says there: not measured.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
