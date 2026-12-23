@@ -20,6 +20,7 @@ struct PlaceRemindersScreen: View {
                         .accessibilityIdentifier("places.status")
                 }
             }
+            AwakeSections()  // awake-2: wakes when they move (the switch), and what she learned of home and work
             Section {
                 PlaceAnchorRow(place: .home, spot: anchors.home) { reload() }
                 PlaceAnchorRow(place: .work, spot: anchors.work) { reload() }

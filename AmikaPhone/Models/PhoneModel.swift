@@ -1686,6 +1686,7 @@ extension PhoneModel {
         Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
+        PhoneMoveWakes.shared.wipe()  // awake-2: the move wakes stop and their switch is off again (the place kept goes with the private files)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)

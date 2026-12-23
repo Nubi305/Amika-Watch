@@ -53,6 +53,7 @@ struct AmikaPhoneApp: App {
         PhoneHerMessages.shared.start()  // her-messages step 3: what waits to be sent goes when the app comes in front
         PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
+        PhoneMoveWakes.shared.start()  // awake-2: when they switched it on, iOS wakes her for a move or a visit
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card

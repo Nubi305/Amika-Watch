@@ -153,7 +153,7 @@ public final class PlaceReminders {
     public nonisolated static let exitHold: TimeInterval = 3
     public static let title = "Amika"
     /// The one plain sentence iOS shows when she asks for "Always" (NSLocationAlwaysAndWhenInUseUsageDescription).
-    public nonisolated static let whyAlways = "Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go."
+    public nonisolated static let whyAlways = MoveWakes.whyAlways  // awake-2: the one sentence covers both uses of "Always"
 
     public private(set) var book: PlaceBook
     /// The last thing that went wrong, until a reminder is set again: Settings shows it.

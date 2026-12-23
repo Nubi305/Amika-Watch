@@ -83,7 +83,7 @@
 	<key>NSContactsUsageDescription</key>
 	<string>When you ask Amika to text or call someone by name, she finds their number in your contacts on this iPhone. With Birthdays from your contacts on, she reads their birthdays to remind you a day ahead. Your contacts are never kept or sent anywhere.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
+	<string>Amika watches the places you ask her to remind you at, so she can remind you when you arrive or leave. With "Keep up when I move" on in her Settings, iOS also wakes her when you have gone somewhere new, so your leave-time nudges stay right. She keeps no trail of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
