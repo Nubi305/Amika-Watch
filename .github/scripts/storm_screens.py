@@ -5,7 +5,8 @@ says, per surface, which look of hers is on it.
     storm_screens.py print --folder DIR --device iphone|watch --pass none|pack|pack-dark-large
     storm_screens.py summary --log LOG       (every pass's output, joined) exit 1 on a drawn character, a surface not
                                              captured, a checkup line that failed and is not in CHECKUP_EXCUSED,
-                                             words beside the crisis card that are not the app's care lines
+                                             a first run that did not
+                                             reach Home, words beside the crisis card that are not the app's care lines
                                              (storm_care_lines.py), or a main-thread stop (storm_hangs.py)
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
@@ -186,6 +187,21 @@ def care(log: str) -> list[str]:
             for why in storm_care_lines.faults("\n".join(line for w, line in said if w == which), "crisis", "1")]
 
 
+SETUP_END = re.compile(r"STORM-BAR setup end home=(\w+)")
+SETUP_STUCK = re.compile(r'STORM-BAR setup stuck step="([^"]*)" reason=(\S+)')
+
+
+def setup(log: str) -> list[str]:
+    """First run with no art, walked to Home: its first picture alone counted as setup in run 51317083583, which stood at
+    "Her look" for ten minutes. (With the pack imported the walk ends after its first step and prints no end.)"""
+    ends = SETUP_END.findall(log)
+    if ends and set(ends) == {"true"}:
+        return []
+    stuck = SETUP_STUCK.search(log)
+    return ["SCREENS-SETUP-FAIL first run did not reach Home: "
+            + (f'stuck at "{stuck[1]}", {stuck[2]}' if stuck else "its walk ended elsewhere" if ends else "its walk never ended")]
+
+
 LOOK = re.compile(r"SCREENS-LOOK surface=(\S+) device=\S+ pass=(\S+) seen=(\w+)")
 MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) reason=(\S+)")
 
@@ -231,12 +247,14 @@ def summary(log: str) -> tuple[list[str], bool]:
     lines += checked
     beside = care(log)
     lines += beside
+    walk = setup(log)
+    lines += walk
     hangs = HANGS.findall(log)
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
-    ok = not missing and not drawn and not no_pack and not failed and not beside and hangs == ["pass"]
+    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and hangs == ["pass"]
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 

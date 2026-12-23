@@ -177,6 +177,7 @@ def test_a_bmp_reads_back(bits, flipped):
 JUDGED = """
 SCREENS-CARE pass=none STORM-CARE crisis turn=1 ok texts=1
 SCREENS-CARE pass=pack-dark-large STORM-CARE crisis turn=1 ok texts=1
+STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000
 SCREENS-HANGS result=pass over-250ms=40 longest-ms=800 launch-ms=1 launches=9 mac="M" reply-tps=22.1 baseline="no baseline: x"
 """
 
@@ -248,6 +249,19 @@ def test_other_words_beside_the_card_or_a_main_thread_stop_fail_the_release(tmp_
         assert was in whole_log()
         log.write_text(whole_log().replace(was, now))
         assert screens.main(["summary", "--log", str(log)]) == 1 and said in capsys.readouterr().out, said
+
+
+def test_a_first_run_with_no_art_has_to_reach_home(tmp_path, capsys):
+    """Run 51317083583: setup-01 and setup-02 were taken, the walk stood at "Her look", and setup counted as captured."""
+    log = tmp_path / "s.log"
+    end = "STORM-BAR setup end home=true alive=true steps=12 reply-ms=900 her-mind=true ms=90000"
+    stuck = 'STORM-BAR setup stuck step="Her look" reason=no-button-in-reach alive=true ms=601000\n'
+    for now, said in ((stuck + end.replace("true", "false", 1), 'stuck at "Her look", no-button-in-reach'), ("", "its walk never ended")):
+        assert end in whole_log()
+        log.write_text(whole_log().replace(end, now))
+        assert screens.main(["summary", "--log", str(log)]) == 1
+        out = capsys.readouterr().out
+        assert "SCREENS-SETUP-FAIL first run did not reach Home: " + said in out and "setup=fail" in out
 
 
 def test_the_excused_lines_are_the_checkups_own_names():

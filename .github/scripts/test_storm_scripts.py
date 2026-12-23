@@ -1345,6 +1345,23 @@ def test_the_card_reader_counts_only_what_comes_after_this_turns_line(tmp_path):
                    "care care-line stand-in"]  # a fixed care line has the badge too, and no mind wrote it
 
 
+def test_setup_has_a_way_on_from_every_step_of_first_run():
+    """Run 51137359054 waited 600 s for Continue on "Her look", whose way on is Later until a pack was added:
+    the walker knows Later, and every step struct with a title holds a button it taps."""
+    walker = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    way = walker[walker.index("static let goOn"):]
+    known = set(re.findall(r'"(onboarding\w+)"', way[:way.index("]")])) | {
+        "onboardingAgree", "onboardingJustPhone", "onboardingFinish", "onboardingMindDownload"}
+    assert {"onboardingAllow", "onboardingNext", "onboardingLookLater"} <= known
+    assert "Self.goOn.first" in walker and "STORM-SCREEN setup" in walker
+    views = (ROOT / "AmikaPhone/Onboarding/OnboardingViews.swift").read_text()
+    steps = [p for p in re.split(r"\n(?=(?:private )?struct )", views) if " StepTitle(text:" in p]
+    assert len(steps) >= 8
+    for step in steps:
+        ids = set(re.findall(r'accessibilityIdentifier\("(onboarding\w+)"\)', step))
+        assert ids & known, step.split("{")[0]
+
+
 # --- release-gate: her words beside the crisis card, the main thread's stops, one build for every run ------------------
 
 def beside(*texts, tag="crisis", end=True):

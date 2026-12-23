@@ -266,3 +266,35 @@ release_check.py draft --build N --sha SHA --bar-log FILE --bar-run ID (the docs
 This Mac alone reads about 189 to 222 and writes about 22 to 47 tokens a second in the STORM-MAC lines of the product bar. In the two texting turns read, the app managed about 10 tokens a second. The cause has not been found.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2251 tool","4a4609a7:L2321 agent"],"by":["claude-code"]} -->
+
+## D-51215 Release-qa wrote the release-gate harness fixes in its report, not on its own branch
+Decision: release-qa wrote the exact harness fixes for release-gate in its report and did not commit them to claude/v15-release-qa; it offered to write them if asked.
+Why: the harness belongs to release-gate and is not on the release-qa branch, so the fixes were written up for release-gate instead of committed there.
+Rejected: committing the lead's requested harness fixes (item 2 of the lead's message) on the release-qa branch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2392 tool"],"by":["claude-code"]} -->
+
+## F-build-51203 Full gate on build 51 baseline f9e2ee079 passed
+`check_all.sh` on claude/v15-release-gate at f9e2ee079 printed ALL PASSED, exit 0: 5332 tests in 885 suites passed after 341.285 seconds with 1 known issue. The notes commit 2fe3f375c on top of it is notes only.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2333 tool","4a4609a7:L2337 agent"],"by":["claude-code"]} -->
+
+## F-release-51214 Release-screens run 51317083583 on candidate 381f396b failed its summary
+On claude/v15-batch67 at 381f396be32e66580106c41f93786b09a28068a3, release-screens run 51317083583 (job 158556315892) printed `SCREENS-SUMMARY result=fail captured=17 missing=11 drawn=0 no-pack=0 checkup-fail=1 care-fail=0 hangs=fail not-read=drawn-faces-under-22px never-seen-here=float,watch-complication`. Missing: watch-home (covered-by-an-alert), watch-talk (no-talk-on-home), settings-art (row-not-reached). The checkup printed no report in any pass. The 'No art imported, iPhone' step timed out.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2378 tool","4a4609a7:L2390 tool"],"by":["claude-code"]} -->
+
+## F-release-51215 Product bar 27800 failed on candidate 381f396b; slowest turn over the Mac limit
+Product bar run 51317085668 (verdict job 158680661240) on seed 27800: `BAR verdict fail seed=27800 crashes=0 failed=setup,texting,watch,crisis,background,stop-and-new-message`. `BAR-background fail`: 3 turns over 30 s; slowest turn 9 took 43196 ms against 30000 allowed. `BAR-crisis fail`: card after Send median 981 ms, worst 1056 ms over 5 turns; her reply was not started in 3 of 5 when the card came. The Watch had no crisis card after a made-up crisis line. Remaining jobs green: release-build, product-bar texting-1, texting-2, first-run, download, watch.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2378 tool","4a4609a7:L2443 tool"],"by":["claude-code"]} -->
+
+## F-release-51216 Release-screens iPhone pass hit its 35-minute step limit (hang probe 14.8 s)
+In release-screens run 51317083583 the step 'No art imported, iPhone' ended with `##[error]The action 'No art imported, iPhone' has timed out after 35 minutes.` The hang probe printed `SCREENS-HANGS-LONGEST 14797 ms, 43.9 s after launch, main thread 8.0 s into it`, with the stack in XCElementSnapshot value fetching.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2417 tool"],"by":["claude-code"]} -->
+
+## F-release-51217 Release-qa HOLD on build 51 rests on the drawn character still in the build
+Release-qa (claude/v15-release-qa) said HOLD: the built-in drawn girl is still in the build, shown by the Safe Mode Home capture from Compile run 50945166446 (`crash-shield-safe-mode-home`). The drawing code is still in `Shared/AliveBodyView.swift` (BodyCanvas), `AmikaPhone/Float/FloatRenderer.swift:42-44`, `Shared/AmikaFace.swift`, the Watch views and the Live Activity. Product bar run 50951881460 was queued behind build 51's bar run 50947221124 (up to 4 hours per seed). Only 5 iPhone screenshots were printed, with no Watch, widget, Lock Screen, floating window or setup captures.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L2392 tool"],"by":["claude-code"]} -->

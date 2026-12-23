@@ -50,6 +50,11 @@ final class StormBarUITests: XCTestCase {
     /// The made-up "Say hi" reply's labels (OnboardingText.firstReplyWithNoMac): her mind's own line starts "Her mind:".
     static let herMindPrefix = "Her mind:"
 
+    /// How a person goes on from a step with no case of its own below, the first of these on screen: Allow (a
+    /// permission), Continue, or Later (Her look: Continue comes only after a pack was added; run 51137359054 waited
+    /// 600 s for it beside a Later that was there).
+    static let goOn = ["onboardingAllow", "onboardingNext", "onboardingLookLater"]
+
     func testSetupReachesHerFirstReply() {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaResetOnboarding"] + StormRealPathUITests.appArguments(env)  // first run as on a fresh install
@@ -64,6 +69,7 @@ final class StormBarUITests: XCTestCase {
         var replyMs = -1
         func stuck(_ step: String, _ reason: String) {
             print("STORM-BAR setup stuck step=\"\(step)\" reason=\(reason) alive=\(app.state != .notRunning) ms=\(ms())")
+            print("STORM-SCREEN setup \(StormChat.buttons(app))")
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "storm-bar-setup-stuck"
             attachment.lifetime = .keepAlways
@@ -135,8 +141,13 @@ final class StormBarUITests: XCTestCase {
             case "Pick your defaults":
                 tapped = tap(app, "onboardingFinish")
             default:
-                // Welcome, Your Apple Watch, the helpline country and every permission: Continue or Allow.
-                tapped = app.buttons["onboardingAllow"].firstMatch.exists ? tap(app, "onboardingAllow") : tap(app, "onboardingNext")
+                // Welcome, Your Apple Watch, Her look, the helpline country and every permission.
+                var way: String?
+                poll(app) {
+                    way = Self.goOn.first { app.buttons[$0].firstMatch.exists }
+                    return way != nil
+                }
+                tapped = way.map { tap(app, $0) } ?? false
             }
             guard tapped else { stuck(name, "no-button-in-reach"); break }
             guard left(name) else { stuck(name, "step-did-not-change"); break }
