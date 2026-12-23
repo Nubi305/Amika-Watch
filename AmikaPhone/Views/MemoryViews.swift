@@ -646,6 +646,26 @@ struct MemoryFactView: View {
                 MemoryFactRow(entry: entry, group: group)
                     .listRowBackground(Color(palette.surface))
             }
+            // memory-max step 6: a person's page: what else mentions them, the latest first
+            let others = MemoryScreen.about(entry, in: memory.entries)
+            if !others.isEmpty {
+                Section {
+                    ForEach(others) { other in
+                        NavigationLink {
+                            MemoryFactView(memory: memory, entry: other, group: other.group(today: memory.today))
+                        } label: {
+                            MemoryFactRow(entry: other, group: other.group(today: memory.today))
+                        }
+                        .accessibilityIdentifier("memoryAboutPerson")
+                        .listRowBackground(Color(palette.surface))
+                    }
+                } header: {
+                    Text(MemoryScreenText.aboutTitle(entry.person ?? ""))
+                        .amikaFont(AmikaType.phoneHeadline)
+                        .foregroundStyle(colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
             // memory-time: when it became true, how often she used it, how sure she is, what it said before
             if !why.isEmpty {
                 Section {

@@ -2151,7 +2151,7 @@ def is_anothers(text: str) -> bool:
 
 
 # "Posy's birthday is 3 April", "Jory's got the dentist": a name nobody listed opens it, with a thing only someone has
-_OPENS_WITH = _Rule(r"^\W*(?!(?i:they|it)\b)(?!(?i:that|there|what|who|he|she|here|let|how|when|where)'s)[A-Z][\w-]+(?:'s\s+(?:(?:new|old|big)\s+)?(?:birthday|exam|appointment|operation|surgery|wedding|party|job|car|house|flat|"
+_OPENS_WITH = _Rule(r"^\W*(?!(?i:they|it)\b)(?!(?i:that|there|what|who|he|she|here|let|how|when|where|everything|everyone|everybody|nothing|something|someone|nobody|work|dinner|lunch|tea|today|tomorrow|tonight|weather|traffic|car|house|boiler|head|life)'s)[A-Z][\w-]+(?:'s\s+\w+ing\b|'s\s+(?:(?:new|old|big)\s+)?(?:birthday|exam|appointment|operation|surgery|wedding|party|job|car|house|flat|"
                     r"mum|mam|dad|sister|brother|scared|afraid|allergic|volunteering|training|studying|learning|pregnant|expecting|moving|leaving|retiring|"
                     r"got\s+(?:the|an?|his|her|their)\b)|\s+(?:turns|lives|works|likes|loves|hates|wants|moved|said|says|told|thinks)\b)")
 # "gave Marguerite my key", "took Posy up the lighthouse": who did it is them
@@ -2185,6 +2185,19 @@ def whose(text: str) -> str:
 
 
 PRONOUN_MINUTES = 180
+_TITLE_STEMS = frozenset(stem(w) for w in ("mr", "mrs", "ms", "dr"))  # "Mrs Bell" is not Mrs Hale
+# "Who's Pim?": the note that says what someone is to them; "Where does my gran live?": the one that names a place
+_WHO_IS = _Rule(r"^\W*(?i:(?:(?:hey|ok|okay|so|remind\s+me|amika)\W+)*who(?:'s|\s+is|\s+was))\s+[A-Z]")
+_WHERE_ASKED = _Rule(r"\bwhere\b|\bwhich\s+(?:town|city|village|place|street)\b", re.I)
+_PLACE_NAMED = _Rule(r"\b(?:in|at|on|to|into|from|near|of|by)\s+(?:the\s+)?(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:January|February|March|April|May|June|July|August|September|October|November|December|Christmas|Easter)\b)[A-Z][a-z]")
+_ONE = frozenset({"#bedroom", "#commute"})  # on these one thing is true at a time: the later note is how it is now
+# "The baths are shut till winter, so the bike it is": what a later note ends is what the older one says they do there
+_ENDED = _Rule(r"\b(?:shut|shuts|closed|closing|shutting|folded|gone\s+bust|cancelled|canceled|scrapped|packed\s+(?:it\s+)?in|disbanded|no\s+longer|stopped)\b", re.I)
+RARE = 5  # a word in at most this many notes says which thing a note is of
+ANSWERS = 1.4  # how much better a note fits when it has the kind of answer asked for
+# Topics on which many things are true at once: a later note on one does not make an older one old ("allergic to nuts", then "off caffeine")
+_MANY = frozenset({"#allergy", "#dislike", "#like", "#food", "#fear", "#hobby", "#health", "#pet", "#dog", "#cat", "#sibling", "#child", "#herb",
+                   "#medicine", "#learning", "#debt", "#present", "#language"})
 _PLACED = _Rule(r"\b(?:i|we)(?:'m|'re|\s+am|\s+are)?\s+(?:(?:now|still|just)\s+)?(?:work(?:ing)?|live|living)\s+(?:at|in|on|for|with|above)\b", re.I)
 _PLACED_STEMS = stems("work works working live lives living home job new now flat house street road")
 _WE = _Rule(r"\b(?:we|we're|we've|we'll|us|our)\b", re.I)
@@ -2224,7 +2237,7 @@ _LATEST = _Rule(r"\b(?:latest|last|lately|recent(?:ly)?|any\s+news|news|new\s+wi
                 r"(?:going\s+on|happen(?:ing|ed)|the\s+story)\s+(?:with|to)|did\s+i\s+(?:say|tell|mention))\b", re.I)
 _TELL_ME = _Rule(r"^\W*(?:(?:hey|ok|okay|so|amika|please)\W+)*(?:tell|remind)\s+me\s+(?:again\s+)?(?:what|who|when|where|which|how|about|everything|all)\b", re.I)
 _LATEST_WORDS = stems("latest last lately recent recently news heard hear happening happened happen doing get getting story mention "
-                      "mentioned keeping holding hold keep feeling feel these days")
+                      "mentioned say said tell told keeping holding hold keep feeling feel these days")
 _THIS_WEEK = _Rule(r"\bthis\s+week\b(?!\s*end)|\brest\s+of\s+the\s+week\b", re.I)
 _NEXT_WEEK = _Rule(r"\bnext\s+week\b(?!\s*end)", re.I)
 _WEEKEND = _Rule(r"\b(next\s+)?(?:(?:this|the|at|over\s+the)\s+)?weekend\b", re.I)
@@ -3527,7 +3540,7 @@ class MemoryStore:
                         for near in (w, *SYNONYMS.get(w, ())):
                             if near in query and near not in rest_of and near not in who:
                                 query[near] *= much
-            query = {w: much for w, much in query.items() if much}
+            query = {w: much for w, much in query.items() if much and w not in _TITLE_STEMS}
             of_them = [f for f in rest if who & fact_stems[f.key]]
             if who and _LATEST.search(message):
                 about = {q for q in query if q not in who} - _LATEST_WORDS
@@ -3544,6 +3557,9 @@ class MemoryStore:
                 elif not theirs and f.key.startswith("life:") and _FIRST_PERSON.search(message) \
                         and not _WHO_ASKED.search(message) and whose(f.text) not in ("", "mine", *things):
                     score *= 0.4  # "my dentist" is not Jory's
+                said = _unwrapped(f.text)
+                if (_WHERE_ASKED.search(message) and _PLACE_NAMED.search(said)) or (_WHO_IS.search(message) and who & fact_stems[f.key] and _SOMEONE.search(said)):
+                    score *= ANSWERS
             if score > 0:
                 scores[f.key] = score
         if self.embed is not None and query:
@@ -3591,8 +3607,14 @@ class MemoryStore:
         if asking and not told_when and not _BEFORE.search(message):  # "The dentist is done.": that is what there is to say of it
             over = self._done_since(rest, [*due, *fitting])
             due, fitting, strong = (list({g.key: g for f in of for g in [over.get(f.key, f)]}.values()) for of in (due, fitting, strong))
-        earlier = self._earlier(query, [*strong, *(f for f in fitting if f not in strong)][:COMPARED], fact_stems, scores, latest, who, core) \
+        ended = self._ended(query, strong, rest, fact_stems, df) if asking and not latest and not told_when else {}
+        for old, new in ended.items():
+            strong = [g for f in strong for g in ((new, f) if f.key == old and new not in strong else (f,))]
+            fitting += [new] if new not in fitting else []
+        earlier = self._earlier(query, [*strong, *(f for f in fitting if f not in strong)][:COMPARED], fact_stems, scores, latest, who, core,
+                                bool(_WHERE_ASKED.search(message))) \
             if asking and not told_when and not _BEFORE.search(message) and not _WAS_ASKED.search(message) else {}
+        earlier.update({old: True for old in ended})
         strong = [*(f for f in strong if f.key not in earlier), *(f for f in strong if f.key in earlier)]
         picked: list[Fact] = []
         # How it was before, for a question that asks ("Where did I live before?"): the closed windows are its answer,
@@ -3725,7 +3747,7 @@ class MemoryStore:
     def _who_asked(self, message: str, facts: list[Fact], fact_stems: dict[str, frozenset[str]], relations: dict[str, str]) -> frozenset[str]:
         """The people a question is about, by stems: who it names, and the name of whom it names by what they are to them
         ("my aunt": aunt, philippa). Empty when it asks of their own things only ("my dentist" is an appointment)."""
-        named = _someone(message, relations) - _HOLIDAYS
+        named = _someone(message, relations) - _HOLIDAYS - _TITLE_STEMS
         roles = {stem(w) for m in _SOMEONE.finditer(message) for w in m.group(0).lower().split()[-1:]}
         kin = named | {r for r in roles if r in _KIN_STEMS}
         if not kin and not (roles and _LATEST.search(message)) and not _WHO_ASKED.search(message):
@@ -3771,11 +3793,27 @@ class MemoryStore:
                     out[old.key] = f
         return out
 
+    def _ended(self, query: dict[str, float], strong: list[Fact], facts: list[Fact], fact_stems: dict[str, frozenset[str]],
+               df: dict[str, int]) -> dict[str, Fact]:
+        """For each note among the first two that says what they do ("I swim at the baths saturdays"), the newest later one
+        of theirs that says it has ended, by a word few notes have ("baths are shut till winter"), whatever it was asked by."""
+        out: dict[str, Fact] = {}
+        for old in strong[:2]:
+            if not old.key.startswith("life:") or not {s for s in query if s[0] == "#"} & (fact_stems[old.key] - _MANY):
+                continue
+            rare = {s for s in fact_stems[old.key] if s[0] != "#" and df[s] <= RARE and s not in query}
+            later = [f for f in facts if f.at > old.at and f.key.startswith("life:") and rare & fact_stems[f.key]
+                     and _ENDED.search(f.text) and not is_anothers(f.text)]
+            if later:
+                out[old.key] = max(later, key=lambda f: f.at)
+        return out
+
     def _earlier(self, query: dict[str, float], facts: list[Fact], fact_stems: dict[str, frozenset[str]],
-                 scores: dict[str, float], latest: bool, who: frozenset[str], core: list[Fact]) -> dict[str, bool]:
+                 scores: dict[str, float], latest: bool, who: frozenset[str], core: list[Fact], where: bool = False) -> dict[str, bool]:
         """The notes of theirs a later one on the same thing follows: it answers the question about as well, and they have
         two words or topics in common ("tea, two sugars", then "no sugar in my tea"), or one when the later says it
-        changed ("I'm off coffee, peppermint tea only"). They are given with their day: what was true then may not be
+        changed ("I'm off coffee, peppermint tea only"). Asked `where` a thing is, two places for the same thing are enough.
+        They are given with their day: what was true then may not be
         now. Asked the latest on someone, all but the newest."""
         out: dict[str, bool] = {}
         said = [f for f in facts if f.key.startswith("life:")]
@@ -3787,14 +3825,15 @@ class MemoryStore:
                 if new.at <= old.at or (same_day and (latest or not _PUTS_RIGHT.search(new.text))):
                     continue
                 if not latest:
-                    both = fact_stems[old.key] & fact_stems[new.key]
+                    both = (fact_stems[old.key] & fact_stems[new.key]) - _MANY
                     news = bool(_NEWS.search(new.text) or _FOR_GOOD.search(new.text) or _PUTS_RIGHT.search(new.text))
                     was, values = _values(old.text), _values(new.text)
-                    if not any(s in query for s in both) or not (len(both) >= 2 or (news and any(s[0] == "#" for s in both))):
+                    if not any(s in query for s in both) or not (len(both) >= 2 or ((news or both & _ONE) and any(s[0] == "#" for s in both))):
                         continue
-                    if not news and not (was and values and was != values) and not _NEW_NOW.search(new.text):
+                    placed = where and len([s for s in both if s in query and s[0] != "#"]) >= 2
+                    if not news and not placed and not both & _ONE and not (was and values and was != values) and not _NEW_NOW.search(new.text):
                         continue
-                    if scores.get(new.key, 0.0) < (0.5 if news else 0.8) * scores.get(old.key, 0.0) - NEAR:
+                    if scores.get(new.key, 0.0) < (0.5 if news or placed else 0.8) * scores.get(old.key, 0.0) - NEAR:
                         continue
                     one, other = whose(old.text), whose(new.text)
                     if one != other and not who & both and one and other and other not in {stem(n.lower()) for n in (m.group(1) for m in _CALLED.finditer(old.text))}:

@@ -134,7 +134,7 @@ extension MemoryRules {
     static let compared = 24  // the notes that fit best, compared for an older word beside a later one
 
     private static let possessive = PyRegex("'s$")
-    private static func ownless(_ word: String) -> String { possessive.sub(word, "") }
+    static func ownless(_ word: String) -> String { possessive.sub(word, "") }
     private static let titles: Set<String> = ["Mr", "Mrs", "Ms", "Miss", "Dr"]
 
     /// memory.py `names_of_roles`: (what they are, their name) for each person a note names by both, by their stems:
