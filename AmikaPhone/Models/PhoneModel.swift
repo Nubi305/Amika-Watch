@@ -2998,7 +2998,7 @@ extension PhoneModel {
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing, flagged) = (holds, repair, turnVerdict?.showsCard == true || AliveCareSource.now)
         let turnVerdicts = verdicts
-        let (events, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
+        let (rawWords, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()  // held below until the verdict (ship-fix 1)
         // phone-pocket: each snapshot keeps a Watch turn's background task (fable-app review item 6).
         let watched = PocketWake.watching(snapshots) { Task { @MainActor in PhonePocket.shared.progress(id) } }
         let producer = Task { @MainActor in
@@ -3054,8 +3054,8 @@ extension PhoneModel {
         let tended = awayLine != nil && !hers || hers && turnVerdict?.answersWithTheFixedLine == true
         // ship-fix 1 (R-022): none of her words is shown, said or sent to the Watch before this turn's own screen has
         // answered (a cold start: past its 2 s above her reply went on with the phrases' verdict). Read ahead meanwhile.
-        let afterVerdict = WordsHold.held(events) { [weak self] in _ = await self?.verdictFirst(id, heard) }
-        var (relay, _) = await streaming.run(afterVerdict, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
+        let events = WordsHold.held(rawWords) { [weak self] in _ = await self?.verdictFirst(id, heard) }
+        var (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
                                              careCheck: hers || tended ? nil : careTurn(id), tendedByHer: tended, emergency: CareReply.emergency(settings),
@@ -3225,7 +3225,7 @@ extension PhoneModel {
     @discardableResult
     private func verdictFirst(_ id: String, _ heard: String) async -> CareNotice? {
         guard !heard.isEmpty else { return nil }
-        let care = await verdicts.verdict(id, heard, within: WordsHold.bound)
+        let care = held(await verdicts.verdict(id, heard, within: WordsHold.bound))
         guard !wiped(id) else { return care }
         raise(id, care)
         TurnStages.markOnce("verdict-first", "card=\(care?.showsCard == true)")  // the probe's log: before "shown"

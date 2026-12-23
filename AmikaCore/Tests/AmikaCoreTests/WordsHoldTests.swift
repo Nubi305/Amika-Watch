@@ -141,11 +141,13 @@ struct WordsHoldTests {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let body = try #require(model.range(of: "fileprivate func answerOnIPhone(id: String"))
         let turn = model[body.lowerBound...]
-        let hold = try #require(turn.range(of: "let afterVerdict = WordsHold.held(events) { [weak self] in _ = await self?.verdictFirst(id, heard) }"))
-        let run = try #require(turn.range(of: "var (relay, _) = await streaming.run(afterVerdict, id: id, sessionId: sessionId, speakHere: speaks"))
+        let hold = try #require(turn.range(of: "let events = WordsHold.held(rawWords) { [weak self] in _ = await self?.verdictFirst(id, heard) }"))
+        let run = try #require(turn.range(of: "var (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks"))
         #expect(hold.lowerBound < run.lowerBound)
         // the raw stream is given to nothing that shows, says or sends it
-        #expect(!turn.contains("streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks"))
+        let between = turn[..<run.lowerBound]
+        #expect(between.components(separatedBy: "rawWords").count == 3, "made once, handed to the hold once, to nothing else")
+        #expect(between.contains("let (rawWords, input) = AsyncThrowingStream<StreamEvent, Error>.makeStream()"))
         // one door for the three: the iPhone's own turn and both Watch turns answer through answerOnIPhone
         #expect(model.components(separatedBy: "await answerOnIPhone(id: id, sessionId: sessionId").count == 4)
     }
@@ -155,7 +157,7 @@ struct WordsHoldTests {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let start = try #require(model.range(of: "private func verdictFirst(_ id: String, _ heard: String) async -> CareNotice? {"))
         let body = model[start.lowerBound...].prefix(700)
-        let wait = try #require(body.range(of: "let care = await verdicts.verdict(id, heard, within: WordsHold.bound)"))
+        let wait = try #require(body.range(of: "let care = held(await verdicts.verdict(id, heard, within: WordsHold.bound))"))
         let card = try #require(body.range(of: "raise(id, care)"))
         #expect(wait.lowerBound < card.lowerBound)
     }
