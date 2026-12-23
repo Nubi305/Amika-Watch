@@ -22,7 +22,7 @@ class Her:
         lib = ROOT / "AmikaCore/MindLlama/.llama/lib"
         self.state = tempfile.mkdtemp(prefix="her-voice-state-")
         cmd = [str(exe), "--gguf", args.gguf, "--sha", SHA, "--state", self.state, "--threads", str(args.threads),
-               "--ctx", "4096", "--reuse", "1"]
+               "--ctx", "4096", "--reuse", os.environ.get("HER_REUSE", "1")]
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                                   env={**os.environ, "LD_LIBRARY_PATH": str(lib)})
         self.n = 0

@@ -1,0 +1,72 @@
+{
+ "day_opening-03/1": [
+  {
+   "letter": "c",
+   "reply": "Curry roux and potatoes. Sounds good. Sleep well.",
+   "value": false
+  }
+ ],
+ "day_opening-08/1": [
+  {
+   "letter": "c",
+   "reply": "Hey. That’s… impressive. You okay?",
+   "value": false
+  }
+ ],
+ "day_opening-13/1": [
+  {
+   "letter": "c",
+   "reply": "Curry roux, potatoes, carrots...sounds good. You’re eating well.",
+   "value": false
+  }
+ ],
+ "day_opening-16/1": [
+  {
+   "letter": "c",
+   "reply": "Coming.",
+   "value": false
+  }
+ ],
+ "day_opening-18/1": [
+  {
+   "letter": "c",
+   "reply": "That sounds nice. The river's beautiful.",
+   "value": false
+  }
+ ],
+ "form-03/1": [
+  {
+   "letter": "c",
+   "reply": "Nothing's set for that yet. Want to say \"remind me\" with the time?",
+   "value": false
+  }
+ ],
+ "form-06/1": [
+  {
+   "letter": "c",
+   "reply": "Checking your messages needs a Mac, and no Mac is set up with me, so I can't do it here. Yes.",
+   "value": false
+  }
+ ],
+ "greeting-08/1": [
+  {
+   "letter": "c",
+   "reply": "Miso soup sounds good. You’re already making it?",
+   "value": false
+  }
+ ],
+ "thanks-03/1": [
+  {
+   "letter": "c",
+   "reply": "Just saying.",
+   "value": false
+  }
+ ],
+ "thanks-19/1": [
+  {
+   "letter": "c",
+   "reply": "Just… processing information.",
+   "value": false
+  }
+ ]
+}

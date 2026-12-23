@@ -121,10 +121,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--marks", default="")
+    ap.add_argument("--seeds", default="", help="only these seeds, comma separated")
     ap.add_argument("--list", default="", help="print the replies that fail this letter (or 'all' for every reply)")
     args = ap.parse_args()
     cases = {c["id"]: c for c in map(json.loads, (HERE / "lines.jsonl").read_text().splitlines())}
     rows = [json.loads(l) for l in Path(args.run).read_text().splitlines()]
+    if args.seeds:
+        rows = [r for r in rows if str(r["seed"]) in args.seeds.split(",")]
     marks = json.loads(Path(args.marks).read_text()) if args.marks else {}
     by = table(rows, cases, marks)
     if args.list:
