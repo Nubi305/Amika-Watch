@@ -217,7 +217,7 @@ struct MemoryParityTests {
             guard let f = try store.forgetSpoken(a.str("text") ?? "", at: a.num("at"), turnId: a.str("turn_id"), before: a.str("before"),
                                                      care: a["care"] == .bool(true)) else { return .null }
             func list(_ s: [String]) -> MemoryJSON { .array(s.map { .string($0) }) }
-            return .object(["state": .string(f.state.rawValue), "quote": .string(f.quote), "private": .bool(f.isPrivate),
+            return .object(["state": .string(f.state.rawValue), "quote": .string(f.quote), "private": .bool(f.isPrivate), "name": .string(f.name),
                             "left": .number(Double(f.left)), "turns": list(f.turns), "texts": list(f.texts)])
         case "flag_turn":
             return strings(try store.flagTurn(turnId: a.str("turn_id") ?? "").ids)

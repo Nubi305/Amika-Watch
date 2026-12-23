@@ -13,7 +13,7 @@ extension SpeaksFirstOpening {
         inspection inductions induction orientation checkup check-up follow-up scan mri x-ray ultrasound biopsy surgery operation \
         procedure screening physio physiotherapy therapy consultation dentist doctor vet orthodontist optician haircut massage \
         facial meeting meetings review reviews standup presentation pitch demo talk lecture seminar workshop webinar conference \
-        summit panel briefing training course class classes lesson lessons tutorial session shift shifts deadline launch release \
+        summit panel briefing sentencing training course class classes lesson lessons tutorial session shift shifts deadline launch release \
         handover viewing viewings fitting fittings tasting wedding ceremony graduation commencement prom ball gala party reception \
         shower christening baptism confirmation anniversary birthday reunion dinner lunch brunch breakfast supper barbecue bbq \
         picnic potluck date dates concert gig recital performance show play musical opera ballet rehearsal rehearsals soundcheck \
@@ -155,6 +155,7 @@ extension SpeaksFirstOpening {
         "meeting": words("team staff weekly monthly kickoff project client board teacher"), "session": words("study practice training jam gym tutoring"),
         "review": words("design code sprint product"), "training": words("football soccer rugby hockey swim gym first-aid"),
         "club": words("book chess film running"), "night": words("quiz movie film game games board date"), "day": words("sports moving open first last field beach"),
+        "course": words("pottery painting cooking baking photography sewing gardening writing drawing language spanish french german italian japanese"),
         "job": words("new"), "viewing": words("house flat apartment"), "fitting": words("dress suit"), "show": words("school talent light magic"),
         "play": words("school"), "sale": words("bake garage yard"), "round": words("final first second third next last"), "competition": words("dance chess baking swimming"),
         "performance": words("dance choir band school"), "conference": words("teacher work"), "move": words("house flat big"), "meet": words("swim track"),

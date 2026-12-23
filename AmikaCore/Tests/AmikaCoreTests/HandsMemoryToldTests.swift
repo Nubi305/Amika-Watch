@@ -78,6 +78,14 @@ struct SpeaksFirstGuardTests {
         }
     }
 
+    /// A course is named only when its kind is an everyday one; a sentencing never is.
+    @Test func onlyAnEverydayCourseIsNamed() {
+        #expect(SpeaksFirstOpening.reading("I have a pottery course")?.thing == "pottery course")
+        for row in ["I have a parenting course", "I have a sobriety course", "I have a sentencing"] {
+            #expect(SpeaksFirstOpening.reading(row)?.thing ?? "" == "", "\(row)")
+        }
+    }
+
     /// What they told her says by itself that they will not do it, or that it is over: nothing is sent about it.
     @Test func aRowThatSaysItIsOverEndsItself() {
         func ends(_ text: String) -> Bool {

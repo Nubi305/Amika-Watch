@@ -23,10 +23,10 @@ The week-sim harness (scratchpad ws/harness, python run.py TREE swift|python pla
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L282 tool","d044ffb1:L292 agent","d044ffb1:L307 tool","d044ffb1:L311 tool"],"by":["claude-code"]} -->
 
 ## D-28700 Hands answer calendar and who-is questions from her own memory first
-Decision: when a person asks about their calendar or who someone is, the hands answer from their own words in her memory first (quoted whole, with the day and clock time), and only then say she can't see the calendar.
-Why: her-sense brief part 1 (`docs/briefs/her-sense.md`): before a hand says she can't see it, she says what they told her. The week replay then showed "You told me Friday at 10am. I can't see your calendar to check."
+Decision: when a person asks about their calendar or who someone is, the hands answer from their own words in her memory first (quoted whole, with the day and clock time), and only then say she can't see the calendar. Review-69 round 3 rules (lead's ruling, in AmikaCore/Sources/AmikaCore/HandsMemory*.swift and docs/briefs/her-sense.md): an answer from memory is never a fact of now; she says what they told her and when ("You told me on Tuesday: dentist appointment, Friday at 3."); only a sentence whose subject is I, my, we or our is theirs; another's thing is given only when that one is asked about, and whole; any later word of theirs on the same thing brings the question ("Is Friday at 3 still on?") instead of a plain answer.
+Why: her-sense brief part 1 (`docs/briefs/her-sense.md`): before a hand says she can't see it, she says what they told her. The week replay showed "You told me Friday at 10am. I can't see your calendar to check." Round 3 is the lead's ruling on the first version's wrong answers.
 
-<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L451 tool","d044ffb1:L627 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":["d044ffb1:L451 tool","d044ffb1:L627 tool","d044ffb1:L2820 tool","d044ffb1:L2962 agent"],"by":["claude-code"]} -->
 
 ## D-28701 A spoken Forget that names a thing takes only what they said of that thing
 Decision: "Forget what I said about wanting to bake bread" removes the sentences about that thing from her facts, threads, history and transcript, and nothing else. A Forget with no named thing keeps the old rule.
@@ -217,3 +217,26 @@ Tried: the gate's AmikaCore swift test on an incremental build after a merge. `A
 Tried: the gate run as check_all.sh ... | tee log (unverified) in the background. The task notice said exit 0, but the gate had exited 1 (`FAILED: AmikaCore swift test`, `GATE EXIT 1` in the log): the notice reported tee's exit code. Worked: check_all.sh > log 2>&1; r=$?; echo "GATE EXIT $r" >> log; exit $r (unverified), then read the log's last line before pushing.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2388 tool","d044ffb1:L2391 agent","d044ffb1:L2427 agent"],"by":["claude-code"]} -->
+
+## F-build-28708 AmikaCore's test build takes about 260 s on this Linux PC
+Replaces F-build-2600.
+
+`swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background (earlier run). A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run and read its output file.
+On 2026-12-23 a clean rebuild (`rm -rf .build` then `swift build --build-tests`) printed `Build complete! (421.57s)`, so allow about 420 s after a clean delete.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2838 tool"],"by":["claude-code"]} -->
+
+## F-build-28709 lint_crash.py flags force unwraps of collection ends
+`.github/scripts/lint_crash.py` failed with `AmikaCore/Sources/AmikaCore/HandsMemory.swift:215: force unwrap of a collection end: let since = mentions[(told.last! + 1)...]`. Fix: bind the index first (`guard let lastAt = told.last else`) and index with `mentions[lastAt]`. After the fix it reports `crash classes: none outside the allow-list in 583 files`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2985 tool","d044ffb1:L2992 agent","d044ffb1:L2999 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-28704 SpeaksFirstThings.ends does not exist; the function sits in an extension of SpeaksFirstOpening
+`ends` is declared in an extension of `SpeaksFirstOpening` in Sources/AmikaCore/SpeaksFirstThings.swift. A test calling SpeaksFirstThings.ends(...) (unverified) fails with `error: cannot find 'SpeaksFirstThings' in scope`; call SpeaksFirstOpening.ends(...) (unverified) instead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2942 tool","d044ffb1:L2946 agent"],"by":["claude-code"]} -->
+
+## F-tests-28705 Guard mutation check: break each guard one at a time and watch a test fail
+Method used for the her-sense round 3 guards: a script (`mut.py` in the scratchpad) replaces one guard line at a time in HandsMemoryOwn.swift, HandsMemoryCalendar.swift, HandsMemory.swift and SpeaksFirstOpening.swift, runs the filtered Swift tests, and prints BITES <name> <count> per guard. All 23 guards bit (a failing test each). The script then checks the sources against a saved copy (`diff -r`) to confirm the restore.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L2952 agent","d044ffb1:L2965 tool","d044ffb1:L2978 tool","d044ffb1:L2982 agent"],"by":["claude-code"]} -->
