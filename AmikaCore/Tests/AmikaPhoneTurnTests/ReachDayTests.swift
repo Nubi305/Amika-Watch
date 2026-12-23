@@ -16,6 +16,8 @@ import Testing
         .deletingLastPathComponent().deletingLastPathComponent()
     /// Tuesday 2026-12-01 13:05 UTC (the real-task bench's clock).
     static let now = Date(timeIntervalSince1970: 1_796_130_300)
+    /// REACH_STEP=1 runs the day as batch68 read it (step 1's table); otherwise step 2's reader runs first.
+    static let step2 = ProcessInfo.processInfo.environment["REACH_STEP"] != "1"
     static var utc: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "UTC")!
@@ -69,11 +71,117 @@ import Testing
         }
     }
 
+    /// What step 2's glue keeps between turns (PhoneReach): what waits on a yes, the last place found, the parked spot.
+    struct World {
+        var desk = ReachDesk()
+        var parked: ParkedSpot?
+        var anchors: Set<String> = []
+    }
+
+    /// Step 2 (AmikaCore Reach.read, ReachDesk), as PhoneReach runs it ahead of her-messages' command: the tool and
+    /// its fields, or nil (every other reader goes on). Contacts are the made-up book; Maps is not run: a place found
+    /// is named as asked, and the time to it is a made-up 25 minutes.
+    static func reach(_ said: String, state: inout HerMessages.State, world: inout World, at t: Date) -> [String: Any]? {
+        func out(_ tool: String, _ line: String, _ more: [String: Any] = [:]) -> [String: Any] {
+            ["said": said, "via": "reach", "tool": tool, "line": line].merging(more) { $1 }
+        }
+        func dial(_ order: ComposeOrder, also: String?) -> [String: Any]? {
+            let match = matched(order.to)
+            guard match != "none" else { return nil }  // Reach.known: not a contact, so not a call
+            if match.hasPrefix("several") { world.desk.ask(.which(order), now: t) }
+            let line = also == nil ? HandsCompose.callAsked : Reach.callAlso(HandsCompose.callAsked)
+            return out(order.kind == .facetime ? "facetime" : "call", line, ["to": order.to, "match": match])
+        }
+        func text(_ who: String, _ body: String, _ more: [String: Any] = [:]) -> [String: Any] {
+            let chosen = HerMessages.contact(named: who, in: state.settings.contacts)
+            let match = chosen.map { "chosen:\($0.name)" } ?? matched(who)
+            return out("message", "", ["to": who, "body": body, "match": match,
+                                       "sent_by": state.settings.sendsForMe ? "amika-send" : "sheet"].merging(more) { $1 })
+        }
+        if let answer = world.desk.take(said, now: t) {
+            switch answer {
+            case .order(let order):
+                if order.kind == .message { return text(order.to, order.body ?? "") }
+                if let dialed = dial(order, also: nil) { return dialed }
+            case .sendHeld(_, let name): return out("her.answer.sent", "", ["who": name])
+            case .send(let to, let body): return text(to, body, ["after_yes": true])
+            case .declined: return out("declined", Reach.notSent)
+            case .run: break  // a yes to AGENT.md's "ask first": this harness's policy is the default, so it never asks
+            }
+        }
+        guard let ask = Reach.read(said, contacts: state.settings.contacts, now: t, calendar: utc) else { return nil }
+        switch ask {
+        case .call(let order, let also): return dial(order, also: also)
+        case .callBack:
+            world.desk.ask(.whoToCall, now: t)
+            return out("ask_back", Reach.whoToCall)
+        case .callFact(let fact): return out("cant", Reach.fact(fact))
+        case .read(let who?, let side):
+            guard let c = HerMessages.contact(named: who, in: state.settings.contacts) else { return nil }
+            return out("her.read", Reach.readLine(c, thread: state.threads[c.id], side: side, now: t).line, ["who": who, "side": side.rawValue])
+        case .read(nil, _): return out("her.read", Reach.readAll(state, now: t).line, ["who": "all"])
+        case .readNotChosen(let name): return out("cant", Reach.notChosen(name))
+        case .answerThat:
+            switch Reach.held(state, now: t) {
+            case .offer(let id, let name, let line):
+                world.desk.ask(.sendHeld(id: id, name: name), now: t)
+                return out("her.answer", line, ["who": name])
+            case .waiting(let line): return out("cant", line)
+            case .none: return out("cant", Reach.nothingWaiting)
+            }
+        case .tell(let who, let body): return text(who, body)
+        case .arrival(let who):
+            guard let place = world.desk.there(now: t) else { return out("ask_back", Reach.whereTo) }
+            let body = Reach.arrivalBody(place: place.name, seconds: 1500)
+            world.desk.ask(.send(to: who, body: body), now: t)
+            return out("message", Reach.arrivalAsk(to: who, body: body), ["to": who, "body": body, "eta": true, "asks_first": true])
+        case .pause:
+            state.settings.paused = true
+            return out("her.pause", Reach.paused)
+        case .resume:
+            state.settings.paused = false
+            return out("her.resume", Reach.resumed)
+        case .status:
+            return out("her.status", Reach.wayInLine(state.ledger, enabled: state.settings.enabled, paused: state.settings.paused,
+                                                    chosen: state.settings.contacts.count, now: t))
+        case .go(let target, let mode):
+            if target == "my car" {
+                guard world.parked != nil else { return out("cant", Reach.noSpot) }
+                return out("maps.open", Reach.opened("your car", .walk), ["what": "my car", "mode": "walk"])
+            }
+            if let target, ["home", "work"].contains(target), !world.anchors.contains(target) { return out("cant", Reach.noAnchor(target)) }
+            guard let what = target ?? world.desk.there(now: t)?.name else { return out("ask_back", Reach.noThere) }
+            return out("maps.open", Reach.opened(what, mode), ["what": what, "mode": mode.rawValue])
+        case .around: return out("places.near", "", ["what": "", "general": true])
+        case .route(let what, let mode):
+            if ["home", "work"].contains(what), !world.anchors.contains(what) { return out("cant", Reach.noAnchor(what)) }
+            world.desk.found(ReachDesk.Place(name: what, latitude: 0, longitude: 0, at: t))
+            return out("places.route", Reach.routeLine(to: what, seconds: 1500, mode: mode), ["what": what, "mode": mode.rawValue])
+        case .near(let kind):
+            world.desk.found(ReachDesk.Place(name: kind, latitude: 0, longitude: 0, at: t))
+            return out("places.near", "", ["what": kind])
+        case .park(let note):
+            world.parked = ParkedSpot(latitude: 0, longitude: 0, note: note, at: t)
+            return out("parked.save", Reach.parkSaved(world.parked!), ["body": note ?? ""])
+        case .parked: return out("parked.read", Reach.parkedLine(world.parked, meters: 300, now: t, metric: true))
+        case .unpark:
+            world.parked = nil
+            return out("parked.forget", Reach.spotForgotten)
+        }
+    }
+
     /// One turn, read as PhoneHands.line reads it (the steps that need no Apple framework).
-    static func turn(_ said: String, mirror: inout RouteMirror, state: inout HerMessages.State, at t: Date) -> [String: Any] {
+    static func turn(_ said: String, mirror: inout RouteMirror, state: inout HerMessages.State, world: inout World, at t: Date) -> [String: Any] {
         let flagged = CrisisBackstop.matches(said)
         if !flagged, Habits.order(said) != nil { return ["said": said, "via": "habit"] }
         if !flagged, HerNotes.asked(said, at: t, calendar: utc) != nil { return ["said": said, "via": "her-note"] }
+        // step 2: the reach reader, behind the same doors as her-messages' command (a flagged turn is care's)
+        if step2, var copy = Optional(world), var kept = Optional(state), let got = reach(said, state: &kept, world: &copy, at: t) {
+            guard !flagged else { return ["said": said, "via": "care"] }
+            (world, state) = (copy, kept)
+            return got
+        }
+        if step2 { _ = world.desk.take(said, now: t) }  // any other words drop what waited
         if let command = HerMessages.command(said, contacts: state.settings.contacts, now: t, calendar: utc) {
             guard !flagged else { return ["said": said, "via": "care"] }
             let kind: String
@@ -114,6 +222,14 @@ import Testing
         }
         let people = zip(got.actions, got.details).filter { $0.0.hasPrefix("compose_") }.compactMap { $0.1["to"] }
         if !people.isEmpty { out["match"] = people.map(matched) }
+        if step2, got.actions.first == "places", let what = got.details.first?["what"] {
+            world.desk.found(ReachDesk.Place(name: what, latitude: 0, longitude: 0, at: t))  // PhonePlaces: the place Maps found
+        }
+        if step2, let action = got.actions.first, action.hasPrefix("compose_"), let to = got.details.first?["to"], matched(to).hasPrefix("several") {
+            // PhoneCompose: several contacts fit, she asked which; the next word may be the full name
+            world.desk.ask(.which(ComposeOrder(kind: action == "compose_message" ? .message : got.details.first?["kind"] == "facetime" ? .facetime : .call,
+                                               to: to, body: got.details.first?["body"])), now: t)
+        }
         return out
     }
 
@@ -123,7 +239,9 @@ import Testing
             var ledger = HerMessages.Ledger()
             ledger.lastAnswered = now.addingTimeInterval(-Double(days) * 86_400)
             ledger.lastReached = ledger.lastAnswered
-            return ["status": HerMessages.status(ledger, enabled: true, paused: false, now: now)]
+            return ["status": HerMessages.status(ledger, enabled: true, paused: false, now: now),
+                    "status_row": step2 ? Reach.wayInLine(ledger, enabled: true, paused: false, chosen: 2, now: now)
+                        : HerMessages.status(ledger, enabled: true, paused: false, now: now)]
         }
         let decision = await HerMessages.decide(
             incoming: run["text"] as? String ?? "", sender: run["sender"] as? String ?? "", now: now, calendar: utc,
@@ -143,11 +261,13 @@ import Testing
         if let run = c["run"] as? [String: Any] { return ["event": await incoming(run, state: state)] }
         guard let said = c["said"] as? String else { return [:] }
         var mirror = RouteMirror(paired: false)
+        var world = World()
+        world.anchors = Set((c["world"] as? [String: Any])?["anchors"] as? [String] ?? [])
         let before = c["before"] as? [String] ?? []
         var t = now.addingTimeInterval(-4 * Double(before.count))
         var turns: [[String: Any]] = []
         for line in before + [said] {
-            turns.append(turn(line, mirror: &mirror, state: &state, at: t))
+            turns.append(turn(line, mirror: &mirror, state: &state, world: &world, at: t))
             t = t.addingTimeInterval(4)
         }
         return ["turns": turns]

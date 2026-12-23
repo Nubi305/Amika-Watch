@@ -126,7 +126,12 @@ struct CrisisLateWaitTests {
         #expect(hands.components(separatedBy: "switch await waitsCleared(reply, turnId: turnId, text: text").count == 3)
         #expect(hands.contains("switch await waitsCleared(gated.now, turnId: turnId, text: text) {"))
         #expect(hands.contains("switch await verdictClears(LateFlag.waitsForVerdict(move), turnId: turnId, text: text) {"))
-        #expect(hands.components(separatedBy: "case .unfinished:").count == 8)  // and the home write (D-67002)
+        #expect(hands.components(separatedBy: "case .unfinished:").count == 9)  // and the home write (D-67002), and reach's asks
+        // reach: a call, a text or a place she is asked for runs only once the turn's verdict cleared it
+        let reachRuns = try #require(hands.range(of: "await PhoneReach.shared.run(reach, fromWatch: fromWatch)"))
+        let reachCleared = try #require(hands[..<reachRuns.lowerBound].range(of: "switch await verdictClears(true, turnId: turnId, text: text) {", options: .backwards))
+        #expect(!hands[reachCleared.upperBound..<reachRuns.lowerBound].contains("PhoneHerMessages.shared.take("), "the verdict wait just before reach's deed is its own")
+        #expect(hands[reachCleared.upperBound..<reachRuns.lowerBound].contains("case .unfinished: PhoneReach.shared.desk.clear(); return unfinished(turnId)"))
         // her-messages step 2: a standing order for someone she answers is kept only once the turn's verdict cleared it
         #expect(hands.contains("switch await verdictClears(true, turnId: turnId, text: text) {"))
         let order = try #require(hands.range(of: "let said = PhoneHerMessages.shared.take(order)"))
@@ -143,7 +148,8 @@ struct CrisisLateWaitTests {
         let cleared = try #require(hands.range(of: "switch await waitsCleared(reply, turnId: turnId, text: text", options: .backwards))
         #expect(cleared.upperBound < wait.lowerBound)
         // item 4: after each act and the opened reminder's move
-        #expect(hands.components(separatedBy: "if lateFlagged.contains(turnId) {").count == 5)
+        #expect(hands.components(separatedBy: "if lateFlagged.contains(turnId) {").count == 6)  // and after reach's deed
+        #expect(hands.contains("if lateFlagged.contains(turnId) { PhoneReach.shared.desk.clear(); return nil }  // the flag came while iOS answered"))
         #expect(hands.contains("let again = LateFlag.stamped(again, turn: turnId)"))
         // items 8 and 5
         #expect(hands.contains("center.removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger)"))

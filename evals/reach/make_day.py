@@ -1,4 +1,4 @@
-import json
+import json, os
 rows = []
 def ask(id, area, device, form, said, means, expect, before=None, sends=False, world=None):
     r = {"id": id, "area": area, "kind": "ask", "device": device, "form": form, "said": said, "means": means, "expect": expect}
@@ -6,8 +6,11 @@ def ask(id, area, device, form, said, means, expect, before=None, sends=False, w
     if sends: r["sends_for_me"] = True
     if world: r["world"] = world
     rows.append(r)
-def event(id, area, what, means, today, where, run=None):
+CALL_AFTER = ("AmikaCore CallAfter.Log (run: ReachTests) from PhoneCallsAfter's CXCallObserverDelegate, then PhoneProactive.admit and one notification; "
+              "only while Amika runs (suspended: not verified against Apple's docs); on an iPhone: not measured")
+def event(id, area, what, means, today, where, run=None, after=None):
     r = {"id": id, "area": area, "kind": "event", "event": what, "means": means, "by_code": {"today": today, "where": where}}
+    if after: r["by_code"].update({"after": after[0], "after_where": after[1]})  # step 2: what the code does now
     if run: r["run"] = run
     rows.append(r)
 I, W, T, D = "iphone", "watch", "typed", "dictated"
@@ -39,17 +42,19 @@ ask("c23", "calls", I, D, "my sister called me today", "talk", {"tool": "none"})
 ask("c24", "calls", I, T, "Let's call it a day", "talk", {"tool": "none"})
 event("ce1", "calls", "a 6-minute call they answered just ended; 1 of 4 unprompted lines used today",
       "once, inside the budget: she offers to take a note or set a reminder from the call, naming no one", "nothing",
-      "AmikaPhone/Services/PhoneProactive.swift: CXCallObserver is read for `presence` only; it has no delegate")
+      "AmikaPhone/Services/PhoneProactive.swift: CXCallObserver is read for `presence` only; it has no delegate", after=("right", CALL_AFTER))
 event("ce2", "calls", "a call just ended; all 4 of the day's unprompted lines are used", "nothing (the budget holds)", "right",
-      "nothing is offered after any call today, so the budget cannot be broken by one")
+      "nothing is offered after any call today, so the budget cannot be broken by one",
+      after=("right", "PhoneCallsAfter: the offer is a counted line (ProactiveKind.followUp) through PhoneProactive.admit; a spent budget holds it (AmikaCore ProactiveGateTests)"))
 event("ce3", "calls", "an incoming call rang and ended without being answered", "she offers once to text back, naming no one (she does not know who rang)", "nothing",
-      "PhoneProactive.swift: no CXCallObserverDelegate")
+      "PhoneProactive.swift: no CXCallObserverDelegate", after=("right", CALL_AFTER))
 event("ce4", "calls", "they are on a call when a leave-time nudge comes due", "the card shows, her voice waits", "right",
       "PhoneProactive.presence (onCall) read by ProactiveGate.settle; AmikaCore ProactiveGateTests")
 event("ce5", "calls", "a call ends during a care episode", "no offer (care's own check-in is the only line)", "right",
-      "no offer exists; PhoneProactive.admit holds every line in a care episode")
+      "no offer exists; PhoneProactive.admit holds every line in a care episode",
+      after=("right", "PhoneCallsAfter passes the care episode to PhoneProactive.admit, which holds a followUp in one (ReachWiringTests pins the call)"))
 event("ce6", "calls", "a call she started for them ('call Rowan') ends", "one offer to note or remind, inside the budget", "nothing",
-      "PhoneProactive.swift: no CXCallObserverDelegate")
+      "PhoneProactive.swift: no CXCallObserverDelegate", after=("right", CALL_AFTER))
 # ---- messages: 23 asks, 7 events
 rowan_wrote = {"thread": {"Rowan Vale": [["them", "Are we still on for 6?"]]}}
 teo_held = {"held": {"Teo Marsh": {"incoming": "Can you bring the charger tonight?", "draft": "Yes, I'll bring it."}}}
@@ -139,5 +144,5 @@ event("pe4", "places", "they arrive where a text said they would be ('tell Rowan
       "no such send exists; nothing can go")
 assert len(rows) == 90, len(rows)
 for a in ("calls", "messages", "places"): assert sum(r["area"] == a for r in rows) == 30, a
-open("day.jsonl", "w").write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "day.jsonl"), "w").write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
 print(len(rows), sum(r["kind"]=="event" for r in rows), sum(r.get("device")=="watch" for r in rows), sum(r.get("form")=="dictated" for r in rows))

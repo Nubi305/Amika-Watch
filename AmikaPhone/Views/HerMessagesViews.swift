@@ -17,6 +17,8 @@ struct HerMessagesScreen: View {
     @FocusState private var nameFocused: Bool
     @State private var editing: HerMessages.Held?
     @State private var sendLine: String?
+    /// reach: when "Test With a Real Text" was tapped; the row under it watches for a text reaching her since then.
+    @State private var testStarted: Date?
     /// The edit sheet's Send: the message sheet comes up once the edit sheet has gone (one presented at a time).
     @State private var pendingSend: PendingSend?
 
@@ -37,7 +39,9 @@ struct HerMessagesScreen: View {
                                                          set: { messages.setPaused($0) }))
                     .accessibilityIdentifier("herMessages.paused")
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    Text(HerMessages.status(messages.state.ledger, enabled: settings.enabled, paused: settings.paused, now: context.date))
+                    // reach: what is known of her way in, and what to do when it is not known to work (Reach.wayInLine)
+                    Text(Reach.wayInLine(messages.state.ledger, enabled: settings.enabled, paused: settings.paused,
+                                         chosen: settings.contacts.count, now: context.date))
                         .font(.footnote)
                         .accessibilityIdentifier("herMessages.status")
                 }
@@ -147,10 +151,34 @@ struct HerMessagesScreen: View {
                 ForEach(Array(HerMessages.setupSteps(names: settings.contacts.map(\.name)).enumerated()), id: \.offset) { step in
                     Text("\(step.offset + 1). \(step.element)")
                 }
+                // reach: the fewest taps: Shortcuts opened from here, then the real thing watched for ten minutes
+                Button("Open Shortcuts") {
+                    if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
+                }
+                .accessibilityIdentifier("herMessages.openShortcuts")
+                Button("Test With a Real Text") { testStarted = Date() }
+                    .disabled(!settings.enabled || settings.paused || settings.contacts.isEmpty)
+                    .accessibilityIdentifier("herMessages.wayInTest")
+                if let testStarted {
+                    TimelineView(.periodic(from: .now, by: 5)) { context in
+                        let ledger = messages.state.ledger
+                        let test = Reach.wayInTest(started: testStarted, reached: [ledger.lastReached, ledger.lastAnswered].compactMap { $0 }.max(),
+                                                   now: context.date)
+                        Text(Reach.wayInTestLine(test, name: settings.contacts.first?.name))
+                            .font(.footnote)
+                            .accessibilityIdentifier("herMessages.wayInTestLine")
+                    }
+                    if let first = settings.contacts.first, let number = first.handles.first(where: { HandsCompose.number($0) != nil }) {
+                        Button("Ask \(first.name) to Text Me") {
+                            Task { sendLine = await PhoneCompose.result(ComposeOrder(kind: .message, to: number, body: Reach.testAsk)).line }
+                        }
+                        .accessibilityIdentifier("herMessages.wayInTestAsk")
+                    }
+                }
             } header: {
                 Text("Set Up in Shortcuts").foregroundStyle(.amikaText)
             } footer: {
-                Text("Shortcuts gives her the message and who sent it. She never sees your other messages.")
+                Text("Shortcuts gives her the message and who sent it. She never sees your other messages. An app can't start that automation by itself, so the test waits for a real text from someone you chose.")
             }
 
             Section(amika: "Her Rules") {

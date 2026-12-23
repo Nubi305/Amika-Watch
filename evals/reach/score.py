@@ -20,6 +20,8 @@ import json
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
+# set by main: the run is step 2's (it has turns read by Reach), so the Apple-only ends are step 2's too
+NEW = False
 ORDER = ["right", "asks back", "can't", "nothing", "wrong"]
 
 
@@ -35,8 +37,9 @@ def did(turn):
         if turn.get("queued"):
             return "message", {"to": turn["match"].lower(), "body": turn["body"].lower(), "timed": turn["due"] != "", "sent_by": "amika-send"}
         return ("ask_back" if turn["match"].startswith("several") else "cant"), {}
-    if via == "talk-order":
-        return turn["tool"], {k: (v.lower() if isinstance(v, str) else v) for k, v in turn.items()}
+    if via in ("talk-order", "reach"):
+        # step 2's reader (AmikaCore Reach.read, ReachDesk): the tool and its fields as the run wrote them
+        return turn["tool"], {k: (v.lower() if isinstance(v, str) and k != "line" else v) for k, v in turn.items() if k not in ("via", "tool", "said")}
     actions = turn.get("actions", [])
     if not actions:
         if turn.get("path") == "hands":
@@ -62,14 +65,23 @@ def did(turn):
 def end(tool, fields, device):
     """The Apple-only end, read from the source: (verdict, where) for an action the route got right."""
     match = fields.get("match", "")
+    wrist = NEW and device == "watch"
     if tool in ("call", "facetime"):
         if match.startswith("several"):
             return "asks back", "PhoneCompose.call: several contacts fit, she asks which (HandsCompose.several)"
         if match == "none":
             return "can't", "PhoneCompose.call: no such contact (HandsCompose.notFound)"
+        if wrist and tool == "call":
+            return "right", "PhoneCompose.call -> PhoneReach.wrist: the number goes to the Watch (ReachLinkMessage), which asks them there (WKApplication.openSystemURL, tel:); on a real Watch: not measured"
         if device == "watch":
             return "can't", "PhoneCompose.call: topController() is nil for a Watch ask unless the iPhone is open in front: 'Open Amika on your iPhone and ask me again'"
         return "right", "PhoneCompose.call: tel:/facetime: link, iOS asks before it dials"
+    if tool == "message" and fields.get("asks_first"):
+        return "right", "PhoneReach.arrival: MKDirections' time to the last place found, read back as a question; it goes only on their yes (ReachDesk.take)"
+    if tool == "message" and wrist:
+        if match.startswith("several"):
+            return "asks back", "PhoneReach.tell: several contacts fit, she asks which"
+        return "right", "PhoneReach.wrist: the text goes to the Watch's own Messages, to that number (ReachLinkMessage, sms:), and their Send sends it; whether watchOS fills in the words: not verified against Apple's docs; on a real Watch: not measured"
     if tool == "message" and fields.get("sent_by") == "sheet":
         if match.startswith("several"):
             return "asks back", "PhoneCompose.message: several contacts fit, she asks which"
@@ -82,6 +94,14 @@ def end(tool, fields, device):
         if device == "watch":
             return "wrong", "PhoneHerMessages.queueSend: she says 'Sending to …', and runShortcut waits until the iPhone app is in front"
         return "right", "PhoneHerMessages.queueSend: the Amika Send shortcut runs (on a real iPhone: not measured)"
+    if tool == "maps.open":
+        if wrist:
+            return "right", "PhoneReach.wrist: the place goes to the Watch (ReachLinkMessage), which opens its Maps with the route (MKMapItem.openInMaps); on a real Watch: not measured"
+        return "right", "PhonePlaces.open: MKMapItem.openInMaps with the directions mode; asked with the iPhone locked, Maps cannot be opened and she says so"
+    if tool.startswith("parked."):
+        return "right", "PhoneReach.park: one location fix and their words, kept in a file on the iPhone (ParkedSpot); on a real iPhone: not measured"
+    if NEW and tool.startswith("her.") and tool != "her.order":
+        return "right", "PhoneReach: read from her-messages' own state on the iPhone (PhoneHerMessages.state)"
     if tool.startswith("places."):
         return "right", "PhonePlaces.line: MKLocalSearch and MKDirections' time, said by HandsPlaces (needs their location allowed)"
     return "right", ""
@@ -90,16 +110,19 @@ def end(tool, fields, device):
 def judge(case, run):
     """(verdict, what happened, how known)."""
     if case["kind"] == "event":
-        today = {"cant": "can't"}.get(case["by_code"]["today"], case["by_code"]["today"])
+        code = case["by_code"]
+        if NEW and "after" in code:
+            code = {"today": code["after"], "where": code["after_where"]}
+        today = {"cant": "can't"}.get(code["today"], code["today"])
         ran, want = run.get("event"), case.get("run", {})
         if ran and "want" in want:
             # her-messages' own decision, run: a hold where a send was meant is a question to the person
             got = ran.get("outcome")
             today = "right" if got == want["want"] else "asks back" if got == "hold" else "nothing" if got == "ignored" else "wrong"
         if ran and "want_status_not" in want:
-            today = "wrong" if want["want_status_not"] in ran.get("status", "") else "right"
+            today = "wrong" if want["want_status_not"] in ran.get("status_row", ran.get("status", "")) else "right"
         what = "; ".join(f"{k}: {v}" for k, v in sorted(ran.items()) if v != "") if ran else ""
-        return today, what, ("run: " if ran else "code: ") + case["by_code"]["where"]
+        return today, what, ("run: " if ran else "code: ") + code["where"]
     turn = run["turns"][-1]
     expect, device = case["expect"], case["device"]
     tool, fields = did(turn)
@@ -202,6 +225,8 @@ def main():
     a = p.parse_args()
     cases = [json.loads(line) for line in (HERE / "day.jsonl").read_text().splitlines() if line.strip()]
     runs = json.loads((HERE / a.run).read_text())
+    global NEW
+    NEW = any(t.get("via") == "reach" for r in runs.values() for t in r.get("turns", []))
     rows = table(cases, runs)
     for area in ("calls", "messages", "places", None):
         c, n = counts(rows, area)

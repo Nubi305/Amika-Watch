@@ -86,6 +86,18 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   changes only what you put on her list there. Locks, doors, garage doors and alarms need your yes each time, on the
   unlocked iPhone. Your home never leaves the iPhone; only the list (ids and names, `home.json`, out of backups) is
   kept, and Delete All forgets it. Her line stays in Chat's cache like any of her lines. Apple Home itself is not changed by Delete All. <!-- AmikaPhone/Services/PhoneHome.swift; AmikaCore/Sources/AmikaCore/HomeHands.swift -->
+- **Where you parked:** when you say "remember where I parked", the iPhone takes your location once, precisely
+  (within about 100 m or it is not kept), and keeps it with your own words ("level three row g") in a private file
+  on the iPhone, left out of backups, for 14 days or until you park again, say "forget where I parked", or Delete
+  All. With only approximate location allowed for Amika she keeps your words and no spot. It goes nowhere; "take me
+  to my car" hands the spot to Apple Maps on your iPhone or Watch, as any route you open there.
+  <!-- AmikaPhone/Services/PhoneReach.swift; AmikaCore/Sources/AmikaCore/ReachDesk.swift (ParkedSpot) -->
+- **Calls:** iOS tells Amika, while she runs, only that a call began, connected or ended: never who, never a number,
+  never what was said. She uses it to offer, once and within her daily limit of unprompted lines, to take a note or a
+  reminder after a call you were on, or to help you text back after one that went unanswered. Nothing about a call
+  is kept after that offer. Asked from the Watch, "call Rowan" looks the name up on the iPhone and hands the Watch
+  that one number to open its own call prompt; the Watch keeps nothing.
+  <!-- AmikaPhone/Services/PhoneReach.swift (PhoneCallsAfter); AmikaCore/Sources/AmikaCore/ReachLink.swift -->
 - **Not collected:** contacts (read only when you ask her to text or call someone, as above), and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->

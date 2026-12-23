@@ -171,7 +171,14 @@ struct StopWhileHandsWorkTests {
         let home = try #require(line.range(of: "await PhoneHome.shared.turn(")).lowerBound
         #expect(line[..<home].contains("if isStopped(turnId) { return nil }  // Stop: their home is not touched"))
         let compose = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneCompose.swift")
-        #expect(compose.components(separatedBy: "guard !PhoneHands.shared.stoppedHere else").count == 3)
+        // the sheet, the call prompt, and (reach) the text handed to the Watch after the name was looked up
+        #expect(compose.components(separatedBy: "guard !PhoneHands.shared.stoppedHere else").count == 4)
+        let handed = try #require(compose.range(of: "PhoneReach.shared.wrist(message:"))
+        #expect(compose[..<handed.lowerBound].contains("guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotText) }"))
+        // reach: Maps is not opened after Stop
+        let reach = try ResilienceAuditTests.source("AmikaPhone/Services/PhoneReach.swift")
+        let opens = try #require(reach.range(of: "item.openInMaps(")).lowerBound
+        #expect(reach[..<opens].contains("guard !PhoneHands.shared.stoppedHere else { return .failed(Reach.mapsDidNotOpen) }"))
         #expect(try ResilienceAuditTests.source("AmikaPhone/Services/PhoneMusic.swift").contains("guard !PhoneHands.shared.stoppedHere else"))
     }
 }

@@ -304,6 +304,10 @@ public enum DeleteAll {
         /// ReminderIndex). Emptied by ReminderIndex.wipe() in Delete All, and at each launch before it is made again from
         /// her ledger (review-53 MUST 5).
         case spotlight
+        /// iPhone Application Support/reach-parked.json, out of backups: where they parked (one precise location and
+        /// their own words; AmikaPhone/Services/PhoneReach.swift). Deleted by PhoneReach.shared.wipe() in Delete All,
+        /// with what waited on their yes and her offer after a call; "forget where I parked" deletes it too.
+        case parkedSpot
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -366,6 +370,7 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneReach.swift .write(to:": .parkedSpot,
         "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
         "AmikaPhone/Services/PhoneHerPicture.swift .write(to:": .artPack,  // a cut for one notification, in tmp
         "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,

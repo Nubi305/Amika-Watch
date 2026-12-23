@@ -985,6 +985,8 @@ final class WatchViewModel {
             HerSentWatchModel.shared.handle(m)  // her-messages step 4: She sent and its pause (HerSentWatchView.swift)
         case .habits(let m):
             HabitsWatchModel.shared.handle(m)  // round 3: their habits from the iPhone (HabitsWatchView.swift)
+        case .reach(let m):
+            ReachWatch.open(m)  // reach: a call, a text or a route they asked for from the wrist (ReachWatch.swift)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)

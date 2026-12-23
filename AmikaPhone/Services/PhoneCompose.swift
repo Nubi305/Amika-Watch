@@ -37,9 +37,24 @@ enum PhoneCompose {
     private static func message(_ order: ComposeOrder) async -> HandsErrandResult {
         guard MFMessageComposeViewController.canSendText() else { return .failed(HandsCompose.cannotText) }
         // SHOULD 4: only on an iPhone that is open in front of them; never presented unseen behind a lock (a Watch ask)
-        guard let top = topController() else { return .failed(HandsCompose.openIPhone) }
+        // reach: a Watch ask with the iPhone not in front goes to the Watch's own Messages, for their Send there
+        let wrist = PhoneReach.shared.fromWatch
+        let top = topController()
+        guard top != nil || wrist else { return .failed(HandsCompose.openIPhone) }
         let match: HandsCompose.Match?
         do { match = try await lookUp(order.to) } catch { return .failed(HandsCompose.contactsSlow) }
+        guard let top else {
+            switch match {
+            case .number(let n)?, .one(_, let n)?:
+                guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotText) }
+                return PhoneReach.shared.wrist(message: n, body: order.body ?? "")
+            case .several(let names)?:
+                PhoneReach.shared.desk.ask(.which(order), now: Date())
+                return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
+            case .none?: return .failed(HandsCompose.notFound(order.to))
+            case nil: return .failed(HandsCompose.contactsDenied)
+            }
+        }
         let sheet = MFMessageComposeViewController()
         sheet.messageComposeDelegate = closer
         sheet.body = order.body
@@ -53,6 +68,7 @@ enum PhoneCompose {
             line = HandsCompose.messageReady
         case .several(let names)?:
             // MUST 1 (hands-more review): the names are said so they can pick, never filed (her history reaches the Mac)
+            PhoneReach.shared.desk.ask(.which(order), now: Date())  // reach: their next word may be the full name
             return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
         case .none?, nil:
             // No contact (or no access): the sheet opens with their words, and they choose who it goes to.
@@ -68,18 +84,23 @@ enum PhoneCompose {
 
     private static func call(_ order: ComposeOrder) async -> HandsErrandResult {
         // SHOULD 4: from the background (a Watch ask, the iPhone locked) iOS opens nothing; that is not "can't make calls"
-        guard topController() != nil else { return .failed(HandsCompose.openIPhone) }
+        // reach: a Watch ask is put to them on the Watch (a phone call; FaceTime video needs the iPhone)
+        let wrist = PhoneReach.shared.fromWatch && order.kind == .call && topController() == nil
+        guard topController() != nil || wrist else { return .failed(HandsCompose.openIPhone) }
         let match: HandsCompose.Match?
         do { match = try await lookUp(order.to) } catch { return .failed(HandsCompose.contactsSlow) }
         let number: String
         switch match {
         case .number(let n)?: number = n
         case .one(_, let n)?: number = n
-        case .several(let names)?: return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
+        case .several(let names)?:
+            PhoneReach.shared.desk.ask(.which(order), now: Date())  // reach: their next word may be the full name
+            return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
         case .none?: return .failed(HandsCompose.notFound(order.to))
         case nil: return .failed(HandsCompose.contactsDenied)
         }
         guard !PhoneHands.shared.stoppedHere else { return .failed(HandsCompose.cannotCall) }  // Stop: no prompt, no line
+        if wrist { return PhoneReach.shared.wrist(call: number) }
         let digits = number.filter { $0.isNumber || $0 == "+" }
         // NIT 8: FaceTime opens FaceTime (facetime:), a call the phone (tel:). NIT 6: no canOpenURL (it needs
         // LSApplicationQueriesSchemes and may answer false for both): `open` itself says whether iOS took it.

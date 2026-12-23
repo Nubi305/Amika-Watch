@@ -1083,6 +1083,77 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **When a flag told by the Watch arrives is the system's choice** (`transferUserInfo`): not measured on real devices.
   Until it arrives, a line of hers already booked on the iPhone can still ring.
 
+## Calls, texts and places she is asked for (docs/briefs/reach.md; branch claude/v15-reach)
+
+What iOS lets an app know and do, in plain words. Each line says whether it was read in Apple's documentation
+(developer.apple.com, read 2026-12-23) or is not verified.
+
+**Calls**
+
+- **She never knows who called, and no update can change that.** CallKit's `CXCallObserver` tells any app that a call
+  exists and when it changes; a `CXCall` carries only an id and four yes/no facts: outgoing, connected, on hold, ended
+  (Apple's docs, `CXCall`, `CXCallObserver`: "any app can create a new CXCallObserver object to be notified of any
+  calls activity on the system"). There is no name, no number, no call history and no voicemail for an app. So "who
+  just called me" and "did I miss a call" get one honest line (`Reach.whoCalled`, `Reach.missedCalls`), and "call
+  them back" asks who.
+- **A missed call is known only as "an incoming call ended without connecting".** That is also what a call they
+  declined looks like, and a call picked up on another device may look the same: not verified against Apple's docs.
+  Her offer after one says only that a call ended unanswered and that she cannot see who it was.
+- **She hears about a call only while Amika is running.** With Amika closed, nothing is delivered. Whether the
+  changes arrive while Amika is suspended in the background: not verified against Apple's docs, and not measured on
+  an iPhone. So the offer after a call comes after some calls, not all.
+- **She cannot place, answer, end or mute a call.** An app may open a `tel:` link; iOS then asks the person before
+  dialing, every time. "Hang up" and "answer the phone" get one honest line (`Reach.callControl`). She cannot speak
+  on a call either: "call Rowan and tell them I'm late" brings up the call and says the words are theirs to say.
+- **From the Watch, the Watch asks.** An iPhone in a pocket can open nothing, so the Watch is handed the number and
+  opens it itself (`WKApplication.openSystemURL`: "Use this method to initiate phone calls or send messages... the
+  user can choose whether to continue", Apple's docs). Only with Amika in front on the Watch, and only for a link
+  under 45 seconds old. On a real Watch: not measured. FaceTime video from the Watch is not offered.
+
+**Texts**
+
+- **She sees only texts from the people chosen for Reply for Me, and only those that arrived through the Shortcuts
+  automation after setup.** An app cannot read Messages. "What did Rowan say" reads her own copy of that thread;
+  about anyone else she says she cannot see it.
+- **An app cannot ask iOS whether a Shortcuts automation exists, is on, or ran.** All she has is when a text last
+  reached her. The status row says "Working" only when one reached her in the last 3 days; after that it says she
+  cannot tell, and what to check. It cannot tell a quiet week from a broken automation.
+- **An app cannot fire the Messages automation, so there is no "send me a test" that tests it.** "Test With a Real
+  Text" watches for ten minutes for a real text from someone they chose, and offers to ask that person (their own
+  Send). A fake test would only test her half.
+- **A text she sends by herself goes only with Amika in front on the iPhone** (iOS opens Shortcuts only then). Asked
+  from the Watch with the iPhone away, the text is handed to the Watch's own Messages for their Send (`sms:` link).
+  Whether watchOS fills in the words from the link: not verified against Apple's docs; not measured on a Watch.
+- **"Answer that" sends her held reply only when her-messages' own rule lets it be approved as it is**
+  (`HerMessages.offerable`). A yes to a favor, a number, a time or a place is never sent on one word: she reads the
+  text and says it waits in Reply for Me.
+- **"Tell Rowan I'm ten minutes out" is now a text, not a standing order**, when Rowan is someone she answers. An
+  order for how she answers them still reads as before when it has an end ("tell Rowan I'm busy until 5") or opens
+  with "to", "whenever", "if" ("tell Rowan to stop asking"). A decision for the lead: before this, every "tell
+  <chosen person> ..." became a standing order (her-messages step 2).
+
+**Places**
+
+- **Every time and distance is MapKit's** (`MKDirections.calculateETA`, `CLLocation.distance`), never her own
+  guess. Transit gives a time only: Apple's docs say the transit type "is only supported for estimating time of
+  arrival". No routes, no line names, no departure times.
+- **Place lookups use an approximate location on purpose** (one reduced-accuracy fix, as before). "Nearest" is
+  nearest to roughly where they are; in a dense city the order can be off by a few blocks. Not measured on an iPhone.
+- **The parked spot needs their precise location.** With only approximate location allowed for Amika she keeps
+  their words ("level three row g") and says she cannot pin the spot. Indoors (a garage) GPS may give nothing
+  usable; a fix wider than 100 meters is not kept. Not measured on an iPhone.
+- **"Take me there" opens Apple Maps with the route; she does not navigate.** With the iPhone locked or Amika in
+  the background, iOS opens nothing for an app: asked from the Watch, the Watch's own Maps opens instead
+  (`MKMapItem.openInMaps`, watchOS 2+ in Apple's docs); asked any other way, she says to open Amika.
+- **"What's around here" is Maps' points of interest within a kilometer**, nearest five. Opening hours and whether
+  a place is open now are not read.
+- **"Tell Rowan when I'll be there" always asks first**, with Maps' driving time to the last place she found. It
+  does not update them if traffic changes, and nothing is sent on arrival.
+
+**Not measured for any of it:** nothing here has run on an iPhone or a Watch. The readers and her lines are tested
+on Linux (`ReachTests`, `ReachDayTests`, `ReachWiringTests`); the Apple-only code is pinned by reading its source,
+and compiled only by the lead's Compile.
+
 ## Not measured
 
 - **Her prefix read ahead (the lead, D-27836, 2026-12-23).** `MindGovernor.prime` reads her fixed prefix once her

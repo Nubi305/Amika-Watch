@@ -1,4 +1,4 @@
-# reach: a made-up day of calls, messages and places (docs/briefs/reach.md, step 1)
+# reach: a made-up day of calls, messages and places (docs/briefs/reach.md)
 
 Does she know who is reaching the person and help them answer; does she find places and get them there? This is the
 builder's own set: it orders the work and judges nothing (a reviewer's blind set of 120 does).
@@ -11,7 +11,13 @@ builder's own set: it orders the work and judges nothing (a reviewer's blind set
   `PhoneHands.line`'s order: a habit, her note, her-messages' command, her-messages' send (with She Sends for Me on),
   then the app's route (`RouteMirror`). Writes `runs/<name>.json`.
 - `score.py runs/<name>.json --md table.md`: the verdicts and the table.
-- `table.md`: batch68 (7b971b613) as it answers the day. `runs/batch68.json`: its run.
+- `table-batch68.md`: batch68 (7b971b613) as it answers the day (48 right, 7 can't, 24 nothing, 11 wrong of 90).
+  `runs/batch68.json`: its run. To run that behaviour again: `REACH_STEP=1 evals/reach/run.sh <name>`.
+- `table.md`: this branch after step 2 (87 right, 3 can't, 0 nothing, 0 wrong of 90). `runs/step2.json`: its run.
+  Step 2 puts `Reach.read` and `ReachDesk` (AmikaCore) ahead of her-messages' command, as `PhoneHands.line` does; a
+  turn it took says `via: reach`. The three "can't" are "answer that" for a held yes to a favor: her-messages does
+  not let that be sent on one word, and reach does not loosen it. These are the lines the work was built against, so
+  this table says the gaps found were closed, not how she does on lines nobody has seen.
 
 ## What is run and what is read
 
@@ -46,5 +52,5 @@ A question back counts as right only where a question was the right thing (two M
 `expect.tool`: `call`, `facetime`, `message`, `reminder`, `places.near`, `places.route` (`mode` drive, walk or
 transit), `maps.open`, `parked.save`, `parked.read`, `place_remind`, `her.read`, `her.answer`, `her.order`,
 `her.pause`, `her.status`, `honest` (she cannot, and says so), `ask_back`, `none` (talk).
-An event has `event`, `means`, and `by_code` (what today's code does and where); with `run`, her-messages' own
-decision is run and compared with `want`.
+An event has `event`, `means`, and `by_code` (what batch68's code does and where, and `after`/`after_where` for
+this branch where that changed); with `run`, her-messages' own decision is run and compared with `want`.

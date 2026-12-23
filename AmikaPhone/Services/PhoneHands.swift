@@ -218,6 +218,7 @@ final class PhoneHands {
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
         let fromWatch = turnId.map { watchTurns.remove($0) != nil } ?? false  // read once, never kept
+        PhoneReach.shared.fromWatch = fromWatch  // reach: a call or a text asked from the Watch is put to them there (PhoneCompose)
         // smart-home: what her home asked waits for their next turn only. A turn that ends before the home's turn (a
         // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
         var homeRead = false
@@ -274,6 +275,53 @@ final class PhoneHands {
                                   fullScreen: fullScreen, screened: screened, turnId: turnId)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
+        }
+        // reach (docs/briefs/reach.md step 2): calls, texts and places her other hands read as nothing or wrongly ("call
+        // Rowan back", "what did Rowan say", "tell Rowan I'm ten minutes out", "take me there", "where did I park"), and
+        // their yes or full name to a question of hers (ReachDesk). Ahead of her-messages' command: "tell Rowan I'm ten
+        // minutes out" is a text now, not a standing order (one with an end, or "tell Rowan to …", stays her-messages').
+        // The same doors: never an App Intent's turn; a flagged turn is care's and keeps nothing waiting; the turn's
+        // own verdict before any deed (D-27801/D-27802); AGENT.md and the care episode as for every hand (Reach.door).
+        if notTheirsTurn { PhoneReach.shared.desk.clear() }
+        if !notTheirsTurn, let reach = PhoneReach.shared.reads(text) {
+            guard HandsVet.care(bridge: nil, screened: screened) == nil else { PhoneReach.shared.desk.clear(); return nil }
+            if let asked = PhoneReach.asked(reach), case .ask = reach {
+                switch Reach.door(asked, policy: PhoneSoul.policy(), careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                case .run: break
+                case .careHeld(let line):
+                    after.forget(); slot.forget()
+                    var held = HandsReply(text: line)
+                    held.careHeld = true
+                    return finish((nil, nil), held, intent: nil, turnId: turnId)
+                case .refuse(let line):
+                    after.forget(); slot.forget()
+                    return finish((nil, nil), HandsReply(text: line), intent: nil, turnId: turnId)
+                case .ask(let line):
+                    after.forget(); slot.forget()
+                    PhoneReach.shared.desk.ask(.ok(asked), now: Date())
+                    return finish((nil, nil), HandsReply(text: line), intent: nil, turnId: turnId)
+                }
+            } else if let asked = PhoneReach.asked(reach),
+                      case .careHeld(let line) = Reach.door(asked, policy: PhoneSoul.policy(), careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                // their yes in a care episode runs no place lookup either
+                var held = HandsReply(text: line)
+                held.careHeld = true
+                return finish((nil, nil), held, intent: nil, turnId: turnId)
+            }
+            switch await verdictClears(true, turnId: turnId, text: text) {
+            case .go: break
+            case .flagged: PhoneReach.shared.desk.clear(); return nil
+            case .unfinished: PhoneReach.shared.desk.clear(); return unfinished(turnId)
+            }
+            guard !PhoneIntentDoor.deleting else { return nil }
+            if let got = await PhoneReach.shared.run(reach, fromWatch: fromWatch) {
+                after.forget()
+                slot.forget()
+                if lateFlagged.contains(turnId) { PhoneReach.shared.desk.clear(); return nil }  // the flag came while iOS answered
+                let acted: (failed: String?, answered: HandsErrandResult?) = got.failed ? (got.line, nil) : (nil, got)
+                return finish(acted, HandsReply(text: got.line), intent: nil, turnId: turnId)
+            }
+            // a name that is no contact of theirs: talk, and the readers below go on
         }
         // her-messages step 2: the person's order about the people she answers for them ("tell Sam I'm busy until 5",
         // "be warm with Mom", "reply to Alex for me today"), on this iPhone only, Mac or not. A flagged turn keeps nothing
@@ -943,6 +991,7 @@ final class PhoneHands {
         undoableLine = nil
         histories = HandsHistory()
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
+        PhoneReach.shared.wipe()  // reach: what waited on a yes, the last place found, where they parked
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         lateFlagged.forget()
         done = HandsDone()

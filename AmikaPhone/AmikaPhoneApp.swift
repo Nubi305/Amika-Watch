@@ -143,6 +143,7 @@ struct AmikaPhoneApp: App {
                 }
                 Task { await PhoneBirthdays.pass() }
                 Task { await PhoneHerNotes.pass() }  // round 3: her own notes, through the same gate
+                PhoneCallsAfter.shared.start()  // reach: one offer after a call, through the same gate (CallKit says only that it ended)
                 Task {  // round 3: habits' check-ins for today and tomorrow, and the Watch's list
                     await PhoneHabits.shared.pass()
                     PhoneHabits.shared.pushToWatch()

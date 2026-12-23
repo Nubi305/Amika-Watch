@@ -6,7 +6,7 @@ import MapKit
 // docs/briefs/errands.md step 4: places near them and how long to get somewhere, from Apple's MapKit on the iPhone
 // (no account, no key). It needs the location, and only once iOS allows it (LocationOnce, DayContextRelay.swift: one
 // reduced-accuracy fix). MapKit sends Apple the words looked for and the area searched, as Apple Maps does; nothing
-// else of theirs. She reads names, distances and times; she never starts navigation or opens Maps by herself.
+// else of theirs. She reads names, distances and times; Maps opens only when they ask for the way (PhoneReach.go).
 // Her line is built in AmikaCore (HandsPlaces.nearLine, routeLine), names screened there.
 
 @MainActor
@@ -54,12 +54,19 @@ enum PhonePlaces {
         switch ask.kind {
         case .near:
             let found = items.map { PlaceFound(name: $0.name ?? "", meters: meters($0)) }
+            // reach: "take me there" is the nearest one she just named
+            if let first = items.filter({ meters($0) <= HandsPlaces.nearMeters }).min(by: { meters($0) < meters($1) }) {
+                PhoneReach.shared.desk.found(ReachDesk.Place(name: Reach.placeName(first.name, or: ask.what), latitude: first.location.coordinate.latitude,
+                                                             longitude: first.location.coordinate.longitude, at: Date()))
+            }
             return HandsPlaces.nearLine(ask, found: found, metric: metric)
         case .route:
             // The nearest place by that name ("the airport": the closest airport).
             guard let target = items.filter({ meters($0) <= HandsPlaces.routeMeters }).min(by: { meters($0) < meters($1) }) else {
                 return HandsPlaces.routeLine(ask, place: nil, seconds: nil, meters: nil, metric: metric)
             }
+            PhoneReach.shared.desk.found(ReachDesk.Place(name: Reach.placeName(target.name, or: ask.what), latitude: target.location.coordinate.latitude,
+                                                         longitude: target.location.coordinate.longitude, at: Date()))  // reach: "take me there"
             let directions = MKDirections.Request()
             directions.source = MKMapItem(location: here, address: nil)  // the same reduced fix
             directions.destination = target

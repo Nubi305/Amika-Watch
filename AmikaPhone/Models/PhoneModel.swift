@@ -755,6 +755,7 @@ final class PhoneModel {
             PhoneHerMessages.shared.handleWatch(m)
         case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
             PhoneHabits.shared.handle(m)
+        case .reach: break  // reach: iPhone -> Watch only (ReachLink.swift)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone

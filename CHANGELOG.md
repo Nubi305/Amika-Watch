@@ -6,6 +6,25 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She helps them reach people and get to places (docs/briefs/reach.md; branch claude/v15-reach)
+- **Calls.** "Call Mina" by name through Contacts, typos and "call back Rowan" and "call my sister" read; two Minas
+  asks which and a full name answers it; a name that is no contact is never dialed. From the Watch with the iPhone
+  away, the Watch opens its own call prompt. "Who just called", "did I miss a call", "hang up" get one honest line:
+  iOS tells an app no caller. After a call they were on (a minute or more) or one that went unanswered, she offers
+  once, as a counted unprompted line, to take a note or help text back, naming no one.
+- **Texts.** "What did Rowan say", "read my texts", "answer that", "tell Rowan I'm ten minutes out", "pause replies"
+  from the iPhone and the Watch, read from her-messages' own state; nothing goes without their yes unless they chose
+  that person and She Sends for Me is on; her-messages' guards are as they were. Reply for Me's setup has an Open
+  Shortcuts button, a ten-minute "Test With a Real Text", and a status row that says "Working" only when a text
+  reached her in the last 3 days, and otherwise that she cannot tell, and what to check.
+- **Places.** "Take me there" / "directions to the airport" open Apple Maps with the route (the Watch's Maps when
+  asked from the Watch); "how long to the airport by transit", "how long to get home", "what's around here";
+  "remember where I parked" / "where did I park" / "take me to my car"; "tell Rowan when I'll be there" writes the
+  text with Maps' time and asks first. Every time and distance is Maps' own.
+- What iOS does not allow is in docs/KNOWN_ISSUES.md ("Calls, texts and places she is asked for"). Measured: the
+  made-up day of 90 (evals/reach), 48 right and 11 wrong before, 87 right and 0 wrong after, on Linux, for the rules
+  in AmikaCore. Not measured: anything on an iPhone or Watch; the Apple-only glue (PhoneReach.swift, ReachWatch.swift)
+  has not been compiled; the reviewer's blind set of 120.
 ### She keeps her day going when the app is not opened (the lead, 2026-12-23; D-27834, awake's first part)
 - At the iPhone's hourly background wake she books again what an opening books ahead: habit check-ins for today and
   tomorrow (and the Watch's list), birthdays and dates within the week, and what they asked her to bring up. Until now
