@@ -91,4 +91,20 @@ struct MindGovernorThreadsTests {
         #expect(MindGovernor.wroteDetail(r, cores: 3) == "n=42 tps=21.3 threads=2 cores=3 maxGapMs=413 onTokenMs=3 stop=end")
         #expect(MindGovernor.wroteDetail(nil, cores: 3) == "record=none cores=3")
     }
+
+    @Test("the prompt-read line names a built prefix's own time, and reads as before on every other reply")
+    func promptReadLineNamesTheBuild() {
+        var r = MindTurnRecord(prefixCount: 5, prefixUse: .built, promptTokens: 2_664, cachedTokens: 0, readTokens: 2_664,
+                               generatedTokens: 12, keepMs: 0, restoreMs: 310, prefillMs: 3_733, llamaPrefillMs: 45_000,
+                               firstTokenMs: 45_510, decodeTokensPerSecond: 10, compute: .cpu, metal: false, kvBytes: 1,
+                               sideSequence: false, stop: .end)
+        (r.prefixBuildMs, r.prefixSaveMs) = (40_900.4, 820)
+        #expect(MindGovernor.promptReadDetail(r, compute: .cpu, attempt: 1)
+                == "compute=cpu attempt=1 prompt=2664 cached=0 read=2664 prefix=built side=false prefillMs=3733 firstTokenMs=45510"
+                + " buildMs=40900 saveMs=820 restoreMs=310")
+        (r.prefixUse, r.prefixBuildMs, r.prefixSaveMs) = (.restored, nil, nil)
+        #expect(MindGovernor.promptReadDetail(r, compute: .cpu, attempt: 1).hasSuffix("firstTokenMs=45510 restoreMs=310"))
+        r.prefixUse = .reused
+        #expect(MindGovernor.promptReadDetail(r, compute: .cpu, attempt: 1).hasSuffix("firstTokenMs=45510"))
+    }
 }
