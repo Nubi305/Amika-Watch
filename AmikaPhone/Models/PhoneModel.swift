@@ -3528,8 +3528,9 @@ extension PhoneModel {
         lookingHere = false
         switch outcome {
         case .answered(let description):
-            noteLookReply(description)
-            return (description, nil)
+            let line = LookOnPhone.said(description)  // inject-guard: orders written in the picture are never read out
+            noteLookReply(line)
+            return (line, nil)
         case .flaggedWords(let care), .flaggedDescription(let care):
             SpeaksFirstPhone.turnRead(.flagged)
             return (LookOnPhone.flaggedLine, care)
