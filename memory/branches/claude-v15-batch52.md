@@ -466,3 +466,9 @@ Why: On the product bar the load was 41.9 s of the first turn's 101 s; on an iPh
 Why: inject-redteam's re-read of 359ea695b..7bf5b307f: MERGE, all three bars hold, no MUST
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27834 awake, first part: the hourly background wake books again what an opening books ahead
+2026-12-23, the lead, on claude/v15-batch68. AmikaPhoneApp's .backgroundTask(.appRefresh) now also runs PhoneBirthdays.pass(), PhoneHerNotes.pass(), PhoneHabits.shared.pass() and pushToWatch(), the passes an opening runs (each leaves what is booked when its source does not answer, books nothing in a care episode). Left out on purpose: PhoneLeaveTime.refresh (it asks LocationOnce for a place with the app in front; with no fix it plans from no events, so a background pass could withdraw booked nudges: needs a kept place first), PhoneReminderCountdown (a Live Activity starts only in front), SpeaksFirstPhone.writeAhead and anything else that asks her mind, PhoneLockVisit. Pinned by AwakeWiringTests (source pins, shown to fail when PhoneLeaveTime.refresh is put in or a pass is taken out). Not compiled on a Mac yet. Not measured: how often iOS gives the wake. The rest of awake (leave-time nudges with a kept place, lines written ahead, significant-location wakes) is a builder's task after the usage reset.
+Why: Habit check-ins are booked for today and tomorrow only, and only when the app is opened: after two days unopened they st
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
