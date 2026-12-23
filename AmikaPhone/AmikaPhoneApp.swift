@@ -50,6 +50,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneHerMessages.shared.start()  // her-messages step 3: what waits to be sent goes when the app comes in front
         PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
@@ -113,6 +114,7 @@ struct AmikaPhoneApp: App {
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                         Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
+                        Task { await PhonePocket.shared.readyAhead() }  // D-27832: her model loaded before their first message
                     }
             }
         }
@@ -152,8 +154,13 @@ struct AmikaPhoneApp: App {
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
+                    await HerFocusFilter.readNow()  // her-morning: a filter they changed or removed meanwhile
+                    await PhoneLockVisit.plan(settings: model.settings)  // her-morning: after her lines, which come first
                 }
             }
+        }
+        .onChange(of: model.settings.quietHours) {
+            Task { await PhoneLockVisit.plan(settings: model.settings) }  // her-morning: a waiting visit never lands in them
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
@@ -161,6 +168,18 @@ struct AmikaPhoneApp: App {
             // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
             await PhoneMorningTrigger.checkSleep(settings: model.settings)
             await PhoneRecap.plan(settings: model.settings)
+            // awake, first part (the lead, D-27834): what each opening books a day or a week ahead is booked again at
+            // this wake, so her check-ins, the birthdays and what they asked her to bring up go on through days the
+            // app is not opened. Each pass leaves what is booked when its source does not answer and books nothing in
+            // a care episode, as at an opening. Not the leave-time nudges (PhoneLeaveTime asks where they are with the
+            // app in front, and a pass without a place would plan from no events) and nothing that asks her mind or
+            // starts a Live Activity. How often iOS gives this wake: not measured.
+            if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+                await PhoneBirthdays.pass()
+                await PhoneHerNotes.pass()
+                await PhoneHabits.shared.pass()
+                await PhoneHabits.shared.pushToWatch()
+            }
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

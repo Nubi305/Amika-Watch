@@ -65,6 +65,6 @@ import Testing
         let model = try RouteMirrorTests.source("AmikaPhone/Models/PhoneModel.swift")
         let answer = try RouteMirrorTests.body(of: "answerOnIPhone", in: model)
         #expect(answer.contains("extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,"))
-        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id, tones: tones)"))
+        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false) + today + sharedNotes, turnId: id, tones: tones)"))
     }
 }

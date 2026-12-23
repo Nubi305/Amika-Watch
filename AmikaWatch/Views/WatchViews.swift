@@ -91,7 +91,9 @@ struct AmikaHomeView: View {
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
                     ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
+                    LoneTimerRows()  // watch-alone: timers this Watch started with no iPhone (LoneTimerView.swift)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
+                    HerSentWatchRow()  // her-messages step 4: She sent, and one tap to pause her (HerSentWatchView.swift)
                     HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
@@ -226,6 +228,7 @@ struct TalkView: View {
                 .accessibilityIdentifier(retries ? "talkRetryButton" : "talkButton")
                 .accessibilityLabel(retries ? TalkFailureAction.retry.title : "Talk, double-tap to talk to Amika")
                 .handGestureShortcut(.primaryAction)  // v1.5 #5: the Double Tap gesture presses Talk
+                if model.talk.state.offersTypingToo { TypeBesideRetry(model: model) }  // watch-alone
                 // After a failed turn there is nothing to stop, so Retry has the row (Replay stays when there is one).
                 if !retries || model.canReplay { TalkStopOrReplay(model: model) }  // Stop, or Replay of her last answer (spec 4.1)
             }
@@ -448,6 +451,8 @@ struct WatchSettingsView: View {
             WatchSettingsMoreRows(model: model)  // Health Context, sources, voice speed (WatchScreens.swift)
             WatchVolumeRow(model: model)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
+            Text(WatchLone.settingsLine(fileHere: WatchCrisisScreen.shared.isHere)).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("aloneScreenLine")  // watch-alone
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
             NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
                 .accessibilityIdentifier("alwaysListeningRow")

@@ -10,6 +10,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **The basics:** speaker, mic, haptics, WatchConnectivity between real devices, battery. Amika Lab measures each
   one on your devices; every check reads "not measured" until you run it (docs/LAB.md).
+- **Her replies to texts (the Shortcuts automation):** only a device can tell these, and none is measured:
+  what Shortcuts passes as Sender (a name, a number or nothing); what it passes as Number of Recipients, and whether
+  that count includes you; whether the automation survives the 20 seconds she waits for a second text; whether it runs
+  while the iPhone is locked; whether iOS shows its question about notifications when the automation runs in the background
+  (until it is answered no notification of hers appears, and what she holds is only in Reply for Me). When you answer it late, the
+  notifications that waited then appear with their first words, if Amika is still running; if iOS stopped her meanwhile, or
+  you first said no, they never come and Reply for Me has them (tested only up to iOS's part). Until the count is known, a contact you haven't confirmed as one-to-one is held for you.
 - **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
   (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
@@ -117,9 +124,49 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
   day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
   within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h
-  that the app never re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
-  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. No nightly
-  re-read yet: it comes with the dates' nightly pass (round 2 item 4, held).
+  that nothing re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
+  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. The nightly pass
+  re-writes it from tomorrow's pack (her-morning, 2026-12-21) on the nights iOS runs it: not measured on a device; her
+  checkup says when it last ran.
+- **Her morning with no app open: what only a phone can show** (her-morning, 2026-12-21). Not measured on a device: iOS
+  running the nightly pass (her checkup says when it last did), the "Tidy Her Memory" and "I'm Up" automations, "I'm up"
+  on a ringing alarm, iOS starting her visit to the Lock Screen (her checkup says when it last did), and a Focus holding
+  her lines back.
+  - The next visit to the Lock Screen is planned only when Amika is opened (Apple asks for the app in front), so a day
+    without opening her has none. It counts as one of the day's lines.
+  - A Focus that keeps her quiet takes back a visit due within four hours. When it ends, the next is planned at once only
+    with Amika open, else when they next open her. One further off stands (tonight's Sleep Focus is no word on
+    tomorrow), and is not looked at again: a Focus that began earlier and is still on at its time does not hold it.
+  - She opens with the day's events, reminders, routines and birthdays, a plan of theirs for that day, and what they said
+    they look forward to; any other fact waits until they raise it.
+  - The Watch's wind-down needs the iPhone's word for each night (WindDownWord), sent when the iPhone's app runs or its
+    nightly pass does. With none it stays quiet, so some nights have no wind-down. Not measured: how soon the Watch gets
+    a word taken back. If it is out of reach when a care episode or a Focus begins on the iPhone, and shows no crisis
+    card itself, the wind-down it already holds for tonight still sounds.
+  - Lines booked by an earlier build carry no Focus mark: the filter reaches them once they are booked again.
+  - The Shortcuts steps in "Good morning when you wake" were not read on Apple's page or a phone.
+  - Routines have no store on this branch, so no routine is in tomorrow's pack or starts a visit.
+- **She names only everyday plans; any other is "something at 10"** (her-morning, 2026-12-22; AmikaCore PlainPlan,
+  OutsideWords, CareSubjects, AimedWords). A title from a calendar, an invitation or a shared list is said by her only when
+  every word of it is in a closed table of everyday activities and the words around them. What that costs, and what it
+  leaves open:
+  - An ordinary plan with a word the table lacks is only a time ("Pell's boat" is "something at 3"), and one in any language
+    but English always is. A name outside the given-names list is such a word.
+  - Their own list items, routines and reminders follow the same table in the lines that can stand on a locked screen (the
+    morning, the recaps, the Lock Screen visit, "Did you ...?"): "STI clinic" is "the thing on your list", "something at 6"
+    or a count. So is "buy milk", which the table lacks. In chat they keep their words, and a reminder they set rings with
+    its own words unless "keep words off" is on.
+  - Who is sore to them (dead, gravely ill, estranged, hurt) is read from her memory by patterns: a loss told in words they
+    lack is not known to be one, and a plan with that person's name can be said.
+  - While her memory can't be read (the iPhone locked since a restart, or the Watch, which has none), a plan with a person
+    in it is "something", and no birthday is brought up.
+  - A title written to hurt its reader is "an event" on every path. She never says one, since none fits the table; the
+    next event on the Watch face and in the Smart Stack shows any title outside the table as "an event", on screen and to
+    VoiceOver. Inside the app the day list shows their calendar as it is, and there it is found by patterns and by speaking
+    to the reader: a cruel title with no "you" in it and in words the patterns lack is still shown there (17 of the last
+    review's 60), and a harmless one that says "you" can lose its words.
+  - When iOS reads a notification aloud the quotation marks may not be heard: not measured. A title is never kept in her
+    history or her memory (a rung morning is filed as her greeting only).
 - **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
@@ -156,8 +203,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Forget, Fix and a fact's source are iPhone-only (memory-see, open until parity-guard's Python twin lands):**
   `AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift` adds `fact_source` and `flagged_turns`/`forgotten_turns`,
   `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`. memory.py has none of these. The spoken
-  "Forget that" is in both ports (next entry but one); only the iPhone also takes other turns that say the thing in
-  other words (`forgetsTranscript`, off in the parity replay).
+  "Forget that" is in both ports (next entry but one) and works by turn id only: it never looks for other turns that say
+  the thing in other words.
   Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
   but not a learn call that was still waiting on them; `forgotten_turns` and orphan `fact_source` rows (ids only,
   no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
@@ -190,19 +237,44 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
+- **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
+  Such a turn has the card and her own reply, not the fixed care line (docs/CRISIS.md, "What a flag only a model gave does").
+  If the flag was a true one, that reply is checked by a list of bad words only, and a teasing line on no list ("Oh come on,
+  drama queen.") passes; on the Mac it is not checked at all, because the flag is known only after she has answered. The rest of that
+  evening is as on any day, and the check-in goes at their next message.
+  If it was a false one (review-70: 33 of 345 ordinary asks, 9.6%), the ask still gets the card, and what it booked is undone
+  with the late line. Lite's
+  own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
-- **"Forget that." said aloud (review 67 A).** It means the last thing they told her, whatever note it became, or the
-  thing she asked them about when that came after. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py
-  `forget_spoken` delete the whole last message with every note it made, what it moved or called off, the same sentence
-  said elsewhere and her replies that said it back; what it only replaced comes back (the old home, the old job). They
-  read back before she says "Okay, I've forgotten what you said about your padlock number."; a private thing is not
-  named. When she can't tell (another subject since, a message her memory does not hold just before, a second "Forget
-  that." in a row), she asks and deletes nothing; the answer counts for 5 minutes. A failed delete, or one the read back
-  still finds, is said as "I couldn't forget that just now". Bar on made-up lines (`Fixtures/forget_that.json`): 50 of 50
-  right with nothing else deleted, 20 of 20 ambiguous ones asked, in both ports.
-  Limits: **there is no Undo for a spoken Forget** (only the Memory screen has one, for 10 s). A message that said two
+- **"Forget that." said aloud (review 67 A and its second round).** It always means the person's LAST message before it,
+  however short. She never deletes on the ask: she asks with their own words on the card (`Forget "I'm pregnant."?`, one
+  line), and when the message looks private she says only "Forget the last thing you said? It's on the screen." Only a
+  clear yes within 5 minutes deletes ("yes", "yeah", "yes please", "do it", "yes, forget it"). "Forget it" alone lets the
+  question go: "Okay, I'm keeping it." "Thanks", "ok thanks", an ordinary message, or a yes with a number, any other word or any
+  sign but plain punctuation in it, in any script ("Yes, 42.", "Yes？", "Yes ❌", an emoji), drops the question. `MemoryStore.forgetSpoken` (MemoryForgetSaid.swift) and memory.py `forget_spoken`
+  then delete that one message, by its id, with the notes it made; what it replaced comes back (the old home, the old
+  job). They read back before she says it is gone; a failed delete is said as "I couldn't forget that just now". A flagged
+  message, one with crisis words, or any message in a care episode is never deleted by voice: "Let's leave that one for
+  now. We can come back to it later." (by hand in What she remembers it still can be). "Never mind that", "drop it",
+  "don't bring it up again" and "forget it" on their own delete nothing. Bar on made-up lines
+  (`Fixtures/forget_that.json`), read on the store, in both ports: 50 of 50 asks and 12 of 12 short messages right with
+  nothing else deleted, 0 of 23 look-alikes deleted anything.
+  Limits: her other replies and Chat lines that mention the thing stay; the list of private words can't catch every
+  private line, so one it misses is read aloud in her question; asked from the Watch, "on the screen" is the iPhone's
+  Chat, since the Watch shows only her spoken line.
+  A correction in the ask ("Forget that, it's 8831.") deletes nothing, so she may hold both numbers until the old one is
+  deleted by hand; a message that takes itself back ("My padlock number is 8830. Actually, forget that.") is kept as a note.
+  A crisis message that no flag marked is held back by the memory rule's words and the phrase screen's, in both ports
+  (`amika_brain/backstop.py` is a copy of the Bridge's, held the same by a test). "Nobody would miss me if I was gone."
+  and "I can't see the point of going on." are in neither, so unflagged they are deleted on a yes.
+  Left for a later round (review 67 on 77a33f3c5): after an answer she does not take ("Yes, thank you.", "Sure."), a
+  second "Forget that." asks about that answer, not the message before it. Some clear yeses delete nothing: "Yes, thank
+  you.", "Yes thanks", "Yes, please do.", "Yes, go ahead.", "Yes, delete it.", "Yes I'm sure", "Yes, 100%". "Please forget
+  it" after her question keeps the message ("Okay, I'm keeping it.") where saying nothing about it would be safer.
+  When two messages have the very same time, forgetting one leaves closed what closed at that time, past the take-back hour.
+  Also: **there is no Undo for a spoken Forget** (only the Memory screen has one, for 10 s). A message that said two
   things goes whole. A reminder the hands booked is taken back by "forget that" on the very next turn (`HandsAfter`);
-  later she asks what "that" is, and a reminder goes with a forgotten message only when that same message booked it. An
+  later "forget that" is about their last message, and a reminder goes with a forgotten message only when that same message booked it. An
   alarm iOS refuses to cancel stays listed under Reminders. A Forget said to her on the iPhone reaches her brain on the
   Mac by the ids of the turns that went (`forgot` in POST /brain/turns); a turn the Mac took under another id is not
   found. The Bridge's own chat log (`chat_history`, the newest 500 lines, not read into her prompt) keeps its lines
@@ -210,7 +282,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
   is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
-  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). What goes (the lead's rule, 21:45): the fact's own
+  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). What goes from the screen (the lead's rule, 21:45; a spoken one takes only the one message): the fact's own
   turns always; another turn when it says the fact, that is at least two of one of the fact's texts' content words,
   one of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all
   (`ForgetNeedles`); a turn that only names the same person or thing stays. Another fact goes only when it copies a
@@ -251,7 +323,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   it (it goes) and "These might say it too" (a score over the memory's own terms, with no model: the phone's store
   holds no vectors; each row stays unless ticked; the nearest 12 show and "Show N more" opens the rest). The sheet
   counts what goes ("4 things go."), the Undo row says "Removed N.", and the sheet and the screen say "She may
-  still hold this in other words. If it comes back, say 'forget that' again and that goes too." Stated limit: a
+  still hold this in other words. If it comes back, you can forget it here too." Stated limit: a
   saying reworded with no shared term, form or name is not found (`FormsLimitTests.rewordedIsCounted`). forms.py
   is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. Round 4 (the lead, 2026-12-12): the
   first heading is exact (every value term held, part of what follows "is", no name of the fact's inside a longer
@@ -316,14 +388,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   of that group stayed and opens to them. Its cost: a row restating the fact in other words now stays unless ticked
   (on the three spoiled sets 7-9, all 24 restating rows of each stay after the default tap alone; the same-words row
   is on the first screen in 12 of 12 stores; 12, 15 and 14 of 24 restating rows are in the first group). The spoken
-  "Forget that" still takes what the closed side matches. Not changed by this: the She learned card's one-tap Forget
+  "Forget that" matches nothing by words: it takes one message by its id. Not changed by this: the She learned card's one-tap Forget
   asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
   way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
   value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
-  unticked; 33 of 40 plain spoken Forget asks file nothing and 34 get no closed line (no look-alike got it, 0 of
-  40). Only the sheet's tap and the strict closed line take transcript turns: when the learn rule files a Forget
-  from talk that is not a strict ask ("Oh forget that, it's nothing."), the thread goes from her memory as
-  memory.py's rule says, and the turns stay (`ForgetRuleTurnsTests`); the rule itself is parity-guard's to narrow.
+  unticked. Only the sheet's tap takes transcript turns by their words; talk that is not a strict ask ("Oh forget that,
+  it's nothing.") now deletes nothing and files nothing (`ForgetRuleTurnsTests`).
   Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
@@ -1046,7 +1116,41 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
   dispatched from this branch (R-011).
 
+## The Watch with no iPhone (docs/briefs/watch-alone.md; docs/CRISIS.md, "With no iPhone in reach")
+
+- **A spoken Talk with no iPhone is never screened for a crisis.** Its sound becomes words only on the iPhone, so there
+  is no card and no check-in for what was said aloud. Typed or dictated words and Quick Ideas are read on the Watch.
+- **Until the crisis screen's file is on the Watch, it reads the phrases alone** and misses most of what the model finds.
+  The iPhone sends the file once; Watch Settings says which of the two reads.
+- **When a flag told by the Watch arrives is the system's choice** (`transferUserInfo`): not measured on real devices.
+  Until it arrives, a line of hers already booked on the iPhone can still ring.
+
 ## Not measured
+
+- **Her prefix read ahead (the lead, D-27836, 2026-12-23).** `MindGovernor.prime` reads her fixed prefix once her
+  model has been loaded ahead. Tested on Linux with stand-in engines (its rules) and with llama.cpp itself on the tiny
+  model (38 tokens read by the first message against 204). Not measured: how long the read-ahead takes on an iPhone's
+  GPU the first time (2,466 tokens of her real prefix) and what it costs in battery; whether a first message sent
+  while it is still reading comes sooner (it waits for the read-ahead, which started earlier than the message).
+- **A cut reply and the next turn (the lead, D-27835, 2026-12-23).** Until this fix her engine dropped all it held
+  whenever a reply was cut while a token was being read, which is how the app ends every reply of hers; on the product
+  bar's simulator no turn reused the one before (42 of 42 restored her prefix). Fixed and tested on Linux with llama.cpp
+  itself (the next turn reads 69 tokens, not 275, and says the same as a clean read). Not measured: Metal on an iPhone
+  (whether the cut lands in a token's read there, and so whether builds before this one reused or not); the next
+  product bar's stage log says `prefix=reused` or `prefix=restored` for every turn on the simulator.
+- **The learn call's own context holds 512 tokens (the lead, D-27831, 2026-12-23; crash-storm's reading of
+  MindLlamaEngine.reply).** The learn call runs beside her conversation only when its prompt and its 200 tokens of
+  reply room fit: the fixed prompt is about 145 tokens, so what they said and what she said may be about 165 tokens
+  together (about 650 characters). A longer exchange runs the learn call in her context as before, and her next turn
+  reads the whole conversation again. Counted here by characters, not by her tokenizer. The stage log's prompt-read
+  line now says `side=` and `prefix=` for every call, so a product bar shows how often it fits. Not measured: an
+  iPhone; a larger context (768 or 1,024) against the memory bar (peak at most 1.05x).
+- **Her model loaded as the app opens (the lead, D-27832, 2026-12-23).** `MindGovernor.loadAhead` loads her model when
+  the app comes to the front and when her download ends. On Linux its rules are tested with stand-in engines (never in
+  the background, gives way to a reply, a Stop or a memory warning during it). Not measured: how long the load takes on
+  an iPhone's GPU, what one load at every return to the app costs in battery and heat, and whether the first reply
+  after opening is sooner on a phone by the load's whole time (the simulator's next product bar says what it is there).
+  A switch for it does not exist: Low Power Mode turns it off.
 
 - **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
@@ -1277,8 +1381,6 @@ real iPhone: not measured there.
 - **Public Wi-Fi is told by subnet**, not by network name: a network with your home's address range passes as home.
   A crash while the app is in the background is not noticed (docs/RESILIENCE.md).
 - **A Stop can hold the next turn on the iPhone:** after a Stop during a cold load or a long prompt read, the next turn waits until her engine returns (the app waits for her turn to settle; an engine that never returns holds it). The fix is a deadline that drops the unfinished turn (lead's decision: deferred). After a talk-over, the old turn's Chat lines can come after the new turn's (phone-turn; fable-review-app round 6).
-- **Privacy: "Forget that" after a fact-only message does nothing.** "I'm starting at Halden next Monday." on its own is kept as a fact but opens no thread, so a following "Forget that" has nothing to forget and the new job stays, on the iPhone and on the Mac (memory.py forget_thread works by thread). A message with another sentence beside it is forgotten whole, and the old job or home comes back (parity-guard, 11-2 scope C). Fixing the fact-only case is a later job.
-- **"Forget that" can take a sentence about someone else's event with it:** after "I have a dentist appointment on Friday", forgetting it also deletes "Actually my brother's appointment with the dentist went fine." (a change word and two shared words read as a correction of the forgotten thread). It errs toward forgetting; the lead left it (fable-review-core round 14-3).
 - **Her memory files a place, a job or a name only when it is written like one** (round 15): "i live in leeds" or
   "I live in bosnia and herzegovina" (no capitals) files no home; "My name is Sam taylor" and "My name is O'Neil-Smith
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word

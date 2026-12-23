@@ -104,4 +104,20 @@ final class Flag: @unchecked Sendable {
 extension BrainPersona {
     /// How many of her prompt's messages are fixed (the system prompt and the example exchanges): Mind caches them.
     public var prefixMessages: Int { 1 + 2 * examples.count }
+
+    /// Her fixed prefix, as BrainSession.messages lays it out, and one short message of nobody's, asked for a single
+    /// token, greedy: what MindGovernor.prime reads ahead of their first message (the lead, D-27836). It holds nothing
+    /// the person said and nothing from her memory.
+    public func primeRequest() -> MindRequest {
+        var messages = [MindMessage(role: "system", content: stablePrompt())]
+        for (he, she) in examples {
+            messages += [MindMessage(role: "user", content: he), MindMessage(role: "assistant", content: she)]
+        }
+        let prefix = messages.count
+        return MindRequest(messages: messages + [MindMessage(role: "user", content: Self.primeWords)], prefixCount: prefix,
+                           sampling: .greedy(maxTokens: 1))
+    }
+
+    /// The prime's one message.
+    public static let primeWords = "Hi"
 }

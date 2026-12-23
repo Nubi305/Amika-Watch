@@ -197,6 +197,6 @@ struct ReplyStopTests {
 
     @Test func theAppReadsHerMindThroughIt() throws {
         let source = try String(contentsOf: ModelFetchTests.repo.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)
-        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date()) })") && source.contains("model: hers,"))
+        #expect(source.contains("ReplyStopModel(fitting, stop: ReplyStop(persona: persona), careEpisode: { SpeaksFirstPhone.book.startedEpisode(at: Date()) })") && source.contains("model: hers,"))
     }
 }

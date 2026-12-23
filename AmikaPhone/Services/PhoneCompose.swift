@@ -101,7 +101,8 @@ enum PhoneCompose {
 
     /// Who they meant: a number said out loud, or their contact by that name. nil: no access to their contacts.
     /// Throws `Slow` when Contacts did not answer in time.
-    private static func lookUp(_ said: String) async throws -> HandsCompose.Match? {
+    /// her-messages step 3 reads it too (PhoneHerMessages.queueSend): the number she sends to.
+    static func lookUp(_ said: String) async throws -> HandsCompose.Match? {
         if let n = HandsCompose.number(said) { return .number(n) }
         let store = CNContactStore()
         switch CNContactStore.authorizationStatus(for: .contacts) {

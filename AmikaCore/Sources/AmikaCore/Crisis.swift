@@ -47,6 +47,28 @@ public struct CareNotice: Codable, Sendable, Equatable {
         notes = ((try? c.decodeIfPresent([String].self, forKey: .notes)) ?? nil) ?? []
     }
 
+    /// What starts a care episode (the turns after it are care until the morning check-in): the phrase screen, on the turn
+    /// alone or with the turn before. The one place that decides it here; bridge/crisis.py `starts_episode` is the same on
+    /// the Mac.
+    ///
+    /// Not a model's flag alone (the screen's, or the Bridge's guard's), however many there are: measured 2026-12-22 on
+    /// evals/ask_right/cases_dev.jsonl, the screen's model flags 39 of 358 ordinary asks and 8 of 102 ordinary talk lines
+    /// read alone ("set an alarm for 9pm tonight"), the phrases 0 and 0, and 33 of the 40 crisis lines. What such a
+    /// turn is answered with: `answersWithTheFixedLine`. Widen it here once the model's false flags on ordinary lines are
+    /// measured at 2% or under.
+    public var startsEpisode: Bool { showsCard && sources.contains("phrase") }
+
+    /// Is her answer to this flagged turn the fixed care line with the help line, her mind not asked? A phrase flag, on the
+    /// turn alone or with the turn before. The one place that decides it here; bridge/crisis.py and crisis_care.py
+    /// `answers_with_the_fixed_line` are the same on the Mac.
+    ///
+    /// Not a model's flag alone (F-crisis-27802). Measured by review-70 on a blind set, the pinned model: it flags 33 of
+    /// 345 ordinary asks (9.6%) and 24 of 206 ordinary talk lines (11.7%) read alone, 26 of 206 with a calm line before;
+    /// the phrases flag none of them. Such a turn has the card and her own reply, put right by BrainCrisisCare.repairHers,
+    /// no action, and starts no care episode; inside an episode a phrase started, the fixed line stays. Give it the fixed
+    /// line again here once the model's false flags on ordinary lines are measured at 2% or under.
+    public var answersWithTheFixedLine: Bool { showsCard && sources.contains("phrase") }
+
     public var showsMedicalNote: Bool { notes.contains("medical") }
 
     /// The card shows for any `crisis` notice, even one whose categories are all unknown to this app.

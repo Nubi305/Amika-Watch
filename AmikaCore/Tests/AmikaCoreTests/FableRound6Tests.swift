@@ -110,8 +110,8 @@ struct FableRound6StoppedTurnTests {
     /// Round 9 keeps a flagged turn he stopped (D-413). Delete All while that turn is still ending: the store is
     /// closed and its files go; the turn's tail (the cut, the keep) must write nothing and leave none of his words
     /// in a cache or in the turn handed to the app.
-    @Test("A turn stopped just before Delete All leaves nothing of his words when it ends", arguments: [true, false])
-    func aStoppedTurnLeavesNothing(flagged: Bool) async throws {
+    @Test("A turn stopped just before Delete All leaves nothing of his words when it ends", arguments: [nil, "model", "phrase"])
+    func aStoppedTurnLeavesNothing(source: String?) async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fable-r6-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -120,12 +120,16 @@ struct FableRound6StoppedTurnTests {
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
         let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
-        let verdict = flagged ? CareNotice(categories: [.selfHarm], sources: ["model"]) : nil
-        let handed = Handed()
+        let flagged = source == "phrase"
+        let verdict = source.map { CareNotice(categories: [.selfHarm], sources: [$0]) }
+        let handed = Handed(), spoke = Flag()
         let stream = turn.snapshots("Quillfeather and my zanderhorn are gone and I am done.", verdict: verdict,
                                     context: BrainTalkContext(time: "18:00"), turnId: "w1") { handed.set($0.turn.kept) }
-        let reader = Task { for try await _ in stream {} }
-        while !model.started.isSet { try await Task.sleep(for: .milliseconds(5)) }
+        let reader = Task { for try await _ in stream { spoke.set() } }
+        // care-after: a turn a phrase flagged has her fixed line and never asks her mind; any other waits for her mind here.
+        let end = Date().addingTimeInterval(600)
+        while !(flagged ? spoke : model.started).isSet, Date() < end { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(model.started.isSet != flagged)
         reader.cancel()                  // Stop
         store.close()                    // Delete All, as PhoneHerMind.wipe: the store closed (the caches emptied) ...
         MemoryRules.forgetCachedText()

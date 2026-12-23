@@ -1,10 +1,9 @@
 import Testing
 @testable import AmikaCore
 
-/// Blind round 64-4: only the sheet's tap and the strict closed line ("Forget that.") remove transcript turns. When
-/// the old spoken learn rule files a Forget from talk that is not a strict ask ("Oh forget that, it's nothing."), the
-/// thread it takes goes from memory as before (the rule is parity-guard's, memory.py's), but the turns stay.
-@Suite("A Forget filed by the learn rule leaves the transcript")
+/// Only "Forget that" as the whole message, and a yes to her question, delete anything (review 67's follow-up): talk with
+/// "forget that" in it goes through the learn rules and nothing goes.
+@Suite("Learning from talk about forgetting deletes nothing")
 struct ForgetRuleTurnsTests {
     typealias T = MemoryStoreForgetTests
     static let exam = "I have a pottery exam at the old granary on Friday."
@@ -20,11 +19,13 @@ struct ForgetRuleTurnsTests {
 
     @Test(arguments: ["Oh forget that, it's nothing.", "Please don't let me forget that.", "Forget that, and tell me about the weather."])
     func notStrictTheTurnsStay(_ said: String) throws {
-        #expect(MemoryRules.forget.test(said) && !ForgetSpoken.isStrict(said), "the case is the rule firing on talk")
+        #expect(!ForgetSpoken.isStrict(said))
         let (store, _) = try store()
+        let threads = try store.threads()
         try T.say(store, "b", said, at: T.noon - 300)
         #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'a'")).isEmpty, "the turn went: \(said)")
         #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'b'")).isEmpty)
+        #expect(try store.threads() == threads && !threads.isEmpty)
     }
 
     @Test func theStrictLineStillTakesTheTurns() throws {

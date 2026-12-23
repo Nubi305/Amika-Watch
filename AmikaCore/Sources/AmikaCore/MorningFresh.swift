@@ -18,11 +18,11 @@ public enum MorningFresh {
     }
 
     /// The pending morning lines to re-write at `now`: inside `factsAhead`, with their greeting kept, and with no facts
-    /// yet or facts `refreshAfter` old. Soonest first.
-    public static func due(_ ledger: SpeaksFirstLedger, now: Date) -> [SpeaksFirstBooking] {
+    /// yet or facts `olderThan` old (the nightly pass has just read the day: 0). Soonest first.
+    public static func due(_ ledger: SpeaksFirstLedger, now: Date, olderThan: TimeInterval = refreshAfter) -> [SpeaksFirstBooking] {
         ledger.bookings.filter { b in
             b.kind == .morning && !b.filed && b.greeting != nil && addsFacts(ring: b.fireDate, now: now)
-                && (b.factsAt.map { now.timeIntervalSince($0) >= refreshAfter } ?? true)
+                && (b.factsAt.map { now.timeIntervalSince($0) >= olderThan } ?? true)
         }.sorted { $0.fireDate < $1.fireDate }
     }
 

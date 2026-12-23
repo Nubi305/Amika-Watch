@@ -19,6 +19,7 @@ enum PhoneForget {
     static func forgot(_ gone: MemoryForgotten) {
         // Her session's history: the next prompt cannot bring it back in the same talk.
         PhoneHerMind.shared.turn?.forget(gone)
+        PhoneTomorrow.clear()  // her-morning: the pack may hold it; the next read builds it without
         // The learn queue (file and a call in flight).
         Task { await PhoneMemoryAccess.forgot(gone) }
         // Chat on screen (its file follows through PhoneWiring.chatChanged), and the file itself, which may hold

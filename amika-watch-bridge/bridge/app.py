@@ -144,7 +144,7 @@ def create_app(
                                           medical_question=medical_question,
                                           crisis=crisis is not None and backstop.matches(body.text))
         # Crisis care (D-31, bridge/crisis.py): the guard reads the user's words while OpenAmika answers; it holds
-        # a mind's words to the closed list on a flagged turn (care_reply.py), and waits at most CRISIS_WAIT_MS for it once the reply is here.
+        # a mind's words to the closed list on a turn the phrases flagged (care_reply.py), and waits at most CRISIS_WAIT_MS for it once the reply is here.
         screening = crisis.start(body.text, medical=medical_question, session=body.session_id) if crisis is not None else None
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
         # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
@@ -177,6 +177,8 @@ def create_app(
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
+                if verdict is not None:
+                    verdict.vetted(care)
                 return care
             if screening is None:
                 if verdict is not None:
@@ -220,8 +222,8 @@ def create_app(
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
                 if screening is not None or vetted or verdict is not None:
                     answer.care = await care_for_turn()
-                    # care-after, message E: a flagged turn says no words of a mind's that are not on the closed list
-                    if asked is None and seen is None and care_reply.flagged(answer.care, screening) \
+                    # care-after, message E: a turn the phrases flagged says no words of a mind's off the closed list
+                    if asked is None and seen is None and care_reply.fixed(answer.care, screening) \
                             and not care_reply.stands(hers.text):
                         hers.text = care_reply.LINE
                         answer = answer.model_copy(update={"text": care_reply.LINE, "audio_base64": None,

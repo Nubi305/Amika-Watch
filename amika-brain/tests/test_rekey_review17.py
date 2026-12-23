@@ -72,11 +72,13 @@ def holding(store, word):
             if word in t]
 
 
-def test_17_1_a_corrected_thread_said_again_then_forgotten_leaves_nothing(tmp_path):
-    store = opened(old(tmp_path, CORRECTED))
-    store.learn_from("I’ve got my driving test on Friday.", at=START + DAY + 60)
-    store.learn_from("Forget that.", at=START + DAY + 120)
-    assert holding(store, "driving") == []
+def test_17_1_a_corrected_thread_said_again_then_forgotten_is_as_it_was(tmp_path):
+    store, line = opened(old(tmp_path, CORRECTED)), "I’ve got my driving test on Friday."
+    before = holding(store, "driving")
+    store.add_turn("again", line, "Mm.", "Mm.")
+    store.learn_from(line, at=START + DAY + 60, turn_id="again")
+    assert store.forget_thread(at=START + DAY + 120)
+    assert holding(store, "driving") == before
 
 
 def test_17_2_a_long_allergy_line_cut_before_its_quote_stays_and_is_held_twice_written_down(tmp_path):

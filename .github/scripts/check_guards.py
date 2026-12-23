@@ -839,12 +839,32 @@ def start_state_only_in_debug(root: Path) -> list[str]:
     return problems
 
 
+HER_MESSAGES_TURN_DEEDS = re.compile(r"PhoneHerMessages\.shared\.(command|sendOrder)\(")
+
+
+def her_messages_never_from_an_intents_turn(root: Path) -> list[str]:
+    """review-65 MUST 8: in PhoneHands, the person's order about the people she answers and a send-a-text order are
+    read only on their own turn: each `if` that reads one also tests `!notTheirsTurn` (an App Intent's turn never adds
+    a contact or an order, and never queues a text)."""
+    f = root / "AmikaPhone" / "Services" / "PhoneHands.swift"
+    if not f.exists():
+        return []
+    code = lex_swift(f.read_text()).code
+    problems = []
+    for number, line in enumerate(code.split("\n"), start=1):
+        if HER_MESSAGES_TURN_DEEDS.search(line) and "!notTheirsTurn" not in line:
+            problems.append(f"{rel(root, f)}:{number}: PhoneHerMessages.shared.{HER_MESSAGES_TURN_DEEDS.search(line).group(1)} "
+                            "read without !notTheirsTurn (an App Intent's turn must never order her texts)")
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_count_then_index_in_live_chat_tests, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
           no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests,
-          no_int_that_overflows_on_the_watch, start_state_only_in_debug]
+          no_int_that_overflows_on_the_watch, start_state_only_in_debug,
+          her_messages_never_from_an_intents_turn]
 
 
 def run(root: Path) -> list[str]:

@@ -30,7 +30,11 @@ def step_named(job: dict, part: str) -> dict:
 
 def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_probe_asks():
     job = COMPILE["jobs"]["apple"]
-    assert job["runs-on"].startswith("macos") and job["timeout-minutes"] <= 60
+    assert job["runs-on"].startswith("macos") and job["timeout-minutes"] <= 90
+    # The job's limit has to hold its own steps: run 51129411429 (attempt 9) built for 23 minutes, probed the iPhone for
+    # 34, and at a 60-minute limit the Watch probe was cut 4 minutes in and the job's log was not kept.
+    probes = step_named(job, "Probe (the iPhone")["timeout-minutes"] + step_named(job, "Probe on the Watch")["timeout-minutes"]
+    assert job["timeout-minutes"] >= probes + 30
     builds = [step for step in job["steps"] if "build-for-testing" in step.get("run", "")]
     script = "\n".join(step["run"] for step in builds)
     for scheme, platform in (("AmikaPhone", "iOS Simulator"), ("AmikaWatch", "watchOS Simulator")):
