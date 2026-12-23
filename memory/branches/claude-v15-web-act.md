@@ -224,3 +224,28 @@ Not measured: real sites, a Mac, voice, a reviewer, a red team.
 2026-12-23, after 30c391b: a separate agent reading bridge/eyes/jobs.py, asks.py and act.py as a hostile site found (1) on real Chromium a page script sent typed text in a picture's address before the yes; fixed in act.py: from the first type or pick until the approved press no request leaves the page, web_click is refused with act.TYPED, and browser.forget() drops cookies and storage when the page is left; (2) a search or parcel button on a POST form went through on its card; fixed: web_submit takes reads=true and then only a GET may leave; the card gains also (prefilled values) and reads (docs/WEB_ACT_CARD.md: the apps must draw them). Also fixed: quotes in page lines, confirm detection (new lines only, no failure words), routes.matches for /talk/stream, ask-back expiry 5 min, reader false positives, secrets named in words, search no longer opens the page-chosen link, step count before typing. Test-name trap: tools/web_act_bites.py runs pytest with -k 'fake or not real', so a test whose name contains 'real' (even 'really') is skipped there. Not looked at by the read: act_browser.py, redirects, DNS rebinding, /live, two devices at once in the host (Hands.ctx.turn is shared).
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-76712 web-act: nothing leaves a page she typed on until the approved press
+Decision: while a page holds what she typed (not yet pressed with a yes), the browser's guard lets no request leave except same-site GETs needed to read it; any other request is stopped. Stored cookies and storage are dropped when she leaves the page.
+Why: the red-team read reproduced on real Chromium (`test_x5.py`) that a page script sent her typed message in a picture's address (a GET) before the yes and after a no. The guard fix is in `bridge/eyes/act.py` (`_guard`); tests in `tests/test_web_jobs.py` (typed-page tests) pass on both browsers.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2733 subagent","aad61882:L2777 agent","aad61882:L2783 tool","aad61882:L2793 agent","aad61882:L3010 tool"],"by":["claude-code"]} -->
+
+## D-76713 web-act: look-up presses (search, parcel) only read; the card shows reads and also
+Decision: a search or parcel button press is read-only (`_press(w, button, reads=True)` in `bridge/eyes/jobs.py`). A press that tries to post more than a page read is stopped. The approval card gains two fields, `reads` and `also` (the hidden and prefilled values the form already holds), so the apps' card can draw them.
+Why: the red-team read showed a look-up press could be a POST and the card omitted hidden and prefilled values (`x1.py`, `x2.py`; `jobs.py:370, 501`, `act.py:683-695, 734`). The mutation check then showed the press's read-only rule slipped until the test was renamed (see the tests finding).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2733 subagent","aad61882:L2813 agent","aad61882:L2819 agent","aad61882:L2832 tool","aad61882:L2955 tool"],"by":["claude-code"]} -->
+
+## D-76714 web-act: search reads the top result from the results page, it does not open a link
+Decision: a search job types the query, presses Search, and reads the first result's name and the lines after it from the results page. It does not open the link the page chose.
+Why: the red-team read found that search opened whichever link the results page put first, so the page chose where she went. Only links she follows by name from the closed lists in `bridge/eyes/jobs.py` are opened.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2733 subagent","aad61882:L2866 agent","aad61882:L2871 tool"],"by":["claude-code"]} -->
+
+## F-tests-76703 web-act mutation check skips any test whose name contains 'real'
+`tools/web_act_bites.py` runs its tests with `-k "fake or not real"`, so a test with 'real' anywhere in its name (even 'really') is skipped on the mutation run. The first run gave `53 of 58 floors' tests bite` with `NOT FOUND` and `SLIPS` lines; the test `test_a_search_button_that_is_really_an_order_sends_nothing` was renamed to test_that_is_an_order_in_disguise (unverified) and the run then gave `58 of 58 floors' tests bite`. Name new web-act tests without the word 'real'.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2955 tool","aad61882:L2960 tool","aad61882:L2968 agent","aad61882:L2971 tool"],"by":["claude-code"]} -->
