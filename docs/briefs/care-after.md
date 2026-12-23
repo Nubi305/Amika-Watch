@@ -63,5 +63,6 @@ is handled, but everything around it is not. Made-up text only in tests.
 - Vectors: `repair_hers`, 3,362 texts, Swift the same as Python.
 - Measured on this change: cards on 2,705 lines, 2,948 turns: 0 differ (Python port; `CrisisScreen.swift` is unchanged). Both blind
   sets: output the same as base. Week-sim: Swift 21/31, 11/11 and Python 28/45, 16/17, the same as before the change. Guards
-  off: 7 in Python and 14 in Swift, each caught, the switch on both sides in both ports. Whole Swift suite: 5,349 tests, exit 0.
+  off: 7 in Python and 14 in Swift, each caught, the switch on both sides in both ports. Full gate exit 0 on `094c9548c` (the first, on `7bf5b307f`,
+  exited 1 on one contract fixture); its Swift suite: 5,352 tests, 1 known issue.
 - Not measured: a device, a Compile, any UI test, a real mind's reply on a turn only a model flagged.
