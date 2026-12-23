@@ -71,3 +71,19 @@ Why the substring version was wrong: its patterns are regexes (for example 'mon(
 Report: docs/briefs/week-sim/REPORT-RC3.md; harness added asks.py/runasks.py (62 asks), deeds.py/rundeeds.py (16 deed claims), weeksim -DRC3. Stand-in mind, no model, no crisis screen model, nothing with the app closed. Recall given 21/31 (same as fb84ea9; memory-max was 24/31). Wrong things said as true 5/20 (stale facts never retired, MemoryStore.swift:887). Asks right first time 49/62, the same as fb84ea9: 12 turns taken as talk, 2 sent to 'needs a Mac', one wrong deed (two timers asked, one 28-minute timer). Deed claims reaching them: 2/16 Swift on the Mac-away path (BrainChoice.swift:1226), 1/16 Python. She writes nothing first in 7 days by default (SpeaksFirst.swift:692). Fixed since fb84ea9: the careless line on the flagged turn is dropped, the turn after gets a care line, the check-in survives a clear turn, nothing from the flagged evening is kept as a fact.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-51002 Week-sim report and harness go to claude/v15-week-sim as docs and notes only, pushed with [skip ci]
+Decision: the week-sim report, harness and outputs are pushed to claude/v15-week-sim under docs/briefs/week-sim/ with [skip ci]. No app code is changed and no gate is run for them.
+Why: the lead asked for the report and the harness changes to be pushed to the branch. The agent's own reason: "the harness is 642 lines, too long to paste, and the scratch copy would be lost with this container."
+
+<!-- librarian {"since":"2026-12-23","evidence":["745ab913:L650 agent","745ab913:L683 tool","745ab913:L885 agent","745ab913:L889 agent"],"by":["claude-code"]} -->
+
+## F-week-sim-51003 week-sim harness: fakemind port already in use after an earlier run
+Running sim/runasks.py or sim/rundeeds.py a second time failed with `OSError: [Errno 98] Address already in use` from sim/fakemind.py, because the stub mind from the earlier run was still running. Fix: `pgrep -f "sim/fakemind.py" | xargs -r kill` before a run; the runners now call mind.close() after the run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["745ab913:L775 tool","745ab913:L780 agent"],"by":["claude-code"]} -->
+
+## F-week-sim-51004 week-sim harness on release candidate 3 (7b971b613): SpeaksFirstLedger has no cancelCheckIn
+weeksim's main.swift did not build on 7b971b613: `value of type 'SpeaksFirstLedger' has no member 'cancelCheckIn'` at main.swift lines 83 and 89. On that tree the check-in cancel runs inside turnEnded (SpeaksFirst.swift line 1535): a flag only a model gave cancels the pending check-in. Harness fix: an `#if !RC3` guard around the old cancel call, and `#if RC3` for the gate built with the settings' budget and cooldown. Build the RC3 variant with `-Xswiftc -DRC3`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["745ab913:L811 tool","745ab913:L824 tool","745ab913:L828 agent","745ab913:L829 tool"],"by":["claude-code"]} -->
