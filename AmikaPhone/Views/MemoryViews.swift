@@ -1170,11 +1170,16 @@ final class MemoryLearnedCards {
     var tapping: Bool { asking.map { busy.contains($0.ask.entry.key) } ?? false }
 
     /// What a card's Forget comes to, worked out off the main actor.
-    private enum Step: Sendable { case gone, ask(ForgetPlan, changed: Bool) }
+    private enum Step: Sendable { case gone([String: String]), ask(ForgetPlan, changed: Bool) }
+
+    /// What the lines still shown say now that a fact went ([:]: her memory could not be read, they stay as they are).
+    nonisolated private static func gone(_ store: MemoryStore, _ shown: [MemoryEntry]) -> Step {
+        .gone((try? store.stillLearned(shown)) ?? [:])
+    }
 
     /// One tap: only the fact and the words it was just said in; checked again at the tap. Changed since to a plan
     /// that takes more: nothing goes and the confirm shows it.
-    nonisolated private static func oneTap(_ store: MemoryStore, key: String, plan first: ForgetPlan) -> Step {
+    nonisolated private static func oneTap(_ store: MemoryStore, key: String, plan first: ForgetPlan, shown: [MemoryEntry]) -> Step {
         var plan = first
         for _ in 0..<2 {
             switch try? store.forget(key: key, shown: plan) {
@@ -1182,20 +1187,20 @@ final class MemoryLearnedCards {
                 if now.reachesBeyond { return .ask(now, changed: true) }
                 plan = now
             default:
-                return .gone
+                return gone(store, shown)
             }
         }
-        return .gone
+        return gone(store, shown)
     }
 
     func forget(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
         guard !busy.contains(entry.key), let store = PhoneMemoryAccess.store() else { return }
         busy.insert(entry.key)
-        let key = entry.key
+        let key = entry.key, shown = cards.flatMap(\.entries)
         MemoryPlanLoad.start({ () -> Step in
-            guard let plan = try? store.forgetPlan(key: key) else { return .gone }
+            guard let plan = try? store.forgetPlan(key: key) else { return MemoryLearnedCards.gone(store, shown) }
             if plan.reachesBeyond { return .ask(plan, changed: false) }
-            return MemoryLearnedCards.oneTap(store, key: key, plan: plan)
+            return MemoryLearnedCards.oneTap(store, key: key, plan: plan, shown: shown)
         }) { [weak self] step in
             self?.landed(step, entry: entry, card: card)
         }
@@ -1204,11 +1209,12 @@ final class MemoryLearnedCards {
     func confirmAsked(_ also: Set<String> = []) {
         guard let asked = asking, !busy.contains(asked.ask.entry.key), let store = PhoneMemoryAccess.store() else { return }
         let entry = asked.ask.entry, shown = asked.ask.plan, listed = asked.ask.plan.listed(also), card = asked.card
+        let up = cards.flatMap(\.entries)
         busy.insert(entry.key)
         MemoryPlanLoad.start({ () -> Step in
             switch try? store.forget(key: entry.key, shown: shown, also: listed) {
             case .changed(let now?)?: return .ask(now, changed: true)  // shown again, nothing removed
-            default: return .gone
+            default: return MemoryLearnedCards.gone(store, up)
             }
         }) { [weak self] step in
             self?.landed(step, entry: entry, card: card)
@@ -1223,9 +1229,11 @@ final class MemoryLearnedCards {
             return
         }
         switch step {
-        case .gone:
+        case .gone(let lines):
             if asking?.ask.entry.key == entry.key { asking = nil }
             answered(entry, in: card)
+            for i in cards.indices { cards[i].now(lines) }
+            cards.removeAll { $0.entries.isEmpty }
         case .ask(let plan, let changed):
             asking = (MemoryForgetAsk(entry: entry, plan: plan, booked: PhoneMemoryAccess.booked(mentioning: plan),
                                       changed: changed), card)

@@ -1,0 +1,316 @@
+# A fourth blind set, by a separate writer who had not seen the rules, the code or the other sets.
+# Every person, pet and place in it is made up.
+# Not to be tuned on before its first score.
+
+@ g01
+[s] morning
+[t] ugh barely slept, Teodor was up at 4 again with his teeth. [t] thats my little one hes nine months
+[q] is it ok to give them cold cucumber to chew on
+[t] his nan swears by it but shes also the one who put whisky on my gums in 1991 so
+= person: teodor teeth
+= person: little nine months
+
+@ g02
+[t] Got the letter today!! They're giving me the allotment on Pinder Lane after four years on the list
+[r] haha thank you
+[t] First thing going in is rhubarb, I could eat rhubarb till it came out my ears
+[o] remind me at 6 to ring Maureen
+= home|about|plan|goal: allotment pinder
+= like: eat rhubarb
+
+@ g03
+[s] yo
+[s] bored
+[q] whats the tallest rollercoaster in the world
+[q] would u go on it
+[s] lol fair
+
+@ g04
+[t] so i handed my notice in at the garage today and i feel sick and brilliant at the same time, ive been there eleven years. [t] im starting at a place that does up old narrowboats on the 4th of january
+[q] do you think i was mad to do it
+[t] my wife Oona says i've been a different man since sunday
+= plan|work: narrowboats 4th january
+= person: wife oona
+
+@ g05
+[t] can't stand coriander. [t] tastes like a bar of soap someone's already used
+[q] what can I put in a dhal instead
+[r] ooh that's a good shout
+[t] I'm cooking for my sister Pilvi on Saturday, she's just come back from two years in Lisbon
+= dislike: stand coriander
+= plan: cooking pilvi saturday
+= person: sister pilvi
+
+@ g06
+[o] set a timer for 12 minutes
+[s] pasta's on
+[q] how much salt is too much salt
+[o] ok and tell me a joke while i wait
+[r] that was terrible
+
+@ g07
+[t] Took Biscuit to the vet and it's his kidneys. [t] He's fourteen, the vet said special food and to keep an eye on him
+[q] Do cats mind changing food at that age?
+[t] He was my husband's cat really. [t] Desmond died the spring before last
+[r] Thank you dear, that is kind
+= pet: biscuit vet|kidneys
+= person: desmond died
+
+@ g08
+[t] i got into nursing!!!!! [t] kelvarne uni starting september
+[t] mum cried in the tesco car park
+[q] do i need to buy my own stethoscope
+[t] ill be the first one in our family to go to uni so no pressure
+= work|plan|goal: nursing|kelvarne uni|september
+= about: first family uni
+
+@ g09
+[q] what's sushi rice, is it different to normal rice
+[q] and do people really eat eel
+[s] huh. [s] my flatmates are ordering in and i'm just staring at the menu
+[t] i'm allergic to shellfish so i have to be careful with that sort of thing
+= about: allergic shellfish
+
+@ g10
+[t] I've been doing the crossword with my coffee every morning since I retired. [t] Forty one years on the buses, I was a driver
+[t] Now I can't get going without it
+[q] Seven letters, 'reluctant', ends in H?
+[r] No that doesn't fit, you're hopeless at these
+= about|like: crossword morning
+= work|about: forty one buses
+
+@ g11
+[t] ok so update the flat fell through again, the seller pulled out, so we're staying at Rubens mums in Oxley till at least march and im living out of two suitcases
+[s] honestly could scream
+[q] can they just do that?? legally
+[t] ruben's my fiancé btw dont think i said
+= home: rubens mums oxley|march
+= person: ruben fiancé
+
+@ g12
+[t] i really want to run the Hallow Bay half next october. [t] i've never run further than the bus stop
+[q] how do you even start
+[o] nag me about it on tuesdays
+[t] i hate running in the rain tho so go easy on me in winter
+= goal|plan: run hallow half
+= dislike: hate running rain
+
+@ g13
+[s] it's chucking it down here
+[s] there's half a lasagne and one sad courgette in the fridge
+[q] dinner ideas?
+[s] nah i'll just have toast
+
+@ g14
+[t] I used to be mad on black coffee, six cups a day, but the doctor's put me off it and honestly I've gone right off the taste
+[q] Does peppermint tea have caffeine in it?
+[t] I'm on peppermint tea now and I actually love the stuff
+= like: peppermint love
+= dislike: coffee off taste
+
+@ g15
+[t] my dad's having his hip done on thursday at st brannocks. [t] he's pretending he's not scared
+[q] how long do they keep you in for a hip
+[t] i'm driving up wednesday night to be with him
+[s] anyway
+= person|plan: dad hip thursday
+= plan: driving wednesday
+
+@ g16
+[t] we got a puppyyyy
+[t] shes a whippet cross and her name is Pickle Rick no wait the kids changed it again its Waffle
+[q] how often do they wee at 8 weeks
+[r] every HOUR?? omg
+= pet: waffle
+
+@ g17
+[t] I teach year 4 at a little school out past Tamsworth Fen, twenty nine of them this year and only one of me
+[t] ofsted's coming monday so that's my weekend gone
+[o] Read me something calming
+[r] You've got a nice voice for that
+= work: teach year 4
+= plan|work: ofsted monday
+
+@ g18
+[q] do you like jazz
+[q] who invented it
+[q] is it true they made it all up on the spot
+[t] my grandson Idris plays the trumpet in a band and he keeps trying to get me into it. [t] I'd sooner listen to a bin lorry reversing
+= person: grandson idris trumpet
+
+@ g19
+[t] moved to Port Ellery on friday!! [t] still cant find the kettle
+[q] whats good near the harbour
+[t] its just me and my snake here so its nice and quiet
+[t] hes called Kevin. [t] corn snake. [t] hes 6
+= home: port ellery
+= pet: kevin|snake
+
+@ g20
+[t] Honestly nothing beats a night drive with the windows down and no idea where you're going
+[s] felt like that tonight
+[q] what song should I put on
+[r] nah too slow, try again
+= like: night drive
+
+@ g21
+[t] dentist is the 14th at half nine. [t] i've been putting it off for three years because of the drill noise
+[o] remind me the night before
+[q] can u ask them to knock you out
+[t] my mate Shanice works there on reception so at least theres a friendly face
+= plan: dentist 14th
+= person: mate shanice reception|works
+
+@ g22
+[t] i'm vegetarian by the way so stop telling me to roast a chicken
+[r] sorry that was snappy
+[t] since i was 12, we lived next to a farm and i made friends with a pig
+[q] what's a good sunday lunch then
+= about|dislike: vegetarian
+
+@ g23
+[t] Me and Carys split up. [t] Seven years
+[s] I don't really want to talk about it tonight
+[o] Just put some rain sounds on please
+[t] She's keeping the flat so I'm on my brother Emrys's sofa for now
+= person|about: carys split
+= home: emrys sofa
+
+@ g24
+[t] im thinking of training to be a plumber
+[q] how long does it take
+[q] what do they earn
+[t] actually scrap that i spoke to my cousin and its electrician im going for, college said i can start the evening course in february
+[r] ha yeah ill try not to zap myself
+= goal|plan|work: electrician|evening course
+
+@ g25
+[s] hiya
+[s] im so tired today
+[s] what if we just lived on the moon
+[q] would there be naps
+[r] ur funny
+
+@ g26
+[t] Diagnosed with type 2 diabetes last month, so the biscuits have had to go. [t] I miss a custard cream more than I miss my ex
+[q] Is a banana alright?
+[t] The nurse wants me down to twelve stone by the summer and I've told her I'll do it
+= about: type 2 diabetes
+= like: custard cream miss
+= goal: twelve stone summer
+
+@ g27
+[t] hey so my roommate Dashiell just got engaged and hes asked me to be best man
+[t] weddings june 19th in his parents barn
+[q] how long should a speech be
+[t] i get so nervous talking in front of people my hands go numb
+= person: dashiell engaged|roommate
+= plan: june 19th
+= about: nervous talking people
+
+@ g28
+[t] Big fan of anything with a murder in it. [t] Books, telly, podcasts, the lot
+[q] any good ones set on a train
+[t] not gory though i can't do gory, i have to leave the room
+[o] add milk to my shopping list
+= like: fan murder
+= dislike: can't gory
+
+@ g29
+[t] right im on nights this week at the bakery so if im grumpy thats why
+[t] i do the sourdough and the rolls, start at 11 finish at 7
+[q] what day even is it
+[s] going bed now night x
+= work: nights bakery
+
+@ g30
+[q] How far is Mars?
+[q] And how long would it take in a car?
+[r] That's a very good answer, thank you
+[t] My granddaughter wants to know, she's six and space mad. [t] Her name's Philippa but she only answers to Captain
+[t] she's staying with us till Sunday
+= person: granddaughter space|six|wants
+= person: philippa captain
+= plan|person: staying sunday
+
+@ g31
+[t] my horse has gone lame again and the farrier cant come til friday. [t] poor old Juniper
+[t] had her since i was 15, im 32 now, thats longer than any man has lasted
+[q] can i ice a hoof
+= pet: horse lame
+= pet: juniper
+= about: 32
+
+@ g32
+[t] flying to Reykjavik on the 2nd of March with my mum for her 60th, she's wanted to see the lights since forever
+[q] what do you pack for that
+[t] i hate flying btw. [t] like properly hate it, i hold strangers hands
+[r] ok that actually helps
+= plan: reykjavik march
+= dislike: hate flying
+
+@ g33
+[t] meeting my friend Aurelio at the climbing wall on thursday
+[q] what do i wear
+[t] oh he's just texted, he can't do thursday, we're going on sunday now instead
+[t] he's a proper climber, i mostly fall off
+= plan: sunday going|climbing
+= person: friend aurelio
+
+@ g34
+[s] so hot today can't think
+[q] is it bad to sleep with a wet towel on you
+[o] turn the volume down a bit
+[s] ta
+
+@ g35
+[t] I've got MS so some days my legs just don't want to know. [t] Today's one of those
+[t] But I swam 20 lengths on Monday, the pool's the one place I feel like me
+[r] You don't have to be so cheerful about it
+[t] I'd love to get to a mile by Christmas
+= about: got ms
+= like: pool feel me
+= goal: mile christmas
+
+@ g36
+[t] my little brother Matteus passed his driving test 5th time lucky lol
+[t] hes already scraped mums car
+[q] how do u get paint off a bumper
+[t] also i failed my chem mock so thats me grounded, resit is the 20th
+= person: matteus driving
+= plan|work: resit 20th
+
+@ g37
+[t] I play bass in a covers band, we're called the Damp Patches, don't laugh
+[r] you laughed
+[t] gig at the Crooked Otter on Friday, first one since the drummer moved to Leeds
+[t] I'm sick to death of playing wonderwall though
+[q] what else would a pub crowd know
+= about|like|work: play bass
+= plan: gig friday
+= dislike: sick wonderwall
+
+@ g38
+[t] used to live in Brackmoor but we've just bought a place up in Lunt Valley, three bedrooms and a leaky roof
+[q] who do you even call about a roof
+[t] my partner Sunniva is seven months gone so it needs doing sharpish
+[t] it's a girl
+= home: lunt valley
+= person: partner sunniva|seven
+
+@ g39
+[t] theres a new lad at work called Olu and i cant stop smiling like an idiot
+[s] help
+[t] i'm a dental nurse so he only ever sees me in goggles
+[q] what do i say to him
+[t] ok i asked him!! [t] we're getting ramen on wednesday
+= person: olu work|lad
+= work: dental nurse
+= plan: ramen wednesday
+
+@ g40
+[q] is oat milk good for you
+[q] what about almond
+[s] just reading the carton while the kettle boils
+[r] you do know a lot
+[o] wake me up at 7 tomorrow

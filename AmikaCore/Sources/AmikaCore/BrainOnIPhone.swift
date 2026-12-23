@@ -329,11 +329,12 @@ public enum BrainOnIPhone {
 }
 
 extension MemoryStore {
-    /// brain.py at its start: the name he told her before (`His name is …` under the "name" fact), "" when none or
+    /// brain.py at its start: the name he told her before (`Their name is …` under the "name" fact), "" when none or
     /// when the store cannot be read.
     public func statedNameFact() -> String {
         guard let fact = (try? facts())?.first(where: { $0.key == "name" }) else { return "" }
-        var name = Substring(fact.text.dropFirst("His name is ".count))
+        guard let lead = fact.text.range(of: " name is ") else { return "" }  // "Their name is ..."
+        var name = fact.text[lead.upperBound...]
         while name.last == "." { name = name.dropLast() }
         return String(name)
     }

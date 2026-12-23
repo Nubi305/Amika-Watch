@@ -16,7 +16,7 @@ _spec = importlib.util.spec_from_file_location("round21_sets", ROOT / "tools/rou
 R = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(R)
 SETS = json.loads(R.FIXTURE.read_text())
-HIS = ("He ", "Their favorite", "Their favorite")
+HIS = ("He ", "They ", "Their favorite")  # kept text calls them "they": no pronoun is guessed
 
 
 def test_each_line_gives_what_was_recorded():
@@ -40,7 +40,7 @@ def test_a_like_that_is_not_his_is_not_filed_as_his(side):
 
 @pytest.mark.parametrize("side", KEEP)
 def test_his_own_likes_still_file(side):
-    assert [i["said"] for i in SETS["traps"][side] if i["got"] != i["facts"]] == []
+    assert [i["said"] for i in SETS["traps"][side] if i["got"] != [M.they_line(f) for f in i["facts"]]] == []
 
 
 def test_another_persons_like_is_not_moved_onto_her_either():

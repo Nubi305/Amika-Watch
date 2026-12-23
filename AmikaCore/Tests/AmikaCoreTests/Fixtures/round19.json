@@ -2464,7 +2464,7 @@
     ],
     "expect": [],
     "got": [
-     "His brother is named Dale."
+     "Their brother is named Dale."
     ]
    },
    {
@@ -2514,7 +2514,7 @@
     ],
     "expect": [],
     "got": [
-     "His son is named Ethan."
+     "Their son is named Ethan."
     ]
    },
    {
@@ -2540,7 +2540,7 @@
     ],
     "expect": [],
     "got": [
-     "His dog is named Bruno."
+     "Their dog is named Bruno."
     ]
    },
    {

@@ -135,7 +135,6 @@ extension MemoryRules {
     /// "What's on tomorrow?", "Am I busy on Friday?": the day is what is asked, not a word beside it.
     static let dayAsked = PyRegex(#"\b(?:who(?:'s|\s+is|\s+am\s+i|\s+are)|what(?:'s|\s+is|\s+have|\s+do|\s+are|\s+am)|anything|am\s+i|are\s+we|do\s+i|do\s+we|have\s+i|have\s+we|got|plans?|busy|free|on)\b"#, ignoreCase: true)
     static let nextQuestion = PyRegex(#"\?\s+|,?\s+(?:and|also|plus)\s+(?=(?:what|which|when|where|who|how|do|does|did|is|are|am|have|has|can)\b)"#, ignoreCase: true)
-    static let allAboutMe = PyRegex(#"\b(?:what|everything|all|anything|tell\s+me)\b[^.?!]{0,30}\b(?:know|remember|learn(?:ed|t)?|got)\s+(?:about|on)\s+me\b"#, ignoreCase: true)
     static let holidays = Set("easter christmas xmas halloween diwali eid ramadan hanukkah passover hogmanay thanksgiving valentine valentines".split(separator: " ").map { stem(String($0)) })
     static let latestWords = stems("latest last lately recent recently news heard hear happening happened happen doing get getting story mention mentioned say said tell told keeping holding hold keep feeling feel these days")
     static let placedStems = stems("work works working live lives living home job new now flat house street road")
@@ -174,8 +173,6 @@ extension MemoryRules {
         let count = was.subtracting(days), then = now.subtracting(later)
         return (!days.isEmpty && !later.isEmpty && days != later) || (!count.isEmpty && !then.isEmpty && count != then)
     }
-    /// What a friend would say first, asked what they know of someone: one note of each, the newest, in this order.
-    static let aboutMeTopics = ["#job", "#home", "#partner", "#pet", "#child", "#sibling", "#travel", "#hobby", "#exercise", "#allergy", "#like", "#project"]
     static let strongShare = 0.6  // of the best fit: what answers a question about as well as the best
     static let maxStrong = 5
     static let near = 1e-9  // two sums of the same words in another order are equal
@@ -287,5 +284,5 @@ extension MemoryRules {
     }
 
     /// memory.py `EARLIER`: an older word of theirs, given beside a later one on the same thing.
-    static func earlierLine(_ text: String, told: MemoryDay) -> String { "Earlier, on \(told.day) \(told.monthName), he said: \"\(text)\"" }
+    static func earlierLine(_ text: String, told: MemoryDay) -> String { "Earlier, on \(told.day) \(told.monthName), they said: \"\(text)\"" }
 }

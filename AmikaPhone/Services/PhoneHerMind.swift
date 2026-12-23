@@ -211,9 +211,10 @@ final class PhoneHerMind {
         self.store = store
         // What waited for her learn call before a suspension or a relaunch is in her memory folder (item 15).
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
-                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: Self.learnsHisWords)
+                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: Self.learnsHisWords,
+                                   asksTheMind: false)  // she learns from their own words (MemoryKnows), not from a guess
         self.learner = learner
-        // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
+        // The "She learned" card in Chat (MemoryViews.swift): what a turn told her, after 20 s of quiet.
         Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
         // a crisis verdict that takes a turn back takes its card with it (memory-see MS-4)
         Task { await learner.setOnTakenBack { ids in Task { @MainActor in MemoryLearnedCards.shared.takenBack(ids) } } }

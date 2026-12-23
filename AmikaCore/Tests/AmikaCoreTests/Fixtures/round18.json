@@ -1063,7 +1063,7 @@
     ],
     "expect": "\\blives? in leeds\\b",
     "got": [
-     "He lives in Leeds."
+     "They live in Leeds."
     ]
    },
    {
@@ -1073,7 +1073,7 @@
     ],
     "expect": "\\blives? in leeds\\b",
     "got": [
-     "He lives in Leeds."
+     "They live in Leeds."
     ]
    },
    {
@@ -1083,7 +1083,7 @@
     ],
     "expect": "\\bfrom new york\\b",
     "got": [
-     "He is from New York."
+     "They are from New York."
     ]
    },
    {
@@ -1095,8 +1095,8 @@
     ],
     "expect": "\\blives? in leeds\\b|\\bname is tobin\\b",
     "got": [
-     "He is named Tobin.",
-     "He lives in Leeds."
+     "They are named Tobin.",
+     "They live in Leeds."
     ]
    },
    {
@@ -1106,7 +1106,7 @@
     ],
     "expect": "\\blives? in north london\\b",
     "got": [
-     "He lives in north London."
+     "They live in north London."
     ]
    },
    {
@@ -1117,8 +1117,8 @@
     ],
     "expect": "\\blives? in central bristol\\b",
     "got": [
-     "He lives in central Bristol.",
-     "He lives with his mum."
+     "They live in central Bristol.",
+     "They live with their mum."
     ]
    },
    {
@@ -1129,7 +1129,7 @@
     ],
     "expect": "\\bfrom the north of england\\b",
     "got": [
-     "He is from the north of England."
+     "They are from the north of England."
     ]
    },
    {
@@ -1139,7 +1139,7 @@
     ],
     "expect": "\\bsmall town near leeds\\b",
     "got": [
-     "He lives in a small town near Leeds."
+     "They live in a small town near Leeds."
     ]
    },
    {
@@ -1149,7 +1149,7 @@
     ],
     "expect": "\\bvillage called thorpe\\b|\\bfrom thorpe\\b",
     "got": [
-     "He comes from a village called Thorpe."
+     "They come from a village called Thorpe."
     ]
    },
    {
@@ -1160,7 +1160,7 @@
     ],
     "expect": "\\bfrom easter island\\b",
     "got": [
-     "He is from Easter Island."
+     "They are from Easter Island."
     ]
    },
    {
@@ -1180,7 +1180,7 @@
     ],
     "expect": "\\blives? in christmas common\\b",
     "got": [
-     "He lives in Christmas Common."
+     "They live in Christmas Common."
     ]
    },
    {
@@ -1191,7 +1191,7 @@
     ],
     "expect": "\\bname is mary jane watson\\b",
     "got": [
-     "He is named Mary Jane Watson."
+     "They are named Mary Jane Watson."
     ]
    },
    {
@@ -1202,8 +1202,8 @@
     ],
     "expect": "\\bname is tobin\\b|\\bcalled tobin\\b",
     "got": [
-     "He is called Tobin.",
-     "His name is Tobin."
+     "They are called Tobin.",
+     "Their name is Tobin."
     ]
    },
    {
@@ -1213,7 +1213,7 @@
     ],
     "expect": "\\bname is tobin vale\\b",
     "got": [
-     "He is named Tobin Vale."
+     "They are named Tobin Vale."
     ]
    },
    {
@@ -1223,7 +1223,7 @@
     ],
     "expect": "\\bdeloitte\\b",
     "got": [
-     "He will be starting at Deloitte on Monday."
+     "They will be starting at Deloitte on Monday."
     ]
    }
   ]

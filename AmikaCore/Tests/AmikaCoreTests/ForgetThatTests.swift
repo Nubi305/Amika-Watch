@@ -168,24 +168,24 @@ struct TakeBackTwiceInOneWriteTests {
 /// "Leeds last week and the new flat is lovel" as his home). The same cases as test_memory_life.py.
 struct PlaceEndsAtThePlaceTests {
     @Test(arguments: [
-        ("I moved to Leeds last week and the new flat is lovely.", "He lives in Leeds (he moved there)."),
-        ("I've moved to Porto on Friday.", "He lives in Porto (he moved there)."),
-        ("I moved to The Hague.", "He lives in The Hague (he moved there)."),
-        ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
-        ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
-        ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
-        ("I am from Leeds and proud of it.", "He said he lives in or comes from Leeds."),
-        ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
-        ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
-        ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),
-        ("I moved to Stow on the Wold last week.", "He lives in Stow on the Wold (he moved there)."),
-        ("I live in Trinidad and Tobago.", "He said he lives in or comes from Trinidad and Tobago."),
-        ("I'm starting at Marks and Spencer next Monday.", "He works at Marks and Spencer now (a new job)."),
-        ("I'm starting at Bed Bath and Beyond in two weeks.", "He works at Bed Bath and Beyond now (a new job)."),
-        ("I moved to Leeds and the flat is tiny.", "He lives in Leeds (he moved there)."),
-        ("I moved to Leeds and I love it.", "He lives in Leeds (he moved there)."),
-        ("I moved to Porto on the 5th.", "He lives in Porto (he moved there)."),
-        ("I live in Leeds and", "He said he lives in or comes from Leeds."),
+        ("I moved to Leeds last week and the new flat is lovely.", "They live in Leeds (they moved there)."),
+        ("I've moved to Porto on Friday.", "They live in Porto (they moved there)."),
+        ("I moved to The Hague.", "They live in The Hague (they moved there)."),
+        ("I moved to Stoke on Trent.", "They live in Stoke on Trent (they moved there)."),
+        ("I live in Leeds with my girlfriend.", "They said they live in or come from Leeds."),
+        ("I live in Newcastle upon Tyne now.", "They said they live in or come from Newcastle upon Tyne."),
+        ("I am from Leeds and proud of it.", "They said they live in or come from Leeds."),
+        ("I'm starting at Halden and I'm scared.", "They work at Halden now (a new job)."),
+        ("I'm starting at Marlow Foods in two weeks.", "They work at Marlow Foods now (a new job)."),
+        ("I've moved to Brighton and Hove.", "They live in Brighton and Hove (they moved there)."),
+        ("I moved to Stow on the Wold last week.", "They live in Stow on the Wold (they moved there)."),
+        ("I live in Trinidad and Tobago.", "They said they live in or come from Trinidad and Tobago."),
+        ("I'm starting at Marks and Spencer next Monday.", "They work at Marks and Spencer now (a new job)."),
+        ("I'm starting at Bed Bath and Beyond in two weeks.", "They work at Bed Bath and Beyond now (a new job)."),
+        ("I moved to Leeds and the flat is tiny.", "They live in Leeds (they moved there)."),
+        ("I moved to Leeds and I love it.", "They live in Leeds (they moved there)."),
+        ("I moved to Porto on the 5th.", "They live in Porto (they moved there)."),
+        ("I live in Leeds and", "They said they live in or come from Leeds."),
     ])
     func aPlaceOrANewEmployerEndsAtThePlace(said: String, fact: String) {
         let kept = MemoryRules.factsFrom(said).filter { ["home", "work"].contains($0.0) }.map(\.2)
@@ -200,9 +200,9 @@ struct IAmEachWayTests {
 
     @Test(arguments: iAm)
     func factsTakeEachWayOfWritingIAm(iAm: String) {
-        for (said, key, fact) in [("\(iAm) from York.", "home", "He said he lives in or comes from York."),
-                                  ("\(iAm) starting at Halden next Monday.", "work", "He works at Halden now (a new job)."),
-                                  ("\(iAm) called Sam.", "name", "His name is Sam.")] {
+        for (said, key, fact) in [("\(iAm) from York.", "home", "They said they live in or come from York."),
+                                  ("\(iAm) starting at Halden next Monday.", "work", "They work at Halden now (a new job)."),
+                                  ("\(iAm) called Sam.", "name", "Their name is Sam.")] {
             let kept = MemoryRules.factsFrom(said).filter { $0.0 == key }.map(\.2)
             #expect(kept == [fact], "\(said)")
         }
@@ -211,12 +211,12 @@ struct IAmEachWayTests {
     @Test(arguments: ["I've", "I have", "i 've", "I’ve"])
     func aMoveTakesEachWayOfWritingIHave(iHave: String) {
         let kept = MemoryRules.factsFrom("\(iHave) moved to Leeds.").filter { $0.0 == "home" }.map(\.2)
-        #expect(kept == ["He lives in Leeds (he moved there)."])
+        #expect(kept == ["They live in Leeds (they moved there)."])
     }
 
     @Test(arguments: ["My name is", "My name's", "My name’s", "my name 's"])
     func hisNameTakesEachWayOfWritingNameIs(nameIs: String) {
-        #expect(MemoryRules.factsFrom("\(nameIs) Sam.").filter { $0.0 == "name" }.map(\.2) == ["His name is Sam."])
+        #expect(MemoryRules.factsFrom("\(nameIs) Sam.").filter { $0.0 == "name" }.map(\.2) == ["Their name is Sam."])
     }
 
     @Test(arguments: iAm)

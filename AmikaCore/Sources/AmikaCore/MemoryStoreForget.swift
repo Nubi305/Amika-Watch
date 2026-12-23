@@ -517,7 +517,7 @@ public struct MemoryEntry: Sendable, Equatable, Identifiable {
     public var id: String { key }
     public let key: String
     public let kind: String
-    public let text: String
+    public internal(set) var text: String
     public let at: Double
     public let eventOn: String?
     public let person: String?
@@ -688,6 +688,43 @@ extension MemoryStore {
         return try entries().filter { keys.contains($0.key) }
     }
 
+    /// The "She learned" card of a turn: what it told her about them, in lines written to them ("You love jazz."); nil when
+    /// that is nothing: a question, an order, small talk, a note of the day, or what she knew already get no card.
+    public func learnedCard(turnId: String) throws -> MemoryLearnedCard? {
+        lock.lock(); defer { lock.unlock() }
+        let kept = try keptBy(turnId: turnId)
+        guard !kept.isEmpty else { return nil }
+        let known = try learnedLines()
+        let entries = kept.compactMap { entry -> MemoryEntry? in
+            guard let line = known[entry.key] else { return nil }
+            var shown = entry
+            shown.text = line
+            return shown
+        }
+        return entries.isEmpty ? nil : MemoryLearnedCard(turnId: turnId, entries: entries)
+    }
+
+    /// What a card says of each fact, by the fact's key.
+    private func learnedLines() throws -> [String: String] {
+        Dictionary(grouping: try knowledge(), by: \.key).compactMapValues { known in
+            var lines = known
+            if lines.count > 1 {  // "Callum is your mate." beside "Your mate Callum is moving out.": the second says it
+                lines.removeAll { l in l.person.map { l.text.hasPrefix("\($0) is your ") } ?? false }
+            }
+            return lines.isEmpty ? nil : lines.map(\.text).joined(separator: " ")
+        }
+    }
+
+    /// What the cards still up may say after a Forget, by key; "" for a line that went with it. One note can hold two
+    /// things ("Wren keeps bees. I love jazz."): a Forget of one takes the note, so the other line must not stay shown.
+    public func stillLearned(_ shown: [MemoryEntry]) throws -> [String: String] {
+        lock.lock(); defer { lock.unlock() }
+        let known = try learnedLines()
+        let kept = Dictionary(try entries().map { ($0.key, $0.text) }, uniquingKeysWith: { a, _ in a })
+        return Dictionary(shown.map { e in (e.key, kept[e.key] == nil ? "" : known[e.key] ?? (kept[e.key] == e.text ? e.text : "")) },
+                          uniquingKeysWith: { a, _ in a })
+    }
+
     /// The facts and turns she holds against her limits.
     public func limits() throws -> MemoryLimits {
         let c = try counts()
@@ -775,7 +812,7 @@ extension MemoryStore {
         if prefix == "life" || prefix == "learned" { return (MemoryRules.keyFor(new, prefix), new) }
         var text = new
         if MemoryRules.keptWords.fullmatch(new) == nil {
-            let lead = ["He asked you to remember", "He said"].first { old.hasPrefix($0 + ": \"") }
+            let lead = ["They asked you to remember", "They said", "He asked you to remember", "He said"].first { old.hasPrefix($0 + ": \"") }
             guard let lead else { return (key, new) }
             var said = Py.strip(new)
             if said.count >= 2, said.hasPrefix("\""), said.hasSuffix("\"") { said = String(said.dropFirst().dropLast()) }
@@ -784,7 +821,7 @@ extension MemoryStore {
         guard let words = MemoryRules.keptWords.fullmatch(text)?.group(1) else { return (key, new) }
         // What she was asked to remember is filed as diet or not by its words, as the rule does.
         var kind = prefix
-        if text.hasPrefix("He asked you to remember"), prefix == "asked" || prefix == "diet" {
+        if text.hasPrefix("They asked you to remember") || text.hasPrefix("He asked you to remember"), prefix == "asked" || prefix == "diet" {
             kind = MemoryRules.isDiet(words) ? "diet" : "asked"
         }
         return (MemoryRules.keyFor(words, kind), text)

@@ -103,7 +103,7 @@ import Testing
     @Test func withLearnOnAnArchivedTalkWaitsForTheLearnCallOnTheGovernorAndWhatItFoundIsKept() async throws {
         let engine = FakeEngine()
         let (c, _) = await channel(mind(engine))
-        #expect(await ask(c, ["id": 2, "op": "start", "learn": true])["ok"] == true)
+        #expect(await ask(c, ["id": 2, "op": "start", "learn": true, "learn_call": true])["ok"] == true)
         let archived = await ask(c, ["id": 3, "op": "archive", "clock": ["mind": "2026-11-20T08:15:00", "store": 1_763_626_500],
                                      "turn_id": "seed-0", "user": .string(Self.said), "reply": "Big week.", "raw": "Big week."])
         #expect(archived["learning"] == true, "\(archived.line())")
@@ -117,7 +117,7 @@ import Testing
         #expect(asked.messages.map(\.content) == [prompt] && asked.messages[0].role == "user" && prompt.contains("2026-11-20"))
         #expect(asked.prefixCount == 0 && asked.sampling == .json(maxTokens: MemoryLearnCall.maxTokens) && asked.sampling.grammar != nil)
         let facts = await ask(c, ["id": 5, "op": "facts"])["facts"]?.array ?? []
-        #expect(facts.contains { $0["text"] == "His sister Wren is moving to Galway." && $0["kind"] == "learned" }, "\(facts)")
+        #expect(facts.contains { $0["text"] == "Their sister Wren is moving to Galway." && $0["kind"] == "learned" }, "\(facts)")
         #expect(await ask(c, ["id": 6, "op": "wait_learning"])["calls"] == 0)  // nothing waits now
     }
 
@@ -127,7 +127,7 @@ import Testing
         let engine = FakeEngine()
         engine.learnAnswer = "```json\n{\"facts\": [\"His sister Wren is moving to Galway.\"]}\n```"
         let (c, _) = await channel(mind(engine))
-        _ = await ask(c, ["id": 2, "op": "start", "learn": true])
+        _ = await ask(c, ["id": 2, "op": "start", "learn": true, "learn_call": true])
         _ = await ask(c, ["id": 3, "op": "archive", "turn_id": "seed-0", "user": .string(Self.said), "reply": "Big week.", "raw": "Big week."])
         let learned = await ask(c, ["id": 4, "op": "wait_learning"])
         #expect(learned["calls"] == 1 && learned["kept"] == 0 && learned["raw"]?.array?.first?.string?.hasPrefix("```") == true)

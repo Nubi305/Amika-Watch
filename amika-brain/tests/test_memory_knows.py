@@ -243,3 +243,110 @@ def test_a_thing_told_is_kept_though_its_last_words_or_first_word_look_like_smal
         assert memory.chunks_from(told) == [told]
     assert memory.told_in("I said jazz") == []
     assert memory.chunks_from("somebody left kippers in the staff fridge") == []
+
+
+@pytest.mark.parametrize("first, then, kind, gone", [
+    ("I love jazz.", "I've gone off jazz.", "dislike", "You love jazz."),
+    ("I love jazz.", "I don't like jazz any more.", "dislike", "You love jazz."),
+    ("I love jazz.", "Actually I hate jazz now.", "dislike", "You love jazz."),
+    ("I love tea.", "I used to like tea, now I can't stand it.", "dislike", "You love tea."),
+    ("I'm really into pottery.", "Gone off pottery lately.", "dislike", "You're really into pottery."),
+    ("I hate kale.", "I used to hate kale but I like it these days.", "like", "You hate kale."),
+    ("I hate olives.", "I tried olives again and I actually like them now.", "like", "You hate olives."),
+])
+def test_a_taste_that_turned_is_known_the_new_way_only(tmp_path, first, then, kind, gone):
+    s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: 1.8e9 + 2e6)
+    s.learn_from(first, at=1.8e9)
+    assert [k.text for k in s.knowledge()] == [gone]
+    s.learn_from(then, at=1.8e9 + 9e5)
+    known = [(k.kind, k.text) for k in s.knowledge()]
+    assert [k for k, _text in known] == [kind] and gone not in [text for _k, text in known]
+    s.close()
+
+
+@pytest.mark.parametrize("said", ["I went off to the jazz club last night.", "Wren's gone off jazz.", "If I'd gone off jazz I'd say.",
+                                  "I don't like the new jazz bar any more.", "The jazz club's gone off a bit.", "I still love jazz now."])
+def test_a_taste_that_did_not_turn_stands(tmp_path, said):
+    s = MemoryStore(tmp_path / "a.sqlite3", clock=lambda: 1.8e9 + 2e6)
+    s.learn_from("I love jazz.", at=1.8e9)
+    s.learn_from(said, at=1.8e9 + 9e5)
+    assert ("like", "You love jazz.") in [(k.kind, k.text) for k in s.knowledge()]
+    s.close()
+
+
+# --------------------------------------------------------------------------------------- as people really type and say it
+@pytest.mark.parametrize("text, kind, line", [
+    ("im 58, live on my own in Tolbrook", "home", "You live on your own in Tolbrook."),
+    ("I work at a garden centre but I want to be a vet", "goal", "You want to be a vet."),
+    ("they put me on nights again", "work", "They put you on nights again."),
+    ("cant see the appeal of golf", "dislike", "You can't see the appeal of golf."),
+    ("ramen all the way for me", "like", "Ramen all the way for you."),
+    ("Crowds are exhausting", "dislike", "Crowds are exhausting."),
+    ("what i cant stick is jazz", "dislike", "What you can't stick is jazz."),
+    ("Do you know, I have never cared for pickles but I love soup", "like", None),
+    ("I've been off the drink six months", "about", "You've been off the drink six months."),
+    ("the cats called Duchess", "pet", "The cat's called Duchess."),
+    ("I'm an only child", "about", "You're an only child."),
+])
+def test_what_people_leave_out_and_run_together_is_read(text, kind, line):
+    assert any(k == kind and (line is None or t == line) for k, t in of(text)), of(text)
+
+
+def test_names_said_after_a_relation_are_theirs(store):
+    say(store, "My son isn't speaking to me. Hamish.")
+    assert ("person", "Hamish is your son.") in known(store)
+
+
+def test_where_a_husband_is_from_is_not_his_name(store):
+    say(store, "My husband is Portuguese")
+    assert not any("Portuguese is" in f.text for f in store.facts()) and ("person", "Your husband is Portuguese.") in known(store)
+
+
+def test_a_word_beside_a_name_is_not_what_they_are_to_them():
+    lines = [t for _, t in of("got my own chair at Curl Up") + of("I'm on my fourth Mallow this month")]
+    assert not any(" is your at" in t or " is your fourth" in t for t in lines)
+
+
+def test_one_long_breath_is_kept_whole():
+    said = "I started at the bakery when I was sixteen and I never left and my sister Nell runs the shop now and " \
+           "I do the early bake and we fight about the radio every single morning because she wants the news and I want music on"
+    parts = chunks_from(said)
+    assert len(parts) > 1 and all(len(p) <= 200 for p in parts) and " ".join(parts).split() == said.split()
+
+
+# ------------------------------------------------------------------------------------------------ what no rule reads
+SORTED = [("home", "Second floor flat, no lift."), ("about", "You've been married to your Alan 40 years.")]
+
+
+@pytest.mark.parametrize("kind, line", SORTED)
+def test_a_line_no_rule_reads_is_sorted_by_its_words(kind, line):
+    assert knows._shape(line) == "" and knows._by_words(line) == kind
+
+
+def test_with_no_word_list_nothing_is_sorted(monkeypatch, tmp_path):
+    monkeypatch.setattr(knows, "_SORTER_FILE", tmp_path / "none.txt")
+    knows._sorter.cache_clear(), knows.sorted_kind.cache_clear()
+    try:
+        assert [knows._by_words(line) for _, line in SORTED] == ["", ""]
+    finally:
+        monkeypatch.undo()
+        knows._sorter.cache_clear(), knows.sorted_kind.cache_clear()
+
+
+@pytest.mark.parametrize("line, sorted_as", [
+    ("Jory drives a lorry for a dairy.", "work"), ("Works nights at the hospital.", "work"), ("He works nights at the hospital.", "person")])
+def test_another_persons_thing_is_never_sorted_as_theirs(line, sorted_as):
+    assert knows.sorted_kind(line)[0] == sorted_as and knows._by_words(line) in ("", "person")
+
+
+@pytest.mark.parametrize("line", ["You'd love a coffee.", "You like it.", "No regrets.", "No offence.", "You went bowling last night.", "You bloody love it."])
+def test_the_words_alone_give_them_no_liking_they_did_not_say(line):
+    assert knows._by_words(line) not in ("like", "dislike")
+    assert not any(k in ("like", "dislike") for k, _ in of(line.replace("You'd", "I'd").replace("You", "I")))
+
+
+def test_the_word_list_is_the_one_its_lines_make():
+    """tools/kind_words.tsv and Resources/kind_words.txt go together, and every kind in it is one she has."""
+    kinds, start, weights = knows._sorter()
+    assert kinds == ("none", *knows.KINDS) and len(start) == len(kinds)
+    assert len(weights) > 5000 and all(len(w) == len(kinds) for w in weights.values())

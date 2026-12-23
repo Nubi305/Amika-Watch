@@ -633,6 +633,62 @@ def record_learn(out: Path) -> Path:
     return path
 
 
+KNOWS_SETS = ("dev", "heldout", "blind", "blind2", "blind3", "dev2", "dev3")
+KNOWS_ASKED = [  # made up: a question about themself, or one that only looks like it
+    "What do you know about me?", "What have you learned about me so far?", "what do i like", "What don\u2019t I like?",
+    "Who are my people?", "What are my plans?", "What are my hobbies?", "What do I like on my pizza?", "Do you know what time it is?",
+    "Does anyone know about me?", "Tell me everything you remember about me.", "What am I trying to learn?", "What pets do I have?",
+    "What do people know about me?", "Where do I live?", "What do I do for work?", "Do you remember me saying that?"]
+
+
+def record_knows(out: Path) -> Path:
+    """What she keeps of a line and what she knows from it (memory.py `untold`, `told_in`, `they_line`; knows.py), for
+    every turn of the made-up "knowledge, not sentences" conversations."""
+    from datetime import datetime, timezone
+
+    for folder in (ROOT / "amika-brain", ROOT / "testkit" / "evals"):
+        sys.path.insert(0, str(folder))
+    from amika_brain import knows, memory
+    from amika_evals.character import memory_knows
+
+    def day_of(at: float) -> date:
+        return datetime.fromtimestamp(at, timezone.utc).date()
+
+    start = datetime(2026, 11, 10, 12, tzinfo=timezone.utc).timestamp()
+    lines: dict[str, None] = dict.fromkeys(KNOWS_ASKED)
+    talks = []
+    for name in KNOWS_SETS:
+        for case in memory_knows.load(name):
+            turns = [" ".join(text for _tag, text in turn) for turn in case["turns"]]
+            lines.update(dict.fromkeys(turns))
+            lines.update(dict.fromkeys(text for turn in case["turns"] for _tag, text in turn))
+            facts, at = [], start
+            for i, turn in enumerate(turns):
+                at += 60
+                facts += [memory.Fact(f"life:{i}:{n}", "said", text, at, None, None) for n, text in enumerate(memory.told_in(turn))]
+                facts += [memory.Fact(key, "person", text, at, None, text.split(" is ")[0])
+                          for key, kind, text in memory.facts_from(turn) if kind == "person"]
+            known = knows.knowledge(facts, day_of)
+            asked = []
+            for kinds in (knows.KINDS, ("like",), ("person",), ("goal", "plan")):
+                got, tell, keys = knows.profile(known, kinds, day_of(at), 90)
+                asked.append({"kinds": list(kinds), "lines": got, "tell": tell, "keys": keys})
+            talks.append({"id": f"{name}/{case['id']}", "facts": [[f.key, f.kind, f.text, f.at, f.person] for f in facts],
+                          "today": day_of(at).isoformat(),
+                          "known": [[k.kind, k.text, k.person, k.key, k.event_on, k.source, k.told] for k in known], "profile": asked})
+    def sorter(line: str) -> list:
+        kind, sure = knows.sorted_kind(line)
+        return [kind, round(sure, 6), knows._by_words(line)]
+
+    rows = [{"line": line, "untold": memory.untold(line), "told_in": memory.told_in(line), "moment": bool(memory._of_the_moment(line)),
+             "they": memory.they_line(line), "as_you": knows.as_you(line), "as_they": knows.as_they(line), "shape": knows._shape(knows.as_you(line)),
+             "sorted": sorter(line), "asked": list(knows.asked_of_me(line) or []) or None}
+            for one in lines for line in dict.fromkeys((one, one.replace("'", "\u2019"), one.replace("'", "").lower()))]
+    path = out / "knows.json"
+    path.write_text(json.dumps({"lines": rows, "talks": talks}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    return path
+
+
 def differences(fresh: Path, kept: Path) -> list[str]:
     """Where the vector files in `fresh` differ from those in `kept`: a line per file, naming the first scenario and op
     that differ. Empty when every file is the same byte for byte."""
@@ -675,14 +731,18 @@ def main(argv=None) -> int:
         with tempfile.TemporaryDirectory(prefix="memory-vectors-") as tmp:
             record(Path(tmp))
             record_learn(Path(tmp))
+            record_knows(Path(tmp))
             found = differences(Path(tmp), Path(args.out))
         for line in found:
             print(f"memory vectors: {line}")
         print("memory vectors: " + ("out of date: run python3 tools/memory_vectors.py and commit the vectors" if found
                                     else "the same as a fresh recording"))
         return 1 if found else 0
-    for path in [*record(Path(args.out)), record_learn(Path(args.out))]:
+    for path in [*record(Path(args.out)), record_learn(Path(args.out)), record_knows(Path(args.out))]:
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "talks" in data:
+            print(f"{path.name}: {len(data['lines'])} lines, {len(data['talks'])} conversations")
+            continue
         if "scenarios" not in data:
             print(f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {len(data['prompts'])} prompts, {len(data['parses'])} answers parsed")
             continue

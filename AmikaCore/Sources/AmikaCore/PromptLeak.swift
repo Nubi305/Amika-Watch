@@ -165,20 +165,20 @@ public struct PromptLeak: Sendable {
         }
     }
 
-    /// A remembered line: what it says may be said, the way the prompt says it may not. "He said: ..." and "You said:
-    /// ..." with the colon and the next three words; "He is allergic to ...", "His dentist is on ..." and "Ines is his
-    /// sister", where the line's own first words speak of the person: she says "you" and "your". A "he" or "his" further
+    /// A remembered line: what it says may be said, the way the prompt says it may not. "They said: ..." and "You said:
+    /// ..." with the colon and the next three words; "They are allergic to ...", "Their dentist is on ..." and "Ines is their
+    /// sister" (once "He", "His"), where the line's own first words speak of the person: she says "you" and "your". A "he" or "his" further
     /// on may be somebody else's ("His boss Mark said he will decide on Friday"), and is told back as it stands.
     private mutating func addRemembered(_ line: String) {
         let words = Self.words(line)
-        for i in words.indices.dropLast() where words[i + 1] == "said:" && ((i == 0 && words[i] == "he") || (i > 0 && words[i] == "you")) {
+        for i in words.indices.dropLast() where words[i + 1] == "said:" && ((i == 0 && ["he", "they"].contains(words[i])) || (i > 0 && words[i] == "you")) {
             let phrase = Array(words[i..<min(i + 5, words.count)])
             if phrase.count >= 3 { add(phrase) }
         }
         let own = Self.words(Self.unquoted(line).first ?? "")
         guard own.count >= 4 else { return }
-        let named = own.indices.dropLast().contains { $0 <= 3 && own[$0] == "is" && own[$0 + 1] == "his" }
-        if own[0] == "he" || own[0] == "his" || named { add(Array(own.prefix(5))) }
+        let named = own.indices.dropLast().contains { $0 <= 3 && own[$0] == "is" && ["his", "their"].contains(own[$0 + 1]) }
+        if ["he", "his", "they", "their"].contains(own[0]) || named { add(Array(own.prefix(5))) }
     }
 
     /// Short context fields that hold a number: "1 needs a reply", "messages needing him 0".

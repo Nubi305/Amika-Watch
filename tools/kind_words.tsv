@@ -1,0 +1,3975 @@
+# What tools/kind_words.py learns from: kind<TAB>sentence. All made up. About 1,600 are the tagged sentences of
+# the tuning cases (testkit/evals/character/cases/memory-knows-*.txt but blind4, never read here); the rest were written for this.
+none	hey
+none	how are you
+pet	I got a new puppy called Biscuit!
+none	what should I feed a puppy
+none	Tell me a fun fact about the ocean.
+none	Tell me a fun fact about the moon.
+none	you're so smart
+goal	I want to learn guitar this year.
+none	is it hard to learn guitar
+none	you're being kind of quiet
+none	what's the weather like
+none	remind me to call mom at 6
+person	My sister Maya just started a new job at a bakery.
+none	what's a nice present for a new job
+none	Say hello in five words.
+none	what's two plus two
+none	tell me something about yourself
+none	thanks, you're sweet
+like	I love pistachio ice cream.
+dislike	I can't stand coriander.
+none	I have eggs and rice.
+none	What can I cook?
+none	mmm ok sounds good
+plan	I've got a dentist appointment on Thursday at 3.
+none	Remind me the day before.
+work	I work as a nurse at Fernhill clinic.
+none	long day lol
+home	We just moved to Marlow.
+none	do you know any good cafes there
+person|plan	My best friend Omar is getting married in June.
+none	what do people wear to a summer wedding
+none	do you like jazz
+none	play some jazz
+none	who was the best jazz pianist
+none	I've been running every morning before work.
+goal	I'm training for a half marathon in October.
+person	My mum Teresa had her knee surgery yesterday.
+none	She's doing okay.
+none	I like you
+none	you're funny
+none	you sound different today
+none	why are you so slow
+dislike	I hate mornings.
+like	My favourite film is Paddington.
+person|plan	My boss Priya wants the report by Friday.
+none	help me write it
+none	can cats eat tuna
+none	how long do cats live
+none	what's the fluffiest cat breed
+pet	I have two cats, Pepper and Mochi.
+pet	Pepper is fourteen now.
+goal	I'm trying to quit smoking.
+none	Day three.
+none	set a timer for ten minutes
+none	stop
+none	ok cool
+none	goodnight
+person|plan	My girlfriend Lena and I are going to Lisbon on Saturday.
+none	what's the weather in Lisbon
+goal	I'd love to visit Japan one day.
+none	how expensive is Japan
+like|dislike|about	I'm vegetarian.
+none	what's a good vegetarian lasagne
+person	My brother Theo lives in Bristol.
+none	He plays the drums.
+like	I really enjoy painting watercolours.
+none	give me an idea for a painting
+none	you're wrong
+none	that's not what I asked
+none	try again
+none	never mind
+person|like|plan|about	I play five a side on Tuesdays with my cousin Ravi.
+like	I'm a big fan of old westerns.
+none	which one should I watch tonight
+work	I'm studying marine biology at university.
+none	what's the deepest fish
+none	what do you know about me
+none	what do I like
+none	what's my name
+about	My name is Sam.
+about	My birthday is on 14 March.
+dislike	I don't like horror films.
+person	My flatmate Jude does though.
+none	tell me a joke
+none	haha
+none	good one
+none	another one
+none	you're the best
+plan|work	I start my new job on Monday.
+none	I'm so nervous.
+goal	I want to save up for a van.
+none	how much is a used van
+person	Grandad turned ninety last week.
+none	We had a big cake.
+none	what is the capital of Peru
+none	is it far
+none	say it in Spanish
+none	your accent is cute
+pet|plan	My dog Rufus is at the vet tomorrow.
+none	I'm worried about him.
+none	morning!
+pet	we picked up our kitten last night, she's called Olive
+none	any tips for the first week
+none	give me a random fact about volcanoes
+none	and how hot is lava
+none	wow you know a lot
+goal	I've decided I'm going to learn Portuguese.
+none	teach me how to say good morning
+none	you talk too much
+none	will it rain tomorrow
+none	wake me up at seven
+person	My daughter Ines got into art college!
+none	She's over the moon.
+none	count to ten
+none	what's the square root of eighty one
+none	describe yourself in three words
+none	aw that's lovely
+like	Honestly I adore thunderstorms.
+dislike	Olives make me gag.
+none	There's half a cabbage in the fridge.
+none	Any ideas?
+none	yum, thanks
+plan	Got my driving test next Wednesday.
+none	wish me luck
+work	I'm a plumber, been doing it twenty years.
+none	anyway
+home	I live in a tiny flat in Dunmore.
+none	how do I make a small room look bigger
+person	My mate Callum's having a baby in the spring.
+none	what do you buy for a newborn
+none	have you heard of Miles Davis
+none	put on something mellow
+none	what's the difference between bebop and swing
+plan|goal	I'm doing a triathlon in September and I can barely swim.
+person	Dad's back in hospital with his chest.
+none	They're keeping him in until Friday.
+none	I think you're great
+none	you never listen
+none	are you mad at me
+none	you're my favourite
+dislike	Mushrooms are my least favourite thing on earth.
+like	I'm obsessed with crosswords.
+person|plan	Our landlord Mr Pike is coming on Tuesday to look at the boiler.
+none	make me a list of questions for him
+none	do dogs dream
+none	why do dogs tilt their heads
+none	how much does a greyhound weigh
+pet	We've got three hens, Dot, Ada and Peg.
+pet	Ada's the bossy one.
+goal	I'm cutting down on coffee.
+none	Only one a day now.
+none	turn the volume down
+none	pause
+none	right then
+none	night night
+person|plan	Me and my husband Rob are off to Crete for a week in May.
+none	do I need a visa
+goal	One day I'd like to open a little bookshop.
+none	do bookshops make money
+dislike|about	I'm allergic to penicillin.
+none	is amoxicillin a penicillin
+person	My niece Freya lives with us at the moment.
+none	She's doing her exams.
+like	Nothing beats a long walk by the river for me.
+none	suggest a podcast for my walk
+none	you already said that
+none	stop repeating yourself
+none	start over
+none	whatever
+person|like|plan|about	I sing in a choir on Thursdays, my neighbour Bea got me into it.
+like	I'm really into birdwatching these days.
+none	what's that small brown bird everyone sees
+work	I teach year four at a primary school.
+none	what's a fun science experiment for eight year olds
+none	do you remember my name
+none	what have I told you about my family
+none	what am I into
+about	Call me Alex.
+about	I turn thirty on the 2nd of June.
+dislike	I'm not a fan of loud bars.
+person	My colleague Tess keeps dragging me to them.
+none	sing me a song
+none	lol that was terrible
+none	do a different one
+none	you crack me up
+plan	I've got an interview at the museum on Monday morning.
+none	Really hoping I get it.
+goal	I'm saving for a deposit on a house.
+none	what is a good interest rate
+person	My nan passed away in the spring.
+none	I still miss her.
+none	who invented the telescope
+none	how far away is Saturn
+none	explain it like I'm five
+none	you explain things well
+pet	Our dog Scout had to have an operation on her leg.
+none	She's home now, wearing the cone.
+none	morning love
+work	im a night porter at the infirmary, been doin it eleven year now
+none	what time do the clocks go back
+none	whats the best way to grow orchids
+none	ugh so tired today
+person	My granddaughter Odette is starting nursery in September.
+none	Do they still have naps there?
+none	Goodness, the kettle's boiling, one moment.
+home	ok so i got my own place finally its a studio above a chip shop in Wexcombe
+none	ur the first one i told lol
+about	I'm allergic to penicillin, just so you know.
+none	Read me something short and cheerful.
+none	You've a lovely voice, you know.
+none	text Priyanka that im running late
+none	omg this bus is not moving
+none	how long would it take to walk three miles
+pet	we've two cats, Tuppence and Gravy, and Gravy's the bad yin
+none	why do cats knock things aff the table
+dislike	cant stand karaoke, never have
+none	everyone at the pub was singing tonight
+none	my ears are ringing haha
+like	give me a quiet night with a jigsaw, i love a jigsaw
+goal	I'm fixing to run my first half marathon, that's the big goal y'all
+none	how many miles is that anyhow
+none	you ain't much of a coach are ya
+none	if i won the lottery id buy a boat and sail off
+none	how much is a boat even
+none	nah id only sink it
+plan	Me and Tobiah are going to Lisbon in March, flights are booked!!
+none	teach me how to say thank you in portuguese
+about	call me Fitz, nobody uses Fitzgerald except my nan
+none	hiya anyway
+none	you never listen to me
+none	that last answer was rubbish
+none	try again but shorter
+like	i love old steam trains me, could watch em all day
+person	my mate Desmond drives one at weekends as a volunteer
+none	how fast did they go
+person	My husband Anselm had his knee replaced on Tuesday and he's home now, grumbling.
+none	How long before he can drive?
+none	He's shouting for tea again.
+none	bored bored bored
+none	tell me a riddle
+none	lol i dont get it
+none	do u ever get bored
+work	i work at a garden centre on saturdays
+goal	i wanna be a vet eventually
+none	what a levels do u need for that
+none	The woman next to me on the train is mad about crochet, she's not stopped.
+none	Is crochet the same as knitting?
+none	Give me a polite way to end a chat.
+about	my birthdays in november, the week after bonfire night
+none	bet you forget it
+person	my lad Caspian forgot it last year the little sod
+dislike	Hate mushrooms.
+none	Slimy things.
+none	what can i put in a stroganoff instead
+none	starving here
+like	love a proper hot curry tho
+home	we just moved to Port Calloway last month, still living out of boxes
+person	my son Ignacio starts at the new school monday and hes nervous
+none	any tips for first day nerves
+none	Remind me to ring Mr Oduya about the boiler.
+none	Thank you, dear, you are good to me.
+none	Did you get that?
+plan	Bin the dentist on Thursday, two fillings, so that's me week ruined
+none	it's chuckin it down out there
+none	play summat loud
+about	i dont drink anymore, two years sober in june
+none	its nice telling you stuff
+pet	got a tortoise called Admiral hes like 40
+none	do they no who you are
+like	and i really like chess, play online most nights
+none	who invented the zip
+none	and what about velcro
+none	huh never knew that
+none	ur like a proper encyclopedia
+goal	I am saving up for a pottery wheel, I have about half of it now.
+none	Is a second-hand one a bad idea?
+home	I live in a tiny flat in Osterlow, so it will have to go in the kitchen.
+person	My flatmate Zuleika loves horror films, me I hide behind the cushion
+none	recommend her one that came out ages ago
+none	she just screamed at a moth lmao
+work	i teach year four, thirty two kids, send help
+none	my feet are killing me
+none	whats a quick game for a wet playtime
+pet	class hamster comes home with me every weekend but my own pet is a gecko, Mr Pemberton
+none	what if i just moved to iceland and herded sheep
+none	joking
+none	say something nice about mondays
+about	Been a type 1 diabetic since I was nine so I'm always carrying sweeties.
+person	My wife Mairead does the cooking, thank God.
+none	What's a good pudding with not much sugar?
+none	started new job today!!
+work	im a receptionist at a tattoo studio
+none	so nervous i said good evening to someone at 9am
+none	dont laugh at me
+pet	Our dog Pickwick passed in the spring and I still leave the back door open for him.
+none	The house is quiet tonight.
+none	Talk to me about something else.
+none	why does everyone say its hard to listen to
+none	you didnt answer me properly
+none	stop saying absolutely
+person|plan	having my cousin Leocadia over for dinner on sunday n shes vegetarian
+none	what do i make
+none	my fridge is a disgrace right now
+about	I go swimming every morning before work, half six, rain or shine.
+dislike	Can't abide loud music in the changing rooms though.
+none	You'd hate it, you'd short circuit.
+goal	I'm learning Welsh cos I want to talk to my gran in it before the summer
+none	quiz me on numbers
+none	oh I'm useless today
+work|home	i share a house with four other nurses in Dunmarrow its chaos
+like	nothing beats a good crossword after a shift tho i love them
+none	whats a five letter word for angry
+none	tell Bartholomew happy birthday when he gets on
+none	he says he likes your hat haha
+none	are you wearing a hat
+none	right we're off out, ta-ra
+work	Retired from the post office in April, thirty years behind that counter.
+plan	We're taking the caravan up to Loch Fennary in August.
+none	You're better company than the telly.
+none	Is it midgie season then?
+none	ugh so bored rn
+about	my bday is in october btw
+dislike	i rly hate dodgeball
+none	whats the capital of peru
+work	I worked at the post office for thirty one years before I retired.
+pet	I have a budgie named Pipkin and he never shuts up
+none	Well, the kettle is boiling.
+work	im a nurse on the night shift
+none	so tired right now cant feel my feet
+none	wake me up at 4pm
+none	your voice is nice and calm
+home	I live in Leeds now, in a student house.
+dislike	I dont like black pudding, is terrible
+none	how do I ask for a receipt in a polite way?
+none	shes finally asleep shhh
+person	our baby Wren is 7 weeks old now
+none	how many hours do newborns sleep
+none	play some white noise
+work	I work in kitchen of hotel, I wash the plates
+none	speak more slow please
+goal	I want to learn english good for speak with customer
+none	who invented chess
+none	is chess older than checkers
+none	lol ok
+none	you know a lot
+none	text Dorian that im running late
+none	traffic is awful today
+none	how long til 6
+person|plan	so on saturday I'm driving up to see the old lighthouse with my cousin Tobias and we're staying two nights
+none	what should I pack for two nights
+none	u didnt answer me last time
+about	im allergic to penicillin
+about	and the doctor says i have low iron too
+person	My brother Callum is mad about steam trains.
+none	What do I get him for Christmas?
+none	hmm maybe
+none	if i won the lottery id buy a castle
+none	imagine having a pet otter
+none	would you live in a castle
+none	pick one, castle or beach house
+home	we live in a flat above a laundrette
+none	its raining again
+like	I love old jazz records
+goal	i wanna make the varsity volleyball team this yr
+pet	i got a lizard called Nacho
+none	that was so bad lol
+about	My name is Harriet but everybody calls me Hattie.
+none	Did you hear me dear?
+dislike	I can't abide noisy restaurants.
+work	i drive a truck long haul
+pet	my dog rides with me shes called Diesel
+none	coffees gone cold
+none	how far is 200 miles in km
+plan	next friday im getting my wisdom teeth out
+none	does it hurt
+none	bit nervous now
+none	thx ur good at this
+none	im so hungry i could eat a horse
+none	is sushi always raw
+none	how many calories in a bagel
+none	find me a pizza place
+goal	im saving up for a campervan, got about half so far
+none	add batteries to my list
+like	I really enjoy birdwatching
+none	You talk too fast.
+person	My neighbour Oluwaseun waters my plants when I'm away.
+home	I live in a little cottage by the canal.
+pet	i have two cats Mochi and Bandit
+pet	bandit is diabetic poor thing
+none	you're wrong about that
+none	you always say the same thing
+none	stop saying sorry
+none	whatever im just grumpy today
+about	I go for a run every morning before breakfast
+goal	my goal is to finish a half marathon
+none	is it ok to run with a cold
+work	I teach year four at a primary school
+like	I absolutely love gardening
+none	one of the kids hates broccoli so that was lunch today
+dislike|plan	in june were flying to Crete for a week
+dislike	i hate flying
+none	whats the sea like in june there
+person	My girlfriend Saoirse plays the cello.
+none	Call Saoirse.
+none	she's not picking up
+person	My mother she live in Manila
+none	what time is now in Manila?
+home	my house is near the harbour
+none	you are very kind Amika
+dislike	cant stand marmite
+about	im left handed
+none	do lefties live shorter lol
+none	omg what a goal
+none	who won last year
+none	everyone in this bar loves karaoke apparently
+none	ok youre fun
+work	i work as a barista now
+goal	one day i want to open my own cafe
+pet	We keep six hens in the back garden.
+none	Why do hens stop laying?
+none	Remind me to ring Winifred at noon.
+about	im 16
+person	my little sister Juno is 9
+like	i love skateboarding like so much
+none	dont be cringe
+none	Oh I do feel cheerful this morning.
+plan	On Thursday evening I'm singing with the choir at the church hall
+none	Can you sing?
+home	i live on the 9th floor and the lift is always broken
+none	so out of breath lol
+goal	i want to quit smoking by summer
+none	how many calories do stairs burn
+about	im lactose intolerant
+like	i love cheese
+none	dont tell anyone haha
+none	youre a good listener
+work	I'm a self employed electrician
+none	back hurts today
+person	My apprentice Jarek just got engaged
+none	whats a decent present
+plan	im painting the spare room next weekend
+dislike	i dont like yellow at all
+none	what goes with grey
+none	show me some greens
+plan	im moving to Bristol in september for uni
+home	at the mo i live at my nans in a tiny village
+none	is bristol expensive
+none	do you dream
+none	whats your fav colour
+none	youre not a real person tho
+none	if i was a robot id just sleep all day
+person	my husband Anselm
+pet	I have a sausage dog named Pretzel
+none	ha he just stole my sock
+like	i like doing crosswords
+none	give me a five letter word for sly
+none	hiya
+none	just got in, soaked
+work	bus never came so i walked back from the garden centre, im on the tills there four days a week
+dislike	cannot stand the christmas music they put on though, honestly it goes right through me
+none	is it meant to rain tmrw
+none	do you know anything about axolotls
+none	like are they hard to look after
+none	ok that was actually a good answer
+none	set a timer for 12 mins for the pasta
+person|about	So my daughter Philippa rang last night and she's expecting, due in April, which makes me a grandad at 71 if you can believe it
+none	I had a little cry I don't mind telling you
+person	She's up in Carrowmoor with her husband Desmond, he drives the gritters
+none	Remind me to ring her back Sunday
+none	yo
+none	bored af
+plan	got my theory test on the 14th n i havent opened the book once lol
+none	quiz me on road signs
+none	nah thats too easy
+pet	we had to put a lock on the bin because Biscuit keeps getting in it, he's a beagle, he's nine and he's got no shame
+none	can dogs eat parsnip
+pet	my other one, Mrs Tibbs, she just watches him from the stairs like cats do
+none	morning
+none	didnt sleep great, that wind
+none	there's half a lasagne in the fridge so that's lunch sorted
+none	what's the time in Sydney right now
+none	I used to love sushi like I'd have it every friday
+none	lol anyway
+dislike	went right off it after that dodgy place in Penwick, can't even look at sushi now
+like	its ramen all the way for me these days
+plan|work	ok so um I'm driving so I'm just gonna talk, I start at the new place on Monday, it's a dental lab, I'll be making crowns and bridges and stuff, and I'm kind of freaking out because my last job was at a tire shop
+none	tell me something calming
+none	you have a nice voice for this
+none	oh and I gotta be up at like five thirty cause it's all the way out in Harlan Falls
+none	who won the cup final in 1987
+none	hm thought so
+none	and do people still play bagatelle
+none	you know a lot dont you
+goal	trying to pack in the fags again, day 6
+none	climbing the walls here
+person	my wife says I'm like a bear, she's called Noreen by the way, thirty four years she's put up with me
+none	chewing gum gives me wind so that's out
+none	say something encouraging every morning at 8 will you
+person	my roommate Tavish is moving out at the end of the month and im low key relieved
+dislike	he never once did the dishes, i hate a dirty sink, like it genuinely ruins my day
+none	is 900 a lot for a studio
+about	I'm allergic to penicillin, I should probably tell you that
+about	Also I wear hearing aids so if I don't answer the watch straight away that's why dear
+none	can you make yourself any louder
+none	Oh that's much better
+person	Flying out to see my brother Anselm on the 3rd, first time in six years
+none	how early do you need to be at the airport for international
+plan	actually hang on they've moved it, the flight's the 9th now
+person	he runs a dive shop out there, always was the brave one
+none	if i won the lottery id buy a lighthouse
+none	like a proper one with the stairs
+none	how much is a lighthouse
+none	haha ok maybe not then
+plan|work	im a second year nursing student n im on placement on the stroke ward til feb
+none	my feet are DEAD
+like	coffee is basically my blood type, love it love it love it
+dislike	dont talk to me about energy drinks theyre rank
+none	wake me at 5.45
+none	We exchanged on the bungalow yesterday
+plan|home	moving day is the 22nd of March, down to Sandlow Bay, after forty one years in this house
+none	does the post office still do that redirect thing
+none	I'm all of a dither
+none	ha fair enough
+none	what about cheese, what's the best cheese
+none	thats a very safe answer
+dislike	I don't really do cheese tbh, texture thing
+none	my sister's bloke is mad on fishing, never shuts up about carp
+none	was stuck next to him all through dinner
+person	she's called Ottilie, my sister, she's a midwife and she's the funny one
+none	you'd get on with her
+none	hey its me again
+about	so good news the scan came back clear, my knee's just arthritis not anything torn, but I've got to do these exercises twice a day and I'm supposed to swim, which, I do not swim
+none	remind me at 10 and 4 to do my knee
+none	its the left one
+goal	saving for a camper van, got £3,200 so far
+none	whats 3200 as a percent of 11000
+person	me and my mate Corwin want to do the whole coast in it
+none	he cant drive so that's gonna be on me
+none	terrible
+none	ok that one got me
+none	I work nights at the bakery so mornings are my evening if that makes sense
+work	well I did, they've put me on days since last week, so I'm on the day shift at the bakery now
+none	I feel like a human being again
+like	and I'm getting into birdwatching of all things, saw a goldcrest this morning, tiny little thing, made my whole week
+about	names Marguerite but everyone calls me Mags
+person|about	im 58, two grown up boys
+home	live on my own in a flat over a chip shop in Tolbrook and yes it does smell
+none	what should I call you
+none	thats a lovely name
+none	ughhhh mondays
+none	my boss gave me the whole warehouse inventory to do by myself AGAIN
+work	im a forklift driver not an accountant
+none	play something loud
+goal	teaching myself the accordion, dont laugh
+none	you laughed
+person|plan	want to be able to play one whole song by my mum's 80th which is in june
+none	shes from a long line of accordion players and she thinks i gave up as a kid because i was lazy, which, true
+none	how many buttons has it got on the left
+none	the hamster escaped again
+pet	Professor Nibbles, found him in my shoe
+none	my mom screamed so loud omg
+like|plan|goal|work|about	also i got into the robotics club, we meet tuesdays after school, im so hyped
+none	how do you spell pneumatic
+none	what would you do if you were a bird
+none	I'd just go sit on people's cars
+none	you're weird, I like it
+none	right, bed
+none	Turned vegetarian in January, doing alright with it
+like|about	well, I say that, I packed it in last week, had a bacon roll and never looked back, I eat meat again now
+none	don't tell my niece
+none	add sausages to the shopping list
+like|plan|about	Since the divorce I've been going to this pottery class on Thursdays and honestly it's the best bit of my week
+none	made a bowl, it leaks
+none	can you fix a leaky glaze
+person	Rosalind who runs it says I've got good hands, she's a hoot, we went for a drink after last time
+about	i dont drink btw, three years sober in may
+none	so no im not going to the pub thing
+dislike	cant be doing with crowds anyway never could
+none	got any ideas for a quiet friday
+none	We're in Eastmere at the minute but the lease is up in August
+plan|home	Update, landlord's selling, we've signed for a place in Dunhollow and we get the keys Friday
+none	absolute chaos here, boxes everywhere
+person	my partner Idris is thrilled, he's got a shed at last
+none	is marmite good for you
+none	who even invented it
+none	my flatmates eating it out the jar with a spoon
+none	grim
+about	I got diagnosed type 2 diabetic back in the fall so I gotta watch the sugar
+person|like|about	Which is a shame cause there ain't nothing I like better than my late wife's peach cobbler recipe
+work|about	I drove trucks for thirty years, never ate a vegetable, so I guess that's on me
+none	Remind me to check my sugar at 7
+none	You're a patient gal
+plan	got a date sat!!!
+person	her names Juniper we met at the climbing wall
+none	im gonna throw up
+none	is a tie too much
+person	shes a vet nurse so ive hidden the fact i killed a cactus
+goal	ok random but i really want to learn sign language, theres a deaf lad started on our site and nobody talks to him
+work	im a scaffolder so its not exactly a chatty job anyway
+none	is bsl the same as american
+none	cheers thats useful
+dislike	Can't bear the heat
+like	never could, give me a frosty morning and a flask any day
+person	my son Lachlan wants me out in Spain with them for the summer and I've said not on your life
+none	How hot does it get there in July
+none	Good grief
+none	the parrot has learned the microwave beep
+pet	shes called Duchess shes an african grey and shes going to outlive me
+plan|goal	also signed up for the half marathon in october, no idea why, i currently get puffed on the stairs
+none	make me a running plan
+none	whoa slow down, that's a lot
+plan	my interview got pushed to thursday, its for the library assistant one
+none	fingers crossed
+work|about	been out of work since the cannery shut so i kinda need it
+person|about	grandma's praying for me, she raised me so she takes it all very seriously
+none	ask me some interview questions
+none	alright
+like	not a big telly person me, but them old submarine films, I could watch them till the cows come home
+person	grandson Kip thinks I'm mad, he's six, he's just lost his first tooth
+none	kettles boiling hang on
+none	where were we
+none	olives, no.
+none	just no
+plan	dentist is on the 28th and im dreading it
+none	do olives grow in england
+dislike|about	i'm a bit scared of needles if im honest, always have been, fainted at school once
+none	anyway night x
+dislike	cant be doing with coriander, tastes like soap to me
+person	our Leanne puts it on everything, thats my sister in law
+none	what can u use instead
+about	I am 67 years of age
+like|goal	I have taken up the ukulele
+none	heaven help the neighbours
+person	my wife Maureen has moved her knitting to the back bedroom
+none	how do you tune one of these
+plan|work	bro i got the job at the climbing wall
+plan|work	start saturday, its just belaying little kids parties n that
+none	buzzing
+none	hey hey
+none	how many teaspoons in a tablespoon
+none	cheers
+none	ok set 25 mins for the flapjacks
+home	so basically we've just moved into a flat above a launderette in Tilbrook and it's warm all the time which is lovely but it hums
+like	I'm obsessed with the smell though, clean sheets, best smell in the world if you ask me
+none	does humming noise count as noise pollution
+person	my grandson Teddy got picked for the county swimming, he is only eleven
+none	you'd like him, he never stops asking questions either
+none	He swims at six in the morning poor lamb
+dislike	maths is the worst.
+none	actual worst
+person	ms okonedo is sound tho shes my form tutor
+none	give me a hard riddle
+none	heard it
+about	Myself Raghunath
+work	I am working in a bank in Kesarpur since nine years
+like|about	daily I am taking filter coffee at four o clock, without that my head is not working
+none	is it bad to have so much coffee
+pet	got a rescue greyhound on tuesday!!
+pet	hes called Gravy
+pet	scared of the kettle bless him
+none	do greyhounds need coats
+none	its freezing here
+none	used to be all about oat milk
+none	honestly tho
+like|dislike|about	back on normal milk now, oat gives me a belly ache
+none	stuck behind a tractor again
+none	you awake
+none	imagine if roads were just rivers and we all had boats
+none	ha you're daft
+goal	I'm hoping to walk the whole of the Garrow Way before I turn 60, that's a hundred and twelve miles
+none	done nineteen so far in bits and pieces
+none	what do people put on blisters
+person|plan	driving to my mum's so excuse the noise, um, she's had her hip done, her name's Winifred, she's in Ward 6 at the Royal and she's already bossing the nurses about, and my brother Colm's flying in from Toronto Thursday, he hasn't been home in four years
+none	you're very easy to talk to you know
+none	remind me to bring her slippers
+dislike	not a fan of horror
+none	whats a good film for tonight
+like	something w heists, ill watch anything w a heist in it
+about	I have type 1 diabetes, had it since I was seven
+none	the new pump keeps beeping at me in meetings lol
+work	I do payroll for a furniture company btw so its dead quiet in there
+like	between us i find spreadsheets really soothing
+none	gday
+pet	the chooks have gone off the lay, five of em and not one egg
+pet	Doris is the boss one, bites everyone but me
+none	is it the heat do you reckon
+none	why is the sky orange tonight
+none	is that bad
+none	oh nice i didnt know that
+none	looks unreal anyway
+goal	im saving for a van, want to do it up
+none	live in it for a year
+none	got 2300 so far
+none	dad reckons im mental
+dislike	Olives.
+none	No.
+none	Never have, never will.
+like	Anchovies on the other hand I would eat from the tin with a teaspoon
+none	don't you dare judge me
+person	my flatmate Ines is moving out end of month cos she got into a pastry school in Lyon
+none	gutted, shes my best mate here
+none	what do you get someone whos leaving
+plan|work	I'm in my second year of a nursing degree and placement starts on the 9th on a kids ward
+none	so nervous
+none	tell me its gonna be fine
+none	not convincing lol
+none	ugh mondays
+none	do fish sleep
+none	with their eyes open??
+none	creepy
+none	Good evening.
+work|about	I was a signalman on the railway for thirty one years, you know, all levers in those days
+none	I still can't pass a station without stopping to have a look
+none	Are there any signal boxes still working
+none	been vegetarian since june
+none	ok not strictly i had bacon at my cousins
+like|about	packed it in actually, eating meat again, life is short
+person|plan	its our tenth anniversary on the 22nd and Marcus hasnt a clue ive booked a cabin up at Loch Venner
+none	hehe
+none	dont let me forget to pack the good wine
+about	allergic to bees, like proper allergic, carry a pen and everything
+person	and wouldnt you know my new neighbour Alastair keeps three hives
+none	what do i do if im stung
+like	kpop is my whole personality rn
+person	mum hates it which makes it better
+none	sing something
+none	omg stop
+dislike	I'd rather eat my own shoe than go to another baby shower
+person|plan	my boss Trudy is having one on Friday and it's compulsory apparently
+none	you're lucky you don't get invited to things
+none	just waiting for the kettle
+none	you're quiet today
+none	tell me something i dont know
+none	huh
+home	we live on a narrowboat, me and the cat, forty eight foot, moored near Hadlow Lock
+pet	cats called Captain Birdie and she's fallen in twice
+none	stove's going nicely tonight
+plan|goal	One of these summers we're taking her all the way up to Skelby Basin
+like|about	I cannot sleep without a podcast on, it's got to be a true crime one as well, no idea what that says about me
+person	Hubby has to wear earplugs, poor Glenn
+goal	i want to learn portuguese properly
+person	my girlfriends family is from Braga and i just nod at them for 3 hours every christmas
+none	teach me how to say the food is delicious
+home	We've sold the farm.
+none	Forty years.
+plan|home	Moving into the bungalow at Easter, it's got a nice kitchen I will say that
+none	Anyway.
+none	play some music
+none	ok fine
+none	can you even hear me
+none	you took ages to answer
+work|about	my knees are shot, that's what thirty years of carpet fitting does for you
+plan|about	doctor says replacement on the left one, March probably
+none	how long are you off your feet with that
+pet	got 2 rats, Pickle n Moth
+pet	Moth can do a little spin for a cheerio
+none	are rats smarter than dogs
+none	knew it
+person|dislike	so I tried that spin class my coworker Denise keeps going on about and never again, never ever again
+like	Pilates though?
+like	Hooked.
+none	I've been like four times already
+work|about	I'm from Ghana originally, came here for my masters in water engineering, two years ago now
+none	it is still too cold for me
+none	does it snow in April
+about	call me Jojo, everyone does, its Josephine on my passport only
+work	im a wedding singer
+none	ABBA pays my rent basically
+dislike	cant abide country and western though, dont ask me to do it
+plan|goal	I've got to get this shed finished before winter, that's the one thing I want done this year
+person	Son was meant to help me, Callum, but he's put his back out
+none	typical
+none	what if we could talk to birds
+none	lol you'd be translating all day
+none	what would a pigeon even say
+person|plan	the missus is due on the 3rd of may
+none	first one.
+person	its a girl
+none	absolutely bricking it
+none	what do i pack for the hospital
+about	I don't drink any more, eight months now
+like	alcohol free stout isn't half bad mind, I've grown quite fond
+none	you never offer me one
+dislike	we did a caravan holiday with the inlaws once and that was enough caravans for a lifetime
+like	give me a tent and a bit of rain any day
+none	find me a joke about camping
+none	moving to Dunmarrow on the 17th, new flat, no lift, fourth floor
+plan|home	actually scrap that its the 24th now, landlord messed up the keys
+dislike	no lift suits me, lifts give me the creeps
+none	remind me to ring the van people
+none	whats 15 percent of 86
+none	and 20
+none	ta
+none	pricey curry
+person|plan	so my friend Anjali, the one with the bakery, she has finally got her own shop near the temple tank and tomorrow only is the opening
+none	I will be going with my mother and we are taking one big garland
+none	what time should I leave for 9
+like|about	i draw manga, like every single day after school
+goal	wanna be an actual mangaka one day, get published n everything
+none	dont laugh
+dislike	Crowds do my head in
+plan	So course my other half's got us tickets for the arena on the 11th
+none	Two hundred quid!
+none	I could've had a new strimmer
+person	lost my dad in February
+person|like	he taught me chess, i still play his openings
+none	just thinking about him today
+none	thanks for listening
+pet	so uh I got a parrot off my uncle and he only speaks Polish
+pet	the parrot not my uncle, well both
+pet	name of Zbyszek, he's thirty two, the parrot
+none	how do you say good boy in polish
+none	wake me at half 6
+none	no wait
+none	make it 7
+none	night
+like|about	Hockey's my thing, field not ice, I'm the goalie for our over 45s
+none	We're the Marlow End Badgers and we have lost every single match
+none	is there a stretch for hamstrings
+goal	all I'm after is one win before I hang the pads up
+goal	trying to get my 5k under 30
+none	32.10 this morning, so close
+person	my mate Rhys does it in 21 the prat
+dislike|about	Just done with dating apps.
+none	Deleted the lot.
+person	There is a man at my choir though, Leopold, tenor, very nice hands
+none	say no more
+work	i work nights stacking shelves
+about	so i sleep til like 3 in the day
+none	is that messing up my body
+none	great.
+none	cheers for that
+goal	trying to get myself on a plumbing course so i can see daylight
+like	liquorice is my weakness, the salty kind
+person|about	my family sends it from Finland
+none	my coworkers think it is punishment
+none	tell to me one fact about liquorice
+none	theres a bit of cheese and one egg in the fridge
+none	omelette?
+none	you're a genius
+none	right brb
+plan|about	I start chemo Wednesday
+none	I'm all right.
+person	My daughter Bernadette's taking the week off to drive me
+none	Kettle's on.
+none	talk to me about something nice
+plan|about	failed my driving test again third time
+none	examiner was so moody
+plan	rebooked it for the 28th tho im not giving up
+dislike	roundabouts are my nemesis i swear
+person	we've adopted two brothers, they're four and six, Eli's the older one and then there's Micah, they came home on Friday and I haven't sat down since
+none	best thing we've ever done mind
+none	what do kids that age have for tea
+like	i thought id hate it here but no, really taken to country life
+home	moved out of the city in august, theres a stream at the bottom of the garden
+none	cant see me ever going back
+none	you said that yesterday
+none	and the day before
+none	say something new
+none	haha ok good one
+like|about	I do the crossword every morning before I get dressed, have done since 1974
+dislike	Never sudoku.
+none	Numbers are for accountants
+none	Seven letters, a type of owl
+person	my ex Darragh has the kids this weekend
+none	so im going up to galway on saturday w the girls
+plan	scrap galway its all booked out, were doing westport instead
+none	will it rain
+work	Got made redundant this morning after 16 years
+work	warehouse is shutting altogether
+none	dunno how i feel
+none	yeah maybe
+person|like	ok so thinking about it i do like the new manager
+person|like|work	said she was a cow last week but shes grown on me, Philomena
+person|work	she got us proper chairs
+pet	my horse has laminitis so its box rest for her
+pet	shes called Tuppence, 14 hands, greedy as anything
+none	mud everywhere
+none	hiya hows you
+none	do you get bored
+none	what do you do all night then
+none	fair
+about	I'm deaf in my left ear so if you could speak up a bit
+none	that's better
+work|about	hazard of the trade, I was a drummer in a showband
+like	there's nothing beats a proper thunderstorm, I sit out on the porch and watch em roll in
+home|about	We're out in the sticks here in Oklahoma, just me
+person	my brother Wendell
+none	how far off is it if I count to six
+goal	want to be able to do one pull up by summer.
+none	ONE
+none	got the bar up in the doorway
+none	cat's judging me
+pet	she's called Judge Judith so fair enough
+person	my son is not speaking to me since the wedding
+none	Hamish.
+none	He'll come round
+none	Oh well
+none	Put the radio on would you
+like	I would be lost without the afternoon play
+none	is it bin day
+none	how would you not know that
+none	can you find out
+none	never mind i can see next doors out
+dislike	i've gone right off my morning swims, water's like ice
+like|about	its the sauna i go for now, every Sunday after church
+none	bliss
+plan|goal|work	i am studying for my C1 german exam it is on 6 february
+person	my husband is german and his mother corrects me always
+none	is it der or das butter
+dislike	grammar is fine for me, small talk I find terrible
+none	we got the keys!!!!
+home	14 Larch Close, tiny garden, avocado bathroom, dont care
+none	crying in the hallway
+home	first house either of us ever owned
+dislike	yeah nah im not big on the beach, sand gets in everything
+like	im a mountains bloke
+person|plan	heading up to Mt Corrigal on the long weekend with Dazza from work
+person|plan	I've been asked to give a eulogy for my old friend Ernest on Tuesday
+none	We were at school together, he put a frog in my satchel in 1951
+none	how long should it be
+like	nobody gets between me and a sausage roll
+none	the ones from Hobleys, still warm
+none	starving now
+none	how many calories tho
+none	didnt need to know that
+none	ooh my show's on in a minute
+none	shush for an hour
+none	good girl
+about	just been told im dyslexic, 41 and nobody ever noticed
+none	explains a lot about school
+none	read things out slower for me
+goal	gonna get through one whole book this year tho, start to finish
+person|plan	My tenant has given notice, so I am thinking to give that flat to my niece Kavya, she is coming for her medical internship in January
+person	She is a very sincere girl but cannot cook even rice
+like	Me, I am happiest when there is something on the stove, cooking is my timepass
+goal	gonna quit vaping
+none	like for real this time, chucked em all in the bin at work
+none	how long til u stop craving
+like	its the little pickled onions I go mad for, the silverskin ones
+person|plan|about	my sister Oonagh sends me a jar every birthday, mines on the 30th of November
+none	you have a good memory I hope
+none	how old is the queen in chess
+none	no i mean the piece
+none	like when did they add it
+none	ohh ok cool
+like|goal	working on my novel again, it's about a lighthouse keeper who's afraid of the dark
+goal	the aim is ten thousand words by the end of the month
+none	so far I have named the dog
+home	I do it up in the attic, we can see the harbour from our place
+like	team green tea over here
+dislike|about	coffee makes me shake
+none	had one at the station and my hands were going like maracas
+pet	we lost Rolo on sunday, he was 15, old chocolate lab
+none	house is so quiet
+none	thank you x
+work	Im the caretaker at the primary school in Fenmoor, twenty six keys on my belt
+plan|work	Retiring in July, and I shall sleep for a week
+none	what does a man do with himself all day
+person	my roommate Tyrell eats my cereal
+none	like the good one w the marshmallows
+none	help me write a passive aggressive note
+none	meaner
+none	lunch break, finally
+none	its so loud in here
+none	whats the word for when you smell rain
+none	thats it!!
+none	I was dead against the idea of a smart speaker and now I'm the one shouting at it
+like|about	same with audiobooks, was a paper only man, now I get through two a week
+none	don't tell my wife she was right
+none	booked!!
+person|plan	lisbon 5th to the 12th w my cousin Fliss
+about	never been on a plane before
+none	can u take sandwiches on
+person	My partner Soren is a beekeeper
+dislike|about	I'm scared of everything with wings, so that's going well
+dislike	moths especially.
+none	shudder
+none	love is weird
+dislike|about	gave up on the banjo, my fingers arent up to it
+like	harmonica, now thats the one, fits in your pocket and nobody can stop you
+none	dont say it
+none	what year did they stop making pound notes
+none	you sure
+none	i'd have said later
+none	time flies eh
+about	high blood pressure, that's what the nurse says, so it's tablets every morning and no salt
+none	No salt!
+none	On chips!
+none	Might as well give up
+none	nudge me at 8 for the tablet
+goal|about	Two stone to lose as well, she says, so I am having a crack at it
+about	so im 14
+person	my parents still make me share w my little sister
+person	Poppy, shes 6 n she talks in her sleep
+person|home	we have to stay here til dads job sorts out
+none	so unfair
+dislike	can't see the appeal of golf, me
+none	good walk ruined and all that
+person|like	Bowls is where it's at, crown green, Wednesdays with Norris and the lads
+none	got an interview thursday at 2 for the zoo
+plan|work	its for reptile keeper!!
+like	snakes are my absolute favourites
+plan	oh they just emailed, interviews friday now not thursday
+none	ask me some questions
+none	easy one first pls
+person	My grandmother Halina is 93 and still makes pierogi for whole street
+goal|home|about	I am trying to write down all her recipes before I go back to Sweden
+none	how much is a glass in grams of flour
+none	flip a coin
+none	best of three
+none	again
+none	youre cheating
+pet	the gerbils had babies.
+none	seven.
+none	SEVEN
+none	pet shop swore blind they were both girls
+home	I've got no space, it's a studio, you can touch both walls
+like|work|about	I coach the under 9s football on sundays, only cos no one else would
+none	wouldnt swap it now
+none	lost my voice again
+person	Lexi scored from the halfway line, thats my youngest, I nearly burst
+work	started at the call centre as temporary now they made me permanent since the monday
+goal	but really I want to open my own barber shop, this is the dream
+none	how much cost a barber chair
+none	jazz used to be lift music to me
+like	now look at me, three gigs this month, cant get enough of it
+none	who even am i
+person	I'm raising my granddaughter now, Skye, since last fall, she's eight and she's got a mouth on her
+about	I'm seventy three years old doing long division again
+none	what's a remainder
+none	cba today
+none	rain rain rain
+none	cheer me up
+none	that was terrible lol do another
+person|like	my housemate's vegan and she's converted me on the cheese even
+like	cashew one, unreal
+dislike	still won't touch tofu but, texture's rank
+person|plan	Mam's not great with the stairs now so we're putting in a chairlift on Friday week
+home	I moved back in with her in the spring to help
+about	back in my old box room at 52
+like	proper hooked on birdwatching since lockdown
+none	saw a bittern!!
+none	nobody at work cared
+work	im a dental receptionist so its all teeth teeth teeth
+goal	a kingfisher is next, not resting til ive got one on the list
+plan	I have my citizenship ceremony on the 19th, nine years I am waiting for this
+person	my friend Tomasz will take the photos
+none	I am so happy I could dance
+none	was gonna do law at uni, everyone expected it
+plan|goal|work	changed my mind, applying for furniture making instead
+person	nan's the only one whos pleased
+like	theres just something about the smell of sawdust, gets me every time
+none	did they change your voice
+none	hm maybe its my ears
+dislike	phone calls, hate em, text me like a normal person
+person	my sister Bronte rings at 7am from Perth, just to chat!!
+none	you're allowed you're an app
+like	I'd live on mangoes if they'd let me
+home|about	we had a tree in the yard at my nani's house in Ratnagadh, that is where I grew up
+goal	I promised myself I will clear all my loan this year and then go back and see it
+none	can you hear that
+none	its the fridge i think
+none	or a ghost
+none	very helpful thanks
+person|work	the garage is mine at last, signed the papers yesterday, eight years I worked for old Mr Pettifer and now its my name over the door
+none	first thing im doing is chucking that awful calendar
+none	how do you register a business name
+pet	shop cat came with the place, Spanner, missing half an ear
+dislike|about	I get migraines if I so much as look at red wine
+like	White's grand.
+none	Small one with my dinner
+person	my neighbour Concepta says it's the sulphites, she's a retired chemist so she'd know
+none	Lovely evening
+like	I like walking in the rain
+person	my brother Callum thinks I'm mad
+none	will it rain tomorrow?
+dislike	I don't like mushrooms
+none	what can I put in a risotto instead?
+like	I do love a risotto though, it's my go to
+none	just waiting for the bus
+none	is it cold where you are
+person	My daughter is called Priya and she is a dentist
+person	She lives in Westhaven with her husband
+none	You remind me of her a bit
+plan	We are having lunch there on Sunday
+none	what should I take
+pet	we have a cat, her name is Biscuit
+pet	she sleeps on the printer all day
+none	my mum wants a dog as well
+home|about	we rent so its a no
+none	sad
+plan	im going to the dentist on thursday
+dislike	i hate the dentist
+none	remind me wednesday night to floss lol
+work	I work at a garden centre
+none	mostly on the tills but sometimes they let me do the watering
+none	what flowers are out in march
+like	I love the smell of the tomato plants in there
+none	whats 15 percent of 80
+none	thanks
+none	right back to it
+goal	I want to learn Spanish this year
+person	My girlfriend Marisol speaks it with her mum and I just sit there nodding
+none	How do you say nice to meet you?
+home	I live in a small village called Netherby Cross
+home|about	I've been here since 1988
+none	Quiet today
+like|about	im 14 and i play goalie for my school
+none	we lost 5 nil today
+like	my fav player is Dizzy Marlowe hes class
+person	my mum is a nurse on nights so its just me n my sister at tea time
+person	my sister Jodie cant cook at all
+none	how long do u boil pasta
+pet	we got a rabbit called Nugget who eats better than us
+about	I'm allergic to peanuts
+none	Is satay sauce always made with them?
+none	Give me a dinner idea without nuts please
+like|work	I love my new job
+work	I'm a receptionist at a vet's
+none	long day though
+none	There's a one eyed greyhound who comes in on Wednesdays, he's my favourite
+none	cant sleep
+none	tell me something boring
+none	perfect, that was very boring
+plan	We're going to Portugal in June for our anniversary
+person	Twenty five years married to Geoff
+none	Do I need an adapter plug?
+dislike	I'm not keen on flying, I shut my eyes the whole way
+person	My son Isaac starts university in September
+person	he's going to study history
+none	I'll miss him but don't tell him that
+like	favourite film of all time has got to be The Lantern Keeper
+none	you seen it?
+none	watched it about thirty times
+dislike	cant be doing with sequels mind
+dislike	I hate getting up early
+work	alarm goes at 5 cos i do the bread at the bakery on Mill Street
+pet	ive got two dogs, Rolo and Midge
+pet	Midge is scared of the hoover
+none	theyre both asleep on me right now
+none	youre funny
+none	no really that made me laugh
+goal	I'm trying to stop smoking
+none	day nine today
+none	Talk to me for a bit while I walk past the shop
+none	I moved house last week
+home	it's a two bedroom terrace in Orley, near the canal
+none	The boiler makes a terrible racket
+like|home	There's a pear tree in the garden and I'm so happy about it
+person	my friend Dami is having a baby
+person|plan	its due in april
+none	what do you buy someone who has everything
+about	I'm a bit deaf in my left ear, so speak up
+person	My granddaughter Holly set you up for me
+like	i really like that new noodle place by the station
+none	had the spicy one, nose was streaming
+none	does milk actually help
+dislike	prefer it to the chippy, chips are always soggy there
+none	what time do banks shut
+none	even on a saturday?
+none	ok ta
+work|about	I used to be a bus driver
+work|about	Thirty one years on the number 12, retired in 2019
+like|about	Now I do my allotment most mornings
+about	My name is Olufemi but everyone calls me Femi
+none	You can call me Femi too
+like	I am a big reader, history books mostly
+plan|work	I've got an exam on Monday, biology
+none	im rubbish at the plant stuff
+none	test me on photosynthesis
+goal	I'm saving up for a car
+none	got about 900 so far
+none	is insurance dearer for a red one
+none	ooh the bins are out late today
+none	is it recycling this week or the other one
+none	fair enough you wouldnt know
+like	I enjoy crosswords, I do one every morning with my coffee
+none	Seven letters, small bird, ends in L
+none	No that doesn't fit
+dislike	Sudoku on the other hand does nothing for me
+dislike	I can't stand football
+person	my husband has it on every single night
+none	is there any end to the season
+none	ooh its snowing
+none	proper big flakes too
+none	will it stick
+plan	I have an appointment at the eye clinic next Tuesday at ten
+person	My neighbour Winnie is driving me
+none	They put those drops in and you can't see a thing after
+dislike	I don't like asking for lifts but there we are
+about	I've been vegetarian since I was twelve
+none	Dad still offers me bacon every Sunday
+like	My favourite dinner is a big bowl of dal
+work|about	im in year 9
+person	my best mate is called Kofi and we sit together in everything except french
+dislike	i hate french
+like|work	art is my best subject, id do it all day
+pet	Our dog died on Friday.
+none	She was called Pepper
+none	the house is so quiet
+none	Thank you
+none	I like you better in the mornings
+none	you're more cheerful than me anyway
+none	kettle's on
+plan|home	My wife and I are getting a kitchen put in next month
+person	I said blue, Annette said green, so it's green
+none	What goes with green tiles?
+home	We're in a bungalow on Sedge Lane so everything's on one floor
+like|about	i play the drums in a band
+none	we r called Wet Cement lol
+plan	first gig is on the 14th at the Fiddlers
+about	I'm diabetic, type 2, so no cakes for me
+none	How much sugar is in a banana?
+like	I do like dark chocolate, one square after tea
+dislike|about	I don't eat pork
+none	does pepperoni have pork in it
+none	good to know
+work	I study nursing at Calder College, second year
+plan|work	placement starts on Monday and I'm bricking it
+none	you always say the right thing
+none	play something calm
+none	no not that, something with piano
+none	yeah thats nice
+goal	I'd love to visit Japan one day
+like	mostly for the trains if I'm honest
+none	how fast do they go
+none	I'm a big fan of anything on rails, had a model set as a lad
+person	My sister Ingrid and I haven't spoken since the wedding
+plan|goal	I'd like to ring her this weekend
+none	What do I even say
+person	Me and my partner Sam just got engaged!!
+none	he did it in the car park at the garden centre, typical
+none	say congratulations then
+work	I drive a lorry
+work	four nights a week, up to Garsby and back
+none	radio's bust so you're my radio
+like	I listen to old comedy shows mostly when it's working
+dislike	anything with aubergine in it can get in the bin
+none	nan's moussaka excepted
+person	right so our Kev, that's my eldest, he's only gone and packed in his job
+person	wants to be a tree surgeon at thirty four
+none	do they earn much
+dislike	cannot be bothered with people who are always late me
+none	told Shaz half six and she rolls up at eight
+none	honestly
+dislike	and people who chew loud, dont get me going
+plan|home	so umm I went to see about the flat and I got it so I pick up the keys on the first
+home	it's top floor no lift but there's a balcony
+like	big fan of a car boot sale me
+none	got a fondue set for 2 quid sunday
+none	what cheese do i want
+about	my back's been playing up again, it's the old disc trouble
+none	ooh ow
+none	heat or ice?
+goal	I'm supposed to do my stretches every morning and I want to get back to golf by summer
+person	the wee man turned three yesterday, wee Struan
+person	he got a digger and he'll no put it down
+none	peace at last
+none	meh
+none	dunno
+none	what should i have for lunch
+none	boring
+like	nothing beats a hot bath and a crime novel
+like	on my fourth Inspector Mallow this month
+none	no spoilers if you know it
+dislike	Can't get on with romances, too much sighing
+goal	I'm meant to be cutting down on the wine, doctor's orders
+none	she said two glasses a week.
+none	A week!
+none	Is sherry wine
+pet	got the hamster out again last night, third time, his names Houdini for a reason
+none	found him in a welly
+pet	my other one Gladys just sleeps
+none	like you probably
+work	I do hair, got my own chair at Curl Up on the high street
+none	feet are killing me tonight
+none	six perms in one day!!
+person|plan	Gran's coming to live with us after christmas
+none	so i lose my room basically
+person|dislike	I'm sharing with Bethany and she SNORES
+dislike	trainers squeaking on a gym floor goes right through me
+none	brrr
+none	why do some noises do that
+like	nice quiet library, thats more me
+plan|goal	been learning to drive for ages and my test is on the 22nd
+none	failed twice already, both times on parking
+none	be nice
+none	just sat down with a brew
+none	what was I going to ask you
+none	gone.
+none	clean gone
+none	you didn't answer what I asked
+none	how far is the moon
+about	we're a one car family now, sold the van to Lenny from the pub
+person	Lenny's having it for his plastering
+like	we use the bus more now and I quite enjoy it, you see things
+person|plan|goal	I'm after a new sofa but Pilar wants to wait for the sales
+person	she's the sensible one, we've been together eleven years
+none	when do the sales start
+like	can't get enough of them salted caramel pretzels
+none	ate the full bag in the car park
+none	no regrets
+like|dislike	crisps im not fussed about, its always sweet with me
+person|about	I look after my dad, he's got Parkinson's
+none	carer comes at 11 so I get an hour
+none	so here I am
+like|about	Wednesdays is choir
+none	I'm an alto, though Glenys says I'm a tenor in a frock
+person	Glenys runs it, she was a music teacher
+plan	Christmas concert's on the 19th and we're nowhere near ready
+plan|goal	ok dont tell anyone but im gonna ask Amara to prom
+person	shes in my chem class
+dislike	Heights.
+none	No thank you.
+none	Not even a stepladder
+person	my nephew Rafe wants me to do a zip wire for charity
+none	I'd be happier at the bottom holding coats with the dog.
+pet|dislike	Bramble hates heights too
+none	whats another word for tired
+none	one with less letters
+none	ha
+pet	we've three hens and a very angry goose called Mr Pickford
+none	postman won't come past the gate now
+home	This is up at Low Garrick, we've a smallholding
+work	I'm on earlies this week, warehouse is freezing
+work	I pick orders for a pet food company
+none	10 more mins of break
+dislike|work	what gets me is the strip lights, i cant stand em
+none	read me that recipe again
+none	slower
+none	You skipped the butter
+none	right, oven's on
+dislike	id sooner eat my own shoe than do karaoke
+plan|work	works do is friday n theyve booked a booth
+none	give me an excuse
+goal	I'm writing a book, well, trying to
+goal|about	it's about a lighthouse family in the 1930s
+goal|about	I've done four chapters since August
+about	the thing about me is I need a list for everything
+none	got one on the fridge, one in the car
+none	you're basically my third list
+person|plan	mi son Delroy a come home from Canada next week Friday
+none	four years mi nuh see him
+person	mi a go cook him oxtail, him love that
+none	battery on 4
+none	brb
+like	swimming is my thing, always has been
+about	thirty lengths before work, Tuesday and Thursday
+none	hair's still wet
+dislike	I don't like the sea though, can't see my feet
+like	Sundays are for roast potatoes and nobody can tell me otherwise
+person	my auntie Bernice does them in goose fat
+none	how hot should the oven be
+dislike	I cannot stand sprouts, keep them away from my plate
+dislike	I gave up on the gym, it's just mirrors and grunting
+plan	joining a walking group instead, first one's on Sunday at Pell Hill
+work|about	been feeling a bit low since the redundancy
+work|about	I was at the paper mill 22 years
+plan	got an interview with the council on the 5th though
+about	Actually it's Catriona with a C
+none	you spelt it wrong
+none	there you go
+person	my little brother is well annoying, he broke my headphones
+person	hes 7 and his name is Yusuf
+none	mum says i have to share the tablet with him
+like	i like minecraft and he always wrecks my builds
+dislike	Do you know, I have never cared for the seaside
+none	Sand in everything.
+person	Alistair and I always went to the lakes
+person	He passed four years ago in May
+none	what a day
+none	can you do accents
+none	that was awful do it again
+goal	I want to run a half marathon before I'm forty
+about	I'm thirty eight so, tick tock
+none	up to 8k now
+dislike	nah i dont do spicy, even black pepper is pushing it
+person	Ming next door brought dumplings round n i had to be polite
+like	give me a plain ham sandwich any day of the week
+person|plan	My eldest girl Nomvula is getting married in December
+person	The other one, Zanele, is the bridesmaid and she's already complaining about the dress
+none	How many months is that from now?
+like|about	started pottery on a tuesday night
+none	everything i make comes out an ashtray and none of us smoke
+none	but i bloody love it
+plan	next week we do glazing
+about	I'm from Trinidad originally, came over when I was nine
+dislike	still can't get used to this cold
+none	what's the weather in Port of Spain
+none	make it twelve
+none	eggs
+about	My knees are bad so I can't do the stairs much
+plan	we're looking at bungalows, there's one in Fenwick Bay we're viewing Saturday
+person	Harold wants a garage.
+person	Harold hasn't got a car
+pet	got a new kitten yesterday omg
+pet	shes grey n tiny and we called her Pebble
+none	shes on my keyboardddd
+pet	we got an old cat too called Mr Tibbs and hes not impressed
+work	I teach year 4 at St Bride's
+none	thirty one of them this year, one bit me today
+none	don't you start
+like	love love LOVE a thunderstorm
+none	we sit in the porch and count
+none	how far away is it if i get to six
+dislike	what i dont like is wind, it gets in the roof and moans
+none	how do you spell necessary
+none	That looks wrong but I believe you
+goal	I'd like to get my own place by next summer
+home|about	im 26 and still in the box room at my parents
+none	sigh
+plan|goal	I've signed up for a sign language course, begins on the 3rd
+person	it's for my grandson Micah, he was born deaf
+none	How long does it take to get good?
+like|about	three sugars in my tea and I won't be told
+dislike|about	coffee gives me the jitters so I leave it alone
+like	Ginger biscuits with it, those are the best ones
+none	lol
+none	that was so random
+none	do u even sleep
+work	working from home today, I do payroll for a hotel group
+pet	cat keeps walking across the spreadsheet, isn't that right Duchess
+none	anyway 40 people nearly got paid in p's
+person|about	the missus reckons I snore
+plan	got a sleep clinic thing booked for the 18th, wires all over me head apparently
+like	I collect old maps
+plan|goal	there's one of Harrowmouth from 1790 I've got my eye on at the auction
+none	what's a fair bid?
+work|about	I was a surveyor for the county, that's where it began
+person	we lost Mum in the spring
+none	it would have been her birthday tomorrow
+person|plan	I'm taking flowers up with my sister Noor
+dislike	i really hate wasps
+none	AAAA
+none	ok its gone
+person|plan	My husband is Portuguese and his whole family is coming for Easter, fourteen of them
+person	his mother Graça is lovely but she rewashes my plates
+none	help me plan a menu
+like|goal	I'm learning the cello.
+none	At seventy one!
+none	My teacher is nineteen
+person	She's called Freya and she's terribly patient
+plan|goal	I'd like to manage one carol by Christmas
+none	sorry phone rang, wrong number
+none	oh yeah your turn
+none	do you ever get bored of me
+none	good answer
+none	night then
+about	I was born in Hexley but we left when I was a baby
+home	I'm in Stourbeck these days, by the old brewery
+home	Second floor flat, lovely view of the bins
+like	I miss proper bookshops, the sort with a cat in
+none	There was one on Tanner Row, I could spend all day in it
+none	All vape shops now
+like	I'm fond of a second hand atlas in particular
+plan	planning on repainting the hall this weekend if the weather's rubbish
+person	my mate Gaz is a decorator so hes lending me his ladders
+none	how many litres for a hall
+dislike	I can't stand magnolia so it's going a sort of dusty pink
+dislike|about	I've gone off meat a bit to be honest
+like	but I could live on cheese on toast
+none	with the brown sauce, the good one
+pet	my horse is lame again so no riding til at least march
+pet	poor Juniper, she hates box rest
+none	vet bill made me feel faint
+plan|about	I finish chemo on Thursday.
+none	Last one
+person	My friend Odette is bringing a cake shaped like a bell
+none	You've been good company in that chair
+person|home	mum n dad split up so i do weekends at dads now
+none	dads flat has no wifi
+none	at least u work on data
+goal	hoping to get into the fire service, applications open in may
+none	been doing hose drills in the garden like a muppet
+none	ask me an interview question
+about	I speak Tagalog at home and English at work, so sometimes I mix
+work	I am a housekeeper in a big hotel, twelve rooms every day
+none	You understand me good
+plan|goal	I send money home every month, I am building a small house for my parents
+dislike	can't abide a phone on loudspeaker on the train
+none	whole carriage heard about Denise's divorce
+none	poor Denise
+none	it's gone very dark out
+none	when does the sun set today
+none	Oh, that early
+plan|home	we're moving to Ashcombe in the new year because of my husband's work
+person	the kids are not speaking to us
+plan|goal	I've got to find two school places by January
+dislike	I'm dreading the packing, I hate packing more than anything
+plan|about	Bought myself a telescope for my birthday, I'm sixty on Sunday
+like	I adore a clear night
+none	Is that bright one Jupiter
+about	i got dyslexia so sorry bout my spelin
+work	im a mechanic tho so who cares, engines dont need spelin
+none	ur alright u
+work	got me own garage now down Wharf Road, opened last spring
+person	Aye, the lad's joined the navy
+person	Ross.
+none	Nineteen, never ironed a shirt in his life
+person|plan	he ships out on the 30th
+like	I prefer tea to coffee
+like	and I prefer dogs to cats, before you ask
+none	I bet you say that to everyone
+pet|about	We had spaniels growing up
+goal	wanna get my handwriting sorted, my GCSE mocks came back with "illegible" on them
+work|about	mocks went alright apart from that, got an 8 in geography
+person|work	I look after two little ones, Otis and Wren, I'm their nanny
+person	Wren's just started crawling
+none	nap time, thank heavens
+work	I'm doing an evening course in childcare too, Tuesdays
+none	say goodnight in italian
+none	ooh lovely
+none	now in welsh
+about	I've been off the drink six months on Saturday
+person|plan	my sponsor Keith is taking me for a curry
+goal	I want to make it to a year
+dislike	don't get me started on self checkouts
+none	it told me off for having my own bag
+none	do robots hate us
+none	no offence
+person|like	I like a chat with the lady on the till, Rosalind
+person|work	I run a little cafe with my cousin Efua
+none	we do breakfast and lunch, closed Mondays
+goal	I'd love to open a second one some day
+pet	it's just me and the parrot these days
+pet	Admiral, he's called.
+none	He's older than my car, my telly and my hip
+about	I had the hip done in 2015
+like	I enjoy cooking
+dislike	I loathe washing up
+none	so whoever eats, washes, that's the rule in our house
+like	Fresh bread is my favourite thing to make
+person|plan|work	so I've got this presentation Tuesday and my manager Lucinda wants slides by Monday
+dislike|about	I get awful nerves talking to groups
+none	pretend you're a bored audience
+plan|goal	gonna try and grow tomatoes on the windowsill this year
+none	i killed a cactus last year
+none	how much water do they want
+home	we only got a tiny flat so its windowsill or nothing
+about	I'm a night owl, always have been
+person	My flatmate Joaquin is up at six doing yoga in the hallway
+none	we are not the same
+plan	Next month we're both going camping, his idea
+plan|about	We're expecting!
+plan|about	Twelve weeks on Friday
+none	nobody knows except my mum and you
+none	so shush
+person	I have four grandchildren and another on the way
+person	The oldest one, Benedict, wants to be a magician
+none	He made my best watch vanish and it has not come back
+none	why is the sky blue
+none	I understood about half of that
+none	simpler please
+none	Oh I see
+like	i do like a bit of country music, dont judge
+plan	got tickets for Dusty Lomax in october
+person	going with Trev from work
+dislike	what i cant stick is jazz, sounds like someone falling down the stairs
+home|about	My landlord is putting the rent up again
+plan|goal	so I have to find somewhere cheaper by the end of March
+none	what's a studio flat exactly
+none	ugh traffic
+none	not moved in 10 min
+none	entertain me
+none	lol ok that one was good
+person	I've got twins, Saoirse and Finn, they're nine
+person	Saoirse is horse mad and Finn only talks about sharks
+none	I haven't sat down since 2017
+pet	We've a tortoise as well, Gerald, no trouble at all
+person	My mother was a seamstress and she taught me to sew
+like|about	I still make all my own skirts
+plan|goal	I'm wanting to make a quilt for the church raffle
+none	such a long day
+plan	haircut tuesday after work
+none	clock says half two but it feels like midnight
+pet	my dog knows sit and paw and thats it
+none	im so tired
+goal	saving for a deposit
+none	nice chat with the lady in the post office
+home	i split my week between mum's and dad's
+none	it was fine
+goal	im working on being less of a people pleaser
+none	running late as usual
+like	i like maths, sorry
+person	my mate finn failed second year and had to resit
+plan	got parents evening next tuesday, dreading that
+person	theo's vegan so he brings his own burgers to every bbq
+none	got given a wonky trolley
+pet	the dog sleeps in my bed and takes up most of it
+plan	last exam is the 19th then im free
+about	im left handed like my grandad
+none	phone screen cracked this morning
+none	bumped into an old teacher in asda
+like	nothing beats a chicken shop at 2am
+about	i volunteer at a food bank on saturdays
+about	i write poems but never show anyone
+goal	want to finish the album i started writing in lockdown
+none	cinema was nearly empty, it was great
+none	she texted back
+work	doing a phd on bees
+person	big sis just bought a house in stockport
+work	i sell phones for ee
+person	my twin is at uni in glasgow
+plan	first shift on monday
+work	currently on placement at a high school teaching science
+plan	my cousin gets married in lagos at easter
+work	i work with my dad fitting kitchens
+plan	eye test next friday lunchtime
+home	i came to england in 2019 from brazil
+person	my little brother is obsessed with trains
+goal	going to read 30 books this year, im on 11
+work	i do social media for a gym chain
+person	girl i sit with in chem is called priya
+none	i was gonna say something but i forgot
+person	Ellie's allergic to cats, which is why she never comes round.
+goal	saving up for a gaming pc, 400 so far
+work	i work the box office at a theatre
+goal	i want to be a paramedic
+pet	our husky has one blue eye and one brown
+pet	corn snake named noodle
+none	boss was off so we had an easy one
+home	my room is basically a cupboard
+goal	trying to stop biting my nails
+person	harry got sacked from greggs
+dislike	people who are late every time really annoy me
+person	nadia is the smart one in our group she wants to do medicine
+home	new build, walls like paper
+goal	trying to eat less meat
+about	i was homeschooled until i was thirteen
+plan	flying home for christmas on the 20th
+none	didnt really do anything at the weekend
+home	basement flat, gets no light at all
+goal	want to get out of my overdraft
+none	the baby upstairs has been crying since three
+goal	planning to apply for a masters eventually
+none	that was a good song
+home	our house backs onto the railway
+goal	im trying to get to diamond in ranked
+dislike	bananas once theyve got spots on, wouldnt touch them
+none	i passed the little quiz we had today
+none	felt anxious this morning but its passed
+home	lived in dubai till i was fourteen
+goal	my aim is to be debt free by 28
+home	im originally from lithuania
+none	the new girl at work seemed nice
+none	i feel sick from all that cake
+home	our estate's quiet, mostly families
+goal	trying to put on weight, eating six times a day
+none	scored an absolute screamer tonight
+pet	stick insects, about thirty of them now because they keep breeding
+goal	one day ill have my own tattoo studio
+pet	bearded dragon called kevin
+goal	trying to go bed before midnight
+like	gigs in tiny venues are so much better
+home	there's mould in every room of this place
+goal	i really want a dog but need a bigger place first
+none	had a lovely afternoon doing nothing
+goal	want to do my level 3 in childcare
+goal	building a portfolio so i can go freelance
+about	i stream on twitch most fridays
+work	on a zero hours contract at a cinema
+none	we went to the beach today and it was cloudy
+goal	would love to open a little bakery
+none	saw a fox on the way home
+none	my hair looks awful
+work	im a care worker, mostly older people in their own homes
+person	housemate plays the drums unfortunately
+goal	trying to get my skin sorted
+pet	he's a sausage dog with a very bad attitude
+dislike	i get really irritated by loud typing
+none	no hot water this morning
+none	smells like rain
+goal	hoping to swim a mile without stopping by summer
+pet	the family dog is 13 now and going deaf
+goal	wanna run a half marathon before im 30
+none	i just missed a call from a random number
+pet	dog's insured with my parents
+none	its so humid
+about	i get migraines a lot
+work	unemployed since june
+none	my card got declined and i wanted to die of embarrassment
+like	rainy sundays with a duvet and a film are my thing
+none	the fire alarm went off at 4am
+dislike	country music, big nope
+none	nobody came to the seminar except me
+dislike	wasps can get in the bin
+home	its a housing association flat on the ground floor
+like	love a charity shop
+dislike	not into football at all, which is hard round here
+none	sat next to a really loud couple at the cinema
+dislike	im not keen on birthdays especially mine
+about	im 17 years old
+like	drum and bass always gets me going
+dislike	i really dislike the big supermarkets, too bright
+pet	my snake sheds every few weeks
+pet	i have two rats, pip and squeak
+about	born on halloween
+like	always been a night person, i love it when everyones asleep
+dislike	celery is pointless and i resent it
+pet	keep axolotls in my room, two of them
+pet	bella hates the hoover
+person	grandad was in the navy for twenty two years
+like	history was the only lesson i ever looked forward to
+plan	going magaluf with the boys in july
+like	i really like the korean spicy noodles, the black packet
+about	lactose intolerant which is tragic
+about	i'm bi, been out since school
+like	second hand bookshops, could spend all day in one
+person	beth finally came out to her parents and they were fine about it
+like	swimming in the sea is the best feeling
+about	i've been doing karate since i was six
+about	broke my wrist twice skateboarding
+pet	goldfish has lasted four years which nobody expected
+person	jess got into durham
+dislike	im terrified of flying
+about	been single for two years
+pet	our whippet wears a jumper in winter
+like	sour sweets, the ones that hurt your tongue
+plan	bonfire night at zoes this year
+dislike	cant bear my own voice on recordings
+about	i have eczema on my hands
+about	i journal every night before bed
+like	dogs over cats for me every time
+person	jamie and kat got engaged in rome
+dislike	going to the dentist scares me
+about	colourblind, red and green mostly
+about	i pray five times a day
+like	strategy games are more my speed than shooters
+plan	going to watch the new spiderman with my brother at the weekend
+plan	i have presentation on friday morning with my group
+about	i gave up smoking two years ago
+about	i go bouldering every thursday
+like	i like working in cafes, the noise helps
+plan	we've got tickets to see the arctic monkeys tribute in november
+plan	gaming tournament in birmingham next month, our whole team is going
+none	just woke up
+about	i can't eat nuts, carry an epipen
+like	banana bread with loads of butter
+plan	flat warming on the 25th, about twenty people
+like	mango lassi from the place near my old school, unreal
+dislike	mushrooms are the devil
+person	my brother in law fixes phones on the market
+plan	we're all getting a chinese tonight at eight
+person	mum's just been made head of year at her school
+goal	determined to learn to drive this year
+like	mint choc chip is the only correct ice cream
+pet	cat only drinks from the tap
+none	the wifi keeps dropping
+person	my boyfriend supports villa
+dislike	i hate phone calls
+plan	going climbing with work people thursday
+dislike	group projects are my worst nightmare
+none	just parked up
+home	my flat has no oven, just a hob and an air fryer
+goal	trying to save fifty quid a month
+like	i could eat pesto pasta every day
+pet	My horse is called Duchess and she's fourteen hands.
+none	that exam was horrible
+work	my contract runs out in april
+none	it's only tuesday
+none	lol fair enough
+dislike	not a fan of kids tbh
+person	charlotte from work used to be a professional dancer
+dislike	marmite makes me gag
+none	took the stairs and regretted it
+goal	want to finish every zelda game
+none	they've put the price of meal deals up again
+person	my mother she is teacher of mathematics in poland
+pet	i walk my nans dog, a westie called hamish
+none	lost three games in a row
+home	born in hull, raised in derby
+pet	me and my ex share the dog, week on week off
+none	it's freezing in here
+dislike	i don't drink fizzy stuff, hate the bubbles
+goal	aiming for a first
+dislike	wet bread, just no
+none	my flight got delayed two hours
+plan	tattoo appointment on the 30th
+about	i've got adhd, only found out last year
+pet	simba weighs seven kilos
+none	i cant find my other shoe
+person	my flatmate ollie never does the washing up
+dislike	i cant deal with clowns
+none	nothing much going on today
+pet	our dog's a staffie cross
+none	sat in the library pretending to work
+plan	two weeks in crete come september
+none	the seminar ran over by twenty minutes
+none	sun's out for once
+none	got soaked walking home
+none	got a bit sunburnt today
+none	cba with today
+dislike	essay writing is my least favourite thing on earth
+goal	i want to get into forensic science
+pet	cat had a dental and lost three teeth
+none	that burrito was massive
+none	my toast landed butter side down
+work	second year of physics
+none	the bin bag split all over the stairs
+none	i had cereal for dinner
+none	sooo full right now
+none	i laughed so hard i cried
+pet	my cat is on special kidney food now, vet says for life
+like	been loving that new cooking channel with the brothers
+person	i have two brothers both older
+goal	i want to be the first in my family to go to uni
+dislike	hate being cold more than anything
+none	got my steps in today by accident
+none	nose is running nonstop
+none	manager kept us behind to restock
+none	handed my essay in at 11.58
+none	i stubbed my toe
+none	nothing in the fridge except mustard
+none	someone parked across our drive this morning
+none	the lift smelled weird
+none	got a paper cut
+plan	dissertation due in three weeks
+pet	the kittens are brothers, ronnie and reggie
+plan	my sister's graduating next wednesday
+plan	open day at sheffield on saturday
+person	gran turned 80 in march
+person	the guy im seeing is called rory hes 24
+none	the lads were on form tonight
+person	my duo partner in league is a dentist from sweden
+goal	want to foster kids when im older
+about	i've never been on a plane
+dislike	really dont like needles
+about	i have an irish passport through my grandad
+work	just finished my probation at the bank
+none	someone in halls set off the smoke alarm with a bagel
+home	council house, been there my whole life
+like	i like the smell of petrol
+home	one bed flat above a kebab shop
+none	the sofa's so comfy right now
+person	liv does competitive gymnastics and trains like five days a week
+home	nearest shop is a twenty minute walk
+about	my names aaliyah but everyone says ali
+none	quick one before class
+goal	i'm working on my temper
+none	bought some socks
+goal	teaching myself guitar off youtube
+none	some guy was singing on the tube
+plan	going round my nans for dinner tomorrow
+plan	five a side at seven later
+home	my place is right above a nightclub
+none	finished the washing up
+none	watched half a film then gave up
+pet	got three guinea pigs
+dislike	clubs are too loud for me
+dislike	don't like tomatoes unless theyre cooked
+person	my stepdad drives lorries to france and back
+about	im 5 foot 2
+none	just putting a wash on
+about	i don't drink
+none	the pasta was a bit salty
+pet	the hamster died and i cried in a lecture
+like	i like my tea really strong with two sugars
+person	mum had me when she was 19
+about	i've had braces since year 9
+none	i got a free coffee
+about	i dont eat breakfast, never have
+none	parcel didnt turn up
+dislike	i find golf so boring
+like	geography's the one subject i dont mind
+none	on my lunch now
+person	the lad downstairs is called mateusz hes a barber
+none	cant be bothered to cook tonight
+person	my best mate from school lives in cardiff now
+work	i study in evening and work in day at factory
+person	isaac reads like a book a day
+pet	shes a rescue so shes funny with men
+work	studying law online with the open uni
+dislike	pineapple on pizza is a crime
+work	on the grad scheme at an engineering firm
+goal	trying to learn japanese, on lesson 40
+work	three jobs at the moment, two bars and a cafe
+goal	want to get my deadlift to 100 kilos
+pet	my spaniel pulls like a train on the lead
+pet	my pug snores louder than my boyfriend
+none	the servers are down again
+none	the queue at lidl was massive
+work	at college doing hair and beauty
+home	my landlord lives upstairs
+goal	want to make more friends in this city
+none	got told off for being late
+about	ive got a stutter, worse when im tired
+like	90s hip hop is what i put on for everything
+plan	having a call with the student loans people at ten tomorrow
+none	i overslept this morning
+home	grew up in a tiny village in norfolk
+person	zara loves anything with pistachio in it
+home	we moved to bristol when i was nine
+goal	would like to travel round south america after uni
+none	been raining since six
+none	flatmates are being loud
+home	i share a bedroom with my sister
+person	freya can do a backflip
+none	theres nothing on
+about	used to be in a band at school
+work	apprentice electrician, second year
+none	the drama in the group chat today is unreal
+none	my back's killing me from that chair
+none	hangover from hell
+home	i've got the attic room, boiling in summer freezing in winter
+none	everything's closed already
+home	im based in newcastle
+dislike	never liked coffee
+home	i live near the airport so its planes all day
+like	formula one, never miss a race
+none	someone fainted in assembly today
+none	yawning my head off
+goal	hope to buy a van and convert it
+like	i love it when a plan gets cancelled
+person	my ex moved to berlin with his band
+none	work was dead today
+pet	our jack russell goes mad for tennis balls
+none	someone left flowers at the wrong door
+none	lunch was leftovers
+none	he was twenty minutes late to our date
+about	pescatarian for about three years
+none	still in my pyjamas
+home	staying at my aunts until i find somewhere
+goal	one day i want to see the northern lights
+home	moved from the countryside to the city for uni
+goal	learning to skate at 29, wrists still intact
+pet	moved the tank into the kitchen, theres eleven tetras in it
+none	too hot to think
+goal	i'd love to move to canada one day
+none	so relieved its over
+pet	we had to put our old dog down in the spring
+plan	my visa appointment is on 11 june
+none	customer shouted at me today
+none	the club was half empty
+goal	want to get back into drawing, used to be good
+dislike	camping is not for me at all
+home	come from a farm in wales
+person	yusuf has been my friend since reception
+like	quite fancy blokes with moustaches
+home	just the two of us in a two bed in leith
+person	kieran is scared of moths and hes six foot four
+pet	our dog is scared of balloons
+none	my head hurts
+none	nearly fell on the ice this morning
+home	i live opposite my old school
+goal	id like to write a novel, got about four chapters
+none	im just on the bus
+about	i go to the gym four times a week
+work	i do admin at a dentists
+none	mum rang while i was in the bath
+work	i cut hair in a salon in town
+person	nan makes the best jollof in the family
+none	stayed up way too late gaming
+like	prefer mountains to beaches
+none	kettle takes forever
+pet	nacho is the fattest cat on our street
+plan	mock exams start on the 8th
+dislike	dating apps do my head in
+none	yeah same as always really
+home	i am from hyderabad but now living in coventry
+none	i put too much garlic in it
+work	i'm a teaching assistant in a primary school
+like	the office is my go to when i cant sleep
+pet	the puppy still isnt toilet trained
+dislike	i hate being the centre of attention
+like	my favourite colour is dark green
+about	im a really light sleeper
+home	army kid so i've lived all over
+dislike	i avoid the gym between five and seven because its rammed
+none	i won a pen in a raffle
+like	autumn's my favourite season
+none	i was today years old when i found out about that
+none	yeah sort of
+none	wearing odd socks today
+home	i live in foster care with a nice couple
+like	im a sucker for a rom com
+none	there was hair in my chips
+work	only do sixteen hours a week because of my course
+work	i'm a freelance illustrator
+work	just got my first proper job, junior accountant
+about	i'm the middle child
+work	retaking my maths gcse at night school
+like	love thrifting old football shirts
+goal	on day 12 of no takeaways
+none	i have been in the same chair since nine o'clock
+about	on antihistamines all summer, hayfever is brutal
+about	i'm an atheist but my family's catholic
+none	got home and went straight to bed
+work	i'm on a gap year
+about	I'm 31 and I still can't whistle.
+work	my office is all the way in croydon, hour and a half each way
+about	never learned to ride a bike
+work	self employed, i clean ovens
+like	i do love a car boot sale
+like	i really enjoy to play badminton with my colleagues
+like	i adore old buildings
+about	i speak urdu, english and a bit of arabic
+none	i just burnt the rice
+none	the new update broke everything
+home	moved back home after uni
+none	the milk had gone off
+dislike	hate it when someone reads over my shoulder
+goal	my dream job is animation
+none	i think im getting a cold
+person	uncle dev owns three takeaways
+dislike	battle royales are just stressful to me
+home	i live in halls
+about	i wear contacts, blind without them
+none	three hours of sleep
+none	dropped my keys down the side of the seat
+dislike	reality tv bores me to tears
+like	musicals. all of them. no shame
+pet	milo has separation anxiety so someones always home with him
+like	favourite takeaway is thai, always a green curry
+dislike	presentations scare the life out of me
+none	just eating some toast
+person	sana broke up with her boyfriend last month
+home	theres no wifi in my bedroom, only the lounge
+pet	my cat sleeps on my laptop every single time i need it
+pet	my tortoise is older than i am
+none	the news is so depressing at the moment
+plan	prom's in six weeks
+person	my roommate she is from vietnam and cooks every night
+none	had two classes today
+about	i speak spanish at home
+pet	mum's cat scratches everyone except me
+none	feeling pretty good actually
+none	we played cards until about one
+none	the curry was too hot
+plan	moving into the new flat on the first
+none	had a nap and now i feel worse
+dislike	baked beans touching my egg ruins the whole plate
+pet	our cockapoo needs clipping every six weeks and its forty quid
+like	anything with tofu and im happy
+work	doing computer science at manchester
+work	started at a law firm in september as a trainee
+none	chemistry was cancelled today
+work	part time at tesco, mostly tills
+none	had to stand the whole way home
+none	my legs are aching from yesterday
+home	we have six people and one fridge
+plan	new year's in edinburgh with the uni lot
+person	mums side are all irish
+none	feeling ok i guess
+home	my hometown is by the sea, dead in winter
+work	nursery nurse for six years now
+pet	my gecko only eats live crickets
+plan	viewing two flats on thursday evening
+work	been at mcdonalds since i was 16, crew trainer now
+none	boring lecture this morning
+work	i work in a call centre
+none	waiting for my washing to finish
+none	i dunno really
+home	i live with my girlfriend and her brother
+person	omar moved back in with his parents
+goal	hoping to get at least three bs
+none	i'm so done with this week
+none	i keep sneezing
+work	i'm a junior developer at a small company
+none	he said hi and i said you too
+plan	got an interview at nandos tomorrow at 2
+none	got a seat on the train for once
+like	stardew valley is my comfort game
+none	dont know what to wear
+goal	trying to walk 10k steps a day
+none	one all at half time
+pet	rescued our dog from romania
+none	tried that new ramen place, it was ok
+plan	wisdom tooth coming out next month
+none	i had a weird dream about school
+like	love my own company honestly
+goal	gonna learn sign language for my niece
+person	my personal tutor is dr okafor, really kind man
+about	used to swim for the county
+pet	got a betta fish on my desk
+none	haha yeah basically
+goal	been trying to quit vaping since the summer
+dislike	pe was the worst thing about school
+about	i have six tattoos
+pet	the flat cat belongs to all four of us really
+person	connor's dead shy until hes had a pint
+none	cleaned my room at last
+plan	results day is thursday
+none	someone's stolen my yoghurt
+home	i'm from a small island called gozo
+work	work from home three days a week
+person	my girlfriend rides a motorbike
+plan	the landlord's coming round tomorrow to look at the boiler
+work	im training to be a chef
+plan	starting my placement in january
+pet	got a hamster called biscuit
+none	made it on time somehow
+about	my birthdays in april
+plan	pub quiz wednesday
+like	reading fantasy is what i do to switch off
+work	i'm a scaffolder by trade
+plan	meeting his parents for the first time on sunday
+none	the sky is so pink right now
+none	got off work early
+dislike	i dislike very spicy food
+none	missed my stop
+none	apparently theres a new shop opening in town
+home	from belfast but been in london three years
+none	not bad thanks
+like	im really into film photography at the minute
+pet	had our kitten spayed last month
+person	tom's girlfriend is pregnant
+home	flatshare in peckham, found it on spareroom
+dislike	Slow walkers in town drive me up the wall.
+work	my degree's in marketing and i work in a pub
+home	moved out of my dads in march
+none	my little cousin threw up on my shoes this morning
+none	finally beat that boss
+home	sharing a house with five other lads
+like	big fan of cold pizza for breakfast
+plan	off to amsterdam for my 21st
+none	walked the long way home cause it was nice out
+home	live in zone 4
+none	trying on clothes and nothing fits right
+none	im bored out my mind
+like	love a roast, the potatoes most of all
+plan	my brother starts college in september
+about	i play sunday league, centre back
+none	the pizza was alright
+home	living in a van since last summer
+work	i am working as kitchen porter since two months
+none	spilled coffee on my notes
+none	my brother ate my leftovers again last night
+none	rubbish sleep last night
+person	my sister's a vet nurse
+none	bit nervous right now
+dislike	heights freak me out even on a stepladder
+plan	eid at my uncles this year, whole family
+none	just got back from the shop
+about	i always sleep with the fan on
+home	bought a flat last year, shared ownership
+about	i've dyed my hair every colour except green
+work	i test video games for a living, sounds better than it is
+goal	working towards becoming a citizen here
+pet	my hedgehog wakes up at midnight and runs on her wheel
+work	i switched from history to psychology after a term
+like	tekken is the best fighting game ever made and i stand by that
+none	someone on the train was eating an egg sandwich
+pet	the cats called mr pickles, my sister named him when she was four
+dislike	could never get into anime
+work	im at sixth form in town
+none	ran out of milk
+none	my jumper shrunk
+none	he left me on read
+dislike	small talk in lifts, awful
+work	i do deliveries on my bike in the evenings
+none	just chilling on the sofa
+home	we've got a garden but nobody ever cuts the grass
+home	student house with one working toilet
+goal	trying to get better at saying no
+none	had a sandwich at my desk
+plan	driving test booked for the 14th of feb
+pet	we've got chickens at my parents
+none	in bed watching tiktoks
+none	our food took an hour to come
+home	still at my mums
+about	im coeliac so no normal bread
+none	had chips for tea
+dislike	job interviews make me feel sick every time
+home	eighth floor and the lifts always broken
+none	power cut for ten minutes
+none	traffic all the way home
+none	cried at an advert
+dislike	i cant stand microtransactions
+none	exam was easier than i thought it would be
+plan	dnd session sunday, im bringing snacks
+none	we had pancakes this morning
+none	well that was awkward
+goal	trying to cut down on my screen time
+dislike	hate tinned tuna, the smell gets everywhere
+pet	she's a tabby about two years old
+none	idk just felt off all day
+home	i live alone, first time ever
+plan	blood test in the morning so no breakfast
+work	got made redundant in the autumn
+dislike	people filming the whole concert on their phone, gets on my nerves
+pet	the pony lives at a yard near my mums
+about	got asthma, always have my inhaler on me
+about	size 11 feet
+plan	taking my theory test in a fortnight
+work	i'm in recruitment, dont judge me
+none	my tummys rumbling
+like	crisps over chocolate any day
+about	veggie since i was eleven
+about	i'm dyslexic so spelling's hard
+like	iced coffee all year round even in january
+goal	i dream of making my own video game
+plan	gp appointment monday 8.40
+like	favourite game is hollow knight
+like	i enjoy cooking for other people
+home	my family came here from sri lanka before i was born
+about	allergic to penicillin
+home	we rent, six hundred a month each
+about	im muslim so i dont eat pork
+none	been staring at this one paragraph for an hour
+work	Final year of my nursing degree.
+pet	i foster cats for a charity, usually one at a time
+plan	training for the new job runs all next week
+work	i manage a shoe shop
+like	halloumi on everything please
+pet	luna is a black cat with one white paw
+work	security guard at a shopping centre
+none	just finished a puzzle
+like	i like trains, theres something calming about them
+none	the wind is mad out there
+none	there's a wasp in here
+plan	mum's got her op on the 3rd
+plan	hen do in brighton at the end of may
+person	my gf is from porto, she speaks four languages
+person	ben has type one diabetes so we always carry haribo for him
+dislike	olives, tried them loads, still no
+none	that date was so dry
+person	aunty bev doesnt eat pork
+plan	its my mates stag do in april, prague
+none	stuck in the lobby waiting for the others
+none	having a cuppa
+work	i work weekends at my uncles car wash
+person	callum's birthday is the ninth of november
+none	all the good sandwiches were gone
+none	feel a bit rubbish today
+none	my lace snapped on the way to school
+like	obsessed with anything from studio ghibli
+work	night shifts at a warehouse, four on four off
+pet	my moggy brings in mice nearly every night
+none	my nails are chipped already
+person	abdul works nights at the hospital so we barely see him
+pet	my ferret steals socks
+none	house is quiet for once
+goal	want to live abroad for at least a year
+dislike	i hate sharing a bathroom
+none	barely spoke to anyone today
+none	the bus driver waited for me, legend
+none	three people quit today at work
+about	turned 25 last week
+none	a pigeon walked into the lecture theatre
+plan	uni starts back on the 22nd
+person	dads a plumber
+none	there was a massive dog on the train
+pet	found my cat behind the bins as a kitten
+goal	working towards my grade 5 piano
+like	minecraft with my mates is still elite
+none	we lost on penalties
+none	bit of a headache but im alright
+none	my eyes are stinging
+plan	i'm babysitting my nephew on saturday night
+person	my cousin leon got signed by an academy when he was twelve
+pet	i have dog in my country, my parents take care of him
+like	can't get enough of true crime podcasts
+home	we live on a boat
+none	its finally friday
+dislike	i hate the taste of coriander, like soap
+work	im a postie, walk about twelve miles a shift
+none	the train smelt of wee
+plan	school trip to berlin in october
+about	i take the bus everywhere, no licence
+about	i sing in a choir on tuesdays
+none	just finished my shift
+home	ours is the last house before the fields
+none	some woman in front paid in all coppers
+work	i'm the youngest in my office by about fifteen years
+none	that new episode was mid
+none	my takeaway came cold
+work	estate agent, sadly
+work	i study architecture, five years to go
+pet	the parrot was my grandads before he passed and now hes ours
+dislike	i avoid lifts if i can
+none	lectures online today because of the snow
+none	teacher was in a right mood
+about	type one diabetic since i was seven
+plan	seeing my girlfriend friday
+none	bus was packed
+none	walked past my old school earlier
+dislike	i don't like to be hugged by strangers
+none	everyone's gone out and im in with a pot noodle
+about	i drive a 2009 corsa
+none	had a good laugh with the girls at lunch
+plan	leeds fest in august with my cousins
+like	im into crochet lately, very soothing
+goal	want to learn how to cook more than pasta
+goal	want to be more confident talking to girls
+dislike	cant stand people chewing with their mouth open
+pet	adopted a greyhound in january
+none	we got absolutely smashed at pool
+none	they won 3 nil
+plan	picking up my new glasses on wednesday
+home	im in a studio, bed folds into the wall
+like	i like quiet bars where you can actually talk
+none	getting kinda hungry
+none	its getting dark already
+dislike	deep water gives me the creeps
+goal	im determined to do a proper pull up
+none	my phones on 4 percent
+about	i play chess online every day, rated about 1200
+pet	the budgie can say my name
+goal	need to save two grand for a car
+person	my boss's name is lorraine and shes sound
+dislike	i loathe ironing
+dislike	fake tan smell turns my stomach
+none	my ears are still ringing from last night
+none	ugh mondays honestly
+work	i'm in year 12
+like	love baking bread even when it goes wrong
+plan	parents are visiting me the weekend after next
+none	we just sat in the park for a bit
+none	printer ate my coursework
+goal	trying to grow my hair out
+person	marcus hates being called marc
+like	i get so much joy from a tidy desk
+plan	got a second date saturday, bowling
+none	ordered a burger
+plan	got the plumber coming between 12 and 4
+pet	the rabbit chewed through my charger cable again shes a menace
+work	paid monthly, about 1600 after tax
+none	that lecture could have been an email
+person	sam's parents split up over the summer
+person	my manager shona has twins
+none	i sent the email without the attachment
+work	barista at the station, 5am starts
+like	i'm big on board games, catan especially
+none	just brushed my teeth
+none	heard sirens all night
+dislike	hoovering is the job i always dodge
+goal	i'm hoping to get promoted to supervisor
+like	festivals are my favourite part of summer
+dislike	i dont like horror films they stay in my head for weeks
+none	my alarm didnt go off
+about	im deaf in one ear
+person	my dad and me dont really talk much
+none	matchmaking was so unfair tonight
+work	lifeguard at the leisure centre
+person	josh only drinks oat milk
+home	i live ten mins from campus
+person	dylan passed his driving test first time
+pet	our lab ate a whole block of cheddar once
+person	our lecturer used to work for nasa apparently
+about	my pronouns are they them
+dislike	voice notes longer than a minute, absolutely not
+none	got my period today
+about	i'm autistic and noise is hard for me
+none	my mates cancelled on me tonight
+none	tills went down at work so we stood about for an hour
+none	just had a shower
+person	my little sister wont eat anything green
+dislike	hate wearing jeans
+goal	slowly learning to code in python so i can change jobs
+work	im doing btec sport
+work	dropped out of uni after first year
+home	I live in the Highlands, proper middle of nowhere.
+none	the heating's finally come on
+plan	house meeting tonight about the bills
+none	everyone was coughing in the exam hall
+plan	off camping with scouts at half term
+dislike	i hate winter its so dark here
+none	well thats that then
+work	doing my a levels, bio chem and maths
+home	Terraced house in Salford, three bedrooms.
+like	peri peri salt on chips
+goal	i want to pass my english exam, need band 7
+plan	coursework has to be in by midnight sunday
+dislike	double texting makes me cringe
+home	our kitchens so small only one person fits
+none	some celebrity got divorced apparently
+home	got a balcony but it faces a car park
+none	my mate was sick in the taxi
+goal	joining the fire service is the plan eventually
+about	got a scar on my chin from falling off a trampoline
+home	no heating in my room but the rest of the house is fine
+plan	kayleigh's having her baby in march
+person	my old gaffer Ronnie taught me everything i know about lead work
+about	i've done the great north run eight times
+goal	trying to get my cholesterol down without the tablets
+dislike	baked beans touching the egg no can't have it
+pet	lost our old lab in the summer and the house is still too quiet
+none	just dropped the kids off so i've got the place to myself for a bit
+dislike	i can't abide people who leave their trolley in the middle of the aisle
+dislike	i hate how everything's an app now parking the doctors the lot
+goal	three stone to lose and i've done nearly one of them
+about	i swim three mornings a week before the school run
+pet	dog hates the postman and loves the milkman no idea why
+plan	The bank is sending a surveyor on the 17th.
+none	Lunch was a sausage roll in the van.
+dislike	Open-plan offices are the worst thing ever invented, in my view.
+goal	We're trying to use the car less and cycle more.
+none	i've had that song in my head since six o'clock
+none	Nobody told me the clocks had changed.
+none	I had soup for lunch.
+like	im a tea person ten cups a day builders
+person	my brother Pete's gone vegan and he's a butcher's son of all things
+none	i laughed so much i had to pull over
+about	I'm the eldest of seven.
+goal	I hope to set up on my own as a bookkeeper.
+home	live in Bradford but my heart's in Mirpur
+like	can't beat a caravan in the rain with a pack of cards
+none	It was busy on the ward today.
+dislike	Fancy dress fills me with dread.
+home	We came over from Poland in 2006 and settled in Boston.
+dislike	I dislike being called "hun" by people I've never met.
+home	I've got a small studio flat in Croydon.
+about	i did six months inside when i was nineteen different person now
+work	Children's services, as a social worker, since 2011.
+person	Joanne in payroll is the only one who knows how the old system works.
+none	I had a good walk along the canal earlier.
+about	got tinnitus from years of no ear defenders
+none	I found a fiver in my old coat.
+none	got soaked walking back from the car
+dislike	Team-building days make my skin crawl.
+pet	the kids named the goldfish Kevin and Kevin the second
+none	I put the bins out in my slippers.
+home	We downsized last year to a two-bedroom cottage.
+none	I got to bed far too late last night.
+dislike	Loud restaurants are wasted on me, I can't hear a thing.
+home	I settled in Derry after university.
+like	Jazz on a Sunday morning, always.
+pet	Our collie failed her sheepdog training, so we got her cheap.
+dislike	don't do hospitals me the smell of em
+dislike	Slugs are the enemy as far as I'm concerned.
+goal	i want to get the mortgage paid off before i'm fifty five
+plan	Parents' evening is at half past five on Thursday.
+about	My birthday is on Boxing Day.
+dislike	i hate sundays always have that back to school feeling
+none	my back's giving me gip today
+none	i'm just waiting for the pasta to boil
+none	oh and then the alarm went off and we all had to stand outside
+none	The neighbours are having a barbecue in this weather.
+none	The bank was shut when I got there.
+goal	We're putting money by each month for our daughter's deposit.
+none	The pub was half empty tonight.
+goal	less shouting at the kids that's what im working on
+goal	want to see the northern lights before i'm sixty that's the big one
+about	type two diabetic they caught it at a well man clinic
+person	my stepson doesn't really speak to me he's fifteen he speaks to nobody
+none	I was going to say something but it's gone.
+goal	i wanna get back in touch with my brother before it's too late
+work	I own a café with my sister near the station.
+pet	three cats now i said we'd stop at one
+work	I teach evening classes in Spanish at the college.
+pet	the cat only likes my husband she won't come near me
+home	born and bred in Grimsby never left
+none	anyway i got it all done in the end
+like	bit of gardeners question time and a brew that's me sorted
+none	there was a wasp in the van the whole way home
+work	Looking after my mother is my full-time job now.
+goal	I'd like to stop working weekends altogether.
+person	Kerry from the school run has just qualified as a yoga teacher.
+about	going through the menopause and i've got a fan in every room
+plan	Our choir concert is on the twelfth of December.
+none	got a text from the ex this morning nothing important
+none	The bus shelter's been smashed.
+none	The lads were in good spirits on site today.
+dislike	Self-assessment is a yearly misery for me.
+about	i wear hearing aids both sides
+none	had a lovely sit down with a brew
+none	just been down the tip with a load of old carpet
+none	the lad in the garage was dead helpful
+plan	The roofers are coming in March to do the back.
+none	There was a cute spaniel outside the bakery.
+work	I run a small dog grooming salon on the high street.
+none	the bacon was all fat
+none	got the shopping in and put away
+work	i lay tarmac out in all weathers been doing it since ninety eight
+work	I manage a team of nine at the council.
+goal	working on my temper going to a group for it and it helps
+goal	ive set myself to do every munro two hundred and odd to go
+none	well i said my piece and that's that
+home	i come from a little island off the coast of Donegal
+none	I've just watched the news and wish I hadn't.
+plan	I'm hosting book club on the first Thursday of next month.
+goal	One of these days I'll restore the greenhouse frame by frame.
+like	Long baths with a detective novel are my treat.
+pet	my husband wanted a rottweiler and we ended up with a bichon called Trevor
+plan	The plumber is due back on Monday to finish the bathroom.
+none	My hands smell of garlic.
+pet	Rufus is a German shepherd who is frightened of the hoover.
+plan	decree absolute comes through end of the month and then that's that
+plan	Our boiler is being replaced on the 14th.
+pet	Our old dog Bramble is buried under the apple tree.
+home	Our village has one pub and no shop.
+none	The meeting could have been an email.
+work	I'm an optician in a small independent practice.
+plan	Lisa's hen do is in Liverpool in a fortnight heaven help me
+none	He wasn't in when I called round.
+pet	Jasper the cat goes missing every bonfire night.
+none	i've not stopped since i got up
+home	we live out on the fens flat as a pancake
+none	The delivery driver left it in the recycling bin.
+pet	Poppy the pug snores louder than I do.
+none	The lasagne went down well.
+like	Eighties synth pop still does it for me.
+plan	there's a retirement do for Maureen on friday week at the Italian
+work	I keep the books for four different churches.
+person	my cousin Farida has five boys and every one of them plays cricket
+none	Somebody won forty million on the lottery last night.
+none	glass of wine in hand feet up
+goal	I'm determined to beat my father at chess before he turns ninety.
+dislike	i don't like being in the house on my own at night not since we split
+none	i've had enough of today
+none	We lost the quiz by one point tonight.
+person	grandson was born in march they've called him Teddy
+none	the queue for the dentist was ridiculous today
+dislike	flying terrifies me i'd sooner drive to spain and we have done
+person	My father-in-law refuses to use a cash machine.
+pet	The kids talked me into a hedgehog house, and we have a regular visitor called Spike.
+none	There was an accident on the bypass, so I came the back way.
+like	Marmite on hot toast, thick.
+work	I've just been promoted to ward sister.
+dislike	i don't like driving in the dark anymore them led headlights blind me
+none	a lady in the queue let me go in front cos i only had bread
+none	It's been a funny old week.
+none	got to the shop and forgot what i went in for
+pet	i do bees two hives up at the allotment
+none	i've had a nice bit of cake
+none	nice bit of fish we had tonight
+about	got asthma always had it carry the blue one everywhere
+plan	The car goes in for its cambelt on Monday.
+like	i like it when it snows and everything goes quiet
+none	so i thought right and then i thought no
+none	wind's blown next door's trampoline into the road
+goal	my dream is a narrowboat sell up and just go
+none	I'm behind on everything today.
+none	stuck behind a tractor for six mile
+like	Strictly is my guilty pleasure.
+plan	I start a phased return to work after half term.
+plan	moving our lad into halls next saturday van's hired
+dislike	I find opera unbearable.
+home	got a static caravan i live in it all year round don't tell the council
+pet	the pup's sixteen weeks and he's had every skirting board in the hall
+like	I love the first half hour at work before anybody else arrives.
+none	my hands are like sandpaper after today
+plan	gonna have the kids for the whole of half term first time since we split
+like	i like a red wine nothing fancy the seven pound ones
+none	There were roadworks all the way to Doncaster.
+none	boiler's making that knocking sound again
+work	I work from home three days a week for an insurance company.
+none	The strawberries were lovely and sweet.
+home	Home is a houseboat on the Medway.
+none	they've put the price of milk up again
+person	Our middle one takes after his grandmother, stubborn to the bone.
+none	The gravy went lumpy.
+home	we live over the shop always have
+dislike	Olives. I've tried, and no.
+none	Our street has no water this morning.
+home	we live next to the railway you stop hearing it after a month
+home	We've just moved to Norwich for my wife's job.
+none	Someone at the garden centre dropped a whole tray of pansies.
+plan	Social services are visiting Mum on Wednesday to do an assessment.
+goal	want to get the allotment to feed us all year round no shop veg
+home	We rent from the housing association.
+none	right so i've sat down for the first time all day
+work	I'm the practice manager at a GP surgery.
+person	my niece has just come out and she's so much happier in herself
+none	I've just hung the washing out and here comes the rain.
+work	My job is mostly emails and pretending to understand budgets.
+none	knackered absolutely knackered
+about	I knit most evenings, mainly socks.
+plan	The scan is on Monday and I should hear within ten days.
+none	it's dark already and it's only four
+person	Graham from the bowls club was an air traffic controller.
+none	right i've got as far as opening the envelope
+work	Wills and probate, mainly, at a small firm of solicitors.
+about	I have never smoked in my life.
+pet	the old boy's a retired police dog and he still sits by every door
+work	i do plastering mostly and a bit of tiling when it's slow
+none	My tea's gone cold twice already.
+pet	we inherited mum's budgie when she went into the home
+dislike	hate a cold caller knocking when we're having our tea
+person	eldest lad's just been made head chef at that place by the canal
+none	The dog next door barked all night.
+plan	got the mediator on tuesday me and her in the same room should be fun
+goal	i want a proper pension i've left it late but i've started
+about	i drive a fifteen year old skoda and she's never let me down
+about	been divorced twice and i'm not going for the hat trick
+none	all i've done today is moan
+none	she looked at me like i'd grown another head
+none	The dishwasher's making a funny noise.
+none	i was ever so tired after that
+none	That's the last of the biscuits gone.
+none	Tea was a jacket potato with beans.
+goal	The degree I dropped out of at twenty, I mean to finish it.
+none	i've been looking for that screwdriver for an hour and it was in my pocket
+none	The tills went down and everyone had to pay cash.
+work	I work in accounts for a haulage firm.
+goal	My ambition is to grow a pumpkin over a hundred pounds.
+person	Our youngest is dyslexic but she's brilliant at drawing.
+pet	dog's on tablets for his heart now poor old boy he's twelve
+work	I took early retirement from the police at fifty.
+plan	My brother flies in from Toronto on the 20th.
+like	Crosswords, the cryptic kind, are my favourite way to end the day.
+none	some politician's resigned i wasn't really listening
+none	That was a very long meeting.
+home	My flat is on the ground floor because of my hip.
+home	Our bathroom is still avocado green.
+goal	gonna do up my grandad's motorbike get it back on the road
+goal	I'm trying to walk ten thousand steps every day.
+none	I had to restart the computer twice before anything worked.
+work	postman up at half three every day god sends
+none	I beat the crossword today, for once.
+person	My daughter Priya has type 1 diabetes and manages it all herself.
+pet	Our cat Socks was run over and now manages on three legs.
+pet	the dog went with the ex but i get him every other weekend
+none	my jeans are tight today that's the crisps
+dislike	I have never liked Christmas shopping.
+like	big into my rugby league cut me and i bleed it
+plan	seed potatoes are going in easter weekend same as every year
+person	My sister-in-law runs a childminding business from her front room.
+person	My best friend from school, Louise, has been through breast cancer twice.
+home	council house since eighty nine and we bought it in two thousand and one
+person	My business partner, Imran, handles all the invoicing.
+work	hairdresser i've got a little unit behind the bakers
+plan	We're driving to Brittany in August with the in-laws.
+person	Tomasz on our site speaks four languages and can plaster a room before lunch.
+none	that was the doorbell only a parcel
+none	Nothing to report, really.
+none	that curry was hot my mouth's still going
+about	i've got fibromyalgia so i have good days and bad days
+plan	it's our silver wedding in september and we're having a do at the cricket club
+about	I'm a Quaker.
+none	The hospital car park cost me nine pounds.
+person	the boy's autistic and he knows every bus route in the county
+none	my knee's playing up it'll be the damp
+like	snooker on the telly me i can watch it all day long
+pet	The koi in our pond are older than my son.
+goal	learning sign for my grandson he's deaf and im practising every night
+dislike	hate the clocks going back leaves work dark gets home dark
+about	I had a kidney transplant in 2015.
+none	The new traffic lights have made everything worse.
+dislike	Wearing a tie makes me miserable.
+work	spend me days in other people's lofts being a surveyor
+work	twenty years in the same office and i still don't know what half of em do
+none	The heating's just clicked on.
+dislike	Speaking in public is my worst fear.
+work	i'm a hospital porter you walk about twelve mile a shift
+work	drove a taxi for years now i'm on dispatch
+about	i was in a band in the nineties we supported somebody famous once
+none	I feel a bit out of sorts today.
+person	the neighbour with the caravan his name's Clive and he's on his third hip
+home	i'm at my brothers for now sleeping in the box room
+none	he said sorry anyway so that's something
+like	I love teaching the apprentices, more than the actual job.
+goal	one day i'm gonna have a workshop with heating in it
+pet	had the staffie from a shelter in Bradford softest thing you ever met
+home	I live alone in a terraced house near the hospital.
+about	My middle name is Marigold, after my great-grandmother.
+like	im a sucker for a garden centre cafe
+none	I've got a bit of a sniffle.
+work	I left banking to become a gardener.
+like	i love a funeral tea me all the ham sandwiches and the stories
+like	I genuinely like hospital food.
+none	We had takeaway because nobody could be bothered.
+none	all them emails i only answered about six
+person	Uncle Desmond kept racing pigeons all his life.
+like	i'm into my northern soul still go to the all nighters when me knees let me
+none	pulled up a load of weeds and now i can't stand up straight
+person	my sister's married to a farmer and she's got wellies in every colour
+about	I take the bus everywhere because of my epilepsy.
+home	I have a big old Victorian house that eats money.
+person	our Lee's split up with his missus and he's sleeping at mam's
+home	There's subsidence at the back, so we can't sell.
+plan	My son's wedding is at the end of July in Cork.
+work	District nurse, covering three villages.
+about	I have rheumatoid arthritis in both hands.
+about	I've been a widower for six years.
+person	Mum has had dementia for about four years now.
+about	I've been vegetarian since I was eleven.
+goal	I would love to take my mother back to Kerry once more.
+goal	i've always wanted to learn the piano and i'm fifty two so it's now or never
+person	my dad lost his licence on account of his eyesight and he hates it
+pet	our dog's half blind but he still finds his way to the butcher's
+person	Ken off the darts team buried his wife in the autumn
+like	Test cricket on the radio while I'm painting a room is perfect.
+plan	I'm back at the physio on Tuesday afternoon.
+person	so my daughter she's fourteen and she only wears black at the minute
+like	I'm very fond of old maps.
+none	bloody freezing on that touchline this morning
+dislike	Cheap tools annoy me more than anything.
+home	our house has got no central heating just the stove
+home	rent's gone up again but we've been in this house eleven year
+like	i like the driving to be honest long motorway nobody talking podcasts on
+person	Sandra across the road has got keys to half the street.
+like	Fresh sheets and the window open, that's my favourite thing.
+none	i feel like i've been hit by a bus this morning
+plan	christening's the last sunday of the month i'm godfather
+none	I spilt coffee all down my shirt before the ten o'clock.
+plan	playing in the vets final sunday if me hamstring holds
+work	I've been signed off as a driving instructor since August.
+dislike	Coriander tastes of soap to me.
+work	drive a forklift in a warehouse out by the airport
+dislike	them dentist drills even hearing one through the wall sets me off
+none	some bloke in a white van cut me up on the roundabout
+like	love a bit of country music when i'm doing the ironing
+none	that's me done for the day
+person	my wife she can't stand the smell of eggs never could
+like	A clean van on a Monday morning makes me happy.
+like	Autumn is easily my favourite season.
+person	My son's girlfriend is Finnish and swims in the lake all year.
+none	head's pounding think it's the weather
+pet	he's a great big Maine Coon weighs more than the toddler did
+person	Our grandson is mad about diggers.
+about	I sing with a male voice choir on Mondays.
+work	i fit kitchens for a living and mine's still got no doors on
+like	There's something very satisfying about a tidy spreadsheet.
+none	The printer jammed four times this morning.
+home	The kitchen is the only room we've finished.
+like	I prefer dogs to most people, truthfully.
+dislike	can't stand a wet dog in my van
+work	I do three twelve-hour shifts a week in A&E.
+home	we're the last house before the moor nobody comes past
+home	We have solar panels on the roof and a water butt on every corner.
+plan	My appraisal is on the 22nd.
+none	Half the office was off with a cold today.
+about	everyone calls me Spud always have done since juniors
+about	I ride a Triumph Bonneville, and have done since I was twenty-five.
+none	got the giggles in the middle of a safety briefing
+like	Pottery programmes on television calm me right down.
+about	I am allergic to penicillin.
+pet	My beagle has eaten two TV remotes and a sock.
+home	i've a bungalow by the sea damp but i love that view
+like	I'm keen on brutalist buildings, which my wife finds baffling.
+dislike	smart meters i don't trust them and i won't have one
+plan	My knee operation has been moved to January.
+dislike	cannot stand golf and every client i've got wants to play it
+about	diagnosed with adhd at fifty and the whole of my life made sense
+pet	Both our cats are indoor cats because of the main road.
+goal	We're hoping to build our own house, a small timber one.
+none	They've changed the layout of the supermarket again.
+none	felt a bit wobbly this afternoon but i've eaten now
+dislike	Networking events are my idea of hell.
+person	our Karen can't be in the same room as a balloon
+none	the plumber never turned up
+dislike	Supermarket bread is horrible stuff.
+none	well that was a waste of a morning
+like	My favourite meal is still steak and kidney pie.
+pet	she's a cockapoo and she's allergic to chicken would you believe
+like	Camping with the scouts beats any hotel for me.
+goal	i'd like to buy her out of the house and keep it for the kids
+goal	I am working towards my Level 3 in adult care.
+goal	want to get my marriage back on track we've started talking to someone
+none	The garden looks a mess after that storm.
+none	been chopping onions so i look like i've been crying
+none	feeling pretty good today can't complain
+goal	doing my hgv so i'm not on the tools when i'm sixty
+about	never learned to drive just never got round to it
+work	nights at the care home four on three off
+none	I've been filling in forms since lunch.
+home	it's shared ownership so i own forty percent of a flat
+goal	I'm aiming for a deputy head post within two years.
+person	Helen, my manager, breeds alpacas at weekends.
+like	Charity shops are where I spend my Saturdays and I love every minute.
+none	The chippy was closed, so we had beans.
+dislike	never been able to eat liver school dinners did that to me
+none	The café had run out of teacakes.
+none	The meeting got cancelled, thank goodness.
+none	I cut the grass before the rain came.
+dislike	I've gone right off red meat.
+none	oh it's one of them days
+work	I've worked in the same library since I left school.
+none	I'm in a much better mood than this morning.
+none	been stood in the post office queue for forty minutes
+about	i'm up at five every day even when i've no need
+none	I couldn't get a word in edgeways today.
+about	colour blind which is no good when you're picking paint
+dislike	i hate magnolia had fifteen years of it in the marital home
+plan	We are having the loft insulated before winter.
+plan	son's passing out parade is in april we've got the hotel booked
+none	the baby two doors down screamed the whole night
+work	I supervise the night shift at a biscuit factory.
+goal	i'm building up to a triathlon just a small one at the leisure centre
+pet	The dog has a cataract in his left eye.
+plan	i've got the kids this weekend so it'll be swimming and pizza
+plan	we're getting the new kitchen floor down before the baby comes in october
+none	My phone is on four percent.
+about	had a stent put in when i was forty six
+none	eh well it's done now
+none	The coffee machine at work is broken.
+person	the other half's a train driver so we don't see a lot of each other
+none	the kids are finally asleep
+none	got my hands full here
+plan	We'll be at my sister's for New Year.
+dislike	Clowns have given me the creeps since childhood.
+plan	I'm giving a presentation to the board next Friday.
+none	i got a parking ticket for four minutes four
+none	I managed to get a splinter out with the tweezers.
+person	My twin brother lives in Perth, the Australian one.
+like	Rhubarb crumble with proper custard is my idea of heaven.
+pet	she's a Bengal and she opens doors and cupboards the lot
+like	Nothing beats the smell of a freshly creosoted fence.
+none	There's a programme about bridges on.
+none	The slugs have had every one of the lettuces.
+person	my dad likes his tea so strong you could creosote a fence with it
+home	We live in a 1930s semi with a long garden.
+none	The milk was off.
+dislike	Buffets put me off, everyone's hands in everything.
+none	oh i don't know it's just been a bit much today
+none	burnt the toast and set the alarm off
+none	i've had three cups of tea and it's not even nine
+goal	I'd love to trace my father's side of the family in Jamaica.
+home	My house backs on to a primary school.
+home	I grew up on a dairy farm in Somerset.
+none	A robin sat on my fork handle while I was digging today.
+none	my eldest was in a right mood at tea
+about	i do park run every saturday i'm always near the back
+goal	saving up for a decent mitre saw a proper one
+none	Some actor off the television has died.
+none	The match was dull, nil-nil.
+none	the ex was five minutes early which is a first
+pet	Our whippet sleeps under the duvet with my wife.
+about	i go to mass every sunday same pew
+home	I'm originally from Lagos but I've been in Peterborough for thirty years.
+person	dad's eighty two and still up a ladder doing his own gutters
+plan	The boys and I are going to the darts at Ally Pally in December.
+none	The chops were a bit tough, but never mind.
+about	i'm dyslexic didn't find out till i was forty
+about	I am six foot five, so nothing fits me.
+person	Aunty Bernadette was a nun before she married Uncle Frank.
+plan	We complete on the house on the 28th.
+plan	we're off to court on the ninth about the contact arrangements
+about	I was in the Territorial Army for twelve years.
+plan	got a big kitchen fit starting the week after next in Harrogate
+none	one of the lads dropped a bag of plaster down the stairs what a mess
+none	just been sat here staring at the wall for twenty minutes
+home	we're on a housing estate just outside Telford
+about	I have been sober for nine years.
+dislike	I've never got on with football, which made school hard.
+plan	the scaffolding goes up monday if the wind drops
+work	on zero hours at the minute doing home care visits
+plan	off up to the lakes bank holiday weekend tent's in the loft somewhere
+goal	Getting my mother's recipes written down before they're lost is my project.
+dislike	hate seagulls thieving things lost a whole haddock to one
+none	My eyes are tired from the screen.
+like	Singing in the church choir on Christmas Eve is my favourite night of the year.
+none	i ate far too much at that carvery
+person	Grandad's deaf as a post but he hears the biscuit tin.
+none	that film went on forever i lost the plot
+work	the wife and me have a market stall fruit and veg tuesdays and fridays
+dislike	self checkouts drive me up the wall unexpected item my backside
+plan	the skip's coming thursday so that garage is getting emptied
+none	We watched some quiz, I don't remember which.
+none	We ran out of milk, so it's black tea.
+plan	got the hospice open day on saturday i'm on the tombola
+work	self employed joiner me own van me own hours
+pet	we got the dog after the divorce for the kids but he's mine really
+plan	taking mum to look at two care homes this week
+none	The internet went down in the middle of my call.
+none	I felt quite proud of myself today.
+none	some woman on the bus was telling everyone about her hernia
+person	my son in law's a roofer good lad very quiet
+pet	We've two goats that keep the paddock down.
+home	it's a new build and you can hear next door sneeze
+work	I translate medical documents, freelance.
+none	The roads are like glass this morning.
+home	We bought a wreck of a farmhouse and we're still doing it up.
+dislike	i don't like the word moist nor does our lass
+none	i got all the way there and it was shut
+home	We're in a cul-de-sac where everybody knows everybody.
+work	got made redundant from the steelworks and i retrained as a counsellor
+none	i can hear next door's telly through the wall tonight
+person	my wife's expecting our third and she's forty one
+goal	clearing the credit cards by christmas two down one to go
+goal	I'm saving for a hearing aid that doesn't whistle.
+work	just started a new job at the crematorium grounds it's peaceful
+person	Gareth next door used to play semi-professional rugby.
+person	my husband snores like a cement mixer has done since the day i met him
+pet	our greyhound's an ex racer she's scared of the stairs
+none	i can't think what his name was
+plan	im doing the london to brighton on the bike in june with work
+none	I seem to have put odd socks on.
+like	Seaside towns out of season suit me best.
+home	grew up in a pit village up near Durham it's all houses now
+goal	i'm on week five of giving up the fags
+dislike	gravy on chips our lot love it turns my stomach
+none	There's fog right down to the road.
+work	site manager got forty blokes under me and a portaloo
+goal	I'm trying to learn Welsh so I can talk to my father-in-law properly.
+none	two hours on the phone to the bank and nowt sorted
+goal	I plan to qualify as a magistrate eventually.
+work	I'm a union rep as well as a machine operator.
+none	We've had three power cuts this week.
+home	got a lodger in the back room helps with the bills
+plan	blood tests again in six weeks to see if the tablets are doing owt
+pet	i take the spaniel to work with me he sits in the van
+none	My tomatoes got blight this week.
+like	give me a week on a canal boat over any beach
+like	i do like a good boxing match on a saturday night
+like	i love it when all three kids are round the table and it's chaos
+none	The lift was out of order again today.
+none	They were out of eggs.
+home	Our loft is my office now.
+work	me and my brother run the garage our dad started
+none	The dog's been sick on the rug.
+goal	trying to learn to cook since the divorce i've got four meals now
+none	my wife's not back from work yet
+like	i'm mad on lego still and i'm forty seven
+home	me and my daughter in a one bed she has the bedroom i have the couch
+none	i'm just having five minutes
+work	long distance lorry driver germany and back most weeks
+pet	Our rabbit, Clover, gets on surprisingly well with the cat.
+pet	The puppy is a Labrador crossed with something enormous.
+about	i went bankrupt in two thousand and nine and i came out the other side
+none	The traffic round the ring road was dreadful this evening.
+person	Our eldest, Rhiannon, is a paramedic in Swansea.
+home	I'm in sheltered accommodation, though I'm only fifty-eight.
+dislike	I really can't bear the sound of people eating crisps.
+goal	War and Peace, all of it, before my next birthday.
+dislike	Reality television leaves me cold.
+home	the ex kept the big house i've a wee place in Paisley
+about	i do me weekly shop on a wednesday night always have
+none	The council have painted the yellow lines wonky.
+dislike	I avoid the motorway whenever I can.
+none	been on hold with the gas people for an hour then it cut off
+goal	My target is to be off the insulin within a year.
+goal	I want to coach the under-nines properly, with badges and everything.
+home	moved up from kent to scotland in the pandemic never looked back
+goal	trying to get a grand in the emergency pot four hundred so far
+dislike	i hate asking anyone for money makes me feel sick
+plan	Dad's ninetieth is in May and the whole family is coming.
+home	i live half an hour from the nearest bus stop
+plan	got my bowel screening results appointment next week
+person	the ex pays his maintenance on time i'll give him that
+person	Our Beth got a first in chemistry and now works in a wine shop.
+none	I've eaten a whole packet of custard creams.
+about	I play five-a-side every Tuesday with the same lot I went to school with.
+none	It's tipping down out there.
+dislike	me and heights don't get on which is a shame for a roofer's son
+dislike	i don't like surprises never have so no parties please for my sake
+none	My soup's gone cold.
+dislike	Peaty whisky tastes like a burnt shed to me.
+dislike	I loathe artificial grass.
+none	i've got paint in my hair
+goal	My goal is to swim a mile without stopping.
+about	I've had an allotment since 2009.
+about	I have a pacemaker.
+about	i'm partially sighted in one eye had it since birth
+none	they had a sale on at the diy place it was heaving
+goal	trying to get the shop to break even that's all i ask for this year
+like	Reading a paper map in the passenger seat is one of my small joys.
+work	i'm a spark been doing it since i was sixteen
+about	I used to be a competitive ballroom dancer.
+plan	I have a meeting with the pension adviser on the third.
+pet	i've got two ferrets fella at work thinks i'm mad
+plan	We exchange contracts next week, all being well.
+none	bin men missed us again
+person	My mother's consultant is a very kind man called Dr Osei.
+about	I sit as a parish councillor.
+like	i love me fishing sat there no phone no nobody
+none	It took me three goes to thread the needle.
+about	I volunteer at the food bank on Wednesdays.
+none	oh i nearly forgot what i was saying
+none	There's a lovely sunset over the allotments.
+about	I have a black belt in judo, from a long time ago.
+like	I love swimming in the sea, the colder the better.
+home	Our estate was built in the seventies and looks it.
+plan	My daughter sits her driving test on Tuesday.
+none	The potatoes boiled dry.
+none	I slept badly and it shows.
+none	I read half a chapter and fell asleep.
+pet	he's a ginger tom he just turned up one winter and never left
+goal	I'm studying for my gas ticket in the evenings.
+home	we knocked the wall through so it's all one big room downstairs
+home	i've got a smallholding four acres and a lot of mud
+home	it's a listed building so you can't so much as change a window
+about	i'm fifty three in november and i feel every year of it
+pet	Tilly the terrier has been to the beach every summer of her life.
+pet	she's a rescue from Romania the dog and she only understands Romanian i swear
+none	a bit bored if i'm honest
+none	i'm a bit cheesed off if truth be told
+none	I've been humming all afternoon.
+plan	off to Tenerife in february me and the lads no wives
+like	i like my curry hot properly hot sweat on the forehead hot
+work	im on the checkouts at the big tesco part time round the kids
+dislike	i won't go in a lift i'll do nine floors on foot
+pet	We have two rescue cats, Pip and Marmalade.
+person	my mate Colin he's on the allotment every day god gave him he grows giant leeks
+goal	gonna learn to swim at forty nine never too late they reckon
+pet	our lurcher nicks food off the side soon as your back's turned
+about	i go bell ringing on a thursday night there's eight of us
+none	It's only Tuesday and it feels like Friday.
+none	i've done nothing all day and i don't even feel bad
+person	my ex has got a new partner and she's a dental hygienist apparently
+pet	I have a very elderly Shetland pony called Nugget.
+person	The twins couldn't be more different, one's loud and one barely says a word.
+none	I'm just tidying the shed.
+pet	The hens stop laying around November.
+like	i like having the bed to myself since the divorce starfish every night
+home	there's six of us in a three bedroom so it's a squash
+dislike	Instant coffee is something I refuse to drink.
+pet	Stanley the tortoise has been in the family since 1974.
+dislike	I find small dinner parties exhausting.
+none	don't ask me why but i've been cleaning skirting boards all night
+work	My contract runs out every March and gets renewed at the last minute.
+home	moved here from Portugal nineteen years ago for the strawberries
+pet	Winnie is a miniature dachshund with a bad back.
+work	i work the ferries two weeks on two weeks off
+work	I was a stay-at-home mum for eleven years and now I'm in recruitment.
+none	The referee was having a shocker.
+work	packed in the building game cos of my shoulders now i drive the school minibus
+none	saw a fox on the drive this morning big healthy one
+none	i've been up since four couldn't get back off
+person	Alison, my solicitor, was at school with my cousin.
+about	forty four and never been married came close once
+like	i'm a big fan of them scandinavian detective things with the jumpers
+goal	trying to cut back on the drink just weekends now
+none	the lads lost six one and i was in goal
+none	someone's ate my sandwich out the work fridge
+work	I've been a primary school teacher for twenty-two years.
+about	i had bowel cancer five years ago all clear now
+none	it's gone midnight and i'm still up
+like	Good fountain pens are my weakness.
+person	the lad i share the van with is called Dean and he never stops talking
+plan	mot runs out on the sixth so it's booked in the day before
+plan	The estate agent is coming to value the place tomorrow at ten.
+like	i like my own company more and more the older i get
+none	I nearly nodded off on the train.
+home	My place is five minutes from my ex's, which is good for the children.
+person	me ex-wife got the house and she's painted the whole front of it lilac
+dislike	wasps i will leave my own dinner and go indoors
+dislike	I'm not a fan of the gym, all those mirrors.
+none	i'm sat in the car park waiting for it to stop raining
+like	love anything with coconut in it curries cakes them bounty bars
+pet	Dotty, our spaniel, has just been spayed.
+none	i walked right past him and didn't notice
+dislike	i can't stand it when folk talk over you in a meeting
+work	i'm a dinner lady and i do the lollipop as well
+goal	I'm hoping to get my bench press back over a hundred kilos.
+work	im on long term sick from the fire service
+plan	The allotment society has its AGM on Sunday evening.
+none	The kettle is on.
+home	I moved back in with my parents after the divorce.
+like	i really enjoy wallpapering which i know nobody says
+plan	going up to scatter dad's ashes in the spring by the reservoir
+none	just got in and my feet are throbbing
+work	butcher by trade third generation
+none	My sandwich fell apart.
+like	proper chips from the chippy with scraps on you can keep your restaurants
+pet	My mare is stabled about ten minutes from the office.
+none	van wouldn't start first go this morning
+work	I sell commercial boilers across the north-east.
+work	i do the payroll for about three hundred lads
+plan	My colonoscopy is booked for next Wednesday morning.
+like	i've always been partial to a pork scratching
+none	i cried at an advert like a right wally
+dislike	Being late is the thing I hate most.
+none	My coat's still damp from this morning.
+about	i'm left handed and nobody makes a decent left handed anything
+pet	the vet reckons our cat's about nine we don't know for sure she was a stray
+none	The queue at the pharmacy was out of the door.
+like	love my slow cooker honestly best thing in this house
+goal	I'm trying to eat less sugar because I'm prediabetic.
+home	I live on the fourteenth floor and I can see the whole city.
+person	Marta, the lady who cleans for Mum, is from Gdansk.
+goal	I mean to be more patient with Mum this year.
+work	i clean offices five till eight in the morning then i do the school run
+plan	I'm having two teeth out a week on Tuesday.
+home	I live in Cardiff, a short walk from the stadium.
+none	The chicken's in the oven.
+none	bit chilly in here tonight
+goal	I'd love to walk the whole Pennine Way one day.
+person	My foster son has just turned eighteen and has chosen to stay with us.
+pet	I keep six hens at the bottom of the garden.
+none	the shower's running cold again
+home	it's a maisonette with a shared front door and a very nosy neighbour
+plan	eye test friday three o'clock at the one by the bus station
+pet	the ex's cat still comes to my door more than hers
+pet	My daughter's guinea pigs live in the utility room.
+home	we've no garden just a yard with pots in it
+none	Well, that's the ironing done.
+none	The wallpaper paste has gone lumpy.
+none	i had a row with the self checkout
+goal	i'd love to go self employed soon as i've got six months money behind me
+goal	one day me and the wife want a little b and b in whitby
+none	There's nothing on television tonight.
+none	work was dead today two customers all afternoon
+none	I've lost my reading glasses again.
+pet	got a bearded dragon off a bloke at work and i've grown quite fond of him
+none	that sky's gone a funny colour
+person	mother in law thinks microwaves give you cancer
+work	i work offshore on the turbines in the summer months
+about	I'm coeliac, so bread is out.
+like	I'm at my happiest digging potatoes.
+goal	want to be able to pick up my grandkids without my back going
+like	ive got a real soft spot for old tractors the grey fergies especially
+none	Mum had a good day today, she ate all her dinner.
+about	I was adopted as a baby and only found out at thirty.
+none	The fire alarm test made me jump out of my skin.
+none	heard an owl when i put the rubbish out
+none	I got a paper cut from a council tax bill.
+plan	we've got the inspectors in next month so everyone's painting everything
+home	im in my mam's old house now after she passed
+goal	I'm teaching myself to use the sewing machine properly.
+about	My name is Siobhan, though most people spell it wrong.
+about	i give blood regular as clockwork i'm on fifty odd pints
+plan	Our flight to Lahore is at six in the morning on the 9th.
+none	that wind's getting up
+pet	our jack russell killed four rats up the allotment last year
+dislike	Tight shoes and small talk, two things I avoid.
+none	The moon is huge this evening.
+like	i love an auction even if i don't buy nothing
+plan	we're picking the caravan up saturday from a fella in Skegness
+plan	tree surgeon's booked for that ash on the twenty first
+goal	trying to be in bed by ten it's harder than it sounds
+home	The house has been in my husband's family for a hundred years.
+none	it was only a small bump just the wing mirror
+home	I have lived in seven houses since I got married.
+goal	I want to be able to run 10k by the summer.
+home	im in a two bed flat above a bookies since we split up
+about	I play the cornet in a brass band.
+none	they've dug the road up again outside the co-op
+about	I speak Punjabi, Urdu and a bit of German.
+dislike	i can't be doing with group chats fifty messages about a pe kit
+none	There's a helicopter going round and round.
+person	our Danny he's in the merchant navy we get him home about twice a year
+none	Somebody has parked across the drive.
+pet	Our cat, Mabel, is seventeen and mostly asleep.
+none	A stranger held the door and it made my morning.
+about	I've been a season ticket holder at Tranmere since 1988.
+pet	hamster escaped behind the kitchen units and lived there a month
+work	been on the bins fifteen year best job i've had
+dislike	i hate being on hold with that music they play
+none	missed the bus by about ten seconds
+none	had to wait in for a parcel and it never came
+none	The bread came out flat.
+pet	the cockatiel whistles the match of the day tune my husband taught him
+like	Properly sharp chisels are a pleasure to use.
+none	my shoulder's a bit stiff from yesterday
+none	The washing machine has finished, at last.
+goal	My aim is to retire at sixty and not a day later.
+none	the kids have been at each other's throats since breakfast
+pet	My husband keeps tropical fish in what used to be the dining room.
+about	i'm half italian on my mam's side
+like	I enjoy doing other people's tax returns, oddly enough.
+work	i do the late shift at the sorting office two till ten
+plan	half marathon is three weeks on sunday and i've done sod all
+like	i could eat cheese and pickle every day of the week and most weeks i do
+none	couldn't find a parking space anywhere near the school
+person	My brother and I haven't spoken since Dad's funeral.
+dislike	i detest cleaning the oven i'd pay someone and i do
+person	my ex mother in law still sends me a birthday card bless her
+work	I'm a teaching assistant in a special school.
+none	It's quieter than usual tonight.
+none	she never rang back so there we are
+pet	we've got a border terrier called Biscuit who thinks he owns the settee
+none	the cat's just knocked my glass over
+none	fuse went and we were sat in the dark for an hour
+none	I had a decent chat with the man at the tip.
+dislike	blood i'm no good with it i went over at my own daughter's birth
+like	i do love a car boot sale up early flask of tea rummaging about
+none	It was nice to see the sun for an hour.
+person	Mum gave up smoking at seventy-three
+work	I am an apprentice electrician at the age of thirty-nine.
+none	boss kept us an extra hour tonight for nothing
+pet	The cat has kidney disease and needs special food.
+dislike	i can't stick them daytime property shows smug the lot of em
+pet	the parrot was my late father's and he still swears in my dad's voice
+work	I'm head of maths at a comprehensive.
+home	Our street floods every winter.
+pet	My son's corn snake eats once a week.
+person	the new fella my sister's seeing he's a funeral director lovely manners
+dislike	I don't enjoy being photographed.
+about	i broke my back in ninety seven coming off a roof and i walk with a stick
+person	Nasreen from work makes the best samosas and brings them in every Friday.
+none	stubbed my toe on the bed and said some words
+goal	i want to be the dad who turns up so i'm sorting my hours out
+pet	We foster greyhounds until they find a home.
+about	I'm forty-one and I became a grandmother this year.
+pet	The rabbit has chewed through three phone chargers.
+person	Mum's carer, Blessing, sings to her while she does her hair.
+none	it was all right the soup bit salty
+work	I've gone back to university at forty-four to study law.
+like	always loved the speedway since me dad took me as a nipper
+goal	I would like to foster once our own two have left home.
+home	my place is a bungalow with a big garden out front
+home	born and bred in Keighley
+none	a cat was yowling under the window all night
+like	roses over any other flower, for me
+plan	my niece will wed in Abuja in December, we are all going
+none	the organist played it far too fast
+plan	Going to the garden centre with Maureen tomorrow afternoon
+home	no neighbours, no shop, one bus a day where we are
+none	saw a robin on the fence just now
+home	Townsville now, but we were in Ballarat for years
+person	Our lad works on the rigs, two weeks on two weeks off
+none	The line at the bank was very long.
+about	mornings I do yoga and pranayam, thirty years now without fail
+none	It's blowing a gale out there.
+like	I like my porridge with salt, the right way
+none	the hem came down on my skirt
+none	that was a good match last night
+none	flies are shocking today
+work	washing dishes in hotel was my first job in this country
+plan	Hospital wants me back in six weeks for the scan
+about	raised Baptist and still am
+person	Mrs Pillai upstairs is widow like me, we have tea at four
+about	never been on an aeroplane in my life
+about	been off the cigarettes since 1987
+like	Pansies always make me smile, they've got wee faces
+dislike	the smell of lilies makes me think of funerals, don't like them
+work	stonemason, my hands are ruined with it
+home	Settled in Swindon in the end, for the grandchildren
+goal	mean to learn bridge now I've the time
+person	Our Kieran talks nineteen to the dozen, just like his mam did
+none	the priest forgot the second reading
+like	saltfish and ackee on a Sunday morning, can't beat it
+goal	I'm after getting a computer course under my belt
+person	our Bethan speaks better Welsh than any of us
+about	diabetic, type 2, on the metformin
+work	Worked the mill from fifteen till it shut.
+none	that wind would cut you in two
+none	network is very bad today
+pet	lost our Labrador Sam in the autumn
+person	the brother has Parkinson's this last four years
+about	I am the eldest of nine
+like	watching the bees on the lavender makes me happy
+goal	i am hoping to start a small tailoring class for young girls
+plan	We've the parish pilgrimage to Knock in August
+work	Handed in my notice at 68, last day is behind me now
+home	We're in a terrace, thin walls, you hear everything
+none	had a nice chat with a lady at the bus stop
+about	I'm short, four foot eleven in my shoes
+about	Blind in the right eye from an accident on the farm
+pet	had to have the vet out to Bramble, she's lame again
+dislike	thunder puts the fear of God in me
+none	gas ran out halfway through the stew
+goal	learning Welsh at last, three nights a week on the app
+person	wee Hamish lost his two front teeth
+plan	heading up the coast in the caravan after Easter
+goal	Working my way through all of Dickens.
+person	My wife she is from Gdansk, like me
+none	my nose is running like a tap
+person	grandson number three has type one diabetes, managing it well
+none	grandkids have just left and it's gone very quiet
+none	that kid on the talent show could sing
+goal	wouldn't mind having a go at watercolours
+work	Worked for railways as station master, transferable job
+like	liquorice allsorts, the pink ones first
+none	long day at the hospital, only waiting
+none	Reverend was poorly so we had a stand in.
+none	everything aches this morning
+goal	I'd love to learn the piano before I'm eighty
+none	well that's me told
+home	Came over on the boat to Liverpool with one suitcase.
+goal	trying to write down the family stories for the grandchildren
+pet	goldfish has outlived two kitchens
+work	I'm a lollipop man now, keeps me busy
+goal	I'm thinking of downsizing once I can face the clearing out
+home	came to Canada from Iloilo, now thirty years already
+home	i live with my son family in Leicester
+plan	the great grandchild is due in the first week of October
+like	ceilidh dancing, still love it even if I sit out the fast ones
+dislike	Soap operas, can't stomach the misery.
+none	we had a power cut for an hour
+goal	determined to grow a pumpkin bigger than Alf's
+work	Took early retirement from the council on health grounds
+dislike	cruise ships, you'd not catch me dead on one
+work	butcher, third generation
+goal	save enough for take whole family to Philippines, all eleven of us
+about	Got my cataracts, both eyes, waiting list twenty months now
+about	I'm a Quaker
+home	i stay in Ibadan with my last born
+goal	one more trip to Jamaica before my knees give up, that's what I'm saving for
+work	in Poland I was engineer, here I clean offices
+person	Moira cannae cook to save herself
+about	My name's Agnieszka but everybody here says Agnes
+none	pen's run out
+none	bus never came so I walked
+none	had three phone calls and every one was selling something
+like	Jigsaws. The bigger the better.
+work	taught infants for thirty six year
+pet	barn cats, five or six of em, they come and go
+home	our home is on second floor above the shop
+none	it's gone awful dark
+work	I'm the treasurer for the bowls club, that's my job these days
+about	78 and still got all my own teeth
+pet	the blue heeler's getting grey round the chops
+plan	off to Tenerife wi' our Linda in March
+pet	Buster's a beagle and he'd eat till he burst
+dislike	too much sugar in the cakes here, not for me
+home	lived in Zambia till I was thirty
+home	Grew up on the Falls Road, eleven of us in a two up two down.
+none	They were digging up the road again.
+none	wee bit peckish now
+dislike	never could stand liver
+none	watered the tomatoes this morning
+dislike	never liked my birthday being fussed over
+none	sitting in the garden just now
+dislike	cooked carrots, no thank you, raw is fine
+pet	Tabby cat, eleven years old, very fussy with her food
+plan	hip replacement on the 14th of February
+about	never learned to drive
+plan	flower show's on the first weekend of July and I've entered my dahlias
+dislike	instant coffee is not coffee, i refuse it
+none	feeling much better than yesterday
+pet	my dog he is german shepherd, name is Reks
+plan	Dinner at the Singhs' on Sunday.
+none	the vicar went on a bit
+none	prawns were on special so I bought a kilo
+like	marmalade has to be thick cut, that's how I like it
+like	Chess, I like it more than television
+none	walked as far as the postbox and back
+plan	crochet group is meeting at mine next Wednesday
+none	my hair is a mess today
+dislike	Afraid of the dentist since I was a boy
+home	Valleys girl me, Merthyr originally
+none	the neighbour was playing his music loud last night
+pet	Pepper is part corgi part who knows what
+dislike	reading off a screen, I don't care for it one bit
+none	The soup was nice.
+like	always been partial to a wee dram of an evening
+none	right so
+none	raining stair rods
+none	just switched the big light on
+none	lord have mercy, what a week
+person	my sister Ngozi sells fabric in Onitsha market
+none	well I never
+goal	to publish my poems, even a small book, this is my wish
+pet	Our whippet's under the covers before I am.
+none	washing machine is making a funny noise
+none	sky was all pink this evening
+none	Ate the last of the shortbread.
+work	retired bank manager, State Bank of India
+none	The telly's on the blink again.
+like	sitting on the porch with a glass of sweet tea, nothin finer
+dislike	sherry is horrible stuff if you ask me
+none	that's typical
+dislike	fireworks, I'd ban the lot of them
+dislike	people who talk through the sermon really annoy me
+person	Our Gareth's taken up the tuba, heaven help his neighbours.
+goal	want to do the parkrun at 75, walking's allowed
+home	The village has gone all holiday lets, there's four of us left on our lane.
+none	that quiz was dead easy tonight
+home	We swapped the big house for a flat near the hospital.
+work	part time at the garden centre, on the tills mostly
+goal	I wish to improve my English so I can speak with grandchildren
+like	Mad about steam trains, always have been
+none	nearly nodded off there
+like	fond of a flutter on the horses myself
+like	poetry, mostly Heaney
+plan	my son and his wife arrive from Melbourne on the 20th
+work	Station hand up in the Territory for donkeys years
+like	Give me a good murder mystery and I'm content all day.
+goal	been wanting to keep bees for years, reading up on it
+none	Just washing up the last of the pots.
+about	only got the one kidney, gave the other to my brother
+goal	ma ambition is tae bag the last three Munros
+plan	eye clinic Wednesday at ten past two
+goal	going to beat Norman at chess if it kills me
+person	My first wife remarried and lives in Spain.
+plan	flu jab at the chemist, Friday half nine
+like	Tim Tams and a cuppa, bliss
+none	There's a rainbow over the chapel.
+about	no family of my own, never had children
+work	Worked in the steelworks at Port Talbot till they let us go
+work	was a seaman, forty countries i have seen
+none	the doctor was running an hour behind
+none	paper boy threw it in the hedge
+none	forgot what I came upstairs for
+plan	Choir concert Friday week.
+like	a pot of tea and a custard cream does me grand
+none	The cake sank in the middle.
+none	two lads were fishing off the pier
+none	lost my place in the book
+about	got a pacemaker
+like	mango season is my happy time
+dislike	I dislike when people are not taking off shoes in house
+none	bloke at the bakery gave me an extra roll
+home	I am from Enugu, that is my home town
+none	Oh dear, oh dear.
+plan	Harvest supper's this Saturday, I'm down for two apple pies
+none	mist is down over the hill
+like	Fishing. Catching summat's just a bonus.
+dislike	I'm scared of snakes and we've plenty
+like	i really like polish mountains in winter
+work	raised tobacco with my daddy then went to the plant
+none	i have small headache
+dislike	Tripe turns my stomach, always has done.
+pet	Racing pigeons, thirty odd, had them since I were a lad.
+home	my balcony is full of tomato pots, no garden here
+none	ran out of blue wool
+none	rain again, wouldn't you know it
+work	Used to be a seamstress for a bridal shop in Leith
+work	I conduct the brass band still, don't get paid a penny
+person	Bazza from the bowls club has got a new hip
+home	got the downstairs turned into a bedroom so I don't do the stairs
+home	got an outside toilet still, never took it out
+pet	the dog is my husband's but he follows only me
+none	the heating's only just come on
+none	the pigeons have had all my seedlings
+like	A nice long bath with the wireless on suits me
+none	the bread was stale when I opened it
+plan	They're christening the baby on Easter Sunday.
+none	a lady fainted in the post office
+none	somebody's parked across the drive
+none	they had carols on in the supermarket already
+none	I'm just resting my eyes
+pet	the dog won't go out if it's raining, big soft thing
+work	Was a district nurse on Skye, did my rounds by boat sometimes
+none	saw an old friend in the market today
+like	filter coffee in steel tumbler, best in the world
+none	where was I now
+person	Kerry-Anne got divorced and seems the better for it
+person	the wife's hard of hearing in her left ear
+like	jollof rice, the smoky one from the bottom of the pot, that is my own
+home	We live on a croft, nearest neighbour's two mile off.
+plan	we moving my mother into her new room next week
+pet	Mittens is nineteen and nearly blind bless her
+pet	we took in a stray cat, the children name her Sugar
+none	It was only a small slice.
+none	a wasp got in the kitchen
+about	Swim in the sea all year round
+like	collard greens cooked slow with a ham hock is my weakness
+none	my tea has gone cold
+like	dominoes with the boys under the tree, I love that
+pet	Jock's a Scottie and he thinks he owns the street
+goal	hoping to have the garden good enough for open gardens next year
+work	I do the books for my son's garage
+pet	cat's diabetic, needs a needle twice a day
+dislike	bitter gourd, never i am eating that
+dislike	rice pudding with skin on, eugh, school dinners ruined it
+none	Bit of a wobble on the stairs but I'm fine.
+plan	goin to my grandbaby's graduation this Saturday
+person	my mate Kev is tight as a drum with money
+home	moved in with my daughter after my fall
+none	Felt a bit dizzy when I got up.
+dislike	can't abide coleslaw
+none	the bus driver was so rude
+pet	our two Siamese sisters are never apart
+pet	the wife's chihuahua hates me
+like	cabbage and bacon, my favourite dinner since I was a child
+none	the fish was off so I sent it back
+pet	canary's called Caruso
+home	We been on this land since my great granddaddy's time
+none	i eat too much at lunch, now i am sleepy
+home	I'm in sheltered housing, there's a warden and a cord to pull
+pet	Dolly the donkey is thirty one this year
+none	ach it's only a wee cold
+home	It's a wee two bedroom in Paisley
+work	I was a stenographer in the ministry
+like	there's nowt better than a proper Yorkshire pudding wi' gravy
+none	too much heat today
+home	care home in Morpeth, been here since March
+goal	hope to get back on my bicycle by summer
+pet	Our border terrier flunked puppy class twice.
+work	drew my first pension in May, no more alarm clock for me
+none	I am here only, sitting
+about	allergic to penicillin, nearly finished me once
+person	Father Michael plays the accordion
+goal	get strong enough to dance at my granddaughter's debut
+work	my shop is small, we sell yams and dry fish and phone cards
+none	just putting my feet up now
+none	it was a good funeral, as they go
+plan	memorial for my husband is on 9 November, one year
+goal	get the whole quilt done for the baby, that's what I'm working towards
+work	I drove trucks for a living, coast to coast
+none	somebody left a bag of apples on the step
+like	I adore Verdi
+none	The harvest moon was out last night, big as a plate.
+about	Had a stroke in 2019, my left side's still weak
+pet	My dog walks to the shop by himself and comes back.
+pet	my old mare Bluebell is retired in the bottom field
+none	light has gone since morning, no NEPA
+about	married 52 years this one and me
+none	i forgot my umbrella in the bus
+none	got the wrong size tights
+like	quilting is my joy
+work	retired two years now and still wake at five for my shift
+plan	church fete on the 6th and I'm on the tombola
+goal	I'm putting a bit by every month for a headstone for Mam
+like	i like listening the birds early in morning
+none	Peg brought round some rhubarb today
+pet	Zosia is small dachshund, very big personality
+none	that ladder nearly had me over
+home	I'm out by the creek past the Baptist church, dirt road
+plan	Quilt show in Paducah this April, me and three girlfriends driving up
+pet	Two goats and an ould pony, that's all I've left of the stock.
+pet	three alpacas, daft idea of my husband's
+none	magpies are making some racket
+about	I still read my newspaper in Polish, every day
+pet	Nelson the cat has only the one eye
+work	came over to be a nurse and did nights for 28 years
+about	bell ringer at St Mary's since I was fourteen
+work	Lunchtime supervisor at the primary, dinner lady as was
+none	burnt the toast
+about	do my rosary at three o'clock each day
+person	Harold and I were friends for fifty one years
+pet	that old hound dog of mine sleeps on the porch all day
+pet	ginger tom that adopted us, never found out who had him before
+dislike	i do not like bland food, no pepper no life
+pet	our tortoise is older than my daughter
+home	i have two homes, winter in Manila and summer in Vancouver
+none	the ref was blind
+about	i am pure vegetarian from birth
+none	it was so-so
+dislike	I dinnae care for modern art
+pet	my cockatiel whistles the Match of the Day tune
+dislike	waste of food makes me very angry
+none	had beans on toast for me tea
+plan	golden wedding do in the village hall, 3rd of May
+none	Doris won the meat raffle, jammy beggar
+person	Rosa is my niece, nurse also, in Dubai
+none	wrong number, that was
+none	just back from the shops with too many bags
+none	finally sat down
+about	line dance every Wednesday night at the community hall
+plan	driving test for older people i have on Tuesday
+dislike	never took to golf, dull as ditchwater
+like	I'm very fond of a crossword
+dislike	Not one for crowds, never was.
+goal	going to get this sugar down without the tablets if I can
+about	a lifelong Labour man
+none	the market was very crowded today
+goal	aiming for five thousand steps every day
+goal	Get my balance back so I can garden without holding on
+about	real name is Margaret but I've always been Peggy
+person	my neighbour Mrs Kowalska she bakes cheesecake for whole street
+pet	two Persian cats i am having, both white
+work	was a librarian, best job in the world
+work	caregiver in Israel for nine years, then here
+plan	taking the cat for her jabs on Thursday
+none	stung by a nettle
+goal	Want to make peace with my brother while there's time.
+person	the young one's after passing her driving test, third go
+plan	Burns supper on the 25th and I'm giving the toast
+about	been going to the same barber since 1971
+about	i am 67 years old and have three children
+none	new neighbours were banging about till midnight
+plan	balikbayan box is going out on Monday
+work	retired from the post office in 2009
+person	Mam's in the home at Llanelli now, she doesn't always know us
+none	too many adverts on that channel
+like	Male voice choirs give me goosebumps every time.
+plan	the wean's birthday party is on Saturday, bouncy castle and all
+like	a bit of bara brith with real butter, lush
+goal	I've set my heart on a wee greenhouse
+dislike	ready meals are awful, wouldn't give them to the dog
+none	fed up today
+person	me old mate Trevor's moved in with his daughter
+none	i was waiting two hours at the clinic
+work	doing an Open University history degree at 73
+like	gospel music lift up my spirit
+person	auntie Pearl makes the best black cake in the whole parish
+none	sun is in my eyes
+work	bus conductor first, then driver, then inspector
+goal	Stopping smoking at 71, day twelve
+about	Birthday's the same day as the Queen's was
+none	I'm in a good mood today
+person	sister in law Joyce sings alto in the choir with me
+home	i shifted from Delhi to Jaipur after retirement
+none	kettles just boiled
+home	moved south for the work and never got back to Hull
+pet	budgie died so I bought another, same colour
+pet	the grandkids left their hamster with me and now he's mine
+home	lodge with a nice lady called Eunice, I have the back room
+person	the grandson is mad for tractors
+none	bless him
+home	five of us in the house, three generations under one roof
+person	Theo is my carer, comes Tuesdays, lovely fella
+plan	Reunion of the old regiment in September
+plan	All Saints we go to the cemetery, whole family
+none	a big crowd turned out for the parade
+work	still do two mornings in the charity shop
+person	My stepson and I get on better now than we ever did.
+none	bit lonely today to be honest
+dislike	hate being called sweetheart by them receptionists
+plan	having the cataract done on the second of next month
+goal	would like to volunteer at the hospice when I'm stronger
+none	got no appetite this evening
+home	live alone since the husband passed
+none	nobody rang all day
+none	heard a cuckoo earlier
+about	coeliac so no ordinary bread for me
+none	church was half empty this morning
+none	so much noise from generator this night
+none	spilled the birdseed everywhere
+like	black pudding, crispy at the edges, aye that's the stuff
+person	Lola Remy is 94 and still does her own washing
+pet	Our collie Meg was a working dog before her hips went.
+dislike	gossiping in church, i no like am at all
+pet	my cat hates the vet, screams the whole way
+dislike	driving at night frightens me now
+home	we built it ourselves, me and my late husband, brick by brick
+plan	off home to Mayo for the turf in June
+work	Volunteer driver for the hospital, Mondays and Thursdays
+home	new estate, everything still smells of paint in our place
+plan	family reunion at the lake come Labor Day
+pet	Got a guinea pig named Winston off the grandchildren
+about	they call me Big Joe on account of my size
+person	son number two is doing engineering in Pune
+about	wear two hearing aids
+dislike	detest housework, ironing worst of all
+goal	building up to a sourdough that doesn't break teeth
+dislike	video calls, I don't like seeing my own face
+home	Come from a small island, everybody know everybody
+none	the coach broke down outside Tamworth
+work	never retired really, still cut hair three days a week
+plan	my brother is coming from Krakow next month
+about	I speak Yoruba, English and small Hausa
+dislike	Heights, no. Not even a stepladder.
+none	some fella on the news grew a marrow the size of a car
+dislike	lifts make me panicky, I'll take the stairs
+goal	saving up to build small house in my village
+none	the postman was late
+work	I clean the church and they pay me a wee something
+goal	tracing the family tree, I've got back as far as 1790
+about	play the fiddle in a session on Thursday nights
+none	i am little bit tired today
+work	I looked after other people's children for a job, then my own
+goal	want to finish the matchstick cathedral, two years I've been at it
+plan	We're scattering Dad's ashes at Whitby next month.
+dislike	not keen on spicy food, gives me heartburn
+none	feeling a bit blue this evening
+none	got caught in that shower, soaked to the skin
+pet	our spaniel Rosie had a lump took off and she's grand now
+plan	Coach trip to Chatsworth on the 12th.
+person	Shane, that's my youngest, he's a shearer out past Dubbo
+work	I was in the merchant navy when I was young, cook
+dislike	flying terrifies me so it does
+goal	finally going to learn to cook now the wife's not able
+goal	one day I'd like to ride the Trans-Siberian
+person	My late husband Walter was a signalman.
+plan	the physio starts Monday, twice a week for a month
+about	been a widow for eleven years
+home	Glaswegian by birth, Aberdonian by marriage
+dislike	those leaf blowers are the bane of my life
+like	the snooker, I could sit in front of it for hours
+pet	my poodle goes to groomer every six weeks
+like	Nothing like a cold beer after mowing.
+like	idli with coconut chutney is all time favourite of mine
+none	Glad that's over.
+none	the young ones on the tram were noisy
+dislike	Slugs! I loathe them.
+goal	Someday I'm gonna open me a little pie stand.
+dislike	them automated phone menus, lord I hate em
+like	ever so keen on antiques fairs, me
+about	tend my husband's grave every Sunday after church
+home	retired to the seaside, Llandudno
+pet	The kelpie rides on the back of the ute.
+like	big fan of that David Attenborough
+about	Survived breast cancer, eight years clear this summer.
+none	the pharmacist gave me wrong bag at first
+plan	WI meeting Thursday, I'm doing the teas
+person	Meera didi is very strict but heart of gold
+goal	I'm working on eating less rice, very difficult
+none	Mary was in good form today
+person	my great grandson was born on Sunday, seven pounds four
+dislike	Contact forms and passwords, I can't bear them
+about	I speak Welsh first, English second
+about	I'll be 83 in November
+pet	got two budgies, Bing and Bob
+person	my grandbaby Savannah she's fixin to turn into a real little singer
+none	one of my buttons has come off
+none	had egg and chips
+person	The grandkids are seven, five and two.
+home	small village near Lublin, that is where I am from
+person	our Siobhan's a guard in Mountjoy, tough as nails
+about	Donated blood 90 times before they stopped me for age
+work	carpenter by trade, me
+like	karaoke is life, my song is My Way
+dislike	Dreading of mice, I jump on chair like cartoon
+person	Janusz, my brother, collects old radios
+none	My fingers are all inky from the paper.
+plan	the chiropodist is coming to the house on Tuesday morning
+none	Not much doing today.
+goal	Would love to see the Northern Lights once.
+none	Barometer's dropping.
+none	tomatoes are dear this week
+like	sinigang when it is raining, so good
+work	sold insurance door to door, would you believe
+person	my son in law he drive lorry all over Europe
+about	don't have email nor a bank card, cash only
+none	my ankle is sore from yesterday's walk
+plan	grandson's nativity play is on Friday, he's a sheep
+none	arvo's gone in a flash
+plan	Flying home to Lagos for Christmas, first time in six years.
+person	Me brother Declan never married, sure he's happy out.
+about	play bowls Tuesdays and Saturdays
+work	semi-retired vet, large animals mostly
+none	i have cook too much again
+work	spent my working life in the pay office at Rowntree's
+none	clocks went back, I'm all at sixes and sevens
+none	There was no water this morning till ten.
+like	Daniel O'Donnell, I've every record he ever made
+work	i work still in bakery, start four in the morning
+dislike	paying for parking gets my goat every time
+none	the scones came out flat
+about	born in 1944, in the middle of the war
+like	I do love a good hymn
+none	rice is on the stove
+dislike	i have fear of dogs from childhood
+goal	trying to knit a proper Aran, my first, on the back panel now
+none	Can't think of the word now.
+none	curtains are half drawn
+plan	blood test tomorrow so nothing to eat from ten tonight
+like	sweet peas are my favourite, for the smell
+about	I walk with a frame since the second hip
+pet	the ducks belong to nobody but they answer to me
+person	uncle Festus was a headmaster, everybody feared him
+none	my programme's about to start
+none	my phone was at two percent
+none	it is very foggy outside
+none	so that was that
+about	Arthritis in both hands, bad in the cold
+like	prefer the ballet to the opera
+none	there was a hearse outside number nine
+home	ground floor flat now, for my wheelchair
+none	my shoes are wet
+person	my daughter Grace is the pharmacist in the family
+home	flat's on the third floor and the lift is always broken
+dislike	rap music is just shouting to me
+about	I served in Korea, two years national service
+person	the eldest grandchild has gone vegan and the whole family is baffled
+none	lost a pound on the scratchcard
+plan	the grandchildren are coming for half term
+pet	that rooster of mine crows at three in the mornin
+plan	Seeing the consultant on Monday about my knee
+pet	rescue greyhound, Duchess, she's scared of the hoover
+dislike	Christmas jumpers. Dreadful things.
+goal	planning to get my old wedding photos onto the computer, all of them
+plan	Bridge tournament in Harrogate next weekend
+about	Twice divorced, me.
+none	sure look, it is what it is
+person	granddaughter Isla is allergic to eggs
+none	some eejit was beeping his horn at seven in the morning
+home	living in Chennai since marriage
+about	I do tai chi in the park with other seniors, every morning
+home	only coal fires in our house, no central heating
+person	my daughter-in-law is vegetarian since college
+dislike	Hospitals give me the shivers.
+none	Some politician on the radio again, talking rubbish.
+work	Got made redundant at 59 and never went back
+none	the haar's rolled in
+work	civil servant, grade two, forty years of paper
+work	I sold up the dairy herd when I turned 65
+plan	Moving to the bungalow at the end of June.
+work	domestic helper in Hong Kong when my children were small
+goal	Need to get my will sorted out this year
+home	the thatch leaks and the stairs are murder but it's ours
+none	just had my dinner
+about	I fast on Tuesdays, for Hanuman ji
+none	There was a queue at the crematorium, imagine.
+none	ma heid's mince the day
+like	old Hindi film songs i am liking very much
+goal	I'd like to sing a solo in the choir just the once
+pet	she's a Jack Russell cross, goes by Pip
+goal	my dream is to see my first grandson marry
+none	the choir was flat as a pancake today
+dislike	those self checkout tills drive me up the wall
+none	wedding on the telly, lovely frock
+dislike	I detest daytime television
+about	use a mobility scooter to get about
+person	My son Tunde finished his masters in Manchester
+pet	Kitty Wells is my calico, named her after the singer
+dislike	can't stand folks who don't say thank you ma'am
+none	raffle ticket was one number out
+home	Been in the same council house 54 years.
+none	oh that tickled me
+dislike	Beetroot tastes of soil.
+none	the potatoes boiled dry
+pet	Biscuit don't like strangers one bit
+like	I'm into that sudoku now, my granddaughter got me hooked
+home	Our house backs onto the canal
+dislike	Football bores me rigid, sorry to say.
+goal	want to go round Australia in a campervan like the other grey nomads
+goal	I'd give anything to go back to Donegal and live out my days there
+pet	we have one goat for milk, she is stubborn like my mother
+none	kids next door are on their trampoline
+home	left Cork at seventeen and never lived there since
+dislike	i cannot tolerate too much noise
+goal	want to pass citizenship test, i study every night
+dislike	don't like porridge, there I said it
+none	in the queue at the airport, very long
+dislike	Gin gives me the boak
+about	don't touch a drop, took the pledge at Confirmation
+none	couldnae get a parking space for love nor money
+like	pierogi with cabbage and mushroom, my best food
+none	somebody won eleven million on the lotto
+person	our daughter's expecting twins, we only found out last week
+pet	sausage dog, Frankfurt, he has a bad back
+none	the bin men missed us
+plan	allotment AGM tomorrow night, there'll be ructions
+plan	the Eisteddfod in August, our lot are competing
+none	i no sleep well last night
+goal	Losing a stone before the wedding, that's the target.
+dislike	I don't like this winter dark, in my country is more light
+work	Forty one years down the pit and in the pit office.
+like	i love cooking for many people, not for one
+goal	Trying to cut down on salt, doctor's idea
+none	that curry was too hot even for me
+none	the sauce was very nice today, not too salty
+plan	staying at our Susan's over New Year
+home	the house is far too big for me now, four bedrooms and just me
+plan	i will travel to Kerala in January for my nephew marriage
+none	hot flask, two sandwiches, all gone by eleven
+person	my cousin Billy Ray can't eat shellfish
+pet	the dog's fourteen and deaf as a post
+none	wasn't expecting that
+person	Mama raised six of us on a seamstress's pay
+about	Left handed, though the nuns tried to beat it out of me.
+none	mustn't grumble
+none	traffic was too much on the way to church
+none	Letter came from the council, nothing important.
+goal	Put money aside so the grandkids can go to university
+home	Out in the bush, forty kays from town
+goal	trying to be more patient with my husband
+person	my little granddaughter calls me Pop Pop
+like	I love to watch my grandchildren dance
+none	i have just now taken my lunch
+none	dropped a stitch and had to rip three rows
+none	been a long old day
+none	had a wee nap after lunch
+goal	Teaching myself to use the iPad properly
+none	couldn't find my glasses all morning and they were on my head
+none	my son didn't pick up when I called earlier
+person	Pastor Emmanuel has been good to this family for twenty years
+none	a magpie had a go at me this morning
+none	knees are giving me gyp today
+goal	want to walk my granddaughter down the aisle without this stick
+about	My blood pressure is high, I take tablet every morning.
+none	haven't stopped all day
+home	mobile home park by the coast, all over fifties
+none	a fox was in the bins
+none	the jam didn't set
+none	nice bit of sunshine at last
+home	The old farmhouse has been in our family since 1880.
+plan	they're putting the stairlift in on Friday
+none	that jigsaw had a piece missing
+none	been at the weeding since nine
+pet	the cat brings me mice every morning
+none	slept badly last night, up four times
+none	no post today
+none	It was my turn to wash up.
+about	colour blind, found out at the army medical
+home	my apartment has view to the park, very quiet building
+work	farmed sheep all my days, the son has it now
+none	the tide was right out this morning
+like	the smell of tomato leaves in the greenhouse takes some beating
+goal	Training my memory with the names of everybody at church
+goal	i am want to read whole Bible this year, now at Kings
+goal	fixing to restore my daddy's old Ford pickup
+none	the ice cream van just went by
+like	love a Bunnings snag of a Saturday
+plan	caravan's booked for Whitsun, same pitch as always
+none	just taking my slippers off
+plan	Diwali we are celebrating at my daughter's place this year
+none	nice and warm in here now
+dislike	can't be doing wi' folk who are late
+person	Dad was a quiet man, never raised his voice
+about	On the warfarin so I bruise like a peach
+none	milk's gone off
+pet	Toby's on tablets for his heart, poor old dog
+pet	i have aquarium with twenty small fishes
+person	granddaughter Priya she is topping her class only, very sharp girl
+goal	been learning the ukulele on YouTube, on lesson nine
+none	the hall was freezing
+dislike	okra too slimy for me, never like it
+about	drive a wee Micra, thirty years old
+plan	Novena begins tomorrow evening at six
+none	they've changed the packet on my biscuits
+goal	I will learn to swim, even at my age
+none	that programme about whales was very good
+work	i still take tuition for tenth standard students, maths only
+person	my father was a coal miner and he hated every day of it
+none	Head's splitting.
+none	snow has started
+person	Aileen's man is a joiner
+pet	my basset, Hubert, he snores louder than my late husband
+work	We had the pub for twenty two years, wife and me.
+none	half the hymn books were missing
+plan	going to mass for my mother's anniversary on Sunday morning
+person	Dorothy next door is a retired midwife
+none	the bishop was on telly
+work	i am barrister, not practising much now
+pet	wee westie called Angus, spoiled rotten he is
+goal	trying to walk to the lighthouse and back without stopping
+pet	the bees are my pets really, three hives of them
+home	my house in Ghana is finished, only the gate is remaining
+none	been sat here an hour
+home	Raised in the Gaeltacht, west Kerry
+pet	My cat Marmalade sleeps on the boiler.
+like	country music, the old kind, George Jones and them
+plan	hearing aid fitting next Thursday, quarter to eleven
+plan	my daughter has her interview on Monday
+none	the custard went lumpy
+none	eyes are heavy
+dislike	Can't stick that new vicar's guitar services.
+none	the lift smelled of cabbage
+pet	Mango the lovebird sits on my shoulder while i read
+none	feet are swollen up with this heat
+none	crikey it's hot
+about	cannot read music, play it all by ear
+goal	planning in my head to visit all the national parks
+none	got soup down my good blouse
+like	lavender anything, soap, tea, the lot
+none	smoke alarm keeps chirping
+none	the garden's bone dry
+none	the train was packed to the doors
+plan	The boiler man's due between eight and one on Tuesday.
+person	Olwen from chapel lost her husband in the spring
+none	pie was a bit dry
+goal	I'd like to leave the allotment in good hands
+none	frost on the windscreen this morning
+none	grand drying day
+work	sewing machinist, piecework, till my eyes went
+none	My back is paining since yesterday.
+about	make all my own clothes, always have done
+goal	I would like that I speak at the church without fear
+none	hands are cold
+work	I preach at the small church on the estate, unpaid of course
+about	sing bass in the chapel choir
+work	housewife all my life and it's harder work than any
+none	the film was too sad
+none	it's fixin to storm
+home	I got a double wide on two acres
+none	the bingo caller had a dreadful cold
+plan	grandson picking me up at noon for lunch
+dislike	I hate asking for help
+about	go to mass every morning, wet or dry
+like	i enjoy making lace, it settles me
+person	our Elsie's courting a lad from Barnsley
+pet	Snowy the rabbit lives in the utility room
+work	I was a ward sister at the Royal for most of my life
+like	Love my telenovelas, never miss one.
+home	granny flat behind my son's house, very comfortable
+none	quiet old day here
+none	A man came about the meter.
+work	taxi driver, semi retired, just the school runs these days
+home	came from Barbados in 1962
+none	that was a grand cup of tea
+work	was thirty years a customs officer in Port Harcourt
+none	humid like anything today
+none	spent the morning looking for the car keys
+home	narrowboat, moored up near Skipton
+plan	Carnival next month and my sister costume nearly ready
+person	twin sister lives in Perth and we ring each other every Sunday
+plan	Sorting the loft with my son on bank holiday Monday
+person	my grandson he only wants to play that Fortnite
+none	the price of butter is a scandal
+like	walking by the sea is what I like best
+pet	we keep six hens out the back
+none	a bit chilly now the sun's gone in
+person	Eldest boy's a plumber, youngest never settled to owt.
+none	Now it is raining, now it is not raining.
+work	teacher all my life, headmistress at the end
+about	I've kept a diary every day since 1958
+like	gardening programmes, could watch them till the cows come home
+none	the sermon was about Jonah
+dislike	flies at a barbecue, hate the mongrels
+like	I do enjoy my westerns, John Wayne especially
+none	the ambulance was down the road earlier
+work	Did my apprenticeship at Harland and Wolff.
+home	bought our unit off the plan in 2003, two streets from the beach
+none	that was a lovely service this morning
+about	I am senior citizen, 72, but I still dance
+home	there's a stained glass window on our landing from the old chapel
+none	such a sad story on the news about that family
+dislike	bingo's no for me
+dislike	couldn't warm to that bridge crowd, too competitive for me
+none	Chemist had a queue out the door.
+plan	Bowls season starts again in April
+home	from Trinidad, San Fernando side
+person	my nephew Junior just get his first job at the airport
+none	crossword was a stinker this morning
+pet	the parrot only speaks Tagalog
+none	saw a beautiful big dog at the park
+none	well butter my biscuit
+home	my town in Poland was German before the war
+none	a young man gave me his seat on the train
+work	ran the chipper on Main Street with my husband
+like	cricket on the radio, that's my idea of heaven
+about	got the asthma since I was a child
+none	och well
+dislike	wind chimes get right on my nerves

@@ -20,7 +20,7 @@ def test_each_step_of_the_learn_call_is_kept_and_names_what_it_dropped(tmp_path)
     store = MemoryStore(tmp_path / "m.sqlite3")
     held, floor = learn_shapes.filed_and_floor(["He lives in Leeds.", "He lives in York."], "i live in leeds", store)
     store.close()
-    assert held == ["He lives in Leeds."] and floor == [("He lives in York.", "unsaid/floor")]
+    assert held == ["They live in Leeds."] and floor == [("He lives in York.", "unsaid/floor")]
     assert learn_shapes.stages("not json", "x", learn_empty, about_him) == {"parsed": False, "written": [], "his": [], "dropped": []}
 
 
@@ -47,7 +47,7 @@ def test_a_run_prints_one_line_per_shape_and_the_rules_count(monkeypatch):
     printed = []
     got = learn_shapes.run(cases[1:3], "gemma3:4b", "http://127.0.0.1:11434", out=printed.append)
     rows = [json.loads(p[len("LEARN "):]) for p in printed if p.startswith("LEARN ")]
-    assert [r["n"] for r in rows] == [2, 3] and rows[0]["filed"] == ["He lives in Leeds."] and rows[0]["rule_match"]
+    assert [r["n"] for r in rows] == [2, 3] and rows[0]["filed"] == ["They live in Leeds."] and rows[0]["rule_match"]
     assert got["rule_filed"] == sum(r["rule_match"] for r in rows)
     assert printed[-1].startswith("learn-shapes: gemma3:4b")
 
@@ -92,7 +92,7 @@ def test_the_swift_path_reads_its_own_store_and_marks_where_pythons_steps_differ
     from amika_evals.character import brains
 
     cases = json.loads(SHAPES.read_text(encoding="utf-8"))[1:3]
-    pipes = [FakePipe(json.dumps({"facts": ["He lives in Leeds."]}), ["He lives in Leeds."]),
+    pipes = [FakePipe(json.dumps({"facts": ["He lives in Leeds."]}), ["They live in Leeds."]),
              FakePipe(json.dumps({"facts": ["He comes from New York."]}), [])]
     opened = []
 
@@ -106,7 +106,7 @@ def test_the_swift_path_reads_its_own_store_and_marks_where_pythons_steps_differ
     printed = []
     got = learn_shapes.run_swift(cases, "gemma3:4b", brains.Choice("swift", "x"), out=printed.append)
     rows = [json.loads(p[len("LEARN "):]) for p in printed if p.startswith("LEARN ")]
-    assert rows[0]["filed"] == ["He lives in Leeds."] and rows[0]["parity"] and rows[0]["reply"] == "Oh nice."
+    assert rows[0]["filed"] == ["They live in Leeds."] and rows[0]["parity"] and rows[0]["reply"] == "Oh nice."
     assert rows[1]["filed"] == [] and not rows[1]["parity"]  # Python's steps would file what the Swift store did not
     assert pipes[0].ops == ["start", "turn", "archive", "wait_learning", "facts", "close_store", "closed"]
     assert got["rule_filed"] == 1 and "Swift brain" in printed[-1]

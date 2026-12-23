@@ -74,7 +74,7 @@ import Testing
         let mind = ScriptMind()
         mind.raw = "{\"facts\": [\"His sister Ines lives in Lyon.\"]}"
         let (c, _) = await channel(mind)
-        _ = await ask(c, ["id": 2, "op": "start", "learn": true])
+        _ = await ask(c, ["id": 2, "op": "start", "learn": true, "learn_call": true])
         _ = await ask(c, ["id": 3, "op": "archive", "turn_id": "seed-0", "user": "My sister Ines lives in Lyon.", "reply": "Nice.", "raw": "Nice."])
         let learned = await ask(c, ["id": 4, "op": "wait_learning"])
         #expect(learned["calls"] == 1 && learned["kept"] == 1, "\(learned.line())")

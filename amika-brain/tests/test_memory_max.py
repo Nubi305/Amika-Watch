@@ -8,7 +8,7 @@ from datetime import datetime
 
 import pytest
 
-from amika_brain.memory import MemoryStore, chunks_from
+from amika_brain.memory import MemoryStore, chunks_from, told_in
 
 MON = "2026-03-02"  # a Monday
 
@@ -590,3 +590,46 @@ def test_an_event_moved_is_read_the_same_with_every_apostrophe_mark(store, mark)
     tell(store, "2026-03-03", f"Ana{mark}s recital{mark}s moved to Saturday.")
     assert [(f.text, f.event_on) for f in store.facts() if "recital" in f.text] == [
         (f"Ana{mark}s recital{mark}s moved to Saturday. (earlier: I{mark}ve got Ana{mark}s recital at the chapel.)", "2026-03-07")]
+
+
+# ---------------------------------------------------------------- week-sim's second run: what changed, and what is over
+@pytest.mark.parametrize("disliked, now", [
+    ("I hate fennel, it tastes like soap.", "I tried fennel again and I actually like it now."),
+    ("I can't stand sardines.", "Had sardines at Mum's. I love them now."),
+    ("I don't like kale because it's bitter.", "I used to hate kale but I like it these days."),
+])
+def test_it_that_they_like_now_is_the_thing_they_disliked(store, disliked, now):
+    tell(store, "2026-11-02", disliked)
+    tell(store, "2026-11-02", "I hate beetroot.", "19:40")
+    tell(store, "2026-11-05", now)
+    held = " | ".join(texts(store))
+    assert disliked.rstrip(".") not in held and "beetroot" in held  # the one thing, not every dislike
+    assert disliked in " ".join(f.text for f in store.history())
+
+
+@pytest.mark.parametrize("now", ["I tried fennel again and I still don't like it now.", "I tried chard again and I like it now.",
+                                 "Wren says she likes it now, the fennel."])
+def test_a_dislike_that_still_stands_is_not_closed(store, now):
+    tell(store, "2026-11-02", "I hate fennel, it tastes like soap.")
+    tell(store, "2026-11-05", now)
+    assert any("tastes like soap" in t for t in texts(store))
+
+
+def test_a_thing_finished_is_over_in_every_note_of_it(store):
+    tell(store, "2026-11-02", "The regatta leaflet is due on Friday.")
+    tell(store, "2026-11-03", "They need the leaflet by Wednesday now.")
+    tell(store, "2026-11-03", "I owe Wren the birthday leaflet by Wednesday.", "19:40")
+    tell(store, "2026-11-04", "The regatta leaflet is done.")
+    left = [t.text for t in store.threads() if t.state != "settled"]
+    assert not any("They need the leaflet" in t for t in left) and not any("They need" in t for t in texts(store))
+    assert any("birthday leaflet" in t for t in texts(store))  # another leaflet: still due
+
+
+@pytest.mark.parametrize("said, told", [
+    ("I have eggs and rice, what can I make?", []),
+    ("I have a daughter called Zia, what can I make her?", ["I have a daughter called Zia"]),
+    ("I've got a date on Friday, what should I cook?", ["I've got a date on Friday"]),
+    ("I have a nut allergy, can you make a note?", ["I have a nut allergy"]),
+])
+def test_what_is_in_for_dinner_is_of_that_meal(said, told):
+    assert told_in(said) == told

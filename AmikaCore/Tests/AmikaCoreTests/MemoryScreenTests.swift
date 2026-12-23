@@ -246,54 +246,83 @@ struct MemoryLearnedCardTests {
         }
     }
 
-    @Test("After a learn call that kept two facts, the card shows both; Forget on one leaves one")
+    static let toldTwo = "My sister Wren keeps bees. I love jazz. Isn't that lovely?"
+
+    /// The app's learner (PhoneHerMind): their words are read once the verdict is in, and her mind is never asked.
+    static func appLearner(_ store: MemoryStore, _ clock: F.Clock, _ mind: BrainLearnTests.FakeLearnMind) -> BrainLearner {
+        BrainLearner(mind: mind, store: store, idle: .zero, now: { Date(timeIntervalSince1970: clock.now) },
+                     zone: BrainMemoryStoreTests.zone, learnsHisWords: true, asksTheMind: false)
+    }
+
+    /// The app's keep: the words are stored, and read by her learner once the verdict is in.
+    static func appKeep(_ id: String, _ said: String, _ store: MemoryStore) {
+        _ = MemoryStoreBrainMemory(store: store, learnsAtKeep: false).keep(BrainKeptTurn(turnId: id, text: said, reply: "Mm.", raw: "Mm."))
+    }
+
+    /// Her mind, if she were asked: a guess and a "he". None of it may ever be kept.
+    static func guessing() -> BrainLearnTests.FakeLearnMind {
+        BrainLearnTests.FakeLearnMind { _ in #"{"facts": ["He is interested in bees.", "He is a jazz lover."]}"# }
+    }
+
+    @Test("What a turn told her is on the card, written to them, a line a thing; her mind is not asked; Forget on one leaves one")
     func card() async throws {
         let clock = F.Clock(F.noon)
         let store = try F.store(clock)
-        let said = "We spent all of Saturday sanding the canoe. My knees ache from all that kneeling."
-        try store.addTurn(turnId: "k1", userText: said, replyText: "Sounds tiring.", replyRaw: "Sounds tiring.", at: F.noon - 30)
-        let mind = BrainLearnTests.FakeLearnMind { _ in
-            #"{"facts": ["He is restoring an old canoe.", "His knees ache from kneeling."]}"#
-        }
-        let learner = BrainLearner(mind: mind, store: store, idle: .zero, now: { Date(timeIntervalSince1970: clock.now) },
-                                   zone: BrainMemoryStoreTests.zone)
-        let cards = Cards()
+        Self.appKeep("k1", Self.toldTwo, store)
+        let mind = Self.guessing(), learner = Self.appLearner(store, clock, mind), cards = Cards()
         await learner.setOnKept { cards.add($0) }
-        await learner.turnEnded(BrainKeptTurn(turnId: "k1", text: said, reply: "Sounds tiring.", raw: "Sounds tiring."), verdict: nil)
-        for _ in 0..<60_000 where cards.all.isEmpty { try await Task.sleep(for: .milliseconds(10)) }  // up to 600 s
+        await learner.turnEnded(BrainKeptTurn(turnId: "k1", text: Self.toldTwo, reply: "It is.", raw: "It is."), verdict: nil)
         await learner.settled()
+        #expect(mind.prompts.isEmpty, "her mind neither writes nor sorts what she knows")
+        #expect(await learner.queuedExchanges().isEmpty)
         var card = try #require(cards.all.first)
-        #expect(card.turnId == "k1")
-        #expect(card.entries.count == 2, "\(card.entries.map(\.text))")
-        #expect(card.entries.allSatisfy { MemoryLearnedCard.mark($0) == MemoryScreenText.workedOutBadge })
-        let one = card.entries[0]
-        _ = try store.forget(key: one.key)
-        card.answered(one.key)
-        #expect(card.entries.count == 1)
-        #expect(try store.entries().contains { $0.key == card.entries[0].key })
-        #expect(try !store.entries().contains { $0.key == one.key })
+        #expect(cards.all.count == 1 && card.turnId == "k1")
+        let shown = card.entries.map(\.text).joined(separator: " | ")
+        #expect(shown.contains("Your sister Wren keeps bees.") && shown.contains("You love jazz."), "\(shown)")
+        #expect(!shown.contains("lovely") && !shown.contains("said") && !shown.contains("He ") && !shown.contains("They "), "\(shown)")
+        #expect(try !store.facts().contains { $0.kind == "learned" })
+        let jazz = try #require(card.entries.first { $0.text.contains("jazz") })
+        _ = try store.forget(key: jazz.key)
+        card.answered(jazz.key)
+        card.now(try store.stillLearned(card.entries))
+        #expect(!card.entries.contains { $0.text.contains("jazz") } && !card.entries.isEmpty)
+        #expect(try !store.knowledge().contains { $0.text.contains("jazz") }, "a Forget takes the knowledge with the fact")
+        #expect(!card.entries.contains { $0.text.contains("bees") }, "one note held both: the card shows that both went")
+        #expect(try store.knowledge().map(\.text) == ["Wren is your sister."])
+    }
+
+    @Test("A question, an order, a remark about her or small talk: no card, and nothing kept",
+          arguments: ["What do you think of jazz?", "Can you set a timer for ten minutes?", "Remind me to water the ferns tomorrow.",
+                      "You sound tired today.", "Morning! Not bad, you?", "lol ok", "I have eggs and rice, what can I make?"])
+    func noCard(_ said: String) async throws {
+        let clock = F.Clock(F.noon)
+        let store = try F.store(clock)
+        Self.appKeep("q1", said, store)
+        let learner = Self.appLearner(store, clock, Self.guessing()), cards = Cards()
+        await learner.setOnKept { cards.add($0) }
+        await learner.turnEnded(BrainKeptTurn(turnId: "q1", text: said, reply: "Mm.", raw: "Mm."), verdict: nil)
+        await learner.settled()
+        #expect(cards.all.isEmpty, "\(cards.all.flatMap(\.entries).map(\.text))")
+        let facts = try store.facts().map(\.text)
+        #expect(facts.isEmpty, "\(facts)")
+        #expect(try store.recentTurns(4).map(\.turnId) == ["q1"], "it stays in the talk, as before")
     }
 
     @Test("MS-4: a crisis verdict on the next turn takes the card's turn back: the card goes, and nothing of the pair is offered")
     func cardTakenBack() async throws {
         for (name, verdict) in try FableRound11Tests.verdicts() {
-            let clock = F.Clock(F.noon)
+            let clock = F.Clock(F.noon - 30)
             let store = try F.store(clock)
-            let said = "We spent all of Saturday sanding the canoe. My knees ache from all that kneeling."
-            try store.addTurn(turnId: "k1", userText: said, replyText: "Sounds tiring.", replyRaw: "Sounds tiring.", at: F.noon - 30)
-            let mind = BrainLearnTests.FakeLearnMind { _ in
-                #"{"facts": ["He is restoring an old canoe.", "His knees ache from kneeling."]}"#
-            }
-            let learner = BrainLearner(mind: mind, store: store, idle: .zero, now: { Date(timeIntervalSince1970: clock.now) },
-                                       zone: BrainMemoryStoreTests.zone)
+            Self.appKeep("k1", Self.toldTwo, store)
+            let learner = Self.appLearner(store, clock, Self.guessing())
             let cards = Cards()
             let takenBack = Cards.Ids()
             await learner.setOnKept { cards.add($0) }
             await learner.setOnTakenBack { takenBack.add($0) }
-            await learner.turnEnded(BrainKeptTurn(turnId: "k1", text: said, reply: "Sounds tiring.", raw: "Sounds tiring."), verdict: nil)
-            for _ in 0..<60_000 where cards.all.isEmpty { try await Task.sleep(for: .milliseconds(10)) }  // up to 600 s
+            await learner.turnEnded(BrainKeptTurn(turnId: "k1", text: Self.toldTwo, reply: "It is.", raw: "It is."), verdict: nil)
             await learner.settled()
             #expect(cards.all.first?.turnId == "k1", "\(name)")
+            #expect(try !store.knowledge().isEmpty, "\(name)")
             // the next turn, flagged: it pairs with k1, which is taken back
             clock.set(F.noon)
             try store.addTurn(turnId: "k2", userText: "Made-up flagged words.", replyText: "I'm here.", replyRaw: "I'm here.", at: F.noon)
@@ -301,9 +330,21 @@ struct MemoryLearnedCardTests {
                                     verdict: verdict)
             await learner.settled()
             #expect(takenBack.all.contains("k1"), "\(name): the card's holder hears of it: \(takenBack.all)")
-            #expect(try store.keptBy(turnId: "k1").isEmpty, "\(name): nothing of a flagged pair is offered")
-            #expect(try store.keptBy(turnId: "k2").isEmpty, "\(name)")
+            #expect(try store.learnedCard(turnId: "k1") == nil, "\(name): nothing of a flagged pair is offered")
+            #expect(try store.learnedCard(turnId: "k2") == nil, "\(name)")
+            let known = try store.knowledge().map(\.text)
+            #expect(known.isEmpty, "\(name): nor does she know it: \(known)")
         }
+    }
+
+    @Test("What her mind drew, kept by an older build, is on her screen with its mark, and never what she knows")
+    func drawnIsNotKnowledge() throws {
+        let store = try F.store(F.Clock(F.noon))
+        try store.addTurn(turnId: "a", userText: "Out again with the canoe.", replyText: "Nice.", replyRaw: "Nice.", at: F.noon - 30)
+        _ = try store.learnInferred([.string("He is restoring an old canoe.")], at: F.noon - 30, said: "Out again with the canoe.", turnId: "a")
+        #expect(try store.facts().map(\.text).contains { $0.contains("restoring") })
+        #expect(try !store.knowledge().contains { $0.text.contains("restoring") })
+        #expect(try store.learnedCard(turnId: "a").map { $0.entries.contains { $0.text.contains("restoring") } } != true)
     }
 
     @Test("MS-4: a fact kept by a flagged turn is never on a card, even while it is still held")

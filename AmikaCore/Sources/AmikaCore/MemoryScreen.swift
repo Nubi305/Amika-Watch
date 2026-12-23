@@ -247,21 +247,21 @@ public enum MemoryScreenSeed {
             try store.learn(key: "seed:said:\(i)", kind: "said", text: text, at: at)
             try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'rules')", [.text("seed:said:\(i)"), .text(turn)])
         }
-        try store.learn(key: "seed:said:3", kind: "said", text: "He keeps a fern called Doris on the stairs.", at: now - 6 * day)
+        try store.learn(key: "seed:said:3", kind: "said", text: "They keep a fern called Doris on the stairs.", at: now - 6 * day)
         // a later line that says it again (no fact of its own): a Fix of the fern asks first (MemoryUITests, MS-2)
         try store.addTurn(turnId: "seed-t9", userText: "I keep Doris the fern on the stairs and she's thriving.", replyText: "Good for Doris.",
                           replyRaw: "Good for Doris.", at: now - 2 * day)
-        try store.learn(key: "seed:said:4", kind: "said", text: "He swims at the lido before work.", at: now - 5 * day)
-        try store.learn(key: "person:wren", kind: "person", text: "Wren is his sister.", at: now - 9 * day, person: "Wren")
-        try store.learn(key: "person:tobin", kind: "person", text: "Tobin is his neighbour.", at: now - 4 * day, person: "Tobin")
-        for (i, text) in ["He likes fixing things with his hands.", "He is an early riser.", "He misses the sea."].enumerated() {
+        try store.learn(key: "seed:said:4", kind: "said", text: "They swim at the lido before work.", at: now - 5 * day)
+        try store.learn(key: "person:wren", kind: "person", text: "Wren is their sister.", at: now - 9 * day, person: "Wren")
+        try store.learn(key: "person:tobin", kind: "person", text: "Tobin is their neighbour.", at: now - 4 * day, person: "Tobin")
+        for (i, text) in ["They like fixing things with their hands.", "They are an early riser.", "They miss the sea."].enumerated() {
             try store.learn(key: "seed:learned:\(i)", kind: "learned", text: text, at: now - Double(3 - i) * day)
             try store.write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'mind')",
                             [.text("seed:learned:\(i)"), .text("seed-t\(i + 1)")])
         }
-        try store.learn(key: "seed:soon:0", kind: "said", text: "He has a pottery exam at the old granary.", at: now - day,
+        try store.learn(key: "seed:soon:0", kind: "said", text: "They have a pottery exam at the old granary.", at: now - day,
                         eventOn: today.adding(days: 3).iso)
-        try store.learn(key: "seed:soon:1", kind: "said", text: "His sister Wren visits for the weekend.", at: now - day,
+        try store.learn(key: "seed:soon:1", kind: "said", text: "Their sister Wren visits for the weekend.", at: now - day,
                         eventOn: today.adding(days: 10).iso)
     }
 
@@ -296,6 +296,16 @@ public struct MemoryLearnedCard: Sendable, Equatable, Identifiable {
 
     /// Keep or Forget on one fact: it leaves the card (the card goes once empty).
     public mutating func answered(_ key: String) { entries.removeAll { $0.key == key } }
+
+    /// After a Forget (MemoryStore.stillLearned): a line that went with it leaves the card, one that changed is shown as it is now.
+    public mutating func now(_ lines: [String: String]) {
+        entries = entries.compactMap { e in
+            guard let line = lines[e.key] else { return e }
+            var e = e
+            e.text = line
+            return line.isEmpty ? nil : e
+        }
+    }
 }
 
 /// memory-time (docs/briefs/memory-time.md): why she remembers a fact, on the fact's own screen (MemoryStore.why), and

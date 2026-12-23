@@ -150,21 +150,21 @@ extension MemoryStore {
         }
     }
 
-    /// memory.py `_about_me`: asked all she knows of them: the newest note of theirs on each thing a friend would name,
-    /// then the people.
-    func aboutMe(_ index: FactIndex) -> [MemoryFact] {
-        func newest(_ ids: Set<Int64>) -> [MemoryFact] {
-            ids.compactMap { index.entries[$0] }.filter { !$0.core }
-                .sorted { $0.fact.at != $1.fact.at ? $0.fact.at > $1.fact.at : $0.id < $1.id }.map(\.fact)
-        }
-        var out: [MemoryFact] = []
-        let others = index.having("another's") { $0.kind == "person" || MemoryRules.isAnothers(MemoryRules.unwrapped($0.text)) }
-        for topic in MemoryRules.aboutMeTopics {
-            let found = newest(index.onTopic(topic).subtracting(others)).first { f in !out.contains { $0.key == f.key } }
-            if let found { out.append(found) }
-        }
-        let people = newest(index.persons), loves = people.filter { MemoryRules.theirLove.test($0.text) }
-        return out + loves + people.filter { f in !loves.contains { $0.key == f.key } }
+    /// What she knows of them, by kind (MemoryKnows): read from her facts each time, so a Forget or a Fix of the fact is one
+    /// of the knowledge too. memory.py's `knowledge`.
+    public func knowledge() throws -> [MemoryKnown] {
+        lock.lock(); defer { lock.unlock() }
+        return MemoryKnows.knowledge(try facts(), dayOf: day)
+    }
+
+    /// memory.py `_about_me`: "What do you know about me?", "What do I like?": what she knows of them, by kind, and what to
+    /// do with it; nil for any other question. `nothingElse`: her notes had nothing that fits either.
+    func aboutMe(_ message: String, today: MemoryDay, budget: Int, nothingElse: Bool = false) throws -> MemoryRecall? {
+        guard let kinds = MemoryKnows.askedOfMe(message) else { return nil }
+        let (lines, tell, _) = MemoryKnows.profile(try knowledge(), kinds, today: today, budget: max(budget, MemoryKnows.profileTokens), dayOf: day)
+        // nothing by that kind: her notes may still have it ("What are my hobbies?", "I'm knitting a cardigan")
+        if lines.isEmpty, kinds.count < MemoryKnows.kinds.count, !nothingElse { return nil }
+        return MemoryRecall(facts: lines, check: tell)
     }
 
     /// memory.py `_done_since`: for each event of theirs in `shown` that has come: the later note that says it is done,

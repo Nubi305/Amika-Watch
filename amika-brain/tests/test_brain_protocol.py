@@ -294,9 +294,9 @@ def test_the_mind_adds_facts_in_a_quiet_moment(start, clients, fake_ollama):
     brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
     clients(url).say("Ana had us over in Tampa again.", "t1")
     deadline = time.monotonic() + 5
-    while not any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts()) and time.monotonic() < deadline:
+    while not any(fact.text == "Their sister Ana lives in Tampa." for fact in store.facts()) and time.monotonic() < deadline:
         time.sleep(0.05)
-    assert any(fact.text == "His sister Ana lives in Tampa." for fact in store.facts())
+    assert any(fact.text == "Their sister Ana lives in Tampa." for fact in store.facts())
 
 
 def test_learning_stops_when_he_speaks_and_never_writes_after_a_wipe(start, clients, fake_ollama):

@@ -97,6 +97,7 @@ FILES = {
     "AmikaWatch/Models/SileroVAD.mlpackage/Data/com.apple.CoreML/weights/weight.bin": "the voice detector",
     "AmikaCore/Sources/AmikaCore/Resources/given_names.txt": "first names",
     "AmikaCore/Sources/AmikaCore/Resources/topics.txt": "the words a topic is asked and spoken of with",
+    "AmikaCore/Sources/AmikaCore/Resources/kind_words.txt": "how much each word speaks for a kind of thing told",
     "AmikaCore/Sources/AmikaCore/Resources/soul_text.json": "her words",
     "AmikaCore/MindLlama/Sources/*/module.modulemap": "llama.cpp's module",
     "PhoneModels/.gitignore": "keeps her model files out of git",

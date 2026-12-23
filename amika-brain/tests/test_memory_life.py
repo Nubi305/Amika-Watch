@@ -173,10 +173,10 @@ def test_what_the_mind_learned_can_be_an_event_a_person_or_a_correction(life):
                                 "His half marathon is on 2026-11-22.",
                                 {"text": "Nora works with him.", "person": "Nora", "relation": "coworker"}]) == 6
     facts = {f.text: f for f in life.facts()}
-    assert facts["His friend Jake is getting married."].event_on == "2026-12-05" and life.people()["jake"] == "friend"
-    assert facts["His half marathon is on 2026-11-22."].event_on == "2026-11-22"  # the day written in the sentence
+    assert facts["Their friend Jake is getting married."].event_on == "2026-12-05" and life.people()["jake"] == "friend"
+    assert facts["Their half marathon is on 2026-11-22."].event_on == "2026-11-22"  # the day written in the sentence
     assert life.people()["nora"] == "sister"  # who someone is in his own words stays
-    assert "He has a cat called Pixel." in facts and not any("Tuesdays" in t for t in facts)  # "instead": a correction
+    assert "They have a cat called Pixel." in facts and not any("Tuesdays" in t for t in facts)  # "instead": a correction
 
 
 def test_the_minds_corrects_flag_alone_retires_nothing(life):

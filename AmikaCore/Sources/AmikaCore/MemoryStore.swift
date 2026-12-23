@@ -475,6 +475,7 @@ public final class MemoryStore: @unchecked Sendable {
         index = nil
         try installForget()  // MemoryStoreForget.swift: where each fact came from, and the flagged turns
         try rekeyMarks()
+        try keepTheTold()
         try backfill()
     }
 
@@ -782,9 +783,9 @@ public final class MemoryStore: @unchecked Sendable {
             let people = try read("SELECT key, text, at, person FROM facts WHERE kind = 'person' AND person IS NOT NULL AND at < ?", [.real(at)])
             for row in people {
                 let pkey = row[0], ptext = row[1].text ?? "", name = row[3].text ?? ""
-                // re.fullmatch(rf"{re.escape(name)} is his ({_WORK_PEOPLE})\.", ptext)
-                let head = name + " is his "
-                guard Py.eq(Py.prefix(ptext, Py.len(head)), head), Py.endsWith(ptext, ".") else { continue }
+                // re.fullmatch(rf"{re.escape(name)} is (?:his|her|their) ({_WORK_PEOPLE})\.", ptext)
+                let heads = ["their", "his", "her"].map { name + " is \($0) " }
+                guard let head = heads.first(where: { Py.eq(Py.prefix(ptext, Py.len($0)), $0) }), Py.endsWith(ptext, ".") else { continue }
                 let middle = MemoryRules.scalarsString(Py.dropping(ptext, Py.len(head)).unicodeScalars.dropLast())
                 guard MemoryRules.workPeople.split(separator: "|").contains(where: { Py.eq(String($0), middle) }) else { continue }
                 try write("INSERT INTO fact_history (key, kind, text, at, replaced_at, valid_from, turn_id, why) "
@@ -876,7 +877,7 @@ public final class MemoryStore: @unchecked Sendable {
         return out
     }
 
-    /// re.match(rf"{re.escape(name)} is (?:his )?(.+)\.$", text).group(1), or "".
+    /// re.match(rf"{re.escape(name)} is (?:(?:his|her|their) )?(.+)\.$", text).group(1), or "".
     static func relation(of name: String, in text: String) -> String {
         let head = name + " is "
         guard Py.eq(Py.prefix(text, Py.len(head)), head) else { return "" }
@@ -885,8 +886,9 @@ public final class MemoryStore: @unchecked Sendable {
             guard r.count >= 2, r.last == ".", !r.dropLast().contains(where: { $0 == "\n" }) else { return nil }
             return MemoryRules.scalarsString(r.dropLast())
         }
-        let his = Array("his ".unicodeScalars)
-        if rest.count >= 4, Array(rest[0..<4]) == his, let g = group(rest[4...]) { return g }
+        for whose in ["their ", "his ", "her "].map({ Array($0.unicodeScalars) }) where rest.starts(with: whose) {
+            if let g = group(rest[whose.count...]) { return g }
+        }
         return group(rest[...]) ?? ""
     }
 
@@ -1011,8 +1013,10 @@ public final class MemoryStore: @unchecked Sendable {
     private func changedToo(_ text: String, before: Double, keep: Set<String>, turnId: String?, into: String?,
                             whole: String) throws -> Bool {
         let taken = MemoryRules.takenBackDay.search(text), moved = MemoryRules.movedHouse.test(text), done = MemoryRules.finished(text)
-        let liked = MemoryRules.turned.test(text) && !MemoryRules.anothersView.test(text) ? MemoryRules.likeNow.search(text) : nil
-        if taken == nil && !moved && done.isEmpty && liked == nil { return false }  // most sentences: no fact read (filing reads every sentence)
+        let liked = MemoryRules.turned.test(text) && !MemoryRules.anothersView.test(text)
+            && !MemoryRules.disliked.test(MemoryRules.usedToFeel.sub(text, " ")) ? MemoryRules.likeNow.search(text) : nil
+        let gone = liked == nil && !MemoryRules.onlyIf.test(text) ? MemoryRules.goneOff.search(text) : nil
+        if taken == nil && !moved && done.isEmpty && liked == nil && gone == nil { return false }  // most sentences: no fact read (filing reads every sentence)
         // what they said, or her mind drew from it, as a contradiction reads: not a person, a list or a note
         let facts = try self.facts().filter { ["said", "learned", "core"].contains($0.kind) && $0.at < before && !keep.contains($0.key) }
         let newest = newestFact
@@ -1053,11 +1057,41 @@ public final class MemoryStore: @unchecked Sendable {
             return false
         }
         if let liked {  // a dislike turned round: every note of the dislike (week-sim S4)
-            let thing = MemoryRules.stems(liked.group(1) ?? liked.group(2) ?? "").subtracting(MemoryRules.putRightWords)
+            let named = liked.group(1) ?? liked.group(2) ?? ""
+            let thing = MemoryRules.stems(named).subtracting(MemoryRules.putRightWords)
                 .subtracting(MemoryRules.changeWords).subtracting(MemoryRules.smallTalk)
-            for f in facts where !thing.isEmpty && thing.isSubset(of: MemoryRules.stems(f.text))
-                && (MemoryRules.disliked.test(f.text) || MemoryRules.learnedDislike.test(f.text)) {
-                try closeInto(f.key, at: before, into: into)
+            let it = MemoryRules.itOrThem.test(named)  // "I tried cilantro again and I actually like it now."
+            let words = MemoryRules.stems(chunkText ?? (whole.isEmpty ? text : whole))
+            for f in facts {
+                guard let off = MemoryRules.disliked.search(f.text) ?? MemoryRules.learnedDislike.search(f.text) else { continue }
+                var what = Set<String>()
+                if it {
+                    let rest = String(f.text[off.end...])
+                    what = MemoryRules.stems(MemoryRules.dislikedWhat.search(rest).map { String(rest[..<$0.start]) } ?? rest)
+                }
+                if (!thing.isEmpty && !it && thing.isSubset(of: MemoryRules.stems(f.text))) || (!what.isEmpty && what.isSubset(of: words)) {
+                    try closeInto(f.key, at: before, into: into)
+                }
+            }
+            return false
+        }
+        if let gone {  // a liking turned round: every note of it
+            let named = (1...6).lazy.compactMap { gone.group($0) }.first { !$0.isEmpty } ?? ""
+            let thing = MemoryRules.stems(named).subtracting(MemoryRules.putRightWords)
+                .subtracting(MemoryRules.changeWords).subtracting(MemoryRules.smallTalk)
+            let it = MemoryRules.itOrThem.test(named)
+            let words = MemoryRules.stems(chunkText ?? (whole.isEmpty ? text : whole))
+            for f in facts where !MemoryRules.disliked.test(f.text) && !MemoryRules.learnedDislike.test(f.text) {
+                guard let liking = MemoryRules.likingWord.finditer(f.text).first(where: { MemoryRules.aLikingWord(f.text, $0.start, $0.group(0) ?? "") })
+                else { continue }
+                var what = Set<String>()
+                if it {
+                    let rest = String(f.text[liking.end...])
+                    what = MemoryRules.stems(MemoryRules.dislikedWhat.search(rest).map { String(rest[..<$0.start]) } ?? rest)
+                }
+                if (!thing.isEmpty && !it && thing.isSubset(of: MemoryRules.stems(f.text))) || (!what.isEmpty && what.isSubset(of: words)) {
+                    try closeInto(f.key, at: before, into: into)
+                }
             }
             return false
         }
@@ -1078,17 +1112,18 @@ public final class MemoryStore: @unchecked Sendable {
             }
             if doing.count == 1 && !rivals { try closeInto(doing[0].key, at: before, into: into) }
             let due = facts.filter { f in
-                thing.isSubset(of: MemoryRules.stems(f.text)) && thing.contains(MemoryRules.dueThing(f.text))
+                ((thing.isSubset(of: MemoryRules.stems(f.text)) && thing.contains(MemoryRules.dueThing(f.text))) || MemoryRules.justThe(named, f.text))
                     && MemoryRules.owners(f.text, about: thing, known: known).subtracting(["mine"]).isEmpty
                     && !MemoryRules.another(text, f, known: known)
             }
-            if due.count == 1 && !doing.contains(where: { $0.key == due[0].key }) {  // what was due: done, due no more
-                try closeInto(due[0].key, at: before, into: into)
+            let namedSo = due.filter { thing.isSubset(of: MemoryRules.stems($0.text)) }  // by its whole name first, else just "the poster"
+            for same in [namedSo, due.filter { f in !namedSo.contains { $0.key == f.key } }] where same.count == 1 {
+                if !doing.contains(where: { $0.key == same[0].key }) { try closeInto(same[0].key, at: before, into: into) }  // done: due no more
             }
             // and what a friend would have asked about is over (week-sim S7): not one still to come ("Lunch is done." is
             // not Saturday's lunch; what was due went above), nor someone else's
             let on = day(before).iso
-            for t in try threads() where t.state != "settled" && thing.isSubset(of: MemoryRules.stems(t.text))
+            for t in try threads() where t.state != "settled" && (thing.isSubset(of: MemoryRules.stems(t.text)) || MemoryRules.justThe(named, t.text))
                 && (t.eventOn == nil || t.eventOn!.isEmpty || t.eventOn! <= on)
                 && MemoryRules.owners(t.text, about: thing, known: known).subtracting(["mine"]).isEmpty {
                 try settle(key: t.key, at: before)
@@ -1164,6 +1199,9 @@ public final class MemoryStore: @unchecked Sendable {
                 keys.insert(key)
             }
             let ruled = MemoryRules.sentences(userText).filter { !MemoryRules.factsFrom($0).isEmpty }
+            for sentence in ruled where MemoryRules.usedToFeel.test(sentence) || MemoryRules.goneOff.test(sentence) || MemoryRules.likeNow.test(sentence) {
+                _ = try changedToo(sentence, before: at, keep: keys, turnId: turnId, into: MemoryRules.factsFrom(sentence).first?.0, whole: sentence)
+            }
             for whole in MemoryRules.chunksFrom(userText, skip: ruled) {
                 var chunk = whole
                 var eventDay = MemoryRules.eventDay(chunk, said: saidOn)
@@ -1424,7 +1462,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// memory.py `_same_boss`: the work people a new job relabelled ("old boss") are theirs again.
     func sameBoss(_ replacedAt: MemoryValue) throws {
         for row in try read("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?", [replacedAt]) {
-            guard !(try read("SELECT 1 FROM facts WHERE key = ? AND text LIKE '% is his old %'", [row[1]])).isEmpty else { continue }
+            guard !(try read("SELECT 1 FROM facts WHERE key = ? AND (text LIKE '% is their old %' OR text LIKE '% is his old %')", [row[1]])).isEmpty else { continue }
             try write("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", [row[2], row[1]])
             try write("DELETE FROM takeback WHERE key = ? AND tbl = 'facts'", [row[1]])
             try dropHistory("id = ?", [row[0]])
@@ -1638,7 +1676,7 @@ public final class MemoryStore: @unchecked Sendable {
                 case .object(let o): item = o
                 default: continue
                 }
-                let text = MemoryRules.oneLine(item["text"]?.string ?? "")
+                var text = MemoryRules.oneLine(item["text"]?.string ?? "")
                 if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
                 if let said {
                     if !MemoryRules.unsaid(text, said: said).isEmpty || MemoryRules.unframedName(text, said: said) || MemoryRules.datedPlace(text)
@@ -1658,6 +1696,7 @@ public final class MemoryStore: @unchecked Sendable {
                                            at: at, person: clean, turnId: turnId) ? 1 : 0
                     }
                 }
+                text = MemoryTold.theyLine(text)  // the learn call writes "he": she was not told that
                 let key = MemoryRules.keyFor(text, "learned")
                 if case .bool(true)? = item["corrects"] { _ = try corrects(text, before: at, keep: [key]) }
                 count += try learn(key: key, kind: "learned", text: text, at: at, eventOn: eventOn, turnId: turnId) ? 1 : 0
@@ -1808,6 +1847,7 @@ public final class MemoryStore: @unchecked Sendable {
         if moment == .peek {
             return MemoryRecall(followUp: thread.map { MemoryRules.followUpLine($0, today: today, zone: zone) } ?? "")
         }
+        if !note, !quiet, let about = try aboutMe(message, today: today, budget: budget) { return about }
         let index = try factIndex()
         let entries = index.entries
         /// The facts' order (memory.py's list: at, then id) for a few of them.
@@ -1959,11 +1999,6 @@ public final class MemoryStore: @unchecked Sendable {
             due += inOrder(index.diet { MemoryRules.isDiet($0) }.filter { !out.contains($0) && !dueKeys.contains(entries[$0]!.fact.key) })
                 .map { entries[$0]!.fact }
         }
-        if asking && MemoryRules.allAboutMe.test(message) {
-            due = []
-            fitting = aboutMe(index)
-            strong = fitting
-        }
         let asOfNow = asking && !toldWhen && !MemoryRules.before.test(message)
         if asOfNow {  // "The dentist is done.": that is what there is to say of it
             let over = doneSince(index, due + fitting)
@@ -2009,9 +2044,9 @@ public final class MemoryStore: @unchecked Sendable {
             if earlier.contains(f.key) {
                 text = MemoryRules.earlierLine(f.text, told: told)
             } else if f.key.hasPrefix("life:") && !hasDay && told < today && MemoryRules.calledOff.test(f.text) {
-                text = "He told you \(today - told == 1 ? "yesterday" : "on " + told.weekdayShort): \"\(f.text)\""
+                text = "They told you \(today - told == 1 ? "yesterday" : "on " + told.weekdayShort): \"\(f.text)\""
             } else if f.key.hasPrefix("life:") {
-                text = "He said: \"\(f.text)\""
+                text = "They said: \"\(f.text)\""
             } else {
                 text = f.text
             }
@@ -2101,7 +2136,7 @@ public final class MemoryStore: @unchecked Sendable {
             for (score, _, user, reply) in scored {
                 if score < 2 || moments.count >= maxMoments { break }
                 if shown.contains(where: { Py.contains(user, $0) }) { continue }
-                let moment = "He said \"\(MemoryRules.oneLine(user, limit: 160))\" and you said \"\(MemoryRules.oneLine(reply, limit: 160))\""
+                let moment = "They said \"\(MemoryRules.oneLine(user, limit: 160))\" and you said \"\(MemoryRules.oneLine(reply, limit: 160))\""
                 if used + MemoryRules.tokens(moment) + 1 > budget { break }
                 moments.append(moment)
                 used += MemoryRules.tokens(moment) + 1
@@ -2138,6 +2173,8 @@ public final class MemoryStore: @unchecked Sendable {
             followUp = MemoryRules.followUpLine(thread, today: today, zone: zone)
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
+        if ordered.isEmpty, was.isEmpty, moments.isEmpty, followUp.isEmpty, !note, !quiet,
+           let about = try aboutMe(message, today: today, budget: budget, nothingElse: true) { return about }
         let check = followUp.isEmpty && !quiet ? try checkLine(ordered, lines, now: now, mark: mark) : ""
         if mark && !quiet && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
             let holes = Array(repeating: "?", count: ordered.count).joined(separator: ", ")  // one statement, one write
@@ -2526,6 +2563,7 @@ public final class MemoryStore: @unchecked Sendable {
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
+            try keepTheTold()  // MemoryStoreTold.swift: the same, for the lines a file from before holds
             // A file's meaning vectors are not taken in (an export blanks them; an older or hand-made file may not):
             // they belong to the encoder that made them, and the phone makes its own again from the text.
             try write("UPDATE main.facts SET vec = NULL WHERE vec IS NOT NULL")

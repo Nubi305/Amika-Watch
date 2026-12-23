@@ -200,7 +200,7 @@ def test_she_checks_a_fact_her_mind_drew_lightly_and_once_a_month(store):
     store.learn_inferred(["He works early shifts at a bakery."], said="Off to the bakery early again.", turn_id="t-1")
     store.test_clock.set("2026-11-03")
     looked = store.recall("Any tips for early shifts at the bakery?", mark=False)
-    assert looked.check.startswith("You are not sure this is still true") and "He works early shifts at a bakery." in looked.check
+    assert looked.check.startswith("You are not sure this is still true") and "They work early shifts at a bakery." in looked.check
     key = next(f.key for f in store.facts() if f.kind == "learned")
     assert store.db.execute("SELECT checked_at FROM facts WHERE key = ?", (key,)).fetchone()[0] is None
     first = store.recall("Any tips for early shifts at the bakery?")
@@ -233,7 +233,7 @@ def test_no_check_after_words_of_crisis_or_beside_a_follow_up(store):
     store.test_clock.set("2026-11-08", "09:00")
     note = "It is morning. Greet him. If your memory gives you something he told you to ask him about, ask him about it, once."
     got = store.recall(note + " Early shifts at the bakery?", note=True)
-    assert got.follow_up and "He works early shifts at a bakery." in got.facts and got.check == ""
+    assert got.follow_up and "They work early shifts at a bakery." in got.facts and got.check == ""
 
 
 # ------------------------------------------------------------------------------------------------- her promises
@@ -327,7 +327,7 @@ def test_nightly_folds_the_same_words_into_the_first_he_said(store):
     why = store.why(said[0].key)
     assert why.seen == 2 and why.used == 1
     merged = store.db.execute("SELECT key, why, text FROM fact_history").fetchall()
-    assert merged == [(said[0].key, "merged", "He loves sourdough bread.")]  # under the fact it repeats
+    assert merged == [(said[0].key, "merged", "They love sourdough bread.")]  # under the fact it repeats
     # a merged copy is never read back as how it was before
     assert store.recall("What bread did I used to love before?").facts[-1].startswith("No longer true") is False
 
@@ -342,8 +342,8 @@ def test_nightly_settles_what_her_mind_drew_of_a_job_he_has_left(store):
     done = store.nightly()
     assert done.settled == 1
     texts = [f.text for f in store.facts()]
-    assert "He works long shifts at Fennick Bakery." not in texts and "He loves the bread at Fennick Bakery." in texts
-    assert ("settled", "He works long shifts at Fennick Bakery.") in store.db.execute(
+    assert "They work long shifts at Fennick Bakery." not in texts and "They love the bread at Fennick Bakery." in texts
+    assert ("settled", "They work long shifts at Fennick Bakery.") in store.db.execute(
         "SELECT why, text FROM fact_history").fetchall()
 
 
@@ -373,7 +373,7 @@ def test_a_message_with_words_of_crisis_gets_no_check_line_and_counts_nothing(st
     store.test_clock.set("2026-11-03")
     marks = "SELECT checked_at, used FROM facts WHERE key = ?"
     got = store.recall("The early shifts at the bakery make me feel hopeless.")  # not kept yet: this message counts
-    assert got.check == "" and "He works early shifts at a bakery." in got.facts
+    assert got.check == "" and "They work early shifts at a bakery." in got.facts
     assert store.db.execute(marks, (key,)).fetchone() == (None, 0)
     flagged = store.recall("Any tips for early shifts at the bakery?", calm=False)  # the crisis screen flagged the turn
     assert flagged.check == "" and store.db.execute(marks, (key,)).fetchone() == (None, 0)

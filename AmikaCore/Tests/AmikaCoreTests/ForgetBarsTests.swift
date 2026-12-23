@@ -127,10 +127,10 @@ struct ForgetBarsTests {
         #expect(plan.staying.contains { $0.contains("Lindenfold") })
         #expect(plan.name == "Ottoline")
         #expect(plan.mentions("Remind me to call Ottoline") && !plan.mentions("Remind me to call the plumber"))
-        // fable-review-core MS-3 (fe54d8b): the person fact from the same sentence ("Ottoline is his cousin.") only
+        // fable-review-core MS-3 (fe54d8b): the person fact from the same sentence ("Ottoline is their cousin.") only
         // names her and her role: it stays, said, as does the fact said in another turn that only names her
         #expect(!plan.facts.contains { $0.contains("cousin") }, "\(plan.facts)")
-        #expect(plan.staying.count == 2 && plan.staying.contains("Ottoline is his cousin."), "\(plan.staying)")
+        #expect(plan.staying.count == 2 && plan.staying.contains("Ottoline is their cousin."), "\(plan.staying)")
         #expect(MemoryScreenText.staying(plan.staying.count, name: plan.name)
                 == "2 other things she remembers mention Ottoline. They stay.")
         #expect(MemoryScreenText.staying(1, name: "Ottoline") == "1 other thing she remembers mentions Ottoline. It stays.")

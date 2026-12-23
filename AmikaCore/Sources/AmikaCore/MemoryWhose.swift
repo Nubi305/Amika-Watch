@@ -185,7 +185,7 @@ extension MemoryRules {
         return held.contains(who) || !(synonyms[who] ?? []).isDisjoint(with: held)
     }
 
-    private static let heWord = PyRegex(#"\bhe\b"#, ignoreCase: true), hisWord = PyRegex(#"\bhis\b"#, ignoreCase: true)
+    private static let heWord = PyRegex(#"^(?:he|they)\b"#, ignoreCase: true), hisWord = PyRegex(#"\b(?:his|their)\b"#, ignoreCase: true)
 
     /// memory.py `_another`: whether `new` speaks of someone else's thing, and `old` is not that someone's: "Mum's dentist
     /// is not Saturday" is not "The dentist is on Saturday.", nor "My haircut" Dad's; or of what someone else did about
@@ -193,7 +193,7 @@ extension MemoryRules {
     static func another(_ new: String, _ old: MemoryFact, known: Set<String>) -> Bool {
         let fresh = straight(new)
         var said = straight(old.text)
-        if ["learned", "core"].contains(old.kind) { said = heWord.sub(hisWord.sub(said, "my"), "I") }  // her notes call the person "he"
+        if ["learned", "core"].contains(old.kind) { said = heWord.sub(hisWord.sub(said, "my"), "I") }  // her notes call the person "they" (once "he")
         let about = stems(new).intersection(stems(said))
         let mine = owners(new, about: about, known: known), theirs = owners(said, about: about, known: known)
         for who in mine where who != "mine" {
@@ -281,7 +281,7 @@ extension MemoryRules {
     static func ownDoing(_ fact: MemoryFact, _ at: String.Index) -> Bool {
         guard let m = doingByAnother.search(stops.split(String(fact.text[..<at])).last ?? "") else { return true }
         let who = (m.group(1) ?? "").pyLower
-        return who == "i" || who == "we" || (fact.kind != "said" && who == "he")
+        return who == "i" || who == "we" || (fact.kind != "said" && (who == "he" || who == "they"))
     }
 
     /// memory.py `_thing`: the stems of what a phrase names, in order, up to where its name ends ("the fog book at last":

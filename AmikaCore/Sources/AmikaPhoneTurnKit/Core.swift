@@ -57,6 +57,12 @@ public final class CoreMemory: EvalMemory {
 
     public func facts() throws -> [StoredFact] { try store.facts().map(Self.fact) }
     public func history() throws -> [StoredFact] { try store.history().map(Self.fact) }
+    public func profile() throws -> [JSON] {
+        try store.knowledge().map { k in
+            ["kind": .string(k.kind), "text": .string(k.text), "person": k.person.map(JSON.string) ?? .null, "key": .string(k.key),
+             "source": .string(k.source), "event_on": k.eventOn.map(JSON.string) ?? .null]
+        }
+    }
 
     /// memory.py `threads`' rows, by its column names.
     public func threads() throws -> [JSON] {
@@ -105,6 +111,8 @@ public final class CoreTurn: EvalTurn {
     var clock = BrainClock(year: 2026, month: 1, day: 1)
     var firedBefore = BrainFired()  // a session's counts before Delete All made a new one
     var learn = false
+    /// The learn call itself (`learn_call`): off, as in the app.
+    var asks = false
     var toLearn: [(user: String, reply: String, at: Double)] = []  // brain.py `_to_learn`: the last five Talks
 
     /// Variant mind settings her turn has (mind.json); any other is refused, so nothing unrun is scored as run.
@@ -319,7 +327,7 @@ public final class CoreTurn: EvalTurn {
         }
     }
 
-    public func startLearning(_ on: Bool) throws { learn = on }
+    public func startLearning(_ on: Bool, asksTheMind: Bool) throws { (learn, asks) = (on, asksTheMind) }
     public var learnWaiting: Bool { !toLearn.isEmpty }
 
     /// brain.py `_learn`: each waiting exchange's learn call (MemoryLearnCall's prompt, its answer parsed), what it
@@ -327,6 +335,10 @@ public final class CoreTurn: EvalTurn {
     /// write drops the rest, as there (her memory keeps what the rules found). `now`: the mind's minute (its date is
     /// in the prompt). Returns the calls made, the facts kept and each raw answer, for the run's log.
     public func learnNow(now: Date) throws -> [String: JSON] {
+        guard asks else {  // the app (PhoneHerMind: BrainLearner asksTheMind false)
+            toLearn.removeAll()
+            return ["calls": 0, "kept": 0, "raw": [], "error": ""]
+        }
         var raws: [JSON] = [], kept = 0
         var failed = ""
         while let next = toLearn.first {

@@ -47,7 +47,7 @@ struct MemoryRound19Tests {
     @Test func aRefusalFilesNothingAndLeavesHisFiledName() throws {
         let store = try MemoryRound17Tests.store()
         for said in ["My name is Tobin.", "Don't call me Toby.", "my sister used to call me jojo"] { _ = try store.learnFrom(said, at: MemoryRound17Tests.at) }
-        #expect(try store.facts().filter { $0.key == "name" }.map(\.text) == ["His name is Tobin."])
+        #expect(try store.facts().filter { $0.key == "name" }.map(\.text) == ["Their name is Tobin."])
     }
 
     @Test func aLearnedLineCarryingThePromptsWordingDropsAndAMonthIsNeverWhereHeLives() {

@@ -61,7 +61,9 @@ def filed_and_floor(his: list[str], said: str, store) -> tuple[list[str], list[t
     """learn_inferred on the store with said=his line: the learned facts it holds, and each of `his` it did not keep."""
     store.learn_inferred(his, said=said)
     held = [f.text for f in store.facts() if f.kind == "learned"]
-    return held, [(f, "unsaid/floor") for f in his if f not in held]
+    from amika_brain import memory
+    kept_as = getattr(memory, "they_line", lambda f: f)  # the store writes the person as "they"; an older tree does not
+    return held, [(f, "unsaid/floor") for f in his if kept_as(f) not in held]
 
 
 def use_brain(brain_dir: Optional[Path]) -> Path:
@@ -138,7 +140,7 @@ def run_swift(cases: list[dict], model: str, choice, out=print) -> dict:
                                        Path(home) / "memory.sqlite3")
             try:
                 opened.mind.clock_now = datetime.fromisoformat(harness.DEFAULT_NOW)
-                opened.pipe.call("start", max_turns=12, learn=True, learn_idle_s=0.0, preread=False, splice=False)
+                opened.pipe.call("start", max_turns=12, learn=True, learn_call=True, learn_idle_s=0.0, preread=False, splice=False)
                 got = opened.pipe.call("turn", text=line, context=CONTEXT, note=False)
                 reply = " ".join(str(s.get("text") or "") for s in got.get("segments") or []).strip()
                 archived = opened.pipe.call("archive", turn_id=f"learn-{case['n']}", user=line, reply=reply,

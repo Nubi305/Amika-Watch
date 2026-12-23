@@ -31,8 +31,8 @@ struct ApostropheMarksTests {
 
     @Test func whatSheKeepsStaysAsHeWroteIt() {
         let work = MemoryRules.factsFrom("I work at Joe’s Café.").map(\.text)
-        #expect(work.contains("About his work, he said: \"I work at Joe’s Café\""), "\(work)")
-        #expect(MemoryRules.factsFrom("I can’t eat gluten.").map(\.text).contains("He said: \"I can’t eat gluten.\""))
+        #expect(work.contains("About their work, they said: \"I work at Joe’s Café\""), "\(work)")
+        #expect(MemoryRules.factsFrom("I can’t eat gluten.").map(\.text).contains("They said: \"I can’t eat gluten.\""))
         #expect(MemoryRules.work.search("I work at Joe’s Café")?.group(1) == "Joe’s Café")
         #expect(MemoryRules.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm")
     }

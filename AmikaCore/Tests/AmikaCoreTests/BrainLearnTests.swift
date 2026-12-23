@@ -222,7 +222,7 @@ struct BrainLearnTests {
         }
         let afterBad = try store.facts()
         #expect(!afterBad.contains { $0.kind == "learned" })
-        #expect(!afterBad.contains { $0.text == "His sister Wren lives in Galway." })
+        #expect(!afterBad.contains { $0.text == "Their sister Wren lives in Galway." })
         #expect(await learner.counts.malformed == 3)
         await Self.talk(Self.work, store, learner)
         await learner.settled()

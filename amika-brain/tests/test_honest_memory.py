@@ -154,5 +154,5 @@ def test_what_only_her_reply_held_is_not_learned(store):
     assert unsaid("He has an interview on 2026-03-06.", said) == []
     kept = store.learn_inferred(["He is nervous about the interview.", "His interview is with Sterling Dynamics.",
                                  {"text": "He has a brother.", "person": "Halden", "relation": "brother"}], said=said)
-    assert kept == 1 and texts(store) == ["He is nervous about the interview."]  # a person only she named: none of it
+    assert kept == 1 and texts(store) == ["They are nervous about the interview."]  # a person only she named: none of it
     assert "halden" not in store.people()

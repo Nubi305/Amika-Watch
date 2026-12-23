@@ -107,14 +107,19 @@ public actor BrainLearner {
     public func setOnTakenBack(_ tell: (@Sendable ([String]) -> Void)?) { onTakenBack = tell }
     /// The last few learn calls' own times (BrainLearnReply.seconds).
     private var callSeconds: [Double] = []
+    private let asksTheMind: Bool
 
     /// `idle`: brain.py `learn_idle_s`, 20 s of quiet before the call.
     /// `file`: where the queue is kept between launches (nil: in memory only). What it holds is loaded here and
     /// asked after `resume()`. `learnsHisWords`: her keep did not run `learn_from` (MemoryStoreBrainMemory
     /// `learnsAtKeep` false, the app): it runs here once the verdict is in, for a Talk not flagged (round 10).
+    /// `asksTheMind` false (the app): no learn call. What they told her is read from their own words (MemoryKnows); the
+    /// call kept questions, guessed a "he" and made likings out of one question (memory-knows, docs/MEMORY_MAX.md). The
+    /// queue still waits out the quiet, so a crisis verdict or a Forget takes an exchange back before its card is told.
     public init(mind: BrainLearnMind, store: MemoryStore, idle: Duration = .seconds(20),
                 now: @escaping @Sendable () -> Date = { Date() }, zone: TimeZone = .current, file: LearnQueueFile? = nil,
-                learnsHisWords: Bool = false) {
+                learnsHisWords: Bool = false, asksTheMind: Bool = true) {
+        self.asksTheMind = asksTheMind
         (self.mind, self.store, self.idle, self.now, self.zone, self.file) = (mind, store, idle, now, zone, file)
         self.learnsHisWords = learnsHisWords
         let loaded = file?.load() ?? []
@@ -451,12 +456,17 @@ public actor BrainLearner {
         let started = ContinuousClock.now
         var spent = 0.0  // the calls' own seconds in this window
         while let first = queue.first, epoch == self.epoch, !stop.isSet {
-            if let window {
+            if let window, asksTheMind {
                 // Finding 15: a call starts only when what is left of the window covers it, so it is not cut at the
                 // window's end (a cut call stores nothing and its time is lost).
                 let elapsed = (ContinuousClock.now - started).components
                 let wall = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
                 guard window - max(spent, wall) >= expectedCallSeconds else { break }
+            }
+            if !asksTheMind {
+                queue.removeFirst()
+                tellKept(first.turnId)
+                continue
             }
             let prompt = MemoryLearnCall.prompt(userText: first.user, replyText: first.reply, now: now(), zone: zone)
             let mind = mind
@@ -497,11 +507,13 @@ public actor BrainLearner {
             }
             guard let stored else { continue }
             counts.factsStored += stored
-            // The "She learned" card (memory-see): what this turn kept, its rules' and this call's, if anything.
-            if let onKept, let kept = try? store.keptBy(turnId: first.turnId), !kept.isEmpty {
-                onKept(MemoryLearnedCard(turnId: first.turnId, entries: kept))
-            }
+            // The "She learned" card (memory-see): what this turn told her, if anything.
+            tellKept(first.turnId)
         }
+    }
+
+    private func tellKept(_ turnId: String) {
+        if let onKept, let card = try? store.learnedCard(turnId: turnId) { onKept(card) }
     }
 }
 

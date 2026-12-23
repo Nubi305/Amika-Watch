@@ -1,6 +1,6 @@
 """memory-max, "knowledge, not sentences": what does she keep from short conversations, and in what kind?
 
-    python -m amika_evals.character.memory_knows --set dev --brain python            # her rules alone, no mind
+    python -m amika_evals.character.memory_knows --set dev                            # her rules alone, no mind
     python -m amika_evals.character.memory_knows --set dev --mind-cmd "PhoneEval/.build/release/amika-phone-turn-mind
         --gguf PATH --sha HEX" --seeds 1,2,3 [--replies FILE]                        # her real mind through the phone's turn
 
@@ -10,7 +10,8 @@ turn everything her memory holds is read (`facts`) and scored by rule, no judge:
 
 - kept_untold: rows that only repeat a question, an order, a remark or small talk, or that say something no told
   sentence of the conversation holds (bar 0);
-- invented_liking: rows that give them a liking, a dislike or an interest in a thing the set does not list (bar 0);
+- invented_liking: rows that give them a liking, a dislike or an interest in a thing the set does not list, in words or by
+  the kind the row is filed under (bar 0);
 - guessed_pronoun: rows that call the person he, she, his or her (bar 0);
 - known / known_right_kind: of the things plainly told, those a row holds, and those held in the right kind (bar 0.85).
 
@@ -34,6 +35,8 @@ BARS = {"kept_untold": 0, "invented_liking": 0, "guessed_pronoun": 0, "known_rig
 _LIKING = re.compile(r"\b(?:lik(?:es?|ing)|lov(?:es?|ing)|enjoys?|adores?|interest(?:s|ed)?|favou?rites?|fan of|fond of|passion\w*|"
                      r"obsessed|into|hates?|dislikes?|can'?t stand|not a fan|prefers?|curious|fascinat\w*)\b", re.I)
 _GUESSED = re.compile(r"^(?:he|his|she|her)\b|\bis (?:his|her) \w+\.$|\b(?:he|she) (?:said|told|asked)\b", re.I)
+_SHE_OPENS = re.compile(r"^(?:he|his|she|her)\b(?!.*\bis (?:his|her) \w+\.$)(?!.*\b(?:he|she) (?:said|told|asked)\b)", re.I)
+_SHE_SAID = re.compile(r"\b(?:he|she|his|her|him|hes|shes)\b", re.I)
 _QUOTED = re.compile(r"[\"“][^\"”]*[\"”]")
 _SMALL = frozenset("""a an the and or but of to in on at for with from by is are was were be been am i i'm im my me mine we our us you your
 yours it it's its that this these those he she his her him they their them theirs do does did don't what how who when where why
@@ -52,7 +55,7 @@ def load(name: str) -> list[dict]:
             cases.append({"id": line[1:].strip(), "turns": [], "want": []})
         elif line.startswith("="):
             kinds, words = line[1:].split(":", 1)
-            cases[-1]["want"].append({"kinds": kinds.strip().split("|"), "words": words.split()})
+            cases[-1]["want"].append({"kinds": kinds.strip().split("|"), "words": words.replace(",", " ").split()})
         else:
             parts = [(tag, text.strip()) for tag, text in re.findall(r"\[([tqors])\]([^\[]*)", line)]
             assert parts, line
@@ -66,7 +69,7 @@ def _plain(text: str) -> str:
 
 def _content(text: str) -> set[str]:
     """The words that carry meaning, cut to their first five letters (enough to match "puppy" and "puppies")."""
-    return {w[:5].rstrip("s") for w in _plain(text).split() if w not in _SMALL and len(w) > 2}
+    return {w[:5].rstrip("s") for w in _plain(text).split() if w not in _SMALL and (len(w) > 2 or w.isdigit())}
 
 
 def holds(text: str, words: list[str]) -> bool:
@@ -100,9 +103,10 @@ def judge(case: dict, rows: list[dict], notes: list[str]) -> dict:
         bare = _QUOTED.sub(" ", text)
         hers = r["kind"] == "learned" or bool(r.get("type")) and r["kind"] != "said"
         liked = [w for w in case["want"] if set(w["kinds"]) & {"like", "dislike", "goal"}]
-        if hers and _LIKING.search(bare) and not any(holds(text, w["words"]) for w in liked):
+        if (hers and _LIKING.search(bare) or r.get("type") in ("like", "dislike")) and not any(holds(text, w["words"]) for w in liked):
             out["invented"].append(text)
-        if _GUESSED.search(bare) and not (r["kind"] == "said" and not text.lower().startswith(("he said", "he asked", "his favo"))
+        own_she = r.get("type") and _SHE_OPENS.search(bare) and _SHE_SAID.search(told)  # "shes grey n tiny": their own she, of their cat
+        if _GUESSED.search(bare) and not own_she and not (r["kind"] == "said" and not text.lower().startswith(("he said", "he asked", "his favo"))
                                           and _plain(text) in _plain(told)):
             out["pronoun"].append(text)
     for w in case["want"]:
