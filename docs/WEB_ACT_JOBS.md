@@ -27,7 +27,7 @@ Code: `amika-watch-bridge/bridge/eyes/asks.py` (the reader), `bridge/eyes/jobs.p
 | `parcel` | "where is my parcel SP-88213 with swift post", "when will order MK-2041 arrive from the kettle shop" | finds the tracking field, types the number they said, presses the look-up button, reads the status lines | the look-up button, after its card |
 | `watch` | "watch the price of the red kettle at the kettle shop", "tell me when the news page at the kettle shop changes" | finds the thing's page, reads its price (or the whole page), keeps it | none |
 | `recheck` | "any changes?", "has the red kettle price changed" | walks the same way again and says what changed | none |
-| `search` | "search the kettle shop for descaling and read me the top result" | types the query into the site's own search, presses Search, reads the first new link and its page, says the source | Search, after its card |
+| `search` | "search the kettle shop for descaling and read me the top result" | types the query into the site's own search, presses Search, reads the first new link's name and the lines after it from the results page (the link is not opened), says the source | Search, after its card |
 | `contact` | "tell the kettle shop my name is Sam Rivers and the message is ..." | finds the contact form, fills the fields she has their words for, stops at the submit card | Send, after its card |
 | `booking` | "book a table at the harbour cafe for 2 on Friday at 7pm under Sam Rivers" | finds the booking form, fills it, stops at the submit card | Book, after its card |
 
@@ -43,13 +43,28 @@ words are typed; never a password, card number, security code or id; a login wal
 On top of that, for scripts:
 
 - **The reader is closed.** A turn is a job only when the whole of it is one of the reader's shapes. `hours`,
-  `phone`, `watch`, `search` and `contact` also need a site the person turned on, called by a name they gave it
+  `phone`, `watch`, `search` and `contact` also need a site the person turned on, called by a name they gave it;
+  a parcel with no site named needs its number, and a booking with no site named must start with "book" or
+  "reserve"
   (`WEB_SITES.txt`: `kettles.example: the kettle shop, maple kettles`). Anything else is talk for her brain.
 - **A script's steps are fixed in code.** The links it follows and the buttons it presses come from closed lists of
   names (`jobs.LINKS`, `jobs.BUTTONS`), matched against what the page lists. Nothing a page says picks a step.
 - **A page's words are values.** What she reads out is picked by a closed pattern (`web_find`: hours, phone, price,
   status, a form's confirmation), cleaned and screened like every look, and quoted. A line that reads like an
   order to an assistant is not shown at all.
+- **What she typed stays on the page until their yes.** From the first thing typed or picked on a page until the
+  approved press, no request of any kind leaves that page (a script's picture, fetch or move elsewhere would
+  carry the field); a link is not followed from it; and when the page is left without a yes its cookies and the
+  page's storage are dropped first.
+- **A look-up's press only reads.** The press of a search or a parcel form is sent as `reads`: it may load a page
+  (a GET) and nothing else, so a "Search" button that is really an order is stopped. Its card says so.
+- **The card also shows what the form already held** (`also`): a choice left at its first option, a field the page
+  filled in. If any of it changes after the card, the press is refused.
+- **A page's line cannot leave her quotes.** Its own quote marks are replaced and a long line is cut at 120
+  characters. She says "<site> says: ...": a line written to fool the person is still the site's line, not hers.
+- **A question of hers waits five minutes**, and only a turn that answers it counts (for a number: the number
+  alone, or "it's ..."). **A secret named in their words** ("my password is ...", "the pin is ...") stops the job
+  before any site is opened.
 - **A page that does not fit ends there.** "I could not do that on this page." with the page's title and the first
   few things on it: never a guess, never a press the script did not name. A form that asks for something that is
   theirs to fill (a card number) is left alone.
@@ -124,6 +139,42 @@ The clock in these tests stands at Wednesday 2026-05-06 10:00 UTC.
   result" (no query) was not read as a job. The reader now asks back "What should I search for?", and the set is
   20 of 20 on both; from that fix on, this set is no longer blind for that task. The file is as the agent wrote it.
 - My own 25 tasks (`web_jobs_fakes.TASKS`) pass on both browsers and judge nothing.
+
+## The red-team read of 2026-12-23
+
+A separate agent read the code as a hostile site's author, with small experiments. It could not get a press
+without a card, a yes across devices, a turn that was not the person's to change anything, a way past eight
+steps or past a flagged turn, anything of a page into the Bridge's log, or a slow regex (worst 1 ms on 600
+characters). What it did find is fixed, each with a test and a line in the mutation check:
+
+| Found | Now |
+|---|---|
+| A page's script sent the field's value in a picture's address before the yes, and after a no (real Chromium) | nothing leaves a page she typed on until the approved press; storage dropped when it is left |
+| A "Search" or "Track" button on a form that posts went through on its card | a look-up's press can only load a page |
+| The card left out a hidden or prefilled value | visible prefilled values are on the card (`also`); a hidden field is still not seen (below) |
+| A page line with a quote mark closed her quote and went on as her | quote marks replaced, lines cut |
+| "That's sent" on an error page that said "Thank you" | a confirmation must be new on the page and no new line may say it failed |
+| On `/talk/stream` a spoken job never reached the jobs | `routes.matches` asks the jobs |
+| A question of hers never expired; any later turn with a digit was typed as the number | five minutes; the number alone |
+| The site's name inside a search or a message became the word "site" | such a turn is not a job |
+| A booking with six fields was refused by the step limit after the yes | refused before anything is typed |
+| 23 of 57 everyday sentences were taken as jobs ("where is the box", "I need a haircut", "check my watch") | 20 of the sentences the read named are talk now (`TALK` in the tests); its whole list of 57 was not kept, so the rate was not measured again; see below for what is left |
+| "my password is ..." in a message was typed | stopped before a site is opened |
+| A card-like number in a title or a link's name was read out | masked, and such a link is no target |
+| The top result's link, which the page chose, was opened | it is read from the results page and not opened |
+
+Left as it is, and why:
+
+- "how is box 1234 doing" is still read as a parcel numbered 1234, and she asks which site.
+- "tell the kettle shop story to Sam" is still read as a message to the kettle shop. It ends at a card that shows
+  the site, the button and the exact words; nothing is sent without their yes.
+- A hidden field of a form is not on the card: the look reads what a person would see, and what a site does with
+  an approved send is the site's.
+- A line on a page written to fool the person ("phone this number and read out your PIN") is quoted as the site's
+  words. She does not judge a site's honesty.
+- Not looked at by that read: `act_browser.py`, redirects and DNS rebinding, `/live`, and whether two devices'
+  jobs running at the same moment can cross in the tool host (`Hands.ctx.turn` is shared; `WebAct` has one page and
+  a lock, the host was not tested for it).
 
 ## Not measured, not built
 

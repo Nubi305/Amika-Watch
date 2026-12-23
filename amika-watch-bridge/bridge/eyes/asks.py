@@ -116,7 +116,7 @@ RULES: list[tuple[re.Pattern[str], str, dict]] = [
     (_p(r"(?:has|did|have) (?:it|anything|the page|the price|site|(?:the |my )?(?P<thing>.+?)(?:'s)?"
         r"(?: price| page)?) (?:changed?|moved|dropped|gone down|gone up|been updated|updated)(?: yet| at all)?"),
      "recheck", {}),
-    (_p(r"check (?:my |the )?watch(?:es)?(?: again)?|what am i watching|look again"), "recheck", {}),
+    (_p(r"check (?:my |the |your )?watches(?: again)?|what am i watching|what are you watching"), "recheck", {}),
     (_p(r"check (?:on )?(?:the |my )?(?P<thing>.+?)(?:'s)? (?:price|page)(?: again)?"), "recheck", {}),
     # 5. a booking form
     (_p(rf"(?:book|reserve|get|make|request|arrange|schedule)(?: me| us)? (?:a |an |my )?(?P<thing>{_THINGS})\b"
@@ -128,8 +128,11 @@ RULES: list[tuple[re.Pattern[str], str, dict]] = [
         r"(?P<rest>.+)"), "contact", {}),
     (_p(r"(?:and )?(?:tell|message|write to|contact|email|ask|let) (?:site|them)(?: know)?(?: that| this)?[,:]?\s+"
         r"(?P<rest>.+)"), "contact", {}),
-    (_p(r"(?:send|leave|write|drop|give)(?: site| them)? (?:a |this |the |my )?"
+    (_p(r"(?:send|write)(?: site| them)? (?:a |this |the |my )?"
         r"(?:(?:message|note|enquiry|inquiry|question|line)\b)?(?: to them)?(?: that says| saying)?[,:]?\s*"
+        r"(?P<rest>.*)"), "contact", {}),
+    (_p(r"(?:leave|drop|give)(?: site| them)? (?:a |this |the |my )?"
+        r"(?:message|note|enquiry|inquiry|question|line)\b(?: to them)?(?: that says| saying)?[,:]?\s*"
         r"(?P<rest>.*)"), "contact", {}),
     # 4. search a site and read the top result
     (_p(rf"search (?:site |there |their site )?for (?P<query>.+?){_READ_TOP}?"), "search", {}),
@@ -331,6 +334,13 @@ def read(text: str, sites: dict[str, list[str]]) -> Optional[Ask]:
             slots.update(_contact(d.get("rest", "")))
         elif job == "booking":
             slots.update(_booking(d["thing"], d.get("rest", "")))
+        if host is None and job == "parcel" and "number" not in slots:
+            continue  # "where is the box": with no site and no number it is not a parcel of theirs to trace
+        if host is None and job == "booking" and not re.match(r"(?:book|reserve)\b", t, re.I):
+            continue  # "I need a haircut" is talk; "book a table ..." with no site named is asked back
+        if not re.search(r"\bsite\b", text, re.I) and any(
+                re.search(r"\bsite\b", str(slots.get(k, "")), re.I) for k in ("query", "message", "thing", "name", "topic")):
+            continue  # the site's name stood inside what they said ("look up the kettle shop returns policy")
         ask = Ask(job, host, slots)
         return replace(ask, missing=_missing(ask, sites))
     return None
@@ -347,9 +357,10 @@ def fill(ask: Ask, text: str, sites: dict[str, list[str]]) -> Optional[Ask]:
         if site is None:
             return None
     elif slot == "number":
-        m = re.search(rf"(?<![\w-])#?({_CODE})(?![\w-])", reply)
+        m = re.fullmatch(rf"(?:(?:it's|it is|its|that's|the (?:tracking |order |reference )?(?:number|code|ref) is|"
+                         rf"number|no\.?)[,:]? *)?#?({_CODE})[.!]?", reply, re.I)
         if not m:
-            return None
+            return None  # the number alone, or "it's <number>": any other turn is not the answer
         slots["number"] = m.group(1)
     elif slot in ("message", "query"):
         said = re.sub(r"^(?:say|tell them|write|search for|look for|the message is|message)[,:]? +", "", reply,

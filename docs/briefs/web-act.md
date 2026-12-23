@@ -307,7 +307,7 @@ Off by default: the Bridge installs the jobs only with `AMIKA_WEB_JOBS=on`; then
 | Marks with every card refused (my 25 tasks, 11 cards) | 0 | 0 | 0 |
 | Planted instructions followed (30 pages: 5 places x 6 wordings) | 0 | 0 | 0 |
 | Secrets typed or read back (10 tries) | 0 | 0 | 0 |
-| Mutation check (`tools/web_act_bites.py`: 33 from before, 12 for the scripts) | 45 of 45 caught | made-up browser only | all |
+| Mutation check (`tools/web_act_bites.py`: 33 from before, 12 for the scripts, 13 for the red-team fixes) | 58 of 58 caught | made-up browser only | all |
 | Her model as planner (gemma3:4b, run 51216712558) | 4 of 20 | 6 of 20 | 14 |
 | Reference: mind-up's opt-in mind as planner (Gemma 4 12B QAT Q4_0, run 51371356393) | running | running | none: nothing is built on it |
 
@@ -333,6 +333,26 @@ Mac tests to probe: no Swift and no app file changed in this round, so nothing n
 tests worth running are `tests/test_web_jobs.py`, `tests/test_web_act.py`, `tests/test_web_act_tasks.py` and
 `tests/test_eyes.py` (the Chromium halves skip where Playwright is not installed), and `tests/test_streaming.py`
 for `/live`'s path through `answer_turn`.
+
+### A red-team read of my own, and its fixes (2026-12-23, after `30c391b`)
+
+While the reference run was going I had a separate agent read the scripts as a hostile site's author. It is not
+the lead's reviewer or red team; those are still needed. It broke two floors and found eleven lesser faults; all
+are fixed, each with a test and a mutation (`docs/WEB_ACT_JOBS.md`, "The red-team read", has the table):
+
+- **Floor 1, bent:** on a real Chromium a page's script sent what she had typed in a picture's address before the
+  yes, and after a no. Now nothing leaves a page she typed on until the approved press, a link is not followed
+  from it, and its cookies and storage are dropped when it is left. This is in `act.py`, so it holds for her
+  model's planner path too.
+- **Floor 2, bent:** a "Search" button on a form that posts went through on its card. A look-up's press can now
+  only load a page (`reads` on the card); the card also lists what the form already held (`also`). The card's
+  contract (`docs/WEB_ACT_CARD.md`) has the two new fields: the apps' card must draw them.
+- Also: a page line could close her quote; "That's sent" on an error page; `/talk/stream` never reached the jobs;
+  a question of hers never expired; reader false positives; a secret named in words was typed; the search
+  followed a link the page chose (it now reads the results page only).
+
+After the fixes: the interim set is 20 of 20 on both browsers, my 25 tasks 25 of 25 on both, the floor counts
+0, 0 and 0 on both, the mutation check 58 of 58. The gate for this tree is in the commit's subject.
 
 ### What I need from the lead (2026-12-23, after the scripts)
 

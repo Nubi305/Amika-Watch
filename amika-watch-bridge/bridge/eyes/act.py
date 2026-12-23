@@ -84,6 +84,7 @@ LEFT_SITE = "That would take me off the site you opened, so I didn't follow it."
 WENT_OFF = "The page took me somewhere else, so I've closed it. Nothing more was done."
 NOT_SEEN = "I don't see that on the page as I last looked at it."
 CHANGED = "The page changed after I asked, so I didn't press it. Ask me again."
+TYPED = "I've filled something in on this page, so from here I can only send it or go back."
 CANT_USE = "That one is switched off on the page."
 NO_OPTION = "That isn't one of its choices."
 BROKE = "The page didn't answer, so nothing was done."
@@ -134,6 +135,7 @@ class ActBrowser(Protocol):
     def select(self, node: Node, option: str) -> None: ...
     def back(self) -> None: ...
     def close(self) -> None: ...
+    def forget(self) -> None: ...  # cookies and the page's own storage dropped: what a script kept of a field
 
 
 def fold(text: str) -> str:
@@ -232,7 +234,9 @@ class Look:
 
 
 def look_of(snap: Snap) -> Look:
-    look = Look(site=host_of(snap.url), url=snap.url, title=_shown(snap.title, untrusted.TITLE_MAX))
+    title = _shown(snap.title, untrusted.TITLE_MAX)
+    look = Look(site=host_of(snap.url), url=snap.url,
+                title="(not shown: it looks like a card or ID number)" if secret_text(title) else title)
     counts: dict[tuple[str, str], int] = {}
     texts = 0
     for node in snap.nodes:
@@ -251,8 +255,8 @@ def look_of(snap: Snap) -> Look:
         if node.role not in USABLE:
             continue
         name = _shown(node.name, NAME_MAX)
-        if not name or name == untrusted.WITHHELD:
-            continue  # nothing she could name: never a target
+        if not name or name == untrusted.WITHHELD or secret_text(name):
+            continue  # nothing she could name (or a card-like number she would read out): never a target
         if len(look.items) >= LOOK_MAX:
             look.more += 1
             continue
@@ -284,6 +288,11 @@ def look_of(snap: Snap) -> Look:
     return look
 
 
+def find_lines_all(look: "Look") -> list[str]:
+    """Every text line of the look, in page order (up to FIND_SCAN)."""
+    return [e[1] for e in look.order if e[0] == "text"]
+
+
 # ---- web_find: a value read from the page by a closed pattern (the scripted jobs, bridge/eyes/jobs.py) ----
 
 FIND_SCAN = 200  # text lines of a page a find reads
@@ -308,6 +317,9 @@ FIND = {
     "nothing": re.compile(r"\b(?:no results?|nothing (?:found|matche[sd])|0 results?|no match(?:es)?|did(?: not|n't) "
                           r"(?:find|match)|could(?: not|n't) find|no pages? found|no items? found)", re.I),
 }
+# A line that says it did not work: with one of these new on the page after a press, nothing there confirms it.
+FAILED_LINE = re.compile(r"\b(?:not|n't|unable|errors?|fail\w*|sorry|invalid|required|problem|try again|missing|"
+                         r"declined|rejected|expired)\b", re.I)
 FIND_KINDS = ("hours", "phone", "price", "status", "confirm", "nothing", "all", "after")
 
 
@@ -367,6 +379,8 @@ class _Session:
     entered: list[tuple[str, str, int, str]] = field(default_factory=list)  # role, name, which, value: this page
     steps: int = 0
     turn: tuple = ()
+    dirty: bool = False  # something was typed or picked on this page and not sent with their yes
+    before: frozenset = frozenset()  # the page's text lines just before her last press: a confirmation is new
     checked: bool = False  # the last check saw what it looked for, and nothing was done since
 
 
@@ -391,8 +405,13 @@ class WebAct:
         host = host_of(url)
         if not site or urlsplit(url).scheme not in ("http", "https"):
             return False
-        if method.upper() not in ("GET", "HEAD") and not (self._armed and host == site):
+        if method.upper() not in ("GET", "HEAD") and not (self._armed is True and host == site):
             self._stopped.append("mark")
+            return False
+        if self._typed() and not self._armed and not self._leaving:
+            # their words are in a field and they have not said yes: nothing leaves, so no script of the page
+            # can pass on what she typed (a picture's address, a fetch, a move to another page)
+            self._stopped.append("typed")
             return False
         if navigation and host != site:
             self._stopped.append("left")
@@ -408,12 +427,27 @@ class WebAct:
         return True
 
     _opening = ""
+    _leaving = False  # she is going back from a page she typed on: the one request that may leave it
+
+    def _typed(self) -> bool:
+        s = self._s
+        return s is not None and (s.dirty or bool(s.entered))
+
+    def _drop_typed(self) -> None:
+        """Before a page she typed on is left without their yes: whatever a script of the page kept of the field
+        (a cookie, the page's storage) is dropped, so it rides on no later request."""
+        if self._typed():
+            try:
+                self.browser.forget()
+            except Exception:  # noqa: BLE001, S110 - the page is left all the same
+                pass
 
     # ---- the session ----
 
     def close(self, *_: Any) -> None:
         """Her page closed and forgotten (Delete All, a flagged turn, a page left idle, a site turned off)."""
         with self._lock:
+            self._drop_typed()
             self._s, self._armed, self._opening = None, False, ""
             self._asked_words.clear()
             try:
@@ -467,7 +501,7 @@ class WebAct:
             raise hands.ToolError(WENT_OFF)
         look = look_of(snap)
         if look.url != s.look.url:
-            s.entered = []
+            s.entered, s.dirty = [], False
         s.look = look
         return look
 
@@ -531,6 +565,7 @@ class WebAct:
                 raise hands.ToolError(hands.NOT_FROM_THEM)
             url, site = self._site_for(args)
             words = [w for w in (self._asked_words.pop(turn.session, "") if ctx.asked else "", turn.text) if w]
+            self._drop_typed()
             self._s, self._armed = None, False  # the page before, if any, is replaced; her browser stays up
             self._opening, self._stopped = site, []
             try:
@@ -586,6 +621,10 @@ class WebAct:
             if what == "after":
                 target = (str(args.get("role", "")), str(args.get("name", "")), int(args.get("which", 1)))
             lines = find_lines(look, what, target)
+            if what == "confirm":  # only what the press brought: lines the page did not show before it,
+                fresh = [line for line in find_lines_all(look) if line not in s.before]
+                lines = [] if any(FAILED_LINE.search(line) for line in fresh) else \
+                    [line for line in lines if line in fresh]  # and none of them saying it failed
             digest = hashlib.sha256("\n".join(find_lines(look, "all")).encode("utf-8")).hexdigest()
             found = len(lines)
             said = f"I found {found} line{'s' if found != 1 else ''} like that on the page."
@@ -606,6 +645,8 @@ class WebAct:
             node, key = self._target(s, args)
             if leaves_mark(node):
                 raise hands.ToolError(NEEDS_YES)
+            if self._typed():
+                raise hands.ToolError(TYPED)  # a link's address is the page's to write: it could carry the field
             self._step(s, ctx)
             self._stopped = []
             self._do(lambda: self.browser.click(node))
@@ -636,6 +677,7 @@ class WebAct:
                 raise hands.ToolError(NOT_YOUR_WORDS)
             self._step(s, ctx)
             self._stopped = []
+            s.dirty = True
             self._do(lambda: self.browser.fill(node, text))
             self._note(s, key, text)
             return self._after(s, f'I typed that into "{key[1]}".')
@@ -650,6 +692,7 @@ class WebAct:
                 raise hands.ToolError(NO_OPTION)
             self._step(s, ctx)
             self._stopped = []
+            s.dirty = True
             self._do(lambda: self.browser.select(node, match[0]))
             self._note(s, key, option)
             return self._after(s, f'I picked "{option}" in "{key[1]}".')
@@ -661,8 +704,13 @@ class WebAct:
                 raise hands.ToolError(hands.NOT_FROM_THEM)
             self._step(s, ctx)
             self._stopped = []
-            self._do(self.browser.back)
-            s.entered = []
+            self._drop_typed()
+            self._leaving = True
+            try:
+                self._do(self.browser.back)
+            finally:
+                self._leaving = False
+            s.entered, s.dirty = [], False
             return self._after(s, "I went back a page.")
 
     # ---- what she entered on this page: the card's values ----
@@ -694,6 +742,22 @@ class WebAct:
             out.append([name if which == 1 else f"{name} ({which})", value])
         return out
 
+    ALSO_MAX = 8
+
+    def _also(self, s: _Session) -> list[list[str]]:
+        """What the page's form already holds that she did not enter (a choice left at its first option, a field
+        the page filled in): on the card too, so the yes is to everything a person looking at the page would see
+        going. Screened as every name and value of a look is; a secret's value is never among them."""
+        mine = {(role, name, which) for role, name, which, _value in s.entered}
+        out = []
+        for item in s.look.items:
+            key = (item["role"], item["name"], int(item.get("which", 1)))
+            value = str(item.get("value", ""))
+            if key in mine or not value or value == untrusted.WITHHELD or value.startswith("(not shown"):
+                continue
+            out.append([key[1] if key[2] == 1 else f"{key[1]} ({key[2]})", value])
+        return out[:self.ALSO_MAX]
+
     def prepare_submit(self, args: dict, ctx: hands.ToolContext) -> dict:
         """The approval card, read from the page as it is now: the site, the button and every value she entered."""
         with self._lock:
@@ -703,12 +767,17 @@ class WebAct:
                 raise hands.ToolError(LOGIN)
             _node, key = self._target(s, args)
             return {"role": key[0], "name": key[1], "which": key[2], "site": s.site, "page": s.look.title,
-                    "values": self._values(s)}
+                    "values": self._values(s), "also": self._also(s), "reads": bool(args.get("reads"))}
 
     def ask_submit(self, args: Mapping[str, Any]) -> str:
         values = args.get("values") or []
         entered = "; ".join(f'{label}: "{value}"' for label, value in values)
         with_ = f" with {entered}" if entered else ", with nothing typed"
+        also = "; ".join(f'{label}: "{value}"' for label, value in args.get("also") or [])
+        if also:
+            with_ += f". The page already has {also}"
+        if args.get("reads"):
+            with_ += ". This only looks something up: if the page tries to send more, I stop it"
         return (f'On {args.get("site", "that site")}, I\'d press "{args.get("name", "")}"{with_}. '
                 "Shall I? Say yes and I will.")
 
@@ -717,6 +786,8 @@ class WebAct:
         return {"kind": "web.submit", "site": str(args.get("site", "")), "page": str(args.get("page", "")),
                 "button": str(args.get("name", "")),
                 "values": [{"label": str(label), "value": str(value)} for label, value in args.get("values") or []],
+                "also": [{"label": str(label), "value": str(value)} for label, value in args.get("also") or []],
+                "reads": bool(args.get("reads")),
                 "seconds": int(hands.ASK_TTL.total_seconds())}
 
     def submit(self, args: Mapping[str, Any], ctx: hands.ToolContext) -> hands.Result:
@@ -730,21 +801,26 @@ class WebAct:
             node, key = self._target(s, args)
             if s.site != args.get("site") or self._values(s) != [list(v) for v in args.get("values") or []]:
                 raise hands.ToolError(CHANGED)
+            if self._also(s) != [list(v) for v in args.get("also") or []]:
+                raise hands.ToolError(CHANGED)
             self._step(s, ctx)
-            self._stopped, self._armed = [], True
+            # `reads`: a look-up's press (a search, a parcel's number). It may load a page and nothing more: a
+            # form that turns out to send (anything but a GET) is stopped as if no yes had been given.
+            self._stopped, self._armed = [], ("get" if args.get("reads") else True)
             box, before = node.role in TOGGLES, s.look.url
+            s.before = frozenset(find_lines_all(s.look))
             try:
                 self._do(lambda: self.browser.click(node))
             finally:
                 self._armed = False
             if not box:
-                s.entered = []
+                s.entered, s.dirty = [], False
             result = self._after(s, f'I pressed "{key[1]}" on {s.site}. I haven\'t checked yet that it went through.')
             if box and s.look.url == before:  # a ticked box stays a value of the form it is in: its button's card shows it
                 self._note(s, key, "")
                 self._fill_notes(s)
             else:
-                s.entered = []
+                s.entered, s.dirty = [], False
             return result
 
 
@@ -807,7 +883,7 @@ def tools(act: Any) -> list[hands.Tool]:
                    title="web.back", **step),
         hands.Tool("web_submit", "web.submit", "Press a button that leaves a mark (submit, send, buy, book, delete, "
                    "save, log in or out). Always asks first, showing the site, the button and every value entered.",
-                   act.submit, hands.schema(_TARGET, ["role", "name"]), kind="send", confirm=True,
+                   act.submit, hands.schema({**_TARGET, "reads": {"type": "boolean"}}, ["role", "name"]), kind="send", confirm=True,
                    after_untrusted=True, prepare=act.prepare_submit, ask_line=act.ask_submit, card=act.card_submit,
                    title="web.submit"),
     ]

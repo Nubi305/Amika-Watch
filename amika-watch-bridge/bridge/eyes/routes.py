@@ -101,9 +101,10 @@ def default_act(state: dict):
 
 def install_jobs(state: dict, jobs) -> None:
     """The scripted web jobs (bridge/eyes/jobs.py) answer /talk turns from now on; None takes them off again."""
-    if jobs is None:
-        state.pop("web_jobs", None)
-    else:
+    old = state.pop("web_jobs", None)
+    if old is not None and old is not jobs:
+        old.retire()
+    if jobs is not None:
         state["web_jobs"] = jobs
 
 
@@ -173,6 +174,10 @@ def matches(state: dict, session: str, text: str) -> bool:
     """Whether this turn is web-eyes' to answer: a call is held for this session, or the grammar parses it."""
     if "eyes_parts" not in state:
         return False
+    jobs = state.get("web_jobs")
+    if jobs is not None:  # a scripted web job's turn, or one that ends what a job was waiting for (answer_turn)
+        if jobs.waiting(session) or jobs.takes(Turn(session=session, text=text, origin="voice")):
+            return True
     return host(state).holding(session) is not None or grammar.parse(text, last_links(state, session)) is not None
 
 
@@ -225,7 +230,9 @@ async def answer_turn(state: dict, session: str, text: str, screening, now: date
             shown.pop(session, None)
             if said is None:  # takes() said yes: not reached; the screening is finished, so the turn ends here
                 return Seen(NOTHING_WAITING, JOB_TOOL, "none"), care
-            return Seen(said.text, JOB_TOOL, said.status, preview=said.card), care
+            # what a job read is a page's words: the reply says so, as a web-eyes read does
+            read = {"text": said.text} if said.status in ("done", "could_not") else {}
+            return Seen(said.text, JOB_TOOL, said.status, read, preview=said.card), care
     held = hands.holding(session)
     if held is None:
         shown.pop(session, None)

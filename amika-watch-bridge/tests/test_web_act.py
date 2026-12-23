@@ -202,7 +202,7 @@ def test_a_form_is_filled_and_sent_only_after_their_yes(w):
                   'Topic: "Delivery"', 'Send me a copy: "on"'):
         assert shown in held.text
     assert held.data["card"] == {"kind": "web.submit", "site": w.host, "page": "Contact us", "button": "Send",
-                                 "seconds": 120, "values": [
+                                 "seconds": 120, "also": [], "reads": False, "values": [
                                      {"label": "Your name", "value": "Sam Rivers"},
                                      {"label": "Message", "value": "The lid arrived cracked"},
                                      {"label": "Topic", "value": "Delivery"},

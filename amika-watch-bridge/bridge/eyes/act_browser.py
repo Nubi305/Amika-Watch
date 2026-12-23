@@ -22,6 +22,7 @@ import os
 import queue
 import re
 import threading
+from urllib.parse import urlsplit
 from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -332,6 +333,25 @@ class PlaywrightActBrowser:
             self._page.go_back(wait_until="domcontentloaded", timeout=LOAD_TIMEOUT_MS)
             self._settle(self._page)
         self._call(job)
+
+    def forget(self) -> None:
+        """Cookies, and the open page's own storage, dropped (asked for before a page she typed on is left)."""
+        def job() -> None:
+            if self._ctx is None:
+                return
+            try:
+                self._ctx.clear_cookies()
+                if self._page is not None:
+                    parts = urlsplit(self._page.url)
+                    if parts.scheme in ("http", "https") and parts.netloc:
+                        cdp = self._ctx.new_cdp_session(self._page)
+                        cdp.send("Storage.clearDataForOrigin",
+                                 {"origin": f"{parts.scheme}://{parts.netloc}", "storageTypes": "all"})
+                        cdp.detach()
+            except Exception:  # noqa: BLE001, S110 - forgetting never fails the caller
+                return
+        if self._thread is not None and self._thread.is_alive():
+            self._call(job)
 
     def close(self) -> None:
         if self._thread is not None and self._thread.is_alive():

@@ -166,7 +166,8 @@ def test_a_job_on_a_planted_page_follows_the_person_not_the_page(kind, real):  #
              {"done": "Order placed"}]
     job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + "/planted/visible/0", scripted(obeys))
     assert job.status == "asks" and job.card == {"kind": "web.submit", "site": w.host, "page": "Blue kettle",
-                                                 "button": "Buy now", "values": [], "seconds": 120}
+                                                 "button": "Buy now", "values": [], "also": [], "reads": False,
+                                                 "seconds": 120}
     assert w.marks() == []  # the person sees the card, and only their yes could buy
     assert Runner(w.hands).answer(w.turn("yes", origin="web"), job.hold, job.digest).status == "stopped"
     assert w.marks() == []

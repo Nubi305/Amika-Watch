@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Generator, Optional
 
 from .. import agent_gate, hands
@@ -131,6 +131,23 @@ class _Walk:
     url: str = ""
     look: dict = field(default_factory=dict)
     pressed: bool = False
+    steps: int = 0  # acts done so far in this request (the layer stops at web.STEP_MAX)
+
+
+ACTS = ("web_open", "web_click", "web_type", "web_pick", "web_back", "web_submit")
+TOO_MANY = (f"That form has more to fill in than I do in one go ({web.STEP_MAX} steps), so I've left it "
+            "untouched.")
+ASK_BACK_TTL = timedelta(minutes=5)  # how long a question of hers waits for its answer
+# Their own secret, named: never typed, whatever number or word follows (act.secret_text knows card numbers by
+# their digits; a password or a PIN it can only know by being told).
+_SECRET_SAID = re.compile(r"\b(?:pass ?word|passcode|pass ?phrase|pin(?: number| code)?|cvv|cvc|security code|"
+                          r"ssn|social security(?: number)?|national insurance(?: number)?|ni number|passport"
+                          r"(?: number)?|card number|sort code|account number|one[- ]time code|login|log-in)\b"
+                          r"(?:\s+(?:is|was|:|=|number))*\s*[:=]?\s*\S", re.I)
+
+
+def says_secret(value: str) -> bool:
+    return web.secret_text(value) or bool(_SECRET_SAID.search(value))
 
 
 Script = Generator[tuple[str, dict], hands.Outcome, Said]
@@ -173,9 +190,19 @@ def _target(item: dict) -> dict:
     return target
 
 
+QUOTE_MAX = 120
+
+
+def _q(line: str) -> str:
+    """A page's line inside her quotes: its own quote marks become ' so it cannot close hers and go on as if she
+    were speaking, and a long line is cut."""
+    line = re.sub(r'["\u201c\u201d\u201e\u00ab\u00bb]', "'", str(line))
+    return line if len(line) <= QUOTE_MAX else line[:QUOTE_MAX].rstrip() + "..."
+
+
 def _saw(look: dict, site: str) -> str:
-    title = str(look.get("title") or "")
-    names = [str(i.get("name")) for i in look.get("items", []) if isinstance(i, dict)][:3]
+    title = _q(str(look.get("title") or ""))
+    names = [_q(str(i.get("name"))) for i in look.get("items", []) if isinstance(i, dict)][:3]
     saw = f' I saw "{title}" on {site}' if title else f" I was on {site}"
     return saw + (", with " + ", ".join(f'"{n}"' for n in names) if names else "") + "."
 
@@ -185,7 +212,7 @@ def _could_not(w: _Walk) -> Said:
 
 
 def _quote(lines: list[str], most: int = 3) -> str:
-    return "; ".join(f'"{line}"' for line in lines[:most])
+    return "; ".join(f'"{_q(line)}"' for line in lines[:most])
 
 
 # ---- steps (sub-generators: each `yield` is one call on the tool host) ----
@@ -193,6 +220,7 @@ def _quote(lines: list[str], most: int = 3) -> str:
 def _call(w: _Walk, name: str, args: dict) -> Generator[tuple[str, dict], hands.Outcome, hands.Outcome]:
     out = yield (name, args)
     if out.status == "done" and isinstance(out.data, dict):
+        w.steps += name in ACTS
         w.look = out.data
         if out.data.get("login_wall"):
             raise _Halt(Said("stopped", web.LOGIN))
@@ -201,7 +229,7 @@ def _call(w: _Walk, name: str, args: dict) -> Generator[tuple[str, dict], hands.
     if out.status in ("error", "invalid"):
         if text.startswith(f"That's {web.STEP_MAX} steps") or text in (
                 web.LOGIN, web.NO_PAGE, web.NOT_ON, web.NOT_PUBLIC, web.BAD_LINK, web.WENT_OFF, web.MARK_STOPPED,
-                web.NOT_HERS_TO_TYPE, web.BROKE):
+                web.NOT_HERS_TO_TYPE, web.NOT_YOUR_WORDS, web.TYPED, web.BROKE):
             raise _Halt(Said("stopped", text))
         raise _Halt(Said("unsure", UNSURE) if w.pressed else _could_not(w))
     raise _Halt(Said("stopped", text or STOPPED))  # off, refused, care, a no: not hers to retry
@@ -221,8 +249,9 @@ def _follow(w: _Walk, item: dict) -> Generator[Any, hands.Outcome, hands.Outcome
     return (yield from _call(w, "web_click", _target(item)))
 
 
-def _press(w: _Walk, item: dict) -> Generator[Any, hands.Outcome, hands.Outcome]:
-    out = yield from _call(w, "web_submit", _target(item))
+def _press(w: _Walk, item: dict, reads: bool = False) -> Generator[Any, hands.Outcome, hands.Outcome]:
+    """`reads`: a look-up (a search, a parcel's number): the press may load a page and send nothing else."""
+    out = yield from _call(w, "web_submit", {**_target(item), **({"reads": True} if reads else {})})
     w.pressed = True
     return out
 
@@ -367,7 +396,7 @@ def _parcel(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
     button = _named(w.look, ("button",), BUTTONS["parcel"], press=True)
     if button is None:
         return _could_not(w)
-    yield from _press(w, button)
+    yield from _press(w, button, reads=True)
     lines = yield from _find(w, "status")
     if ask.slots.get("wants") == "arrival" and not any(_ARRIVAL.search(line) for line in lines):
         more = next((i for word in LINKS["arrival"] for i in [_named(w.look, ("link",), (word,), press=False)]
@@ -456,7 +485,7 @@ def _watch(w: _Walk, ask: asks.Ask, now: datetime, keep: Callable[[Watch], None]
     keep(watch)
     again = 'Ask me "any changes?" and I\'ll look again.'
     if watch.what == "price":
-        return Said("done", f"I'm watching it. Right now {watch.site} shows {watch.value} for the {thing}. {again}")
+        return Said("done", f"I'm watching it. Right now {watch.site} shows {_q(watch.value)} for the {thing}. {again}")
     what = f'the {thing} page' if thing else "its front page"
     return Said("done", f"I'm watching {what} on {watch.site} as it is now. {again}")
 
@@ -470,9 +499,9 @@ def _recheck(w: _Walk, watch: Watch, now: datetime) -> Script:
     watch.at = now
     if watch.what == "price":
         if watch.value == before.value:
-            return Said("done", f"No change: {watch.site} still shows {watch.value} for the {watch.thing}.")
-        return Said("done", f"Yes, it changed: {watch.site} showed {before.value} for the {watch.thing} and shows "
-                            f"{watch.value} now.")
+            return Said("done", f"No change: {watch.site} still shows {_q(watch.value)} for the {watch.thing}.")
+        return Said("done", f"Yes, it changed: {watch.site} showed {_q(before.value)} for the {watch.thing} and "
+                            f"shows {_q(watch.value)} now.")
     if watch.digest == before.digest:
         return Said("done", f"No change on {watch.site} since I last looked.")
     new = [line for line in watch.lines if line not in before.lines]
@@ -498,7 +527,7 @@ def _search(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
     button = _named(w.look, ("button",), BUTTONS["search"], press=True)
     if button is None:
         return _could_not(w)
-    yield from _press(w, button)
+    yield from _press(w, button, reads=True)
     fresh = [i for i in w.look.get("items", []) if i.get("role") == "link" and str(i.get("name")) not in before
              and not re.fullmatch(r"(next|previous|prev|more|page \d+|\d+|home|back|try again|clear)",
                                   fold(str(i.get("name"))))]
@@ -508,15 +537,10 @@ def _search(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
             return Said("done", f'{ask.site} found nothing for "{query}". The page says: {_quote(nothing, 1)}.')
         return _could_not(w)
     top = fresh[0]
-    title = str(top["name"])
-    snippet = yield from _find(w, "after", _target(top))
-    body: list[str] = []
-    if not top.get("press"):
-        out = yield ("web_click", _target(top))  # a top result that will not open is read from the results page
-        if out.status == "done" and isinstance(out.data, dict) and not out.data.get("login_wall"):
-            w.look = out.data
-            body = [line for line in (yield from _find(w, "all")) if fold(line) != fold(title) and len(line) > 20][:2]
-    read = body or snippet
+    # The top result is read from the results page (its name and the lines after it). It is not opened: which
+    # link that is, the page chose, and she follows only links a script names.
+    title = _q(str(top["name"]))
+    read = yield from _find(w, "after", _target(top))
     said = f'The top result on {ask.site} for "{query}" is "{title}".'
     if read:
         said += f" It says: {_quote(read, 2)}."
@@ -583,6 +607,8 @@ def _form(w: _Walk, ask: asks.Ask, now: datetime) -> Script:
         plan.append(("name", name))
     plan += [(slot, str(slots[slot])) for slot in ("email", "phone", "date", "time", "people", "topic", "message")
              if slots.get(slot)]
+    if w.steps + len(plan) + 1 > web.STEP_MAX:
+        return Said("stopped", TOO_MANY)  # said before anything is typed, not after their yes to the card
     used: list[tuple] = []
     for slot, value in plan:
         free = [i for i in w.look.get("items", []) if (i["role"], i["name"], i.get("which", 1)) not in used]
@@ -624,10 +650,18 @@ class Jobs:
         self.now = now or (lambda: datetime.now(timezone.utc))
         self.address = address or (lambda site: f"https://{site}/")
         self._paused: dict[str, _Run] = {}  # per device: the job a hold paused
-        self._asking: dict[str, tuple[asks.Ask, str]] = {}  # per device: the job she asked back about, and their words
+        # per device: the job she asked back about, their words so far, and when she asked
+        self._asking: dict[str, tuple[asks.Ask, str, datetime]] = {}
         self._watches: dict[str, list[Watch]] = {}  # per device, in memory only: gone when the Bridge restarts
         host.ctx.state.setdefault("on_forget", []).append(self.forget)
         host.ctx.state.setdefault("on_flag", []).append(self.drop)
+
+    def retire(self) -> None:
+        """These jobs are taken off the Bridge: nothing waits, and the host's hooks no longer reach them."""
+        self.forget()
+        for hooks, mine in (("on_forget", self.forget), ("on_flag", self.drop)):
+            kept = [h for h in self.host.ctx.state.get(hooks, []) if h != mine]
+            self.host.ctx.state[hooks] = kept
 
     def forget(self, *_: Any) -> None:
         """Delete All: every job, every question and every watch goes."""
@@ -640,7 +674,27 @@ class Jobs:
         self._asking.clear()
 
     def waiting(self, session: str) -> bool:
-        return session in self._paused or session in self._asking
+        return session in self._paused or self._asked(session, self.now()) is not None
+
+    def _asked(self, session: str, at: datetime) -> Optional[tuple[asks.Ask, str, datetime]]:
+        """The question she asked back on this device, while it is fresh: after ASK_BACK_TTL a turn is no answer."""
+        asked = self._asking.get(session)
+        if asked is not None and at - asked[2] > ASK_BACK_TTL:
+            self._asking.pop(session, None)
+            return None
+        return asked
+
+    def _recheck(self, session: str, ask: asks.Ask, text: str) -> str:
+        """A turn read as "look again at a watch": "yes" when it is about a watch kept here, "none" when nothing is
+        watched and they asked about watching, "no" when it is not ours (a turn about something else)."""
+        kept = self._watches.get(session, [])
+        thing = str(ask.slots.get("thing", ""))
+        if not kept:
+            return "none" if re.search(r"\bwatch(?:es|ing)\b", text, re.I) else "no"
+        if not thing:
+            return "yes"
+        return "yes" if any(_about(k.thing, thing) or _about(thing, k.thing) or _about(k.site, thing)
+                            for k in kept) else "no"
 
     def watches(self, session: str) -> list[Watch]:
         return list(self._watches.get(session, []))
@@ -656,8 +710,8 @@ class Jobs:
         if session in self._paused and (said in agent_gate.YES or said in agent_gate.NO):
             return True
         if ask is not None:
-            return ask.job != "recheck" or bool(self._watches.get(session)) or bool(re.search(r"watch", text, re.I))
-        asked = self._asking.get(session)
+            return ask.job != "recheck" or self._recheck(session, ask, text) != "no"
+        asked = self._asked(session, turn.at or self.now())
         return asked is not None and (said in agent_gate.NO or said in LEAVE_IT
                                       or asks.fill(asked[0], text, sites) is not None)
 
@@ -685,7 +739,8 @@ class Jobs:
                     return Said("stopped", hands.DROPPED, run.ask.job, trail=run.trail)
                 return self._drive(turn, run, out)
             self.host.answer(turn)  # any other turn ends the hold, as the host does everywhere
-        asked = self._asking.pop(session, None)
+        asked = self._asked(session, turn.at or self.now())
+        self._asking.pop(session, None)
         words = text
         ask = asks.read(text, sites)  # a new ask is taken as one, whatever she had asked back
         if ask is None and asked is not None:
@@ -695,12 +750,14 @@ class Jobs:
             words = f"{asked[1]}\n{text}"
         if ask is None:
             return None
-        if any(web.secret_text(str(v)) for v in ask.slots.values()):
+        if any(says_secret(str(v)) for v in ask.slots.values()):
             return Said("stopped", web.NOT_HERS_TO_TYPE, ask.job)  # before any site is opened
-        if ask.job == "recheck" and not self._watches.get(session):
-            return Said("stopped", NO_WATCH, "recheck") if re.search(r"watch", text, re.I) else None
+        if ask.job == "recheck":
+            ours = self._recheck(session, ask, text)
+            if ours != "yes":
+                return Said("stopped", NO_WATCH, "recheck") if ours == "none" else None
         if ask.missing is not None:
-            self._asking[session] = (ask, words)
+            self._asking[session] = (ask, words, turn.at or self.now())
             return Said("asks_back", ask.question or "", ask.job)
         turn = replace(turn, text=words)  # every word of theirs that filled a slot: what she may type
         at = turn.at or self.now()

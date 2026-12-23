@@ -16,6 +16,8 @@ line as `text`, and in `data`:
               "page": "Contact us",                  the page's title, cleaned; "" or "(not shown: ...)" when it reads like orders
               "button": "Send",                      the button's name, as the page's accessibility tree gives it
               "values": [{"label": "Your name", "value": "Sam Rivers"}, ...],   every value she typed, picked or ticked on this page, in order
+              "also": [{"label": "Topic", "value": "Billing"}],   what the form already held that she did not enter (may be empty)
+              "reads": false,                        true: a look-up's press (a search); it can load a page and send nothing else
               "seconds": 120}}                       how long the yes is good for
 
 Her line says the same in words: `On kettles.example.test, I'd press "Send" with Your name: "Sam Rivers"; ... Shall
@@ -62,3 +64,7 @@ drops it.
 
 `amika-watch-bridge/tests/test_web_act.py`: the card's fields, the yes tied to its digest, every origin that is
 not the person's, the page changed after the ask, no yes, a no.
+
+`also` and `reads` (added 2026-12-23): the card shows `also` under the values, under the words "Already on the
+page", in the same plain text; with `reads` true it adds the line "This only looks something up." Both are under
+the hold's digest like every other field.

@@ -931,7 +931,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   search's top result, a contact or booking form up to its card: `docs/WEB_ACT_JOBS.md`) run only with
   `AMIKA_WEB_JOBS=on` on the Bridge and a site in `WEB_SITES.txt`. Judged so far only by an interim blind set a
   separate agent wrote (19 of 20 on each browser at first run); the lead's blind set has not been run. A watch
-  looks only when the person asks, and is forgotten when the Bridge restarts. Never run on a real site, on a
+  looks only when the person asks, and is forgotten when the Bridge restarts. A hidden field of a form is not
+  on the approval card; "tell the kettle shop story to Sam" is read as a message to the shop (it ends at a card);
+  a line a site wrote to fool the person is quoted as the site's words. Never run on a real site, on a
   Mac or from the apps; no reviewer and no red team has passed it.
 - **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);
   the iPhone and Watch do not draw a card yet (`docs/briefs/web-act-card.md`).

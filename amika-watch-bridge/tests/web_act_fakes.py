@@ -301,6 +301,9 @@ class FakeActBrowser:
     def set_guard(self, guard: Optional[Guard]) -> None:
         self.guard = guard
 
+    def forget(self) -> None:
+        self.forgot = getattr(self, "forgot", 0) + 1
+
     def close(self) -> None:
         self.url, self.tree, self.history = "", None, []
         self.closed += 1
