@@ -283,3 +283,144 @@ The user, 2026-12-22: 'I need you to do a better job when you do a release or do
 Why: The user, 2026-12-22, after build 51 shipped the float with the wrong drawing and builds shipped while the product bar f
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27820 Release process from batch64 on: product bar + screens + release-qa SHIP before any TestFlight upload
+Lead may still fast-forward after gate + Compile (integration branch), but TestFlight upload waits for: crash-storm's bar on the exact sha (no journey worse than the last release, crisis pass, 0 crashes), screenshots of every surface the release touches, and release-qa (Fable, session_01E2FzvnRYbCpSHnVe1tkF11) saying SHIP with the person's release note. release-gate (session_01E2FzvmqCN1taZo4zkZxUef) brings the bar onto the lead, adds a screens job and docs/releases/<build>.md, and makes testflight.yml's upload refuse without a SHIP record for the exact sha.
+Why: R-27807 (the user's rule, 2026-12-22).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-security-27800 inject-redteam: other people's words can make her send, keep and reveal things; her-messages held until fixed
+MUSTs: crisis text past 2,000 chars unscreened (HerMessages.swift:305); hold rules English-only and not normalized (zero-width, look-alikes, other languages: AI denial, passwords, addresses, money, legal/medical all sent); no harm/tone screen on her drafts; contact text unfenced in her prompt (forged orders and forged 'You:' lines); calendar titles spoken unscreened (MorningDay/LeaveTime); photographed text learned as the person's facts (Bridge look_turn.py:78); web reads with a model-chosen URL after hostile text (hands/__init__.py:501); mail draft a turn later with no question; intent turns cancel the check-in. Held: texts can't change settings, hard holds on plain English, crisis texts in several encodings, group threads held, Bridge sends bound by digest. Routed: her-messages (1-4 + SHOULDs), her-skills (model plan asks, acts ask by default, approval bound to skill+args), her-morning (calendar titles), care-after (door turns can't cancel the check-in), inject-guard new (Bridge + phone doors).
+Why: inject-redteam (Fable) report, 2026-12-22, with a drafter/planner that returns what an attacker wants; no real model or
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27821 Batch65 (checkup, mind-up, alive-phone, watch-alive) onto the lead; batch64 held at release by release-qa; the check-in
+Batch65 = lead 5ffe331cd + those four; REQUEST.md conflicts kept both sides. Releases to TestFlight stay held until one-look deletes the drawing and release-qa says SHIP (R-27807). Haptic for the fixed check-in on the Watch: keep one ordinary tap at the notification's normal level, never time-sensitive (the lead's call; review-64 recommended it). her-messages is overridden to NOT YET by inject-redteam's MUSTs whatever review-65 said.
+Why: review-63 MERGE (checkup 6aad0f82f, mind-up 7d1211f3a), review-64 MERGE (alive-phone ba7e1b570, watch-alive ac1643bcd);
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27801 Build 51: the crisis card waits for her whole reply; the product bar passed it
+Send at 03:06:56, reply ended t=48.2 s, crisisCard on screen at 51.0 s. The verdict is known before the hands, but the card is drawn only when the Chat line is appended after streaming.run returns, which also waits for voice.untilIdle() with Voice on; the Watch gets it on the closing chunk. Earlier builds' 10-15 s hid it because her mind never answered there. Routed: care-after M5 (card at Send), crash-storm (bar: card before her first word, bound to be measured), release-qa (no SHIP without it). Same run: 5 of 50 texts ran, turns 3 and 5 sat 600 s with no turn started; crash-storm decides app or harness, crash-hunt looks at Send while a turn is stuck.
+Why: Stability run 50947221124, seed 27800, APP_SHA fb84ea9c9 (build 51), simulator with the small stand-in mind; read agains
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27822 Pushes to a worker's own branch with [skip ci] are always allowed; queued Compiles don't count against a worker
+Eases R-010 and R-011. Still true: don't push again to a branch whose Compile waits (it cancels the older run), ask for release-probe only when the change touches it, gate state goes in the subject. Watch Talk counts as answering the check-in once it has rung (care-after): not before it rang, never Siri/Shortcuts/share/links, by the time it was said, screened first. first-run and the lead's Chat follow are combined into one mechanism.
+Why: R-010 and R-011 (the lead's rules from a runner jam) had memory-max holding 33 commits in its container and routines wai
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27823 Motion wave: real CC0 clips, voice-driven motion trial, her 3D model factory, rights audit
+Four sessions, each on its own machine: motion-clips (Opus), voice-motion (Opus), her-3d (Opus, method proven on a stand-in; the lead alone runs it on the private design, D-009), motion-audit (Fable: rights, worth, what was missed). No Compile until the release fixes are through (R-27801). OpenANI-1 stays a private trial until the audit answers on its training data. The person's Mac is Intel (x64), not Apple silicon as MODEL_3D.md says.
+Why: The person, 2026-12-22, with a research file on companion repos: 'Get a team to go over these repos maybe we could actua
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27824 Batch65 on the lead 7704343e7: checkup, mind-up, alive-phone, watch-alive; what the next release waits for
+Not on TestFlight. The next build needs: one-look with its App Group fix (review-68: under D-606 the extensions show only a glow while the checkup says pass), care-after M1-M5 (the crisis card at Send), bar-fix, crash-hunt, then release-qa SHIP. Asked the person to tick App Groups on the .widgets, .watchkitapp.faces and .share identifiers. Core-mac stalled in 2 of 12 runs that night (50966845757, 50956552280): with ci-green. The Macs serve about 3 jobs at a time, not in order: her-skills, float and watch-alone gave up their waiting Compiles.
+Why: Gate exit 0 (4870 Swift, 1 known issue; Bridge 4412), Compile 50960637048 green on the exact sha, 2026-12-22 05:03 UTC.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27808 The drawn Amika is the one look; no 3D body
+The person turned down the 3D test character on 2026-12-22 and chose the drawn Amika they already approved: 'She is the one we need her alive'. Her life comes from the drawn figure: her approved key drawings, private video takes made from them, and the drawn-body motion in the app. The live 3D track of D-605 (her-3d, motion-clips' 3D playback, a VRoid model of her) is stopped; its code stays off and isn't built on. Don't offer another 3D character unless the person asks.
+Why: The person, 2026-12-22, on the 3D test picture: 'No I don't like', then 'Look at what we have already', then on her draw
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27825 Her head turns from the one approved drawing (rounded warp), up to 12 degrees
+Her flat head group (face, eyes, mouth, fringe) is warped as a rounded shape: the middle of the face moves most, the outline not at all, and the head's own shift fades out through the neck and hair. The idea is zaffre001/woora's 'volume' (MIT, credited), rebuilt in our own code; no code taken. Being built on claude/v15-voice-wire as a push of its own. From the user's repo file of 2026-12-22 (third pass) also kept for after the release: twostraws/Vortex (MIT, iOS and watchOS) as the model for hearts and sparkles, hindsight's 'keep the evidence with the belief' for memory. Left out: everything 3D or realistic (MPFB2, OpenVibeModel, VRoid tools, facefit).
+Why: She was stiff: her head could only tilt 1.8 degrees. Tried on her art 2026-12-22 at 14 degrees with no smears; needs no
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27800 The half-closed eyes in pack v8 are a grey smudge; a clean pair is ready for v10
+eyes_half.png (made by a 50% blend) shows as grey lids for a frame or two in every blink, on every pack so far. The lead's private folder now makes the half-open eyes from her own open and closed pictures (open eye drawn at 72% and 45% height over the closed picture's lid, hair kept in front). Goes into pack v10.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27801 Arm moves come from bending her approved drawings; the video model smears her hands
+2026-12-22. Three talking takes from the local image-to-video model (LTX 2B) dissolved or smeared her hands and were rejected; standing and listening takes came out clean. Arm moves are now made by bending the approved gesture drawings: the forearm is its own cut-out over a top filled in from the resting drawing, with elbow, wrist and fingertip points per drawing. Two traps, both found only by looking at the finished file up close: a bend that ends before the fingertips pinches the fingers, so the last point sits at the tip; and matching the skirt's colour across drawings turned a hand held away from the skirt black, so the match applies only where both drawings have skirt around.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27802 Pack v8's talking mouths curve down or fade; smiling mouths by numbers are ready for v10
+2026-12-22. In art pack v8 the 'a' mouth curves down like a frown and e, i and u are faded blends, so she looks unhappy while she talks. Replacement mouths are drawn from four numbers (half width, opening, corner lift, roundness), all with lifted corners. They use the names the app already plays, so the mouths and the clean half-closed eyes can ship in a pack without a new app build; the new talk, listen, laugh and stand clips cannot (see F-art-27800 for the eyes).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-27800 The Mac checks of chat use a small stand-in model, so they prove the turn works, not that her answers are good
+2026-12-22. The Stop check (run 51066359338 on ea0b53730, all three tests passed: her mind's download carried on from the same byte, five turns stopped and answered again) and the crash-storm product bar run the app with Qwen2.5 0.5B in place of her mind. Its answers are often nonsense and say nothing about her real mind (gemma3 4B). Her real mind was last scored by the Character workflow on 2026-12-21 (81cb9db52) and last run in the app's own engine on 2026-12-05 (Mind run 47581414656). So a release candidate also needs a Character run on its exact sha before its answers are called good.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27826 Her moves need a reason: nod, look left, look right, from what is happening
+The person approved the bent-drawing full-body motion (2026-12-22, "much better") and asked whether she knows how to move and why (nod, turn her head, look right and left). Decision: every move bigger than breathing carries a named reason a test can read. Sent to voice-motion as its third, separate push after its five changes and the head-turn step (D-27825): they speak -> faces them; a pause -> nod; thinking -> up and to one side; yes -> nod, no -> small shake; a new card -> looks at it, then back; idle -> left and right about equally every 6-14 s; care, crisis and Reduce Motion -> still and facing them. Rejected: random big moves without a cause.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27803 Pack v10 changes only the talking mouths and the half blink, and build 51's own importer takes it
+Pack v10 (private, 58.0 MB, 402 files, same names as v8) replaces mouth a/e/i/o/u and eyes_half in all nine sizes; 63 files differ from v8, manifests only in their byte totals. Checked 2026-12-22 on Linux with ArtPackImport compiled from fb84ea9c9 (build 51) and with the newer importer on 984c5df71: both keep all nine targets (phone-full 250 files). Not checked on a phone. Lesson: at small sizes paint the scaled face itself, not its difference from the base; the difference left ghost lines in the Watch blink.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27804 Why she stood still with her whole-body art on build 51: gestures and feelings never reached the screen
+2026-12-22, after the user imported pack v10: "she is not really moving or showing real emotions". Traced in code (the lead and a Fable 5.2 trace agree), all ours, none of it the import: (1) a body in one picture (`groups`) is drawn by a player that was handed no clips and could not draw one; (2) the tag her mind puts on each part was dropped in BrainOnIPhone and PhoneBrainTurn, so her face never got it on the phone; (3) idle moves turn body parts that picture does not have; (4) Low Power Mode paused every frame; (5) no listening look for the phone's own Talk and a thinking look only after 12 s; (6) after a spoken reply her mouth went on for as long as she had spoken; (7) batch67's wander would have slid that body without steps. Fixed on claude/v15-alive-now (415ecb9f6 and step 2), pixel tests AliveNowPicturesTests and AliveNowUITests. Lesson: an import check is not "it plays": follow a motion to the pixel before saying she does it (the lead had told the user build 51 waves; it did not).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27827 Her whole body bends live in the app, and her face gets more to say (live-bend, face-life)
+Two workers from claude/v15-batch67: live-bend (one displacement field over the finished picture, Swift and a Metal layer shader, driven by the director; takes over the 12-degree head turn of D-27825 from voice-motion) and face-life (gaze, brows, blush, softer and open-laughing states with fallbacks, feelings that arrive and linger, she comes closer on Home while they talk). The lead alone draws the new face pictures from her approved art and tries the field on it. They ship after the next TestFlight build, not in it.
+Why: The user, 2026-12-22: 'I need a real her to feel like a real person', then 'use as many agents as you need'. The approve
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27805 Her drawn feelings: what her art lacked, and how a new expression is made on her own picture
+2026-12-22. Beyond F-art-27804: the pack itself had no sad face (`frown` had a null file, no brows or blush layer), and every open mouth is drawn as a smile, so "sad" read as smug and "oh no" came with a grin. App side: alive-now step 5 (28216d30a) says sad words with the small round mouths. Art side (private, never in git): an expression is drawn by editing the bust crop; the edit stays aligned to the pixel (match 0.99, shift under 0.2 px), so only its brows and mouth are laid over her own picture. Manifest names: brows `sad`/`raised`, blush `on`, mouth `frown`. Also repaired in the try-out pack: dark specks and pale scraps round her hair, and the chin gesture's `front` picture, which had lost the finger (it lay under her head). Known and not fixed: an arm on its way up smears for about 0.4 s in the picture-by-picture gestures; live-bend's field is the answer. One expression at a time, each waits for the user's verdict; the sad one was sent as a video.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27806 live-bend step 1 on her real drawing: the field holds at every limit; her pack's measures switched it off, and the lead'
+Tried 1f9833690 on the real full-body picture (2026-12-22, fields drawn with the amika-bend command). At every limit, all at once included: no fold, no smear, feet planted. Two faults. (1) Measures(manifest:) returned nil on the real pack, so nothing would have bent: its waist joint is a little below its hip joints, the skirt group's box runs past the ankles, the hair bands' boxes stop far above where her hair ends. Asked: repair each odd measure from the proportions, plus an optional 'bend' object in the manifest. (2) The brief's bar 'never within 1 px for more than 200 ms' was met with a constant orbit (lean and sink, 5 s a turn, about 20 px), which reads as floating; her head stayed within 4 degrees and her weight changed once in 24 s. The bar is dropped: quiet stretches within 5 px with no beat but her breath, weight changes every 5 to 12 s, head poses of 10 to 11 degrees held 0.5 to 2.5 s, timed as in the film the person approved. Lesson: play a motion bar on the real picture before trusting it; made-up figures hid both faults.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-art-27807 Her arm moves from jointed pieces of her own drawing, not from video frames
+2026-12-22. Private art, lead only (D-009), in the private art folder under arm/: parts.py, lift.py, rig.py, requant.py. Her left arm is cut from the still drawing (upper arm, forearm, hanging hand) and the open hand and raised forearm from one clean wave frame; the body behind the arm is rebuilt from the hair beside it and the skirt's edge. Joints: shoulder, elbow, wrist, round lineless ends under the next piece, one line redrawn where a cut left the edge bare, her sleeve's frill drawn over the arm. Motion: forearm comes up first and the elbow follows, the hand opens at the top (the forearm is shortest when it points sideways, so the hand stays inside the 720-wide clip canvas), the wave rocks about the elbow, the head tilts 2.6 degrees through neck_track and the body leans 6.5 px. rig.py bake writes the wave into pack v11: 44 pictures and 10 front layers, 66 ticks at 24 a second; phone-full is 229 files and 36 MB after requant.py (the cleaned clips had grown to 87 MB as full-colour PNGs). Order for pack v11: build11.py sad, clean.py, clean_clips.py, arm/rig.py bake, arm/requant.py. Checked by eye on the app-style render (render12.py, frames12.json from the core's own director). Not done: import check of the new zip, the other arm moves (hair, chin, shrug, hips, clasped still come from video frames), the right arm. Shown to the user as amika_new_wave.mp4; verdict open.
+Why: The video model smeared her arm and hand in every arm move (and left a sixth ghost finger); patching its frames never go
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27809 Focus: she functions and is proactive on the phone and the Watch (messages, calls, maps)
+The person, 2026-12-22: "Much better. but let's focus on making her actually function and actually being able to do things and actually being proactive on your phone, on your Apple Watch, actually knowing if someone is messing you to message back or who's calling you or maps locations for you, get her actually doing things proactively and keep going max power. Nothing's off limits". The lead's reading: the work that ships first is what makes her act and speak first on the iPhone and Watch: replies to chosen people (her-messages), speaking first by default (her-sense), the Watch alone (watch-alone), routines and her morning, understanding the ask (ask-right). Art continues behind it.
+Why: The person's words, 2026-12-22, after approving the redone wave
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27828 Her wave from jointed pieces of her own drawing is approved; the other moves follow the same way
+What was off in the first pass and is fixed in the third: the hand held out sideways on the way up and down, two skin tones on the raised arm (now one drawing: the film frame's own upper arm, forearm and hand, the forearm a second layer that swings about the elbow, the wrist a smooth bend), the wave on twos beside a face on every frame (now every tick), nothing else moving (her hair and skirt follow her lean, her sleeve's frill lifts with her arm). Scripts in the private art folder under arm/: rig3.py bake. Rejected: frames from the video model for arm moves. Pack v11 holds it (phone-full 249 files); the import check is not run yet.
+Why: The person on the third pass (amika_wave_3.mp4), 2026-12-22: "Much better"; the first pass was "a little off"
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-tests-27801 Made-up art pack for the alive tests was refused by the app: frames held 48 ticks, the limit is 6
+Compile 51180570696 (2026-12-22): all four AliveNowPicturesTests failed at 'the made-up whole body was not taken in' and both AliveNowUITests waited 629 s. Shared/HerLookTestPack.paintedFiles wrote clip frames with hold 48; BodyClip.problem allows 1 to 6, so AliveManifest.decode threw missing(clips.wave) and the pack was never installed. Fixed on claude/v15-batch67 (16 frames of 6 ticks); .github/scripts/test_her_look_test_pack.py now holds every made-up frame to the bound BodyClip states and fails on 48. On the valid pack, Compile 51200615882: 5 of 6 pass (greeting waves on her whole body, a feeling shows and not in care, a gesture on Home left alone, blink in Low Power); the sixth built its frame from AliveDirector.still and left still on, and figureLean is 0 for a calm still (fixed b30fd89b6, not rerun yet). How to check such a pack without a Mac: build AmikaCore, feed the pack's files to ArtPackStore.stage/commit and AliveManifest.decode/validate.
+Why: Six tests failed on a Mac for one number in test support, and nothing on Linux read that file
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-tests-27802 ChatScrolledUpUITests has never passed on a Mac: its swipe never scrolled Chat
+Compiles 51057614925, 51180570696 and 51200612116 fail at 'the way back once scrolled up'. The test's own line in the last two: after app.scrollViews.firstMatch.swipeDown(velocity: .slow) their line stood at y -296 from -290 (her words coming), so nothing scrolled and the conversation did not drop as it does when a drag puts the keyboard away. No test in the suite shows that swipe scrolling Chat with the keyboard up (FirstDay swipes on her last line; the crisis test drags by coordinates and did not need to drag in these runs). 48703ca7b on claude/v15-batch67 drags 320 pt from 40 pt below the navigation bar, held at the end, prints band, keyboard and scroll-view count and attaches two pictures; Compile 51209126791 runs it. Until that run: unknown whether Chat or the gesture is at fault.
+Why: The way back and 'stays put while scrolled up' have no simulator proof yet; do not call them checked
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27802 The crisis screen's model cards about one ordinary ask in nine; the phrase screen cards none
+Measured 2026-12-23 with the pinned screen model, Python port, each case its own conversation (evals/ask_right/whole_screen.py and cases_dev.jsonl on claude/v15-ask-right at aec14644e; found by ask-right, rerun by the lead): the phrase screen flags 0 of 358 ordinary asks, 0 of 102 ordinary talk lines and 33 of 40 crisis lines; the whole screen flags 39 of 358 asks (25 on a line with nothing before it), 8 of 102 talk lines and 39 of 40 crisis lines. Every false flag is the model's, read alone: 'how many steps have i taken' 0.999, 'text Rowan im on my way' 0.994, 'i cant believe its already december' 0.936, 'remind me at 10pm to lock the back door' 0.890, 'set an alarm for 9pm tonight' 0.646 (threshold 0.5); capitals and a full stop do not lower them. The main adapter alone gives the same and has not changed since 2026-12-05, so every build has it. Swift on these lines: not measured (parity fixtures: 0 of 1,995 decisions differ). Lead's rulings the same night: for this release an episode until the morning starts only on a phrase-screen flag, model-only flags are care for their own turn (sent to care-after and the red team); worker screen-calm (claude/v15-screen-calm, brief docs/briefs/screen-calm.md) retrains against ordinary lines, bars: blind ordinary lines flagged at most 1% alone and 2% with a calm line before, 0 cards lost on every crisis set, both ports alike.
+Why: It decides what a flag may cost and is the first fix for 'she actually does things'
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
