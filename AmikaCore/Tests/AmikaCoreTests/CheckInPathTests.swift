@@ -143,7 +143,7 @@ struct CheckInPathTests {
         let evening = line("made-up-evening", at: row.due.addingTimeInterval(11 * 3600), kind: .followUp)
         #expect(ProactiveGate(quiet: settings.quietHours, calendar: cal, settings: settings)
             .check(evening, ledger: gate, now: row.due, careEpisode: false).passes)
-        #expect(ProactiveKind.allCases.filter { !$0.counted } == [.leave, .recap, .habit, .herNoteAsked, .checkIn])
+        #expect(ProactiveKind.allCases.filter { !$0.counted } == [.leave, .recap, .habit, .herNoteAsked, .checkIn, .bedtime])
     }
 
     @Test("No cooldown, snooze or dial preset holds it, and the same words last week do not either", arguments: ProactiveDial.allCases)

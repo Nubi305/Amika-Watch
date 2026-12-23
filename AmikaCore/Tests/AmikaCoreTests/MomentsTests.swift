@@ -1115,7 +1115,8 @@ struct MomentsTests {
         #expect(!alone.remove.contains(BedtimeNotice.identifier) && alone.remove.count == 7)
         let withWatch = BedtimeSchedule.afterDeleteAll(device: .phone(paired: true, watchAppInstalled: true), now: now, calendar: ny)
         #expect(withWatch.requests.isEmpty && withWatch.remove == BedtimeNotice.allIdentifiers)
-        #expect(BedtimeSchedule.afterDeleteAll(device: .watch, now: now, calendar: ny).requests.count == 1)
+        // review-67: the Watch waits for the word of the iPhone's gate, sent after its own wipe
+        #expect(BedtimeSchedule.afterDeleteAll(device: .watch, now: now, calendar: ny).requests.isEmpty)
         func read(_ path: String) throws -> String {
             try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
         }
@@ -1146,8 +1147,92 @@ struct MomentsTests {
         weekly.weekday = 3
         #expect(BedtimeNotice.allIdentifiers.contains(weekly.requestIdentifier))
         // Every plan names all eight between what it adds and what it removes.
-        let plan = BedtimeSchedule.plan(settings: AmikaSettings(), device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        let plan = BedtimeSchedule.plan(settings: AmikaSettings(), device: .phone(paired: false, watchAppInstalled: false), memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
         #expect(Set(plan.remove + plan.requests.map(\.requestIdentifier)) == Set(BedtimeNotice.allIdentifiers))
+    }
+
+    /// review-67: the iPhone's wind-down asks the proactive gate.
+    @Test func theBedtimeWindDownGoesThroughTheGate() throws {
+        let now = at(2026, 12, 2, 15, 0)
+        func plan(_ hold: ProactiveHold?, _ memory: BedtimeMemory = BedtimeMemory()) -> BedtimePlan {
+            BedtimeSchedule.plan(settings: AmikaSettings(), device: .phone(paired: false, watchAppInstalled: false), memory: memory, now: now, calendar: ny) { item in
+                #expect(item.kind == .bedtime && item.at == at(2026, 12, 2, 23, 0))
+                return ProactiveVerdict(decision: hold.map { .skip($0) } ?? .pass(at: item.at, interruption: .active, voice: false), replaces: [])
+            }
+        }
+        #expect(plan(nil).requests == [BedtimeNotice(hour: 23, minute: 0)])
+        // a care episode: none at all, and the pending one goes; a later plan brings it back
+        let care = plan(.careEpisode, plan(nil).memory)
+        #expect(care.requests.isEmpty && care.remove == BedtimeNotice.allIdentifiers)
+        #expect(plan(nil, care.memory).requests.count == 1)
+        // a snooze: tonight (a Wednesday, weekday 4) is left out
+        let snoozed = plan(.snoozed)
+        #expect(snoozed.requests.count == 6 && !snoozed.requests.contains { $0.weekday == 4 })
+        func read(_ path: String) throws -> String { try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8) }
+        let phone = try read("AmikaPhone/Interaction/HeartRelay.swift")
+        #expect(phone.contains("gate: { PhoneProactive.judge($0, settings: settings) }") && phone.contains("PhoneProactive.mark(content, .bedtime)"))
+        #expect(try read("AmikaPhone/Services/PhoneHands.swift").contains("BedtimePhone.plan()"))
+    }
+
+    /// The Watch books one night, and only the one the iPhone's gate passed: no word, no wind-down.
+    @Test func theWatchsWindDownNeedsTheGatesWord() throws {
+        let now = at(2026, 12, 2, 15, 0), eleven = at(2026, 12, 2, 23, 0)
+        func word(_ hold: ProactiveHold? = nil, focus: FocusVoice = .all, settings s: AmikaSettings = AmikaSettings(),
+                  at made: Date? = nil, flagged: Date? = nil) -> WindDownWord {
+            WindDownWord.make(settings: s, now: made ?? now, calendar: ny, focus: focus, flagged: flagged) { item in
+                ProactiveVerdict(decision: hold.map { .skip($0) } ?? .pass(at: item.at, interruption: .active, voice: false), replaces: [])
+            }
+        }
+        func plan(_ word: WindDownWord?, _ when: Date? = nil, memory: BedtimeMemory = BedtimeMemory(), start: Int = 23, careAt: Date? = nil) -> BedtimePlan {
+            var s = AmikaSettings()
+            s.quietHours.start = ClockTime(hour: start, minute: 0)
+            return BedtimeSchedule.plan(settings: s, device: .watch, memory: memory, now: when ?? now, calendar: ny, word: word, careAt: careAt)
+        }
+        let passed = plan(word())
+        #expect(passed.requests.map(\.once) == [eleven] && passed.requests.first?.requestIdentifier == BedtimeNotice.identifier)
+        // nothing known, a care episode, a snooze, a Focus: quiet, and what was pending goes
+        for quiet in [nil, word(.careEpisode), word(.snoozed), word(focus: .remindersOnly), word(focus: .nothing)] {
+            let p = plan(quiet, memory: passed.memory)
+            #expect(p.requests.isEmpty && p.remove == BedtimeNotice.allIdentifiers)
+        }
+        // a word is for its own night and hour only
+        #expect(plan(word(), at(2026, 12, 3, 15, 0)).requests.isEmpty)
+        #expect(plan(word(), start: 22).requests.isEmpty)
+        // a crisis card on the Watch: quiet until a later word that knows of it, or a day later
+        let card = at(2026, 12, 2, 14, 0)
+        #expect(plan(word(), careAt: card).requests.isEmpty)  // the iPhone never heard of it
+        #expect(plan(word(flagged: at(2026, 11, 20, 9, 0)), careAt: card).requests.isEmpty)  // it knows of an older one only
+        #expect(plan(word(at: at(2026, 12, 2, 13, 0), flagged: card), careAt: card).requests.isEmpty)  // said before the card
+        #expect(plan(word(flagged: card - 60), careAt: card).requests.count == 1)  // it knows, and its gate passed
+        #expect(plan(word(.careEpisode, flagged: card - 60), careAt: card).requests.isEmpty)
+        #expect(plan(word(), careAt: at(2026, 12, 1, 23, 1)).requests.isEmpty && plan(word(), careAt: at(2026, 12, 1, 23, 0)).requests.count == 1)
+        // quiet hours moved later after it rang: no second one the same evening
+        var ten = AmikaSettings()
+        ten.quietHours.start = ClockTime(hour: 22, minute: 0)
+        let early = plan(word(settings: ten), start: 22)
+        #expect(plan(WindDownWord(at: at(2026, 12, 2, 22, 30), ring: eleven), at(2026, 12, 2, 22, 30), memory: early.memory).requests.isEmpty)
+        // over the wire and back; the newer one counts, and a word to stay quiet always does
+        let go = word(flagged: card), stop = word(.careEpisode)
+        #expect(WindDownWord(dictionary: go.dictionary()) == go && go.flagged == card && WindDownWord(dictionary: stop.dictionary()) == stop && stop.ring == nil)
+        #expect(WindDownWord(dictionary: ["type": "settings", "timestamp": 1.0]) == nil)
+        let old = WindDownWord(at: go.at - 60, ring: go.ring), oldStop = WindDownWord(at: go.at - 60, ring: nil)
+        #expect(old.kept(over: stop) == stop && go.kept(over: oldStop) == go && oldStop.kept(over: go) == oldStop && go.kept(over: nil) == go)
+    }
+
+    @Test func bothAppsKeepTheWatchsWindDownToTheWord() throws {
+        func read(_ path: String) throws -> String { try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8) }
+        let watch = try read("AmikaWatch/Services/MomentsWatch.swift")
+        #expect(watch.contains("word: windDownWord()") && watch.contains("word.kept(over: windDownWord())") && watch.contains("repeats: notice.once == nil"))
+        #expect(try read("AmikaWatch/Services/WatchConnectivityManager.swift").contains("MomentsWatch.shared.heard(word)"))
+        // every card on the Watch goes up through its one store: a reply's, a late flag's, an idea's, an errand's
+        #expect(try read("AmikaWatch/Interaction/WristCardStore.swift").contains("if case .flagged = moment { MomentsWatch.shared.careShown() }"))
+        #expect(try read("AmikaWatch/Interaction/QuickIdea.swift").contains("WristCardStore.shared.after(.flagged(notice))"))
+        for line in ["if let lastCare { cardMoment(.flagged(lastCare)) }", "if let lateCare { cardMoment(.flagged(lateCare)) }", "WristCardStore.shared.after(moment)"] {
+            #expect(try read("AmikaWatch/ViewModels/WatchViewModel.swift").contains(line), "\(line)")
+        }
+        #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").components(separatedBy: "if paired, installed { tellWatch(").count == 3)
+        #expect(try read("AmikaPhone/Interaction/HeartRelay.swift").contains("flagged: SpeaksFirstPhone.book.ledger.lastFlaggedAt,"))
+        for file in ["PhoneProactive", "PhoneTomorrow", "PhoneHands"] { #expect(try read("AmikaPhone/Services/\(file).swift").contains("BedtimePhone.plan()"), "\(file)") }
     }
 
     /// Review NB4: quiet hours moved later after tonight's notice fired: no second wind-down the same evening.
@@ -1158,7 +1243,7 @@ struct MomentsTests {
             return s
         }
         func plan(_ s: AmikaSettings, _ memory: BedtimeMemory, _ now: Date) -> BedtimePlan {
-            BedtimeSchedule.plan(settings: s, device: .watch, memory: memory, now: now, calendar: ny)
+            BedtimeSchedule.plan(settings: s, device: .phone(paired: false, watchAppInstalled: false), memory: memory, now: now, calendar: ny)
         }
         // Wednesday 2 December 2026. Planned at 15:00 for 22:00.
         let first = plan(settings(22), BedtimeMemory(), at(2026, 12, 2, 15, 0))
@@ -1216,14 +1301,14 @@ struct MomentsTests {
         ten.quietHours.start = ClockTime(hour: 22, minute: 0)
         var eleven = AmikaSettings()
         eleven.quietHours.start = ClockTime(hour: 23, minute: 0)
-        let planned = BedtimeSchedule.plan(settings: ten, device: .watch, memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
+        let planned = BedtimeSchedule.plan(settings: ten, device: .phone(paired: false, watchAppInstalled: false), memory: BedtimeMemory(), now: at(2026, 12, 2, 15, 0), calendar: ny)
         // 22:10, Forget moments (memory kept), then quiet hours moved to 23:00: tonight stays left out.
-        let forgot = BedtimeSchedule.plan(settings: ten, device: .watch, memory: planned.memory, now: at(2026, 12, 2, 22, 10), calendar: ny)
+        let forgot = BedtimeSchedule.plan(settings: ten, device: .phone(paired: false, watchAppInstalled: false), memory: planned.memory, now: at(2026, 12, 2, 22, 10), calendar: ny)
         #expect(forgot.memory.shown == at(2026, 12, 2, 22, 0) && forgot.requests == [BedtimeNotice(hour: 22, minute: 0)])
-        let moved = BedtimeSchedule.plan(settings: eleven, device: .watch, memory: forgot.memory, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        let moved = BedtimeSchedule.plan(settings: eleven, device: .phone(paired: false, watchAppInstalled: false), memory: forgot.memory, now: at(2026, 12, 2, 22, 20), calendar: ny)
         #expect(moved.requests.count == 6 && moved.memory.skipped == at(2026, 12, 2, 23, 0))
         // Had the memory been dropped, a second would come at 23:00: what Delete All (a fresh start) does.
-        let fresh = BedtimeSchedule.afterDeleteAll(device: .watch, now: at(2026, 12, 2, 22, 20), calendar: ny)
+        let fresh = BedtimeSchedule.afterDeleteAll(device: .phone(paired: false, watchAppInstalled: false), now: at(2026, 12, 2, 22, 20), calendar: ny)
         #expect(fresh.requests == [BedtimeNotice(hour: 23, minute: 0)] && fresh.memory.shown == nil)
         func read(_ path: String) throws -> String {
             try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)

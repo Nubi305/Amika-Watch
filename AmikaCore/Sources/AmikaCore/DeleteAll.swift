@@ -332,6 +332,9 @@ public enum DeleteAll {
         "AmikaPhone/Services/Notifications.swift .add(UNNotificationRequest": .notifications,
         // place-remind: a watched place's reminder, rung now; wipeThisPhone removes every pending and delivered one.
         "AmikaPhone/Services/PhonePlaceReminders.swift .add(UNNotificationRequest": .notifications,
+        // her-messages: a contact's alert and a reply she holds (Delete All removes every notification).
+        "AmikaPhone/Services/PhoneHerMessages.swift center.add(": .notifications,
+        "AmikaPhone/Services/PhoneHerMessages.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/PhoneServices.swift SecItemAdd": .keychain,
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
         // The Mac app (D-52): MacNotifier.wipe removes its notifications; the Bridge key stays, as on the iPhone.

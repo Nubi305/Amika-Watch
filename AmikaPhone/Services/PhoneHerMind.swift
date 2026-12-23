@@ -111,6 +111,9 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Her fixed prefix as a request of one token (BrainPersona.primeRequest), for MindGovernor.prime after a load
+    /// ahead (D-27836); nil until her mind is made, and made again with her character.
+    @ObservationIgnored private(set) var primeRequest: MindRequest?
     /// Crash-hunt breaker (MindGovernor.stuck): a reply of hers told to stop still holds her engine; her turns go to
     /// the next rung until it leaves, rather than each waiting behind it for its whole bound.
     var engineStuck: Bool { mind?.governor.stuck ?? false }
@@ -199,6 +202,7 @@ final class PhoneHerMind {
         // every load of the file (PhoneMind's loadCheck): the first reply, and each reload after an idle unload.
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
+        primeRequest = persona.primeRequest()
         PhonePocket.shared.attachMind(mind.governor)
         let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
             MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
@@ -336,7 +340,14 @@ final class PhoneHerMind {
         MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
+
+    /// her-messages step 5: her mind as a drafter of texts to the people they chose; nil when her mind is not made.
+    /// `inFront`: the app is in front now (in the background she drafts only when her model is already loaded).
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? {
+        mind.map { HerMessagesMindDraft($0.governor, inFront: { inFront }) }
+    }
 }
+
 #else
 /// Without llama.cpp linked there is no mind of hers here: Lite answers on the iPhone, as before.
 @MainActor
@@ -361,6 +372,8 @@ final class PhoneHerMind {
     func takeBack() { lettingGo = false }
     func mindChanged() async {}  // no mind of hers here to change
     func prepareIfReady() {}
+    let primeRequest: MindRequest? = nil  // no mind of hers here: nothing to read ahead
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? { nil }
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}

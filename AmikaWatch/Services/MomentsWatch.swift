@@ -21,6 +21,8 @@ final class MomentsWatch {
         static let disclaimer = "amika.moments.disclaimerShown"
         static let askIds = "amika.moments.askIds"
         static let bedtime = "amika.moments.bedtime"
+        static let careAt = "amika.moments.careAt"
+        static let windDown = "amika.moments.windDown"
     }
 
     /// The moment on screen (an allowed push), and whether the health disclaimer comes first.
@@ -120,7 +122,7 @@ final class MomentsWatch {
     /// The morning from the Watch alone (AmikaCore MorningLocal, tested).
     private func localMorning(sleep: Int?) -> String {
         MorningLocal.text(now: Date(), calendar: .current, clock: HourClock.preferred(), settings: settings(), herLine: nil,
-                          sleepMinutes: sleep, events: DayStore.read())
+                          sleepMinutes: sleep, events: DayStore.read(), care: .unreadable)  // no memory here: no one is named
     }
 
     private func ask(_ request: MomentAsk) {
@@ -234,19 +236,39 @@ final class MomentsWatch {
 
     // MARK: - bedtime (D-62): the Watch's own nightly local notification
 
-    /// Plans (or removes) the bedtime wind-down: one repeating local notification at the start of quiet hours, with
-    /// the fixed text and the Breathe link. Called at launch and whenever settings arrive from the iPhone. Before the
+    /// Plans (or removes) the bedtime wind-down: one local notification for tonight, at the start of quiet hours, with the
+    /// fixed text and the Breathe link, and only when the iPhone's proactive gate passed that night (WindDownWord): with no
+    /// word it stays quiet. Called at launch and whenever settings arrive from the iPhone. Before the
     /// user's settings are known, nothing is planned. wipe() removes it by name and plans it again.
     func planBedtime(settingsKnown known: Bool) {
         guard !uiTest else { return }
         if known { settingsKnown = true }
         guard settingsKnown else { return }
-        let plan = BedtimeSchedule.plan(settings: settings(), device: .watch, memory: bedtimeMemory(), now: Date(), calendar: .current)
+        let plan = BedtimeSchedule.plan(settings: settings(), device: .watch, memory: bedtimeMemory(), now: Date(), calendar: .current,
+                                        word: windDownWord(),
+                                        careAt: UserDefaults.standard.object(forKey: Keys.careAt) as? Date)
         apply(plan)
     }
 
-    /// The Watch's Delete All, once its saved settings are gone: the defaults (bedtime on) are the settings now, so
-    /// the wind-down is planned at once and does not wait for the iPhone's next sync (review NB2).
+    /// The iPhone's gate on the next wind-down, new or taken back.
+    func heard(_ word: WindDownWord) {
+        guard !uiTest else { return }
+        UserDefaults.standard.set(word.kept(over: windDownWord()).dictionary(), forKey: Keys.windDown)
+        planBedtime(settingsKnown: false)
+    }
+
+    private func windDownWord() -> WindDownWord? { UserDefaults.standard.dictionary(forKey: Keys.windDown).flatMap(WindDownWord.init(dictionary:)) }
+
+    /// A crisis card shows on this Watch: tonight's wind-down goes at once, whether or not the iPhone knows of it.
+    func careShown() {
+        guard !uiTest else { return }
+        UserDefaults.standard.set(Date(), forKey: Keys.careAt)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: BedtimeNotice.allIdentifiers)
+        planBedtime(settingsKnown: false)
+    }
+
+    /// The Watch's Delete All, once its saved settings are gone: the defaults (bedtime on) are the settings now, and
+    /// what was pending goes; tonight's is booked when the iPhone's gate says so (WindDownWord), sent after its own wipe.
     func planBedtimeAfterDeleteAll() {
         guard !uiTest else { return }
         settingsKnown = true
@@ -269,7 +291,8 @@ final class MomentsWatch {
             parts.hour = notice.hour
             parts.minute = notice.minute
             parts.weekday = notice.weekday
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
+            if let once = notice.once { parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: once) }
+            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: notice.once == nil)
             // The same identifier: a new request replaces the pending one (quiet hours moved).
             center.add(UNNotificationRequest(identifier: notice.requestIdentifier, content: content, trigger: trigger))
         }

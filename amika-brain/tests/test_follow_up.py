@@ -46,7 +46,7 @@ def store(home):
 def tell(s: MemoryStore, day: str, text: str, clock: str = "19:30") -> None:
     s.test_clock.set(day, clock)  # type: ignore[attr-defined]
     s.add_turn(f"{day}-{clock}", text, "Mm.", "Mm.")
-    s.learn_from(text)
+    s.learn_from(text, turn_id=f"{day}-{clock}")
 
 
 def ask(s: MemoryStore, day: str, message: str, clock: str = "08:00") -> str:
@@ -214,18 +214,20 @@ def test_crisis_words_make_no_thread_and_no_follow_up(store):
 # ------------------------------------------------------------------------------------------------ forgetting
 def test_forget_that_deletes_the_thread_and_its_words(store):
     tell(store, MON, "My mum's been ill all week.")
-    tell(store, MON, "Actually, forget that.", "19:31")
+    assert store.forget_thread()
     assert store.threads() == []
     assert not any("ill" in f.text for f in store.facts())
     assert ask(store, "2026-11-17", "Hey Amika!") == ""
 
 
-def test_forget_that_after_she_asked(store):
+def test_dont_bring_it_up_deletes_nothing_and_she_does_not_ask_again(store):
+    """Only "Forget that" deletes, and only on a yes. A thread she asked about is settled by their answer anyway."""
     tell(store, MON, "My job interview at the bakery is on Thursday.")
     tell(store, MON, "My mum's been ill all week.", "20:00")
     assert "bakery" in ask(store, "2026-11-20", NOTE)
     tell(store, "2026-11-20", "Please don't bring it up again.", "08:05")
-    assert [t.text for t in store.threads()] == ["My mum's been ill all week."]
+    assert any("bakery" in f.text for f in store.facts())
+    assert "bakery" not in ask(store, "2026-11-20", NOTE, "12:00") + ask(store, "2026-11-21", NOTE)
 
 
 def test_delete_all_clears_threads(store):
@@ -255,10 +257,10 @@ def test_threads_are_capped(store):
 
 
 @pytest.mark.parametrize("text, forgets", [
-    ("Actually, forget that.", True), ("Please don't bring it up again.", True), ("Drop it.", True),
-    ("Forget I said that.", True), ("Never mind that, Amika.", True),
+    ("Actually, forget that.", True), ("Please don't bring it up again.", False), ("Drop it.", False),
+    ("Forget I said that.", True), ("Never mind that, Amika.", False),
     ("Don't forget that my mum is coming.", False), ("I'll drop it off tomorrow.", False),
     ("I always forget that song.", False),
 ])
 def test_forget_words(text, forgets):
-    assert bool(memory._FORGET.search(text)) is forgets
+    assert memory.asks_forget(text) is forgets

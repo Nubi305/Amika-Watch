@@ -250,10 +250,10 @@ final class PhoneBrain {
     func forget(_ gone: MemoryForgotten) {
         if uploading { forgotUploading.append(gone) }
         if outbox.forget(gone) > 0 { saveOutbox() }
-        if cache.forget(where: { gone.reaches(text: $0, at: Date().timeIntervalSince1970) }) {
+        if cache.forget(where: { gone.took($0) || gone.reaches(text: $0, at: Date().timeIntervalSince1970) }) {
             PhonePrivateFiles.write(PrivateFiles.memoryCache, try? JSONEncoder().encode(cache))
         }
-        said = said.mapValues { texts in texts.filter { !gone.needles.matches($0) && !gone.reaches(text: $0, at: Date().timeIntervalSince1970) } }
+        said = said.mapValues { texts in texts.filter { !gone.took($0) && !gone.needles.matches($0) && !gone.reaches(text: $0, at: Date().timeIntervalSince1970) } }
     }
 
     /// `settingToo`: Delete All (the setting goes back to Auto, as every setting goes back to its default).

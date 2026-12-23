@@ -114,7 +114,7 @@ public enum MemoryScreenText {
     /// What the tap removes, counted with what is ticked ("1 thing goes." / "4 things go.").
     public static func going(_ n: Int) -> String { n == 1 ? "1 thing goes." : "\(n) things go." }
     /// What Forget cannot promise, said on the sheet, in Limits and in PRIVACY's memory paragraph.
-    public static let otherWords = "She may still hold this in other words. If it comes back, say \u{2018}forget that\u{2019} again and that goes too."
+    public static let otherWords = "She may still hold this in other words. If it comes back, you can forget it here too."
     /// The sheet's first moment, while the plan is worked out off the main actor (MemoryPlanLoad).
     public static let preparing = "Working out what goes\u{2026}"
     /// The tap found the store changed since the sheet: nothing went, and the sheet now shows the new plan.

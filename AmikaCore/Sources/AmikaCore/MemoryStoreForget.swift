@@ -29,6 +29,9 @@ public struct MemoryForgotten: Sendable, Equatable {
     public internal(set) var asking: String?
     /// The turns that went because they asked aloud ([]: the screen's Forget): what else those turns left goes too.
     public internal(set) var spokenTurns: [String] = []
+    /// A spoken Forget: the message and the facts that went, in their words. A copy of exactly these goes too (`took`).
+    var words: [String] = []
+    public func took(_ text: String) -> Bool { words.contains { MemoryStore.fold($0) == MemoryStore.fold(text) } }
     /// How many things it removed that the sheet listed: the facts (a thread with no fact counts once) and the lines
     /// of talk ("Removed 3.").
     public var removed: Int {
@@ -787,39 +790,25 @@ extension MemoryStore {
         return (MemoryRules.keyFor(words, kind), text)
     }
 
-    /// A spoken Forget's own rows here (MemoryForgetSaid.swift), in its transaction: the turns that went by id with their
-    /// owed marks and take-back rows, the sources of what went, and every other turn that says it by its words when
-    /// `forgetsTranscript`. `but`: the message that asks, which stays. The listeners hear of it once it commits.
+    /// A spoken Forget's own rows here (MemoryForgetSaid.swift), in its transaction: the turns `turnIds` with their owed
+    /// marks and take-back rows, and the sources of the facts that went. By id only: no other turn goes for its words (it
+    /// may be a flagged one). `but`: the message that asks, which stays. The listeners hear of it once it commits.
     func forgetTurnsSaid(keys: [String], words: [String], turnIds: Set<String>, but asking: String?) throws {
-        try Self.memoized {
-            var needles = Self.forgetNeedles(words)
-            needles.naming = try namingTerms()
-            var ids = turnIds
-            if transcriptWords, !turnIds.isEmpty {
-                for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
-                    if let id = row[0].text, row[1...3].contains(where: { needles.matches($0.text ?? "") }) { ids.insert(id) }
-                }
+        var rows: [String: [[MemoryValue]]] = [:]
+        for id in turnIds.sorted() {
+            try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
+            for table in ["turns", "owed", "takeback", "fact_source"] {
+                guard let columns = MemoryStore.forgetColumns.first(where: { $0.table == table })?.columns else { continue }
+                rows[table, default: []] += try read("SELECT \(columns) FROM \(table) WHERE turn_id = ?", [.text(id)])
+                try write("DELETE FROM \(table) WHERE turn_id = ?", [.text(id)])
             }
-            if let asking { ids.remove(asking) }
-            var rows: [String: [[MemoryValue]]] = [:]
-            for id in ids.sorted() {
-                try write("INSERT OR IGNORE INTO forgotten_turns (turn_id) VALUES (?)", [.text(id)])
-                for table in ["turns", "owed", "takeback", "fact_source"] {
-                    let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
-                    rows[table, default: []] += try read("SELECT \(columns) FROM \(table) WHERE turn_id = ?", [.text(id)])
-                    try write("DELETE FROM \(table) WHERE turn_id = ?", [.text(id)])
-                }
-            }
-            for key in keys { try write("DELETE FROM fact_source WHERE key = ?", [.text(key)]) }
-            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where needles.matches(row[1].text ?? "") {
-                try write("DELETE FROM takeback WHERE rowid = ?", [row[0]])
-            }
-            var out = MemoryForgotten(key: keys.first ?? "said", turnIds: ids.sorted(), rows: rows)
-            (out.needles, out.epoch, out.keys) = (needles, ForgetListeners.shared.epoch(self), keys)
-            (out.asking, out.spokenTurns) = (asking, turnIds.sorted())
-            forgetOwed = true
-            ForgetListeners.shared.hold(self, out)
         }
+        for key in keys { try write("DELETE FROM fact_source WHERE key = ?", [.text(key)]) }
+        var out = MemoryForgotten(key: keys.first ?? "said", turnIds: turnIds.sorted(), rows: rows)
+        (out.epoch, out.keys, out.words) = (ForgetListeners.shared.epoch(self), keys, words)
+        (out.asking, out.spokenTurns) = (asking, turnIds.sorted())
+        forgetOwed = true
+        ForgetListeners.shared.hold(self, out)
     }
 
     /// Undo within the screen's 10 seconds: the rows go back as they were (their ids too).

@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-OUTSIDE = {"AVAudioApplication", "AlarmManager", "BGTaskScheduler", "KSCrash", "MXMetricManager", "NSApplication",
+OUTSIDE = {"AVAudioApplication", "AlarmManager", "BGTaskScheduler", "ControlCenter", "KSCrash", "MXMetricManager", "NSApplication",
            "NSWorkspace", "UIApplication", "URLCache", "URLSession", "WKApplication", "WidgetCenter", "XCUIDevice"}
 DECLARED = re.compile(r"\b(?:class|struct|enum|actor|typealias)\s+([A-Z]\w*)")
 USED = re.compile(r"(?<![\w.])([A-Z]\w*)\.shared\b")
