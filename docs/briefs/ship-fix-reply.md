@@ -115,12 +115,49 @@ that is why 30 drags never reached `artPackStatus`; it must open `.appearance`. 
   one-minute first reply after a return. An inference from the code: not measured; why iOS ends the app that
   fast (her mind's memory in the background?) was not looked at.
 
+## 8 (sent later). Home with the keyboard up: the app
+
+- Cause, by code: with her whole figure her page kept its resting height while the keyboard was up
+  (`bodyHeight: keyboardUp && restHeight > 0 ? restHeight : visible`), so the message field at its foot was a
+  screen below what the keyboard left and the page scrolled to it: her head off the top. Nothing brought the
+  page back after a send.
+- Fix: `PhoneViews.swift` HomeView: her page is the visible height with the keyboard up too (she is drawn smaller
+  above it: shrink, not pin); the page rests on the message field (`HomeCare.rest`, `HomeStageViews.swift`) when
+  the keyboard comes up and after each line of theirs; in care the page follows the card (fix 3); the app going
+  to the background puts the keyboard away.
+- Bites: `ShipFixHomeKeyboardTests` (2). Mac: `HomeKeyboardUITests`, 2 tests, three text sizes each, with and
+  without the card.
+- Not changed: her portrait page (accessibility text sizes, or full body off): her face there is 0.6 of the
+  window and is still pushed up by the keyboard; the field is kept above it. Build 51 had no fix 3: whether the
+  crisis-card case on the phone is now right is not measured.
+
+## 9 (sent later). The Setup card stays on Home: the app
+
+- Cause: the card leaves Home only when her mind and the Watch are both done; a Watch "not answering now" kept
+  the whole card for days.
+- Fix: `SetupStatus.homeLine` (AmikaCore): her mind done and the Watch not: one line, "Apple Watch: Amika is on
+  your Watch but not answering now", with Hide. A tap opens the whole card (the sheet Show all already used),
+  where Try again is. `SetupViews.swift` SetupCard / foldedLine. With her mind not ready the whole card stays.
+- Bites: `SetupHomeLineTests` (4). The line keeps the identifiers `setupCardShowAll` and `setupCardHide`, which
+  EasySetupUITests' audit walks look for with her mind ready; whether those walks still pass is not run.
+
+## 10 (sent later). "Good morning. It's 8am." at 11:10: the app, a line never replaced
+
+- Not a wrong clock: the card made its time when Home was last drawn (`let now = Date()` in the card's body) and
+  nothing drew it again. The time text carries minutes when there are any, so "8am" was drawn at 8:00 exactly.
+  At 11:10 the morning window (four hours after quiet hours end) was still open, so the card stayed.
+- Fix: Home hands the card the time, renewed every 30 s and on each return to the front (`PhoneViews.swift`
+  clockTick; `HeartRelay.swift` MorningHomeCard `now`); `MorningCard.shows` (AmikaCore) ends the card at noon,
+  her line for the day or not. The slot is unchanged: one text, `morningHomeText`.
+- Bites: `MorningCardTests` (4). No Mac test: the card is off under `-AmikaUITest`.
+
 ## Also
 
 - Watch Talk never tappable: no file and line came; not traced.
 - No app crash or hang was found behind the tests that print "started" and never end; settings-art's is the
   walker looking under Her Mind. checkup and the pack pass: not traced.
 
-Mac tests to probe (7; none new for 7, its rule is tested on Linux): HeardWholeClipTests (1), HomeCareLineUITests (2), CrisisUITests
-testTheCardIsUpWhileHerReplyIsStillStreaming, FirstDayUITests test05ImportHerArtFromAFileReplacesTheStandIn,
-OneLookSurfacesTests testWithAPackEverySurfaceShowsThePack, HomeFullBodyUITests (the plan changed under it).
+Mac tests to probe (8): HeardWholeClipTests (1), HomeKeyboardUITests (2), HomeCareLineUITests (2),
+CrisisUITests testTheCardIsUpWhileHerReplyIsStillStreaming, FirstDayUITests
+test05ImportHerArtFromAFileReplacesTheStandIn, OneLookSurfacesTests testWithAPackEverySurfaceShowsThePack.
+Also at risk from 8 and 9, if a slot is free: HomeFullBodyUITests, EasySetupUITests' audit walks.

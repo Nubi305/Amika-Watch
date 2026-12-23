@@ -84,3 +84,13 @@ Rejected: not stated.
 A pin that counts how often a short name occurs in a slice of a Swift source file fails when the name also appears in other text. In WordsHoldTests.swift, `between.components(separatedBy: "asked").count == 3` failed with `Expectation failed: (between.components(separatedBy: "asked").count → 12) == 3`; a regex count of `[(, ]asked[,)]` gave 5, not 2. Fix: rename the stream to a name unused in that function (`rawWords`) and count that name instead.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L902 tool","c4cabdc5:L915 tool","c4cabdc5:L921 tool"],"by":["claude-code"]} -->
+
+## D-85405 Ship-fix 7: 'Her mind is ready' notice shows once per download
+Decision: the 'Her mind is ready' notice shows once per download and stays hidden across launches (AmikaCore/Sources/AmikaCore/MindReadyNotice.swift; glue in AmikaPhone/Onboarding/PhoneSetup.swift). Why: the old rule showed it whenever her mind went from not ready to ready while the app ran, and every launch starts not ready until her file is checked, so the notice came back on each launch, days after the download. Rejected: keeping the in-memory not-ready-to-ready edge rule.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1043 agent","c4cabdc5:L1054 agent","c4cabdc5:L1076 agent"],"by":["claude-code"]} -->
+
+## F-tools-85403 checkpoint rejects --summary; the positional form exited 1 and saved nothing
+node .context-librarian/cli.mjs checkpoint --summary "..." --next "..." (unverified) failed with unknown flag --summary for checkpoint; see node .context-librarian/cli.mjs checkpoint --help (unverified). Retried with the text as a positional argument and `--next`; it exited 1 and printed the command's usage text, and nothing was saved. The worker recorded its state in the reply file and the commit message instead.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L981 tool","c4cabdc5:L985 agent","c4cabdc5:L986 tool"],"by":["claude-code"]} -->
