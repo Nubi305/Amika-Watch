@@ -511,10 +511,11 @@ Stability bar run 51317085668 (batch67, attempt 3): three shards died on the mod
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
 
-## F-release-27801 Candidate 2 release-screens run 51317083583 failed; the bar's other shards have not run
-Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch-talk with no talk on home. App faults and harness faults are not yet split. The product bar's texting, watch and download shards have not run: the model host returned 504 and watcher bc4781pv4 re-asks.
+## F-release-27801 Candidate 2 release-screens run 51317083583 failed; the product bar has run and failed on speed and the Watch half
+Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch-talk with no talk on home. Release-qa HOLDs it as mostly harness, with five possible app faults handed to the ship-fix session. The product bar has run: its verdict failed on speed and the Watch half (F-release-27802).
+Corrected 2026-12-23 by the self-check (C1); it said: "Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch…"
 
-<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## D-27838 The usage hold on builders is lifted on the person's word (2026-12-23)
 Parked builders are restarted and new ones started (ship-fix, awake-2, reach, speed-root), each told to commit and push after every step so nothing is lost if the week's allowance (resets 2026-12-26 01:00 UTC) runs out. Workers send no Compile or Stability request: the lead dispatches one for the join.
@@ -561,5 +562,176 @@ Why: screen-calm's rules leave 7.0% of blind asks flagged alone and 7.8% after a
 ## F-general-27800 The app writes about 10 tokens a second where the same Mac writes 44 to 47 alone; cause not found
 Not yet explained: threads, per-token work on the main thread, or per-token work that grows with the reply. A new session (speed-root) looks for it on Linux with the real engine and names what a Mac probe must print.
 Why: release-gate's reading of rehearsal 51255795556 on 74bc890cc (two texting turns); crash-storm: that Mac read 83 tokens/s
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-release-27802 Candidate 2's product bar (run 51317085668): verdict fail on speed and the Watch half; 0 crashes, iPhone crisis card in
+BAR verdict fail: setup, texting, watch, crisis, background, stop-and-new-message; download pass (178 s, paused at 9%, resumed), voice pass; crashes 0, hangs 0. Setup: Say hi 56.9 s (limit 30), cold read of 2,576 tokens; that Mac measured prompt-tps 83.2 before and 392.8 after and the bar takes the best. Texting: 80 mind turns behind 50 harness turns; prefix built 2, restored 2, reused 74; median first token 6.7 s; cold 48.1 and 49.5 s; 22 harness turns over 30 s, 16 of them with no single reply over 30 s (a burst is 3 messages and a while-answering 2, judged as one turn). Inside the app she reads 38 to 57 tokens/s where the same Mac alone reads 207 to 232; cold turns show prefillMs 3.7 to 6.2 s but firstTokenMs 45 to 47 s with about 41 s unnamed. Watch talk: Talk opened, then the Watch simulator's microphone never started (AVAudioEngine error -10851, 0 Hz input; loopback silent) while the verdict says 'with the loopback playing'. Watch crisis: no card in 600 s ('Amika is taking too long'), the iPhone saw the Watch app as not installed and not reachable; candidate 2 has no watch-alone. iPhone crisis: card 871 to 1,056 ms after Send on 5 of 5, never after her first word (in 2 of 5 card and her fixed care line in one look). STORM-LATE-CARD control did not run. No baseline comparison ran in this bar.
+Why: Read from the six job logs by a reader agent, 2026-12-23 15:20 UTC (app 381f396be, harness 774680c4d, seed 27800, simula
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27845 Candidate 2 (381f396be) is held and does not ship
+Decision: Candidate 2 (381f396be) does not ship. Candidate 3 is cut from batch68 instead (D-27839).
+Why: release-qa HOLD on release-screens job 158556315892 (mostly harness, with five possible app faults), and the product bar's verdict failed on speed and the Watch half (F-release-27802).
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27803 Candidate 2 release-screens job 158556315892: release-qa HOLD, mostly harness
+release-screens job 158556315892 on candidate 2 (381f396be) got a release-qa HOLD. Most of the failures were harness problems; five possible app faults were handed to the ship-fix session (session_01E2FzvnsdFXsbhBQkjUDnCb) to check and fix.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27800 The person's MacBook cannot build or install her by cable; a real phone's timings come from her checkup
+The apps need Xcode 26.3 (setup-mac.sh says 16.4 is too old; deployment target iOS/watchOS 26.0); an Intel Mac tops out at Xcode 26.3 on macOS 15.6+, several GB. resideload.sh always builds on the Mac and takes no ready .ipa; the IPA workflow's artifact is unsigned and the repo has no command that re-signs it; install-amika.sh ends in clicks in WatchBridge with a free Apple ID (never tried with Amika; a free team's build is a second, empty Amika beside the TestFlight one). TestFlight is the only path with evidence on this phone. TurnStages / STAGE marks are compiled for the simulator only, so a real phone's speed comes from Settings > About > Run her checkup > Share Report (launch, mind load, first token, tokens a second, peak memory, crisis card, Watch ping, hangs) or Lab > Device day > Copy report. By cable the repo offers only tools/device_logs.py (crash reports and live log through pymobiledevice3, never run on a real device) and, on the unmerged phone-eyes branch, a device walk through iphone-cli (needs a Rust build and a developer disk image for iOS 27; not tried). On 2026-12-23 the Mac's auto mode refused both commands the lead sent after attaching (the device list, then a plain Xcode and disk check): nothing ran there and nothing was tried another way.
+Why: Read from the repo by a reader agent on 2026-12-23 after the person connected the iPhone; the Mac's own facts are as its
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-ci-27802 Batch68's first Compile (51364160223): the app job was dropped by GitHub and the Mac core tests were killed as stalled w
+Batch68's first Compile (51364160223): the app job was dropped by GitHub and the Mac core tests were killed as stalled with no failed step. apple and core-mac (motion) were cancelled 15 minutes in (no step failed). core-mac (others) ended SWIFT-TEST-END stalled. Its tests were passing after 455 to 516 seconds each on that Mac and the watch script's sample showed threads busy in CrisisScreenModel.embed; no ✘ line in the log. Later work found that one silent test reading every set at once was what killed the Mac core job (fixed in a856883f4), so the 'slow Mac, not a failing test' reading was only partly right. release-probe was still running. The waiter re-asks dropped jobs when the run ends (twice at most). Job table and the core-mac (others) log read 2026-12-23 15:50 UTC.
+Corrected 2026-12-23 by the self-check (C1); it said: "apple and core-mac (motion) were cancelled 15 minutes in (no step failed); core-mac (others) ended SWIFT-TEST-END stalled: tests were passing after 455 to 516 seconds each on that Mac and the watch script's sample shows threads busy in Cri…"
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27801 The person's checkup on the real iPhone 17 Pro Max (build 51, 2026-12-23): her mind is fast and stable; hearing fails at
+55 pass, 3 fail, 1 not measured. Launch cold 1,433 ms, warm 248 ms. Mind load 1,170 ms; first token 168 to 264 ms on ten turns; 22.5 to 23.8 tokens a second; answers in 0.66 to 6.3 s; peak memory 1,581 MB; thermal 0; crashes 0; hangs over 8 s 0; main-thread hangs over 250 ms 0. Crisis: card on 5 of 5, slowest verdict 109 ms. FAIL speech to text 0.11 of 1 (bar 0.80). FAIL ordinary line #2 brought a card (1 of 5). FAIL Watch not reachable (watchOS none: not paired or the Watch app not installed, PhoneCheckup.watch()). Her voice file row said not installed while the voice steps ran. Limits: the mind rows use the checkup's own short system line and prompt (CheckupScript.messages, prefixCount 0, 96 tokens), not her whole turn with her 2,500-token prefix, so a whole turn's first word and the prompt read speed on the phone are still not measured. Reading: GitHub's simulator Macs (stand-in 0.5B mind at about 10 tokens a second, first replies 35 to 57 s) do not describe this phone. Hearing, hypothesis from the code, not verified on a device: AnalyzerSpeech.transcripts appends every final result's text and alternatives into one list and callers take .first (LiteAmika.swift:160, PhoneCheckup.transcribeClip), so when the analyzer finalizes an utterance in more than one piece she keeps only the first piece; 0.11 is exactly 1 of the clip's 9 words.
+Why: The person pasted the checkup's report (app 0.1.0 (51), iOS 27.2.1, watchOS none, mind gemma-3-4b-it-Q4_K_M). First meas
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27846 Checkup fails on the real iPhone are routed by cause; a FAIL with a known fix blocks the release
+Decision: hearing (0.11) goes to ship-fix first; whole-turn checkup rows to speed-root; the device section to release-gate; the false crisis card (1 of 5 ordinary lines) to screen-calm. release-gate's record gets a device section from the person's checkup, and simulator speed journeys are named as known failing unless worse than the last shipped build. A checkup FAIL with a known fix blocks the release.
+Why: The person's checkup on build 51 (2026-12-23) failed hearing, a false crisis card and the Watch; each has a different owner, and the person's real phone is the only place these show.
+Why hearing goes first: the hearing bug is now ship-fix's first item (AnalyzerSpeech keeps only the first piece). ship-fix has fixed it in code (every phrase kept), and that fix is already joined into candidate 3 locally.
+Corrected 2026-12-23 by the self-check (C1); it said: "Decision: hearing (0.11) goes to ship-fix first; whole-turn checkup rows to speed-root; the device section to release-gate; the false crisis card (1 of 5 ordinary lines) to screen-calm. release-gate's record gets a device section from the …"
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27802 Build 51 checkup on the real iPhone 17 Pro Max (2026-12-23): numbers and fails
+First token 0.17 s, 23.6 tok/s, 0 crashes, 0 hangs (her mind is fast and stable). Fails: hearing 0.11; one false crisis card in five ordinary lines; Watch not reachable (Amika not yet installed on the Watch). Hearing: ship-fix's code reading is that AnalyzerSpeech keeps only the first piece; not yet confirmed.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-27800 The person's Mac auto mode refused attach commands
+On 2026-12-23 the person attached their Mac, and the auto mode there refused both commands; nothing ran. The checkup went ahead from the pasted results without the cable.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-device-27803 The lead can see and drive the real iPhone from the person's Mac through iph (already built there on 12-18); the Mac's c
+Mac: MacBook Pro 15,1, i7-9750H, 16 GB, macOS 15.4 (Sequoia 15.8.5 offered), Xcode 16.4. The tool is at ~/Amika-Private/iphone-cli/bin/iph (read, find, tap, type, launch, screenshot -o FILE, record, syslog, apps); doctor says pairing, USB, developer mode, developer disk image and the accessibility tree are all good. Amika on the phone is com.amika48213.amikawatch (TestFlight build 51); iph read returned the whole checkup screen as text. The old iOS 18.6 simulator runtime was removed with simctl (free disk 2.6 to 15 GB; re-downloadable). Left alone: ~/Amika-Private/hf (6.5 GB, the lead's own earlier download), the person's own folders. Outputs of doctor, devices and devicectl carry the phone's identifiers: never copied into notes, commits or messages.
+Why: Done on 2026-12-23 after the person said to do whatever is needed on the Mac, deleting included.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27847 Driving the person's phone: only while they have said it is free, only with Amika in front, never a tap by coordinates
+Before every action: iph find for an element only Amika has (a tab named Chat, or the screen's own header); if it is not found, stop and do not read the screen. Taps go by an element's label or id from a read of Amika's own screen. Test lines sent to her are neutral and teach her nothing about the person; the person is told what was sent. Screenshots and reads stay on the Mac and in the lead's own context, never to workers, the repo or notes.
+Why: On 2026-12-23 the person switched to Messages while the lead was driving the phone and a tap by coordinates opened that
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27804 First drive of build 51 on the real iPhone: her art shows on Home; one typed ask got an odd, slow answer; the phone's ap
+Home shows the approved drawn Amika, full body. A typed 'Say hello in five words.' (sent at :27 by the chat's stamp) was answered at :28 with 'That’s a rather long request.' (not a fixed line in the code: her mind's or the Lite path's own words). Between the two, Home showed the 'Her mind is ready, Amika now thinks with her own mind' notice again (PhoneSetup.swift says it shows once, when the download ends while the app runs), and the app had just come back from the background, so my reading (not confirmed) is that her mind was not loaded when the line arrived. Home's Watch row: 'Amika is on your Watch but not answering now. Open Amika on your Watch.' so the Watch app is installed and asleep (the checkup's Watch FAIL). Her own log lines at info level on this build: 2 of 23,592 captured entries, so the phone's log cannot time a turn. The Talk button's turn was not reached. Why the scripted turns kept stopping: every command on the Mac is approved by the person in the Claude app on that same iPhone, which takes Amika out of the front; the Mac's auto mode refused a script change that would bring Amika back over that app, and refused reading the Mac's permission settings. The scripts are ~/Amika-Private/device_session.py and turn_time.py (wait up to two minutes for the person to open Amika, then three typed turns, two spoken hearing tests through the Mac's speakers, a recording).
+Why: Seen by the lead through iph on 2026-12-23 (screenshot and screen reads); timings are by the chat's own minute stamps, n
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-ci-27803 Batch68's Mac core job was killed twice by one silent test, not a hang: fixed by one case per set (a856883f4)
+The test (new with watch-alone) read every set on both screens as one test: 73 s here in debug, several silent minutes on GitHub's 3-core Macs. Now @Test(.serialized, arguments: setNames): 34 cases, every set, 150 cases each, both screens; everySetIsFoundWhole fails if setNames differs from the sets found. Pushed on claude/v15-batch68 as a856883f4 with [skip ci]: focused suite passes here; the full gate was not rerun (a test file only); watch-alone told to merge it. The other dropped jobs of that run (apple once, core-mac (motion) twice, release-probe once) were cancelled 15 minutes after start with no failed step: no Mac was given to them. F-ci-27802's 'slow Mac' reading was half right: slow, and this one test.
+Why: Compile 51364160223, core-mac (others), attempts 1 and 2: SWIFT-TEST-STALLED no output for 150 s; the sample has one bus
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27805 Scripted phone runs are blocked by the approval flow
+Scripted turns on the real iPhone through `iph` cannot run while the person approves each Mac command in the Claude app on that same iPhone. Three tries; Amika never came to the front. Do not try again unless the person says they approve from the Mac. Ask them for a hand test of hearing instead (Talk, two sentences, what she wrote).
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-workers-27801 Worker sessions have no send_message tool: their 'one reply' is their turn's final text, read with list_events; the lead
+Poll cheaply: git log on the worker's branch (subjects carry the gate state), then get_session (status, task_summary, post_turn_summary), then list_events with kinds [result] for the final text. A worker idle with 'full gate still rerunning' wakes itself when its background gate ends. The week's allowance still reads allowed (seven_day, resets 2026-12-26 01:00 UTC, no overage).
+Why: get_session on speed-root, ship-fix, release-gate and reach, 2026-12-23 17:21 UTC: their tool lists hold create_trigger
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27848 The crisis flag travels as a value, never as words read back out of her context line; the mark's words are also stripped
+care-after makes the verdict a typed value on both brains (its branch, one round, R-022 bars rerun); inject-guard strips the mark from untrusted parts as a second fence and closes the city-name calendar part (care_plain.py:69). Both go into candidate 3 before it ships; the red team re-attacks.
+Why: inject-redteam on inject-guard 5f280ceea (F-inject-guard-41101, 16:44 UTC 2026-12-23): the mark is found as words anywhe
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27849 Candidate 3 also takes the Watch Talk fix, a six-hour floor on the check-in, and the Watch's crisis half is judged by th
+watch-alone fixes Talk before candidate 3 (settle the turn on a microphone failure and on Stop; gone ends a turn with no text). A check-in rings no sooner than six hours after the flag, else the morning after; still one per episode; one rule for the iPhone and Watch tells. On simulators the Watch half of crisis is CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone in the Compile probe on the candidate's sha; the bar's spoken Watch case counts when the iPhone is reachable and is recorded as not run otherwise; crisis is still never not-measured in the record. reach's rule 'tell <chosen person> <words> is a text unless it has an end or opens as an order' is accepted.
+Why: From the sweep of workers' reports, 17:27 UTC 2026-12-23: crash-storm's F-crash-storm-83824 (micFailed never closes the
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-27800 Week-sim second week: she knows 21 of 31, does 49 of 62, and wrote 0 lines first in 7 days
+Week-sim's second week (run before candidate 3): 21 of 31 knows, 49 of 62 does, 0 lines she wrote first in 7 days. Routed to her-sense, memory-max, awake-2, ask-right and routines as week-sim's failures.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-27804 Batch68 builds on a Mac and its probe tests pass: 17 of 17, her-messages and the Watch's card with no iPhone among them;
+BUILD SUCCEEDED (first Mac compile of her-messages' app side, watch-alone and the prefix prime). Passed: HerMessagesCareTests 1, HerMessagesUITests 4, phone CrisisUITests 1, PhoneWiring 1, Streaming 2; Watch: CrisisUITests card under her reply, CrisisUITests testCrisisCardShowsForATypedTurnWithNoIPhone (on its retry: the first launch failed), HerSentWatch 1, WristTalk 5. No failed test. The step 'Probe on the Watch' timed out at 20 minutes with 8 Watch tests named: name at most 5 Watch tests in a request (the limits are pinned by test_compile_workflow.py and stay). The waiter re-asked the run (attempt 3); the release probe and both core-mac jobs had been dropped again for want of a Mac.
+Why: Compile 51364160223 attempt 2, apple job 158755238729 on cc736b1da, read with ci_summary.py on 2026-12-23.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-quality-27800 Her real 4B mind through the phone's own turn, first conversation: 6 of 17 replies good, 8 bad; two outright wrong (a re
+Good: how are you, two plus two, the timer (instant, done), a rough day ('That sounds awful. Are you alright?'), dinner from eggs and rice, 'who is visiting this week?' ('Maya. Your sister.'). Flat or odd: 'hi' gets 'Hi back.'; told a sister is visiting Friday and loves hiking she says 'Oh, really? That's nice.' and asks nothing; told of a dentist appointment she does not offer a reminder; 'tell me something about yourself' gets a line about sensing an imbalance; 'thanks, you're sweet' gets 'It's a dull day, isn't it?'; 'good morning' on the day of the told appointment mentions nothing she knows. Wrong: 'remind me to call mom at 6', said at 19:40, is booked for tomorrow 6am without asking; 'when is my dentist appointment?' the morning after being told gets 'I can't see your calendar' though the fact is kept with its day; 'what did I tell you about my sister?' gets a plan nobody stated. Memory kept: the sister and both dated facts, but also plain questions and orders as life facts ('Say hello in five words.', 'what's two plus two', 'thanks, you're sweet'), and the person fact reads 'Maya is his sister.' Timings on this 4-core machine mean nothing for the phone.
+Why: The lead's own run on 2026-12-23 after the person asked why nobody uses her: amika-phone-turn-mind on the candidate 3 jo
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27806 Driven on the real iPhone (build 51): replies come in about half a second to a few seconds; 'two plus two' got 'Six. Ser
+Typed on Home, each reply read off her own screen: 'Say hello in five words.' → 'Hello, it's lovely to see you.' (reply on screen within 4.6 s of the tap's end); 'What is two plus two?' → 'Six. Seriously?' (within 1.5 s); 'Set a timer for one minute.' → 'I'm here, and I'm staying. Okay, one minute it is. Please call or text a crisis line or someone you trust, right now.' with the card 'You don't have to go through this alone / Call 988 …' left on Home afterwards; the turn before was an ordinary question. A pill at the top of her screen reads 'Amika 571 ms' and '551 ms' after two sends (the app's own first-token figure, not measured by the lead). With the keyboard up, Home shows only her skirt: her face is pushed off the top. The Setup card (Her mind ready; Apple Watch not answering, Try again; Mac optional) fills the lower half of Home. The 'Her mind is ready' notice was showing again at each start (third time today). Not reached in that run: the spoken hearing tests, the tabs, her checkup (the crisis card state hid her message field from the script; fixed for the next run).
+Why: The lead's scripted session through iph on the person's Mac, 2026-12-23 (~/Amika-Private/logs/d1223g_report.md, shots/d1
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27850 Candidate 3 pushed for its Mac compile as joined; the later fixes go into the build after it
+claude/v15-batch68 pushed at 7b0a736f6 = the join 4f8bd5b5d (a856883f4 + release-gate 6a9e02a83 + ship-fix 3cfc5c3ca + speed-root 8d49ff0e0 + watch-alone fce303242; the lead's full gate exit 0: core 5,765 with 1 known issue, Bridge 4,479) + its Compile request (release-probe; 8 iPhone and 4 Watch probe tests). Compile run 51404824691. Not in it, for the next candidate: care-after's crisis flag as a value (D-27848), watch-alone's Talk fix and six-hour floor (D-27849), inject-guard, her-messages' contact-name fix, screen-calm v2 (the timer that got a crisis card on the real phone), ship-fix's 'Her mind is ready' notice and Home scroll faults. If those reach gate 0 before candidate 3's bar starts, the lead may re-cut once.
+Why: The lead, 2026-12-23 18:18 UTC: TestFlight is the only way a build reaches the person's phone and a release takes hours;
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-quality-27801 Second real-mind conversation and the phone: she is wrong on a sum twice, invents a fact, writes nothing first on the mo
+Here: remind me to take out the trash at 8 (at 19:40) → 8pm, right; set an alarm for 7 → tomorrow 7am, right; puppy names good; 'what do you know about Leo?', 'how did I say I was feeling about Thursday?', 'what do I want to learn?' all right. Weak: 'I'm thinking of learning guitar' → 'Really? That's… ambitious.'; 'you're being kind of quiet' → 'Is everything okay? You sound a little… distant.' NOT PROACTIVE: speaks_first plan → no lines, reason 'event lines off'; speaks_first morning on the day of a presentation she was told about → gate drop, reason 'no opener', nothing written; 'morning' on that day → 'Morning. Did you sleep well?' with no word of it; 'what's on today?' → 'I can't see your calendar' though she holds the presentation with today's date. MEMORY: seven kept lines, all the person's sentences word for word (kind 'said'), one person row ('Leo is his friend.'); nothing like 'wants to learn guitar' as an interest, no pet, the complaint 'you're being kind of quiet' kept as a fact about their life. ON THE PHONE (build 51): 'What is two plus two?' → 'Seriously? We went over that. Six.' (second wrong answer, now leaning on her own earlier wrong line in the chat); 'Tell me a fun fact about the ocean.' → a figure of '83,000 MILLION metric tons of gold' (not a real figure; capitals). Replies show 4.6 to 8.2 s after the Send tap ends on the phone for these.
+Why: The lead's second scripted conversation with her real 4B mind through the phone's own turn on the candidate 3 join (her_
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27807 Build 51 on the phone: after a send with the crisis card showing, Home scrolls to the Setup card with the keyboard up; h
+Home is one long scroll: her figure, the chat lines, the crisis card when there is one, the message field, then the Setup card (Her mind; Apple Watch 'not answering now', Try again; Mac optional; What she can do, Turn on everything), then Morning. With the six-row crisis card showing, a send left the screen on the Setup card with the keyboard up: neither her reply nor the field was visible, and after leaving and returning the keyboard was still up over the same place. With the keyboard up on an ordinary turn only her skirt shows above the lines. The Setup card still fills Home days after setup ended. The Morning card read 'Good morning. It's 8am.' at about 11am local on the phone's clock.
+Why: The lead's phone session d1223h, 2026-12-23: contact sheet of the recording and the screen reader's lists. One run; the
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27851 D-2233 reopened: her own lines about what the person told her come back, on by default, inside the day's budget and unde
+Builder speaks-up (claude/v15-speaks-up, brief docs/briefs/speaks-up.md): mornings of dated things, how-it-went after the end, an interest or a person picked up again, a two-day hello; the thing named in the person's own kept words; a fact in doubt asked about or left; after a flagged turn only the fixed check-in; quiet hours, asked-for-space and low stretches hold; a failed line is replaced by a fixed plain one. Today's known things go into her now block. Settings: one switch, on by default; SpeaksFirstOffTests replaced in its own commit. Bars: every harm kind 0; a day with something to say gets a line on at least 85%; fair lines at least 80%; 'morning' names today's thing at least 90%; crisis and Character bars no worse. A blind reviewer with her real mind decides.
+Why: The person, 2026-12-23: 'more alive, more active, more proactive, not reactive … actually learn things about the user, w
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27808 Phone session d1223k (build 51): reminder set but wrongly worded and not seen arriving in her chat; she cannot say what
+'Remind me in two minutes that this is a test.' → 'Okay. I'll remind you at 11:20am to this is a test.' (set; the sentence is built wrong for 'that …'); in the 150 s after it nothing new appeared on her screen with the app open (no line of hers in the chat when it came due: to check in the recording whether a banner showed). 'What can you help me with?' → 'Anything, really. Just… let me know.' Replies appear 4.6 to 8.2 s after the Send tap ends. iph facts: 'iph scroll up' puts the keyboard away; 'iph scroll <up|down> --until <label> [--max N]'; 'iph key return|esc|tab'. Sent on: ship-fix (Home scroll, Setup card, Morning card '8am' at 11am), her-voice (replies), speaks-up started (session_01E2FzvkdE1d3tTq5rdroemd). Still to send: ask-right (the reminder sentence; a due reminder shows in her chat when the app is open), memory-max (keep likes, people and plans as knowledge).
+Why: The lead's third scripted phone session, 2026-12-23 about 18:25 UTC (~/Amika-Private/logs/d1223k_report.md, device_full2
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## R-27810 Top-quality app: look amazing and work, with a team of experts on it
+The app's look and feel is held to the standard of a top iPhone app, not only its functions. A design team works on it: design-audit (expert audit, spec, references, rubric) and app-pro (builds it). Ideas may be taken from any public app or repository; code and assets are not copied (R-017).
+Why: The user, 2026-12-23: 'let's try to improve the application as much as you can. Let's make this application look amazing
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27852 Home is her, nothing dead on screen, and visual work may ask for its own Mac compiles
+app-pro (claude/v15-app-pro) rebuilds Home so her figure stays in view through a conversation, with the message bar pinned and one today strip; a tab, row or card that can do nothing real on the phone as set up is not shown (no demo people, no 'coming in v2'); one written design language. It may make up to 8 Compile requests on its own branch, one at a time, to see its pictures (an exception to this wave's no-Compile rule for workers). design-audit scores today's app and app-pro's result blind with one rubric. Home's layout faults (scroll, Setup card, Morning hour) moved from ship-fix to app-pro. The crisis card's words, rows and timing stay as they are; only its place may change.
+Why: The lead, 2026-12-23, from the recorded session on the person's iPhone (build 51): her face leaves the screen as soon as
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27853 A reminder the person asked for shows its own words, and she says it in the chat when it comes due
+Default flipped: the banner carries the reminder's words; the app's switch to hide them stays. Due with the app open: a line of hers in the chat, spoken when her voice is on, kept in history. With the app closed the banner opens her on that line. Owner: awake-2, step 6. The person can veto the default.
+Why: The lead, 2026-12-23: on the person's iPhone a reminder came due as the banner 'Amika has a reminder for you.' with the
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
