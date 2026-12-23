@@ -741,3 +741,9 @@ VOID: 'she heard nothing, twice' (d1223k talk 1 and 2) proves nothing about her 
 Why: The lead, 2026-12-23 18:30 to 18:50 UTC: 'osascript get volume settings' on the Mac read 'output volume:0 … output muted
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-device-27810 Spoken Talk on the real phone (build 51) gave nothing in two tests with the Mac's sound on
+'Testing, one, two, three.' (3.7 s) and a two-sentence line (7.4 s): 'Listening... Tap to cancel' stayed about 25 s after the speech, then left; no 'You:' line, no reply (0 of 4 and 0 of 19 words). The Mac was put back to muted, volume 0. Her own Forget button took back one test line ('Tell me a fun fact about the ocean.'); then the person opened another app and the run paused; left in her Chat from the lead's test lines unless the run resumes: 'Tell me a fun fact about the moon.', 'He likes the moon', 'His interest in the moon is lasting'. Sent to ship-fix (item 6: an empty transcript and listening that never ends are not explained by the every-phrase fix). Compile 51404824691: GitHub dropped apple, release-probe and core-mac (motion) at 18:33 for want of a Mac runner; the waiter re-asks.
+Why: The lead's run d1223n, 2026-12-23 18:38 UTC (device_more.py): Mac unmuted at volume 85 beside the phone, 'say' at 165 wo
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
