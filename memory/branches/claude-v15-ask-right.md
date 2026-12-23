@@ -191,4 +191,40 @@ Finding: `git merge --no-edit 7b971b613` was refused with `error: Your local cha
 ## F-tests-86502 swift test will not build when a test file is edited mid-build
 Finding: a `swift test` run fails with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/HandsStep5Tests.swift' was modified during the build` when a test file is edited while the build is running. Starting a second `swift test` while an earlier one still ran (pgrep showed pids 4814 and 5171) gave counts that could not be trusted; it was rerun cleanly. Wait for the run's exit file before editing.
 
-<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2863 tool","76835555:L2868 tool","76835555:L2898 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L2863 tool","76835555:L2868 tool","76835555:L2898 agent"],"missed":["2026-12-23 known_failure"],"by":["claude-code"]} -->
+
+## D-86510 ask-right step 5 (d): a message with no words asks what it should say
+Decision: "send a text to Priya Rao" with no words asks what it should say; it no longer opens an empty message. The pinned row in HandsComposeErrandsTests was changed.
+Why: the old pinned row opened an empty message to Priya Rao, which is what lost the message on the real-task run (commit 76f8da18b subject and body).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3265 agent","76835555:L3286 agent"],"by":["claude-code"]} -->
+
+## D-86511 ask-right step 5 (a)(c): carried words are screened alone before any order acts
+Decision: the words an order would carry (a list's items, a message's body, a reminder's thing) are screened alone before any action, and kept as said.
+Why: the lead's order for step 5, after review-70 scored step 4 at 77.7% right and found six crisis-vet probes (a card line inside a message or list frame) acting where the shipped code kept them (evals/ask_right/README.md step 5 section).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3250 agent","76835555:L3844 agent","76835555:L3866 agent"],"by":["claude-code"]} -->
+
+## F-build-86505 ask-right step 5 build and suite numbers
+Hands suites (filter `Hands|AwaitBound|LateFlag|RouteMirror|Slot|Compose|MoreWays|PhoneTurn|Bench|Music|Spoken`) passed 814 tests in 185 suites at commit fae6b6b44 and earlier. Full gate check_all.sh was NOT run on any step 5 commit (commit subjects say so). Full AmikaCore and crisis probe scoring not yet done for step 5.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3647 tool","76835555:L3772 tool","76835555:L3930 tool"],"by":["claude-code"]} -->
+
+## F-hands-86511 fresh5_heldout is no longer blind after one scoring and a fix
+The held-out quarter evals/ask_right/fresh5_heldout.jsonl (30 lines, 22 asks) was scored once: 12 right, 2 wrong, 2 asked, 6 talk (before the fix). A rule for 'the polite end after a name' was then added (commit fae6b6b44) and the set re-scored: 14 right, 0 wrong. Any number on this set from now on is tuning, not held-out. A new blind set is needed for a held-out claim.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3664 tool","76835555:L3941 tool","76835555:L3776 agent"],"by":["claude-code"]} -->
+
+## F-tools-86501 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash tool moves a foreground command to the background when it runs past its limit. With no timeout set, the limit is 120 s: a swift build sent this way returned "Command did not complete within its 120s timeout and was moved to the background (ID: bid6sg1aa)" (L3546). A call with a 600000 ms timeout is moved at 600 s. Either way the output keeps going in the background file; read that file with Read or wait for it, and do not start a second copy.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3546 tool","76835555:L3552 agent"],"by":["claude-code"]} -->
+
+## F-tools-86502 rsync is not installed in this container
+Tried: `rsync -a --exclude .build AmikaCore $S/mut/` to copy the package for mutation runs. Error: `/bin/bash: line 1: rsync: command not found`. Worked instead: `tar -C AmikaCore --exclude=./.build -cf - . | tar -C $S/mut/AmikaCore -xf -`, then MUTATE_ROOT pointed at the copy.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L3234 tool","76835555:L3238 agent"],"by":["claude-code"]} -->
