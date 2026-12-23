@@ -140,3 +140,37 @@ The art status row is ArtPackRow (AmikaPhone/Views/HerLookViews.swift:27), with 
 On claude/v15-release-gate at 6a9e02a83 (not merged): `CHECKUP_EXCUSED` in .github/scripts/storm_screens.py excuses these checkup fails: 'launch cold', 'file: her mind', 'mind load', 'mind answered in', 'mind first token', 'mind tokens per second', and 'main-thread hangs over 250 ms' (the last is judged on the person's phone). .github/scripts/release_device.py: the `## Device` section of docs/releases/<build>.md quotes the newest checkup the person shared; it is of an earlier build than the candidate, so it never shows the candidate works. Each failed check needs an answer line: 'fixed by <40-char commit>' (commit must be in the candidate, not the failing build) or 'no fix known, <why>'. Crisis is never excused.
 
 <!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L666 tool","2e1aa9dc:L676 tool"],"by":["claude-code"]} -->
+
+## D-46404 Release-qa Job A on candidate 3 (7b0a736f6): NOT YET until the harness is fixed
+Decision: candidate 3 (`claude/v15-batch68` at `7b0a736f6`) gets NOT YET from the Job A harness review. Seven MUSTs: (1) a Watch microphone 'not measured' needs outside-the-app proof; (2) the median alone cannot excuse slow turns; (3) a pass-to-fail on time alone cannot be excused; (4) hang set-asides need a ceiling; (5) the Talk walker must fail on a second tap; (6) checkup 'fixed by' must name the test that covers it; (7) the 600-line cap must never drop crisis or not-measured lines.
+Why: the lead's report from the person's iPhone (build 51): a plain timer ask got the crisis card once, and speech heard nothing, twice. The harness excuses could hide real app failures.
+Why: the Watch microphone "not measured" proof is weak. The `STORM-WATCHMIC` line holding `-10851` or `0 Hz` comes from the Watch simulator's system log, which includes the Amika process's own audio engine. An app that sets up its audio session wrongly, with its engine failing on `-10851`, could be recorded "not measured: harness". The "lost if it passed last release" guard never bites because the watch journey has never passed.
+Why: the speed excuse uses the median alone, which hides a tail. 20 of 50 turns at 90 s against 5 of 50 last release, with the same median, is judged "not slower".
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["2e1aa9dc:L749 agent","2e1aa9dc:L768 agent"],"by":["claude-code"]} -->
+
+## D-46405 Release-gate 0faf5cc4a answers the seven MUSTs; release-qa recheck gives MERGE on each
+Decision: all seven MUSTs MERGE on claude/v15-release-gate at 0faf5cc4a. The record checker (release_check.py, release_speed.py, release_device.py) should judge candidate 4's record itself. If candidate 4's screens ran on the older harness, MUSTs 4, 5 and 7 are applied by hand from the log.
+Why: each guard switched off in a scratch copy made a named test fail (268 focused tests pass on Linux). Nothing was run on a Mac.
+Why (MUST 1 merges): the guards switched off were the record's proof check and the bar's outside-the-app control. Tests `test_an_unmeasured_watch_needs_evidence_that_did_not_come_through_the_app` and `test_the_apps_own_audio_errors_never_excuse_its_microphone` failed when they were switched off.
+Why (MUST 2 merges): switching off the slow-tenth and late-turns guards made `test_slow_turns_that_the_median_hides_are_refused` fail, in both parts.
+Why (MUST 3 merges): switching off the "passed last release" refusal made `test_a_worse_journey_is_refused` fail, and switching off the compare-with-every-shipped-release check made `test_a_little_slower_each_release_is_refused` fail.
+Why (MUST 4 merges): switching off the hang set-aside ceiling made `test_a_stop_is_set_aside_only_when_the_tests_automation_alone_was_at_work` fail.
+Why (MUST 5 merges): switching off the fail-on-tap-count-over-1 rule was caught, and the failing test's docstring names MUST 5.
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["2e1aa9dc:L848 tool","2e1aa9dc:L853 agent","2e1aa9dc:L863 agent"],"by":["claude-code"]} -->
+
+## F-ship-46410 A Watch microphone that never started is not proof of a simulator fault by itself
+The STORM-WATCHMIC lines include the Amika app's own audio engine errors (`-10851`, `0 Hz`), so an app that sets its audio session up wrongly gives the same line. Proof must come from outside the app: a bare input probe with no app of ours, or the bar's control line. Example control lines: `STORM-MICCONTROL where=watch permission=granted rate=0 started=false frames=0 peak=0.000 error=no-input-format` beside `STORM-MICCONTROL where=iphone permission=granted rate=48000 started=true frames=480000 peak=0.745 error=none`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L725 agent","2e1aa9dc:L822 tool","2e1aa9dc:L831 tool","2e1aa9dc:L863 agent"],"by":["claude-code"]} -->
+
+## F-ship-46411 The bar's voice journey covers clean audio only, not the live microphone
+The bar's voice journey plays a recorded clip into the Watch simulator's loopback input; the app hears it, her reply comes back, and the bar times it. It measures speech to text on a clip, the turn, and her spoken reply. It does not measure a real voice, room noise, the tap click, or when listening stops. A simulator voice pass counts only as 'clip path works'; the live path stays not measured until the person's phone hears a spoken line on the fix.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L863 agent"],"by":["claude-code"]} -->
+
+## F-tools-46403 Read another branch's fixes without touching the working tree
+Fetch with `git fetch -q origin claude/v15-release-gate`, read the fix commits with git show, and run the focused tests in a git worktree at that ref. This keeps the release-qa working tree clean for its notes commits.
+
+<!-- librarian {"since":"2026-12-23","evidence":["2e1aa9dc:L804 agent","2e1aa9dc:L829 agent"],"by":["claude-code"]} -->
