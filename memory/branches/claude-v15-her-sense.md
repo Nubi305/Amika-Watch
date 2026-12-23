@@ -85,7 +85,7 @@ Full gate exit 0 on 887553311 (lead 5ffe331cd merged). week-sim: every hands mis
 ## F-tests-28701 #expect with a throwing call still fails with try in front; bind the call to a let first
 Tried: #expect(try !texts(s).contains("flight") && texts(s).contains("galway"), ...) (unverified) in AmikaCore/Tests/AmikaCoreTests/HandsMemoryTests.swift failed the Swift build with `macro expansion #expect:1:211: error: call can throw, but it is executed in a non-throwing autoclosure`. Worked: put `let left = try texts(s)` on its own line, then #expect(!left.contains("flight") && left.contains("galway"), ...) (unverified).
 
-<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1044 agent","d044ffb1:L1074 tool","d044ffb1:L1083 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1044 agent","d044ffb1:L1074 tool","d044ffb1:L1083 agent"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## D-28705 Her-sense merge of the lead's 7704343e7: one speaks-first budget, the lead's side kept in the conflicts
 Decision: On the merge of the lead's 7704343e7 into claude/v15-her-sense, the conflicted speaks-first files were resolved to the lead's side by script (SpeaksFirst.swift, PhoneProactive.swift, HowItWentTests.swift, ProactiveReserveTests.swift, SpeaksFirstAskBackTests.swift). Her-sense keeps only the lead's single budget (ProactiveGate.dailyBudget via the ProactiveDial presets), adds the Settings footer `SpeaksFirstPlan.budgetFooter`, and defaults to 4.
@@ -167,3 +167,14 @@ Why: the reviewer's check-in gap at budget 0 was traced on day 1; the check-in w
 `SpeaksFirstOffTests.noScreenHasASwitchForThem` (AmikaCore/Tests/AmikaCoreTests/SpeaksFirstOffTests.swift) reads every .swift file under AmikaPhone and AmikaWatch and fails if any contains `speaksFirstFollowUpsToggle`, `She asks how things went`, `eventLines:`, `eventLinesDefault` or `amika.speaksFirst.followUps`. A comment containing `eventLinesDefault` in AmikaPhone/Interaction/HeartRelay.swift made the full gate exit 1 on 5be8dc118. Fix: reword the comment (now 'on by default (her-sense)'); the gate then passed at 6fed3bad0. Do not write these words in app source, even in comments.
 
 <!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L1966 agent","d044ffb1:L1967 tool","d044ffb1:L1971 agent","d044ffb1:L1984 agent"],"by":["claude-code"]} -->
+
+## D-28709 her-sense: eventLinesWait removed from the speaks-first ledger
+Decision: `eventLinesWait` is removed from SpeaksFirst.swift in the review-69 fixes (commit 856d75e33).
+Why: the care episode already holds those lines (the agent's commit message).
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L2361 agent"],"by":["claude-code"]} -->
+
+## F-tests-28704 Filtered AmikaCore Swift tests run in parallel shards after one build
+Method: `swift build --build-tests` once, then one swift test --skip-build --filter "<name>" (unverified) per filter, each under `timeout 540`, with its own log. Helper script: scratchpad `shards.sh` (bash shards.sh "HandsMemory|SpeaksFirst" (unverified)). Used for the review-69 suites; the shell helper prints the recorded issues and the run totals.
+
+<!-- librarian {"since":"2026-12-22","evidence":["d044ffb1:L2202 tool","d044ffb1:L2289 tool","d044ffb1:L2307 tool"],"by":["claude-code"]} -->
