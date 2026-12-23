@@ -16,8 +16,10 @@ final class StormWatchScreensUITests: XCTestCase {
         deadline = Date().addingTimeInterval(300)
     }
 
-    private func poll(until done: () -> Bool) -> Bool {
-        while Date() < deadline {
+    /// `within`: at most this much of the time all the waits share, so that one surface leaves some for the next.
+    private func poll(within seconds: TimeInterval = 300, until done: () -> Bool) -> Bool {
+        let last = min(deadline, Date().addingTimeInterval(seconds))
+        while Date() < last {
             answerAlert()
             if done() { return true }
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
@@ -25,13 +27,35 @@ final class StormWatchScreensUITests: XCTestCase {
         return false
     }
 
-    /// As StormWatchBarUITests answers it.
+    private var alertTaps: [String: Int] = [:]  // per alert (its words and buttons), how often it was answered
+
+    /// The alert's words and its buttons' names, on one line.
+    private func words(of alert: XCUIElement) -> (words: String, buttons: [String]) {
+        let said = ([alert.label] + alert.staticTexts.allElementsBoundByIndex.prefix(4).map { $0.label }).joined(separator: " / ")
+        return (String(said.prefix(160)).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'"),
+                alert.buttons.allElementsBoundByIndex.map { String($0.label.prefix(30)) })
+    }
+
+    /// As StormWatchBarUITests answers it, and printed the first time: run 51317083583 answered fifteen in one pass and its
+    /// log never said which. One that stays gets its other buttons in turn, each twice at most, and is then left alone.
     private func answerAlert() {
         let alert = carousel.alerts.firstMatch
         guard alert.exists else { return }
-        let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-        if let allow { allow.tap() } else { alert.buttons.allElementsBoundByIndex.last?.tap() }
-        print("SCREENS-WATCH alert answered")
+        let buttons = alert.buttons.allElementsBoundByIndex.filter { $0.exists }
+        let (said, names) = words(of: alert)
+        let key = said + names.joined(separator: "|")
+        let taps = alertTaps[key, default: 0]
+        alertTaps[key] = taps + 1
+        if taps == 0 { print("STORM-ALERT watch-screens pass=\(pass) words=\"\(said)\" buttons=\(names)") }
+        guard !buttons.isEmpty, taps < buttons.count * 2, names.count == buttons.count else {
+            if taps == buttons.count * 2 { print("STORM-ALERT watch-screens pass=\(pass) stays after \(taps) taps; left alone") }
+            return
+        }
+        // Allow or OK first, else the last button (watchOS puts the one that goes on there); then the others.
+        let start = ["Allow", "OK"].compactMap { names.firstIndex(of: $0) }.first ?? buttons.count - 1
+        let choice = (start + taps) % buttons.count
+        buttons[choice].tap()
+        print("SCREENS-WATCH alert answered with \"\(names[choice])\"")
     }
 
     private func missed(_ surface: String, _ reason: String) {
@@ -39,20 +63,31 @@ final class StormWatchScreensUITests: XCTestCase {
         XCTFail("\(surface): \(reason)")
     }
 
-    /// The picture, once `anchor` can be tapped: nothing of the system's is over it.
-    private func keep(_ app: XCUIApplication, _ surface: String, clear anchor: () -> Bool) {
+    /// The picture, once `anchor` can be tapped: nothing of the system's is over it. When it never can, the picture is
+    /// taken all the same, under another name so that it does not count, and the reason says which it was: an alert, with
+    /// its words, or an anchor that is not in reach with no alert there (run 51317083583 called both an alert).
+    private func keep(_ app: XCUIApplication, _ surface: String, clear anchor: XCUIElement) {
         RunLoop.current.run(until: Date().addingTimeInterval(3))  // pacing: a transition ends before the picture
-        guard poll(until: { !carousel.alerts.firstMatch.exists && anchor() }) else { return missed(surface, "covered-by-an-alert") }
+        let alert = carousel.alerts.firstMatch
+        var name = surface
+        if !poll(within: 90, until: { !alert.exists && anchor.exists && anchor.isHittable }) {
+            name = "unclear-\(surface)"
+            if alert.exists {
+                missed(surface, "covered-by-an-alert alert=\"\(words(of: alert).words)\"")
+            } else {
+                missed(surface, "anchor-not-hittable anchor-exists=\(anchor.exists) app-state=\(app.state.rawValue)")
+            }
+        }
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = "screen-\(surface)"
+        attachment.name = "screen-\(name)"
         attachment.lifetime = .keepAlways
         add(attachment)
         // For the job to print at once (storm_screens.py follow); failing that it is printed from the attachment.
         if let folder = ProcessInfo.processInfo.environment["STORM_SHOTS"], !folder.isEmpty {
-            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("screen-\(surface).png"), options: .atomic)
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("screen-\(name).png"), options: .atomic)
         }
-        print("SCREENS-TAKEN surface=\(surface)")
+        print("SCREENS-TAKEN surface=\(name)")
     }
 
     func testHomeAndTalk() {
@@ -60,19 +95,20 @@ final class StormWatchScreensUITests: XCTestCase {
         app.launch()
         // For the face, which the job takes next (storm_shots.sh), whether or not Talk was reached.
         defer { if !carousel.alerts.firstMatch.exists { print("SCREENS-WATCH pass=\(pass) no-alert-left") } }
-        let face = app.descendants(matching: .any)["amikaFace"].firstMatch
+        // Her stage, on Home's first screen: "Tap to Talk" is under the fold, so it says nothing of what covers Home.
+        let stage = app.descendants(matching: .any)["holdToTalkArea"].firstMatch
         let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
         let talk = app.buttons["talkButton"].firstMatch
-        guard poll(until: { face.exists || fromHome.exists || talk.exists }) else {
+        guard poll(until: { stage.exists || fromHome.exists || talk.exists }) else {
             missed("watch-home", "home-did-not-open")
             return missed("watch-talk", "home-did-not-open")
         }
-        keep(app, "watch-home") { fromHome.exists ? fromHome.isHittable : (talk.exists ? talk.isHittable : face.isHittable) }
+        keep(app, "watch-home", clear: stage)
         if !talk.exists {
             guard poll(until: { fromHome.exists && fromHome.isHittable }) else { return missed("watch-talk", "no-talk-on-home") }
             fromHome.tap()
         }
         guard poll(until: { talk.exists }) else { return missed("watch-talk", "talk-did-not-open") }
-        keep(app, "watch-talk") { talk.isHittable }
+        keep(app, "watch-talk", clear: talk)
     }
 }

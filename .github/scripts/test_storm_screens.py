@@ -295,6 +295,25 @@ def test_every_test_that_takes_a_surface_is_there():
     assert set(screens.TAKES) >= set(screens.IPHONE) and all(f"func {t}()" in swift for t in screens.TAKES.values())
 
 
+def test_the_watchs_picture_says_what_was_over_it_and_is_taken_anyway(tmp_path, capsys):
+    """Run 51317083583 said covered-by-an-alert in both passes with no alert left, and showed no picture."""
+    swift = (ROOT / "AmikaWatchUITests/StormWatchScreensUITests.swift").read_text()
+    keep = swift[swift.index("private func keep("):swift.index("func testHomeAndTalk")]
+    alert, other = keep.index("if alert.exists {"), keep.index("} else {")
+    assert alert < keep.index("covered-by-an-alert") < other < keep.index("anchor-not-hittable") < keep.index("app.screenshot()")
+    assert "return missed" not in keep and 'name = "unclear-' in keep and "words(of: alert)" in keep
+    assert "STORM-ALERT watch-screens" in swift and "taps < buttons.count * 2" in swift
+    # Home's anchor is on its first screen.
+    assert '"holdToTalkArea"' in swift and '.accessibilityIdentifier("holdToTalkArea")' in (ROOT / "AmikaWatch/Interaction/HoldToTalk.swift").read_text()
+    # A picture that was not clear is printed and does not count.
+    log = tmp_path / "s.log"
+    log.write_text(whole_log(skip=[("pack", "watch-home")])
+                   + "\nSCREENS-LOOK surface=unclear-watch-home device=watch pass=pack seen=none pack=0%"
+                   + '\nSCREENS-NOT-MEASURED surface=watch-home device=watch pass=pack reason=covered-by-an-alert alert="Health Access / Review"')
+    assert screens.main(["summary", "--log", str(log)]) == 1
+    assert "SCREENS-MISSING pass=pack surface=watch-home reason=covered-by-an-alert" in capsys.readouterr().out
+
+
 def test_the_excused_lines_are_the_checkups_own_names():
     swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text()
     for name in screens.CHECKUP_EXCUSED:
