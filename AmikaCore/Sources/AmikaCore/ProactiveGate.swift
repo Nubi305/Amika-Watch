@@ -59,7 +59,9 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
-    public var repeatsByDesign: Bool { self == .habit || self == .bedtime }
+    /// awake-2: a leave nudge too. Its words are its event's title and time: a class every Tuesday at 6 says the same
+    /// words each week, and the repeat rule held every one after the first for a week (found by AwakeSimTests).
+    public var repeatsByDesign: Bool { self == .habit || self == .bedtime || self == .leave }
     public var replacesUnread: Bool { self != .habit && self != .birthday && self != .bedtime }
 }
 

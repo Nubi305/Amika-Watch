@@ -103,8 +103,15 @@ enum PhoneLeaveTime {
         guard !PhoneIntentDoor.deleting else { return }
         var booked: [LeaveNudge] = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
         PhoneProactive.forget(plan.cancel)
+        // awake-2 step 4: her line written ahead for this event, when its facts still hold (AmikaCore KeptLines);
+        // read from the private file, never asked of her model here
+        var lines = PhoneKeptLines.kept
+        let linesBefore = lines
         for nudge in plan.book {
             var note = LeaveAway.notification(nudge, timeZone: .current, hideWords: hide, care: sore)
+            if let ahead = lines.leaveBody(nudge, timeZone: .current, hideWords: hide, sore: sore, care: care, now: now) {
+                note.body = ahead.body
+            }
             // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
             // a wait (the quiet window's end) is booked then, but never once their event has begun (D-66001)
             let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care,
@@ -123,6 +130,21 @@ enum PhoneLeaveTime {
             if took { booked.append(nudge) }
         }
         kept = booked
+        if lines != linesBefore { PhoneKeptLines.kept = lines }
+    }
+
+    /// awake-2 step 4: her leave lines for the next day and a half, written while the app is in front and by the
+    /// nightly task (MemoryNightTask), so a background wake has one to post. Nothing in a care episode.
+    static func writeAhead(settings: AmikaSettings) async {
+        guard on(settings), !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return }
+        let now = Date()
+        let events = await calendar.read(from: now, to: now.addingTimeInterval(KeptLines.ahead))
+        guard let events, !PhoneIntentDoor.deleting else { return }
+        let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
+        let sore = await PhoneTomorrow.sore()
+        guard !PhoneIntentDoor.deleting else { return }
+        var lines = PhoneKeptLines.kept
+        if lines.writeLeave(events: events, now: now, timeZone: .current, care: care, sore: sore) > 0 { PhoneKeptLines.kept = lines }
     }
 
     /// Review 52, MUST 2: a care episode began (a flagged turn, SpeaksFirstBook.onFlagged): the nudges booked and not

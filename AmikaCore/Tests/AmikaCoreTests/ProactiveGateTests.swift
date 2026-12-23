@@ -113,6 +113,23 @@ struct ProactiveGateTests {
 
     // MARK: repeats
 
+    /// awake-2: a weekly event keeps its title and its hour, so its leave nudge says the same words each week. It
+    /// repeats by design, as a habit's check-in does: last week's ring does not make this week's a duplicate
+    /// (the traffic a little heavier, it rings a few minutes earlier: inside the week's repeat window).
+    @Test func aWeeklyEventsLeaveNudgeIsNotADuplicateOfLastWeeks() {
+        let g = gate(ny)
+        var ledger = ProactiveLedger()
+        let words = "Leave in 10 to be at \"made-up choir\" by 6."
+        ledger.record(item("l1", .leave, at: at(2027, 3, 1, 17, 20, ny), topic: "choir", text: words, need: .timely),
+                      now: at(2027, 3, 1, 16, 0, ny))
+        let next = item("l2", .leave, at: at(2027, 3, 8, 17, 15, ny), topic: "choir", text: words, need: .timely)
+        #expect(g.check(next, ledger: ledger, now: at(2027, 3, 8, 16, 0, ny), careEpisode: false).passes)
+        #expect(ProactiveKind.leave.repeatsByDesign && !ProactiveKind.leave.counted)
+        // the guard still bites for a kind that does not repeat by design
+        let note = item("n2", .howItWent, at: at(2027, 3, 8, 17, 15, ny), topic: "choir", text: words)
+        #expect(g.check(note, ledger: ledger, now: at(2027, 3, 8, 16, 0, ny), careEpisode: false).decision == .skip(.duplicate))
+    }
+
     @Test func theSameWordsAreNeverSaidTwice() {
         let g = gate(ny)
         var ledger = ProactiveLedger()

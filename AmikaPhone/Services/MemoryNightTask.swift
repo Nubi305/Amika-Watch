@@ -28,6 +28,8 @@ enum MemoryNightTask {
                 let done = await pass()
                 if done { UserDefaults.standard.set(Date(), forKey: byIOSKey) }
                 await PhoneTomorrow.night()  // her-morning: after the pass, so what it closed is not in the pack
+                // awake-2 step 4: her leave lines for tomorrow, so a wake with the app closed has one to post
+                if let settings = PhoneIntentDoor.model?.settings { await PhoneLeaveTime.writeAhead(settings: settings) }
                 finish(done)
             }
         }

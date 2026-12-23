@@ -137,7 +137,10 @@ struct AmikaPhoneApp: App {
                     await AlertsFetcher.shared.fetch()
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
-                Task { await PhoneLeaveTime.refresh(settings: model.settings) }  // remind-me item 3: leave-time nudges
+                Task {  // remind-me item 3: leave-time nudges; awake-2 step 4: her lines for them, written ahead
+                    await PhoneLeaveTime.writeAhead(settings: model.settings)
+                    await PhoneLeaveTime.refresh(settings: model.settings)
+                }
                 Task {  // research idea #7: her recaps written for their next ring; last night's sleep moves the morning
                     await PhoneMorningTrigger.checkSleep(settings: model.settings)
                     await PhoneRecap.plan(settings: model.settings)

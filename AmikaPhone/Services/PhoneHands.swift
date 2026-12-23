@@ -83,6 +83,7 @@ final class PhoneHands {
                 self?.remindContext.forget()
                 self?.placeWait.forget()  // place-remind: an address or a yes she waits for
                 PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
+                PhoneKeptLines.careBegan()  // awake-2 step 4: no line written before a care episode is posted in it
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
