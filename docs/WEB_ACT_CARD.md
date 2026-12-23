@@ -25,6 +25,9 @@ I? Say yes and I will.` With nothing entered: `..., with nothing typed.`
 
 1. The site, first and largest. It is a host name only, never a link.
 2. The button's name, in quotes.
+   The "button" is whatever is pressed: a button, or a box, a tab or a link that is not a plain link on the
+   site (docs/WEB_EYES.md, "What is a press"). Each press has its own card; a ticked box then shows as a value
+   on the card of the button that sends its form.
 3. Every value, label and value, none cut off: a long list scrolls (the Watch too). A ticked box reads "on" or
    "off". If `values` is empty, the words "Nothing typed".
 4. Two answers: Yes and No. No default, no timer that says yes. After `seconds` the card closes as a no.

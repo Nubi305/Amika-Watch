@@ -272,6 +272,10 @@ class Tool:
     # What an approval card shows for a held call, as plain fields for the apps (docs/WEB_ACT_CARD.md): built from
     # the held arguments, so the hold's digest covers every one of them. It rides on the held outcome as `card`.
     card: Optional[Callable[[Mapping[str, Any]], dict]] = None
+    # Web-act: a call that is really another tool's (a click on a button is `web_submit`'s press). Asked before this
+    # tool's own "ask first" is raised, so a press is asked about once, by its card; the tool named goes through
+    # the whole gate itself, so nothing is let through by this. It reads, never acts; a failure means "no".
+    becomes: Optional[Callable[[Mapping[str, Any], "ToolContext"], Optional[str]]] = None
 
     def __post_init__(self):
         if not NAME.match(self.name):
@@ -512,6 +516,16 @@ class Hands:
             return Outcome("refused", NOT_FROM_THEM, name)
         if not tool.read_only and self.in_care(now):
             return Outcome("care", CRISIS, name)
+        if tool.becomes is not None:
+            try:
+                self.ctx.turn = turn
+                other = tool.becomes(args, self.ctx)
+            except Exception:  # noqa: BLE001 - a tool's failure never takes the host down
+                other = None
+            finally:
+                self.ctx.turn = None
+            if other and other != name and self.registry.get(other) is not None:
+                return self.call(other, args, turn, args_flagged)
         also = tool.also_uses(args) if tool.also_uses is not None else None
         also_asks = also is not None and self.gate(also) == "ask" and trusted  # not theirs: nothing held (it refuses)
         if g == "ask" or tool.confirm or also_asks:

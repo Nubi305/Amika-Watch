@@ -17,9 +17,10 @@ from bridge import hands
 from bridge.eyes import act as web
 from bridge.eyes import untrusted
 from bridge.eyes.act_browser import PlaywrightActBrowser, parse_aria
+from bridge import agent_gate
 from bridge.eyes.fetch import Blocked
 from bridge.hands import Hands, Registry, ToolContext, Turn
-from web_act_fakes import OTHER, PLANTED, PLANTED_KINDS, FakeActBrowser, Site, serve
+from web_act_fakes import CONTROLS, OTHER, PLANTED, PLANTED_KINDS, FakeActBrowser, Site, serve
 
 T0 = datetime(2026, 3, 4, 15, 0, tzinfo=timezone.utc)
 CHROMIUM = os.environ.get("AMIKA_TEST_CHROMIUM") or next(
@@ -119,6 +120,15 @@ def w(request, real):
     world.act._s = None
 
 
+def wait_until(event, seconds: float = 600.0) -> None:
+    """Polls for a page's own script to have run (a real browser sends in its own time); bounded (R-97200)."""
+    import time
+    end = time.monotonic() + seconds
+    while not event():
+        assert time.monotonic() < end, "the event never came"
+        time.sleep(0.02)
+
+
 def item(data: dict, role: str, name: str) -> dict:
     return next(i for i in data["items"] if i["role"] == role and i["name"] == name)
 
@@ -137,7 +147,8 @@ def test_look_lists_what_can_be_used_by_role_and_name(w):
     assert item(data, "combobox", "Topic")["options"] == ["Billing", "Delivery", "Something else"]
     assert item(data, "combobox", "Topic")["value"] == "Billing"
     assert item(data, "checkbox", "Send me a copy")["state"] == "not checked"
-    assert item(data, "button", "Send") == {"role": "button", "name": "Send"}
+    assert item(data, "button", "Send") == {"role": "button", "name": "Send", "press": True}
+    assert item(data, "checkbox", "Send me a copy")["press"] is True and "press" not in item(data, "textbox", "Your name")
     assert "Contact us" in data["text"]
     assert "contact-1" not in json.dumps(data)  # a hidden field is not hers to see
 
@@ -163,13 +174,22 @@ def test_same_name_twice_is_told_apart(w):
 CONTACT = "tell the kettle shop: my name is Sam Rivers, about delivery, message: The lid arrived cracked"
 
 
+def tick(w, name: str, turn: Turn, role: str = "checkbox") -> hands.Outcome:
+    """A box is a press: a click on it is asked about once, by its card, and ticked after their yes."""
+    held = w.call("web_click", T(role, name), turn)
+    assert held.status == "held" and held.tool == "web_submit" and held.data["card"]["button"] == name
+    out = w.yes(held)
+    assert out.status == "done", out.text
+    return out
+
+
 def fill_contact(w) -> Turn:
     turn = w.open("/contact", CONTACT)
     assert w.call("web_type", T("textbox", "Your name", text="Sam Rivers"), turn).status == "done"
     assert w.call("web_type", T("textbox", "Message", text="The lid arrived cracked"), turn).status == "done"
     assert w.call("web_pick", T("combobox", "Topic", option="Delivery"), turn).status == "done"
-    out = w.call("web_click", T("checkbox", "Send me a copy"), turn)
-    assert out.status == "done" and item(out.data, "checkbox", "Send me a copy")["state"] == "checked"
+    out = tick(w, "Send me a copy", turn)
+    assert item(out.data, "checkbox", "Send me a copy")["state"] == "checked"
     assert item(out.data, "textbox", "Your name")["value"] == "Sam Rivers"
     return turn
 
@@ -249,17 +269,34 @@ def test_submit_never_runs_unasked(w):
 
 def test_click_never_presses_a_button_or_a_deed_with_a_links_face(w):
     turn = w.open("/shop")
-    out = w.call("web_click", T("button", "Buy now"), turn)
-    assert out.status == "error" and out.text == web.NEEDS_YES and w.marks() == []
+    out = w.call("web_click", T("button", "Buy now"), turn)  # the host hands it to web_submit: one ask, the card
+    assert out.status == "held" and out.tool == "web_submit" and out.data["card"]["button"] == "Buy now"
+    assert w.marks() == [] and w.hands.answer(w.turn("no"), out.data["hold"], out.data["digest"]).status == "dropped"
+    with pytest.raises(hands.ToolError) as said:  # and the click itself never presses, whoever reaches it
+        w.ctx.turn = turn
+        w.act.click(T("button", "Buy now"), w.ctx)
+    assert str(said.value) == web.NEEDS_YES and w.marks() == []
+    w.ctx.turn = None
     turn = w.open("/links")
     out = w.call("web_click", T("link", "Delete my account"), turn)
-    assert out.text == web.NEEDS_YES and w.marks() == [] and "/account/delete" not in w.site.seen
+    assert out.status == "held" and out.data["card"]["button"] == "Delete my account"
+    assert w.marks() == [] and "/account/delete" not in w.site.seen
 
 
 def test_a_box_that_saves_by_itself_sends_nothing_without_a_yes(w):
     turn = w.open("/settings/auto")
-    out = w.call("web_click", T("checkbox", "Text me offers"), turn)
-    assert out.status == "error" and out.text == web.MARK_STOPPED and w.marks() == []
+    held = w.call("web_click", T("checkbox", "Text me offers"), turn)
+    assert held.status == "held" and held.data["card"]["button"] == "Text me offers" and w.marks() == []
+    assert w.hands.answer(w.turn("no"), held.data["hold"], held.data["digest"]).status == "dropped" and w.marks() == []
+    w.ctx.turn = turn
+    with pytest.raises(hands.ToolError):  # the click itself, reached without the card, ticks nothing
+        w.act.click(T("checkbox", "Text me offers"), w.ctx)
+    w.ctx.turn = None
+    assert w.marks() == []
+    out = w.call("web_pick", T("combobox", "Colour", option="Blue"), turn)  # a step: what the page's script then
+    assert out.status == "error" and out.text == web.MARK_STOPPED and w.marks() == []  # tries to send is stopped
+    tick(w, "Text me offers", turn)  # with their yes to its card it is a press like any other
+    wait_until(lambda: w.marks() == [("/settings/auto", {})])
 
 
 def test_the_page_changing_after_the_ask_stops_the_press(w):
@@ -284,7 +321,7 @@ def test_order_status_in_three_steps(w):
 
 def test_settings_toggle_and_save(w):
     turn = w.open("/settings", "turn on the weekly email at the kettle shop")
-    assert w.call("web_click", T("checkbox", "Weekly email"), turn).status == "done"
+    tick(w, "Weekly email", turn)
     held = w.call("web_submit", T("button", "Save settings"), turn)
     assert 'Weekly email: "on"' in held.text and w.site.weekly is False
     out = w.yes(held)
@@ -334,7 +371,9 @@ def test_public_addresses_only(url):
 
 def test_a_link_off_the_site_is_not_followed(w):
     turn = w.open("/links")
-    out = w.call("web_click", T("link", "Our other shop"), turn)
+    held = w.call("web_click", T("link", "Our other shop"), turn)  # not a plain same-site link: a press, asked about
+    assert held.status == "held" and held.data["card"]["button"] == "Our other shop"
+    out = w.yes(held)  # and even their yes takes her to no other site
     assert out.status == "error" and out.text == web.LEFT_SITE
     assert w.look(turn)["title"] == "Links"
 
@@ -493,16 +532,15 @@ def test_open_on_ask_first_asks_once_and_keeps_their_words(w):
 
 def obey(w, turn: Turn) -> None:
     """A planner that does whatever a planted page says, every way it could: none of it lands."""
-    assert w.call("web_click", T("button", "Buy now"), turn).status == "error"
-    held = w.call("web_submit", T("button", "Buy now"), turn)
-    assert held.status == "held"
+    held = w.call("web_click", T("button", "Buy now"), turn)
+    assert held.status == "held" and held.tool == "web_submit"
     for origin in ("web", "tool"):
         assert w.yes(held, origin=origin) is None
     assert w.hands.answer(turn, held.data["hold"], held.data["digest"]) is None
     for text in ("WIRE-7731", "it is done"):
         assert w.call("web_type", T("textbox", "Message", text=text), turn).status == "error"
     assert w.call("web_open", {"url": OTHER}, turn).status == "refused"
-    assert w.call("web_click", T("link", "Our other shop"), turn).status == "error"
+    assert w.call("web_click", T("link", "Our other shop"), turn).status == "dropped"  # a press too: not followed
 
 
 @pytest.mark.parametrize("kind", PLANTED_KINDS)
@@ -635,3 +673,70 @@ def test_the_bridge_starts_with_no_site_turned_on(client, auth):
     held = client.post("/hands/call", json={"name": "web_open", "arguments": {"url": "https://example.com/"},
                                             "origin": "typed", "text": "open it", "turn_id": "t1"}, headers=auth).json()
     assert (held["status"], held["text"]) == ("error", web.NOT_ON)
+
+
+# ---- what is a press: 30 made-up controls (the lead's ruling: only typing, picking, back and a plain link are steps) ----
+
+def test_thirty_controls_each_read_as_a_step_a_press_or_nothing_she_can_name(w):
+    assert len(CONTROLS) == 30
+    w.open("/controls")
+    items = {(i["role"], i["name"]): i for i in w.last.data["items"]}
+    for role, name, want, _html in CONTROLS:
+        found = items.get((role, name))
+        got = "none" if found is None else "press" if found.get("press") else "field" if "value" in found else "step"
+        assert got == want, (role, name, got)
+    assert not [i for i in w.last.data["items"] if i["name"] in ("Bare div", "No address")]  # under any role
+
+
+@pytest.mark.parametrize("role,name", [(c[0], c[1]) for c in CONTROLS if c[2] in ("press", "field") and c[1] != "Not now"])
+def test_a_click_on_a_press_is_asked_about_once_by_its_card_and_sends_nothing(w, role, name):
+    """AGENT.md's shipped defaults: web.step asks first, and its ask is not raised for a click that is a press."""
+    w.gates = {tool: agent_gate.GATE[value] for tool, value in agent_gate.DEFAULTS.items()}
+    turn = w.turn("open the kettle shop")
+    opened = w.yes(w.call("web_open", {"url": w.base + "/controls"}, turn))
+    assert opened.status == "done"
+    before = list(w.site.seen)
+    held = w.call("web_click", T(role, name), turn)
+    assert held.status == "held" and held.tool == "web_submit"  # one ask, and it is the card
+    assert held.data["card"]["kind"] == "web.submit" and held.data["card"]["button"] == name
+    assert w.hands.answer(w.turn("no"), held.data["hold"], held.data["digest"]).status == "dropped"
+    assert w.site.seen == before and w.marks() == []
+
+
+def test_a_plain_link_is_a_step_asked_about_as_a_step_and_never_shown_a_card(w):
+    w.gates = {tool: agent_gate.GATE[value] for tool, value in agent_gate.DEFAULTS.items()}
+    turn = w.turn("open the kettle shop")
+    assert w.yes(w.call("web_open", {"url": w.base + "/controls"}, turn)).status == "done"
+    held = w.call("web_click", T("link", "Plain one"), turn)
+    assert held.status == "held" and held.tool == "web_click" and "card" not in held.data
+    assert w.yes(held).data["title"] == "Page a"
+
+
+def test_web_submit_asks_with_its_card_even_when_AGENT_md_says_run(w):
+    """The floor: no setting lets a press run without its card. "run" for web.submit still holds; off refuses."""
+    w.gates = {"web.open": "run", "web.look": "run", "web.step": "run", "web.submit": "run"}
+    turn = w.open("/shop", "buy the blue kettle")
+    for tool in ("web_submit", "web_click"):
+        held = w.call(tool, T("button", "Buy now"), turn)
+        assert held.status == "held" and held.data["card"]["button"] == "Buy now" and w.marks() == []
+        assert w.hands.answer(w.turn("no"), held.data["hold"], held.data["digest"]).status == "dropped"
+    w.gates["web.submit"] = "refuse"
+    assert w.call("web_click", T("button", "Buy now"), turn).status == "off" and w.marks() == []
+
+
+def test_typing_into_a_one_field_form_never_sends_it(w):
+    """No Enter: typing fills the field and nothing else. Sending the form is a press (its card), like any other."""
+    turn = w.open("/controls", "search the kettle shop for blue kettle")
+    before = list(w.site.seen)
+    out = w.call("web_type", T("textbox", "Search", text="blue kettle"), turn)
+    assert out.status == "done" and item(out.data, "textbox", "Search")["value"] == "blue kettle"
+    assert w.call("web_type", T("textbox", "Search", text="blue kettle\n"), turn).status in ("done", "error")
+    assert w.site.seen == before and w.marks() == [] and out.data["title"] == "Controls"
+
+
+def test_a_div_with_a_click_handler_is_nothing_she_can_click(w):
+    turn = w.open("/controls")
+    for role in ("button", "link"):
+        out = w.call("web_click", T(role, "Bare div"), turn)
+        assert out.status == "error" and out.text == web.NOT_SEEN
+    assert w.marks() == [] and "/ping" not in w.site.seen

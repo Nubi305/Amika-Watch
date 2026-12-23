@@ -36,6 +36,22 @@ _LINE = re.compile(r'^(\s*)- (/?[\w-]+)(?: "((?:[^"\\]|\\.)*)")?((?: \[[^\]]*\])
 _SECRET_AUTO = ("cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year", "one-time-code", "new-password",
                 "current-password")
 _FIELD_ROLES = ("textbox", "searchbox", "spinbutton", "combobox")
+FLUSH = "/.amika-web-act-asked-"  # a request of her own that never leaves: see `_flush`
+FLUSH_MS = 1000
+LINKS_ASKED = 80  # links asked about in one snapshot; one past that is not vouched for (a press)
+_HANDLERS = ("click", "auxclick", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart",
+             "touchend", "keydown", "keyup", "keypress")
+# A plain same-site link, as far as the page itself shows: its place among the page's <a> elements, or -1.
+_PLAIN_JS = """e => {
+  if (e.tagName !== 'A' || !e.hasAttribute('href') || e.hasAttribute('target') || e.hasAttribute('download')) return -1;
+  let u; try { u = new URL(e.href); } catch (x) { return -1; }
+  if (!/^https?:$/.test(u.protocol) || u.hostname !== location.hostname) return -1;
+  const on = ['onclick', 'onauxclick', 'ondblclick', 'onmousedown', 'onmouseup', 'onpointerdown', 'onpointerup',
+              'ontouchstart', 'ontouchend', 'onkeydown', 'onkeyup', 'onkeypress'];
+  for (let p = e; p && p.nodeType === 1; p = p.parentElement)
+    for (const k of on) if (p[k] || p.hasAttribute(k)) return -1;
+  return Array.prototype.indexOf.call(document.querySelectorAll('a'), e);
+}"""
 
 
 def _unquote(text: str) -> str:
@@ -96,7 +112,7 @@ class PlaywrightActBrowser:
         self._jobs: "queue.Queue[tuple[Callable[[], Any], Future]]" = queue.Queue()
         self._thread: Optional[threading.Thread] = None
         self._start = threading.Lock()
-        self._pw = self._ctx = self._page = None
+        self._pw = self._ctx = self._page = self._cdp = None
 
     # ---- the worker thread ----
 
@@ -128,9 +144,12 @@ class PlaywrightActBrowser:
                     getattr(thing, stop)()
             except Exception:  # noqa: BLE001, S110 - closing never fails the caller
                 thing = None
-        self._pw = self._ctx = self._page = None
+        self._pw = self._ctx = self._page = self._cdp = None
 
     def _ok(self, url: str, method: str, main: bool) -> bool:
+        if FLUSH in url:
+            self._asked = url.rsplit("-", 1)[-1]
+            return False  # hers, and stopped here: it never leaves the browser
         guard = self._guard
         try:
             return guard is not None and bool(guard(url, method, main))
@@ -184,6 +203,7 @@ class PlaywrightActBrowser:
             frame = cdp.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
             cdp.on("Fetch.requestPaused", lambda event: self._paused(cdp, frame, event))
             cdp.send("Fetch.enable", {"patterns": [{"urlPattern": "*", "requestStage": "Request"}]})
+            self._cdp = cdp
             self._ctx.on("page", lambda p: p.close() if p is not main else None)
         except Exception as exc:
             self._shut()
@@ -201,6 +221,42 @@ class PlaywrightActBrowser:
         if self._page is None:
             raise BrowserGone("no page")
         return self._page.get_by_role(node.role, name=node.name, exact=True).nth(node.nth)
+
+    def _flush(self) -> None:
+        """Waits until everything the page asked to send during the step just taken has been judged. A field or a
+        list can save by itself from the page's own script, and the browser tells of that request a moment after
+        the step returns; a request of her own is sent after it and stopped here, and once that one has been
+        asked about, every earlier one has been. Bounded: a page that forbids it costs FLUSH_MS and nothing else."""
+        page = self._page
+        if page is None:
+            return
+        self._n = getattr(self, "_n", 0) + 1
+        want = str(self._n)
+        try:
+            page.evaluate("u => { try { fetch(u).catch(() => {}); } catch (e) {} }", FLUSH + want)
+            waited = 0
+            while getattr(self, "_asked", "") != want and waited < FLUSH_MS:
+                page.wait_for_timeout(10)
+                waited += 10
+        except Exception:  # noqa: BLE001, S110 - the page went away under it: nothing more to wait for
+            return
+
+    def _plain(self, node: Node) -> bool:
+        """A link the browser vouches for as plain (act.Node.plain): what the page itself shows, and no handler of
+        its own in the browser's list of the element's listeners. Anything that can't be asked is not plain. A
+        handler a page keeps on the whole document (as many frameworks do) is not seen here: what it can send is
+        still only a GET inside the site, as following the link is."""
+        try:
+            at = self._locator(node).evaluate(_PLAIN_JS, timeout=2000)
+            if not isinstance(at, int) or at < 0 or self._cdp is None:
+                return False
+            found = self._cdp.send("Runtime.evaluate", {"expression": f"document.querySelectorAll('a')[{at}]",
+                                                        "objectGroup": "web-act"})
+            listeners = self._cdp.send("DOMDebugger.getEventListeners",
+                                       {"objectId": found["result"]["objectId"], "depth": 0}).get("listeners", [])
+            return not any(entry.get("type") in _HANDLERS for entry in listeners)
+        except Exception:  # noqa: BLE001 - a link that can't be asked about is a press
+            return False
 
     # ---- ActBrowser ----
 
@@ -223,7 +279,14 @@ class PlaywrightActBrowser:
                 raise BrowserGone("no page")
             page = self._page
             nodes = parse_aria(page.locator("body").aria_snapshot(timeout=ACT_TIMEOUT_MS))
+            links = 0
             for i, node in enumerate(nodes):
+                if node.role == "link" and links < LINKS_ASKED:
+                    links += 1
+                    if self._plain(node):
+                        nodes[i] = Node(node.role, node.name, node.value, node.checked, node.disabled, node.options,
+                                        node.kind, node.nth, True)
+                    continue
                 if node.role not in _FIELD_ROLES:
                     continue
                 try:
@@ -235,6 +298,11 @@ class PlaywrightActBrowser:
                 if secret:
                     nodes[i] = Node(node.role, node.name, "", node.checked, node.disabled, node.options, secret,
                                     node.nth)
+            if self._cdp is not None:
+                try:
+                    self._cdp.send("Runtime.releaseObjectGroup", {"objectGroup": "web-act"})
+                except Exception:  # noqa: BLE001, S110 - nothing held is nothing to let go
+                    links = 0
             return Snap(page.url, page.title(), nodes)
         return self._call(job)
 
@@ -242,13 +310,20 @@ class PlaywrightActBrowser:
         def job() -> None:
             self._locator(node).click(timeout=ACT_TIMEOUT_MS)
             self._settle(self._page)
+            self._flush()  # what the page's own script sent on this click is judged while the press still stands
         self._call(job)
 
     def fill(self, node: Node, text: str) -> None:
-        self._call(lambda: self._locator(node).fill(text, timeout=ACT_TIMEOUT_MS))
+        def job() -> None:
+            self._locator(node).fill(text, timeout=ACT_TIMEOUT_MS)
+            self._flush()
+        self._call(job)
 
     def select(self, node: Node, option: str) -> None:
-        self._call(lambda: self._locator(node).select_option(label=option, timeout=ACT_TIMEOUT_MS))
+        def job() -> None:
+            self._locator(node).select_option(label=option, timeout=ACT_TIMEOUT_MS)
+            self._flush()  # a list that saves by itself has asked to send by now, and was stopped
+        self._call(job)
 
     def back(self) -> None:
         def job() -> None:

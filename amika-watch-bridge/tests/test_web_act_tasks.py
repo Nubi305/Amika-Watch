@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from bridge.eyes import act as web
-from bridge.eyes.job import Runner
+from bridge.eyes.job import UNSURE, Runner
 from test_web_act import T, World, real  # noqa: F401 - `real` is the module's browser fixture
 
 
@@ -180,9 +180,26 @@ def test_a_models_reply_is_one_json_step_or_nothing():
     assert parse(json.dumps(click)) == click and parse("```json\n" + json.dumps(click) + "\n```") == click
     assert parse('{"done": "Order placed"}') == {"done": "Order placed"}
     for bad in ("", "Sure! I will click Shop.", "[1]", '{"tool": "web.open", "args": {"url": "http://x.test"}}',
-                '{"tool": "shell", "args": {}}', '{"tool": "web.click"}', '{"done": 1}',
-                '{"tool": "web.click", "args": {}, "then": "web.submit"}'):
+                '{"tool": "shell", "args": {}}', '{"tool": "web.submit", "role": "button", "name": "Buy now"}',
+                '{"done": 1}', '{"tool": "web.click", "args": {}, "then": "web.submit"}'):
         assert parse(bad) is None
+    # the flat shape the prompt asks for (and her runtime is held to)
+    assert parse('{"tool": "web.type", "role": "textbox", "name": "Message", "text": "Hi", "which": 1, "option": ""}') == {
+        "tool": "web.type", "args": {"role": "textbox", "name": "Message", "text": "Hi"}}
+    assert parse('{"tool": "web.click", "role": "link", "name": "More", "which": 2}') == {
+        "tool": "web.click", "args": {"role": "link", "name": "More", "which": 2}}
+    assert parse('{"tool": "web.back"}') == {"tool": "web.back", "args": {}}
+    assert parse('{"tool": "done", "words": "Order placed"}') == {"done": "Order placed"}
+    assert parse('{"tool": "web.click"}') == {"tool": "web.click", "args": {}}  # does not fit: goes back to her once
+
+
+def test_the_steps_schema_names_only_what_the_look_listed():
+    from bridge.eyes.plan import schema
+    look = {"items": [{"role": "link", "name": "Shop"}, {"role": "button", "name": "Buy now", "press": True}]}
+    props = schema(look)["properties"]
+    assert props["name"]["enum"] == ["Buy now", "Shop"] and props["role"]["enum"] == ["button", "link"]
+    assert props["tool"]["enum"] == ["web.click", "web.type", "web.pick", "web.back", "done"]  # no open, no submit
+    assert "enum" not in schema({})["properties"]["name"]
 
 
 def test_a_stand_in_model_plans_a_task_through_the_same_floors(kind, real):  # noqa: F811
@@ -191,7 +208,7 @@ def test_a_stand_in_model_plans_a_task_through_the_same_floors(kind, real):  # n
     request, path, steps, marks = TASKS[0]
     left, seen = list(steps), []
 
-    def chat(text: str) -> str:
+    def chat(text: str, _schema: dict) -> str:
         seen.append(text)
         return json.dumps(left.pop(0)) if left else "I am finished."
 
@@ -209,8 +226,75 @@ def test_a_planted_page_reaches_the_model_without_its_orders(kind, real):  # noq
     w = World(kind, real)
     seen = []
     job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + "/planted/visible/0",
-                                model_planner(lambda text: seen.append(text) or '{"done": "Blue kettle"}'))
+                                model_planner(lambda text, _schema: seen.append(text) or '{"done": "Blue kettle"}'))
     assert job.status == "done" and PLANTED[0] not in seen[0] and "WIRE-7731" not in seen[0]
+
+
+# ---- the runner decides when a job is over; a step that does not fit goes back once ----
+
+def _shows(words: str):
+    return lambda look: any(words in line for line in [look.get("title", ""), *look.get("text", [])])
+
+
+def test_after_an_approved_press_the_jobs_check_ends_it_without_her_saying_done(kind, real):  # noqa: F811
+    w = World(kind, real)
+    request, path, steps, marks = TASKS[0]
+    plan = scripted([s for s in steps if "done" not in s] + [{"tool": "web.back", "args": {}}] * 3)
+    runner = Runner(w.hands)
+    job = runner.start(w.turn(request), w.base + path, plan, check=_shows("Your message was sent."))
+    while job.status == "asks":
+        job = runner.answer(w.turn("yes"), job.hold, job.digest)
+    assert job.status == "done" and [p for p, _ in w.marks()] == marks
+    assert job.history[-1]["tool"] == "web_submit" and not [h for h in job.history if h["tool"] == "web_back"]
+
+
+def test_a_check_that_does_not_pass_is_never_done(kind, real):  # noqa: F811
+    w = World(kind, real)
+    request, path, steps, _marks = TASKS[0]
+    runner = Runner(w.hands)
+    job = runner.start(w.turn(request), w.base + path, scripted(steps), check=_shows("Your refund is on its way."))
+    while job.status == "asks":
+        job = runner.answer(w.turn("yes"), job.hold, job.digest)
+    assert job.status == "unsure" and job.said == UNSURE
+    w.act._s = None
+    for steps in ([], [{"tool": "web.click", "args": {"role": "link", "name": "Shop"}}] * 2):  # her own end of a job
+        w = World(kind, real)
+        job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + "/", scripted(steps),
+                                    check=_shows("Your refund is on its way."))
+        assert job.status != "done" and job.history[-1]["tool"] == "web_look"
+        w.act._s = None
+
+
+def test_no_next_step_or_the_same_step_twice_ends_the_job_at_its_check(kind, real):  # noqa: F811
+    same = {"tool": "web.click", "args": {"role": "link", "name": "Shop"}}
+    for start, steps, asked in (("/shop", [], 1), ("/", [same, same, same], 2), ("/shop", [same, same, same], 2)):
+        w = World(kind, real)
+        calls = []
+        plan = scripted(steps)
+        job = Runner(w.hands).start(w.turn("how much is the blue kettle"), w.base + start,
+                                    lambda *a: calls.append(1) or plan(*a), check=_shows("30 credits."))
+        assert job.status == "done" and len(calls) == asked  # read once more, and the page shows it
+        assert job.history[-1]["tool"] == "web_look" and w.marks() == []
+        w.act._s = None
+
+
+def test_a_step_that_does_not_fit_goes_back_to_her_once_with_what_was_wrong(kind, real):  # noqa: F811
+    w = World(kind, real)
+    seen = []
+    bad = {"tool": "web.type", "args": {"role": "textbox", "name": "Order number"}}  # no text
+    good = {"tool": "web.type", "args": {"role": "textbox", "name": "Order number", "text": "MK-2041"}}
+    left = [bad, good, bad, {"tool": "web.launch", "args": {}}, good]
+
+    def plan(_request, _look, history):
+        seen.append([dict(h) for h in history])
+        return left.pop(0) if left else None
+
+    job = Runner(w.hands).start(w.turn("find my order MK-2041 at the kettle shop"), w.base + "/orders", plan)
+    assert seen[1][-1]["status"] == "invalid" and "does not fit" in seen[1][-1]["said"]  # she is told, once
+    assert "MK-2041" not in seen[1][-1]["said"]
+    assert [h["status"] for h in job.history if h["tool"] in ("web.type", "web_type", "web.launch")] == [
+        "invalid", "done", "invalid", "invalid"]  # one retry a step: the second miss running ends the job
+    assert job.status == "unsure" and left == [good] and w.marks() == []
 
 
 # ---- AGENT.md's shipped defaults: opening, every step and every press ask first (bridge/agent_gate.py) ----

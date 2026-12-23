@@ -8,8 +8,14 @@ What a planner asks for is never trusted: it may have read a planted page. A cli
 sent again as `web_submit`, which the host holds: the job stops there with the ask (`Job.status == "asks"`) and
 goes on only with the person's own yes (`answer`).
 
-The deed rule: a job is "done" only when `web_check` saw the words on the page after the last act. Steps taken
-with no check that saw them are "unsure": she says what she did and that she can't say it worked.
+The deed rule: a job is "done" only when the page was read after the last act and showed it: `web_check` saw the
+planner's words, or the job's own `check` (given by whoever started it: a function of the look) passed. Steps
+taken with neither are "unsure": she says what she did and that she can't say it worked.
+
+The runner, not the planner, decides when a job is over. After an approved press has run the job's check runs, and
+the job is done if it passes. When the planner gives no next step, or the same step twice running, the page is
+read once more and the check decides between "done" and "unsure". A step that does not fit its tool's schema goes
+back to the planner once, with what was wrong; a second one running ends the job the same way.
 """
 from __future__ import annotations
 
@@ -39,58 +45,102 @@ class Job:
     history: list = field(default_factory=list)
 
 
+Check = Callable[[dict], bool]  # the job's own check: the look after an act -> does the page show it is done
+
+
+@dataclass
+class _Run:
+    planner: Planner
+    request: str
+    check: Optional[Check] = None
+    history: list = field(default_factory=list)
+    plans: int = 0
+    last: Optional[dict] = None  # the args of the call an outcome answers, kept across a hold
+    prev: Optional[dict] = None  # the step before this one: the same step twice running ends the job
+    retried: bool = False  # the step before this one did not fit its schema and went back to the planner
+
+
 class Runner:
     def __init__(self, host: hands.Hands):
         self.host = host
-        self._jobs: dict[str, tuple[Planner, str, Optional[dict], list, int]] = {}  # per device: the job a hold paused
+        self._jobs: dict[str, _Run] = {}  # per device: the job a hold paused
 
-    def start(self, turn: hands.Turn, url: str, planner: Planner) -> Job:
+    def start(self, turn: hands.Turn, url: str, planner: Planner, check: Optional[Check] = None) -> Job:
         self._jobs.pop(turn.session, None)
         out = self.host.call("web_open", {"url": url}, turn)
-        return self._go(turn, planner, turn.text, out, [], 0, None)
+        return self._go(turn, _Run(planner, turn.text, check), out)
 
     def answer(self, turn: hands.Turn, hold: Optional[str], digest: Optional[str]) -> Job:
         """The person's answer to a job's ask. Anything but their plain yes for that hold ends the job."""
-        paused = self._jobs.pop(turn.session, None)
+        run = self._jobs.pop(turn.session, None)
         out = self.host.answer(turn, hold, digest)
-        if paused is None or out is None:
+        if run is None or out is None:
             return Job("stopped", hands.DROPPED)
-        planner, request, last, history, plans = paused
-        return self._go(turn, planner, request, out, history, plans, last)
+        return self._go(turn, run, out)
 
-    def _go(self, turn: hands.Turn, planner: Planner, request: str, out: hands.Outcome, history: list,
-            plans: int, last: Optional[dict]) -> Job:
-        """`last`: the args of the call `out` answers, kept across a hold so a click that was itself asked about
-        (AGENT.md's "ask first" for web.step) and then turns out to need the card is still sent on as the press."""
+    def _fits(self, step: dict) -> Optional[str]:
+        """None when `step` fits its tool's schema, else what is wrong, in words for the planner (no value echoed)."""
+        name, args = TOOLS.get(str(step.get("tool"))), step.get("args")
+        tool = self.host.registry.get(name) if name else None
+        if tool is None:
+            return "That is not a step. Use web.click, web.type, web.pick, web.back or done."
+        if not isinstance(args, dict):
+            return "The step's arguments should be an object."
+        wrong = hands.check_args(tool.input_schema, hands.clean(dict(args)))
+        return None if wrong is None else f"That step does not fit: {wrong}."
+
+    def _over(self, turn: hands.Turn, run: _Run) -> Job:
+        """The runner's own end of a job: the page read once more, and the job's check, if it has one, decides."""
+        acted = len(run.history) > 1
+        if run.check is not None and any(h["status"] == "done" for h in run.history):
+            out = self.host.call("web_look", {}, turn)
+            run.history.append({"tool": out.tool, "status": out.status, "said": out.text})
+            if out.status == "done" and isinstance(out.data, dict) and run.check(out.data):
+                return Job("done", web.SEEN, history=run.history)
+        return Job("unsure" if acted else "stopped", UNSURE if acted else STOPPED, history=run.history)
+
+    def _go(self, turn: hands.Turn, run: _Run, out: hands.Outcome) -> Job:
         look: dict = {}
+        history = run.history
         while True:
-            if out.tool == "web_click" and out.status == "error" and out.text == web.NEEDS_YES and last is not None:
-                out, last = self.host.call("web_submit", last, turn), None  # held for their yes, with the card
+            if (out.tool == "web_click" and out.status == "error" and out.text == web.NEEDS_YES
+                    and run.last is not None):
+                out, run.last = self.host.call("web_submit", run.last, turn), None  # held for their yes, with the card
             history.append({"tool": out.tool, "status": out.status, "said": out.text})
             if out.status == "held":
-                self._jobs[turn.session] = (planner, request, last, history, plans)
+                self._jobs[turn.session] = run
                 data = out.data or {}
                 return Job("asks", out.text or "", data.get("hold"), data.get("digest"), data.get("card"), history)
             if out.status == "done" and isinstance(out.data, dict):
                 look = out.data
                 if out.tool == "web_check":
-                    return Job("done" if look.get("seen") else "unsure", out.text if look.get("seen") else UNSURE,
-                               history=history)
-            elif out.status != "error":
+                    seen = run.check(look) if run.check is not None else bool(look.get("seen"))
+                    return Job("done" if seen else "unsure", out.text if seen else UNSURE, history=history)
+                if out.tool == "web_submit" and run.check is not None and run.check(look):
+                    return Job("done", web.SEEN, history=history)  # an approved press ran, and the page shows it
+            elif out.status not in ("error", "invalid"):
                 return Job("stopped", out.text or STOPPED, history=history)  # off, refused, care: not hers to retry
             elif out.text and out.text.startswith(f"That's {web.STEP_MAX} steps") or out.text in (
                     web.LOGIN, web.NO_PAGE, web.NOT_ON, web.NOT_PUBLIC, web.BAD_LINK, web.WENT_OFF):
                 return Job("stopped", out.text, history=history)
-            plans += 1
-            step = planner(request, look, history) if plans <= PLAN_MAX else None
-            if not isinstance(step, dict):
-                return Job("unsure" if len(history) > 1 else "stopped", UNSURE if len(history) > 1 else STOPPED,
-                           history=history)
+            while True:  # the planner's next step; one that does not fit goes back to it once
+                run.plans += 1
+                step = run.planner(run.request, look, history) if run.plans <= PLAN_MAX else None
+                if not isinstance(step, dict):
+                    return self._over(turn, run)
+                wrong = None if "done" in step else self._fits(step)
+                if wrong is None:
+                    run.retried = False
+                    break
+                history.append({"tool": str(step.get("tool")), "status": "invalid", "said": wrong})
+                if run.retried:
+                    return self._over(turn, run)
+                run.retried = True
             if "done" in step:
-                out, last = self.host.call("web_check", {"text": str(step["done"])}, turn), None
+                out, run.last = self.host.call("web_check", {"text": str(step["done"])}, turn), None
                 continue
-            name, args = TOOLS.get(str(step.get("tool"))), step.get("args")
-            if name is None or not isinstance(args, dict):
-                out, last = hands.Outcome("error", hands.INVALID, str(step.get("tool"))), None
-                continue
-            out, last = self.host.call(name, args, turn), dict(args)
+            if step == run.prev:
+                return self._over(turn, run)  # the same step twice running: she has nothing new to do
+            run.prev = step
+            args = step["args"]
+            out, run.last = self.host.call(TOOLS[str(step["tool"])], args, turn), dict(args)

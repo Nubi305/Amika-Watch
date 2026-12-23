@@ -54,7 +54,6 @@ USABLE = ("link", "button", "textbox", "searchbox", "combobox", "checkbox", "rad
           "menuitem")
 FIELDS = ("textbox", "searchbox", "spinbutton")
 TOGGLES = ("checkbox", "radio", "switch")
-SAFE_CLICK = ("link", "tab", *TOGGLES)  # what web_click may press: anything else is a mark
 TEXT_ROLES = ("heading", "paragraph", "text", "status", "alert", "listitem", "cell", "img")
 
 # A link named like a deed leaves a mark too (a "Log out" or "Delete" that is an <a>).
@@ -107,6 +106,10 @@ class Node:
     options: tuple[str, ...] = ()
     kind: str = ""
     nth: int = 0  # among the page's nodes with this role and name, in order
+    # A link the browser vouches for as plain: an <a href> to an http(s) address on the page's own host, with no
+    # click handler of its own, no inline handler on it or around it, no `target` and no `download`. Anything the
+    # browser did not vouch for is a press.
+    plain: bool = False
 
 
 @dataclass
@@ -156,7 +159,10 @@ def secret_field(node: Node) -> bool:
 
 
 def leaves_mark(node: Node) -> bool:
-    return node.role not in SAFE_CLICK or (node.role == "link" and _MARK_NAME.search(node.name) is not None)
+    """A press: asked about once, by its card. Everything she can click but a plain same-site link whose name is
+    not a deed's: every button, box, switch, tab and menu item, a link with a handler, a link that leaves the site,
+    a link named "Delete". Wide on purpose: a wrong "press" costs a question, a wrong "step" costs a mark."""
+    return not (node.role == "link" and node.plain and _MARK_NAME.search(node.name) is None)
 
 
 def host_of(url: str) -> str:
@@ -247,6 +253,8 @@ def look_of(snap: Snap) -> Look:
             item["options"] = [o for o in shown if o and o != untrusted.WITHHELD]
         if states:
             item["state"] = ", ".join(states)
+        if node.role not in FIELDS and node.role != "combobox" and leaves_mark(node):
+            item["press"] = True  # clicking it is asked about, with its card
         look.items.append(item)
         look.index[(node.role, name, which)] = node
     return look
@@ -367,8 +375,8 @@ class WebAct:
         return look
 
     def _after(self, s: _Session, said: str) -> hands.Result:
+        look = self._read(s)  # read first: a send the page's own script tried on this step is stopped by now
         stopped, self._stopped = self._stopped, []
-        look = self._read(s)
         if "mark" in stopped:
             raise hands.ToolError(MARK_STOPPED)
         if "left" in stopped:
@@ -487,11 +495,18 @@ class WebAct:
             self._step(s, ctx)
             self._stopped = []
             self._do(lambda: self.browser.click(node))
-            if node.role in TOGGLES:
-                self._note(s, key, "")
-            result = self._after(s, f'I pressed "{key[1]}".')
-            self._fill_notes(s)
-            return result
+            return self._after(s, f'I followed "{key[1]}".')
+
+    def press(self, args: Mapping[str, Any], ctx: hands.ToolContext) -> Optional[str]:
+        """The host's question before `web_click` is gated: is this click a press? Then it is `web_submit`'s call
+        (one ask, its card), and web.step's own ask is not raised for it. Reads the last look only; a target that
+        look did not show is no press here and is refused by the click itself."""
+        with self._lock:
+            s, turn = self._s, ctx.turn
+            if turn is None or s is None or turn.session != s.owner:
+                return None
+            node = s.look.index.get((str(args.get("role")), str(args.get("name")), int(args.get("which", 1))))
+            return "web_submit" if node is not None and leaves_mark(node) else None
 
     def type(self, args: Mapping[str, Any], ctx: hands.ToolContext) -> hands.Result:
         with self._lock:
@@ -603,13 +618,19 @@ class WebAct:
                 raise hands.ToolError(CHANGED)
             self._step(s, ctx)
             self._stopped, self._armed = [], True
+            box, before = node.role in TOGGLES, s.look.url
             try:
                 self._do(lambda: self.browser.click(node))
             finally:
                 self._armed = False
-            s.entered = []
+            if not box:
+                s.entered = []
             result = self._after(s, f'I pressed "{key[1]}" on {s.site}. I haven\'t checked yet that it went through.')
-            s.entered = []
+            if box and s.look.url == before:  # a ticked box stays a value of the form it is in: its button's card shows it
+                self._note(s, key, "")
+                self._fill_notes(s)
+            else:
+                s.entered = []
             return result
 
 
@@ -635,9 +656,10 @@ _TARGET = {"role": {"type": "string", "enum": list(USABLE)}, "name": {"type": "s
 
 def tools(act: Any) -> list[hands.Tool]:
     """Her web-act tools for the one tool host. AGENT.md ids: web.open (the door to a site), web.look (reads),
-    web.step (typing, picking, links and boxes inside the opened site), web.submit (a press that leaves a mark:
+    web.step (typing, picking, going back and plain links inside the opened site), web.submit (a press:
     always asks, whatever AGENT.md says; off refuses it)."""
     step = dict(kind="act", after_untrusted=True)
+    click = dict(step, becomes=act.press)
     return [
         hands.Tool("web_open", "web.open", "Open a site the person turned on, in her own browser, and look at it.",
                    act.open, hands.schema({"url": {"type": "string", "maxLength": 2048}}, ["url"]), kind="act",
@@ -649,9 +671,10 @@ def tools(act: Any) -> list[hands.Tool]:
                    "given words. She says a thing is done only when this saw it.", act.saw,
                    hands.schema({"text": {"type": "string", "minLength": 1, "maxLength": 200}}, ["text"]),
                    kind="read", title="web.check"),
-        hands.Tool("web_click", "web.step", "Follow a link or tick a box on the open page, by role and name from "
-                   "the last look. A button goes through web_submit.", act.click,
-                   hands.schema(_TARGET, ["role", "name"]), title="web.click", **step),
+        hands.Tool("web_click", "web.step", "Follow a plain link on the open page, by role and name from the last "
+                   "look. Anything else that can be clicked (a button, a box, a link that does something) is a "
+                   "press: it becomes web_submit, asked about once with its card.", act.click,
+                   hands.schema(_TARGET, ["role", "name"]), title="web.click", **click),
         hands.Tool("web_type", "web.step", "Type the person's own words into a field on the open page. Never a "
                    "password, card number, security code or ID.", act.type,
                    hands.schema({**_TARGET, "text": {"type": "string", "minLength": 1, "maxLength": 2000}},

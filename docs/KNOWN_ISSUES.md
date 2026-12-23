@@ -843,8 +843,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   The sites turned on are the lines of `WEB_SITES.txt` beside AGENT.md, and the Mac's Settings has no screen for
   that list yet, so the list is empty unless the person writes the file. Nothing in `/talk` starts a job yet: the
   tools answer on `/hands/call` and `/mcp` only.
-- **Two asks for one press:** with `web.step` on "ask first" a click on a button asks, and then its card asks. It is
-  safe and clumsy; a job of eight steps is up to nine yeses.
+- **A press is read widely, so she asks often:** ticking a box, a tab and a link off the site each ask with a card
+  (the lead's ruling: only typing, picking, back and a plain same-site link are steps). A form with two boxes and a
+  button is three cards.
+- **A handler kept on the whole document is not seen:** the real browser asks about a link's own listeners and the
+  inline handlers on it and around it. A page that listens on `document` (as many frameworks do) can still run its
+  script when she follows a plain link; what that script can send is a GET inside the site, never anything else.
+  Past 80 links on a page, a link is not vouched for and is a press.
+- **No Enter:** a search box with no button cannot be sent by her.
 - **Her model cannot finish a job yet: 0 of 20** (gemma3:4b, the Character workflow's `web-act` set, runs
   51171548273 and 51181425092; the bar to turn web-act on by default is 14). She takes the steps and reaches the
   approval card, but never says the job is done, so nothing is checked and nothing counts. With every card refused

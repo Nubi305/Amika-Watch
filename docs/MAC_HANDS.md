@@ -64,7 +64,9 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
   another tool, an MCP client, or one naming no origin runs only a read that is on: no action, no hold, and it can't
   give the yes. Once a turn of theirs has read untrusted content (mail, messages), its later calls are untrusted too. One exception, for web-act
   (docs/WEB_EYES.md): a tool marked `after_untrusted` (the steps inside the one site they opened) still runs in
-  the person's own turn after a look at the page; opening a site and every yes do not have it.
+  the person's own turn after a look at the page; opening a site and every yes do not have it. And `Tool.becomes`: a call that is really another tool's (a
+  click on a button is `web_submit`'s press) is handed to that tool before this one's "ask first" is raised; the
+  other tool then goes through the whole gate itself.
   The app sends `turn_id` with each turn; a request without one taints the whole session for two minutes
   (`TAINT_NO_ID`), so a read and an action in two requests of one turn can't slip through.
 - **A flagged turn starts a care episode.** A flagged turn on any device runs nothing and drops every hold on every

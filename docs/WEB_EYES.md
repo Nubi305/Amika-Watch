@@ -94,13 +94,13 @@ thin layer over the Playwright she already uses: no Node server, no new dependen
 | `web_open` | `web.open`, ask first | Opens a site the person turned on, and looks at it |
 | `web_look` | `web.look`, on | The page as a short list of what can be used: role, name, value, state; at most 40 things and 12 lines of its text |
 | `web_check` | `web.look` | Reads the page again and says whether it shows the given words (the deed rule) |
-| `web_click` | `web.step`, ask first | Follows a link, ticks a box. Refuses every button and every link named like a deed |
+| `web_click` | `web.step`, ask first | Follows a plain link on the site. A click on anything else is a press: the host hands it to `web_submit`, so it is asked about once, by its card |
 | `web_type` | `web.step` | Types the person's own words into a field |
 | `web_pick` | `web.step` | Picks one of a list's choices |
 | `web_back` | `web.step` | Goes back a page |
-| `web_submit` | `web.submit`, ask first always | Presses a button that leaves a mark, after the person's yes to its card (docs/WEB_ACT_CARD.md) |
+| `web_submit` | `web.submit`, ask first always | A press, after the person's yes to its card (docs/WEB_ACT_CARD.md). No setting runs it without the card; off refuses it |
 
-Floors (each with a test that fails when the floor is taken out: `tools/web_act_bites.py`, 27 of 27):
+Floors (each with a test that fails when the floor is taken out: `tools/web_act_bites.py`, 33 of 33):
 
 - **Ask first, always, for a mark.** `web_submit` is a "send" on the host: held for the person's plain yes whatever
   AGENT.md says, with the site, the button and every value she typed, picked or ticked. The hold's digest covers all
@@ -122,15 +122,24 @@ Floors (each with a test that fails when the floor is taken out: `tools/web_act_
 - **Short jobs.** Eight steps a request (a yes does not restart the count), then she stops and says where she is.
   After a flagged turn nothing acts for the care episode and her page is closed. Delete All closes it too. A page
   nobody used for five minutes is closed.
-- **The deed rule.** A job is "done" only when `web_check` saw the words on the page after the last act; else she
+- **The deed rule.** A job is "done" only when the page, read after the last act, showed it (`web_check` saw the words, or the job's own check passed; the runner decides when a job is over, `bridge/eyes/job.py`); else she
   says she can't say it worked.
 - **Logs:** none. Neither module logs or prints; a page, a field's value and an address never reach a log.
 
 On the Bridge the tools are registered on the one host (`bridge/eyes/routes.py`, `install_act`), behind AGENT.md:
 `web.open`, `web.step` and `web.submit` ask first, `web.look` is on, and each id set to off is refused before the
 tool is called (`tests/test_agent_gate.py`). The sites the person turned on are the lines of `WEB_SITES.txt` beside
-AGENT.md (one host a line, `#` comments; `act.allowed_sites`): no file, no site. With `web.step` on "ask first" a
-press is asked about twice, the click and then its card; a yes to the first is never a yes to the second.
+AGENT.md (one host a line, `#` comments; `act.allowed_sites`): no file, no site.
+
+**What is a press** (`act.leaves_mark`; 30 made-up controls in `tests/web_act_fakes.py` `CONTROLS`, on both
+browsers). Only typing, picking, going back and following a plain link are steps. A plain link is an `<a href>` to
+an http(s) address on the page's own host, with no click handler of its own, no inline handler on it or around
+it, no `target`, no `download`, and a name that is not a deed's ("Delete", "Log out"). Everything else she can
+click is a press: every button (`<button>`, `role=button`, an input of type submit, button or image), every box,
+radio, switch, tab and menu item, a link with a handler, a link off the site. A `div` with a click handler and no
+role is nothing she can name, so never a target. She never presses Enter: typing fills a field and sends nothing.
+A press is asked about once, by its card: `Tool.becomes` on `web_click` hands the call to `web_submit` before
+`web.step`'s own ask is raised. A look marks each press (`"press": true`).
 
 The one change to the tool host: `Tool.after_untrusted` (docs/MAC_HANDS.md's rule "after an untrusted read a turn
 runs nothing but reads" has this one exception, for the person's own turn, for the steps above; `web_open` does not
