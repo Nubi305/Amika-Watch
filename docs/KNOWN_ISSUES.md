@@ -1242,3 +1242,7 @@ real iPhone: not measured there.
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word
   reads as a label like "Square One"). Talk with a capitalised word still files: "I've moved to Decaf after lunch." is
   filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json).
+- **"Understands more ways of asking" is built and off, and no switch shows it** (ask-right step 2): her mind names
+  the action and the hands read the slots (`HandsMoreWays`), measured on Linux only. On its dev set it is right on
+  75.7% of asks (bar 80%) and takes 2 of 102 talk lines as orders (bar 1), so the app does not call it. The crisis
+  screen's model also flags 39 of that set's 358 ordinary asks (evals/ask_right/README.md, "Step 2").

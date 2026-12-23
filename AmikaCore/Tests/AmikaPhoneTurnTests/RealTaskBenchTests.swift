@@ -48,12 +48,13 @@ import Testing
     /// A case's turns on a fresh route: setup turns first (not scored), 2 s apart. She asks a read-back before a
     /// calendar add, and a confirm before cancelling several or clearing a list: when a case ends on that question,
     /// the bench says "yes" (marked auto), as the person would, so what she would do is seen.
-    static func run(_ c: Case, paired: Bool) -> [[String: Any]] {
+    /// `names` (ask-right): per scored turn, the action her mind named for it ("" for none), as HandsMoreWays reads it.
+    static func run(_ c: Case, paired: Bool, names: [String] = []) -> [[String: Any]] {
         var mirror = RouteMirror(paired: paired)
         var t = now.addingTimeInterval(-2 * Double((c.setup ?? []).count))
         var out: [[String: Any]] = []
-        func say(_ line: String, auto: Bool, scored: Bool) -> RoutedTurn {
-            let got = mirror.route(line, now: t)
+        func say(_ line: String, auto: Bool, scored: Bool, named: HandsIntent? = nil) -> RoutedTurn {
+            let got = mirror.route(line, now: t, named: named)
             out.append(verdict(line, got, auto: auto, scored: scored, clock: HandsClock(now: t, timeZone: TimeZone(identifier: "UTC")!)))
             t = t.addingTimeInterval(2)
             return got
@@ -63,7 +64,7 @@ import Testing
             if got.route.line?.hasPrefix("Should I cancel") == true { _ = say("yes", auto: true, scored: false) }
         }
         for (i, line) in c.turns.enumerated() {
-            let got = say(line, auto: false, scored: true)
+            let got = say(line, auto: false, scored: true, named: i < names.count ? HandsIntent(rawValue: names[i]) : nil)
             // Only when the case ends on her question: a later turn of theirs is their own answer to it.
             guard i == c.turns.count - 1, got.route.path == .hands, got.actions.isEmpty else { continue }
             let said = got.route.line ?? ""
@@ -83,14 +84,38 @@ import Testing
     @Test func writesTheVerdictsWhenAsked() throws {
         guard let path = ProcessInfo.processInfo.environment["REAL_TASKS_OUT"], !path.isEmpty else { return }
         let sets = (ProcessInfo.processInfo.environment["REAL_TASKS_SETS"] ?? "cases_dev.jsonl").split(separator: ",").map(String.init)
+        // REAL_TASKS_NAMES (ask-right): a JSON file, case id -> the action named per turn ("" for none).
+        let names = try ProcessInfo.processInfo.environment["REAL_TASKS_NAMES"].map {
+            try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: URL(fileURLWithPath: $0)))
+        } ?? [:]
         var all: [String: Any] = [:]
         for file in sets {
             for c in try Self.cases(file) {
-                all[c.id] = ["unpaired": Self.run(c, paired: false), "paired": Self.run(c, paired: true)]
+                let named = names[c.id] ?? []
+                all[c.id] = ["unpaired": Self.run(c, paired: false, names: named), "paired": Self.run(c, paired: true, names: named)]
             }
         }
         let data = try JSONSerialization.data(withJSONObject: all, options: [.sortedKeys])
         try data.write(to: URL(fileURLWithPath: path))
+    }
+
+    /// ask-right: the question her mind would be asked for each turn of each case (HandsMoreWays.ask; null where no
+    /// action has a cue word: no call), written for evals/ask_right/run_name.py, which asks her model.
+    @Test func writesTheAsksWhenAsked() throws {
+        guard let path = ProcessInfo.processInfo.environment["ASK_RIGHT_ASKS"], !path.isEmpty else { return }
+        let sets = (ProcessInfo.processInfo.environment["REAL_TASKS_SETS"] ?? "cases_dev.jsonl").split(separator: ",").map(String.init)
+        var all: [String: Any] = [:]
+        for file in sets {
+            for c in try Self.cases(file) {
+                all[c.id] = c.turns.map { turn -> Any in
+                    guard let ask = HandsMoreWays.ask(turn) else { return NSNull() }
+                    return ["messages": ask.messages.map { ["role": $0.role, "content": $0.content] },
+                            "grammar": ask.sampling.grammar ?? "", "max_tokens": ask.sampling.maxTokens,
+                            "among": ask.among.map(\.rawValue)] as [String: Any]
+                }
+            }
+        }
+        try JSONSerialization.data(withJSONObject: all, options: [.sortedKeys]).write(to: URL(fileURLWithPath: path))
     }
 
     /// The harness itself, on made-up lines: an alarm's follow-up books it, and a talk line books nothing.

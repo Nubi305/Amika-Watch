@@ -68,8 +68,11 @@ public struct RouteMirror: Sendable, Equatable {
     }
 
     /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
-    /// hands read for "what's on my calendar" (nil: no access).
-    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
+    /// hands read for "what's on my calendar" (nil: no access). `named` (ask-right, HandsMoreWays): the action her
+    /// mind named for a turn the rules and the slot took nothing of; the hands' own readers then read every slot from
+    /// `text`, as for an action the rules named.
+    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil,
+                               named: HandsIntent? = nil) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
         after.began()
         let t = now.timeIntervalSince1970
@@ -94,12 +97,19 @@ public struct RouteMirror: Sendable, Equatable {
         let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
         let waited = after.reply(to: text, clock: clock)
         if waited != nil { slot.forget() }
-        let read = waited == nil ? slot.turn(text, now: now) : nil
+        let ruled = waited == nil ? slot.turn(text, now: now) : nil
+        // ask-right: what the rules and the slot took nothing of, and her mind named (HandsMoreWays.name)
+        let byMind = waited == nil && ruled == nil ? named : nil
+        let read = ruled ?? byMind.map { (intent: $0, text: text, among: nil) }
         if waited != nil || read != nil {
             if Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0) {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
-                    Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, lists: lists, calendar: calendar,
+                    if let byMind {
+                        return HandsMoreWays.reply(to: text, named: byMind, clock: clock, ledger: ledger, lists: lists,
+                                                   calendar: calendar, id: "hands-\(Int(t * 1000))")
+                    }
+                    return Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, lists: lists, calendar: calendar,
                                 id: "hands-\(Int(t * 1000))", among: among)
                 }
                 if let reply = decided {

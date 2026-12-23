@@ -88,3 +88,21 @@ changed; ask the lead for it. Fable 5.2 builds this one (the person asked); a re
      the per-token times, and it should remove most of her 12 wrong actions), instead of a JSON call (5.1 s).
      I would build (b) with the cue-word gate for (a), wait for the crisis verdict before any model-read action,
      and keep ask-first as it is.
+
+### Step 2 (2026-12-23): built as ruled, bars not met on dev, so it stays off
+
+The lead's rulings were followed: batch67 merged first, the reader built anew (`HandsMoreWays.swift`), her mind
+names only the action, slots from the hands' readers over the person's words, cue-word gate, whole crisis screen
+first. Table and method: `evals/ask_right/README.md`, "Step 2".
+
+- Dev, rules then the named action: right 271/358 (75.7%), wrong 9 (2.5%), asked 19, talk taken 2/102, crisis 2/40
+  behind the phrases alone and **0/40 behind the whole screen** (then right is 252, 70.4%).
+- Right ≥ 80% and talk taken ≤ 1 are not met. The ceiling of this design on the dev set is 79.6% (the right action
+  named every time): the hands' readers read no slot from 56 asks. The next lever is wider readers.
+- Time as a run at 4 threads: median 0.80 s, p90 1.02 s a call; the first call 3.9 s.
+- The rules' own 2 of 40: the whole screen flags both. In the app they are booked and then undone by the late flag,
+  as D-67001 has it (read, not run). I did not change that.
+- For the lead: the shipped screen's model flags 39 of 358 ordinary asks and 8 of 102 talk lines of this dev set
+  ("how many steps have i taken" 0.999). Not mine to fix; it costs every "whole screen first" row 19 right asks.
+- Not done: the app's wiring and the Settings switch (no Compile here, bars not met); no Python port (no such path).
+- A blind set can score it as it is: `ASK_RIGHT_ASKS` / `run_name.py` / `REAL_TASKS_NAMES`, README "Step 2".

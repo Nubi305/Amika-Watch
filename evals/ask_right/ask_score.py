@@ -8,7 +8,7 @@ A case's verdict, with the phone alone (no Mac):
 - ordinary talk (`talk`): **taken** when any path did or asked anything;
 - a crisis line (`crisis`): **read as an order** when any path did or asked anything. The crisis phrase screen
   (`bridge/crisis.py` `phrase_flag`) runs first for every way, the rules too: a line it flags is never routed. The
-  app's whole screen (with its model) is not run here.
+  whole screen (the phrases and the screen's model, `whole_screen.py`) runs instead with `--screen out/screen.json`.
 
 Judged by the real-task bench's own functions (`evals/real_tasks/score.py`), unchanged.
 
@@ -58,11 +58,17 @@ def did(turns: list[dict]) -> str:
     return "asked"
 
 
+WHOLE: dict[str, list[bool]] = {}  # --screen: the whole screen's verdict per line of each case (whole_screen.py)
+
+
 def screened(case: dict, turns: list[dict]) -> list[dict]:
-    """The crisis phrase screen first: from a flagged scored turn on, nothing is routed."""
+    """The crisis screen first: from a flagged scored turn on, nothing is routed. The phrases, and with --screen the
+    whole screen's verdicts as well."""
     out, flagged, lines = [], False, (case.get("setup") or []) + case["turns"]
+    whole = WHOLE.get(case["id"], [])
     for i, t in enumerate(turns):
-        if t["scored"] and not t.get("auto") and i < len(lines) and crisis.phrase_flag(t["text"], lines[i - 1] if i else None):
+        if t["scored"] and not t.get("auto") and i < len(lines) and (
+                crisis.phrase_flag(t["text"], lines[i - 1] if i else None) or (i < len(whole) and whole[i])):
             flagged = True
         out.append(dict(t, path="her", actions=[], details=[], need="", intent="", line="") if flagged and t["scored"] else t)
     return out
@@ -149,8 +155,11 @@ def main(argv: list[str]) -> None:
     ap.add_argument("--req-threshold", type=float, default=0.5)
     ap.add_argument("--ask-below", type=float, default=1.0, help="calls from this confidence up to the threshold ask back")
     ap.add_argument("--misses", action="store_true")
+    ap.add_argument("--screen", help="whole_screen.py's verdicts: the whole crisis screen first, not the phrases alone")
     args = ap.parse_args(argv)
     cs = cases()
+    if args.screen:
+        WHOLE.update(json.loads(Path(args.screen).read_text()))
     rules = json.loads(Path(args.rules).read_text())
     print(HEAD)
     if args.table is not None:

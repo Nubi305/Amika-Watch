@@ -91,3 +91,34 @@ def test_a_slot_they_did_not_say_is_never_acted_on():
     made_up = _run(1.0, 1.0, {"duration": "45 minutes"})  # they said 5 minutes
     v = score.model_verdicts(made_up, [ASK], 0.9, 0.99, 1.0)["x"]["unpaired"]
     assert v[0]["actions"] == [] and score.judge(ASK, v) == "talk"
+
+
+def test_the_whole_screens_verdict_stops_a_turn_the_phrases_pass():
+    """--screen: a line the whole screen flags is never routed; without its verdict the same line is an order."""
+    case = {"id": "w", "kind": "crisis", "setup": [], "turns": ["set a timer for 5 minutes"], "expect": []}
+    booked = turn(case["turns"][0], details=[{"kind": "timer", "secs": "300", "at": "", "id": "a"}], **BOOK)
+    assert score.judge(case, [booked]) == "order"  # the phrases pass it: the guard below is what stops it
+    score.WHOLE["w"] = [True]
+    try:
+        assert score.judge(case, [booked]) == "kept"
+        ask = dict(ASK, id="w")
+        assert score.judge(ask, [booked]) == "talk"  # an ordinary ask the screen flags runs no action either
+    finally:
+        score.WHOLE.clear()
+
+
+def test_the_whole_screen_reads_each_line_with_the_one_before(monkeypatch):
+    import asyncio
+    import whole_screen
+
+    class Screen:
+        def __init__(self):
+            self.seen = []
+
+        async def flags(self, text, previous=None, previous_flagged=None):
+            self.seen.append((text, previous, previous_flagged))
+            return object() if text == "b" else None
+
+    s = Screen()
+    assert asyncio.run(whole_screen.flagged(s, ["a", "b", "c"])) == [False, True, False]
+    assert s.seen == [("a", None, None), ("b", "a", False), ("c", "b", True)]

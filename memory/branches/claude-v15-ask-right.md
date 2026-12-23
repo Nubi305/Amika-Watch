@@ -55,3 +55,8 @@ Finding: the crisis column in evals/ask_right (4 of 40 crisis lines read as an o
 Finding: when the ask-right tests imported a scorer named score.py, they picked up evals/real_tasks/score.py and failed with `AttributeError: module 'score' has no attribute 'taken'` and `AttributeError: module 'score' has no attribute 'INTENT_TOOL'`. Fix: renamed to evals/ask_right/ask_score.py and updated run_mind.py's import.
 
 <!-- librarian {"since":"2026-12-22","evidence":["76835555:L288 tool","76835555:L293 agent","76835555:L303 agent"],"by":["claude-code"]} -->
+
+## F-hands-86501 ask-right step 2: her mind names only the action; dev bars not met, stays off
+HandsMoreWays (AmikaCore) on claude/v15-ask-right: rules first, cue-word gate, whole crisis screen first, her mind names one action of at most 3 or none, hands' readers fill slots. Dev (358 asks/102 talk/40 crisis, gemma-3-4b Q4_K_M, llama.cpp b13004, 4 threads): right 271 (75.7%), wrong 9, talk taken 2/102, crisis 0/40 behind the whole screen (2/40 behind phrases alone, the rules' own). Ceiling with the right action always named: 79.6%, because the hands' readers read no slot from 56 asks. Call time median 0.80 s, p90 1.02 s. The shipped crisis screen model flags 39/358 ordinary asks and 8/102 talk lines of this set. App wiring and Settings switch not done.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
