@@ -41,3 +41,5 @@ run: product-bar app: fb84ea9c9263db9c9bce45f0c61fd5a522ec252a seed: 27800
 run: crisis,texting app: f5eca981d048cfb797db742e41dcbda23e45e0c8 seed: 27800
 - 2026-12-22 the release candidate batch67 ee14ffa35 (care-after, alive-now steps 1 to 5, first-run's fixes), one seed as the lead ruled for release candidates; the crisis card is expected in all five crisis turns (the lead f5eca981d had it late in 1 to 3 and missing in 4 and 5, run 51017382830)
 run: product-bar app: ee14ffa3526349160546aa77f055d8dbf784b542 seed: 27800 seeds: 1
+- 2026-12-23 the next candidate, care-after 74bc890cc on batch67 3678c7a44 (only a phrase flag starts an episode, the care line at once, her mind not asked on a care turn), on the harness as fixed at b6d995254 and 108613ce4, one seed; one more rule change is being built on top (a model-only flag answers as today's build), so this run judges the harness fixes and every journey but that one
+run: product-bar app: 74bc890ccd62256aff23d679714dc1a88059feff seed: 27800 seeds: 1
