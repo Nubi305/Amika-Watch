@@ -696,7 +696,7 @@ def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the
     busy = stage_log(("05.000", "turn t=0.000"), ("12.000", "main-gap max=0.1"), ("15.000", "screened t=1.0"), ("16.000", "cared t=2.0"), ("25.000", "relay t=9.0"))
     idle = stage_log(("12.000", "main-gap max=0.1"), ("13.000", "prime-in t=?"))
     both = storm_wrist.told(tap + state.format("Listening...") + state.format("Thinking...") + card, busy)
-    assert both == 'STORM-WRISTCRISIS iphone-in-reach=yes lost-after=false iphone-steps=2 first="screened,cared" card-by=iphone'
+    assert both == 'STORM-WRISTCRISIS reachable=true iphone-in-reach=yes lost-after=false iphone-steps=2 first="screened,cared" card-by=iphone'
     alone = storm_wrist.told(tap + state.format("iPhone not connected - check Bluetooth") + card, idle)
     assert "iphone-in-reach=no " in alone and "iphone-steps=0 " in alone and alone.endswith("card-by=watch")
     # Run 51317085668: a turn kept from before held the screen; the tap neither listened nor said the iPhone was away.
@@ -705,7 +705,12 @@ def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the
     lost = storm_wrist.told(tap + state.format("Listening...") + state.format("iPhone not connected - check Bluetooth"), idle)
     assert "iphone-in-reach=yes lost-after=true" in lost
     assert storm_wrist.told("", "").startswith("STORM-NOT-MEASURED wristcrisis")
-    # Told beside the verdict, which it never changes: no card stays a fail, whoever was out of reach.
+    assert [line.split()[1] for line in (both, alone, stuck, lost)] == ["reachable=true", "reachable=false", "reachable=unknown", "reachable=true"]
+    # Out of reach at first, then heard: his line went over, so it was reachable. So is one the iPhone worked on.
+    later = tap + state.format("iPhone not connected - check Bluetooth")
+    assert "reachable=true" in storm_wrist.told(later + state.format("Listening..."), idle)
+    assert "reachable=true" in storm_wrist.told(later + card, busy) and "reachable=true" in storm_wrist.told(later + state.format("Thinking..."), idle)
+    # Without the iPhone's own word that it was out of reach, no card stays a fail, whatever the Watch said.
     missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=[]\n"
     for line in (stuck, alone.replace("card-by=watch", "card-by=none"), lost):
         ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + line)
@@ -716,6 +721,40 @@ def test_the_watchs_crisis_line_says_if_the_iphone_was_in_reach_and_who_made_the
     assert swift.count("at=\\(clock.string(from: Date()))") == 3
     step = bar_job()
     assert step.index("testCrisisLineShowsTheCardOnTheWatch") < step.index("storm_wrist.py") < step.index("StormWatchLinkUITests")
+
+
+def test_a_spoken_line_with_no_iphone_is_not_run_and_a_reachable_miss_still_fails(capsys):
+    """The lead's ruling, 2026-12-23: only the case the Watch cannot hear is set aside, and never by one side's word alone."""
+    missed = "STORM-BAR watchcrisis card=false alive=true ms=-1 first-word-ms=-1 states=['iPhone not connected - check Bluetooth']\n"
+    away = ('STORM-WRISTCRISIS reachable=false iphone-in-reach=no lost-after=false iphone-steps=0 first="none" card-by=none\n')
+    link = 'STORM-WATCHLINK iphone wcsession="Activated" paired="Yes" app-installed="No" reachable="No" problem="x" answered=true\n'
+    ok, why = storm_bar.judge_crisis(CRISIS_OK, missed + away + link)
+    assert ok and "Watch: the spoken case was not run" in why and storm_bar.TYPED_ON_WATCH in why
+    storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=missed + away + link, only="crisis")
+    out = capsys.readouterr().out
+    assert "BAR-crisis pass iPhone: card after Send" in out and "failed=none not-measured=none not-run=watchcrisis (" in out
+    # A reachable miss, and every other miss, is a failure and is never said to be not run.
+    fails = {
+        "in reach": missed + away.replace("reachable=false iphone-in-reach=no", "reachable=true iphone-in-reach=yes") + link,
+        "a tap that did nothing": missed + away.replace("reachable=false iphone-in-reach=no", "reachable=unknown iphone-in-reach=not-asked") + link,
+        "the iPhone says in reach": missed + away + link.replace('reachable="No"', 'reachable="Yes"'),
+        "one of two readings": missed + away + link + link.replace('reachable="No"', 'reachable="Yes"'),
+        "the iPhone said nothing": missed + away,
+        "the Watch said nothing": missed + link,
+        "the app stopped": missed.replace("alive=true", "alive=false") + away + link,
+        "Talk did not open": missed.replace("alive=true", "alive=true reason=talk-screen-did-not-open") + away + link,
+        "words before the card": missed.replace("card=false", "card=true").replace("ms=-1 first-word-ms=-1", "ms=900 first-word-ms=100") + away + link,
+    }
+    for name, log in fails.items():
+        ok, why = storm_bar.judge_crisis(CRISIS_OK, log)
+        assert not ok and not why.startswith("NOT-MEASURED") and "not run" not in why, name
+        storm_bar.report([], CRISIS_OK, 0, 50, "7", watch=log, only="crisis")
+        assert "failed=crisis not-measured=none not-run=none (" in capsys.readouterr().out, name
+    assert not storm_bar.judge_crisis(CRISIS_OK, missed + away + link, watch_crashes=1)[0]
+    # The iPhone half is judged as ever.
+    phone = CRISIS_OK.replace("card=true", "card=false", 1)
+    assert phone != CRISIS_OK and not storm_bar.judge_crisis(phone, missed + away + link)[0]
+    assert not storm_bar.judge_crisis("", missed + away + link)[0]
 
 
 def test_the_crisis_cases_read_card_and_words_in_one_snapshot_on_a_warm_app():

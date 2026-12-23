@@ -5,10 +5,12 @@
 
 Reads the case's state lines (`STORM-BAR watchcrisis state="..." at=HH:MM:SS.mmm`, `card-seen at=`) and the iPhone app's own
 stage log over the same minutes (both simulators run on the Mac's clock). One line:
-    STORM-WRISTCRISIS iphone-in-reach=yes|no|not-asked lost-after=true|false iphone-steps=N first="..." card-by=iphone|watch|none
+    STORM-WRISTCRISIS reachable=true|false|unknown iphone-in-reach=yes|no|not-asked lost-after=true|false iphone-steps=N first="..." card-by=iphone|watch|none
 `iphone-in-reach` is the Watch app's own word at the tap: Talk listens only with the iPhone in reach, and says "iPhone not
 connected" without it; `not-asked` when it did neither (a tap that changed nothing). `iphone-steps` counts the marks the iPhone
-made of a turn from the tap to the card (or the case's end). `card-by=watch` is a card with none before it. The line is spoken,
+made of a turn from the tap to the card (or the case's end). `card-by=watch` is a card with none before it. `reachable=false` only when the Watch
+said the iPhone was not connected, never listened or thought in the whole case, and the iPhone took no step: his words were never
+heard, so storm_bar.py records the case as not run (if the iPhone's own reading agrees). The line is spoken,
 and the Watch's own screen (watch-alone) reads typed words only, so a card with no iPhone is not to be expected here.
 """
 from __future__ import annotations
@@ -47,7 +49,9 @@ def told(watch: str, stages: str) -> str:
         if at is not None and stage and start <= at <= end and not OWN.match(stage[1]):
             steps.append(stage[1])
     by = "none" if not card else "iphone" if steps else "watch"
-    return (f"STORM-WRISTCRISIS iphone-in-reach={reach} lost-after={str(heard is not None and lost is not None and lost > heard).lower()} "
+    asked = heard is not None or bool(steps) or any(s.startswith(("Thinking", "Amika ")) for s in states)
+    reachable = "false" if lost is not None and not asked else "unknown" if reach == "not-asked" else "true"
+    return (f"STORM-WRISTCRISIS reachable={reachable} iphone-in-reach={reach} lost-after={str(heard is not None and lost is not None and lost > heard).lower()} "
             f'iphone-steps={len(steps)} first="{",".join(dict.fromkeys(steps))[:120] or "none"}" card-by={by}')
 
 

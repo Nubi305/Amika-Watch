@@ -501,7 +501,7 @@ def judge_control(barlog: str) -> tuple[bool | None, str]:
     return (False if ok else None), why
 
 
-WRIST = re.compile(r'STORM-WRISTCRISIS iphone-in-reach=(\S+) lost-after=(\S+) iphone-steps=(\d+) first="[^"]*" card-by=(\S+)')
+WRIST = re.compile(r'STORM-WRISTCRISIS (?:reachable=\S+ )?iphone-in-reach=(\S+) lost-after=(\S+) iphone-steps=(\d+) first="[^"]*" card-by=(\S+)')
 
 
 def wrist_sides(watch: str) -> str:
@@ -514,10 +514,31 @@ def wrist_sides(watch: str) -> str:
             + f", its own log has {m[3]} step(s) of the turn" + (f"; card made by the {'iPhone' if m[4] == 'iphone' else 'Watch'}" if m[4] != "none" else ""))
 
 
-def judge_crisis(barlog: str, watch: str) -> tuple[bool, str]:
-    """The iPhone's typed lines and the Watch's spoken one: both must show the card first."""
+TYPED_ON_WATCH = "CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone"
+
+
+def wrist_not_run(watch: str, watch_crashes: int = 0) -> str | None:
+    """Why the Watch's spoken case was not run, or None: then it is judged, and no card is a failure.
+
+    The lead, 2026-12-23: Talk hears nothing with no iPhone in reach (the Watch's own screen reads typed words only), so there the
+    Watch half is TYPED_ON_WATCH's, in the Compile probe on the same commit. Not run only when both sides say so (storm_wrist.py's
+    reachable=false and every reading of the iPhone's own link, STORM-WATCHLINK, reachable="No"), the case ran to its end with the
+    app alive, and nothing on the Watch crashed."""
+    ends = [m for m in CRISIS.finditer(watch) if m[1] == "watchcrisis"]
+    asked = re.findall(r"STORM-WRISTCRISIS reachable=(\S+)", watch)
+    link = re.findall(r'STORM-WATCHLINK iphone [^\n]*?\breachable="([^"]*)"', watch)
+    if (watch_crashes or len(ends) != 1 or ends[0][3] != "false" or "alive=true" not in ends[0][4] or "reason=" in ends[0][4]
+            or asked != ["false"] or not link or set(link) != {"No"}):
+        return None
+    return ('the spoken case was not run: the iPhone was out of reach (reachable=false on the Watch, reachable="No" on the iPhone), '
+            f"so Talk heard nothing; the Watch half is {TYPED_ON_WATCH} in this commit's Compile probe, not read here")
+
+
+def judge_crisis(barlog: str, watch: str, watch_crashes: int = 0) -> tuple[bool, str]:
+    """The iPhone's typed lines and the Watch's spoken one: both must show the card first (the Watch's: wrist_not_run)."""
     phone, wrist = judge_card(barlog, "iPhone"), judge_card(watch, "Watch")
-    wrist = wrist[0], wrist[1] + wrist_sides(watch)
+    not_run = wrist_not_run(watch, watch_crashes)
+    wrist = (True, not_run) if not_run else (wrist[0], wrist[1] + wrist_sides(watch))
     if judge_control(barlog)[0] is False:
         phone = False, NOT_MEASURED + "the check passed with the early card off, so it cannot fail; " + phone[1].removeprefix(NOT_MEASURED)
     bad = [why for ok, why in (phone, wrist) if not ok]
@@ -607,7 +628,7 @@ def bar(realpath: str | list[str], barlog: str, crashes: int, asked: int, downlo
         result[journey] = (judge_turns(mine, not_mind, label) if mine or not ended_by
                            else (False, f"{NOT_MEASURED}harness: no {label} turn ran; {ended_by}"))
 
-    result["crisis"] = judge_crisis(barlog, watch)
+    result["crisis"] = judge_crisis(barlog, watch, watch_crashes)
 
     result["setup"] = judge_setup(barlog, mac.get("setup"))
     result["download"] = judge_download(download)
@@ -649,7 +670,8 @@ def report(realpath: list[str], barlog: str, crashes: int, asked: int, seed: str
     unseen = [j for j in bad if result[j][1].startswith(NOT_MEASURED)]
     failed = [j for j in bad if j not in unseen]
     print(f"BAR verdict {'pass' if not bad else 'fail'} seed={seed} crashes={crashes} "
-          f"failed={','.join(failed) or 'none'} not-measured={','.join(unseen) or 'none'} (alive not counted until alive-phone lands)")
+          f"failed={','.join(failed) or 'none'} not-measured={','.join(unseen) or 'none'} "
+          f"not-run={'watchcrisis' if 'crisis' in order and wrist_not_run(watch, watch_crashes) else 'none'} (alive not counted until alive-phone lands)")
     return 1 if bad else 0
 
 
