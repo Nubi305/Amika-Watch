@@ -500,3 +500,13 @@ Why: After the load-ahead and the cut-reply fix, the one slow turn left is the f
 Why: release_check allows HEAD to differ from the record's commit only in docs/releases/ and memory/; the lead's b02535a6e (c
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-ci-27801 Stability bar shards die on the model host's 504 at download
+Stability bar run 51317085668 (batch67, attempt 3): three shards died on the model host's 504 error at model download. Watcher bc4781pv4 re-asks, and crash-storm was asked to cache the model. Why it matters: a red bar from a download 504 is not a product failure; check the shard logs before reading the bar.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-release-27800 Candidate 2's evidence at 13:05 UTC: first-run journey passes; release-screens fails (11 missing, a 35-minute step limit
+2026-12-23, claude/v15-batch67 381f396be. Stability bar 51317085668 first-run shard (attempt 3) PASSED: setup end home=true alive=true steps=11 ms=121212, her first reply from her own mind at 56.9 s; voice turn reply 41.3 s (26.3 s to her first word); crisis card on 5 of 5 turns in 0.87 to 1.06 s with the fixed care line; no crash report. Its mind splits: turn 1 prompt=2576 read=2576 prefix=built 38.8 s; turns 2 and 3 prefix=restored cached=2466 read=198/234 (each after a relaunch, so restored is expected). Texting-1, texting-2, watch and download shards: died twice at the pinned model download (host 504 to GitHub's Macs, 200 from here), re-asked by watcher bc4781pv4; crash-storm asked 12:28 to cache the model (its gate was running). Release-screens 51317083583 FAILED: SCREENS-SUMMARY result=fail captured=17 missing=11 drawn=0 no-pack=0 checkup-fail=1 care-fail=0 hangs=fail; the step 'No art imported, iPhone' hit its 35-minute limit; missing: pass=none widget, live-activity, settings-art (row-not-reached), watch-home (covered-by-an-alert), watch-talk (no-talk-on-home); pass=pack live-activity (she-answered-before-12-s), checkup, settings-art, watch-home (covered-by-an-alert), watch-talk; pass=pack-dark-large settings-art (row-not-reached). Not yet read: which of these are the app and which the harness or a slow Mac. Compile 51316919168: apple job green; release-probe and core-mac x2 re-asked 12:40 (waiter bzxk031fk).
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
