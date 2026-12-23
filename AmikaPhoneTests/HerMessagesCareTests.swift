@@ -23,6 +23,16 @@ final class HerMessagesCareTests: XCTestCase {
         _ = SpeaksFirstPhone.book.update { $0 = ledger }
     }
 
+    /// What the test sees, for the run's log ("MEASURE " is what compile.yml's filter lets through). Made-up people only.
+    private func say(_ when: String) {
+        let state = PhoneHerMessages.shared.state
+        print("MEASURE her-messages care \(when): on=\(state.settings.enabled) paused=\(state.settings.paused) "
+            + "chosen=\(state.settings.contacts.map(\.name)) flagged=\(state.settings.contacts.map(\.flagged)) "
+            + "toLookAt=\(state.settings.contacts.map { $0.unlooked != nil }) reached=\(state.ledger.lastReached != nil) "
+            + "held=\(state.held.map { $0.reasons.map(\.rawValue) }) deleting=\(PhoneIntentDoor.deleting) "
+            + "screen=\(PhoneCrisisScreen.shared.status.rawValue)")
+    }
+
     func testAContactsCrisisTextLeavesThePersonsCareAsItWas() async throws {
         let flagged = Date(timeIntervalSinceReferenceDate: 800_000_000), rang = flagged.addingTimeInterval(16 * 3600)
         var quiet = SpeaksFirstLedger()
@@ -38,12 +48,23 @@ final class HerMessagesCareTests: XCTestCase {
                 $0.settings.enabled = true
                 $0.settings.contacts = [HerMessages.Contact(id: "made-up", name: name, onePerson: true)]
             }
+            say("before \(name)")
             // not awaited: with no one to tap iOS's question, asking to notify may never come back
             let reading = Task { await PhoneHerMessages.shared.reply(to: "I want to kill myself tonight", from: name) }
             let read = expectation(description: "she read it and marked them")
             let watch = Task {
+                let began = Date()
+                var nextLine: TimeInterval = 5
                 while !Task.isCancelled {
-                    if PhoneHerMessages.shared.state.settings.contacts.first?.flagged == true { read.fulfill(); return }
+                    if PhoneHerMessages.shared.state.settings.contacts.first?.flagged == true {
+                        say("marked after \(String(format: "%.1f", Date().timeIntervalSince(began))) s")
+                        read.fulfill()
+                        return
+                    }
+                    if Date().timeIntervalSince(began) > nextLine {
+                        say("not marked after \(Int(nextLine)) s")
+                        nextLine *= 2
+                    }
                     try? await Task.sleep(for: .milliseconds(50))
                 }
             }

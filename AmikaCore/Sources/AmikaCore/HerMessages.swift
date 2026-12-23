@@ -354,9 +354,12 @@ public enum HerMessages {
         { @Sendable text in await Task.detached(priority: .userInitiated) { crisis.fullRead(text) }.value }
     }
 
-    /// Every form read within one bound: flagged when any is; clear only when the model read them all.
+    /// Every form read within one bound: flagged when any is; clear only when the model read them all. The phrases go first
+    /// and need no file: when the model's load outlasts the bound (a cold start), plain crisis words came out unread and the
+    /// contact not marked (found from Mac run 51238146493). They only flag: without the model nothing is clear.
     static func read(_ forms: [String], within seconds: TimeInterval, _ screen: @escaping Screen) async -> CrisisScreen.FullRead {
-        await Deadline.value(within: seconds) { () -> CrisisScreen.FullRead? in
+        if forms.contains(where: { CrisisScreen.phraseFlag($0, previous: nil) }) { return .flagged }
+        return await Deadline.value(within: seconds) { () -> CrisisScreen.FullRead? in
             var all = CrisisScreen.FullRead.clear
             for form in forms {
                 switch await screen(form) {
