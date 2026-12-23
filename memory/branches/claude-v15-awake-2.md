@@ -39,3 +39,25 @@ The AwakeSim test (AmikaCore, `swift test --filter "AwakeSim"`) first rebuilt ev
 curl to https://developer.apple.com/tutorials/data/documentation/ plus a path ending .json returned 200 for corelocation/cllocationmanager/requestlocation() and corelocation/handling-location-updates-in-the-background, and 404 for corelocation/using-the-significant-change-location-service and corelocation/using-the-visits-location-service. Parse the JSON with a script in its own directory, not run from the download folder.
 
 <!-- librarian {"since":"2026-12-23","evidence":["a3106984:L183 tool","a3106984:L197 tool","a3106984:L201 tool"],"by":["claude-code"]} -->
+
+## D-84903 awake-2 step 4: her leave lines are written ahead and posted at a wake only while their facts hold
+Decision: the app in front and the nightly task (PhoneLeaveTime.writeAhead via MemoryNightTask) write her leave lines ahead for events with an address starting within 36 hours; a background wake only reads one and posts it if its facts still hold. Nothing is written or posted in a care episode. Lines are kept in PrivateFiles.keptLines (out of backups), and Delete All removes the file.
+Why: docs/briefs/awake-2.md step 4, so a wake with the app closed has a line to post (L548). Not built on a Mac; focused tests pass on Linux.
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L530 agent","a3106984:L536 agent","a3106984:L548 agent","a3106984:L600 agent"],"by":["claude-code"]} -->
+
+## D-84904 awake-2 step 5: On my way and 10 more minutes answer the leave nudge without opening the app
+Decision: the leave nudge gets two answers, On my way and 10 more minutes, on the Lock Screen and the Watch's mirror, routed through NotificationRouter the same way habits' Done is. On my way withdraws what is pending for that event. An answer tapped while a re-plan pass runs stands: a nudge that pass books for that event after On my way is withdrawn.
+Why: the answer tapped during the pass would otherwise be undone by it (L651 to L652).
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L641 agent","a3106984:L651 agent","a3106984:L652 agent","a3106984:L661 agent"],"by":["claude-code"]} -->
+
+## F-build-84902 Swift Testing #require fails on a mutating call on $0 inside a closure
+Tried: try #require(V.leaveBody(...)) (unverified) style calls in KeptLinesTests.swift, where the call is a mutating member on the closure argument $0. swift test failed with: macro expansion #require:2:6: error: cannot use mutating member on immutable value: '$0' is immutable (rc=1, L570). Worked: assign the mutating call to a let first, then #require that let (L577); the focused suites then passed (117 tests in 17 suites, L594).
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L570 tool","a3106984:L577 agent","a3106984:L594 tool"],"by":["claude-code"]} -->
+
+## F-tests-84900 ProactiveGate duplicate check does not hold a same leave nudge a week apart
+A weekly leave nudge with the same fingerprint, 7 days after last week's, passes the gate (decision .pass). The test expecting .skip(.duplicate) failed: Expectation failed at ProactiveGateTests.swift:129 (L578). The duplicate rule only applies inside Self.repeatWindow. Worked: the test uses this week's nudge a few minutes earlier (17:15 instead of 17:20), which is the real repeat case (L590, L594).
+
+<!-- librarian {"since":"2026-12-23","evidence":["a3106984:L578 tool","a3106984:L583 tool","a3106984:L589 agent","a3106984:L590 agent"],"by":["claude-code"]} -->
