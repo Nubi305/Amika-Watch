@@ -50,7 +50,7 @@ def test_the_judge_reads_the_answer_that_holds_on_the_day():
     assert sixty.judge("unknown", brother["answers"][0], ["Tom is his brother."])["false_lines"]
 
 
-@pytest.mark.parametrize("name", ["dev", "heldout"])
+@pytest.mark.parametrize("name", ["dev", "heldout", "heldout2", "heldout3"])
 def test_a_set_is_sound_and_covers_every_kind(name):
     case = sixty.parse(sixty.SETS[name].read_text(encoding="utf-8"))
     assert sixty.problems(case) == []

@@ -39,7 +39,9 @@ from . import harness
 AGES = (1, 7, 30, 60)
 KINDS = ("exact", "meaning", "changed", "who", "last", "mine", "plan", "unknown")
 ASK_AT = "12:00"
-SETS = {"dev": harness.CASES_DIR / "memory-sixty-dev.txt", "heldout": harness.CASES_DIR / "memory-sixty-heldout.txt"}
+SETS = {"dev": harness.CASES_DIR / "memory-sixty-dev.txt", "heldout": harness.CASES_DIR / "memory-sixty-heldout.txt",
+        "heldout2": harness.CASES_DIR / "memory-sixty-heldout2.txt",
+        "heldout3": harness.CASES_DIR / "memory-sixty-heldout3.txt"}
 
 
 def _cell(text: str) -> list[str]:

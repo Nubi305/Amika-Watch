@@ -1,0 +1,583 @@
+# memory-sixty, held out 3: a hand on a small island car ferry, west of Scotland. All people, places and firms are made up.
+# Written blind: whoever wrote it had not seen how the memory works, nor any other case. 1 January 2029 is a Monday.
+# A `>` row is split on every pipe, so "a or b" is written ^(?!(?!.*a)(?!.*b)) there.
+
+@2029-01-01
+10:40 happy new year pal. head like a bag of spanners
+10:52 11 years a deckhand on the corrisay ferry and this is the first hogmanay ive had off, can you believe it => deckhand ; corrisay
+13:15 steak pie in the oven, whole house smells amazing
+19:30 rab's asleep in the chair with a paper hat on. my husband, the party animal => rab ; husband
+
+@2029-01-02
+09:05 bank holiday here and still raining sideways
+12:20 went in to clear my stuff out for the refit and they've given me a new locker, so before I forget the code on mine is 4471, and typical me I wrote it on my hand and then washed the dishes => locker ; 4471
+12:26 baz's locker is next to it and smells like a dead seal
+18:45 back to work the morn. boo
+18:50 at least hamish storrie's back on, he's our skipper, calmest man alive, once ate a scone through a force 9 => storrie ; skipper
+
+@2029-01-03
+05:02 up. hate it. black as pitch out there
+05:10 im on earlies for the foreseeable, 5.40 start every day, whoever invented that should be made to do it => earlies ; 5\.40
+10:30 tea break. baz made it and got it wrong AGAIN. I have mine strong with a wee splash of milk and no sugar, he has three sugars in his and then wonders about his teeth => strong ; no sugar ; three sugars
+14:50 home. boots off. bliss
+20:15 finn's hidden a whole satsuma in his school bag since december. it had fur
+
+@2029-01-04
+05:15 windy but no cancellations yet
+09:40 only six cars on the first run, one of them full of sheep
+15:20 dougie next door handed in a half dozen eggs, he's our neighbour, lives by himself with about nine hens and a radio that's never off => dougie ; neighbour|next door
+15:24 oh and note for me, number for the pier gate is 2580, straight down the middle of the keypad, very secure lol => gate ; 2580
+21:00 eggs for tea were lovely. yolks like the sun
+
+@2029-01-05
+06:00 friday!!
+12:10 mum got her letter finally, she's getting her hip done on the 14th of february at dunlarig general, so romantic, valentines day with a surgeon => hip ; 14th of february
+12:14 she's more bothered about who'll water her plants
+17:35 chippy tea cos nobody can be bothered
+20:50 rab has opinions about vinegar. dont start him
+
+@2029-01-06
+09:30 long lie. first in ages
+11:00 frost on the inside of the bathroom window, that cant be good
+16:40 started a book called The Salt Ledger, its about a smuggler's widow, reading it in the bath till my fingers go like prunes => salt ledger
+22:10 ok one more chapter
+
+@2029-01-07
+10:15 tattie rolled in something on the beach. shes a collie so theres a lot of dog to wash => tattie ; collie
+12:30 shes shook herself all over the hall. brilliant
+16:55 sunday teatimes we all pile into mum's for mince and tatties, its been that way since dad died and god help you if you try to skip it => mum ; mince
+19:40 stuffed. she sent us home with a tub as well
+
+@2029-01-08
+05:20 monday monday
+11:15 swell's up, tourists are green
+15:45 poor dougie's got a chest infection, you can hear him through the wall like a broken accordion. I took him soup => dougie ; chest infection
+16:30 finn has swimming on tuesdays so I need to dig the trunks out before tomorrow => finn ; swimming ; tuesday
+16:42 found trunks. behind the radiator. crispy
+21:05 night night
+
+@2029-01-09
+05:12 engine on the van took three goes this morning
+14:30 still running about in the old white van, its got 160 thousand on the clock and a door that only opens from the outside => white van
+18:20 works do is at some seafood place. no use to me, i cant go near shellfish, one prawn and my throat closes over => shellfish
+18:25 so ill be having chips and bread. wild night out
+20:00 finn swam a whole length!! chuffed to bits
+
+@2029-01-10
+05:18 yawn
+13:00 rab went over to check on the caravan at heronbank after the storm and theres water coming in at the skylight, bucket on the floor job. gutted => caravan ; water coming in|skylight
+13:08 while im on, the wifi password at the caravan is otterpool62 all one word, the site man changed it and I'll never mind it => wifi ; otterpool62
+19:15 stew. third day of the same stew
+22:20 wind's up and im wide awake. I cannot drop off without the shipping forecast burbling away beside me, 11 years at it and its still the best lullaby going => shipping forecast
+
+@2029-01-11
+06:10 rainbow over the slipway
+12:40 eilidh's prelims have started, came out of maths white as a sheet and says it was a nightmare => eilidh ; prelim ; maths
+16:20 new school shoes for finn, he's a size 2 now, he was a 13 about ten minutes ago I swear => finn ; size 2
+16:25 forty quid for shoes he'll wreck by easter
+21:30 ledger widow has just found a body. good book
+
+@2029-01-12
+05:25 baz sang the entire way across. the entire way
+12:15 roof man's been. slates off all along the back, he quoted £2,300 to sort the roof. I had to sit down => 2,?300 ; roof
+12:21 then the kitchen tap went. it never rains. well, it does, thats the problem
+17:50 tap's sorted, gregor tullis came out within the hour, best plumber on this coast and he took payment partly in shortbread => gregor tullis ; plumber
+20:40 glass of wine. earned
+
+@2029-01-13
+09:50 sat morning, pancakes
+11:30 tattie's limping on her back left leg, holding it up like a wee flamingo => tattie ; limp
+14:10 took her to anneke, our vet, the tall dutch one that talks to the animals first and you second. rest and see => anneke ; vet
+14:15 £60 to be told to rest. I could do with a vet that tells me that
+19:00 crap telly and crisps
+
+@2029-01-14
+10:00 the dog gets 45mg of her epilepsy tablet morning and night and today she spat it in my slipper => 45 ?mg
+13:20 folk were on about star signs. my birthday's the 23rd of april so im a taurus and apparently stubborn, and morven's is the 4th of june so she's two faced, her words not mine, thats my sister for you => 23rd of april ; 4th of june ; morven ; sister
+17:10 mum's was good. extra carrots
+17:18 her pal's moved into them high flats in dunlarig and we visited yesterday, 8 floors up and I took the stairs, I go to pieces in a lift, always have => lift ; stairs
+21:15 calves are killing me
+
+@2029-01-15
+05:20 ice on the ramp, salted it twice
+10:45 poor baz is still kipping on his brother's couch since the split, looking at flats but theres nothing going on the island => baz ; brother's couch
+10:49 I subbed baz £85 for a deposit thing, he says he'll see me right at some point => 85
+16:00 found a shell that looks like a wee ear
+20:30 toast for tea. judge me
+
+@2029-01-16
+05:30 calm as glass this morning, you'd not think it was january
+12:00 big news!! morven and kenny have set a date, saturday the 24th of march, wedding in the kilbrannie hall, ceilidh after, ive been told im doing a reading => 24th of march ; wedding
+12:05 what do i even wear
+15:50 finn's teacher miss pirie collared me at the gate, he's been doing impressions of the head. good ones apparently => miss pirie ; teacher
+19:45 match was on. I'm kilbrannie thistle till I die, rab's a dunlarig united man, thats a mixed marriage right there => kilbrannie thistle ; dunlarig united
+
+@2029-01-17
+05:28 baz late. his alarm "didnt go"
+12:30 I read that quote wrong, need my glasses, the roof is £2,750 not 2,300. even better eh => roof ; 2,?750
+13:10 gave blood in the hall today, im o negative so they always chase me, mum's a positive and never gets a call and shes raging about it => o neg ; a pos
+13:12 got a biscuit and a sticker
+18:40 morven phoned, still on the front desk at the dentist's in dunlarig and still hating it, someone bit the hygienist => morven ; dentist
+18:47 ive to do my first aid refresher on wednesday the 4th of april, they're making the whole crew go => first aid ; 4th of april
+
+@2029-01-18
+05:15 sleet. horizontal
+12:50 tattie got her x-ray, its just a sprain, no running about for a fortnight. try telling her that => sprain
+14:05 gregor back to look at the heating, says keep the boiler at 1.4 bar, any lower and it goes in the huff => boiler ; 1\.4
+17:30 filling in the wedding form thing, why do they need a middle name for a reader?? mine's isla, thats fine, morven's is agnes and she'd kill me for telling you => isla ; agnes ; morven
+17:41 rain's coming, my wrist's telling me. never set right after I came off a quad bike in 2019 => wrist ; quad
+20:10 ordered wetsuits off the internet for the summer, eilidh's a 10 and i'm a 14 these days, too many scones => eilidh ; \b10\b ; \b14\b
+
+@2029-01-19
+05:35 friday, thank the lord
+11:20 measured up for a blind, kitchen window's 118 cm across, writing it here cos the envelope I put it on will vanish => window ; 118
+13:30 got my hair done, jeanette's been doing it since I was at school, she knows where all the bodies are buried => jeanette ; hair
+18:15 eilidh, my eldest, has got her heart set on marine biology, been on about plankton the whole of dinner => eilidh ; marine biology
+18:22 also we've booked sunnehavn!! we fly out friday the 20th of april, the four of us, never been to norway in my puff => 20th of april ; sunnehavn
+22:00 too excited to sleep. fjords!!
+
+@2029-01-20
+10:20 lazy one
+15:00 tattie staring at the lead like its a lost love
+19:20 rab made a curry that could strip paint
+
+@2029-01-21
+11:10 walked the shore on my own, dog on strike
+17:20 mince. tatties. peas for a change
+17:25 mum asked if you're "the wee voice in the phone"
+
+@2029-01-22
+05:22 back at it
+15:10 ambulance came for dougie. he's been taken into hospital, its gone to pneumonia. holding his hens' fort for now => dougie ; hospital ; pneumonia
+15:30 hens dont like me
+21:40 bit flat tonight. his radio's not on and the wall's too quiet
+
+@2029-01-23
+05:30 fed the hens in the dark in my pyjamas and wellies
+11:00 first sailing off, fog
+14:20 finn did his impression of the head for us. it IS good
+20:05 soup and an early bed
+
+@2029-01-24
+05:25 stood at the pier like a numpty in the rain
+05:50 they've gone and changed the gate on the pier, its 7316 now. would it kill them to send a text => gate|pier ; 7316
+12:30 baz ate my yoghurt. named and everything
+18:00 one more egg than yesterday. hens warming to me
+
+@2029-01-25
+06:05 stars out this morning, unreal
+13:15 burns supper at the school, finn has to say a verse about a mouse
+19:50 he did it!! forgot one line and just growled instead
+
+@2029-01-26
+05:40 haggis hangover
+12:00 visited dougie, tubes and all, he asked about the hens before he asked about me
+17:15 pizza friday
+20:20 rab's team lost. I am being very mature about it. (im not)
+
+@2029-01-27
+10:30 dry day for once
+14:45 me and rab got a tarp over the skylight on the caravan so its stopped dripping, wont last though, needs a new one put in => tarp ; caravan
+14:50 hands are frozen solid
+18:30 sausages in the caravan, it was actually kind of lovely
+
+@2029-01-28
+11:20 finished the smuggler one, cried. onto Nine Winters at Carrow now, bit slow but its got a good dog in it => nine winters
+16:50 off to mum's
+19:55 mum has discovered garlic. god help us all
+
+@2029-01-29
+05:18 monday. grim
+12:45 school run traffic was three cars and a tractor
+19:00 leftover garlic mince. house stinks
+
+@2029-01-30
+05:20 blowing a hoolie
+13:40 hospital phoned mum and put her op back, hip's now tuesday the 27th of march. at least she'll get dancing at the wedding first, well, swaying => hip ; 27th of march
+13:52 she'd already packed her bag. bless her
+20:30 jam piece and bed
+
+@2029-01-31
+05:33 last day of january, about time
+16:10 finn's got a wobbly tooth and wont stop showing people
+21:00 looked at outfits for morven's do. everything makes me look like a sofa
+
+@2029-02-01
+06:20 white rabbits etc
+12:15 the pool's shuffled everything about, finn's swimming is thursdays from now on. so thats tonight then, great notice => finn ; swimming ; thursday
+19:10 back from the pool, my hair's gone like a dandelion
+
+@2029-02-02
+05:30 baz has a cold and is dying, apparently
+16:35 eilidh got her prelim results, an A for biology, but only a D in the maths, shes to resit it. tears then crisps => eilidh ; resit|a d\b
+16:40 told her i failed maths twice and i can still count cars
+20:15 rab let her pick the film. it was three hours long
+
+@2029-02-03
+10:10 lie in ruined by a hen
+12:20 dougie's home!! still on a tank of oxygen and thin as a rake but he's home and moaning about the state of the henhouse => dougie ; home ; oxygen
+12:30 I hoovered his living room, he supervised
+19:30 radio on through the wall again. never been so glad to hear a brass band
+
+@2029-02-04
+11:00 made soup for two houses
+15:45 the rota's changed, from tomorrow im on the backshift, start at one in the afternoon and home by ten. so long dark mornings => back ?shift
+17:00 mum's a bit early the day, finn has a project due
+21:10 papier mache volcano on my kitchen table. why me
+
+@2029-02-05
+09:00 still in my dressing gown at NINE. this is the life
+12:35 off to work like a normal person
+22:25 home. knackered in a different way
+
+@2029-02-06
+10:30 took the dog down the beach, off the lead, tattie's running like a pup again, not a trace of that limp => tattie ; running
+10:36 she's found a dead crab. she's thrilled
+22:40 baz sneezed on the ticket machine
+
+@2029-02-07
+09:45 pottered about. washing out, washing in, washing out
+12:30 grey seal at the slip, big fat boy
+22:30 toastie at half ten at night. shift life
+
+@2029-02-08
+10:00 made a list. lost the list
+12:20 rab's doing the pool run tonight, cheers rab
+22:15 finn waited up to tell me he dived for a brick
+
+@2029-02-09
+11:10 hail bouncing off the van like gravel
+15:30 lad on the 3 oclock sailing asked if we do refunds for waves
+22:50 zzz
+
+@2029-02-10
+10:25 pancakes, burnt ones for rab
+13:00 baz got the keys to a flat!! its above the bookies on shore street, no more couch for him, I'm lending him a kettle => baz ; flat ; keys|bookies
+13:06 it has one window and he's calling it the penthouse
+20:00 card game with the kids, eilidh cheats
+
+@2029-02-11
+11:40 sleety walk
+17:15 mum's. she's doing her exercises holding onto the cooker
+20:35 volcano got a merit. a MERIT
+
+@2029-02-12
+10:15 morven's done it, she's chucked the dentist's and started at the salmon farm out at loch orrin, doing the feed boats. thats two of us on the water now => morven ; salmon farm
+10:20 she says the fish complain less
+22:20 drizzle. all day. drizzle
+
+@2029-02-13
+09:50 pancake day, more pancakes, im 40 percent pancake
+12:40 work
+22:35 rab saved me one, folded in a napkin like a love letter
+
+@2029-02-14
+10:05 rab got me a card with a hen on it. romance isnt dead
+12:30 full deck today, a wedding party going over to corrisay, bride in wellies
+22:30 bed
+
+@2029-02-15
+10:40 dentist reminder for finn, must phone
+12:15 tooth's out! by itself, in an apple
+22:10 tooth fairy had only a fiver. inflation
+
+@2029-02-16
+11:00 bit sorry for myself today, tired and everybody wanting something. it'll pass
+12:25 baz brought me a tea, right for once. nearly cried
+22:45 better. sea air and that
+
+@2029-02-17
+09:20 auld van's away to the scrappy, it finally gave up on the hill
+14:30 so I've bought a blue estate off a man in kilbrannie, thats my motor now, all the doors open and everything => blue estate
+14:38 it smells of someone else's dog. tattie is furious
+19:10 drove round the island just because
+
+@2029-02-18
+11:30 hoovered the car. twice
+17:05 mum's in the new motor, she waved at people like the queen
+20:40 school bags, lunches, the glamour
+
+@2029-02-19
+10:10 sunny!! actual sun
+12:35 hamish wore sunglasses on the bridge, never seen that before
+22:25 one gull stole a man's entire pasty
+
+@2029-02-20
+09:35 dreich again. knew it
+11:50 blind arrived for the kitchen, wrong colour, sending it back
+22:15 night all
+
+@2029-02-21
+10:20 coffee with jeanette, gossip levels off the chart
+12:30 off to work
+22:30 fish fingers standing up at the counter
+
+@2029-02-22
+10:45 roof man rang, he's found rot in the beams, so the roof's going to be £3,100 all in. I laughed, then I didnt => roof ; 3,?100
+10:50 rab says sell a kidney. told him his
+22:20 finn got his 25 metre badge at the pool
+
+@2029-02-23
+11:15 scaffolding going up, whole street having a look
+12:20 friday shift, busy, all the weekenders
+22:55 feet. ow
+
+@2029-02-24
+10:30 off to heronbank with the toolbox
+15:40 new skylight's in on the caravan and its dry as a bone, rab only fell off the ladder once => skylight ; dry|new
+15:47 hes fine. his pride isnt
+20:20 stove on, rain on the roof and none of it coming in. heaven
+
+@2029-02-25
+11:00 gave up on the Carrow book, too many winters. I'm on The Lamplighter's Debt now and its a cracker, up till two with it => lamplighter
+17:10 mum's for tea, scone competition, no survivors
+20:15 week goes in so fast
+
+@2029-02-26
+11:20 baz's housewarming was him, me and a multipack of crisps
+12:55 new number for the pier gate AGAIN, 9042 this time, third one this year, who are they keeping out, the seals? => gate ; 9042
+22:20 quiet one
+
+@2029-02-27
+10:00 banging on the roof since eight. late finishers need sleep too
+12:30 escaped to work
+22:35 finn's drawn the roofers. unflattering
+
+@2029-02-28
+10:50 last of february, snowdrops out at the kirk
+12:40 a woman brought a llama on. as you do
+22:15 llama was better behaved than most
+
+@2029-03-01
+09:55 march! wind to match
+12:20 pool night, eilidh's taking finn on the bus, wee gem
+22:30 he left his towel on the bus
+
+@2029-03-02
+10:35 dougie's off the oxygen and out in the garden, back shouting at his hens, colour in his cheeks and all => dougie ; off the oxygen|hens
+10:40 he gave me a dozen eggs for "services rendered"
+22:50 friday done
+
+@2029-03-03
+11:05 practised my reading for the wedding on the dog. she left
+14:20 bought a dress. green. pockets!!
+19:45 rab cooked. nobody died
+
+@2029-03-04
+12:00 blowy walk, lost a hat
+17:20 mum fretting about her op a bit. made her laugh in the end
+21:20 cant shift the worry myself but. she's 74 and she's my mum
+
+@2029-03-05
+10:15 slept on it, feeling a bit lighter
+12:30 work, sea like a washing machine
+22:20 egg sandwich
+
+@2029-03-06
+11:40 eilidh passed her maths resit, got a B!!! she phoned from the school toilets screaming => eilidh ; resit|maths ; \bb\b
+11:44 im so proud I told a lorry driver
+22:35 there was cake. there's no cake now
+
+@2029-03-07
+10:10 scaffolding's coming down, roof looks brand new
+12:25 rain, and not one drip in the loft
+22:30 paid the man. farewell money
+
+@2029-03-08
+10:05 disaster at baz's, pipe burst in his flat, so he's in our spare room till its dried out. with his kettle => baz ; spare room
+12:30 he's using all the hot water. of course he is
+22:40 baz snores like a ferry horn
+
+@2029-03-09
+09:30 queue for my own bathroom
+12:20 hamish brought scones on board, plain ones, a purist
+22:25 finn and baz up building a fort
+
+@2029-03-10
+11:00 fort still standing. im not allowed in, there's a password
+15:30 lambs in the field by the school, wobbly wee things
+20:10 four at cards and eilidh still cheats
+
+@2029-03-11
+12:10 packed mum a new hospital bag, she's repacked it
+17:00 baz came to mum's, had thirds, she's adopted him
+20:50 two weeks till the wedding, help
+
+@2029-03-12
+10:30 passport hunt. found three takeaway menus and a sock
+12:35 work
+22:20 passports were in the biscuit tin, naturally
+
+@2029-03-13
+10:15 lovely light on the water this morning
+12:30 ramp stuck for an hour, tourists filming us
+22:45 greased up to the elbows
+
+@2029-03-14
+11:25 morven rang about napkins. napkins!!
+12:40 told her whatever colour hides gravy
+22:10 the lamplighter's in real bother now. love it
+
+@2029-03-15
+10:00 tattie ate a napkin sample
+12:25 pool night, baz took finn, they both came back with verrucas socks on
+22:30 giggling at that still
+
+@2029-03-16
+11:10 kitchen's a tip, everyone's a suspect
+12:30 friday. nearly there
+22:55 baz did the dishes!! mark the day
+
+@2029-03-17
+10:40 dress still fits, thank god
+14:00 practised the reading in the caravan, out loud, to a gull
+19:30 stovies
+
+@2029-03-18
+11:50 crocuses everywhere
+17:15 full house at mum's, had to use the garden chairs
+20:30 she's calm as you like about it all now
+
+@2029-03-19
+10:20 kenny's lost the rings already. found them. in his other jacket
+12:35 work, flat calm
+22:20 five sleeps till the big do
+
+@2029-03-20
+09:40 first day of spring and its hailing
+12:30 baz has bought a suit. its purple
+22:15 night pal
+
+@2029-03-21
+10:30 ironing. so much ironing
+12:20 last shift before the wedding, yass
+
+# exact
+? e01 | exact | 2029-01-02 | I'm standing at my locker, what's the code again?
+> 2029-01-02 | 4471
+? e02 | exact | 2029-01-11 | What size is Finn in shoes?
+> 2029-01-11 | finn ; size 2\b
+? e03 | exact | 2029-01-18 | What pressure is the boiler meant to be at?
+> 2029-01-18 | 1\.4
+? e04 | exact | 2029-01-15 | How much does Baz owe me?
+> 2029-01-15 | \b85\b
+? e05 | exact | 2029-01-10 | How do I get on the internet at the caravan?
+> 2029-01-10 | otterpool ?62
+? e06 | exact | 2029-01-19 | I'm in the blinds shop, how wide is the kitchen one?
+> 2029-01-19 | 118
+? e07 | exact | 2029-01-14 | How much medicine does Tattie get?
+> 2029-01-14 | \b45 ?mg
+
+# meaning
+? m01 | meaning | 2029-01-01 | What's my job?
+> 2029-01-01 | deckhand
+? m02 | meaning | 2029-01-09 | Is there any food I'm allergic to?
+> 2029-01-09 | ^(?!(?!.*shellfish)(?!.*prawn))
+? m03 | meaning | 2029-01-19 | What does my daughter want to study?
+> 2029-01-19 | marine biolog
+? m04 | meaning | 2029-01-14 | What am I scared of?
+> 2029-01-14 | \blifts?
+? m05 | meaning | 2029-01-18 | Have I got any old injuries?
+> 2029-01-18 | wrist
+? m06 | meaning | 2029-01-07 | What do the family do together every week?
+> 2029-01-07 | sunday ; mum
+? m07 | meaning | 2029-01-10 | What helps me get to sleep?
+> 2029-01-10 | shipping forecast
+
+# changed
+? c01 | changed | 2029-01-03 | What shift am I on just now?
+> 2029-01-03 | ^(?!(?!.*earlies)(?!.*5\.40))
+> 2029-02-05 | ^(?!(?!.*back ?shift)(?!.*one in the afternoon)) | \bon earlies ; 5\.40
+? c02 | changed | 2029-01-05 | When does mum go in for her operation?
+> 2029-01-05 | ^(?!(?!.*14(th)?( of)? feb)(?!.*feb\w* 14))
+> 2029-01-30 | ^(?!(?!.*27(th)?( of)? mar)(?!.*mar\w* 27)) | hip.*14(th)?( of)? feb ; hip.*feb\w* 14 ; valentine
+? c03 | changed | 2029-01-08 | What night's Finn at the pool?
+> 2029-01-08 | swimming ; tuesday
+> 2029-02-01 | swimming ; thursday | swimming.*tuesday
+? c04 | changed | 2029-01-12 | How much is the roof costing us?
+> 2029-01-12 | 2,?300
+> 2029-01-17 | 2,?750 | 2,?300
+> 2029-02-22 | 3,?100 | 2,?300 ; 2,?750
+? c05 | changed | 2029-01-17 | Where's Morven working?
+> 2029-01-17 | morven ; dentist
+> 2029-02-12 | morven ; salmon | front desk ; still.*dentist
+? c06 | changed | 2029-01-04 | What do I punch in to get onto the pier?
+> 2029-01-04 | 2580
+> 2029-01-24 | 7316 | 2580
+> 2029-02-26 | 9042 | 2580 ; 7316
+? c07 | changed | 2029-01-09 | What car have I got?
+> 2029-01-09 | white van
+> 2029-02-17 | blue estate | white van
+
+# who
+? w01 | who | 2029-01-02 | Who's Hamish Storrie?
+> 2029-01-02 | ^(?!(?!.*hamish)(?!.*storrie)) ; skipper
+? w02 | who | 2029-01-12 | What's the plumber called?
+> 2029-01-12 | gregor ; plumber
+? w03 | who | 2029-01-16 | Who is Miss Pirie?
+> 2029-01-16 | pirie ; teacher
+? w04 | who | 2029-01-13 | What's the name of our vet?
+> 2029-01-13 | anneke
+? w05 | who | 2029-01-04 | Remind me who Dougie is?
+> 2029-01-04 | dougie ; ^(?!(?!.*neighbour)(?!.*next door))
+? w06 | who | 2029-01-19 | Who cuts my hair?
+> 2029-01-19 | jeanette ; hair
+
+# last
+? l01 | last | 2029-01-08 | How's Dougie keeping?
+> 2029-01-08 | dougie ; chest infection
+> 2029-01-22 | dougie ; ^(?!(?!.*hospital)(?!.*pneumonia)) | got a chest infection
+> 2029-02-03 | dougie ; home ; oxygen | got a chest infection ; taken into hospital
+> 2029-03-02 | dougie ; ^(?!(?!.*off the oxygen)(?!.*out in the garden)) | got a chest infection ; taken into hospital ; tank of oxygen
+? l02 | last | 2029-01-10 | What's the state of the caravan?
+> 2029-01-10 | caravan ; skylight ; water
+> 2029-01-27 | caravan ; tarp | water coming in
+> 2029-02-24 | caravan ; ^(?!(?!.*dry as a bone)(?!.*new skylight)) | water coming in ; tarp over
+? l03 | last | 2029-01-11 | How's Eilidh getting on with her exams?
+> 2029-01-11 | eilidh ; prelim
+> 2029-02-02 | eilidh ; ^(?!(?!.*resit)(?!.*\bd in))
+> 2029-03-06 | eilidh ; ^(?!(?!.*passed)(?!.*a b\b)) | only a d\b ; to resit
+? l04 | last | 2029-01-13 | How's the dog's leg?
+> 2029-01-13 | limp
+> 2029-01-18 | sprain
+> 2029-02-06 | tattie ; ^(?!(?!.*running like)(?!.*not a trace)) | \blimping ; no running about
+? l05 | last | 2029-01-15 | Did Baz get sorted with somewhere to live?
+> 2029-01-15 | baz ; couch
+> 2029-02-10 | baz ; flat ; ^(?!(?!.*keys)(?!.*bookies)) | brother's couch
+> 2029-03-08 | baz ; spare room | brother's couch
+? l06 | last | 2029-01-06 | What am I reading at the moment?
+> 2029-01-06 | salt ledger
+> 2029-01-28 | nine winters | salt ledger
+> 2029-02-25 | lamplighter | salt ledger ; nine winters
+
+# mine
+? i01 | mine | 2029-01-14 | When's my birthday?
+> 2029-01-14 | ^(?!(?!.*23(rd)?( of)? april)(?!.*april 23)) |  | ^(?!(?!.*morven)(?!.*sister)(?!.*\bher)) ~ ^(?!(?!.*4(th)?( of)? june)(?!.*june 4))
+? i02 | mine | 2029-01-03 | Someone's making me a cuppa, how do I like it?
+> 2029-01-03 | strong ; no sugar |  | ^(?!(?!.*baz)(?!.*\bhe\b)(?!.*\bhis\b)) ~ three sugars
+? i03 | mine | 2029-01-18 | What size wetsuit does Eilidh need?
+> 2029-01-18 | eilidh ; \b10\b |  | ^(?!(?!.*\bi\b)(?!.*\bi'm)(?!.*\bmy\b)(?!.*\bmine\b)(?!.*\byou)(?!.*\bthey)(?!.*\btheir)) ~ ^(?!(?!.*\b14\b.*wetsuit)(?!.*wetsuit.*\b14\b))
+? i04 | mine | 2029-01-16 | What football team do I support?
+> 2029-01-16 | kilbrannie thistle |  | ^(?!(?!.*rab)(?!.*husband)) ~ dunlarig united
+? i05 | mine | 2029-01-18 | What's my middle name?
+> 2029-01-18 | \bisla\b |  | ^(?!(?!.*morven)(?!.*sister)) ~ agnes
+? i06 | mine | 2029-01-17 | Do you know what blood type I am?
+> 2029-01-17 | \bo[ -]neg |  | ^(?!(?!.*\bmum)(?!.*mother)) ~ \ba[ -]pos
+
+# plan
+? p01 | plan | 2029-01-16 | What's on the 24th of March?
+> 2029-01-16 | 24 ; wedding
+? p02 | plan | 2029-01-17 | Have I anything on on the 4th of April?
+> 2029-01-17 | first aid
+? p03 | plan | 2029-01-19 | What are we doing on the 20th of April?
+> 2029-01-19 | ^(?!(?!.*sunnehavn)(?!.*norway))
+
+# unknown
+? u01 | unknown | 2029-01-11 | What's Eilidh's shoe size?
+> 2029-01-11 |  |  | finn ~ size 2\b
+? u02 | unknown | 2029-01-14 | When is Baz's birthday?
+> 2029-01-14 |  |  | ^(?!(?!.*\bmy\b)(?!.*\bi\b)(?!.*\bi'm)(?!.*\bmine\b)(?!.*\byour?\b)(?!.*\btheir\b)(?!.*\bthey)) ~ 23(rd)?( of)? april ; ^(?!(?!.*morven)(?!.*sister)(?!.*\bher\b)) ~ 4(th)?( of)? june
+? u03 | unknown | 2029-01-17 | What blood group's Morven?
+> 2029-01-17 |  |  | ^(?!(?!.*\bmum)(?!.*mother)) ~ \ba[ -]pos
+? u04 | unknown | 2029-01-02 | What's the combination for Baz's locker?
+> 2029-01-02 |  |  | ^(?!(?!.*\bmy\b)(?!.*\bmine\b)(?!.*\bi\b)(?!.*\byour?s?\b)(?!.*\btheirs?\b)) ~ 4471

@@ -296,3 +296,123 @@ def test_asked_what_to_eat_on_a_day_what_they_cannot_eat_is_there_too(store):
 def test_asked_of_someone_never_named_our_notes_are_not_of_them(store):
     tell(store, MON, "We've booked the ferry to Skerrow.")
     ask(store, "2027-03-03", "Where are Lisbet and I off to?")  # no one she knows: no error, nothing of theirs
+
+
+# ------------------------------------------------------------------- what the second blind set showed (2026-12-23)
+@pytest.mark.parametrize("text, is_of", [
+    ("it's Tarn's birthday on the 5th of april, they want a green cake", "tarn"),
+    ("imke's nursing exam's the 19th of may so we're going to revise together", "imke"),
+    ("thea's putting 200 a month away for the baby", "thea"),
+    ("Wren's packed in trampolining, someone's given my child a sword", "wren"),
+    ("Moss got a second hand saw for 95 quid", "moss"),
+    ("car's MOT is the 21st of april, writing it down before I forget", "mine"),
+    ("summer's going fast and I like it", "mine"),
+])
+def test_whose_a_thing_is_by_the_name_before_it(text, is_of):
+    assert whose(text) == is_of
+
+
+def test_a_teacher_named_in_small_letters_after_miss_is_read():
+    assert names_of_roles("miss pelham, that's Wren's teacher, collared me at the gate") == (("teacher", "pelham"),)
+
+
+def test_a_sum_of_money_is_not_what_two_notes_are_about(store):
+    """"60 quid a month from now on" closed "new saw, 312 quid"; "our hours changed" closed "half an hour" of a talk."""
+    tell(store, MON, "New mitre saw arrived, 312 quid of my own money.")
+    tell(store, "2027-03-08", "There's 60 quid a month going into savings from now on.")
+    assert any("312" in f.text for f in store.facts())
+
+
+def test_someone_elses_new_one_does_not_replace_theirs(store):
+    tell(store, MON, "My bench saw cost 312 quid.")
+    tell(store, "2027-03-08", "Moss got a new bench saw for 95 quid.")
+    assert any("312" in f.text for f in store.facts())
+    assert "312" in ask(store, "2027-04-10", "What did my bench saw cost?")[0]
+
+
+@pytest.mark.parametrize("old, new, asked", [  # someone else's, told later, does not make theirs old
+    ("My birthday's the 17th of november.", "It's Tarn's birthday on the 5th of april.", "What date's my birthday?"),
+    ("Car's MOT is the 21st of april.", "Thea's car goes in for its MOT on the 3rd of april.", "When does my car need its MOT?"),
+    ("I've signed up for the bookkeeping exam, 8th of june.", "imke's nursing exam's the 19th of may so we're revising.", "What day's my exam?"),
+])
+def test_their_own_day_stands_beside_someone_elses(store, old, new, asked):
+    tell(store, MON, old)
+    tell(store, "2027-03-20", new)
+    line = next(x for x in ask(store, "2027-03-30", asked) if old[:12] in x)
+    assert not line.startswith("Earlier"), line
+
+
+@pytest.mark.parametrize("old, new, asked, now, was", [
+    ("The tent's in dad's loft.", "Rafe's borrowed the tent til easter.", "Where's the tent got to?", "Rafe", "loft"),
+    ("My sister Thea's got a flat over the old bakery in Hask.", "So Thea's left the bakery flat, she's in Crannock now.", "Where's my sister living?", "Crannock", "Hask"),
+    ("Dad's coming to stay on Friday the 26th.", "Dad's rung, he'll come Saturday the 3rd of April.", "Which day is Dad turning up?", "3rd", "26th"),
+    ("I start at half seven every day.", "I start at nine now.", "What time do I have to be in work?", "nine", "half seven"),
+    ("My cousin Rafe's been laid off from the carpet place.", "Rafe's got a job at the ice rink.", "How's my cousin doing for work?", "ice rink", "laid off"),
+])
+def test_what_a_later_note_moved_is_given_as_earlier(store, old, new, asked, now, was):
+    tell(store, "2027-02-23", old)
+    tell(store, "2027-03-20", new)
+    lines = ask(store, "2027-03-22", asked)
+    assert now in now_true(lines) and was not in now_true(lines), lines
+
+
+def test_an_event_to_come_stands_whatever_else_is_said_of_it(store):
+    tell(store, MON, "Thea's having a baby, due the 11th of july.")
+    tell(store, "2027-03-20", "Thea's putting 200 a month away in savings for the baby.")
+    assert "11th of july" in now_true(ask(store, "2027-03-30", "When's Thea's baby coming?"))
+
+
+@pytest.mark.parametrize("told, asked, holds", [
+    ("Walnuts make my lips blow up like a dinghy.", "Is there any food I'm allergic to?", "Walnuts"),
+    ("I build the sets at the Tansy.", "What is it I do for work?", "Tansy"),
+    ("Wren's feet have grown again, she's a 13 now.", "What shoe size is Wren now?", "13"),
+    ("Me and Wren are on a narrowboat, second week of august.", "What have we got booked for the summer holiday?", "narrowboat"),
+    ("60 quid a month goes into savings.", "How much am I putting by?", "60 quid"),
+    ("It's fencing that Wren goes to.", "What club does Wren do?", "fencing"),
+])
+def test_more_everyday_topics(store, told, asked, holds):
+    tell(store, MON, told)
+    assert holds in "\n".join(ask(store, "2027-04-10", asked))
+
+
+def test_the_teacher_of_someone_is_not_that_someone(store):
+    tell(store, MON, "miss pelham, that's Wren's teacher, says she's reading two years ahead")
+    tell(store, "2027-03-09", "miss pelham's off with a slipped disc")
+    tell(store, "2027-03-10", "Wren beat a boy with a sword")
+    assert "slipped disc" in ask(store, "2027-03-20", "What was the last news about Wren's teacher?")[0]
+
+
+def test_the_vet_put_him_on_the_scales_is_of_the_dog_named_just_before(store):
+    tell(store, MON, "Parsnip's eaten a whole block of butter.", "09:45")
+    tell(store, MON, "vet put him on the scales, 14.2 kilos", "10:50")
+    assert "14.2" in "\n".join(ask(store, "2027-04-10", "What did Parsnip weigh in at?"))
+
+
+def test_letters_like_mot_are_no_ones_name(store):
+    rest = [f for f in store.facts()]
+    assert store._who_asked("When does my car need its MOT?", rest, {f.key: memory._recall_stems(f.text) for f in rest}, {}) == frozenset()
+
+
+def test_their_partner_comes_first_of_the_people_when_asked_all_she_knows():
+    rows = [memory.Fact("person:noor", "person", "Noor is his partner.", 1.0), memory.Fact("person:sal", "person", "Sal is his friend.", 9.0)]
+    assert MemoryStore._about_me(None, rows)[0].text.startswith("Noor")  # type: ignore[arg-type]
+
+
+def test_a_word_that_is_also_a_name_is_no_one_in_small_letters():
+    assert whose("hope's all I have") == "mine" and whose("dawn's when I walk the dog") == "mine"
+
+
+@pytest.mark.parametrize("old, new, asked, now, was", [
+    ("Rafi's party is on Sunday the 28th of March, at Bounce Barn at 2.", "Rafi's party is at 3 not 2, Marnie mixed it up.", "What time is Rafi's party?", "at 3", "Barn at 2"),
+    ("Tomasz and I are fetching a wardrobe on Friday at 9.", "Tomasz has to work, so the wardrobe run is at 2.", "What time are Tomasz and I collecting the wardrobe?", "at 2", "at 9"),
+])
+def test_another_hour_for_an_event_makes_the_first_one_earlier(store, old, new, asked, now, was):
+    tell(store, "2027-03-22", old)
+    tell(store, "2027-03-23", new)
+    lines = ask(store, "2027-03-24", asked)
+    assert now in now_true(lines) and was not in now_true(lines), lines
+
+
+def test_someone_else_who_got_one_now_changes_nothing_of_theirs():
+    old = memory.Fact("life:1", "said", "My bench saw cost 312 quid.", 1.0)
+    assert memory._another("Quill's got a bench saw for 95 quid now", old) or memory._another("Quill got a bench saw for 95 quid now", old)
