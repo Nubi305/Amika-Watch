@@ -403,3 +403,8 @@ With gemma3's sliding-window cache, a restored prefix gives the same top token a
 Measured on the Linux side by phone-mind: the framework adds about 14 MB uncompressed to the iPhone download (device slice). The crisis screen file is 66.6 MB; the app's size bar is 200 MB (F-phone size bar). Not measured as a shipped .ipa size.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L26453 agent"],"by":["claude-code"]} -->
+
+## F-phone-3900 A temporary full-accuracy request (requestTemporaryFullAccuracyAuthorization (unverified)) needs…
+A temporary full-accuracy request (requestTemporaryFullAccuracyAuthorization (unverified)) needs `NSLocationTemporaryUsageDescriptionDictionary` in AmikaPhone/Info.plist with a `PlaceReminders` purpose string; AmikaPhone/Info.plist now has it (added after NSLocationDefaultAccuracyReduced). `plutil`/plistlib parse and `.github/scripts/lint_plists.py` pass. The real Precise prompt is not measured.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1769 agent","28e86897:L1771 tool"],"by":["claude-code"]} -->

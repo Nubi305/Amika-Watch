@@ -23,3 +23,8 @@ The apple job had 40 passed and 6 failed, all on Home. Causes found: (1) an empt
 On the easy-setup probe (run 47615100315 on 9697a95) testNewScreensPassTheAuditDark and testNewScreensPassTheAuditLargestLight failed; Light and LargestDark passed. In dark-home-setup every named element moved +25 pt between the evidence read (06:12:03) and the audit (06:12:08 onward), and 'Watch not connected' changed its own frame and size. Earlier probe 47610355484 (9a41a0d) failed the four testNewScreensPassTheAudit* tests on contrast, with the 'Her mind is ready' notice lines at 17.62:1 and 7.97:1 under the top edge. Not yet fixed; easy-setup was asked to say what moves and why.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L39275 tool","ca86516d:L39299 agent","ca86516d:L38934 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-3700 Learned-card audit moves its labels during the audit on Compile 50687114529
+On Compile 50687114529 (claude/v15-remind-me @ 4be48aa8f) the apple job failed at Probe on `AmikaPhoneUITests.MemoryUITests testLearnedCardAccessibilityAudit` (142.865 s). The audit log shows `AUDIT-STEADY AUDIT [LearnedCard-light-other] still moving after 3 attempt(s), 1 failure(s)`, with labels shifted dy=-39 during the audit. Core-mac was green. Re-run of the failed jobs was dispatched. Not yet fixed on this branch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6497 tool","9c526a77:L6501 tool","9c526a77:L6602 tool"],"by":["claude-code"]} -->

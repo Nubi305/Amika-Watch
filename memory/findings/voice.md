@@ -158,3 +158,8 @@ Her own clips exist only on the user's Mac, so her own voice is not measured. Th
 On the Intel runner (i7-8700B, 4 cores) gemma3:4b writes at about 3.2 tokens/s, roughly her speaking speed. Running her voice while the model writes slowed the model by 16% and the voice by 19% (run 47347853827). First-word's reading-ahead test (Intel run 47334186157) gave first sound 17.77 s against 17.14 s, so it was not shipped. First sound on this runner is about 16.5 s; the 6-core Mac is not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21743 agent","ca86516d:L22114 agent","ca86516d:L21884 agent"],"by":["claude-code"]} -->
+
+## F-voice-4001 Smart Turn has no Core ML build on Hugging Face; the Watch plays her voice from a separate engine
+pipecat-ai/smart-turn-v3@f766f81d has only ONNX files (v3.0, v3.1/v3.2 cpu int8 8.68 MB and gpu fp32 32.4 MB). The phone-ship entry smart_turn is pending; PhoneTurnJudge (Core ML, input_features of 80 mels by 800 frames) stays off and the iPhone keeps the 1.5 s end until a Core ML file is filled in. Echo (voice-turns item 3) not done: the Watch's mic engine (AudioManager.swift MicRecorder) and her player (AudioManager.swift, its own AVAudioEngine and AVAudioPlayerNode) are separate engines, so Apple's voice processing has no reference for her voice there; merging them needs the macOS simulator.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

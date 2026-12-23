@@ -219,3 +219,43 @@ Merging `origin/claude/v15-mac-hands` into `claude/v15-web-eyes` conflicted in A
 Merging the lead (batch48, then e53dd4cf) into claude/v15-hands-more conflicted in AgentPolicy.swift, agent_cases.json, RouteMirrorTests.swift, PhoneHands.swift, agent_policy.py, test_soul.py and agent_gate.py. Resolved as a union of both sides' rows: Mac enforced list is the lead's plus contacts.read; the phone's list is ours. A Python replace missed the last DEFAULTS row (news.today) in agent_gate.py; check the DEFAULTS by grep after resolving.
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4048 tool","5a4b1d65:L4155 tool","5a4b1d65:L4168 agent","5a4b1d65:L4179 agent","5a4b1d65:L4180 agent"],"by":["claude-code"]} -->
+
+## F-merge-41700 Lead's docs/compile/REQUEST.md merge conflict: keep both sides
+Merging lead 26b92e056 into claude/v15-alive-phone conflicted only in docs/compile/REQUEST.md, a list where each branch adds its own line. Both sides were kept (the lead's line first, then the branch's line) with a small Python rewrite of the conflict block, then `git add`. The other lead changes (AmikaCore BodyClip.swift, AmikaPhone/AmikaPhoneApp.swift, AmikaPhone/Models/PhoneModel.swift) merged without conflict.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L945 tool","81242ab8:L955 tool","81242ab8:L960 agent"],"by":["claude-code"]} -->
+
+## F-merge-52700 git merge refuses when memory notes have uncommitted changes
+`git merge --no-ff --no-commit 26b92e056` failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl". Fix: commit the memory/ changes first ("Notes: checkup notes [skip ci]"), then the merge ran and gave three conflicts (DeleteAll.swift, PhoneModel.swift, docs/compile/REQUEST.md).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1090 tool","47456756:L1095 agent","47456756:L1096 tool"],"by":["claude-code"]} -->
+
+## F-merge-40000 Git merge --no-edit 26b92e056 with a modified memory/.records.jsonl
+Tried: git merge --no-edit 26b92e056 with a modified memory/.records.jsonl. Error: 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting'. Worked: commit memory/ first ('crash-intake: librarian notes [skip ci]'), then merge.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L894 tool","cd54363b:L898 agent"],"by":["claude-code"]} -->
+
+## F-merge-33600 Lead merge conflicts in docs/compile/REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-crash-shield conflicted in docs/compile/REQUEST.md: both sides append status lines at the same place. Resolved by keeping both sides' lines with no conflict markers left; merge committed as 40c840b9f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2203 tool","f944ee1c:L2208 tool","f944ee1c:L2217 agent","f944ee1c:L2218 tool"],"by":["claude-code"]} -->
+
+## F-merge-3600 Merging the lead at 4c259e679 into real tasks: two conflicts, three Swift test failures
+Merging claude/epic-brown-wgr4lg at 4c259e679 into claude/v15-real-tasks gave conflicts in AmikaCore/Sources/AmikaCore/Hands.swift and docs/compile/REQUEST.md; both sides were kept with sed. The Swift run then failed three tests: talkIsNotTaken with 'remind me to call mum when I get home' (now a place reminder), everyPhoneToolHasOneSentence (places.remind had no sentence) and fromTheDefaultsItSetsExactlyTheIntendedSwitches (places.remind was turned on). Fixed in c15832d10; the filter run passed 77 tests in 21 suites.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6006 tool","47c2c803:L6021 tool","47c2c803:L6028 tool","47c2c803:L6070 tool"],"by":["claude-code"]} -->
+
+## F-merge-4000 Merging the lead fails when memory/.records.jsonl has local edits
+Tried: git merge --no-edit origin/claude/epic-brown-wgr4lg with a local change to memory/.records.jsonl. Error: 'Aborting' then 'Merge with strategy ort failed.' What worked: git stash -q, git merge -q --ff-only origin/claude/v15-voice-turns, git merge --no-edit origin/claude/epic-brown-wgr4lg, then git stash pop.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3109 tool","e1102fb4:L3115 agent","e1102fb4:L3116 tool"],"by":["claude-code"]} -->
+
+## F-merge-31200 Merging the lead fails while memory/.records.jsonl has uncommitted changes
+Finding: `git merge --no-edit 26b92e056` aborted with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge." Fix that worked: commit the notes (`git add memory && git commit`) first, then merge; the merge then completed with no conflicts (891dd10).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1747 tool","9e13c75c:L1752 tool"],"by":["claude-code"]} -->
+
+## F-merge-2400 A merge stops when memory notes are uncommitted
+`git merge --no-commit --no-ff origin/claude/epic-brown-wgr4lg` aborted with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl`. Fix that worked: commit the notes first (`git add memory && git commit`), then merge. The merge then conflicted in AmikaPhone/Models/PhoneModel.swift and docs/compile/REQUEST.md; both were resolved keeping both sides.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3124 tool","93275b4f:L3128 agent","93275b4f:L3129 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->

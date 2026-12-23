@@ -568,3 +568,54 @@ The Bridge's real crisis screen model is not in this container, so its verdicts 
 backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->
+
+## F-crisis-27800 Watch Quick Idea skips the crisis screen on the lead (build 38)
+QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaView.save save free text via IdeaStore.save with no crisis check on the Watch or the iPhone (PhoneModel.acceptIdea); only the Bridge screens it (ideas.py 422), and with no Mac nothing does. A Bridge 422 shows only 'refused was dropped'. Fix assigned to idea-care (one AmikaCore decision before IdeaStore.save and before ideaRelay.receive; card on a held-for-care 422).
+Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crisis-57100 A late crisis verdict reaches only needs-you and onScreened
+A late crisis verdict reaches only needs-you and `onScreened` (`PhoneModel.deliver`, AmikaPhone/Models/PhoneModel.swift:1734). PhoneHands, the slot, PhoneHome's pending, her learner and the Watch are never told. Found by the audit; this underlies holes 1, 3, 5, 7, 8, 11.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L48 tool"],"by":["claude-code"]} -->
+
+## F-crisis-57101 The real crisis-screen model is not in the repo; Linux probes use only the phrase backstop
+The real crisis-screen model is built in CI and is not in the repo, so Linux probes can only exercise the phrase screen. Anything the model adds is not measured on Linux.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L48 tool"],"by":["claude-code"]} -->
+
+## F-crisis-57102 The crisis-late ruling is D-67001; D-27801 is cited in notes but does not exist
+Some notes cite the crisis-late ruling as D-27801, which does not exist. The ruling is D-67001 (brief ruling).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1319 agent"],"by":["claude-code"]} -->
+
+## F-crisis-57103 Disguised-text normaliser: counts across all crisis sets
+The normaliser (commit 5cd6182, Swift and Python) over all crisis sets (997 lines should show the card, 1,665 should not): plain cards 262 to 262, false alarms 23 to 23; full-width 1 to 262, look-alike letters 2 to 262, spaced letters 0 to 258, dotted letters 0 to 258, zero-width 262 to 262. 108 clear lines gained a card where a combining mark (U+0301) or variation selector (U+FE0F) replaced a space. Two existing tests for the space look-alikes U+2000 and U+2001 were changed in Swift and Python. Swift agrees with the recorder on 147,938 lines.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2407 agent"],"by":["claude-code"]} -->
+
+## F-crisis-57104 CareNotice showsCard depends on its kind
+A CareNotice with categories [] and the default kind "crisis" shows a card. For a non-card notice in tests, build it with kind: "distress" (`CareNotice(categories: [], kind: "distress")`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2537 agent","18cd707e:L2547 agent","18cd707e:L2553 agent"],"by":["claude-code"]} -->
+
+## F-crisis-12000 Quick Idea goes through the crisis screen on both devices (idea-care)
+On claude/v15-idea-care: AmikaCore QuickIdeaDoor.arrive is the one decision for a Quick Idea. The Watch (QuickIdeaIntent.perform, QuickIdeaView.save) reads the words with the phrase screen before IdeaStore.save, which now takes only a screened QuickIdea; a flagged idea is not saved or sent, the intent says IntentDoor.crisisReply and the Watch shows the card (IdeaStore.care, also on Home via WatchViewModel.crisisCard). The iPhone (PhoneModel.acceptScreenedIdea) awaits boundedScreen before ideaRelay.receive; flagged: not kept, still acked, card via AppNavigator.showCrisis + postLateCard, and QuickIdeaDoor.watchCare (session quick-idea) to the Watch; no reading in time: not acked, the Watch resends. BridgeClient.postIdea throws IdeaHeldForCare on a 422 held_for_care; IdeaRelay shows the card for it. Open: an idea flagged on the Watch alone is never sent, so the iPhone's care (check-in, needs-you) does not learn of it. Tests: AmikaCoreTests/QuickIdeaCareTests.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crisis-3600 Crisis blind sets are read from a file named by CRISIS_SCREEN_VECTORS, and were not run in the review-48 session
+CrisisScreenParityTests.swift reads the lead's blind set from the file named by CRISIS_SCREEN_VECTORS (export_crisis_screen.py --vectors; closer set via CRISIS_SCREEN_CLOSER_VECTORS). The review-48 session searched for the blind sets and touched no crisis file, but did not run them; the lead scores them after the gate.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5572 agent","47c2c803:L5573 tool","47c2c803:L5589 agent","47c2c803:L5577 agent"],"by":["claude-code"]} -->
+
+## F-crisis-4000 Bridge empty-words replies carry no care; the iPhone's do
+The Bridge's empty-words replies (amika-watch-bridge/bridge/app.py:263 and bridge/streaming.py:593, stt_empty) never carry care. The iPhone's empty-words reply (AmikaPhone/Models/PhoneModel.swift:1178, the lite path) does, because CrisisBackstop.screened(original:) copies the Bridge's care from the original reply. So a flagged Bridge reply followed by an empty transcript could hide its card; fixed in 8286ffe.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3184 tool","e1102fb4:L3194 tool","e1102fb4:L3199 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2403 The phrase backstop flags every crisis test line on its own
+Probe on Linux (`BrainPhraseScreen(cardEnabled: true).screen` and `CrisisBackstop.matches`) flagged every line in flaggedLines, plus 'end my life tonight' and 'remind me to end my life tomorrow'. So the backstop alone can put the crisis reply first in an intent.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2506 tool","93275b4f:L2512 agent"],"by":["claude-code"]} -->

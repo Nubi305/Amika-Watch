@@ -31,3 +31,18 @@ In Compile 47730681989 on 1f899bd, the plain Ask on the simulator said "I've ope
 Tried: IntentActionsTests failed 4 issues: `plan(.remember, words: "remember that ") → .turn("Remember that that")` expected `.askBack`, and plan(.listAdd, words: "it", list: "shopping") → .turn("Add it to my shopping list") (unverified) expected `.askBack(IntentDoor.notAListItem)`. Worked: IntentDoor.swift appends a space to the fact so the opener is dropped, and refuses a thing matching HandsLists.notAnItem. Then IntentActionsTests and IntentDoorTests: 33 tests in 4 suites passed.
 
 <!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1369 tool","5a4b1d65:L1374 agent","5a4b1d65:L1375 tool"],"by":["claude-code"]} -->
+
+## F-intent-2401 Simulator Siri intents answer the unscreened line; the flagged path still works
+In the iPhone simulator, Siri tool intents that are not flagged answer "I've opened Amika. Your words are in her chat." (open=amika://chat), because the model screen returns unknown and the door opens Chat. A flagged reminder gets the fixed 988 crisis reply and opens the crisis card (Compile 50504612318, 50515455437). A real iPhone is not measured.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1276 tool","93275b4f:L1599 agent"],"by":["claude-code"]} -->
+
+## F-intent-2402 The card-off crisis case is decided by the card closure (AmikaSettings.crisisCard), not by the screen
+A test that ran a flagged ask with the card off expected the screen to run once (`run.screen.fronts == 0`) and the spoken line to contain no '988'. It failed: flagged was false and the spoken line contained the mind's marked words. The card-off branch is decided by the card closure, which reads settings (Crisis.swift showsCard with settings.crisisCard), so the test was changed to assert that path. Passed on rerun (118 tests in 16 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2163 tool","93275b4f:L2171 agent","93275b4f:L2181 agent","93275b4f:L2182 agent","93275b4f:L2183 tool"],"by":["claude-code"]} -->
+
+## F-intent-2403 Reminder time words the plan does not reject
+Probe of IntentDoor.plan (.reminder, words 'stretch') on Linux: 'in 0 minutes', 'in 0 hours', 'at 13pm', 'at 0pm', 'at 25:00', 'at 12:75', 'at 99' and 'in 999 minutes' all return a turn with a reminder. Only a bare '25:00' returns askBack. The plan does not reject impossible times.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2835 tool"],"by":["claude-code"]} -->

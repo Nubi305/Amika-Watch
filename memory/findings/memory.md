@@ -359,3 +359,18 @@ phone-memory's Swift MemoryStore gives 0 mismatches against memory.py. Recall p9
 phone-memory Compile 47644653200 on f912e7bf: the build succeeded after the CardSecondaryButton error was fixed; 5 probe tests passed; one red, EasySetupUITests testHomesSetupCardIsShortAtTheLargestSize (the old test tapped Home's copy behind the sheet; fixed on the lead since e7bc8d97). IPA 47644654914 on f912e7bf succeeded: iPhone 198.8 MB against 198.6 MB on main.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L41817 tool","ca86516d:L41878 agent","ca86516d:L41952 tool","ca86516d:L41961 agent"],"by":["claude-code"]} -->
+
+## F-memory-52700 Checkup seal leaks into her real learner: a Task started in the sealed run inherits CheckupSeal.active
+A `Task {}` started inside the sealed checkup task inherits `CheckupSeal.active`. `PhoneHerMind.prepareIfReady` (PhoneHerMind.swift:173) starts her real learner that way via `mindForCheckup()`. Measured on Linux with a scratch probe (`swift test --filter ZZReviewProbeTests`): sealed `learner.resume()` with 2 queued exchanges gave asked 2, factsStored 0, and the queue and file were emptied, so the person's queued words were lost.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent"],"by":["claude-code"]} -->
+
+## F-memory-4100 memory-time S1+S2 pushed and merged with the lead's take sheets; parity 0 mismatches
+memory-time S1 and S2 pushed at a1bed42 and merged as 24ec074 with the lead's take sheets; Compile 50501295389 succeeded. S3 (promises), S4 (nightly pass and BGProcessingTask) and S5 (memory screen) are built in both the Python and Swift ports: parity 0 mismatches (brain 1617 calls, evals 2400); model-free evals identical to the baseline in both ports. S3-S5 are not pushed yet; the gate on 8adce9a was running.
+
+<!-- librarian {"since":"2026-12-19","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-memory-4101 tools/memory_vectors.py --check fails after an edit to the SCHEMA SQL text
+Editing a comment inside `SCHEMA` in amika-brain/amika_brain/memory.py made `tools/memory_vectors.py --check` report: "evals.json: differs, first at testkit/evals/tests/test_memory_long.py::test_a_whole_run_seeds_through_her_brain_asks_and_scores[off] op 394 (seed_sql)". The evals record the SQL text. Fix: re-record with `tools/memory_vectors.py`, then `--check` printed "the same as a fresh recording".
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1596 tool","f14121cb:L1602 agent","f14121cb:L1704 tool"],"by":["claude-code"]} -->

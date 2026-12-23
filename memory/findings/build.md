@@ -265,7 +265,7 @@ Bridge pytest in check_all: `AssertionError: not covered: {'talk/confirm'}` in t
 ## F-build-56 A static closure property fails Swift 6 strict concurrency; use a static func
 static let compiles: (String) -> Bool = {...} (unverified) in AmikaCore/Sources/AmikaCore/HandsReminder.swift failed `swift build` on Linux (Swift 6.2.4) with: error: static property 'compiles' is not concurrency-safe because non-'Sendable' type '(String) -> Bool' may have shared mutable state [#MutableGlobalVariable]. Fixed by making it `static func compiles(_ pattern: String) -> Bool`; then swift build completed.
 
-<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["812182fb:L227 tool","812182fb:L230 agent"],"missed":["2026-12-19 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-57 An alternation --filter ran 18 suites here
 `swift test --filter "Hands|MacNeed|PhoneBrain|BrainChoice"` in AmikaCore/ ran 74 tests in 18 suites and passed (Linux, Swift 6.2.4). This does not match F-build-03's warning that an alternation filter ran only one suite; check the suite count on each run.
@@ -310,7 +310,7 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-21 known_failure","2026-12-21 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
@@ -771,7 +771,7 @@ Full `swift test --package-path AmikaCore --skip-build` on the Linux PC passed w
 ## F-build-2600 AmikaCore's test build takes about 260 s on this Linux PC
 `swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run and read its output file.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L268 tool","1417de36:L274 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L268 tool","1417de36:L274 tool"],"missed":["2026-12-21 known_failure","2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-2601 AmikaCore full swift test on this Linux PC
 Replaces F-build-03.
@@ -784,7 +784,7 @@ Corrected 2026-12-12 by the self-check (L671); it said: "Full AmikaCore `swift t
 ## F-build-2602 Swift test macro rejects a mutating call inside #expect
 `#expect(list.didNotKnow(...))` in AmikaCore's NeedsYouTests.swift failed: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: call the mutating method into a let first, then #expect the let (the test run then passed 29 tests in 8 suites).
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L752 tool","1417de36:L758 agent","1417de36:L802 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L752 tool","1417de36:L758 agent","1417de36:L802 tool"],"missed":["2026-12-22 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-2603 A closure parameter named like the method it calls is a compile error that swiftc -parse cannot see
 In AmikaPhone/Views/NeedsYouView.swift:45, `NeedsYouRowView(item: item) { answer in answer(item, answer) }` fails: the closure parameter `answer` shadows the method, so the call fails with `cannot call value of non-function type`. `swiftc -parse` passes it; only the macOS Compile sees it. Fix: `{ choice in self.answer(item, choice) }`. Not measured on a Mac; found by a review.
@@ -804,7 +804,7 @@ Indexing NeedsYouDidNotKnow.honestLines[0] (unverified) does not compile because
 ## F-build-2606 couldNot in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return:…
 Tried: `couldNot` in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return: `/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/NeedsYou.swift:296:9: error: missing return in instance method expected to return 'Bool'`. Fixed by adding `return` to that call. Then tests that called the mutating couldNot directly inside #expect failed with `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Worked: assign each couldNot result to a let first, then #expect on the let. Result: `swift test --filter "NeedsYou|HandsOutcome|RouteMirror"` passed, 64 tests in 14 suites.
 
-<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2610 tool","1417de36:L2614 agent","1417de36:L2626 tool","1417de36:L2632 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2610 tool","1417de36:L2614 agent","1417de36:L2626 tool","1417de36:L2632 tool"],"missed":["2026-12-20 known_failure","2026-12-19 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-2500 Release swift test: two MeaningTimingTests expressions failed to type-check and an async call lacked await
 swift test -c release -Xswiftc -enable-testing --filter Meaning (unverified) in AmikaCore failed to compile MeaningTimingTests.swift with `the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions` (lines 41 and 174) and `expression is 'async' but is not marked with 'await'` (line 76). Fixed by splitting the string-builder expression into typed lets and awaiting the call; the release run then compiled and passed.
@@ -1160,7 +1160,7 @@ Running pip install -q -r amika-brain/requirements.txt -r amika-watch-bridge/req
 ## F-build-26800 A Swift build error leaves swift test --skip-build running the old binary; a long expression fails to type-check
 Two failures seen in AmikaCore/: (1) an expression in a test or a source file fails with 'the compiler is unable to type-check this expression in reasonable time' (HandsRound5Tests.swift:144 at L4377; again in Hands.swift at L5257); splitting it into separate statements fixed it. (2) After a failed 'swift build --build-tests' (for example 'cannot call value of non-function type' in HandsSlotTests.swift, L4746), 'swift test --skip-build' still ran the old binary and printed stale results (L4752, L5257, L5265). Check that the build prints no error before reading test results.
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4377 tool","812182fb:L4746 tool","812182fb:L4752 agent","812182fb:L5257 tool","812182fb:L5265 agent","812182fb:L5266 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4377 tool","812182fb:L4746 tool","812182fb:L4752 agent","812182fb:L5257 tool","812182fb:L5265 agent","812182fb:L5266 agent"],"missed":["2026-12-19 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
 Running swift test --skip-build after changing HandsSlot crashed: "Thread 6 crashed" in RouteMirror calling the slot, "Exited with unexpected signal code 11". Cause: a stale module compiled against the old HandsSlot layout in AmikaCore/.build/debug. What worked: delete AmikaCore/.build/debug/*.build except AmikaCore.build, then swift build --build-tests; the rerun passed 353 tests in 87 suites.
@@ -1313,3 +1313,352 @@ Compile 50123170542 on 95f14ad failed on the apple job at PhoneHerMind.swift:242
 After changing the Mac's or phone's AGENT.md tool list, run `python3 tools/soul_fixtures.py` then `python3 tools/soul_fixtures.py --check` (prints ok). agent_cases.json is generated, not hand-edited.
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3788 agent","5a4b1d65:L3789 tool","5a4b1d65:L4201 tool"],"by":["claude-code"]} -->
+
+## F-build-41700 AmikaCore full swift test on this Linux PC: 4350 tests, about 373 s
+On this Linux PC, `PATH=/opt/swift/usr/bin:$PATH swift test` in AmikaCore/ ran 4350 tests in 774 suites and passed after 372.753 seconds with one known issue (alive-phone step 1, d90e38d). The full check_all.sh gate ran about 30 minutes in a detached worktree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L756 tool","81242ab8:L763 agent","81242ab8:L770 agent"],"by":["claude-code"]} -->
+
+## F-build-41701 springcheck (live3d) can fail with WholeNumber not in scope after a lead merge
+After merging lead 26b92e056 into claude/v15-alive-phone (merge 2ead62547), `bash .github/scripts/check_all.sh` run in a detached worktree (gate1) ended EXIT 1 at `FAILED: live3d springcheck`. The errors were `error: cannot find 'WholeNumber' in scope` at AmikaCore/Sources/AmikaCore/MorningDay.swift:61:56 and Recap.swift:223:60, 223:92 and 226:25. The symbol is defined in AmikaCore/Sources/AmikaCore/WholeNumber.swift. The Swift phase of that gate passed (4427 tests in 783 suites, 1 known issue) before springcheck failed. Cause not yet found: the springcheck package (tools/live3d/springcheck, last changed in 3c47f9255) may not include WholeNumber.swift among its sources.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1003 tool","81242ab8:L1006 tool","81242ab8:L1011 tool"],"by":["claude-code"]} -->
+
+## F-build-41702 Swift Testing #expect message must be a Comment; interpolate a string literal
+#expect(..., told) (unverified) with a String variable fails: `cannot convert value of type 'String' to expected argument type 'Comment?'`. Fix: write the message as a string literal with interpolation, `"\(told)"`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1706 tool","81242ab8:L1715 agent"],"by":["claude-code"]} -->
+
+## F-build-52700 swift test fails if a test file is edited while the build runs
+Editing AmikaCore/Tests/AmikaCoreTests/CheckupTests.swift while a background `swift test --filter "Checkup"` was still building failed the build with: "error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/CheckupTests.swift' was modified during the build" then "error: fatalError". Fix: let the build finish, then rerun; the rerun passed 20 of 20.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1250 agent","47456756:L1269 tool","47456756:L1277 agent","47456756:L1315 tool"],"by":["claude-code"]} -->
+
+## F-build-52701 Cold AmikaCore swift test build on Linux takes about 422 s
+A cold AmikaCore `swift test` build on this Linux box took 422 s (checkup review, Fable subagent). Plan the wait for the first run after a clean .build.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent"],"by":["claude-code"]} -->
+
+## F-build-52702 live3d springcheck gate step: 'cannot find WholeNumber in scope' after the crash-proof merge
+On the full gate (gate5) run on the checkup tree, the only failed step was 'live3d springcheck' (GATE EXIT 1). Its swift test failed with "error: cannot find 'WholeNumber' in scope" at ClipVideo.swift:74:92 and ClockDrift.swift:51:23. AmikaCore/Sources/AmikaCore/WholeNumber.swift exists in the tree. The cause is not yet confirmed: a stale springcheck build is suspected, and a clean rebuild (rm -rf .build, then swift test) was started to test that. AmikaCore's own 4428 tests passed (1 known issue).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1540 tool","47456756:L1546 tool","47456756:L1554 tool","47456756:L1558 tool","47456756:L1563 agent"],"by":["claude-code"]} -->
+
+## F-build-52703 springcheck's stale .build cache fails the gate step
+The checkup gate step for tools/live3d/springcheck failed with exit 1 after the crash-proof merge ('cannot find WholeNumber in scope', see F-build-52702). The cause was a stale build cache in tools/live3d/springcheck/.build. Fix: `rm -rf .build` and rerun `swift test` with PATH=/opt/swift/usr/bin:$PATH; the rerun gave 'Test run with 19 tests in 6 suites passed after 73.751 seconds'. .build is gitignored (.gitignore:26) and holds no tracked files.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1588 tool","47456756:L1593 agent","47456756:L1594 agent","47456756:L1609 tool","47456756:L1614 agent"],"by":["claude-code"]} -->
+
+## F-build-52704 Checkup and DeleteAll Swift tests on Linux
+In AmikaCore/, `/opt/swift/usr/bin/swift test --filter "Checkup|DeleteAll"` runs 95 tests in 32 suites and passes (about 3.4 s after the build). Use the full /opt/swift path because swift is not on PATH.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2158 tool","47456756:L2164 tool"],"by":["claude-code"]} -->
+
+## F-build-56400 Release probe Compile failed: PhoneModelEntry not in scope in ReleaseProbe.swift
+Compile 50669616589 (apple job) failed with `AmikaPhone/Services/ReleaseProbe.swift:35:49: error: cannot find type 'PhoneModelEntry' in scope`. The file lacked `import AmikaCore`; fixed by adding it in f23063e72.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L698 tool","b6165ddf:L704 agent"],"by":["claude-code"]} -->
+
+## F-build-56401 Swift data-race checks abort a MainActor-formed closure called off the main thread on Linux
+Tried: a test program that forms a closure in a @MainActor function and calls it on a background Thread. With `swiftc -swift-version 6 -O` it printed `survived plain`, exit=0. With `swiftc -swift-version 6 -Xfrontend -enable-actor-data-race-checks` it aborted: `Program crashed: Illegal instruction`, exit=132. Only the data-race-check build traps; the default build does not.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L154 tool","b6165ddf:L158 agent","b6165ddf:L162 tool"],"by":["claude-code"]} -->
+
+## F-build-56402 Linux Swift cannot show the build-28 trap
+On Linux (Swift 6.2.4), a plain closure literal in @MainActor code did not trap, even with `-Xswiftc -enable-actor-data-race-checks`. `swiftc -swift-version 6 -emit-sil` marks the literal as MainActor-isolated but emits no entry check. The trap shows only in the Apple runner's Release probe, so Linux tests can only check the annotations.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1357 agent","b6165ddf:L1361 tool","b6165ddf:L1365 agent","b6165ddf:L1817 subagent"],"by":["claude-code"]} -->
+
+## F-build-56403 springcheck fails with `cannot find 'WholeNumber' in scope` after a merge that adds a file
+After merging the lead's WholeNumber.swift, the first full gate failed only at 'live3d springcheck' with errors such as `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:168, ClipVideo.swift:74, ClockDrift.swift:51). springcheck builds the whole AmikaCore package, so the cause is a stale build cache. Rerunning `swift test` in tools/live3d/springcheck (with the Swift PATH) passed: 19 tests in 6 suites, rc=0. Rerunning the full gate also exited 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
+
+## F-build-56404 Wait loop on a Compile slot ran past the foreground limit and was moved to background
+A foreground `for` loop of up to 38 x 15 s inside a Bash call with timeout 600000 did not finish: 'Command did not complete within its 600s timeout and was moved to the background (ID: bi7w3dp4a).' The loop had dispatched a Compile while two other Compiles were running. The Compile was cancelled (50739782828) and redone with a background dispatch script that never dispatches on timeout.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2749 agent","b6165ddf:L2750 tool","b6165ddf:L2761 tool","b6165ddf:L2768 agent","b6165ddf:L2773 agent","b6165ddf:L2774 agent"],"by":["claude-code"]} -->
+
+## F-build-56405 compile_probe.py: prints -only-testing lines for a request file's last line
+`python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` prints one `-only-testing:` argument per named test when the request's last non-empty line ends in `probe:` with names; it printed the two DiagnosticsUITests names and exited 0. Prints nothing when the last line asks for no probe.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3029 agent","b6165ddf:L3031 tool"],"by":["claude-code"]} -->
+
+## F-build-56406 tools/live3d/springcheck caches AmikaCore's source list in .build//debug/description.json
+tools/live3d/springcheck caches AmikaCore's source list in `.build/*/debug/description.json`. A new AmikaCore file is missing from that list, so the springcheck step fails with `cannot find 'TurnStages' in scope` even though the file exists. What worked: `rm -f .build/*/debug/description.json` before `swift test` in that folder. check_all.sh now does this (commit 07770e411).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3599 agent","b6165ddf:L3600 tool","b6165ddf:L3612 agent","b6165ddf:L3619 agent","b6165ddf:L3639 agent"],"by":["claude-code"]} -->
+
+## F-build-56407 Copying AmikaCore with its .build to another folder and running swift test there failed with…
+Copying AmikaCore with its .build to another folder and running `swift test` there failed with <unknown>:0: error: PCH was compiled with module cache path '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG', but the path is currently ... (unverified) and `missing required module 'SwiftShims'`. What worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/ModuleCache` in the copy, then the tests ran and passed. rsync is not installed here; `cp -a` works.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3482 tool","b6165ddf:L3493 tool","b6165ddf:L3496 agent","b6165ddf:L3500 tool"],"by":["claude-code"]} -->
+
+## F-build-56408 lint_crash flags any `sleep(` call in Swift as a blocking wait
+`.github/scripts/lint_crash.py` has a rule 'blocking wait' that matches `DispatchQueue.main.sync`, `.wait()` with no timeout, `Thread.sleep`, and `sleep(` or `usleep(` (not preceded by a word character or dot). An injected async pause named `sleep` in `AmikaCore/Sources/AmikaCore/MindBound.swift:70` failed the gate with '1 crash-class line(s): fix each, or add it to ALLOWED'. Fix that worked: rename the parameter to `pause` (`await pause(tick)`); lint then printed 'crash classes: none outside the allow-list in 458 files'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3944 tool","b6165ddf:L3949 tool","b6165ddf:L3959 tool"],"by":["claude-code"]} -->
+
+## F-build-56409 After a MindPolicy change, swift test link fails on a stale object; touching the test file fixes it
+Tried: `swift test --filter "MindGovernorTests|MindBound|MindCut|AmikaPhoneTurnTests.Governor"` in AmikaCore/ after adding the cores field to MindPolicy. Error: `error: link command failed with exit code 1`, with `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to` the MindPolicy initializer.
+Worked: `touch Tests/AmikaPhoneTurnTests/GovernorTests.swift`, then the same command; 41 tests in 6 suites passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4285 tool","b6165ddf:L4291 agent","b6165ddf:L4292 tool"],"by":["claude-code"]} -->
+
+## F-build-40000 check_all.sh quick takes about 3 min 20 s in background
+Finding: `.github/scripts/check_all.sh quick` run in the background exited 0 on 402a5fc29. Script tests: `742 passed, 1 skipped in 165.46s`; the full run ended `GATE_EXIT=0` after about 200 s of pytest.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L599 tool","cd54363b:L605 tool"],"by":["claude-code"]} -->
+
+## F-build-75100 Recap.weather is on Recap, not Recap.Lines
+Test code calling Recap.Lines.weather(MorningWeather, ...) (unverified) failed with `error: type 'Recap' has no member 'Lines'`. `static func weather` is on `public enum Recap` in AmikaCore/Sources/AmikaCore/Recap.swift (line 236), so call Recap.weather(...) (unverified).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b81a74c1:L419 tool","b81a74c1:L424 agent","b81a74c1:L429 agent"],"by":["claude-code"]} -->
+
+## F-build-75101 A swift test beside the gate can run the machine out of memory
+While check_all.sh ran, a reviewer's swift test build ran alongside it and the kernel killed a process: 'the kernel killed at least one process for lack of memory. All commands in this session share one memory limit.' Run one Swift build at a time while a gate runs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1712 tool","b81a74c1:L1717 agent"],"by":["claude-code"]} -->
+
+## F-build-75102 A copied AmikaCore/.build does not build incrementally
+Copying AmikaCore/.build to another path gives no incremental build: the PCH module cache path is absolute. A clean build with tests takes about 5 minutes on 4 cores on this box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## F-build-33600 springcheck keeps its own stale AmikaCore build
+tools/live3d/springcheck builds AmikaCore in its own `.build`. After a merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the live3d springcheck step failed with `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:111). Removing the `AmikaCore.build` folders under tools/live3d/springcheck/.build and rerunning passed (rc=0, 19 tests in 6 suites). check_all.sh cleans only AmikaCore/.build, so this folder does not clean itself.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1915 tool","f944ee1c:L1920 agent","f944ee1c:L1936 agent","f944ee1c:L1937 tool"],"by":["claude-code"]} -->
+
+## F-build-33601 After a merge, AmikaCore's test link failed on a stale GovernorTests object; clearing the test build fixed it
+Tried: `swift test --filter "FreezeLog|NativeCrash|CrashShield|DeleteAll"` in AmikaCore/ after the merge of origin/claude/epic-brown-wgr4lg. It failed with `error: link command failed with exit code 1` and `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds7threads10hotThreads12gpuAvailable010resignWaitG0ACSd_S2iSbSdtcfC'`. Worked: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`, then the same filter ran: 123 tests in 33 suites passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3390 tool","f944ee1c:L3402 agent","f944ee1c:L3403 tool"],"by":["claude-code"]} -->
+
+## F-build-57100 Background swift build fails if a source is edited during the build
+Tried: an edit to AmikaCore/Sources/AmikaCore/BrainLearn.swift while a background `swift build --build-tests` ran. Error: `error: input file '/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainLearn.swift' was modified during the build`, exit 1. Worked: rebuild after the edits are finished.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L319 tool"],"by":["claude-code"]} -->
+
+## F-build-57101 A throwing call inside #require does not compile
+#require(try store.facts().first { ... }, ...) (unverified) fails with `macro expansion #require:1:181: error: call can throw, but it is executed in a non-throwing autoclosure`. Bind the throwing call to a let first (`let facts = try store.facts()`), then call #require on the result.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1212 tool","18cd707e:L1217 tool","18cd707e:L1221 agent"],"by":["claude-code"]} -->
+
+## F-build-57102 Shadowing an if-let name with let compiles on the Linux toolchain
+On the Linux Swift toolchain, if let r = o { let r = r + 1 ... } (unverified) compiles and runs (a probe printed 2). A stamped copy can therefore shadow a pinned binding inside the block, but the pinned source text still changes, so the pins must be updated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L992 agent","18cd707e:L994 tool","18cd707e:L1003 tool"],"by":["claude-code"]} -->
+
+## F-build-57103 amika-watch-bridge pytest needs its own venv, not system python3
+Running `python3 -m pytest` in amika-watch-bridge/ fails at conftest with `ImportError while loading conftest '/home/user/Amika-Watch/amika-watch-bridge/tests/conftest.py'` and `ModuleNotFoundError: No module named 'fastapi'`. Use `.venv/bin/python -m pytest -q -p no:cacheprovider tests -k "backstop or crisis or parity"` from amika-watch-bridge/ instead; it ran 775 passed, 5 skipped.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1468 agent","18cd707e:L1474 agent","18cd707e:L1504 tool"],"by":["claude-code"]} -->
+
+## F-build-57104 Filtered swift test runs of many AmikaCore suites crash with signal 11 in AmikaSim; a clean AmikaCore/.build fixed it
+A filtered `swift test` run of about 950 tests (filter "CrisisLate|LateFlag|...") ended with `error: Exited with unexpected signal code 11`, with the crash inside AmikaSim's simulateUplink (Relay.swift) in two sim tests at once. The same crash came with `--skip CrisisLateReauditTests`. Running the new suite alone passed three times. `rm -rf AmikaCore/.build` followed by the full check_all gate passed (4323 Swift tests, exit 0).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3439 tool","18cd707e:L3474 tool","18cd707e:L3484 tool","18cd707e:L3491 agent","18cd707e:L3640 agent"],"by":["claude-code"]} -->
+
+## F-build-35000 AmikaCore full build-for-tests on this Linux PC takes about 5 minutes
+`swift build --build-tests` in AmikaCore/ on this Linux PC ran about 1,190 steps and printed 'Build complete! (293.29s)', run in the background with PATH=/opt/swift/usr/bin:$PATH. A targeted `swift test --skip-build --filter` then ran 237 tests in 39 suites, all passed, in about 17 s.
+
+<!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L404 agent","7e56e26e:L506 tool","7e56e26e:L515 tool"],"by":["claude-code"]} -->
+
+## F-build-3400 VRMKit does not compile on this Linux PC
+VRMKit does not compile on this Linux PC
+Tried at 0.9.0: `swift build --target VRMKit` in a scratch clone of VRMKit 0.9.0. Error: `error: no such module 'UIKit'` (Sources/VRMKit/Extensions/PlatformTypes.swift:6). So VRMKit and the RealityKit stage at 0.9.0 are checked only by the macOS Compile job, not by check_all.sh on Linux.
+At 0.12.0 (the pin since this round): `swift build --target VRMKitRuntime` builds on Linux (`Build of target: 'VRMKitRuntime' complete! (12.89s)`). The VRMKit and VRMRealityKit targets at 0.12.0 are not built here.
+
+<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L120 agent","a9a9b8c5:L124 tool","a9a9b8c5:L128 agent","a9a9b8c5:L1392 tool","a9a9b8c5:L1387 agent"],"by":["claude-code"]} -->
+
+## F-build-3401 Linux harness: `import simd` fails; MotionDirector types need public initializers
+A Linux harness that did `import simd` failed: `error: no such module 'simd'`. Fix: `import SIMDCompat` with the swift-simd-compat 0.1.2 package. MotionFrame(...) (unverified) and MotionTrace(...) (unverified) failed with `'MotionFrame' initializer is inaccessible due to 'internal' protection level`; the harness used `MotionPose` instead.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1488 tool","a9a9b8c5:L1492 tool","a9a9b8c5:L1497 agent"],"by":["claude-code"]} -->
+
+## F-build-3402 Long dictionary and byte-array literals in tests fail Swift type-checking
+Tried: a made-up VRM test file written as one large `root` dictionary literal, and PNG/JPEG header builders written as one long array expression. Error from `swift build --build-tests` on Linux: `error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions` (VRMModelCheckTests.swift:46, then :54). Worked: typed `let` pieces (`let meta: [String: Any]`, `let vrm: [String: Any]`) and header bytes built with `+=` statements; the rebuild printed no errors.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2579 tool","a9a9b8c5:L2592 agent","a9a9b8c5:L2597 tool","a9a9b8c5:L2602 agent","a9a9b8c5:L2603 tool"],"by":["claude-code"]} -->
+
+## F-build-3403 Motion and springcheck test run times on this PC
+AmikaCore swift test --filter Motion (unverified) ran in about 77 s (first run) and 92 s (after the stance fix). `swift test` in tools/live3d/springcheck took about 625 s on its own and 806 s as the gate's springcheck step inside check_all.sh. Plan for about 10 minutes and poll for the result; the gate's AmikaCore step took about 328 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4530 tool","a9a9b8c5:L4576 tool","a9a9b8c5:L4685 tool","a9a9b8c5:L4722 tool","a9a9b8c5:L4703 tool"],"by":["claude-code"]} -->
+
+## F-build-3404 A mutating call inside #expect does not compile in Swift tests
+Tried: #expect(!relay.takeCareHold()) (unverified) on a mutating method of StreamRelay. Error: `cannot use mutating member on immutable value: '$0' is immutable` (macro expansion #expect). Worked: assign the result first (let took = relay.takeCareHold(); #expect(!took) (unverified)).
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6576 tool","a9a9b8c5:L6580 agent","a9a9b8c5:L6585 tool"],"by":["claude-code"]} -->
+
+## F-build-20600 llama.cpp b13004 llama-server builds on this Linux box from source
+git clone --depth 1 --branch b13004 https://github.com/ggml-org/llama.cpp (unverified), then `cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=ON`, then `cmake --build build -j 3 --target llama-server` produced build/bin/llama-server (`[100%] Built target llama-server`). This worked where installing llama-cpp-python through pip was refused (F-tools-1909).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1318 agent","7eb367e1:L1386 tool"],"by":["claude-code"]} -->
+
+## F-build-3900 A main-actor static constant cannot be read from nonisolated code in AmikaCore
+Tried: `public static let regionLimit = 20` in AmikaCore/Sources/AmikaCore/PlaceReminders.swift, read from nonisolated code. Error: "main actor-isolated static property 'regionLimit' can not be referenced from a nonisolated context" (PlaceReminders.swift:48). Worked: `public nonisolated static let` on regionLimit, minimumRadius, whyAlways and shortcutsHelp; the build then passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L368 tool","28e86897:L373 agent"],"by":["claude-code"]} -->
+
+## F-build-3901 BrainChoice has no default value
+Tried: `BrainChoice.default` in HandsPlaceRemindTests.swift. The grep found only `public struct BrainChoice` (Sources/AmikaCore/BrainChoice.swift:421) and no static default. Worked: construct `BrainChoice(brain: .mac, reason: .setToMac)` explicitly, as BrainChoiceTests does.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L400 agent","28e86897:L404 tool","28e86897:L407 agent","28e86897:L412 agent"],"by":["claude-code"]} -->
+
+## F-build-3902 Full gate on place-remind step 3 exited 0 in one clean run
+`bash .github/scripts/check_all.sh` on `claude/v15-place-remind` at 836ac67 exited 0: Swift 3,724 tests in 671 suites passed after 201.178 s with 1 known issue. Compile 50509785699 (apple and core-mac) green afterwards.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1403 tool","28e86897:L1414 tool","28e86897:L1426 tool","28e86897:L1432 tool"],"by":["claude-code"]} -->
+
+## F-build-3600 HandsCompose.swift: m.group() does not compile; use m.group(0)
+Writing `let run = m.group(1), let whole = m.group() else` in AmikaCore/Sources/AmikaCore/HandsCompose.swift failed with `error: missing argument for parameter #1 in call` (at line 85). The working form is `m.group(0)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2530 tool","47c2c803:L2533 agent"],"by":["claude-code"]} -->
+
+## F-build-3601 HandsReply has `text`, not `line`; its init has no `proposesClear` argument
+Tried: r.line (unverified) in HandsSpokenFormsTests.swift:459 failed with `error: value of type 'HandsReply' has no member 'line'`. Fixed by `sed -i '440,470s/r\.line/r.text/g'`. Later, HandsReply(text: ..., proposesClear: "grocery") (unverified) failed with `error: extra argument 'proposesClear' in call`. Worked: `var asked = HandsReply(text: "Clear your grocery list (2 items)? Say yes to clear it.")`, then `asked.proposesClear = "grocery"`; `swift test --filter "HandsChangeTests|HandsCancel|HandsRound|HandsSpokenForms"` then passed 176 tests in 32 suites.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2844 tool","47c2c803:L2853 agent","47c2c803:L2854 tool","47c2c803:L3144 tool","47c2c803:L3151 agent"],"by":["claude-code"]} -->
+
+## F-build-3602 AmikaCore: a new type named PermissionAnswer clashes with an existing type
+Adding a `PermissionAnswer` enum to AmikaCore's HerAbilities.swift failed the build with "error: invalid redeclaration of 'PermissionAnswer'" and "'PermissionAnswer' is ambiguous for type lookup in this context". Fix: renamed to `AbilityAnswer` (sed across HerAbilities.swift, HerAbilitiesTests.swift and PhonePermissions.swift); swift test --filter then passed 71 tests in 12 suites.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3933 tool","47c2c803:L3939 agent","47c2c803:L3940 agent","47c2c803:L3941 tool"],"by":["claude-code"]} -->
+
+## F-build-3700 swift build --build-tests fails if a source file is edited while the build runs
+Tried: edited AmikaCore/Tests/AmikaCoreTests/NeedsYouTests.swift while a background `swift build --build-tests` was running. Error: "error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/NeedsYouTests.swift' was modified during the build" (EXIT 1). Fix: run the build again with no edits in flight.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L326 tool"],"by":["claude-code"]} -->
+
+## F-build-3701 A #expect that calls a mutating member on a value inside a closure fails to build
+Tried: `#expect(list.moved(id, now: tapped))` in RemindMeTests. Error: "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable". Fix: call the mutating member into a `let` first, then `#expect(first)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L337 tool","9c526a77:L342 agent"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
+
+## F-build-3702 re.search(lower) on an NSRegularExpression in AmikaCore/Sources/AmikaCore/ReminderStrength.swift…
+Tried: `re.search(lower)` on an NSRegularExpression in AmikaCore/Sources/AmikaCore/ReminderStrength.swift (also a call to a nonexistent `SpeaksFirstGate.re(`). Error from `swift test --filter ReminderStrength`: `error: value of type 'NSRegularExpression' has no member 'search'`, then `error: fatalError`. Worked: `PyRe(` from AmikaCore/Sources/AmikaCore/BrainText.swift. Its search(_:from:) (unverified) returns PyMatch, with start(_:) (unverified) and end(_:) (unverified) in UTF-16 offsets, so the match range is `NSRange(location: m.start(), length: m.end() - m.start())`. Then 6 tests pass.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1969 tool","9c526a77:L1975 tool","9c526a77:L1976 tool","9c526a77:L1982 agent","9c526a77:L1983 tool"],"by":["claude-code"]} -->
+
+## F-build-3703 After HandsBooking gained a strength parameter, swift test --filter "ReminderStrength|Hands"…
+After `HandsBooking` gained a `strength` parameter, `swift test --filter "ReminderStrength|Hands"` failed at link time: `error: undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lastsACSS_AC4KindOSdS2SSgSdSgtcfC'` at AmikaCore/Tests/AmikaPhoneTurnTests/HandsRound29Tests.swift:154 (and 155, 168, 186). It was a stale incremental build. Worked: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`, then the same filter ran: 360 tests in 69 suites passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2008 tool","9c526a77:L2018 agent","9c526a77:L2019 agent","9c526a77:L2020 tool"],"by":["claude-code"]} -->
+
+## F-build-3704 Locating a failing #expect in the Linux test build
+`swift build --build-tests 2>&1 | grep -B3 "error: cannot use mutating"` printed nothing. `/opt/swift/usr/bin/swift build --build-tests 2>&1 | tail -15` showed the failing line as `AmikaCore/Tests/AmikaCoreTests/HowItWentTests.swift:196:73`. Use the tail to find the line.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L3478 agent","9c526a77:L3479 tool","9c526a77:L3485 tool","9c526a77:L3502 tool"],"by":["claude-code"]} -->
+
+## F-build-3705 A non-Sendable UNNotificationRequest captured in a @Sendable closure breaks the apple build; Linux checks pass
+Tried: in AmikaPhone/Services/PhoneProactive.swift `book` passed the `UNNotificationRequest` into Deadline.value(within:) (unverified)'s `@Sendable` closure (`center.add(request)`). Compile 50523507808 on 3332c9194, apple job, failed at `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaPhone/Services/PhoneProactive.swift:61:47: error: capture of 'request' with non-Sendable type 'UNNotificationRequest' in a '@Sendable' closure`. The Linux `swiftc -parse` check and `swift test` both passed, so the Linux gate cannot see this. Worked: `nonisolated(unsafe) let handed = request` before the closure, the same pattern AnalyzerSpeech.swift:57-58 already uses; Compile 50527980715 on af54c6014 went green.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L4038 tool","9c526a77:L4042 agent","9c526a77:L4048 agent","9c526a77:L4049 tool","9c526a77:L4098 tool"],"by":["claude-code"]} -->
+
+## F-build-3706 A public struct's memberwise init is internal in AmikaCore: the app's use fails to compile on macOS
+Compile 50592534808 on claude/v15-remind-me at 9b9d129 failed on the apple job with `AmikaPhone/Views/HabitsHomeCard.swift:63:24: error: 'Habits.Order' initializer is inaccessible due to 'internal' protection level`. Cause: AmikaCore's public struct got no explicit `public init`, so its memberwise init is internal. The Linux gate (check_all.sh, swift test and swiftc -parse) passed without catching it, because only the macOS app build compiles the app's use. Fixed by adding an explicit `public init` to `Habits.Order` (0b119795b); Compile 50603723921 then completed success. Check every new public struct that the app constructs for an explicit public init.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5388 tool","9c526a77:L5396 agent","9c526a77:L5398 tool","9c526a77:L5425 agent","9c526a77:L5553 tool"],"by":["claude-code"]} -->
+
+## F-build-3707 Syntax-check a Swift file on this Linux PC without a build
+Run /opt/swift/usr/bin/swiftc -parse <file> (unverified) on each changed Swift file. It prints nothing and exits 0 when the file parses; a non-zero exit means a syntax error. It checks syntax only, not types, so `swift build --build-tests` is still needed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5696 tool","9c526a77:L5843 agent"],"by":["claude-code"]} -->
+
+## F-build-3708 A stale link error after a merge is cleared by removing the test build folders
+After merging the lead, `swift build --build-tests` in AmikaCore/ failed with `undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lasts8strength5everyACSS_AC4KindOSdS2SSgSdSgAA16ReminderStrengthOSgAOtcfC'` at AmikaPhoneTurnTests/HandsRound29Tests.swift:154 and clang reported `linker command failed with exit code 1`. Fix that worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build .build/x86_64-unknown-linux-gnu/debug/AmikaCore.build`, then `swift build --build-tests` again; the filtered tests then ran (100 tests in 14 suites passed).
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6269 tool","9c526a77:L6277 agent","9c526a77:L6285 tool"],"by":["claude-code"]} -->
+
+## F-build-4200 The gate's app-files-parse step does not see untracked files
+The `app files parse` step in check_all.sh runs git diff --name-only origin/<lead> -- "*.swift" (unverified), so new untracked app files are not parsed. Parse them by hand with /opt/swift/usr/bin/swiftc -parse <file> (unverified). In smart-home, PhoneHome.swift and HomeViews.swift parsed ok this way after the gate passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L798 tool","e43d8c98:L802 agent","e43d8c98:L803 agent","e43d8c98:L807 tool"],"by":["claude-code"]} -->
+
+## F-build-4201 Full Swift suite under the gate: 3732 tests, about 194 s, one known issue
+`swift test` in AmikaCore under check_all.sh ran 3732 tests in 672 suites in about 177 to 194 s. The one known issue (`aCasualAskWithNoSubjectIsAKnownGap`, SpeaksFirstCheckInSpaceTests.swift:45) predates the smart-home branch.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L852 tool","e43d8c98:L891 tool","e43d8c98:L901 tool"],"by":["claude-code"]} -->
+
+## F-build-4202 HomeWaiting name clash broke the Apple test build (Compile 50581885101)
+A new AmikaCore type named HomeWaiting clashed with the app's `struct HomeWaiting: View` in AmikaPhone/Views/HomeWiringViews.swift:65. The apple job failed with `AmikaPhone/Services/PhoneHome.swift:52:39: error: missing argument for parameter 'model' in call`. Fix: renamed the new type to HomeYesWait (commit 159ef2ceb). Before adding a type name in AmikaPhone, grep AmikaPhone and AmikaWatch for it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2213 tool","e43d8c98:L2216 agent","e43d8c98:L2221 agent","e43d8c98:L2222 tool","e43d8c98:L2229 agent"],"by":["claude-code"]} -->
+
+## F-build-4203 Quick Swift syntax check for one file
+/opt/swift/usr/bin/swiftc -parse <file> (unverified) checks one Swift file's syntax in seconds (no output means it parsed; used as `&& echo ok`). Use it before a full build when a short check is wanted.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2116 tool"],"by":["claude-code"]} -->
+
+## F-build-75402 AmikaCore has no pySlice or pyUpper helpers
+Swift in AmikaCore does not have `pySlice` or `pyUpper` (the build fails on them). Use String(String.UnicodeScalarView(w.unicodeScalars.prefix(n))) (unverified) for a prefix slice and `uppercased()` for upper case.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5978 agent"],"by":["claude-code"]} -->
+
+## F-build-75403 Swift has no wrapped() helper for the soul pattern strings
+Writing the pet-name pattern with .wrapped("(?:", ")...") (unverified) in `AmikaCore/Sources/AmikaCore/Soul.swift` does not compile: Swift has no `wrapped`. The pattern must be built as plain string concatenation. Found on the first fix-11 build (L8153, L8163).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8153 tool","7cf8833f:L8163 agent","7cf8833f:L8170 agent"],"by":["claude-code"]} -->
+
+## F-build-4000 Copying AmikaCore/.build into a git worktree breaks the Swift build
+Tried: copied AmikaCore/.build into a git worktree to save a rebuild, then ran check_all.sh there. Error: `<unknown>:0: error: missing required module 'SwiftShims'` (module paths pointed into the other tree). Worked instead: a clean build in the worktree with no copied .build; the gate then exited 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1682 agent","e1102fb4:L1687 agent","e1102fb4:L1989 tool","e1102fb4:L2036 tool"],"by":["claude-code"]} -->
+
+## F-build-32900 springcheck's stale build misses a new AmikaCore file after a merge; a clean build passes
+After merging the lead 26b92e056 into claude/v15-watch-alive, check_all.sh's live3d springcheck step failed with 'cannot find WholeNumber in scope' (MorningDay.swift, Recap.swift), though AmikaCore's own swift test in the same run compiled it (4483 tests passed, 1 known issue). springcheck depends on AmikaCore by path. Deleting tools/live3d/springcheck/.build/x86_64-unknown-linux-gnu and rerunning swift test there: 19 tests in 6 suites passed. swift_build_fresh.py refreshes only AmikaCore/.build.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-build-32901 SwiftUI body with a mutating statement fails only on the macOS Compile; Linux swiftc -parse passes it
+A `body` in a SwiftUI view that runs `if shownInCare { conditions.care = true }` fails the Compile apple job with `Shared/AliveAvatar.swift:369:26: error: type '()' cannot conform to 'View'` (and `:422:26`). Linux `swiftc -parse` reports ok, because it checks syntax only. Fixed by computing the value in a helper (AliveEnvironment.inCare(...) (unverified)) outside the ViewBuilder; the rest of the file parsed ok and the Compile then passed (50907478916).
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L1195 tool","065c717f:L1200 agent","065c717f:L1201 agent","065c717f:L1202 tool","065c717f:L1213 tool","065c717f:L1218 agent","065c717f:L1234 tool"],"by":["claude-code"]} -->
+
+## F-build-31200 Swift #expect cannot contain a mutating call on a value
+Tried: `#expect(!queue.settle(approval.id, result))` and hold.handle(...) (unverified) inside #expect in ApprovalSealTests. Error: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`.
+What worked: bind the call to a let first (`let landed = queue.settle(approval.id, result)`; `#expect(!landed)`). After that, 88 tests in 14 suites passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L571 tool","9e13c75c:L576 agent","9e13c75c:L577 tool"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
+
+## F-build-31201 AmikaCore approval types: ApprovalRisk has only low and high; ApprovalSource has bridge, openamikaCall, openamikaJob
+Finding: In AmikaCore, `ApprovalRisk` has only `low` and `high` (no `.medium`); `ApprovalSource` cases are `bridge`, `openamikaCall` (raw `openamika_call`) and `openamikaJob` (raw `openamika_job`), with no `.openClaw`. `ApprovalQueue` is built with ApprovalQueue(pending:) (unverified); it has no replace(with:) (unverified). A Linux test using the wrong names failed with "type 'ApprovalRisk' has no member 'medium'". Fix: use the real names, as WatchHIGWordsTests now does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1886 tool","9e13c75c:L1885 agent","9e13c75c:L1891 agent","9e13c75c:L1892 tool"],"by":["claude-code"]} -->
+
+## F-build-2401 Swift 6 strict concurrency rejects a static closure property in a new test file
+Tried: static let card: (CareNotice) -> CrisisCard? = { CrisisCard.forReply($0, settings: AmikaSettings(), region: "US") } (unverified) in AmikaCore/Tests/AmikaCoreTests/SiriToolsTests.swift. Error from `swift build --build-tests` on Linux: error: static property 'card' is not concurrency-safe because non-'Sendable' type '(CareNotice) -> CrisisCard?' may have shared mutable state [#MutableGlobalVariable] (unverified). Worked: static func card(_ care: CareNotice) -> CrisisCard? { ... } (unverified) (L377), and the build then completed (L638).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L371 tool","93275b4f:L377 agent","93275b4f:L638 tool"],"by":["claude-code"]} -->
+
+## F-build-2402 App Intents: two open-app intents cannot share one AppEnum target; a timer range must be a literal
+Compile 50500198371 failed on the Watch build with "OpenIntent targets should be unique, but these all have 'AmikaPlace' as their target: StartErrandIntent, TalkToAmikaIntent", and on the iPhone build with "expect a compile-time constant literal" at AmikaPhone/Intents/SiriToolIntents.swift:56:32. Fixed by giving StartErrandIntent its own AppEnum `ErrandPlace` (case `.errand`) in AmikaWatch/Interaction/TalkIntent.swift, and writing the Set a Timer range as a literal that a test checks against the door (commit 47d67a3; Compile 50504612318 built).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1159 tool","93275b4f:L1164 tool","93275b4f:L1179 tool","93275b4f:L1184 agent"],"by":["claude-code"]} -->
+
+## F-build-2403 WatchLinkStatus is already a public type in AmikaCore; a new type with that name breaks the build
+`WatchLinkStatus` is already declared as `public struct WatchLinkStatus` in AmikaCore/Sources/AmikaCore/Resilience.swift:400. Declaring another `WatchLinkStatus` in AmikaCore/Sources/AmikaCore/WatchLinkHonesty.swift failed `swift build --build-tests` with `error: invalid redeclaration of 'WatchLinkStatus'` and `'WatchLinkStatus' is ambiguous for type lookup in this context`. Renamed the new type to `IPhoneLink` (also in WatchResilience.swift and the test). The build then completed (184 s) and 153 tests in 15 suites passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1769 tool","93275b4f:L1773 agent","93275b4f:L1774 agent","93275b4f:L1779 tool","93275b4f:L1783 agent","93275b4f:L1784 tool"],"by":["claude-code"]} -->
+
+## F-build-2404 A Swift switch returning Result with a bare enum case needs an explicit return
+Tried: in AmikaCore/Sources/AmikaCore/SiriToolRun.swift, cases written as bare `.door` values failed to build with `error: reference to member 'door' cannot be resolved without a contextual type` and `error: 'nil' requires a contextual type` (SiriToolRun.swift:75 and :76). Fix: write `return .door` in each case. After the fix, `swift build --build-tests` (177.95 s) and the new suite passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2157 tool","93275b4f:L2162 agent","93275b4f:L2163 tool"],"by":["claude-code"]} -->
+
+## F-build-2405 swift test --skip-build after a failed build runs the old binary
+A `swift build --build-tests` error `cannot pass function of type '(@escaping (String, CareNotice) async -> IntentTurnStart?) async -> IntentTurnStart?' to parameter expecting synchronous function type` at AmikaCore/Sources/AmikaCore/IntentDoor.swift:312 was not caught; `swift test --skip-build` then printed failures from the stale binary. Fix that worked: check the build output for `error` before reading test results, and replace flaggedDoor.map { await $0(...) } (unverified) with an explicit `if let`.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3330 tool","93275b4f:L3338 agent"],"by":["claude-code"]} -->
+
+## F-build-2406 Anonymous closure arguments fail when the closure has named parameters
+ledger.filter { $0.kind == .reminder && (now.map { n in $0.fireAt > n } ?? true) } (unverified) in AmikaCore/Sources/AmikaCore/SiriToolRun.swift:64 failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments`. Fix that worked: name the parameter (`booking in`) and use `$0` only where no name is given.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3555 tool","93275b4f:L3560 agent"],"by":["claude-code"]} -->
+
+## F-build-2407 Test closures that mutate a captured local fail under @Sendable screens
+Tried: passing `screen: { read.append($0); return model }` in SiriToolsTests and SiriToolRunTests once the screen parameter became @Sendable. Error: `error: mutation of captured var 'read' in concurrently-executing code [#SendableClosureCaptures]` (also 'screened' and 'clearRead'). Worked: record reads through a small final class with an NSLock, marked `@unchecked Sendable`, and read its array in the assertions.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4760 tool","93275b4f:L4766 tool","93275b4f:L4774 agent","93275b4f:L4775 tool"],"by":["claude-code"]} -->

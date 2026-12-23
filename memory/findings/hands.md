@@ -141,3 +141,45 @@ A turn with no id is refused for 120 s after a call that did not come from the p
 A test that posted {"name": "messages_send", "arguments": {...}} with no session or origin got status 'refused' with text '...me yourself.' instead of 'error' with the contacts-off line: `assert ('refused', '...me yourself.') == ('error', "I ...in Settings.")`. Fix: send "session": "s1", "origin": "voice" and a "text" such as "text Robin hi".
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3814 agent","5a4b1d65:L3816 tool","5a4b1d65:L3832 agent","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->
+
+## F-hands-27800 Real-task bench: rules reached 92% on dev but 62% on the sealed held-out; talk taken 0/68; generalising is the model's j
+evals/real_tasks: after 17 dev-only rule rounds, right tool 283/309 (92%) on dev, but 125/202 (62%) Mac away on the sealed held-out (127/202 paired), slots 82%, talk taken 0/68, can't-do honest 9/19, port diffs 1 of 244 (x-006: an alarm and a reminder in one turn; Swift books the reminder, the Bridge's reminders.py none). The held-out says the same errands in words dev never had ('what's my day look like', 'pley some classical', 'rice timer 18 min'). Rulings: no more rule rounds; score held-out once on the baseline tree for the real gain; fix x-006; tool-mind's bar is >= 72% held-out with talk taken <= 2%; a reviewer writes a fresh held-out-2 for both systems.
+Why: real-tasks round 17, held-out scored once (seal ea99f890..8248), 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-hands-3600 canon() leaves talk lines as typed
+Probe run on canon() (L760): 'set a timer for 15 minutes', 'set an alarm for 8' and 'remind me to call the garage at 9' come out in the plain form. The talk lines 'I need to remember to breathe', 'it reminds me of home', 'my cancer scare' and 'the timer is broken' stay unchanged. Only the probe output was seen; the blind sets and both port test suites were not run.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L760 tool"],"by":["claude-code"]} -->
+
+## F-hands-3601 The music rule does not take 'play some jazz', 'play some lofi' or 'play jazz'
+Finding: a probe of Hands.intent and HandsMusic.asks returned nil and false for "play some jazz", "play some lofi" and "play jazz", while "pause the music" and "set a timer for 10 minutes" were taken. The round 3 test therefore uses "set a timer for 10 minutes and play some relaxing music". The music rule's coverage is not yet extended (not decided).
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1515 tool","47c2c803:L1527 agent"],"by":["claude-code"]} -->
+
+## F-hands-3602 Clock words: 'ten to seven', 'from now' and bare alarm times were booked wrong before the review-48 fix
+Before the fix, on the Swift bench (probes via evals/real_tasks/run_swift.sh): 'set an alarm for 20 minutes from now' booked 8pm; 'remind me at ten to seven to call Jo' booked 10pm with the text 'seven to call Jo'; 'set alarm 6:20 tomorrow' and 'alarm 7:15 tomorrow' booked nothing ('I can't set that alarm yet'); 'remind me at 5 to call mom and set an alarm at 6am' was refused by reminders.py. After the fix: 'set an alarm for 20 minutes from now' books 1:25pm; 'ten to seven' reads as 6:50 (reminder 6:50pm, alarm 6:50am tomorrow); 'set alarm 6:20 tomorrow' books tomorrow 6:20am. Not reconciled: reminders.py asks 'Morning or evening?' for 'remind me 6:20 tmrw', while the Swift alarm path books 6:20am for 'set alarm at 6:20 tmrw'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5370 agent","47c2c803:L5372 tool","47c2c803:L5399 tool","47c2c803:L5414 tool","47c2c803:L5549 tool"],"by":["claude-code"]} -->
+
+## F-hands-3603 Review-48 on real-tasks: compose/cancel wait for the model's verdict; composed orders screened whole
+HandsFullScreen (AmikaCore) screens the composed order of a two-turn ask with the turn's full screen, and holds compose and cancel orders, unbounded, until the model's verdict on the turn and the composed order is in (PhoneHands.line, before AgentHands.gate); bookings do not wait. Local to holes 3 and 10: crisis-late's undo entry had not landed. Same round: reminder+alarm port parity (_CLOCK_AFTER_JOIN / clockAfterJoin) and clock words 'N minutes from now', 'ten to seven', 'alarm 6:20 tmrw' in both ports.
+Why: Crisis audit holes 3 and 10 (D-67001), lead message 2026-12-20
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-hands-3604 Review-48 clock-word tests fail on the pre-fix HandsReminder.swift and pass with the fix
+The new HandsClockWordsReview48 tests (in HandsSpokenFormsTests.swift, covering 'N minutes from now', 'ten to seven', 'alarm 6:20 tmrw' and reminder+alarm parity) were run against the pre-fix HandsReminder.swift from git HEAD: `swift test` returned rc=1 with itBooksTheTimeSaid failing 8 test cases with 8 issues (e.g. booked(reply(turn)) → [] for 'wake me up 20 minutes from now'). With the fix restored, the filtered run passed: 399 tests in 102 suites. Why: shows the new tests catch the clock bugs.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5667 tool","47c2c803:L5674 tool"],"by":["claude-code"]} -->
+
+## F-hands-3605 '1h30' in a reminder was lost to a space bug in the short-hours pattern
+The clock-word rewrite turned 'remind me in 1h30 to stir' into 'remind me in 1 hours 30 minutesto stir', so reminders.answer returned None and nothing was booked. Cause: the minutes unit in the short-hours pattern was required after the space. Fixed by making the unit optional in _SHORT_HOURS (reminders.py) and HandsReminder.shortHours.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6377 tool","47c2c803:L6382 agent","47c2c803:L6384 tool"],"by":["claude-code"]} -->
+
+## F-hands-3606 Timer lengths and compact alarm clocks went to the Mac before the re-check fix
+Reported by the review: 'set a timer for 1h30', 'set a timer for 2 and a half hours', 'set a timer for 1:30', 'set an alarm for 630am' and 'set an alarm for 0630' got 'That needs a Mac' (BrainChoice.swift:420). After the fix, the probe booked them on the phone (for example 'Your 2 hours 30 minutes timer is done' for 'set a timer for 2 and a half hours'). Digit halves now go through the spoken-forms pass (_DIGIT_HALVES in spoken_forms.py; the Swift fractions in SpokenForms.swift).
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5995 tool","47c2c803:L6202 tool","47c2c803:L6234 tool","47c2c803:L6241 tool"],"by":["claude-code"]} -->

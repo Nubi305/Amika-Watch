@@ -157,3 +157,56 @@ Lead's instruction: "Since you can't message me, push each sha with a one-line c
 The lead's instruction to workers: "Gate: check_all.sh takes over 30 min, so give it a long timeout. Push with [skip ci], then ONE Compile when at most one is running. End with your report as your final message."
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool"],"by":["claude-code"]} -->
+
+## R-41700 Crash lint must stay at 0 on alive-phone code
+The lead's crash lint `.github/scripts/lint_crash.py` is now in the gate and must stay at 0 on the worker's code. The lead's words (26b92e056): "Its crash lint (`.github/scripts/lint_crash.py`) is now in the gate and must stay at 0 on your code."
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L926 tool"],"by":["claude-code"]} -->
+
+## R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
+The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that she's not just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever, like a real companion or real assistant."
+
+<!-- librarian {"since":"2026-12-20","evidence":["ca86516d:L86991 person"],"by":["agent"]} -->
+
+## R-27801 Working product first: feature freeze until she works reliably on the iPhone and Watch
+The person's words (2026-12-21): "We need first a working product". Until the product bar holds, only stability and crisis-safety work merges into the lead; no new features, looks, art or Mac work. The bar (the lead's reading): the core journeys pass end to end on the Release build in CI before every TestFlight upload, with 0 crashes: first launch and setup, her mind and voice download, texting her on the iPhone's own mind, talking to her by voice, a Watch message and her reply, the crisis card, background and back mid-reply, and Stop or a new message while she answers. Then the person's own day on the TestFlight build shows 0 crash reports. Paused: buddies (moods and picker), phone-look, desk-life, store-ready, tool-mind's merge; everywhere, ways-in and first-run fix only their open MUSTs.
+Why: The person, 2026-12-21, after build 28 kept crashing when they texted her: "We need first a working product".
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L92918 person"],"by":["agent"]} -->
+
+## R-27802 She texts on her own: replies to the people the person chose, sends messages herself, proactive
+The person (2026-12-21): "I need her a lot better and smarter I need her able to text automatically and send a message herself. I need her to reply to incoming messages from people I selected. She should be able to see the messages and have an understanding what to send next. I shouldn't have to be involved in every step. I'm telling her what to do. She needs to be active, proactive". Lead's reading: built now alongside the stability work, shipped in the first build that passes the product bar (R-27801).
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93152 person"],"by":["agent"]} -->
+
+## R-27803 A proactive companion and assistant, very smart, with skills, MCP servers and command-line tools
+The person (2026-12-21): "Remember, she has to be a proactive companion, a proactive assistant. She needs to be very smart. Maybe she needs to have available skills, MCPs to cli capabilities".
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93202 person"],"by":["agent"]} -->
+
+## R-92700 Render threads: no sleeping thread; use a timer-driven loop (lead's crash lint)
+Lead, as relayed in a cross-session message: "A render thread that sleeps needs an ALLOWED entry with why it can't hang main, like MainStallWatch's, so prefer a CADisplayLink- or timer-driven loop." The crash lint (`.github/scripts/lint_crash.py`) must stay at 0 on worker code.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool"],"by":["claude-code"]} -->
+
+## R-32900 Lead's crash lint must stay at 0 after a merge
+After merging the lead's base, run `python3 .github/scripts/lint_crash.py`. It must report 0 crash classes outside the allow-list. The lead requires this in its own words: "keeping its new crash lint at 0" (relayed at L795). Last run: 0 in 463 files on 5642cbc2f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent","065c717f:L811 agent","065c717f:L812 tool"],"by":["claude-code"]} -->
+
+## R-32901 Lead's do-not: no wrist tap or wave during a care episode or the check-in window
+Lead's rule, as relayed in a cross-session message: "Do-not: no wrist tap or wave during a care episode or the check-in window after a flagged turn." Add these after the current step, each gated (R-28900). Related: R-2200 (the fixed check-in).
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent"],"by":["claude-code"]} -->
+
+## R-2400 Intent text: no Apple product names
+Keep every new App Intent text free of iPhone, iPad, iPod, Siri, Apple, iOS, watchOS and macOS (intent titles, descriptions, parameter titles, requestValueDialog, phrases, shortTitle, display representations). Say "phone" and "watch" instead. Reason: Apple refuses Apple product names in App Intent text. `lint_intent_text.py` in check_all fails on them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2353 tool"],"by":["claude-code"]} -->
+
+## R-2401 Feature freeze while the working product is unfinished
+The person said "We need first a working product", so there is a feature freeze (R-27801). While it holds, fix only the named MUST, add no SHOULDs and nothing new; run the gate and a Compile, push, and send the sha.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4708 tool"],"by":["claude-code"]} -->
