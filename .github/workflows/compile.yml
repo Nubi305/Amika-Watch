@@ -32,7 +32,10 @@ defaults:
 jobs:
   apple:
     runs-on: macos-15
-    timeout-minutes: 60
+    # 90, not 60: the steps' own limits add up to more than an hour (builds about 23 min, the iPhone probe up to 35,
+    # the Watch probe up to 20, then the reports). Run 51129411429, attempt 9: the iPhone probe took 34 min and the
+    # Watch probe was cancelled 3 min 53 s in, at the job's 60-minute limit, so no Watch test ran.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       # The job's start, so the crash reports step reads this run's reports only.
