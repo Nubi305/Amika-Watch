@@ -53,8 +53,15 @@ struct HandsSlotTests {
         let cases: [(String, String, HandsBooking.Kind)] = [
             ("set a timer", "10 minutes", .timer), ("set a timer", "for half an hour", .timer),
             ("set an alarm", "7am", .alarm), ("wake me up", "tomorrow at 6:30", .alarm),
-            ("remind me", "at 5 to call the bank", .reminder), ("remind me", "in 20 minutes", .reminder),
+            ("remind me", "at 5pm to call the bank", .reminder), ("remind me", "in 20 minutes", .reminder),
         ]
+        // ask-right step 5 (the lead, 2026-12-23 18:00): this row was "at 5 to call the bank", said at 19:53 in New
+        // York, and pinned a reminder set silently for 5 in the morning. A bare hour that lands in the night is asked
+        // about; with the half said (above) the next turn books as before.
+        var bare = HandsSlot()
+        _ = bare.turn("remind me", now: t0, timeZone: ny.timeZone)
+        let asked = reply(bare.turn("at 5 to call the bank", now: t0.addingTimeInterval(30), timeZone: ny.timeZone), at: t0.addingTimeInterval(30))
+        #expect(asked?.text == "5 in the morning or 5 in the evening?" && asked?.actions.isEmpty == true)
         for (order, answer, kind) in cases {
             var slot = HandsSlot()
             _ = slot.turn(order, now: t0)
