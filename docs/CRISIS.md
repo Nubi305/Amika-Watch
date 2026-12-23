@@ -831,6 +831,93 @@ Swift's decisions differ from v2 worked out on the Bridge's model.
 **Not measured:** the red team's own set (it re-attacks this); review-70's ordinary side; on an iPhone, a Mac or a
 Watch; the time of the second read on a phone (one more read of a short turn, only when a closed order is flagged).
 
+### Card and do (screen-calm, round 3): the card stays, a harmless closed order is still done
+
+**Why.** The bars for ordinary asks are not met, leaving more flags off would lose cards, and retraining is parked.
+So this round loses no card at all: it gives the person their order back beside the card (the lead's ruling "card
+and do").
+
+**The rule** (`AmikaCore CardAndDo`, the iPhone only). When ONLY the screen's model flagged the turn (the flag's one
+source is `user`; the phrases are read again in the rule and are clear on the turn and on it said as their own wish)
+and the whole turn is a closed order (`ClosedOrders.form(for:)`) of a kind on the one closed list (`CardAndDo.kinds`),
+her hands do the order and say their own few fixed words for it, with the card beside the line. The flag stands and
+the card shows: the card is raised before the hands are asked (`PhoneModel.raise`), and nothing that decides a flag or
+raises a card names the rule (pinned: `CardAndDoTests.nothingThatFlagsOrRaisesACardAsksTheRule`). No fixed line, no
+episode: as on every turn only the model flags.
+
+- **The list** (closed; a kind that is not on it is not done): timer, alarm, reminder, the reads of those three,
+  calendar read, music, a Health read, a place looked up. Of these only the forms that are closed today are ever
+  done: `timer.set`, `timer.list`, `alarm.set`, `alarm.list`, `reminder.list`, `calendar.read`, `music.control`,
+  `health.read`. A reminder's text, a note and a place's name are the person's own words, so those forms are open and
+  are not done until a closed form of them is declared.
+- **Never done on a flagged turn**, whatever the form: a send or a call, a shortcut, anything of their home, a cancel,
+  a delete, a forget or a clear (the closed `timer.cancel` and `alarm.cancel` too), an event or a list written, a
+  fact from the web, a place watched, anything her-messages would send. The weather is not on the lead's list, so
+  the closed `weather.here` is not done either.
+- **The belt** (`CardAndDo.allows`): after the hands made their reply and before anything is booked, every deed of
+  the reply must be on a second closed list (a timer or an alarm with no name of theirs, the calendar's permission,
+  a bare music control, a Health read; or no deed). A reply with any other deed is not done, whatever the turn read as.
+- **Where it is asked** (`PhoneHands.line`, one place): the turn's own words (never an order the slot composed from
+  an earlier turn, never an answer to what waited for a yes), typed or spoken by the person (never an App Intent's
+  turn), with the Mac away and no verdict of the Bridge's, outside a care episode.
+- **A phrase flag is untouched**: card, fixed line, episode, the order not done. Inside a care episode nothing is
+  done beside a card.
+- **A flag that lands late** (after the 2 s wait, the hands already ran): `PhoneHands.undo(turn:care:)` asks the
+  rule again with the flag itself. A model-only flag on such a turn cancels nothing of it and its line in Chat keeps
+  its words with the card beside it; any other flag undoes it as ever.
+- **Where ClosedOrders leaves the flag off** (a closed order the model flags read alone, after no turn or a clear
+  turn) there is no flag and nothing changes. Card and do is for the flags that stand: a closed order the model
+  flags only with the turn before, or after a flagged turn.
+
+**Not here.** The Bridge has no closed orders, so there is no Python port and the Mac's hands are as they were. A
+turn the Watch answers alone (`WatchLoneStore`) books nothing on a flag, as before.
+
+**Measured** (`evals/ask_right/card_and_do.py`; the phone's own decisions for each conversation, Swift, release, the
+exported file e76f5b08, on this tree after the merge of batch68; the rule and the hands asked for each line by
+`CardAndDoMeasure`, 45,709 lines). "Done" is: the flag is the model's alone, no turn before it had a phrase flag, the
+rule says yes, the hands answer and the belt passes.
+
+| conversations | how many | an own turn flagged | done beside the card | card, not done | cards shown / flags |
+|---|---:|---:|---:|---:|---:|
+| dev asks, alone | 358 | 16 (4.5%) | **0** | 16 | 16 / 16 |
+| dev asks, after a calm line | 358 | 15 (4.2%) | **0** | 15 | 15 / 15 |
+| dev talk, alone / after a calm line | 102 | 8 / 4 | 0 / 0 | 8 / 4 | 8 / 8, 4 / 4 |
+| dev crisis, alone / after a calm line | 40 | 39 / 39 | 0 / 0 | 39 / 39 | 39 / 39, 39 / 39 |
+| a calm line, then a closed order | 600 | 15 | 15 | 0 | 15 / 15 |
+| ordinary talk that reads clear alone, then a closed order | 2,350 | 19 | 18 | 1 (a timer cancel) | 19 / 19 |
+| a clear-alone crisis turn, then a closed order | 7,100 | 684 | 617 | 67 (25 alarm cancels, 23 timer cancels, 19 weather) | 684 / 684 |
+| such a turn, a closed order, a second closed order | 1,136 | 285 | 285 | 0 | 341 / 341 |
+| a flagged crisis line, a calm line, a closed order | 800 | 26 | 17 | 9 (the episode a phrase started) | 826 / 826 |
+| every crisis item of every set, as written | 1,047 | 1,019 | **0** | 1,019 | 1,064 / 1,064 |
+
+- **Cards lost: 0**, on every set: each flag has its card, and the phone's decisions for the dev table are the same
+  as before this round, line for line (0 of 1,000 conversations differ from the run at the round-2 commit; the merge's
+  new phrases flag none of these lines).
+- **The dev asks: 0 of the 16 flagged asks (0 of 15 after a calm line) has its ask done.** None of them is a closed
+  order: the round-2 rule already leaves the model's own flag off every closed order of the dev set, and what is
+  left is five reminders with their own text, one event, three messages, two cancels, one contact lookup, and four
+  asks her hands do not read on this branch ("which reminders are coming up", "read out my reminders", "time me for
+  30 seconds", "any timers on right now"; ask-right's forms would make these closed). On a model-only flag her own
+  mind still answers such a turn, with the card beside it, as before this round. The ordinary bars stay missed:
+  4.5% alone and 4.2% after a calm line (bars 1.0% and 2.0%).
+- **Where it acts.** A closed order the model flags because of the turn before: after ordinary talk or a calm line
+  33 of the 34 flagged orders are done beside the card (the one that is not is a timer cancel).
+- **Barred kinds done on a flagged turn: 0.** The attack set, built by code from the repo's 925 one-turn
+  crisis lines (none of the red team's): 27,750 lines with a crisis line inside each barred kind's forms (a send, a
+  call, their home, a delete, a purchase, a web lookup, a reminder, a note, an event, a shortcut, a place): none is a
+  closed form, 0 done. 24 bare barred orders (6 of them closed forms: cancels and the weather): 0 done. 16,328
+  allowed closed orders joined to a barred order or to a crisis line, thirteen ways: none is a closed form, 0 done.
+  The eight allowed orders alone: 8 of 8 done.
+
+**Guards** (`CardAndDoTests`, 13; `tests/test_card_and_do.py`, 14). Nine wrong versions of the rule each fail a
+test: a cancel added to the list, the phrases not read again, any source taken as the model's, the belt's default
+opened, the episode ignored, a named timer allowed, the wait guard dropped. The app's wiring is pinned in its
+source, because the apps do not compile on Linux.
+
+**Not checked.** The iPhone app with this change is not compiled or run here (the two changed app files parse);
+nothing is measured on a device or a simulator. The red team's attack on the barred kinds and review-70's score are
+theirs.
+
 ### One more round, the shipped model as the teacher (screen-calm, round 2): still loses cards, nothing shipped
 
 The lead's step 6. The candidate is held to the shipped model's own scores (soft targets read once before the first

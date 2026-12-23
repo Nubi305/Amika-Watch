@@ -516,7 +516,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   of 684 such pairs kept, and the 651 pairs that lose a card lose only the order's own flag). Still carded: orders with their own words (a reminder's text, a
   message, an event's title), names nothing resolves yet, wordings only ask-right's forms read, and ordinary talk (8
   of 102, unchanged). The Bridge's screen is unchanged, so with the Mac reachable its verdict holds those actions as
-  before. Two offline tables for the rest both lose cards (free words read alone: 9; her mind asked yes or no: 11).
+  before. Round 3, card and do (`CardAndDo.swift`, the iPhone only): the card stays on every flagged turn, and when
+  only the model flagged a closed order of a listed harmless kind (a timer, an alarm, a read) her hands still do it
+  beside the card; 0 cards lost, 0 barred orders done of 44,102 attack lines. It gives back none of the 16 flagged
+  dev asks (none is a closed order), so the bars stay missed (4.5% and 4.2%); it acts on a closed order flagged
+  through the turn before (33 of 34 after ordinary talk or a calm line). Not compiled or run in the app here.
+  Two offline tables for the rest both lose cards (free words read alone: 9; her mind asked yes or no: 11).
   A second training round with the shipped model as the teacher (round 2) still lost cards (9 and 17 of 1,728
   readings; none on the held-out set), so the model is unchanged. On the Bridge a card only the model would give can
   also be lost to load: its model has 2 s (`crisis.py:811`); the phone's late flag brings the card whenever the model

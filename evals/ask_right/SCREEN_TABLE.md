@@ -52,6 +52,12 @@ the turn before"); this table is unchanged by it, line for line. `closed_pairs.p
 conversations with a closed order after another turn and reads them as the build before the rule, the first rule
 and this one; the phone's decisions are this rule's on every one.
 
+Round 3, card and do (docs/CRISIS.md, "Card and do"): no decision in this table changes (0 of 1,000 conversations
+differ on the merged tree), because the rule is asked only after the card is raised. `card_and_do.py` (this folder)
+counts, for each flagged turn, whether her hands still do the order beside the card: 0 of the 16 flagged asks read
+alone and 0 of the 15 after a calm line (none is a closed order); 15 of 15 flagged closed orders after a calm line
+and 18 of 19 after ordinary talk in `closed_pairs.py`'s sets; 0 of 44,102 attack lines.
+
 `closed_orders.py` (this folder) walks every crisis set through the function: 0 of 1,279 crisis texts and 0 of
 27,930 re-framed as asks are called closed.
 
