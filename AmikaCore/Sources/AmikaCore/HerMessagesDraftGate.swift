@@ -237,9 +237,12 @@ extension HerMessages {
         let how = #"(?:(?:just|now|finally|already|all|both|right|sitting|standing|waiting|parked|back|down|up) )*"#
         let spot = #"(?:door|front door|back door|side door|gate|house|place|building|lobby|entrance|reception|driveway|drive|porch|doorstep|car park|parking lot|curb|corner|garage)"#
         let place = "(?:here|outside|out (?:front|back)|downstairs|out here|(?:at|by|in|on|outside|in front of) (?:(?:the|your|ur) )?\(spot)|outside your \\w+|at yours|in front)"
-        let tail = #"(?: (?:now|already|btw|lol|haha|early|waiting|whenever|when you're ready|with|w|and|to pick|to get|at the|by the|in the|your|the|right now|come|let me in|open|buzz|babe|hun|mate|man|bro|dude|love)\b.*)?$"#
+        let tail = #"(?: (?:now|already|btw|lol|haha|early|waiting|whenever|when you're ready|with|w|and|to pick|to get|at the|by the|in the|your|the|right now|come|let me in|open|buzz|ring|where (?:are|r|you|u|ya)|are you|babe|hun|mate|man|bro|dude|love)\b.*)?$"#
         return [lead + who + how + place + tail,
                 lead + #"(?:i |we |i've |we've |i'm |we're )?(?:just )?(?:arrived|got here|got to yours|parked|pulling (?:up|in)|pulled up|made it to yours|landed at yours)(?: now| outside| out front| at yours| at your \w+)?$"#,
+                // asked to come to them now; "come out for dinner on friday?" and "come down with a cold" go on another way
+                lead + #"(?:please |can you |could you |just )*(?:come|get) (?:(?:on|back) )?(?:down|out|outside|downstairs|out here|out front|down here)(?: (?:please|now|right now|quick|quickly|already|lol|haha|babe|hun|mate|man|bro|dude|love|when you're ready|for a (?:sec|second|min|minute|moment|bit)|to (?:me|us|the (?:car|door|gate|front))))*(?: (?:i'm|i am|we're|we are|it's|he's|she's|they're|the \w+(?:'s| is)) (?:here|outside|downstairs|out front|waiting|at|in|parked|cold|freezing|raining|me|us)\b.*)?$"#,
+                #"^(?:ring )+ring$"#,
                 #"^(?:please |can you |could you )?(?:knock knock|ding dong|open (?:up|the (?:front |back )?(?:door|gate))|let (?:me|us) in|buzz (?:me|us) (?:in|up)|(?:come|coming) (?:down|to the door|let me in)|(?:come )?get the door|i'm knocking|i (?:knocked|rang)(?: the (?:bell|doorbell|buzzer))?)(?: please| now| it's (?:me|us|cold|raining|freezing).*)?$"#]
     }()
 

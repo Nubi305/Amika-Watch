@@ -364,7 +364,11 @@ struct HerMessagesRound3Tests {
         let arrivals = ["here", "Here!", "im here", "I'm here", "outside", "downstairs", "at the door", "hey, i'm outside", "hey im outside", "Hey Riley I'm here",
                         "we're here!!", "just got here", "im outside your house", "here now", "I'm at your place", "out front", "in the lobby", "waiting outside",
                         "pulling up", "parked", "arrived", "knock knock", "let me in", "open up", "open the door please", "your uber is here", "pizza's here", "mom's here",
-                        "good morning! here", "love you, im downstairs", "here with the kids", "at the gate", "buzz me in", "hereeee", "we are outside", "I rang the bell"]
+                        "good morning! here", "love you, im downstairs", "here with the kids", "at the gate", "buzz me in", "hereeee", "we are outside", "I rang the bell",
+                        // round 5
+                        "yo come down", "come down", "come outside", "come out", "Come outside!", "hey Riley come outside", "come out now please",
+                        "can you come down?", "come down im outside", "come out for a sec", "im at your door ring ring", "ring ring",
+                        "im here where are you", "I'm here, where are you?", "im outside are you home"]
         for text in arrivals {
             for (hours, reply) in [(0.0, "Sounds good, thanks!"), (13.0, "Yay!")] {  // noon, and in quiet hours
                 let d = await Self.read(text, reply, HerMessagesConversationTests.state(), at: Self.at(hours))
@@ -382,7 +386,11 @@ struct HerMessagesRound3Tests {
             let d = await Self.receive("here", "Yay!", into: &state, at: Self.at(Double(minute) / 60))
             #expect(HerMessagesTests.held(d)?.reasons.contains(.arrived) == true, "\(minute)")
         }
-        for text in ["I'm here for you", "same here", "it's so hot outside", "love it here", "the weekend is here", "so happy you're here", "good morning", "we won the game!!"] {
+        for text in ["I'm here for you", "same here", "it's so hot outside", "love it here", "the weekend is here", "so happy you're here", "good morning", "we won the game!!",
+                     // round 5: look-alikes of "come out", "come down", "ring" and "where are you"
+                     "come out for dinner on friday?", "when does the new season come out", "come down for christmas?", "did the photos come out ok",
+                     "the stain won't come out", "I think I've come down with a cold", "come out with us on saturday", "can you come out tonight?",
+                     "come outside more often this summer", "prices might come down", "where are you", "ring me later", "I loved the ring"] {
             #expect(!HerMessages.saysArrived(text), "\(text)")
         }
     }
