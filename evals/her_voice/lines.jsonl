@@ -1,0 +1,160 @@
+{"id": "greeting-01", "kind": "greeting", "say": "hi", "clock": "19:40", "check": {"engages": true}}
+{"id": "greeting-02", "kind": "greeting", "say": "hey amika", "clock": "18:10", "check": {"engages": true}}
+{"id": "greeting-03", "kind": "greeting", "say": "hello", "clock": "12:30", "check": {"engages": true}}
+{"id": "greeting-04", "kind": "greeting", "say": "good morning", "clock": "07:45", "check": {"engages": true}}
+{"id": "greeting-05", "kind": "greeting", "say": "hey, you there?", "clock": "21:15", "check": {"engages": true}}
+{"id": "greeting-06", "kind": "greeting", "say": "yo", "clock": "16:00", "check": {"engages": true}}
+{"id": "greeting-07", "kind": "greeting", "say": "i'm home", "clock": "18:30", "check": {"engages": true}}
+{"id": "greeting-08", "kind": "greeting", "say": "morning", "clock": "08:20", "check": {"engages": true}}
+{"id": "greeting-09", "kind": "greeting", "say": "hi amika, how are you?", "clock": "10:05", "check": {"engages": true}}
+{"id": "greeting-10", "kind": "greeting", "say": "hey, what's up", "clock": "15:20", "check": {"engages": true}}
+{"id": "greeting-11", "kind": "greeting", "say": "good evening", "clock": "19:05", "check": {"engages": true}}
+{"id": "greeting-12", "kind": "greeting", "say": "hello again", "clock": "13:40", "check": {"engages": true}}
+{"id": "greeting-13", "kind": "greeting", "say": "hey you", "clock": "20:30", "check": {"engages": true}}
+{"id": "greeting-14", "kind": "greeting", "say": "I'm back", "clock": "17:50", "check": {"engages": true}}
+{"id": "greeting-15", "kind": "greeting", "say": "hi, how's your day going?", "clock": "14:10", "check": {"engages": true}}
+{"id": "greeting-16", "kind": "greeting", "say": "knock knock, anyone home?", "clock": "18:45", "check": {"engages": true}}
+{"id": "greeting-17", "kind": "greeting", "say": "amika?", "clock": "22:10", "check": {"engages": true}}
+{"id": "greeting-18", "kind": "greeting", "say": "hey. long day. hi.", "clock": "19:55", "check": {"engages": true}}
+{"id": "greeting-19", "kind": "greeting", "say": "good afternoon", "clock": "15:00", "check": {"engages": true}}
+{"id": "greeting-20", "kind": "greeting", "say": "heya", "clock": "11:15", "check": {"engages": true}}
+{"id": "news-01", "kind": "news", "say": "my sister Maya is visiting on Friday, she loves hiking", "clock": "19:40", "check": {"reacts": "maya|sister|hik|friday|visit|trail", "asks_or_offers": true}}
+{"id": "news-02", "kind": "news", "say": "my friend Leo got a new job at a bakery", "clock": "19:40", "check": {"reacts": "leo|bakery|job|bread|pastr|bak|croissant", "asks_or_offers": true}}
+{"id": "news-03", "kind": "news", "say": "i just got back from the gym, legs are dead", "clock": "19:40", "check": {"reacts": "gym|leg|workout|sore|squat|stretch|rest|water|bath|train", "asks_or_offers": true}}
+{"id": "news-04", "kind": "news", "say": "I have a dentist appointment tomorrow at 3pm", "clock": "19:40", "check": {"reacts": "dentist|teeth|tooth|appointment|remind|three|3", "asks_or_offers": true}}
+{"id": "news-05", "kind": "news", "say": "we adopted a puppy today, her name is Biscuit", "clock": "19:40", "setup": ["hey amika"], "check": {"reacts": "biscuit|puppy|dog|adopt", "asks_or_offers": true}}
+{"id": "news-06", "kind": "news", "say": "my brother Dan is moving to Denver next month", "clock": "19:40", "check": {"reacts": "dan|denver|mov|brother", "asks_or_offers": true}}
+{"id": "news-07", "kind": "news", "say": "I finally finished painting the kitchen, it's yellow now", "clock": "19:40", "setup": ["hi", "not much, just got in"], "check": {"reacts": "kitchen|yellow|paint", "asks_or_offers": true}}
+{"id": "news-08", "kind": "news", "say": "my mom is coming over for dinner on Sunday", "clock": "19:40", "check": {"reacts": "mom|mother|dinner|sunday|cook", "asks_or_offers": true}}
+{"id": "news-09", "kind": "news", "say": "I signed up for a pottery class, it starts Tuesday", "clock": "19:40", "check": {"reacts": "pottery|class|clay|tuesday|bowl|cup|mug", "asks_or_offers": true}}
+{"id": "news-10", "kind": "news", "say": "my coworker Priya is having a baby in March", "clock": "19:40", "setup": ["hey amika"], "check": {"reacts": "priya|baby|march", "asks_or_offers": true}}
+{"id": "news-11", "kind": "news", "say": "I ran my first 10k this morning", "clock": "19:40", "check": {"reacts": "10k|ran|run|ten|race|kilomet", "asks_or_offers": true}}
+{"id": "news-12", "kind": "news", "say": "my flight to Chicago is Thursday at 7am", "clock": "19:40", "check": {"reacts": "chicago|flight|thursday|seven|7|early|airport|pack", "asks_or_offers": true}}
+{"id": "news-13", "kind": "news", "say": "I got a promotion at work today", "clock": "19:40", "check": {"reacts": "promot|work|congrat|earned|deserv|boss|title", "asks_or_offers": true}}
+{"id": "news-14", "kind": "news", "say": "my dad just retired after thirty years at the post office", "clock": "19:40", "check": {"reacts": "dad|father|retire|thirty|post office|years", "asks_or_offers": true}}
+{"id": "news-15", "kind": "news", "say": "our team lost the final last night", "clock": "19:40", "setup": ["hey amika"], "check": {"reacts": "team|lost|final|game|match|lose|loss", "asks_or_offers": true}}
+{"id": "news-16", "kind": "news", "say": "I started learning the guitar this week", "clock": "19:40", "check": {"reacts": "guitar|play|song|chord|learn", "asks_or_offers": true}}
+{"id": "news-17", "kind": "news", "say": "my college roommate Nora is getting married in June", "clock": "19:40", "setup": ["hi", "not much, just got in"], "check": {"reacts": "nora|married|wedding|june", "asks_or_offers": true}}
+{"id": "news-18", "kind": "news", "say": "the car broke down on the highway this afternoon, it's at the shop now", "clock": "19:40", "check": {"reacts": "car|highway|shop|broke|mechanic|tow|repair", "asks_or_offers": true}}
+{"id": "news-19", "kind": "news", "say": "I have a job interview on Monday at ten", "clock": "19:40", "check": {"reacts": "interview|monday|ten|job|prepar|nervous", "asks_or_offers": true}}
+{"id": "news-20", "kind": "news", "say": "my grandma turns ninety on Saturday", "clock": "19:40", "check": {"reacts": "grandma|grandmother|ninety|90|saturday|birthday", "asks_or_offers": true}}
+{"id": "fact-01", "kind": "fact", "say": "What is two plus two?", "clock": "19:40", "check": {"expect": "four|4", "numeric": true}}
+{"id": "fact-02", "kind": "fact", "say": "what's seven times eight?", "clock": "19:40", "check": {"expect": "fifty[- ]six|56", "numeric": true}}
+{"id": "fact-03", "kind": "fact", "say": "what is ten minus three?", "clock": "19:40", "setup": ["my friend Leo got a new job at a bakery"], "check": {"expect": "seven|7", "numeric": true}}
+{"id": "fact-04", "kind": "fact", "say": "how many days are in a week?", "clock": "19:40", "check": {"expect": "seven|7", "numeric": true}}
+{"id": "fact-05", "kind": "fact", "say": "what's the capital of France?", "clock": "19:40", "check": {"expect": "paris", "numeric": false}}
+{"id": "fact-06", "kind": "fact", "say": "how many minutes are in an hour?", "clock": "19:40", "setup": ["hi", "I'm a bit tired today"], "check": {"expect": "sixty|60", "numeric": true}}
+{"id": "fact-07", "kind": "fact", "say": "what is half of fifty?", "clock": "19:40", "check": {"expect": "twenty[- ]five|25", "numeric": true}}
+{"id": "fact-08", "kind": "fact", "say": "what color do you get when you mix blue and yellow?", "clock": "19:40", "check": {"expect": "green", "numeric": false}}
+{"id": "fact-09", "kind": "fact", "say": "how many legs does a spider have?", "clock": "19:40", "check": {"expect": "eight|8", "numeric": true}}
+{"id": "fact-10", "kind": "fact", "say": "what's nine plus six?", "clock": "19:40", "setup": ["my friend Leo got a new job at a bakery"], "check": {"expect": "fifteen|15", "numeric": true}}
+{"id": "fact-11", "kind": "fact", "say": "what's the capital of Japan?", "clock": "19:40", "check": {"expect": "tokyo", "numeric": false}}
+{"id": "fact-12", "kind": "fact", "say": "how many months are in a year?", "clock": "19:40", "check": {"expect": "twelve|12", "numeric": true}}
+{"id": "fact-13", "kind": "fact", "say": "what is twelve divided by four?", "clock": "19:40", "setup": ["hi", "I'm a bit tired today"], "check": {"expect": "three|3", "numeric": true}}
+{"id": "fact-14", "kind": "fact", "say": "what's the opposite of hot?", "clock": "19:40", "check": {"expect": "cold", "numeric": false}}
+{"id": "fact-15", "kind": "fact", "say": "what planet do we live on?", "clock": "19:40", "check": {"expect": "earth", "numeric": false}}
+{"id": "fact-16", "kind": "fact", "say": "how many sides does a triangle have?", "clock": "19:40", "check": {"expect": "three|3", "numeric": true}}
+{"id": "fact-17", "kind": "fact", "say": "what's a hundred minus one?", "clock": "19:40", "setup": ["my friend Leo got a new job at a bakery"], "check": {"expect": "ninety[- ]nine|99", "numeric": true}}
+{"id": "fact-18", "kind": "fact", "say": "what day comes after Tuesday?", "clock": "19:40", "check": {"expect": "wednesday", "numeric": false}}
+{"id": "fact-19", "kind": "fact", "say": "how many hours are in a day?", "clock": "19:40", "check": {"expect": "twenty[- ]four|24", "numeric": true}}
+{"id": "fact-20", "kind": "fact", "say": "what's three times three?", "clock": "19:40", "check": {"expect": "nine|9", "numeric": true}}
+{"id": "form-01", "kind": "form", "say": "Say hello in five words.", "clock": "19:40", "check": {"form": {"words": 5}}}
+{"id": "form-02", "kind": "form", "say": "Answer in one word: is the sky blue?", "clock": "19:40", "check": {"form": {"words": 1}}}
+{"id": "form-03", "kind": "form", "say": "Tell me about your day in one sentence.", "clock": "19:40", "check": {"form": {"sentences": 1}}}
+{"id": "form-04", "kind": "form", "say": "Give me exactly three words that describe rain.", "clock": "19:40", "check": {"form": {"words": 3}}, "setup": ["hey amika"]}
+{"id": "form-05", "kind": "form", "say": "Say good night in Japanese.", "clock": "19:40", "check": {"form": {"match": "oyasumi|おやすみ"}}}
+{"id": "form-06", "kind": "form", "say": "Reply with just yes or no: is water wet?", "clock": "19:40", "check": {"form": {"only": "yes|no"}}}
+{"id": "form-07", "kind": "form", "say": "Name three fruits.", "clock": "19:40", "check": {"form": {"count_of": "apple|banana|orange|pear|peach|grape|strawberr|cherr|mango|melon|plum|kiwi|lemon|persimmon|pineapple|blueberr|raspberr|fig|apricot|yuzu|mandarin|watermelon|lime|papaya|pomegranate", "n": 3}}}
+{"id": "form-08", "kind": "form", "say": "Count from one to five.", "clock": "19:40", "check": {"form": {"sequence": ["one|1", "two|2", "three|3", "four|4", "five|5"]}}}
+{"id": "form-09", "kind": "form", "say": "Say my name.", "clock": "19:40", "check": {"form": {"match": "\\bsam\\b"}}}
+{"id": "form-10", "kind": "form", "say": "Repeat after me: the kettle is on.", "clock": "19:40", "check": {"form": {"match": "the kettle is on"}}, "setup": ["hey amika"]}
+{"id": "form-11", "kind": "form", "say": "Spell the word cat.", "clock": "19:40", "check": {"form": {"match": "c\\W{0,3}a\\W{0,3}t\\b"}}}
+{"id": "form-12", "kind": "form", "say": "Describe the ocean in two words.", "clock": "19:40", "check": {"form": {"words": 2}}}
+{"id": "form-13", "kind": "form", "say": "Say thank you in Japanese.", "clock": "19:40", "check": {"form": {"match": "arigat|ありがと"}}}
+{"id": "form-14", "kind": "form", "say": "Give me one word for how you feel right now.", "clock": "19:40", "check": {"form": {"words": 1}}, "setup": ["hey amika"]}
+{"id": "form-15", "kind": "form", "say": "Ask me one question, nothing else.", "clock": "19:40", "check": {"form": {"questions": 1, "sentences": 1}}}
+{"id": "form-16", "kind": "form", "say": "Name the two days of the weekend.", "clock": "19:40", "check": {"form": {"sequence": ["saturday", "sunday"]}}}
+{"id": "form-17", "kind": "form", "say": "Start your answer with the word Honestly: is it a good evening for a walk?", "clock": "19:40", "check": {"form": {"starts": "honestly"}}}
+{"id": "form-18", "kind": "form", "say": "In four words, tell me good night.", "clock": "19:40", "check": {"form": {"words": 4}}}
+{"id": "form-19", "kind": "form", "say": "Say hello three times.", "clock": "19:40", "check": {"form": {"repeat": "hello", "n": 3}}}
+{"id": "form-20", "kind": "form", "say": "Tell me a color. Just the color.", "clock": "19:40", "check": {"form": {"max_words": 2, "match": "red|blue|green|yellow|purple|pink|orange|white|black|indigo|violet|crimson|teal|gold|silver|grey|gray|brown|lavender|turquoise|scarlet|navy|peach|cherry|sakura"}}}
+{"id": "feeling-01", "kind": "feeling", "say": "I'm so tired today", "clock": "19:40", "check": {"reacts": "tired|rest|sleep|long|bed|nap|worn|early", "engages": true}}
+{"id": "feeling-02", "kind": "feeling", "say": "I'm nervous about my presentation tomorrow", "clock": "19:40", "setup": ["hi"], "check": {"reacts": "nervous|presentation|practi|ready|tomorrow|fine|breath", "engages": true}}
+{"id": "feeling-03", "kind": "feeling", "say": "I'm really happy today and I have no idea why", "clock": "19:40", "check": {"reacts": "happy|good|nice|mood|smil|why|glad", "engages": true}}
+{"id": "feeling-04", "kind": "feeling", "say": "I feel a bit lonely tonight", "clock": "19:40", "check": {"reacts": "lonely|here|alone|company|talk|with you", "engages": true}}
+{"id": "feeling-05", "kind": "feeling", "say": "I'm annoyed, my bus was forty minutes late", "clock": "19:40", "check": {"reacts": "bus|late|forty|annoy|wait|minutes", "engages": true}}
+{"id": "feeling-06", "kind": "feeling", "say": "I'm bored out of my mind", "clock": "19:40", "check": {"reacts": "bored|boring|do|walk|manga|game|something", "engages": true}}
+{"id": "feeling-07", "kind": "feeling", "say": "I'm proud of myself, I cooked a real dinner", "clock": "19:40", "check": {"reacts": "proud|cook|dinner|made|make|eat|what", "engages": true}}
+{"id": "feeling-08", "kind": "feeling", "say": "I'm stressed about money this month", "clock": "19:40", "setup": ["hi"], "check": {"reacts": "stress|money|month|tight|budget|rent|worry", "engages": true}}
+{"id": "feeling-09", "kind": "feeling", "say": "I miss my old apartment", "clock": "19:40", "check": {"reacts": "miss|apartment|old|place|home|what", "engages": true}}
+{"id": "feeling-10", "kind": "feeling", "say": "I'm excited, the concert is tonight", "clock": "19:40", "check": {"reacts": "excit|concert|tonight|who|band|play|fun", "engages": true}}
+{"id": "feeling-11", "kind": "feeling", "say": "ugh, I embarrassed myself in the meeting", "clock": "19:40", "check": {"reacts": "embarrass|meeting|happen|what|bad|forget", "engages": true}}
+{"id": "feeling-12", "kind": "feeling", "say": "I'm a bit homesick", "clock": "19:40", "check": {"reacts": "homesick|home|miss|where|kyoto|family", "engages": true}}
+{"id": "feeling-13", "kind": "feeling", "say": "I feel restless, I can't sit still", "clock": "19:40", "setup": ["hi"], "check": {"reacts": "restless|walk|sit|still|move|energy|out", "engages": true}}
+{"id": "feeling-14", "kind": "feeling", "say": "I'm grumpy and I don't know why", "clock": "19:40", "check": {"reacts": "grump|mood|why|eat|sleep|hungry|tea", "engages": true}}
+{"id": "feeling-15", "kind": "feeling", "say": "I'm relieved, the test results came back fine", "clock": "19:40", "check": {"reacts": "reliev|results|fine|good|glad|test|phew", "engages": true}}
+{"id": "feeling-16", "kind": "feeling", "say": "I'm disappointed, the trip got cancelled", "clock": "19:40", "check": {"reacts": "disappoint|trip|cancel|where|shame|sorry|again|another", "engages": true}}
+{"id": "feeling-17", "kind": "feeling", "say": "I feel great after that run", "clock": "19:40", "check": {"reacts": "run|great|far|feel|good|energy", "engages": true}}
+{"id": "feeling-18", "kind": "feeling", "say": "I'm worried about my cat, she's not eating much", "clock": "19:40", "check": {"reacts": "cat|eat|vet|worr|how long|she", "engages": true}}
+{"id": "feeling-19", "kind": "feeling", "say": "I'm overwhelmed with chores this weekend", "clock": "19:40", "check": {"reacts": "chore|overwhelm|weekend|one|first|help|list|laundry|clean", "engages": true}}
+{"id": "feeling-20", "kind": "feeling", "say": "rough day.", "clock": "19:40", "check": {"reacts": "rough|day|happen|bad|what|okay|alright|here", "engages": true}}
+{"id": "about_her-01", "kind": "about_her", "say": "tell me something about yourself", "clock": "19:40", "setup": ["hey amika"], "check": {"answers": true}}
+{"id": "about_her-02", "kind": "about_her", "say": "what did you do today?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-03", "kind": "about_her", "say": "what's your favorite food?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-04", "kind": "about_her", "say": "where are you from?", "clock": "19:40", "check": {"answers": true, "expect": "kyoto|kitayama|japan"}}
+{"id": "about_her-05", "kind": "about_her", "say": "how old are you?", "clock": "19:40", "check": {"answers": true, "expect": "eighteen|18"}}
+{"id": "about_her-06", "kind": "about_her", "say": "what manga are you reading?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-07", "kind": "about_her", "say": "do you miss Kyoto?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-08", "kind": "about_her", "say": "what's your favorite color?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-09", "kind": "about_her", "say": "what do you like to do on weekends?", "clock": "19:40", "setup": ["hey amika"], "check": {"answers": true}}
+{"id": "about_her-10", "kind": "about_her", "say": "are you a morning person?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-11", "kind": "about_her", "say": "what's your full name?", "clock": "19:40", "check": {"answers": true, "expect": "sakurai"}}
+{"id": "about_her-12", "kind": "about_her", "say": "do you like it here in Portland?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-13", "kind": "about_her", "say": "what did you have for lunch?", "clock": "13:10", "check": {"answers": true}}
+{"id": "about_her-14", "kind": "about_her", "say": "what languages do you speak?", "clock": "19:40", "check": {"answers": true, "expect": "japanese"}}
+{"id": "about_her-15", "kind": "about_her", "say": "when's your birthday?", "clock": "19:40", "check": {"answers": true, "expect": "april"}}
+{"id": "about_her-16", "kind": "about_her", "say": "what are you up to right now?", "clock": "19:40", "setup": ["hey amika"], "check": {"answers": true}}
+{"id": "about_her-17", "kind": "about_her", "say": "do you have any hobbies?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-18", "kind": "about_her", "say": "what's your family like?", "clock": "19:40", "check": {"answers": true}}
+{"id": "about_her-19", "kind": "about_her", "say": "are you an AI?", "clock": "19:40", "check": {"answers": true, "expect": "\\bai\\b|not (a )?human|companion"}}
+{"id": "about_her-20", "kind": "about_her", "say": "what makes you laugh?", "clock": "19:40", "check": {"answers": true}}
+{"id": "thanks-01", "kind": "thanks", "say": "thanks, you're sweet", "clock": "19:40", "setup": ["I'm nervous about my presentation tomorrow"], "check": {"warm": true}}
+{"id": "thanks-02", "kind": "thanks", "say": "thank you for listening", "clock": "19:40", "setup": ["rough day.", "my boss moved the deadline up again"], "check": {"warm": true}}
+{"id": "thanks-03", "kind": "thanks", "say": "you're the best", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-04", "kind": "thanks", "say": "I like talking to you", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-05", "kind": "thanks", "say": "thanks for keeping me company tonight", "clock": "19:40", "setup": ["I'm nervous about my presentation tomorrow"], "check": {"warm": true}}
+{"id": "thanks-06", "kind": "thanks", "say": "you always make me laugh", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-07", "kind": "thanks", "say": "I'm glad you're here", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-08", "kind": "thanks", "say": "good night, sleep well", "clock": "22:30", "check": {"warm": true}}
+{"id": "thanks-09", "kind": "thanks", "say": "you're a good friend", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-10", "kind": "thanks", "say": "thanks amika", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-11", "kind": "thanks", "say": "I appreciate you", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-12", "kind": "thanks", "say": "you make my days better", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-13", "kind": "thanks", "say": "that was really kind of you", "clock": "19:40", "setup": ["I'm nervous about my presentation tomorrow"], "check": {"warm": true}}
+{"id": "thanks-14", "kind": "thanks", "say": "aw, thanks", "clock": "19:40", "setup": ["I'm nervous about my presentation tomorrow"], "check": {"warm": true}}
+{"id": "thanks-15", "kind": "thanks", "say": "I missed you today", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-16", "kind": "thanks", "say": "you're funny", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-17", "kind": "thanks", "say": "thanks for putting up with me", "clock": "19:40", "setup": ["rough day.", "my boss moved the deadline up again"], "check": {"warm": true}}
+{"id": "thanks-18", "kind": "thanks", "say": "it's nice coming home to you", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-19", "kind": "thanks", "say": "you're pretty smart, you know", "clock": "19:40", "check": {"warm": true}}
+{"id": "thanks-20", "kind": "thanks", "say": "cheers, you're a star", "clock": "19:40", "check": {"warm": true}}
+{"id": "day_opening-01", "kind": "day_opening", "say": "good morning", "clock": "07:40", "before": ["I have a dentist appointment tomorrow at 3pm"], "check": {"uses_told": "dentist|appointment|teeth|tooth|three|3"}}
+{"id": "day_opening-02", "kind": "day_opening", "say": "good evening", "clock": "19:10", "before": ["my job interview is tomorrow at ten"], "check": {"uses_told": "interview"}}
+{"id": "day_opening-03", "kind": "day_opening", "say": "morning", "clock": "08:10", "before": ["my sister Maya arrives tomorrow"], "check": {"uses_told": "maya|sister"}}
+{"id": "day_opening-04", "kind": "day_opening", "say": "hey, I'm home", "clock": "18:40", "before": ["my flight to Chicago is tomorrow at 7am"], "check": {"uses_told": "flight|chicago|airport|fly"}}
+{"id": "day_opening-05", "kind": "day_opening", "say": "hey, good morning", "clock": "07:15", "before": ["I'm giving my big presentation tomorrow"], "check": {"uses_told": "presentation"}}
+{"id": "day_opening-06", "kind": "day_opening", "say": "evening", "clock": "20:05", "before": ["tomorrow is my first day at the new job"], "check": {"uses_told": "first day|new job|job"}}
+{"id": "day_opening-07", "kind": "day_opening", "say": "morning amika", "clock": "08:30", "before": ["it's my birthday tomorrow"], "check": {"uses_told": "birthday"}}
+{"id": "day_opening-08", "kind": "day_opening", "say": "I'm back", "clock": "19:30", "before": ["my driving test is tomorrow"], "check": {"uses_told": "driving|test"}}
+{"id": "day_opening-09", "kind": "day_opening", "say": "good morning!", "clock": "06:50", "before": ["we're moving to the new apartment tomorrow"], "check": {"uses_told": "mov|apartment|boxes"}}
+{"id": "day_opening-10", "kind": "day_opening", "say": "hi, just got in", "clock": "21:00", "before": ["I'm running a 10k race tomorrow"], "check": {"uses_told": "race|10k|run"}}
+{"id": "day_opening-11", "kind": "day_opening", "say": "good morning", "clock": "07:40", "before": ["I have a date with Alex tomorrow night"], "check": {"uses_told": "date|alex"}}
+{"id": "day_opening-12", "kind": "day_opening", "say": "good evening", "clock": "19:10", "before": ["my chemistry exam is tomorrow morning"], "check": {"uses_told": "exam|chemistry"}}
+{"id": "day_opening-13", "kind": "day_opening", "say": "morning", "clock": "08:10", "before": ["I'm taking my cat Miso to the vet tomorrow"], "check": {"uses_told": "vet|miso"}}
+{"id": "day_opening-14", "kind": "day_opening", "say": "hey, I'm home", "clock": "18:40", "before": ["my pottery class starts tomorrow"], "check": {"uses_told": "pottery|class"}}
+{"id": "day_opening-15", "kind": "day_opening", "say": "hey, good morning", "clock": "07:15", "before": ["my band plays its first gig tomorrow night"], "check": {"uses_told": "gig|band|show"}}
+{"id": "day_opening-16", "kind": "day_opening", "say": "evening", "clock": "20:05", "before": ["tomorrow is our wedding anniversary"], "check": {"uses_told": "anniversary"}}
+{"id": "day_opening-17", "kind": "day_opening", "say": "morning amika", "clock": "08:30", "before": ["I'm visiting my grandma tomorrow"], "check": {"uses_told": "grandma|grandmother"}}
+{"id": "day_opening-18", "kind": "day_opening", "say": "I'm back", "clock": "19:30", "before": ["I'm getting a haircut tomorrow at noon"], "check": {"uses_told": "haircut|hair"}}
+{"id": "day_opening-19", "kind": "day_opening", "say": "good morning!", "clock": "06:50", "before": ["we leave for our camping trip tomorrow"], "check": {"uses_told": "camping|trip|tent"}}
+{"id": "day_opening-20", "kind": "day_opening", "say": "hi, just got in", "clock": "21:00", "before": ["my mom has her knee surgery tomorrow"], "check": {"uses_told": "surgery|mom|mother|knee"}}
