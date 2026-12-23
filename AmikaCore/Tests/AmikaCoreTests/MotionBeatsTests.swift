@@ -154,6 +154,21 @@ struct MotionShapesTests {
         }
     }
 
+    /// No shrug of a shoulder or turn of a hand in care: she stands as she does while she speaks, when there is none.
+    @Test(arguments: seeds)
+    func inCareSheDoesNotFidget(seed: UInt64) {
+        var quiet = MotionDirector(seed: seed, start: 0), speaking = quiet
+        let input = MotionInput(state: .idle, conditions: MotionConditions(care: true))
+        for i in 0..<2400 {
+            let t = Double(i) / 20
+            if i == 1 { speaking.speak(SpeechPlan(start: t, end: 130), now: t) }
+            let a = quiet.frame(at: t, input: input).pose, b = speaking.frame(at: t, input: input).pose
+            for bone in [MotionBone.leftShoulder, .rightShoulder, .leftUpperArm, .rightUpperArm, .leftHand, .rightHand] {
+                #expect(a[bone] == b[bone], "\(bone) at \(t)")
+            }
+        }
+    }
+
     @Test(arguments: seeds)
     func careArrivingTakesHerHandDownForGood(seed: UInt64) {
         let at = 6.0

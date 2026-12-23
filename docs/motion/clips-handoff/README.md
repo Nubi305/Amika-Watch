@@ -17,8 +17,24 @@ Branch `claude/v15-motion-clips`. Resumed by the lead 2026-12-23.
 1. Done: CPU.
 2. Done: the blind video. To make the sound again: `rec.py` (made-up text, stock Kokoro af_heart,
    onnx-community/Kokoro-82M-v1.0-ONNX at 1939ad2a8e416c0acfeecc08a694d14ef25f2231); `reply30.json` is its timings.
-3. Show the care and Reduce Motion guard bites (break `thinking && !calm && !care`, see tests fail, put it back), run
-   springcheck's tests and the full gate, report. Then item 5: the director plays clips.
+3. Done: the care and Reduce Motion guards bite (below). Left: the full gate, the report. Then item 5: the director
+   plays clips.
+
+**Each guard in `MotionDirector`, taken out one at a time in a copy; what failed** (six motion and voice suites, 127
+tests; all pass with none taken out)
+
+| guard | in care | under Reduce Motion |
+|---|---|---|
+| hand to her face as she thinks | two tests in `MotionBeatsTests` | `inCareAndUnderReduceMotionNoHandGoesUp` * |
+| rare idle moves | `aCareTurnHasNoVariantNoWeightShiftNoGesture` | `reduceMotionLeavesOnlyBreathAndBlinks` * |
+| a gesture her words name | the same | nothing did; now `underReduceMotionNoneOfItShows` |
+| strokes, beats, head on her voice | four tests | `reduceMotionLeavesOnlyBreathBlinksAndTheMouth` |
+| weight shifts and sway | two tests | `reduceMotionLeavesOnlyBreathAndBlinks` |
+| fidgets | nothing did; now `inCareSheDoesNotFidget` | with the sway |
+| nods and her reaction | `listeningNodsAndTheReactionWaitOutCare` | with the sway |
+| legs solved to the floor | not guarded: her feet stand in care too | `reduceMotionLeavesOnlyBreathAndBlinks` |
+
+\* guarded twice: taking out either one alone changes nothing she does, both together fails the test.
 
 **For `AmikaPhone/Live3D/Live3DStage.swift`, once one-look is on the lead's branch** (leg lengths; not edited here):
 - line 107: `@ObservationIgnored private var director = MotionDirector(seed: UInt64.random(in: 1...UInt64.max), start: 0)`
