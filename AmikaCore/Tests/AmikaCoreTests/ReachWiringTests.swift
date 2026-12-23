@@ -152,4 +152,40 @@ import Testing
         #expect(Reach.wayInTestLine(.nothing, name: "Rowan Vale").contains("Run Immediately"))
         #expect(Reach.wayInTestLine(.worked, name: nil) == "It works: a text reached her just now.")
     }
+
+    /// The outside judge's week on batch68 (the lead, 2026-12-23): a message to send was read as mail to check
+    /// (MacNeed.of, BrainChoice.swift). MacNeed still calls these lines mail; her hands are asked first, reach reads
+    /// them there whatever the choice says, and a hands line wins the route with the Mac there or away.
+    @Test func aTextToSendIsNeverLeftToTheMailRule() throws {
+        let rowan = [HerMessages.Contact(id: "r", name: "Rowan Vale", handles: ["+15550101"])]
+        let now = Date(timeIntervalSince1970: 1_796_130_300)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        var calledMail = 0
+        for said in ["reply to Rowan saying yes", "reply to that", "read my texts", "any new messages", "check my messages", "did anyone text me",
+                     "write to Rowan that I'm late", "write Rowan saying I'm on my way", "tell Rowan I'm ten minutes out", "answer that"] {
+            #expect(Reach.read(said, contacts: rowan, now: now, calendar: utc) != nil, "\(said)")
+            let need = MacNeed.of(said)
+            if need == .mail { calledMail += 1 }
+            for away in [true, false] {
+                let answerer = TurnAnswerer.decide(setting: .auto, need: need, herMindReady: true, liteAvailable: true, macAway: away,
+                                                   speed: BrainSpeed(), now: 0)
+                let route = PhoneTurnRoute.of(answerer, handsLine: "her line", macAway: away, paired: true, careShown: false,
+                                              herMindReady: true, herTurnReady: true)
+                #expect(route.path == .hands && route.line == "her line", "\(said), Mac away \(away)")
+            }
+        }
+        #expect(calledMail >= 6, "the mail rule no longer calls these mail: this test guards nothing then")
+        // "write to" someone she does not answer is not taken: it may be mail
+        #expect(Reach.read("write to Jo that I'm late", contacts: rowan, now: now, calendar: utc) == nil)
+        // the iPhone asks her hands before the route is chosen, and reach's block never reads the choice
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let hands = try #require(model.range(of: "let handsLine = await PhoneHands.shared.line(for: heard, choice: choice"))
+        let route = try #require(model.range(of: "let route = PhoneTurnRoute.of(answerer, handsLine: handsLine"))
+        #expect(hands.upperBound < route.lowerBound)
+        let line = try Self.source("AmikaPhone/Services/PhoneHands.swift")
+        let start = try #require(line.range(of: "if !notTheirsTurn, let reach = PhoneReach.shared.reads(text) {"))
+        let end = try #require(line.range(of: "await PhoneReach.shared.run(reach, fromWatch: fromWatch)"))
+        #expect(!line[start.lowerBound..<end.upperBound].contains("choice"))
+    }
 }

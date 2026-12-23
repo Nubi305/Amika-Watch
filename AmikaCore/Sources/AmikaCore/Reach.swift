@@ -138,6 +138,8 @@ public enum Reach {
         + #"(?:(?:answer|reply to|respond to|text back|write back to)\s+(?:that|it|them|him|her|that one|that text|that message|the last one|the last text)(?:\s+for me)?|(?:send|approve)\s+(?:that|the|her|your)\s+(?:reply|draft|answer))$"#)
     static let replyForm = HandsPattern(lead
         + #"(?:reply|respond|answer|write back|text back)\s+(?:to\s+)?"# + name + #"\s*(?::|,|\s+with|\s+saying|\s+that)\s+(.{1,300})$"#)
+    /// "Write to Rowan that I'm late": a text only for someone she answers (to anyone else "write to" may be mail).
+    static let writeForm = HandsPattern(lead + #"(?:write to|write|drop a line to|send word to)\s+"# + name + #"\s*(?::|,|\s+saying|\s+that)\s+(.{1,300})$"#)
     static let tellForm = HandsPattern(lead + #"(tell|let)\s+(.{1,300})$"#)
     static let arrivalForms = [
         HandsPattern(lead + #"(?:tell|text|message|let)\s+"# + name + #"\s+(?:know\s+)?(?:when|what time)\s+(?:i'll|i will|ill|i|i'd|we'll|we)\s+(?:be there|get there|arrive|be arriving|be home|get home|get in|land|be back)$"#),
@@ -180,6 +182,9 @@ public enum Reach {
         if let m = replyForm.search(low), let raw = m.group(1), let body = m.group(2), !HandsCompose.notAName.matches(raw),
            !body.hasPrefix("for me") {
             return .tell(who: person(raw, contacts)?.name ?? original(raw, in: s), body: original(body, in: s))
+        }
+        if let m = writeForm.search(low), let raw = m.group(1), let body = m.group(2), let chosen = person(raw, contacts) {
+            return .tell(who: chosen.name, body: original(body, in: s))
         }
         if let m = tellForm.search(low), let verb = m.group(1), let rest = m.group(2) {
             // The longest name she answers that opens the rest, as her-messages' own tell form reads it.
@@ -314,7 +319,7 @@ public enum Reach {
 
     static var allFormsCompile: Bool {
         ([callForm, alsoTail, backTail, roleHead, personName, callBackForm, whoForm, missedForm, controlForm, readAll, readHer, answerForm,
-          replyForm, tellForm, pauseForm, resumeForm, statusForm, standing, aroundForm, transitTail, transitHead, anchorForm, nearTypo,
+          replyForm, writeForm, tellForm, pauseForm, resumeForm, statusForm, standing, aroundForm, transitTail, transitHead, anchorForm, nearTypo,
           parkRead, parkGo, parkForget, notAPlace, goForm, goThere] + readThem + arrivalForms + parkSave).allSatisfy { $0.regex != nil }
     }
 }
