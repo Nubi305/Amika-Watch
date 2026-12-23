@@ -56,3 +56,33 @@ Tried: guard-off mutation rounds on the watch-alone branch, in a scratch worktre
 Review 69 (session e21d01de): on claude/v15-watch-alone at 861613c07 against ee14ffa35, a crisis line typed with the iPhone away shows the card on the Watch at once, but the iPhone's hold on her words and its fixed check-in start only when the kept turn arrives. A kept flagged turn goes only with the iPhone in reach, Amika in front on the Watch, Talk free and no Voice Chat (AmikaWatch/ViewModels/WatchViewModel.swift:2061). The iPhone starts the episode at arrival time, not at the said time (AmikaPhone/Interaction/HeartRelay.swift:282, AmikaCore/Sources/AmikaCore/SpeaksFirst.swift:210). Never reached: the 21st waiting turn (WatchLone.swift:186), a turn that may have arrived over 24 hours ago (WatchLone.swift:189), and a flagged Quick Idea (AmikaWatch/Interaction/QuickIdea.swift:170). Fix direction: tell the iPhone of a Watch-side flag the way a done turn is told, with the said time as the episode's start. Read from the code only; not run on a Watch or iPhone.
 
 <!-- librarian {"since":"2026-12-22","evidence":["e21d01de:L652 agent","e21d01de:L655 agent"],"by":["claude-code"]} -->
+
+## F-build-30801 Narrowed Swift filter runs a guards-off round in about 35 to 50 s on this Linux PC
+On this Linux PC, `swift test --filter "SpeaksFirst|Hands|Deed|Forget|HerSense|AmikaPhoneTurnTests"` in AmikaCore ran 977 tests in 204 suites in 33 to 49 s per round. The filter `ZZReview69b|SpeaksFirst|HandsMemory|Hands|Deed|Forget` ran 931 tests in 201 suites in 29 s. The full AmikaCore suite (5,306 tests) took 276 s. Use the narrow filter for guard-off rounds.
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L759 tool","e21d01de:L875 tool","e21d01de:L889 tool","e21d01de:L851 tool"],"by":["claude-code"]} -->
+
+## F-hands-30800 Calendar asks reach her hands only when they contain 'appointment' or 'meeting'
+At `856d75e33`, `Hands.swift:98-113` routes a calendar ask only when it has 'appointment' or 'meeting' in it. 'When is my dentist appointment?' gets through; 'When is my driving test?' gets no intent and she answers nothing. Calendar answers must be tested with those words in the ask.
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L772 agent","e21d01de:L910 agent"],"by":["claude-code"]} -->
+
+## F-review-30801 Her-sense review-69 second pass at 856d75e33: NOT YET (calendar and who-is MUSTs open)
+Lock Screen: 0 of 40 sensitive things named, 20 of 20 everyday things named; news guard held. Calendar: 5 of 30 hand-picked and 8 of 10 natural asks stated another person's or a taken-back thing as true, because `ofAnother` (`HandsMemoryCalendar.swift:74-81`) misses plural and 'the' subjects and the closed lists `takenBack` (`:85`), `finished` and `settledOff` (`:12-14`) miss scrap, skipped, already went, can't see me, pushed back. Who-is: `HandsMemory.swift:252` (`parted`) misses 'moved out' and 'don't talk'. Guard-off: Python guards bite 3 of 3; Swift guards 'a later row that takes it back' and 'who-is rows before a taking back' fail when turned off; the capital first word (`SpeaksFirstOpening.swift:199`) and quit/over (`SpeaksFirstThings.swift:115`) still fail no test.
+Unsure (self-check): The note says the Swift guards 'who-is rows before a taking back' fail when turned off, but the review shows that guard fails no test even with both lines off. The transcript: "Who-is rows before a taking back | `HandsMemory.swift:189`, `:191` | Nothing fails even with both off." (L910).
+
+<!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["e21d01de:L907 agent","e21d01de:L910 agent"],"by":["claude-code"]} -->
+
+## F-tools-30800 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Replaces F-tools-97205.
+
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),……
+
+<!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L845 tool"],"by":["claude-code"]} -->
