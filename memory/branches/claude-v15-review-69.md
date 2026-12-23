@@ -118,3 +118,8 @@ Decision: In AmikaCore a flag starts a care episode only when the phrase screen 
 Writing `AmikaCore/Tests/AmikaCoreTests/ZZReview69c.swift` through a bash heredoc whose content came from a Python script put Python source in the file. `swift build --build-tests` failed with `ZZReview69c.swift:1:18: error: consecutive statements on a line must be separated by ';'` and `expressions are not allowed at the top level`. What worked: rebuild the file from the transcript's own heredoc with a script (probe/rec.py), then build; the build then completed in about 334 s.
 
 <!-- librarian {"since":"2026-12-23","evidence":["e21d01de:L1515 tool","e21d01de:L1526 tool","e21d01de:L1537 agent"],"by":["claude-code"]} -->
+
+## F-watch-30806 review-69 delta on watch-alone 192f66efa: MERGE
+Run on Linux, AmikaCore only, fixed clock. Build exit 0; 643 related tests passed (1 known issue). 23 of 23 told phrase flags reach the iPhone, one check-in each, same as at ba3350b9e. A Watch flag told with phrase false: no started episode, no fixed line on later turns, but the care hold stays until a clear turn and one check-in is booked by the plan and rings next morning if they never write: the same as a model-only flag in reach (care-after's rule, docs/CRISIS.md 'What a flag only a model gave does'), not the lead's short words 'no check-in'. A phrase flag after a model-only told flag is not swallowed (SpeaksFirst.swift:299-302). No phrase field: phrase true (WatchCareFlag.swift:36). A ledger stored by ba3350b9e (watchFlags as ids) does not decode at 192f66efa and reads as empty (SpeaksFirst.swift:191, :1505). App code not compiled here.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
