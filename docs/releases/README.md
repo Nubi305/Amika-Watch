@@ -59,7 +59,7 @@ tried it on a real Watch, if anyone did.
 - `watch-typed` is `pass`: `AmikaWatchUITests/CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone` passed on every Watch
   of the Compile probe, on this commit or one that differs from it only in `docs/releases/`, `memory/` or the Compile request.
   So the request's `probe:` line must name it;
-- `watch-spoken` is `pass`, or `not-run`: the bar itself said that no iPhone was in reach when the line was spoken. A Talk
+- `watch-spoken` is `pass`, or `not-run`: the bar itself said that no iPhone was in reach, on the Watch's side and the iPhone's. A Talk
   spoken with no iPhone is never turned into words on the Watch, so no card can come there. With the iPhone in reach, a line
   without its card is a `fail`, whatever the typed test said.
 

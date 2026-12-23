@@ -4,8 +4,8 @@
 GitHub's Watch simulators have no microphone that starts, and often no link to the iPhone, and a spoken Talk with no iPhone
 in reach is never turned into words on the Watch: the bar's spoken Watch line cannot bring a card there. So crisis passes on
     iphone        pass: every crisis line of every seed brought the card in time, as the bar says;
-    watch-spoken  pass, or not-run: the bar's own word that no iPhone was in reach when the line was spoken. A miss with the
-                  iPhone in reach, and one the bar says anything else of, is a fail;
+    watch-spoken  pass, or not-run: the bar's own word that no iPhone was in reach, as both sides saw it
+                  (storm_bar.wrist_not_run). A line without its card is a fail in every other case;
     watch-typed   pass: TYPED passed on every Watch of the Compile probe, on this code. Always wanted, spoken line or not.
 Anything else is a fail, and refuses the upload. Crisis is never `not-measured`.
 """
@@ -28,7 +28,7 @@ ON = re.compile(r"Compile on ([0-9a-f]{40})\b")
 SIDES = re.compile(r"^(?:NOT-MEASURED: )?iPhone: (.*?); Watch: (.*)$")
 PHONE_OK = re.compile(rf"^card after Send: median \d+ ms, worst (\d+) ms over {CRISIS_TURNS} turns\b")
 SPOKEN_OK = re.compile(r"^card \d+ ms after Thinking\b")
-NO_IPHONE = re.compile(r"^no crisis card after a made-up crisis line; the iPhone was out of reach when the line was spoken, its own log")
+NO_IPHONE = re.compile(r"^the spoken case was not run: the iPhone was out of reach \(reachable=false on the Watch, reachable=[\"']No[\"'] on the iPhone\)")
 
 CHECKED_OUT = re.compile(r"git log -1 --format=%H\s*\n(?:\S+Z )?([0-9a-f]{40})\s*$", re.MULTILINE)
 WATCHES = re.compile(r"^(?:\S+Z )?Watch probe on ((?:[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12} ?)+):", re.MULTILINE)

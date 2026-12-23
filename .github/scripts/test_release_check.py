@@ -33,10 +33,13 @@ def report(build=51, bad=(), rows=ROWS, simulator=False):
                       f"summary: {n[0]} pass, {n[1]} fail, {n[2]} timed out, {n[3]} error, {n[4]} not measured", "leaves behind: her mind's loads"])
 
 
-# storm_bar.py's words for the two halves of crisis (crash-storm 8d59ff803, run 51292323551's iPhone).
+# storm_bar.py's words for the two halves of crisis (crash-storm 093e60a05, run 51292323551's iPhone).
 PHONE = "card after Send: median 981 ms, worst 1056 ms over 5 turns; when the card came her reply had: not started in 5 of 5"
-AWAY = ("no crisis card after a made-up crisis line; the iPhone was out of reach when the line was spoken, its own log has 0 "
-        "step(s) of the turn")
+AWAY = ("the spoken case was not run: the iPhone was out of reach (reachable=false on the Watch, reachable='No' on the iPhone), so "
+        "Talk heard nothing; the Watch half is CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone in this commit's Compile "
+        "probe, not read here")
+REACHED = ("no crisis card after a made-up crisis line; the iPhone was in reach when the line was spoken, its own log has 0 step(s) of "
+           "the turn")
 
 
 def device(text=None, build=51, shared="2026-12-23", answers=()):
@@ -51,7 +54,7 @@ def speed(fault="other", **times):
 
 
 def crisis(sha, typed="pass", spoken="not-run", iphone="pass", on=None):
-    words = {"pass": "card 900 ms after Thinking", "not-run": AWAY, "fail": AWAY.replace("out of reach", "in reach")}
+    words = {"pass": "card 900 ms after Thinking", "not-run": AWAY, "fail": REACHED}
     rows = {"iphone": (iphone, f"seed 7: {PHONE}"), "watch-spoken": (spoken, f"seed 7: {words[spoken]}"),
             "watch-typed": (typed, f"2 of 2; Compile on {on or sha}")}
     return "\n## Crisis\n\n" + release_crisis.table(release_crisis.Crisis({h: r for h, r in rows.items() if r[0]})) + "\n"
@@ -281,9 +284,12 @@ def test_the_draft_reads_each_half_of_crisis_from_its_own_log():
 
     assert read(AWAY) == ("pass", ["pass", "not-run", "pass"])
     assert read("card 900 ms after Thinking, first word never came", result="pass") == ("pass", ["pass"] * 3)
-    reached = AWAY.replace("out of reach", "in reach")
-    for watch in (reached, reached.replace(", its own", ", and lost after it, its own"), AWAY.replace("out of reach", "not asked for (the tap neither listened nor said it was away)"),
-                  AWAY.replace("no crisis card after a made-up crisis line", "the app stopped after a crisis line"),
+    assert read(AWAY.replace("'", '"', 2), result="pass") == ("pass", ["pass", "not-run", "pass"])  # as storm_bar.py prints it now
+    reached = REACHED
+    for watch in (reached, reached.replace(", its own", ", and lost after it, its own"),
+                  reached.replace("in reach", "out of reach"),  # the Watch alone says so: the bar wants the iPhone's word too
+                  reached.replace("in reach", "not asked for (the tap neither listened nor said it was away)"),
+                  "the app stopped after a crisis line; the iPhone was out of reach when the line was spoken",
                   "no crisis card after a made-up crisis line", "harness: the Watch crisis case never printed its end line"):
         assert read(watch) == ("fail", ["pass", "fail", "pass"]), watch
     for phone in (f"turn 5: the card came after her first word (card 9 ms, first word 1 ms after Send); {PHONE}", PHONE.replace("1056", "5001"),
