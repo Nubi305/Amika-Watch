@@ -1344,3 +1344,9 @@ real iPhone: not measured there.
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word
   reads as a label like "Square One"). Talk with a capitalised word still files: "I've moved to Decaf after lunch." is
   filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json).
+- **She learns only some of the routines they tell her** (routines, 2026-12-23; docs/briefs/routines.md, Option A). On two
+  blind sets of 60 ordinary tellings she learned 18 and 33 with her current mind loaded, 7 and 13 without it; the bar is 48.
+  With the opt-in mind her mind is not asked at all, because it read back 1 of 120 worrying tellings. Some days or times
+  are drafted wrong (4 of the 18), so the person has to check the read-back before a yes. A telling on the Watch is read by
+  the table alone, the read-back is a Chat line and is not spoken, and the Linux turn driver does not mirror the
+  question. The iPhone half is not compiled yet and the wait is not measured on an iPhone.

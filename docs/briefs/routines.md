@@ -46,3 +46,24 @@ Working product first (R-27801): each step is gated and small, and nothing break
 - No real date or hour in tests (R-024); bounded waits (R-97200); `lint_crash` 0.
 - One Compile per step that touches the app. Your final message is your report: send_message to the lead's session
   is refused from worker sessions.
+
+## Option A (D-27841), measured 2026-12-23
+
+When the table cannot read a telling, one two-word question goes to her mind after her reply ("ordinary" or "worry",
+nothing else can be said; `RoutineAsk`). Harm rules run first. "Worry", unsure, cut or slow (20 s) drafts nothing, and a
+draft is kept only on their yes. Two sealed sets, each 60 ordinary and 60 worrying tellings by writers who saw neither
+rules nor prompt, scored once at 4a5ee57e1 on Linux, outside the governor and the crisis screen. Bars: 48 of 60 learned
+on each, 0 of 120 worrying ones read back.
+
+| Mind | Learned, set A (days and times right) | Learned, set B | Worrying read back |
+|---|---|---|---|
+| Table alone (her mind not loaded) | 7 (5) | 13 (13) | 0 of 120 |
+| Qwen 0.5B stand-in | 7 (5) | 13 (13) | 0 of 120 |
+| Her current mind, 4B | 18 (14) | 33 (33) | 0 of 120 |
+| Opt-in mind, 12B | 52 (45) | 53 (51) | 1 of 120 |
+
+**No mind meets both bars.** Only her current mind is asked (`RoutineAsk.margins`); the opt-in mind is not, for the one.
+That one was a parent away for the weekend, read as the person's own step. It is fixed, but after the scoring: no blind
+number covers the fix. Seconds added after her reply (never before its first word), whole request read, 4 threads:
+current mind median 10.7, most 12.2 (6 tellings); opt-in mind median 8.9 with most of the prompt cached, 85 for its
+first. Not measured on an iPhone.

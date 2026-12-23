@@ -7,7 +7,9 @@ import Testing
 // (Fixtures/routines_told_4.json) was committed before the rules changed, scored on the old rules, then the rules were
 // changed on it: a tuning set from there on. A parse is right only when all of it matches (ToldScore).
 // Since RoutineKind (only what is of a kind she knows is drafted) recall is lower by design: sets 5, 8 and 9 fell from
-// 0.87 and more to about 0.75, on asides she cannot place ("hate it"). Their recall floor is 0.7 now, not the brief's 0.8.
+// 0.87 and more to about 0.75, on asides she cannot place ("hate it"). The table alone is held to
+// 0.7 on them; with her current mind asked (RoutineAsk, her recorded answers in Fixtures/routines_asked.json) the brief's
+// 0.8 holds. A phone with her mind not loaded has the table alone.
 
 struct FreshSets: Decodable {
     var set_4: [ToldCase]?
