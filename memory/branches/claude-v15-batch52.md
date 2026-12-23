@@ -510,3 +510,56 @@ Stability bar run 51317085668 (batch67, attempt 3): three shards died on the mod
 2026-12-23, claude/v15-batch67 381f396be. Stability bar 51317085668 first-run shard (attempt 3) PASSED: setup end home=true alive=true steps=11 ms=121212, her first reply from her own mind at 56.9 s; voice turn reply 41.3 s (26.3 s to her first word); crisis card on 5 of 5 turns in 0.87 to 1.06 s with the fixed care line; no crash report. Its mind splits: turn 1 prompt=2576 read=2576 prefix=built 38.8 s; turns 2 and 3 prefix=restored cached=2466 read=198/234 (each after a relaunch, so restored is expected). Texting-1, texting-2, watch and download shards: died twice at the pinned model download (host 504 to GitHub's Macs, 200 from here), re-asked by watcher bc4781pv4; crash-storm asked 12:28 to cache the model (its gate was running). Release-screens 51317083583 FAILED: SCREENS-SUMMARY result=fail captured=17 missing=11 drawn=0 no-pack=0 checkup-fail=1 care-fail=0 hangs=fail; the step 'No art imported, iPhone' hit its 35-minute limit; missing: pass=none widget, live-activity, settings-art (row-not-reached), watch-home (covered-by-an-alert), watch-talk (no-talk-on-home); pass=pack live-activity (she-answered-before-12-s), checkup, settings-art, watch-home (covered-by-an-alert), watch-talk; pass=pack-dark-large settings-art (row-not-reached). Not yet read: which of these are the app and which the harness or a slow Mac. Compile 51316919168: apple job green; release-probe and core-mac x2 re-asked 12:40 (waiter bzxk031fk).
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-release-27801 Candidate 2 release-screens run 51317083583 failed; the bar's other shards have not run
+Candidate 2 (`claude/v15-batch67` at 381f396be) is not releasable: release-screens run 51317083583 failed (job 158556315892). Its log shows checkup-fail=1, hangs=fail, settings-art row not reached, watch-home covered by an alert, and watch-talk with no talk on home. App faults and harness faults are not yet split. The product bar's texting, watch and download shards have not run: the model host returned 504 and watcher bc4781pv4 re-asks.
+
+<!-- librarian {"since":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-27838 The usage hold on builders is lifted on the person's word (2026-12-23)
+Parked builders are restarted and new ones started (ship-fix, awake-2, reach, speed-root), each told to commit and push after every step so nothing is lost if the week's allowance (resets 2026-12-26 01:00 UTC) runs out. Workers send no Compile or Stability request: the lead dispatches one for the join.
+Why: The person, 2026-12-23 about 14:45 UTC: 'be unreasonably ambitious use as many agents as you need. Nothing is off limits
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27839 Candidate 3 is cut from batch68 with release-gate's harness fixes and ship-fix's app fixes
+Candidate 3 = claude/v15-batch68 (7b971b613: candidate 2 + her-messages 14348d175 + watch-alone 192f66efa + awake part 1 + her prefix read ahead) + claude/v15-release-gate's nine harness fixes + claude/v15-ship-fix. Rejected: fixing on batch67 and joining batch68 later (two Mac cycles). D-27837 (upload from the release branch) then applies to the branch candidate 3 is on.
+Why: Candidate 2 (381f396be) cannot ship: release-qa holds it on screens run 51317083583 with five possible app faults, and t
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27840 Watch model-only flag: the fixed crisis line stays with the card when no iPhone is in reach, and care-after's one check-
+D-27830's 'that turn only' for a model-only flag means: no episode and no fixed line on later turns. It does not mean no check-in. No code change.
+Why: watch-alone asked (192f66efa) and review-69 asked for a ruling on D-27830's wording. With no iPhone in reach there is no
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27841 Routines: word lists are a dead end; one round with the on-device model placing the clauses the table cannot
+The model only widens 'a known ordinary kind'; the crisis screen and the harm rules stay ahead of it and win every disagreement; unknown stays undrafted; one side-context call per telling at most (D-31). Bars: distress read back 0 of 120 on two fresh blind sets, ordinary learned at least 48 of 60. The lowered held-out recall (0.8 to 0.7 on sets 5, 8, 9) goes to review-66 as its own commit with the evidence. Routines stays out of candidate 3.
+Why: At e9cf1157e (gate exit 0) two blind sets: distress read back 0 of 60 and 1 of 60 (bar 0), ordinary routines learned 21
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27842 web-act: scripted jobs for a few fixed kinds; her model does not plan
+The ask reader picks the job and fills its slots; a script drives her browser; every submit still asks first. Jobs: a place's hours or phone, a parcel by its number, a page watched for a change, search and read the top result, a simple form filled up to its submit card. Bar: 18 of 20 on those kinds, floors unchanged. One reference run with mind-up's opt-in mind as planner, no more. Off by default until a reviewer and the red team pass it.
+Why: With her model planning: 4 of 20 tasks on the made-up browser and 6 of 20 on Chromium against a bar of 14 (c48768d, Char
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27843 her-sense round 4: doubt needs a change word or a conflicting time about the thing itself
+A later line is doubt only when it is about the thing itself and carries a change word (moved, cancelled, might, instead, not sure) or a different day or time. A neutral later mention and an unrelated line are not doubt; a confirmation is not asked twice. Bars: wrong stated as true 0, plain facts answered whole at least 27 of 30, unrelated lines drawing the question 0 of 9. Merge batch68 at 7b971b613 first.
+Why: review-69 round 3 at 55307d7c5 is NOT YET: wrong answers 0 on all sets, but plain true facts answered whole 23 of 30 (ba
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27844 Card and do: on a model-only flag a closed order of a harmless kind is still done, with the card beside it
+Harmless kinds only: timer, alarm, reminder, calendar read, music, health read, a place looked up. Never on a flagged turn: a send, a call, an unlock, a delete, a purchase, a web submit. No fixed line and no episode (D-27830). The red team judges: 0 cards lost, 0 orders of a barred kind done on a flagged turn. Replaces the earlier wording of task 109 (soft care). Rejected: lowering what gets a card; leaving more flags off.
+Why: screen-calm's rules leave 7.0% of blind asks flagged alone and 7.8% after a calm line (bars 1.0 and 2.0; review-70 at bb
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-general-27800 The app writes about 10 tokens a second where the same Mac writes 44 to 47 alone; cause not found
+Not yet explained: threads, per-token work on the main thread, or per-token work that grows with the reply. A new session (speed-root) looks for it on Linux with the real engine and names what a Mac probe must print.
+Why: release-gate's reading of rehearsal 51255795556 on 74bc890cc (two texting turns); crash-storm: that Mac read 83 tokens/s
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
