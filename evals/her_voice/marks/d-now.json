@@ -1,0 +1,16 @@
+{
+ "greeting-18/1": [
+  {
+   "letter": "c",
+   "reply": "Long day? I can't see you right now. Water?",
+   "value": false
+  }
+ ],
+ "thanks-10/1": [
+  {
+   "letter": "g",
+   "reply": "You’re welcome, Sam. Anything else?",
+   "value": false
+  }
+ ]
+}
