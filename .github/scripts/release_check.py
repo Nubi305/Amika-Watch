@@ -214,7 +214,8 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
     for j, s in record.speed.items():
         then = last.speed.get(j) if last else None
-        lines.append(f"RELEASE-CHECK speed={j} now={s.times} last={then.times if then else 'not-measured: not compared'} (times its Mac's own time)")
+        lines.append(f"RELEASE-CHECK speed={j} now={s.times} last={then.times if then else 'not-measured: not compared'} (times its Mac's own time) "
+                     f"slow-tenth={s.tenth} last={then.tenth if then else 'not-measured'} late={s.late}/{s.turns} last={f'{then.late}/{then.turns}' if then else 'not-measured'}")
     lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
               f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
     if why:

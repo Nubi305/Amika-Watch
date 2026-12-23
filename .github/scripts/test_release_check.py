@@ -47,9 +47,9 @@ def device(text=None, build=51, shared="2026-12-23", answers=()):
     return f"\n## Device\n\n- checkup ran on build: {build}\n- checkup shared: {shared}\n{said}\n```\n{text or report(build)}\n```\n\n## Known broken\n"
 
 
-def speed(fault="other", **times):
+def speed(fault="other", tenth=5.0, late=0, turns=50, **times):
     """A row for each speed journey, 3.0 times its Mac's own time unless given (stop: stop-and-new-message)."""
-    rows = {j: release_speed.Speed(times.get(j.split("-")[0], 3.0), 30000, 9, 2, fault) for j in release_speed.JOURNEYS}
+    rows = {j: release_speed.Speed(times.get(j.split("-")[0], 3.0), tenth, late, 30000, turns, 2, fault) for j in release_speed.JOURNEYS}
     return "\n## Speed\n\n" + release_speed.table({j: s for j, s in rows.items() if s.times}) + "\n"
 
 
@@ -550,6 +550,29 @@ def test_a_journey_slower_than_the_shipped_one_is_refused_and_one_that_is_not_ma
         assert check()[0] == 0
 
 
+def test_slow_turns_that_the_median_hides_are_refused(repo, check):
+    """release-qa's MUST 2: 20 of 50 turns at 90 s, 5 of 50 in the last release, the same median."""
+    def run(slow):
+        turns = "".join(f"STORM-TURN {n} short alive=true answered=true ms={90000 if n <= slow else 9000} mind=1\n" for n in range(1, 51))
+        return f"STORM-APP {OTHER} harness x\nSTORM-MACHINE when=before threads=2 prompt-tps=100 reply-tps=100\n" + turns
+
+    was, now = (release_speed.read([run(n)], OTHER, {})["texting"] for n in (5, 20))
+    assert was.times == now.times == 1.9 and (was.late, now.late) == (5, 20)
+    late = dict(fails=("alive", "texting"))
+    three = repo.commit("App.swift", "three")
+    def out(s):
+        return "\n## Speed\n\n" + release_speed.table({"texting": s}) + "\n"
+    repo.release(52, repo.sha, spd=out(was), **late)
+    repo.release(53, three, spd=out(now), **late)
+    refused(check(), "slower than build 52: texting had one turn in ten at 19.1 times")
+    # The slowest tenth was slow there too: the count tells it.
+    repo.release(52, repo.sha, spd=speed(tenth=19.1, late=6), **late)
+    repo.release(53, three, spd=speed(tenth=19.1, late=9), **late)
+    refused(check(), "texting had 9 turn(s) over 8 times its Mac's own time or never answered beside 50 answered, 6 beside 50 there")
+    repo.release(53, three, spd=speed(tenth=19.1, late=8), **late)
+    assert check()[0] == 0
+
+
 def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slower(repo, check):
     """The bar's limit is 30 s whatever the Mac: a slower Mac alone can turn a pass into a fail."""
     repo.release(52, repo.sha, spd=speed("none"))
@@ -615,7 +638,7 @@ def test_the_same_app_on_a_mac_four_times_slower_gives_the_same_number():
     quick, slow = (release_speed.read([speed_log(fast, 3.0)], OTHER, {}) for fast in (200, 50))
     assert slow["texting"].ms == pytest.approx(4 * quick["texting"].ms, rel=0.01)
     assert {j: s.times for j, s in quick.items()} == {j: s.times for j, s in slow.items()} == {"setup": 3.0, "texting": 3.0, "background": 3.0}
-    assert quick["texting"].turns == 4  # a line printed twice is one turn, one never answered is none
+    assert quick["texting"].turns == 4 and quick["texting"].late == 1  # a line printed twice is one turn; one never answered is late
     assert not release_speed.slower("texting", slow["texting"], quick["texting"])
     # A slower app on a quicker Mac: fewer ms, and still worse.
     worse = release_speed.read([speed_log(200, 6.0)], OTHER, {})["texting"]

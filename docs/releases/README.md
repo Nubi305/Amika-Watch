@@ -71,12 +71,13 @@ plain words.
 The bar's simulators run a small stand-in mind on Macs whose speed changes over four times from minute to minute, so a turn
 over 30 s there says little about an iPhone, and its milliseconds cannot be set beside another run's. `## Speed` has one row
 for `setup`, `texting`, `background` and `stop-and-new-message`: the median turn, in times what the same replies take its own
-Mac with no app (`release_speed.py` has the evidence). `--speed-log` takes the logs of the jobs `product-bar first-run` and
+Mac with no app; the same for the slowest tenth of the turns; and how many turns were over 8 times or never answered
+(`release_speed.py` has the evidence). `--speed-log` takes the logs of the jobs `product-bar first-run` and
 `product-bar texting-N`, every seed's. A journey of these that fails:
 
 - is named under `known failing` like any other;
-- needs its number, and may not be over 1.5 times the last release's for `texting`, or over twice for the other three, which
-  have few turns. A last release that is a BASELINE without numbers is not compared, and the check prints that;
+- needs its numbers. Median and slowest tenth may not be over 1.5 times the last release's for `texting`, or over twice for the
+  other three, which have few turns; late turns may not be more than 2 above its share. A last release that is a BASELINE without numbers is not compared, and the check prints that;
 - when its fault is `time` (it failed on nothing else), needs the checkup below to show her real mind within its bars on the
   iPhone. Then, and only then, it may fail where the last release passed: a slower Mac alone can do that.
 

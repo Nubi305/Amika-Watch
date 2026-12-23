@@ -420,3 +420,28 @@ Compile 51404824691 on batch68 candidate 3 join `7b0a736f6` contains neither rel
 The full gate `check_all.sh` on claude/v15-release-gate at 8f37cc511 exited 1. Its Swift run was `Test run with 5724 tests in 911 suites failed after 674.832 seconds with 2 issues (including 1 known issue)`. The failing test was `aQuestionNoOneAnswersNeverKeepsTheNextTextUnread()` in HerMessagesSlowScreenTests.swift:46, which failed after 537.495 s against its 300 s limit. Run alone (`swift test --filter HerMessagesSlowScreen`), it passes in 0.2 s. No Swift file differed from 43b4446c6, whose gate was exit 0. The cause is not proven; the machine had load 1.26 on 4 cores at 18:27 UTC.
 
 <!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3279 tool","4a4609a7:L3301 tool","4a4609a7:L3325 agent"],"by":["claude-code"]} -->
+
+## D-51225 Stopped the product-bar gate while release-qa's seven must-fix items are fixed
+Decision: stop gate `b0bbotnsd` (scratchpad `/tmp/claude-0/s/944067240666/scratchpad`) and fix the seven items before rerunning. Why: release-qa hasn't accepted the harness and seven must-fix items hold up the release; the code is about to change, so a gate on the current head would be wasted.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3342 agent","4a4609a7:L3343 agent","4a4609a7:L3344 tool"],"by":["claude-code"]} -->
+
+## F-release-51225 Release-qa HOLD on batch67 ee14ffa35 lists seven must-fix items; the pushed note has only one
+Release-qa (claude/v15-release-qa) filed verdict HOLD on batch67 `ee14ffa35` (note commit `6dbaca637`). The pushed note on `origin/claude/v15-release-qa` at `29727def3` records only one of the seven must-fix items. The full seven are in release-qa's session events (read through the remote session tools), not in the branch files.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3342 agent","4a4609a7:L3346 tool","4a4609a7:L3352 tool","4a4609a7:L3363 agent","4a4609a7:L3366 tool","4a4609a7:L3374 tool","4a4609a7:L3382 agent"],"by":["claude-code"]} -->
+
+## F-release-51226 CHECKUP_EXCUSED on release-gate 6a9e02a83 excuses named checkup fails; crisis is never excused
+On `claude/v15-release-gate` at `6a9e02a83` (not merged), `CHECKUP_EXCUSED` in `.github/scripts/storm_screens.py` excuses these checkup fails: 'launch cold', 'file: her mind', 'mind load', 'mind answered in', 'mind first token', 'mind tokens per second', and 'main-thread hangs over 250 ms' (judged on the person's phone). `.github/scripts/release_device.py` quotes the newest checkup the person shared, which is an earlier build than the candidate, so it never shows the candidate works. Each failed check needs an answer line: 'fixed by <40-char commit>' (the commit must be in the candidate) or 'no fix known, <why>'. Crisis is never excused.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3346 tool"],"by":["claude-code"]} -->
+
+## F-release-51227 Person's iPhone on build 51 (driven by the lead): typed replies slow, spoken Talk heard nothing
+From the person's iPhone today (build 51, driven by the lead): whole typed turns showed her reply 4.6 to 8.2 s after Send on Home, while the app's own pill read 538 to 571 ms to the first token. Her checkup was 55 pass; speech to text 0.11 of 1. Spoken Talk heard nothing twice ('I didn't catch that - try again'; the Mac's speaker test being repeated). A reminder came due as the banner 'Amika has a reminder for you.' with nothing in her chat. 'Set a timer for one minute.' got the crisis card once.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3333 tool"],"by":["claude-code"]} -->
+
+## F-release-51228 Product bar run 51317085668 on candidate 381f396b: texting turns over 30 s
+In product-bar run `51317085668` (seed 27800, candidate 381f396b), texting-1 had 25 turns with 13 over 30 s (median 5.0 s, slowest 6.4 s in the sorted tail). texting-2 had 25 turns with 9 over 30 s (median 3.6 s, slowest 4.1 s). The 'over 30 s' count is from the turn-time column of the log, measured on Linux with the release_speed helper.
+
+<!-- librarian {"since":"2026-12-23","evidence":["4a4609a7:L3409 tool"],"by":["claude-code"]} -->
