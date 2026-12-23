@@ -69,6 +69,23 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
     }
 
+    @Test func deleteAllRemovesTheWatchsCrisisScreenFile() throws {
+        // watch-alone step 1: the file the iPhone sent (DeleteAll.Store.watchCrisisScreen).
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        let watch = try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch")
+        let wiped = try #require(watch.range(of: "WatchCrisisScreen.shared.deleteAll()"))
+        let queue = try #require(watch.range(of: "connectivity.wipeOutgoing()"))
+        #expect(queue.lowerBound < wiped.lowerBound, "its hello must outlive the queue's wipe, or the file is not sent again")
+        #expect(try body("AmikaWatch/Services/WatchCrisisScreen.swift", of: "deleteAll").contains("store.deleteAll()"))
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("WatchScreenSync.shared.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.watchCrisisScreen))
+    }
+
     @Test func deleteAllRemovesTheCrashReportsOnBothDevices() throws {
         // crash-shield: the reports and breadcrumbs (DeleteAll.Store.crashShield) go with both Delete Alls.
         func body(_ file: String, of function: String) throws -> Substring {
@@ -93,6 +110,27 @@ struct DeleteAllTests {
         #expect(try String(contentsOf: Self.repo.appendingPathComponent("Shared/NativeCrashCatcher.swift"), encoding: .utf8)
             .contains("config.installPath = folder(in: shieldFolder).path"))
         #expect(DeleteAll.knownStoringCalls.values.contains(.crashShield))
+    }
+
+    @Test func deleteAllRemovesHerCheckupReports() throws {
+        // review-63 item 3: her checkup's kept reports (DeleteAll.Store.checkups) go with Delete All, a run in progress
+        // with them, and the wipe deletes the very store the reports are written to.
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            let whole = rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+            // Code lines only: a call commented out does not count.
+            return Substring(whole.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .joined(separator: "\n"))
+        }
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("CheckupModel.shared.wipe()"))
+        let wipe = try body("AmikaPhone/Views/CheckupViews.swift", of: "wipe")
+        #expect(wipe.contains("PhoneCheckupFiles.store.deleteAll()"))
+        #expect(wipe.contains("task?.cancel()") && wipe.contains("entries = []"))
+        let views = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Views/CheckupViews.swift"), encoding: .utf8)
+        #expect(views.contains("PhoneCheckupFiles.store.add("), "the reports are kept in the store the wipe deletes")
+        #expect(DeleteAll.knownStoringCalls["AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:"] == .checkups)
     }
 
     @Test func deleteAllRemovesHerImported3DModel() throws {

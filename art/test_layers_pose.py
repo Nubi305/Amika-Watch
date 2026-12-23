@@ -5,7 +5,6 @@ downloaded or loaded; torch, diffusers and tha3 are never imported.
 import json
 import math
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -437,29 +436,44 @@ def test_pose_refuses_a_regions_file_in_the_repository(portrait, capsys):
     assert "regions.json" in capsys.readouterr().err
 
 
-class BusyPoser(FakePoser):
-    def __call__(self, framed, p):
-        t = time.process_time()
-        while time.process_time() - t < 0.01:
-            pass
-        return super().__call__(framed, p)
+class CountedClock:
+    """pose.py's clock, moved only by the work the test counts: machine load cannot change it (F-build-70: the real
+    CPU clock read 0.054 against 0.068 s in a full gate, over the bar, with nothing wrong)."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def process_time(self):
+        return self.now
+
+    monotonic = process_time
 
 
-def test_pose_timing_leaves_out_the_preview_renders(portrait, tmp_path):
+def test_pose_timing_leaves_out_the_preview_renders(portrait, tmp_path, monkeypatch):
     path, face, _ = portrait
     _, face_t = _face_t(face)
-    # The fastest of three runs each: under check_all's other suites one run apiece read {False: 0.044, True: 0.055}
-    # against the 1.25 bar (F-build-70), CPU time that contention adds, not preview renders.
+    clock = CountedClock()
+    save = alive.save_png
+
+    class CountedPoser(FakePoser):
+        def __call__(self, framed, p):
+            clock.now += 1.0  # a render
+            return super().__call__(framed, p)
+
+    def counted_save(*args, **kwargs):
+        clock.now += 5.0  # a saved picture
+        return save(*args, **kwargs)
+
+    monkeypatch.setattr(pose, "time", clock)
+    monkeypatch.setattr(alive, "save_png", counted_save)
     per = {}
     for preview in (False, True):
-        runs = []
-        for attempt in range(3):
-            out = tmp_path / f"{preview}-{attempt}"
-            rc = pose.main(["--image", str(path), "--face", _face_arg(face), "--out", str(out),
-                            "--targets", "watch-40"] + (["--preview"] if preview else []),
-                           poser_factory=lambda args: BusyPoser(face_t))
-            assert rc == 0
-            runs.append(json.loads((out / "report.json").read_text())["cpu_s_per_frame"])
-        per[preview] = min(runs)
-    # 19 preview renders on top of ~43 frames would add ~45 % if they were counted.
-    assert per[True] < per[False] * 1.25, per
+        out = tmp_path / str(preview)
+        rc = pose.main(["--image", str(path), "--face", _face_arg(face), "--out", str(out),
+                        "--targets", "watch-40"] + (["--preview"] if preview else []),
+                       poser_factory=lambda args: CountedPoser(face_t))
+        assert rc == 0
+        per[preview] = json.loads((out / "report.json").read_text())["cpu_s_per_frame"]
+    assert list((tmp_path / "True" / "preview").glob("preview_*.png")), "the preview renders were made"
+    # One render a frame, exactly: neither the preview's own renders nor its saved pictures are counted.
+    assert per == {False: 1.0, True: 1.0}

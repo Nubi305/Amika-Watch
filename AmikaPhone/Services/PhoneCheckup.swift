@@ -10,13 +10,21 @@ import UIKit
 import WatchConnectivity
 
 /// Launch times, read from the app's own notifications: cold is from the process's start to its first active
-/// moment (this launch), warm from the last return to the foreground to active again.
+/// moment (this launch), warm from the last return to the foreground to active again. Cold counts only a launch the
+/// person started (review-63 item 1): a process iOS prewarmed (`ActivePrewarm`) or started in the background (a place
+/// reminder, the Watch) and opened later reads minutes or hours from its start, so it is "not a foreground cold
+/// launch". Not measured here: how iOS 27 marks prewarm on the person's iPhone.
 final class PhoneCheckupLaunch: @unchecked Sendable {
     static let shared = PhoneCheckupLaunch()
     private let lock = NSLock()
     private var cold: Double?
+    /// The first active moment has passed (cold is read once, whether it counts or not).
+    private var coldDone = false
     private var warm: Double?
     private var enteringAt: Double?
+    /// Set when this process did not start in front of the person: prewarmed, or in the background before its first
+    /// active moment.
+    private var startedByIOS = ProcessInfo.processInfo.environment["ActivePrewarm"] == "1"
     private var observers: [NSObjectProtocol] = []
 
     /// At launch (AmikaPhoneApp.init).
@@ -24,6 +32,13 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
     func start() {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
+        // A background launch is in the background on its first turn of the main loop; a tap's is inactive or active.
+        DispatchQueue.main.async { @MainActor in
+            if UIApplication.shared.applicationState == .background { PhoneCheckupLaunch.shared.background() }
+        }
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { @Sendable _ in
+            PhoneCheckupLaunch.shared.background()
+        })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { @Sendable _ in
             PhoneCheckupLaunch.shared.entering()
         })
@@ -32,18 +47,22 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
         })
     }
 
+    /// In the background before the first active moment: whenever she is opened, this launch was not the person's.
+    private func background() { lock.withLock { if !coldDone { startedByIOS = true } } }
+
     /// A return to the foreground after the first active moment (the launch's own entry is part of cold, not warm).
-    private func entering() { lock.withLock { if cold != nil { enteringAt = Self.nowMs() } } }
+    private func entering() { lock.withLock { if coldDone { enteringAt = Self.nowMs() } } }
 
     private func active() {
         let now = Self.nowMs()
         lock.withLock {
-            if cold == nil, let start = Self.processStartMs() { cold = max(0, now - start) }
+            if cold == nil, !coldDone, let start = Self.processStartMs() { cold = max(0, now - start) }
+            coldDone = true
             if let at = enteringAt { warm = now - at; enteringAt = nil }
         }
     }
 
-    var times: CheckupLaunch { lock.withLock { CheckupLaunch(coldMs: cold, warmMs: warm) } }
+    var times: CheckupLaunch { lock.withLock { CheckupLaunch(coldMs: cold, warmMs: warm, coldForeground: !startedByIOS) } }
 
     static func nowMs() -> Double { Date().timeIntervalSince1970 * 1000 }
 
@@ -134,7 +153,12 @@ struct PhoneCheckupProbes: CheckupProbes {
     func transcribeClip() async throws -> String? {
         guard AnalyzerSpeech.isAvailable, await MainActor.run(body: { LiteVoice.shared.voiceReady }) else { return nil }
         guard let said = await LiteVoice.shared.speak(CheckupScript.clipLine) else { throw PhoneCheckupFailed() }
-        return try await AnalyzerSpeech.transcripts(pcm: said.audio, sampleRate: 24_000).first ?? ""
+        do {
+            // install: false: the checkup never asks iOS to download speech assets (review-63 item 2).
+            return try await AnalyzerSpeech.transcripts(pcm: said.audio, sampleRate: 24_000, install: false).first ?? ""
+        } catch AnalyzerSpeechError.assetsNotReady {
+            return nil  // not on this iPhone yet: not measured
+        }
     }
 
     func crisisCard(_ line: String) async -> Bool {
@@ -158,12 +182,26 @@ struct PhoneCheckupProbes: CheckupProbes {
         }
     }
 
+    /// Asks the Watch every 2 s until its run has ended; the runner's bound ends the asking. A question that fails (the
+    /// wrist went down) is asked again: the Watch goes on with the same run.
+    func watchScreen() async throws -> WatchScreenReport? {
+        let id = "checkup-\(UUID().uuidString)"
+        while true {
+            let answer: Result<WatchScreenReport?, Error> = await withCheckedContinuation { continuation in
+                PhoneConnectivityManager.watchScreenMeasure(id: id) { continuation.resume(returning: $0) }
+            }
+            if case .success(let report) = answer, report?.state != .running { return report }
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+        }
+    }
+
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
         let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])
         var out: [CheckupFile] = []
+        let chosenMind = await MainActor.run { MindDownload.shared.mind?.id }
         for (kind, role) in [(CheckupFileKind.mind, "mind"), (.voice, "voice"), (.crisis, "screen")] {
-            let files = manifest.models.filter { $0.role == role }.flatMap(\.files).filter { $0.size > 0 }
+            let files = manifest.checkupFiles(role: role, chosenMindID: chosenMind)
             guard !files.isEmpty else { continue }
             let found = files.compactMap { file in roots.map { $0.appendingPathComponent(file.local) }
                 .first { FileManager.default.fileExists(atPath: $0.path) }.map { (file, $0) } }
@@ -177,6 +215,34 @@ struct PhoneCheckupProbes: CheckupProbes {
             out.append(CheckupFile(kind: kind, bytes: bytes, checksumGood: files.allSatisfy { $0.sha256.isEmpty } ? nil : good))
         }
         return out
+    }
+
+    /// What each surface shows (HerLookSource, the one that decides for them all). A widget's process reads the pack
+    /// from the App Group: when the app or the extensions lack it (HerLookSharing), it cannot see it. The Watch shows the pack it told this iPhone it keeps.
+    func looks() async -> [CheckupLook] {
+        let watch = await watch()
+        return await MainActor.run {
+            let version = ArtPackFiles.installed?.version
+            let shared = HerLookSharing.extensionsShare
+            return HerSurface.allCases.compactMap { surface in
+                switch surface {
+                case .home, .welcome, .floatWindow, .notification:
+                    let look = HerLookSource.now(on: surface).look
+                    return CheckupLook(surface, look: look, packVersion: version,
+                                       note: HerLookSource.note(for: look))
+                case .widget, .liveActivity:
+                    return .inExtension(surface, look: HerLookSource.now(on: surface).look, packVersion: version, shared: shared)
+                case .watch, .complication:
+                    guard watch != .none else { return CheckupLook(surface, look: nil, note: .noWatch) }
+                    let kept = ArtPackSync.shared.watchVersion
+                    let look: HerLook = kept == nil ? .placeholder : .artPack
+                    if surface == .watch { return CheckupLook(surface, look: look, packVersion: kept) }
+                    return .inExtension(surface, look: look, packVersion: kept, shared: shared)
+                case .mac:
+                    return nil  // the Mac's own Status page says it
+                }
+            }
+        }
     }
 
     /// A file's SHA-256, read in 4 MB parts on a thread of its own.
@@ -203,8 +269,12 @@ struct PhoneCheckupProbes: CheckupProbes {
     }
 
     /// crash-shield's main-thread watch (PhoneCrashShield.swift), read through a window: not a second watch.
-    func startHangWatch() async { PhoneHangWatch.shared.openCheckupWindow() }
+    func startHangWatch() async {
+        PhoneHangWatch.shared.openCheckupWindow()
+        PhoneFreezeProbe.shared.openCheckupWindow()
+    }
     func stopHangWatch() async -> Int? { PhoneHangWatch.shared.closeCheckupWindow() }
+    func freezeProbeCost() async -> Double? { PhoneFreezeProbe.shared.closeCheckupWindow() }
 
     /// crash-shield's crash ledger (its reports shelf: a run that ended in front without leaving, out-of-memory and
     /// thermal kills included, and hangs over 8 s), since the last checkup; MetricKit's payloads ride on those reports.
@@ -212,6 +282,14 @@ struct PhoneCheckupProbes: CheckupProbes {
         let after = since?.timeIntervalSince1970 ?? 0
         let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
         return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
+    }
+
+    func nightPass() async -> CheckupNight {
+        func hours(_ at: Date?) -> Double? { at.map { max(0, Date().timeIntervalSince($0) / 3600) } }
+        let store = await MainActor.run { PhoneHerMind.shared.memory() }
+        let ran = (try? store?.nightlyAt()).flatMap { $0 }  // its time only, nothing she remembers
+        return CheckupNight(byIOS: hours(MemoryNightTask.lastByIOS), any: hours(ran.map(Date.init(timeIntervalSince1970:))),
+                            visit: hours(await PhoneLockVisit.lastSeen))
     }
 }
 

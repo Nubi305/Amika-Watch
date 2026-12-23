@@ -22,13 +22,17 @@ public struct PrivateFile: Sendable {
     }
 
     /// The folder made (with its class, out of backups) before the first write; a write that fails keeps nothing.
-    public func write(_ data: Data?, files: ProtectedFolders) {
-        guard let data else { remove(); return }
+    /// True when `data` is on disk.
+    @discardableResult
+    public func write(_ data: Data?, files: ProtectedFolders) -> Bool {
+        guard let data else { remove(); return false }
         do {
             try files.make(folder, protection: Self.protection)
             try data.write(to: url, options: Self.writing)
+            return true
         } catch {
             remove()  // never a half-written file of his; the caller's state stays in memory for this run
+            return false
         }
     }
 
@@ -73,6 +77,8 @@ public enum PrivateFiles {
     /// place-remind: the places she watches for place reminders, home and work, and their words (PlaceBook). Never
     /// where they have been.
     public static let placeReminders = "place-reminders.json"
+    /// her-messages: the people she answers for them, her ledger and the replies she holds (HerMessages.State).
+    public static let herMessages = "her-messages.json"
     /// Round 3: birthdays and our dates (DatesBook): people's names, their dates and their words about them.
     public static let dates = "dates.json"
     /// Round 3: their habits (HabitsBook): the names they gave and the days done.
@@ -81,7 +87,10 @@ public enum PrivateFiles {
     public static let herNotes = "her-notes.json"
     /// her-skills: her "What I did" log (DidLog): which skills she ran, when, and a booking's short name.
     public static let did = "what-i-did.json"  // DidLog.fileName (springcheck builds this file without DidLog)
-    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, dates, habits, herNotes, did]
+    /// her-morning: tomorrow's pack (TomorrowPack): the coming day's events, reminders and what they told her about it.
+    public static let tomorrow = "tomorrow-pack.json"
+    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, herMessages, dates,
+                             habits, herNotes, tomorrow, did]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

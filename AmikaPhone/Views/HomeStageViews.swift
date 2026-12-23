@@ -80,7 +80,7 @@ struct HomeStage: View {
         }
     }
 
-    /// Her whole figure (Settings' "Show her full body": the pack's body or the drawn one; the lead's round of
+    /// Her whole figure (Settings' "Show her full body": the pack's body; the lead's round of
     /// 2026-12-19): head to shoes in the space between the greeting and the message bar, a margin around her, her
     /// words beside her when there is room for them, else above her, scrolling in their band when long
     /// (PhoneHomeLayout.fullBodyPlan). Nothing lies over her. The accessibility text sizes keep `portrait`.
@@ -93,7 +93,8 @@ struct HomeStage: View {
                                                         aspect: aspect)
                 if plan.beside {
                     HStack(alignment: .center, spacing: AmikaSpacing.s) {
-                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight))
+                        // Her words beside her: she keeps to her own column (no wander lane).
+                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight), lane: 0)
                         words(maxHeight: geo.size.height)
                             .frame(width: CGFloat(plan.besideWidth))
                     }
@@ -106,13 +107,18 @@ struct HomeStage: View {
                         GeometryReader { rest in
                             let fit = PhoneHomeLayout.fullBodyFit(width: Double(rest.size.width),
                                                                   height: Double(rest.size.height), aspect: aspect)
-                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h))
+                            // She wanders her band below her words, across the screen and back
+                            // (HomeWander): never over the person's text.
+                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h),
+                                   lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
                                 .frame(width: rest.size.width, height: rest.size.height)
                         }
+                        .zIndex(-1)  // her light passes behind her words above, never over them
                     }
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
             }
+            .zIndex(-1)  // and behind the greeting
             HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
                       part: .bar)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -124,10 +130,12 @@ struct HomeStage: View {
     }
 
     /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open.
-    private func figure(width: CGFloat, height: CGFloat) -> some View {
+    private func figure(width: CGFloat, height: CGFloat, lane: CGFloat) -> some View {
         HomeFace(model: model, size: height, windowWidth: width, bodyWidth: width)
             .frame(width: width, height: height)
+            .homeWander(lane: lane, state: model.petState)
             .background { HomeGlow(size: height) }
+            .overlay(alignment: .top) { HomeBringHerLookIn(size: height) }
             .overlay(alignment: .topTrailing) {
                 if look.isOpen {
                     LookWithMeWindow(look: $look, camera: camera, compact: true, onLook: onLook)
@@ -161,7 +169,11 @@ struct HomeStage: View {
 
             HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
+                // Her bust glides along her band too (HomeWander), behind the words over her lower part. Only
+                // where the words lie over her: at the accessibility sizes the words stack below and she stays.
+                .homeWander(lane: stage.overlays ? max(0, width / 2 - min(face, width) * 0.3) : 0, state: model.petState)
                 .background { HomeGlow(size: face) }
+                .overlay(alignment: .top) { HomeBringHerLookIn(size: face) }
                 .overlay(alignment: .topTrailing) {
                     if stage.overlays, look.isOpen {
                         LookWithMeWindow(look: $look, camera: camera, compact: true, onLook: onLook)
@@ -171,6 +183,7 @@ struct HomeStage: View {
                     }
                 }
                 .accessibilitySortPriority(PhoneHomeOrder.face.priority)
+                .zIndex(-1)  // her light passes behind the greeting above, never over it
 
             HomeWords(model: model, look: $look, camera: camera, stacked: !stage.overlays, lookLine: lookLine, onLook: onLook)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
@@ -207,6 +220,8 @@ struct HomeStage: View {
                 // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
                 // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
                 LinkBanners(macPaired: model.macPaired)
+                // No art pack: "Bring her to life: import her art", once (alive-phone step 5). Nothing otherwise.
+                HomeArtCard()
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.bottom, AmikaSpacing.s)
@@ -225,6 +240,8 @@ private struct HomeFace: View {
     let windowWidth: CGFloat
     /// Her whole figure's width (HomeStage.wholeFigure): her body's own box, not her square. nil: her square.
     var bodyWidth: CGFloat? = nil
+    /// Her view's size, for FingerLook (a finger's point as -1...1 across her).
+    @State private var faceSize = CGSize.zero
 
     var body: some View {
         let talk = model.wiring.talk
@@ -232,10 +249,29 @@ private struct HomeFace: View {
         HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, bodyWidth: bodyWidth,
                    client: { try? model.client() })
             .contentShape(Rectangle())
+            // She answers touch (TouchReply, alive-phone step 4): a tap, she looks up and smiles or waves; held, she
+            // comes close (and walks home if she was out) while it is held, and the hold still starts a talk where
+            // hold-to-talk is on. In care she only looks at them, calmly.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { faceSize = $0 }
+            // A finger moved on her: her eyes follow it (FingerLook, steal #20). Alongside the tap and the hold; a
+            // move of 8 points or more ends the hold, as before.
+            .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { drag in
+                guard let point = FingerLook.point(x: drag.location.x, y: drag.location.y,
+                                                   width: faceSize.width, height: faceSize.height) else { return }
+                AliveCue.follow(x: point.x, y: point.y)
+            })
+            // Where the tap lands answers too (TouchArea, steal #17): her head, her face, her hand or the rest of her.
+            .onTapGesture { location in
+                let point = FingerLook.point(x: location.x, y: location.y, width: faceSize.width, height: faceSize.height)
+                AliveCue.touch(.tap, area: point.map { TouchArea.at(x: $0.x, y: $0.y, fullBody: bodyWidth != nil) })
+            }
             .onLongPressGesture(minimumDuration: 0.35) {
+                AliveCue.touch(.hold)
                 guard canHold else { return }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 model.wiring.talkTapped()
+            } onPressingChanged: { pressing in
+                if !pressing { AliveCue.letGo() }
             }
             // Offered only when it works (swiftui-pro round 2): with hold off (Always Listening on) "Talk" did nothing.
             .accessibilityHint(canHold ? "Swipe up or down for Talk" : "")
@@ -246,14 +282,19 @@ private struct HomeFace: View {
     }
 }
 
-/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at.
+/// The soft pink light she stands in: at most the palette's stage glow, the strength text contrast is tested at. In a
+/// square of its own, wider than she is, that ends where the light has faded to nothing; as a background it moves
+/// nothing, and it catches no touch. Behind the words around her (zIndex where she is placed).
 private struct HomeGlow: View {
     let size: CGFloat
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
+        let radius = CGFloat(Palette.glowRadius(size: Double(size)))
         RadialGradient(colors: [Color(palette.accentFill).opacity(Palette.stageGlowAlpha), Color(palette.accentFill).opacity(0)],
-                       center: .center, startRadius: 4, endRadius: size * 0.62)
+                       center: .center, startRadius: CGFloat(Palette.glowStart), endRadius: radius)
+            .frame(width: radius * 2, height: radius * 2)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
@@ -305,7 +346,13 @@ private struct HomeWords: View {
         // Care beside her reply, as in Chat (spec 18.2, D-31).
         if let line = herChatLine, lines.last?.text == line.text {
             if line.care?.showsMedicalNote == true { MedicalNoteView() }
-            if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card, announceKey: line.id.uuidString) }
+        }
+        // care-after M5: one place for the card: before her line lands (TurnCards) and beside it after, the same view
+        // under the same key.
+        let landed = lines.last.flatMap { last in herChatLine.flatMap { $0.text == last.text ? $0 : nil } }
+        if let card = CrisisCard.forReply(model.earlyCard?.care ?? landed?.care, settings: model.settings) {
+            let key = model.earlyCard?.key ?? landed.map { TurnCards.key(turn: $0.turnId ?? $0.id.uuidString) }
+            CrisisCardView(card: card, announceKey: key).id(key)
         }
     }
 
@@ -360,7 +407,7 @@ private struct HomeWords: View {
 }
 
 /// A button over her: opaque palette surface with palette text (a contrast-tested pair), not glass, which would let
-/// her drawing show through behind the words.
+/// her picture show through behind the words.
 private struct HomeActionButton: View {
     let title: String
     let systemImage: String
@@ -448,7 +495,10 @@ private struct HomeComposer: View {
                     .focused($focused)
                     .accessibilityLabel(Self.placeholder)
                     .accessibilityIdentifier("homeInput")
-                    .onSubmit { model.sendTyped() }
+                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { KeyboardAway.now() } else { model.sendTyped() } }
+                    .onChange(of: streaming.input) { _, text in  // step 8: Return on the empty field (ChatComposer)
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; KeyboardAway.now() }
+                    }
             }
             .padding(.horizontal, AmikaSpacing.m)
             .padding(.vertical, AmikaSpacing.s)

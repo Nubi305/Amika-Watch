@@ -399,7 +399,7 @@ struct FlaggedTurnTeachesNothingRound10Tests {
         let store = try BrainMemoryStoreTests.store()
         let learner = Self.appLearner(store, BrainLearnTests.FakeLearnMind { _ in #"{"facts": []}"# }, idle: .seconds(600))
         let now = BrainLearnTests.now.timeIntervalSince1970
-        store.clock = { now - CrisisScreen.pairWindow - 60 }
+        store.clock = { now - MemoryStore.careBefore - 60 }
         await Self.appKeep(BrainKeptTurn(turnId: "o", text: "My sister Wren moved to Cork last year.", reply: "Cork!", raw: ""),
                            store, learner, verdict: nil)
         let earlier = try Self.allFacts(store)

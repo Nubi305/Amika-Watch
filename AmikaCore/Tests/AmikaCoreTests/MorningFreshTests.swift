@@ -68,4 +68,14 @@ struct MorningFreshTests {
         ledger.book(b, now: Date(timeIntervalSince1970: -10))
         #expect(MorningFresh.due(ledger, now: Date(timeIntervalSince1970: -10)).isEmpty)  // never re-written from nothing
     }
+
+    @Test("The nightly pass has just read the day: every line within 24 h is due, however fresh its facts")
+    func theNightTakesTheFreshOnesToo() {
+        var ledger = SpeaksFirstLedger()
+        ledger.book(morning("fresh", rings: h(10), factsAt: h(-2)), now: t0)
+        ledger.book(morning("now", rings: h(11), factsAt: t0), now: t0)
+        ledger.book(morning("far", rings: h(72), factsAt: h(-2)), now: t0)
+        #expect(MorningFresh.due(ledger, now: t0).isEmpty)
+        #expect(MorningFresh.due(ledger, now: t0, olderThan: 0).map(\.identifier) == ["fresh", "now"])
+    }
 }

@@ -11,6 +11,10 @@ import os
 enum MemoryNightTask {
     private static let log = Logger(subsystem: "amika", category: "memory-night")
 
+    /// her-morning: when iOS last ran it by itself, for her checkup (a time only).
+    private static let byIOSKey = "amika.night.byIOS"
+    static var lastByIOS: Date? { UserDefaults.standard.object(forKey: byIOSKey) as? Date }
+
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoryNight.identifier, using: nil) { given in
             nonisolated(unsafe) let task = given  // BGTask is not Sendable: only completed once, from the work below
@@ -21,20 +25,34 @@ enum MemoryNightTask {
             let finish: @Sendable (Bool) -> Void = { done in if first.take() { task.setTaskCompleted(success: done) } }
             task.expirationHandler = { finish(false) }
             Task { @MainActor in
-                guard let store = PhoneHerMind.shared.memory() else { return finish(false) }
-                // Off main: the pass reads and writes the whole memory file (MemoryStore is locked).
-                let done = await Task.detached(priority: .background) { () -> Bool in
-                    do {
-                        try MemoryNight.run(store, now: Date().timeIntervalSince1970)
-                        return true
-                    } catch {
-                        log.error("memory night: pass failed")  // never their words or a path
-                        return false
-                    }
-                }.value
+                let done = await pass()
+                if done { UserDefaults.standard.set(Date(), forKey: byIOSKey) }
+                await PhoneTomorrow.night()  // her-morning: after the pass, so what it closed is not in the pack
                 finish(done)
             }
         }
+    }
+
+    /// The pass, whichever road asks: iOS's task or the "Tidy Her Memory" intent (TidyMemoryIntent). Asked by both at
+    /// once, it runs once and both wait for it; run again within 20 hours it does nothing (MemoryNight.minGap). False
+    /// when her memory did not open or the pass failed.
+    @MainActor private static var running: Task<Bool, Never>?
+    @MainActor static func pass() async -> Bool {
+        if let running { return await running.value }
+        guard let store = PhoneHerMind.shared.memory() else { return false }
+        // Off main: the pass reads and writes the whole memory file (MemoryStore is locked).
+        let work = Task.detached(priority: .background) { () -> Bool in
+            do {
+                try MemoryNight.run(store, now: Date().timeIntervalSince1970)
+                return true
+            } catch {
+                log.error("memory night: pass failed")  // never their words or a path
+                return false
+            }
+        }
+        running = work
+        defer { running = nil }
+        return await work.value
     }
 
     /// Asks iOS for the next pass from 03:00, on external power, with no network.

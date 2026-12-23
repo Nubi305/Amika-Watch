@@ -55,5 +55,9 @@ jobs:
               print(t, m["bytes_total"], "bytes", [c["codec"] for c in m["clips"]])
           PY
       - name: The repository holds no studio output
+        # The crisis screen's three adapters (docs/CRISIS.md, committed 2026-12-05) are not studio output: they are
+        # part of the Bridge (bridge/crisis_model.py reads them). Without this the step failed on every run since
+        # they were added (the lead, run 50387419704; batch67, run 51291876814). Anything else of these kinds fails.
         run: |
-          ! git ls-files | grep -E '\.(mp4|npz|onnx|ckpt|pth)$'
+          ! git ls-files | grep -E '\.(mp4|npz|onnx|ckpt|pth)$' \
+            | grep -v -E '^amika-watch-bridge/bridge/crisis_screen(_[a-z]+)?_adapter\.npz$'

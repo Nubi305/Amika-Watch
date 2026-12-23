@@ -5,7 +5,7 @@ reads her model at run time from the art pack the person imports. The repository
 are made by this repository's own script, from no other model. Both files live in `tools/live3d/`, because `art/` is
 git-ignored apart from its listed sources (F-live-3d-3401).
 
-## TestHumanoid.vrm (the default)
+## TestHumanoid.vrm (Debug builds and tests only; never shown to the person)
 
 - **What:** a simple test humanoid in VRM 1.0, about 100 KB: 15 required bones plus the optional ones the stage
   drives; hair and skirt spring chains with leg and body colliders; 10 expressions; MToon materials.

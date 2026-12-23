@@ -16,7 +16,10 @@ enum PhoneShortcuts {
         // No canOpenURL: it answers false for a scheme not listed in LSApplicationQueriesSchemes; open's answer is the truth.
         guard let url = HandsShortcuts.url(order) else { return HandsShortcuts.couldNotOpen }
         // open(_:) is false when iOS would not switch apps (the iPhone locked, the app not in front): said as that.
-        guard await UIApplication.shared.open(url) else { return HandsShortcuts.couldNotOpen }
-        return HandsShortcuts.opened(order)
+        switch await Deadline.value(within: AwaitBound.open, { @MainActor () async -> Bool? in await UIApplication.shared.open(url) }) {
+        case true?: return HandsShortcuts.opened(order)
+        case false?: return HandsShortcuts.couldNotOpen
+        case nil: return HandsShortcuts.asked(order)  // review-62: no answer in time; it may still open
+        }
     }
 }

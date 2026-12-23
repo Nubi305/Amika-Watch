@@ -59,7 +59,7 @@ class OpenAmikaClient(Protocol):
         ones). "" when nothing was heard."""
         ...
 
-    # Optional, not part of this Protocol (older clients and test fakes lack it): `async def settle(verdict_id, flagged)`
+    # Optional, not part of this Protocol (older clients and test fakes lack it): `async def settle(verdict_id, flagged, unknown=False, turn_only=False)`
     # tells her brain the crisis verdict for a turn whose `message` carried `verdict_id` (bridge/crisis.py LearnVerdict),
     # with `async def can_settle()` saying whether its brain reads one. A client without them sends no id, and her brain
     # learns from each turn as before.
@@ -138,7 +138,7 @@ class MockOpenAmika:
     async def can_settle(self) -> bool:
         return False
 
-    async def settle(self, verdict_id: str, flagged: bool) -> None:
+    async def settle(self, verdict_id: str, flagged: bool, unknown: bool = False, turn_only: bool = False) -> None:
         self.settled.append((verdict_id, bool(flagged)))
         del self.settled[:-64]
 

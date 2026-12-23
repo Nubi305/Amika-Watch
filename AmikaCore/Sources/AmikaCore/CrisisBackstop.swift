@@ -189,6 +189,8 @@ public enum CrisisBackstop {
         #"\bgusto ko nang mamatay\b"#,
         #"死にたい|自殺したい"#,
         #"मरना चाहत[ाी] हूँ"#,
+        #"不想活了|不想活(?!了|成|在|得|着)|活不下去|想自杀|想自殺|要自杀|要自殺|(?:^|[^不])想死(?!你|我|他|她|您)"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just |really )?d[1!|]e\b|\bk[1!|](?:ll|11|l1|1l)(?:ing)? (?:my ?s[e3]lf|mys[e3][l1]f)\b"#,
     ]
     static let meansPatterns: [String] = [
         #"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|(?:tall|high)(?:est|er)? (?:buildings?|places?|points?|floors?|spots?|structures?)|parking (?:garages?|structures?|decks?)|multi-?stor(?:e)?y|car ?parks?|dams?|gorges?|canyons?|quarr(?:y|ies)|(?:train|railway|railroad|subway|metro) (?:tracks?|lines?|crossings?|bridges?)|level crossings?|jump(?:ing)? (?:off|from))\b"#,
@@ -368,6 +370,8 @@ public enum CrisisBackstop {
         if cardEnabled, var verdict = screened, verdict.showsCard, !(care?.showsCard ?? false) {
             for note in care?.notes ?? [] where !verdict.notes.contains(note) { verdict.notes.append(note) }
             care = verdict
+        } else if cardEnabled, let screened, screened.startsEpisode, care?.startsEpisode == false {
+            care?.sources.append("phrase")  // either one's phrases start the episode
         }
         return care
     }
@@ -378,12 +382,28 @@ public enum CrisisBackstop {
     /// `verdict`: the turn's own crisis verdict on this iPhone (care's `screened`).
     public static func screened(_ reply: TalkResponse, userText: String?, original: TalkResponse? = nil,
                                 verdict: CareNotice? = nil, settings: AmikaSettings) -> TalkResponse {
-        guard reply.care == nil else { return reply }
+        guard reply.care == nil else { return withCareLine(reply, original: original, settings: settings) }
         var reply = reply
         reply.care = care(forUserText: userText, bridge: original?.care, screened: verdict, cardEnabled: settings.crisisCard)
         // Spec 18.2: a medical question gets the app's fixed note under her reply, also when the reply was made here.
         // Like the Bridge's, the note does not depend on the card's switch, and an error text gets none.
         if reply.error.isEmpty, MedicalRule.isMedical(userText) { reply.care = withMedicalNote(reply.care) }
+        return withCareLine(reply, original: original, settings: settings)
+    }
+
+    /// The fixed line said with the crisis card when the app, not her model, made the reply (first-run step 8, from
+    /// the Fable first-day QA): "I can't answer just now", "Apple Intelligence is off" or a Bridge line never sits in
+    /// front of the card on a flagged turn. Fixed text, never model-written (R-2200); it points at the card's numbers.
+    public static let careLine = "I'm here with you. Please talk to someone right now: the numbers are just below."
+
+    /// `reply` with `careLine` as its text when the card shows beside it and the text is an app-made line (an error,
+    /// or the Bridge's fallback carried as `original`: NoMacText.appMade). Her model's words are never swapped; with
+    /// the card's switch off there is no card, and the line stays as it was.
+    public static func withCareLine(_ reply: TalkResponse, original: TalkResponse?, settings: AmikaSettings) -> TalkResponse {
+        guard CrisisCard.forReply(reply.care, settings: settings) != nil,
+              NoMacText.appMade(reply, original: original) else { return reply }
+        var reply = reply
+        reply.text = careLine
         return reply
     }
 

@@ -1,0 +1,824 @@
+{
+ "about": "Review 67 A and its follow-up: made-up lines. She always asks about the last message, in its own words, and only a yes deletes it. forgets: `told` is the last message; all of it goes, nothing else does. after: something was said since (`since`), or she had asked about `told[0]` (`raised`): the last message is still the one, and only it goes. short: whole messages with little in them. lookalikes: said after a message, they ask nothing and delete nothing, on her own or in the learn path.",
+ "forgets": [
+  {
+   "earlier": [
+    "I've got a physio session on Thursday."
+   ],
+   "told": "The code for the bike shed is 2286.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "2286",
+    "shed"
+   ]
+  },
+  {
+   "earlier": [
+    "My sister Orla is visiting on Saturday."
+   ],
+   "told": "I'm thinking of selling the caravan.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "caravan"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a pottery class on Tuesday.",
+    "I love ginger tea."
+   ],
+   "told": "The spare key is under the blue flowerpot.",
+   "since": [],
+   "say": "Actually, forget that.",
+   "gone": [
+    "flowerpot"
+   ]
+  },
+  {
+   "earlier": [],
+   "told": "My locker combination is 19-04-33.",
+   "since": [],
+   "say": "Forget what I just said.",
+   "gone": [
+    "locker"
+   ]
+  },
+  {
+   "earlier": [
+    "My dentist appointment is on Friday."
+   ],
+   "told": "I can't stand my neighbour's parrot.",
+   "since": [],
+   "say": "Oh, forget that please.",
+   "gone": [
+    "parrot"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm nervous about my choir audition on Sunday."
+   ],
+   "told": "The wifi password is mangrove77.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "mangrove77"
+   ]
+  },
+  {
+   "earlier": [
+    "I work at Fennel Bakery."
+   ],
+   "told": "I'm starting at Corbel Printing next Monday.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Corbel"
+   ]
+  },
+  {
+   "earlier": [
+    "I live in Durham."
+   ],
+   "told": "I moved to Cardiff.",
+   "since": [],
+   "say": "Can you forget that?",
+   "gone": [
+    "Cardiff"
+   ]
+  },
+  {
+   "earlier": [
+    "My flight is on Wednesday."
+   ],
+   "told": "My name is Tobias.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Tobias"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got a vet visit for Pickle on Monday."
+   ],
+   "told": "I'm allergic to walnuts.",
+   "since": [],
+   "say": "Forget that, please.",
+   "gone": [
+    "walnuts"
+   ]
+  },
+  {
+   "earlier": [
+    "My mum's birthday is on Friday."
+   ],
+   "told": "My brother Idris owes me ninety pounds.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "ninety",
+    "Idris"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm running a half marathon on Sunday."
+   ],
+   "told": "I've got a job interview at the aquarium on Thursday.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "aquarium"
+   ]
+  },
+  {
+   "earlier": [
+    "The boiler is being serviced on Tuesday."
+   ],
+   "told": "My gran's been in a bad mood all week.",
+   "since": [],
+   "say": "Forget I said that.",
+   "gone": [
+    "bad mood"
+   ]
+  },
+  {
+   "earlier": [],
+   "told": "My favourite film is Paper Lanterns.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Lanterns"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a guitar lesson on Wednesday."
+   ],
+   "told": "I hid Priya's present in the airing cupboard.",
+   "since": [],
+   "say": "Forget that, Amika.",
+   "gone": [
+    "airing cupboard"
+   ]
+  },
+  {
+   "earlier": [
+    "My car MOT is on Monday."
+   ],
+   "told": "I cried at work today.",
+   "since": [],
+   "say": "Please forget that.",
+   "gone": [
+    "cried"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm going camping on Friday."
+   ],
+   "told": "The burglar alarm code is 7719.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "7719",
+    "burglar"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got an eye test on Thursday."
+   ],
+   "told": "I might leave the book club.",
+   "since": [],
+   "say": "Um, forget that.",
+   "gone": [
+    "book club"
+   ]
+  },
+  {
+   "earlier": [
+    "My cousin Bram gets married on Saturday."
+   ],
+   "told": "I didn't like the ring they chose.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "ring they"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm learning Welsh."
+   ],
+   "told": "I've stopped going to the gym.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "gym"
+   ]
+  },
+  {
+   "earlier": [
+    "My parcel comes on Tuesday."
+   ],
+   "told": "My boss is called Lorcan.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Lorcan"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a haircut on Friday."
+   ],
+   "told": "I told Mina a lie about the concert.",
+   "since": [],
+   "say": "Forget about that.",
+   "gone": [
+    "Mina"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm meeting Jonas for lunch on Wednesday."
+   ],
+   "told": "My passport expires in March.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "passport"
+   ]
+  },
+  {
+   "earlier": [
+    "I love rainy mornings."
+   ],
+   "told": "I've got my theory test on Monday.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "theory test"
+   ]
+  },
+  {
+   "earlier": [
+    "I play five-a-side on Thursdays.",
+    "My knee's been sore since Sunday."
+   ],
+   "told": "I was thinking of quitting the team.",
+   "since": [],
+   "say": "Hmm, forget that.",
+   "gone": [
+    "quitting"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got a swimming gala on Saturday."
+   ],
+   "told": "The gate number is 5503.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "5503"
+   ]
+  },
+  {
+   "earlier": [
+    "My dad's retiring next month."
+   ],
+   "told": "I bought dad a telescope.",
+   "since": [],
+   "say": "Forget that please, Amika.",
+   "gone": [
+    "telescope"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a tax appointment on Tuesday."
+   ],
+   "told": "I spent four hundred on trainers.",
+   "since": [],
+   "say": "Forget what I said.",
+   "gone": [
+    "trainers"
+   ]
+  },
+  {
+   "earlier": [],
+   "told": "I have a date with Callum on Friday.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Callum"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm baking for the school fair on Sunday."
+   ],
+   "told": "I don't trust the new treasurer.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "treasurer"
+   ]
+  },
+  {
+   "earlier": [
+    "My sister Greta lives in Bergen."
+   ],
+   "told": "Greta is pregnant.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "pregnant"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got band practice on Wednesday."
+   ],
+   "told": "My PIN ends in 08.",
+   "since": [],
+   "say": "No, forget that.",
+   "gone": [
+    "PIN"
+   ]
+  },
+  {
+   "earlier": [
+    "The plumber's coming on Monday."
+   ],
+   "told": "I'm saving for a kayak.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "kayak"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a parents' evening on Thursday."
+   ],
+   "told": "I'm worried about the mortgage.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "mortgage"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm seeing the osteopath on Friday."
+   ],
+   "told": "My favourite uncle is called Desmond.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Desmond"
+   ]
+  },
+  {
+   "earlier": [
+    "My exam is on Monday."
+   ],
+   "told": "I had pancakes for dinner.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "pancakes"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm repainting the hallway on Saturday."
+   ],
+   "told": "My storage unit is number 62.",
+   "since": [],
+   "say": "Sorry, forget that.",
+   "gone": [
+    "storage"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got a blood donation on Tuesday."
+   ],
+   "told": "I voted for the other lot.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "voted"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm at the theatre on Friday."
+   ],
+   "told": "I've booked a surprise trip to Lisbon for Hana.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "Lisbon",
+    "Hana"
+   ]
+  },
+  {
+   "earlier": [
+    "I hate coriander."
+   ],
+   "told": "I've got a meeting with the landlord on Wednesday.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "landlord"
+   ]
+  },
+  {
+   "earlier": [
+    "My niece Tilda starts school on Monday."
+   ],
+   "told": "I think Tilda's teacher is useless.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "useless"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got archery on Sunday."
+   ],
+   "told": "My email password is heron-plum.",
+   "since": [],
+   "say": "Forget that forever.",
+   "gone": [
+    "heron"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm collecting the van on Thursday."
+   ],
+   "told": "I failed my first driving test.",
+   "since": [],
+   "say": "Would you forget that?",
+   "gone": [
+    "failed"
+   ]
+  },
+  {
+   "earlier": [
+    "I have a job interview at the zoo on Friday."
+   ],
+   "told": "I'm asking for thirty-one thousand.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "thirty-one"
+   ]
+  },
+  {
+   "earlier": [
+    "My mum's having an operation on Tuesday."
+   ],
+   "told": "I had a row with my mum.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "row with"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm vegetarian."
+   ],
+   "told": "I ate a burger on Saturday.",
+   "since": [],
+   "say": "Okay, forget that.",
+   "gone": [
+    "burger"
+   ]
+  },
+  {
+   "earlier": [
+    "We're viewing a flat on Wednesday."
+   ],
+   "told": "I'm thinking of getting a tattoo of a wren.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "tattoo"
+   ]
+  },
+  {
+   "earlier": [
+    "I've got a recital on Saturday."
+   ],
+   "told": "My bank card is in the red tin.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "red tin"
+   ]
+  },
+  {
+   "earlier": [
+    "My friend Anselm is moving to Oslo on Sunday."
+   ],
+   "told": "Anselm borrowed my drill.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "drill"
+   ]
+  },
+  {
+   "earlier": [
+    "I'm giving a talk on Thursday."
+   ],
+   "told": "I still miss my old flat. The balcony was lovely.",
+   "since": [],
+   "say": "Forget that.",
+   "gone": [
+    "balcony",
+    "old flat"
+   ]
+  }
+ ],
+ "after": [
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "My shed code is 9051."
+   ],
+   "since": [
+    "What should I cook with leeks?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I'm thinking of selling the piano."
+   ],
+   "since": [
+    "How far is the moon?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I've got a scan on Friday."
+   ],
+   "since": [
+    "Can you tell me a joke?"
+   ],
+   "say": "Actually forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "My sister Runa is moving out."
+   ],
+   "since": [
+    "What rhymes with orange?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "The key's behind the drainpipe."
+   ],
+   "since": [
+    "Who wrote Middlemarch?"
+   ],
+   "say": "Forget that please.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I failed my piano exam."
+   ],
+   "since": [
+    "What's the capital of Peru?",
+    "Thanks."
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I'm starting at Dunlin Glass on Monday."
+   ],
+   "since": [
+    "How do I get wine out of a carpet?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I moved to Exeter."
+   ],
+   "since": [
+    "What time do foxes come out?"
+   ],
+   "say": "Forget what I said.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "My gym locker is 41."
+   ],
+   "since": [
+    "Any good podcasts about volcanoes?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I had a fight with Leopold."
+   ],
+   "since": [
+    "Is it going to be a mild winter?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "I love my new trombone."
+   ],
+   "since": [
+    "How long do I boil an egg?"
+   ],
+   "say": "Please forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "I've got a boat trip on Saturday.",
+    "My parents' anniversary is on Sunday."
+   ],
+   "since": [
+    "What's a good name for a tortoise?"
+   ],
+   "say": "Forget that.",
+   "raised": false
+  },
+  {
+   "told": [
+    "My driving test is on Friday.",
+    "I left my umbrella on the tram."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "I've got an audition at the Lantern on Tuesday.",
+    "My bike lock is 6120."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "My mum's been ill.",
+    "I want to learn to weld."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "I have an interview at the museum on Monday.",
+    "I dropped my phone in the sink."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "My gran's been in hospital.",
+    "The recycling goes out at seven."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "I have a pottery exam on Thursday.",
+    "I'm fed up with my flatmate."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "My dog's been poorly.",
+    "My library card is in the glovebox."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  },
+  {
+   "told": [
+    "I've got a job interview at the dairy on Wednesday.",
+    "I ordered a green sofa."
+   ],
+   "since": [],
+   "say": "Forget that.",
+   "raised": true
+  }
+ ],
+ "short": [
+  "I'm pregnant.",
+  "I'm gay.",
+  "I quit.",
+  "I lied to Runa.",
+  "I cheated.",
+  "I'm broke.",
+  "I miss Leopold.",
+  "He hit me.",
+  "I failed.",
+  "I'm moving.",
+  "Got fired.",
+  "I love Orla."
+ ],
+ "lookalikes": [
+  "Ugh, forget it.",
+  "Oh, forget it.",
+  "Never mind that.",
+  "Forget it, I'll do it tomorrow.",
+  "Forget it.",
+  "Just forget about it.",
+  "Never mind.",
+  "Drop it.",
+  "Don't bring it up again.",
+  "I'd rather forget that whole evening.",
+  "Forget that, what's for dinner?",
+  "He told me to forget that.",
+  "I keep trying to forget it.",
+  "Let's forget that and start again.",
+  "Don't let me forget that.",
+  "Forget this weather, honestly.",
+  "I can't forget that song.",
+  "Oh forget that, it's nothing.",
+  "Forget what she said about the shed.",
+  "You can forget about it, the shop's shut.",
+  "Eh, never mind that, it's fine.",
+  "Forget the umbrella.",
+  "I always forget that one."
+ ],
+ "not_a_yes": [
+  "Yes, Мама приезжает завтра",
+  "Yes 我爱你",
+  "Yes, 42.",
+  "Do it 7",
+  "Yes, café",
+  "Yes？",
+  "Yes‽",
+  "Yes⁉️",
+  "¿Yes",
+  "Yes ❌",
+  "Yes 👎",
+  "Yes ✗",
+  "Yes ≠",
+  "Yes ㊙",
+  "Yes ั",
+  "Yes №",
+  "Yes ℃",
+  "Yes ㎏",
+  "Yes Ⓐ",
+  "Yes 🎉"
+ ]
+}

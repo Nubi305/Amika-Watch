@@ -56,8 +56,8 @@ final class ArtProofUITests: XCTestCase {
         return (app, home)
     }
 
-    /// Before anything is handed over the Watch draws the fallback face: the check below can fail.
-    func testA_WithNoPackSheIsTheDrawnFace() throws {
+    /// Before anything is handed over the Watch shows the placeholder: the check below can fail.
+    func testA_WithNoPackThePlaceholderShows() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         let app = launch(["-AmikaPetState", "idle", "-AmikaUITestArtPackDelete"])
         let seen = try ArtProofCheck.look(app: app, face: face(app), name: "art-proof-watch-home-no-pack", test: self)
@@ -225,8 +225,8 @@ final class ArtProofUITests: XCTestCase {
     }
 
     /// `-AmikaUITestArtPackDelete` calls ArtPackReceiver.deleteAll, which is what the iPhone's art_pack_delete and the
-    /// Watch's own Delete All call: the drawn face is back, and stays after a relaunch.
-    func testF_DeletingTheArtBringsTheDrawnFaceBack() throws {
+    /// Watch's own Delete All call: the placeholder is back, and stays after a relaunch.
+    func testF_DeletingTheArtBringsThePlaceholderBack() throws {
         _ = try ArtProofCheck.skipUnlessProof("pack")
         _ = try launchWithPack(["-AmikaPetState", "idle"], name: "art-proof-watch-before-delete").0.terminate()
         var app = launch(["-AmikaPetState", "idle", "-AmikaUITestArtPackDelete"])

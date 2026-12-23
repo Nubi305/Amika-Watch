@@ -315,17 +315,17 @@ struct SpeaksFirstEveryPathTests {
         let screen = try #require(model.range(of: "let verdicts = TurnVerdicts {").map { String(model[$0.lowerBound...].prefix(600)) })
         // The screen closure is a backup now: a flag only (uncounted), timed by its turn; it never lifts the hold.
         let closure = String(screen[..<(screen.range(of: "\n    }\n")?.lowerBound ?? screen.endIndex)])
-        #expect(closure.contains("let began = Date()") && closure.contains("SpeaksFirstPhone.turnRead(.flagged, at: began)"))
+        #expect(closure.contains("let began = Date()") && closure.contains("SpeaksFirstPhone.turnRead(.flagged, at: began, care: care)"))
         #expect(!closure.contains(".clear") && !closure.contains("fullScreen"))
         // The hold reads every turn from the turn door's one hook, wired at launch, takes the door's verdict as it is
         // (round 32: clear only from the model screen in time), and each tell is timed by its turn.
         let app = try read("AmikaPhone/AmikaPhoneApp.swift")
-        #expect(app.contains("model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }"))
+        #expect(app.contains("SpeaksFirstPhone.screened(id, screened, source: source, words: model?.said(id))"))
         #expect(body(model, "said").contains("TurnDoor.said(chat, turn: turnId, turnId: \\.turnId, hers: \\.fromAmika, text: \\.text)"))
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
         // Their ask for space, read from their words of the turn (MUST 3 of phone-eval's round).
-        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)"))
+        #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)") && hold.contains("saidAt: doorClock.saidAt(turnId), turnOnly: turnOnly, fixedLine: fixedLine, turn: turnId, told: told)"))
         // round 3: their words take back a pending line about a thing they told or called off.
         #expect(hold.contains("book.heard(words, at: at, calendar: .current)"))
         // round 3: the plan's follow-up is the code's evening pick, never asked twice; a held fact or an earlier
@@ -348,9 +348,11 @@ struct SpeaksFirstEveryPathTests {
         #expect(made == 1)
         // Where the reports are: a verdict made here, a reply relayed (the Bridge's flag or one made here), a streamed
         // turn, an error line, a wake turn, a reply made here with the card switched off.
-        for name in ["relay", "finishStreamedTurn", "errorLine", "onPhone"] {
-            #expect(body(model, name).contains("SpeaksFirstPhone.turnRead(.flagged)"), "\(name)")
+        for (name, tell) in [("relay", "care: reply.care, turn: id"), ("finishStreamedTurn", "care: flag, turn: relay.id"),
+                             ("errorLine", "care: flag, turn: turnId")] {
+            #expect(body(model, name).contains("SpeaksFirstPhone.turnRead(.flagged, \(tell))"), "\(name)")
         }
+        #expect(body(model, "onPhone").contains("SpeaksFirstPhone.turnRead(.flagged)"), "the phrases alone read it: an episode")
         #expect(body(model, "answerOnIPhone").contains("verdicts.verdict("))
         #expect(body(model, "liteText").contains("turnVerdict("))
         #expect(body(model, "onPhone").contains("verdicts.verdict("))
@@ -379,7 +381,7 @@ struct SpeaksFirstEveryPathTests {
         let outside = model.replacingOccurrences(of: body(model, "screenFirst"), with: "")
         let asked = outside.matches(of: /verdicts\.verdict\(/).count
         #expect(asked > 0 && asked == outside.matches(of: /held\(await verdicts\.verdict\(/).count, "every verdict goes through held(")
-        #expect(body(model, "held").contains("SpeaksFirstPhone.turnRead(.flagged)"))
+        #expect(body(model, "held").contains("SpeaksFirstPhone.turnRead(.flagged, care: care)"))
         #expect(body(model, "relayLite").contains("onPhone("))
         // Her mind's turn: each turn of theirs first files her rung lines and stops a line she is writing.
         let mind = try read("AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift")

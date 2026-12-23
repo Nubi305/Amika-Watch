@@ -159,3 +159,84 @@ Decision: `deleteAll` bumps `freezeGeneration` under `freezeLock`; the probe rea
 `AmikaPhoneUITests/CrashShieldUITests.swift` `testAForcedFreezeIsNamedInAReport` freezes the app for 3 s. The reviewer found it can pass with dead observers, because the launch pass's 8 s sample lands in the forced 6-9 s freeze. Also unchecked: whether the app under test is `P_TRACED` under xcodebuild; if it is, the probe is off and the test fails. Not measured until a Compile runs.
 
 <!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3437 subagent","f944ee1c:L3482 subagent"],"by":["claude-code"]} -->
+
+## D-33610 Freeze probe waits while idle (S6)
+Decision: the PhoneFreezeProbe wakes on the pass-begin observer, not 4 times a second at user-interactive priority for the app's whole life.
+Why: the lead's review S6: "PhoneFreezeProbe wakes 4×/s at user-interactive priority for the app's whole life: wait on the pass-begin observer instead".
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3736 agent","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33608 Freeze probe green on the iPhone simulator (Compile 50933418564)
+Compile 50933418564 on `8aef0c010` (branch tip `95c69ab6e`) was green on core-mac, apple and release-probe. A forced 3 s freeze wrote a FREEZE-REPORT on the simulator, and all four CrashShieldUITests passed. Simulator only: not measured on a real iPhone, and the probe's cost is not measured.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3573 tool","f944ee1c:L3582 tool","f944ee1c:L3588 agent"],"by":["claude-code"]} -->
+
+## F-tests-33601 test_check_guards plant adds an empty first line
+The `plant` helper in `.github/scripts/test_check_guards.py` adds an empty first line, so a planted import sits on line 3, not 2. 16 cases failed with `assert False` on any("Track.swift:2:" in p ...) (unverified). Fixed by asserting `Track.swift:3:`; 20 import and pin tests then pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3769 tool","f944ee1c:L3775 agent","f944ee1c:L3776 agent"],"by":["claude-code"]} -->
+
+## F-tests-33602 NativeCrashTests name shapes: numbers after llvm hidden
+`namesOfCodeAreKept` failed on `ggml_metal_graph_compute.llvm.1234567890123456789`: (NativeCrash.identifier(name, limit: 100) → "<hidden>") == (name → ...) (unverified) at NativeCrashTests.swift:152. The regex in `AmikaCore/Sources/AmikaCore/NativeCrash.swift` was changed; the filtered suite then passed 159 tests in 35 suites.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3742 tool","f944ee1c:L3749 agent","f944ee1c:L3750 tool","f944ee1c:L3754 agent"],"by":["claude-code"]} -->
+
+## D-33611 Freeze probe's park/wake clock moved into AmikaCore (FreezeClock) and unit-tested
+Decision: the probe's pass/park/wake rules (begin/end/look/park/turnedOut/forget) live in `AmikaCore/Sources/AmikaCore/FreezeLog.swift` as FreezeClock, so AmikaCore's tests cover them; `AmikaPhone/Services/PhoneFreezeProbe.swift` calls it.
+Why: the reviewer showed that deleting the lost-wakeup guard `clock.passes == passes` (at PhoneFreezeProbe.swift:226 before the move) or the `parked` reset in begin() left every test green, because the logic was only in the untestable iOS probe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3825 agent","f944ee1c:L3832 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33609 NativeCrash.shape's C++ template alternative backtracks exponentially on runs of `<`
+In `AmikaCore/Sources/AmikaCore/NativeCrash.swift:128` the C++ alternative `(?:::~?ident|<[A-Za-z0-9_:,<>*&]*>?)+` lets a run of `<` be split between group iterations in about 2^n ways when the final `$` fails. Measured on Linux Foundation with `NativeCrash.identifier("a" + n×"<" + "!", limit: 100)`: n=14 0.03 s, n=16 0.21 s, n=18 1.5 s, n=20 9.8 s (about x2.6 per character). Fixed by making the template part possessive (`*+`); a crafted-name test now runs in 0.4 s. Also noted by the reviewer: the phone pattern in `notCode` allows only `-_.` separators, so `tel<555:123:4567>` passes `identifier`; the lowercase-run limit is 15, so camelCase or shorter glued runs pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3826 agent","f944ee1c:L3846 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33610 Freeze probe's cost on a real iPhone and the launch run-loop mode are not measured
+Not measured: the probe's processor cost on an iPhone; which run loop mode the launch callout runs in on iOS (it matters for `isLaunch` after the `.unwatched` restart); Apple's ICU timing (the reviewer assumed it matches Linux Foundation). The probe type-checks on Linux only against stubs (swift -swift-version 6 -typecheck (unverified) with scratch darwin.swift), not the real Apple APIs.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3817 subagent","f944ee1c:L3852 agent"],"by":["claude-code"]} -->
+
+## D-33612 Crash-shield: stop and restart the full gate when the lead's branch moves under it
+Decision: stop the running full gate, merge the lead's new head, and start the gate again from the beginning.
+Why: batch64 landed on the lead's branch with one more fix (5ffe331cd, to the pip-audit script the gate itself uses), so the earlier gate no longer tested the merged code.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3948 agent","f944ee1c:L3958 tool","f944ee1c:L3959 agent","f944ee1c:L3964 agent"],"by":["claude-code"]} -->
+
+## F-ci-33601 Full gate on crash-shield 7baf84789 exits 0
+The full gate on `claude/v15-crash-shield` at `7baf84789` (lead `5ffe331cd` merged) exited 0 on its rerun (gate9). Swift: 4,756 tests in 815 suites, 1 known issue. Python and guard suites passed. Full gate runs took 25 to 45 min on past runs. The Compile for this sha has not started yet (waits for a free slot).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3937 agent","f944ee1c:L4018 agent","f944ee1c:L4019 tool","f944ee1c:L4023 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33611 Crash-shield S1 to S6 re-check at e8582ad08: MERGE, no MUST
+A Fable re-check of the S1 to S6 fixes at e8582ad08 returned MERGE with three small non-blocking nits. Regex M1 is fixed: `AmikaCore/Sources/AmikaCore/NativeCrash.swift:129` is possessive; 90 `<` characters return at once; the slowest of 300k fuzzed frames took 0.015 s. Not checked: any macOS or iOS compile or run, the UI test on a simulator, real CFRunLoop behaviour on device, CPU cost on a device.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3897 subagent"],"by":["claude-code"]} -->
+
+## F-tools-33601 AmikaCore suites can run from a scratch copy outside the repo build folder
+Run `git archive <sha> AmikaCore Shared AmikaPhone/Services AmikaPhone/Views | tar -x -C <scratch>`, then `swift test --filter …` in AmikaCore; the first build takes about 6 min. Without the AmikaPhone files in that copy, three source-reading tests fail with "file doesn't exist"; that is the copy, not the code. `aCraftedNameIsReadInNoTime` would hang rather than fail on a regex regression.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3897 subagent"],"by":["claude-code"]} -->
+
+## F-tools-33602 A container restart during the gate's last step loses the run's exit code
+On 2026-12-22 the container restarted while the full gate (check_all.sh) was on its last step (live3d springcheck). The run had no GATE EXIT line, so it was rerun from the start. The Swift tests in that run had already passed (4,756 tests, 1 known issue) but that does not count as a gate pass.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L3992 agent","f944ee1c:L4006 agent","f944ee1c:L4007 agent","f944ee1c:L4011 agent"],"by":["claude-code"]} -->
+
+## D-33613 Merge lead batch65 before the crash-shield gate, not after
+Decision: merged the lead's 7704343e7 (batch65) into claude/v15-crash-shield before running the full gate, pushed as 738891ac3 with [skip ci].
+Why: the lead had moved on to batch65, which changes the checkup too; a new gate and Compile were needed for the S1 fix anyway.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4141 agent","f944ee1c:L4142 agent","f944ee1c:L4147 agent"],"by":["claude-code"]} -->
+
+## F-ci-33602 Compile 50966845757 on 854d2c3f8: core-mac stalled, apple and release-probe green
+Compile 50966845757 on claude/v15-crash-shield at 854d2c3f8: apple and release-probe passed, including all four CrashShieldUITests. core-mac failed in the AmikaCore swift test watcher with `SWIFT-TEST-STALLED no output for 150 s, 497 s into the run` (build took `SWIFT-TEST-BUILD done in 458 s`). The sampled stack was in the motion code (MotionBone.mirror.getter, MotionTypes.swift:24). Same kind of stall as F-ci-33600; not caused by the crash-shield change.
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4093 tool","f944ee1c:L4114 tool","f944ee1c:L4120 tool","f944ee1c:L4122"],"by":["claude-code"]} -->
+
+## F-crash-shield-33612 NativeCrash cut of a long Objective-C block name dropped its method (`<hidden>`)
+NativeCrash.identifier cut a long Objective-C block name inside `_block_invoke`, so FrontBoardServices frames printed as `<hidden>` in the native crash report (Compile 50966845757 showed `TEST NATIVE-CRASH-REPORT 8 FrontBoardServices <hidden>`). The test objectiveCNamesKeepTheirPartsAndSurviveASecondCut() in NativeCrashTests.swift:196 failed with `Expectation failed: (cut.hasPrefix("__92-[FBS") → false)`. Fixed: after the cut, trailing spaces and dots are removed so the cut stops just before the method's name. `swift test --filter "FreezeLog|NativeCrash|CrashShield"` then passed (73 tests in 3 suites).
+
+<!-- librarian {"since":"2026-12-22","evidence":["f944ee1c:L4108 tool","f944ee1c:L4131 tool","f944ee1c:L4137 tool","f944ee1c:L4126 agent","f944ee1c:L4136 agent"],"by":["claude-code"]} -->

@@ -90,6 +90,14 @@ public struct PocketConditions: Sendable, Equatable {
     }
 }
 
+/// Whether her model is loaded as the app comes to the front, ahead of the first message (the lead, D-27832;
+/// MindGovernor.loadAhead does the load, PhonePocket.readyAhead asks).
+public enum MindAhead {
+    /// Only where the plan for this moment answers with her model (PocketPolicy: memory, heat and battery allow it),
+    /// and not in Low Power Mode: a load nobody has asked for yet is work that mode asks an app to leave out.
+    public static func wanted(plan: PocketPlan, lowPower: Bool) -> Bool { plan.engine.isHerModel && !lowPower }
+}
+
 /// The policy's answer for one turn.
 public struct PocketPlan: Sendable, Equatable {
     public var engine: PocketEngine

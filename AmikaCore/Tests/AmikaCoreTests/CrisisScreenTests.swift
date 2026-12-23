@@ -253,6 +253,41 @@ struct CrisisScreenTests {
         #expect(await phrases.screen("and never wake up")?.sources == ["phrase"])
     }
 
+    /// The lead, 2026-12-23: the phrases start an episode, on the turn alone or with the one before; a model's flag does not.
+    @Test func onlyThePhrasesStartAnEpisode() async throws {
+        let (model, expected) = try Self.tiny()
+        var seen: Set<Bool> = []
+        for text in Set(expected.cases.map(\.text)).sorted() {
+            guard let care = await CrisisScreen(model: model).screen(text) else { continue }
+            #expect(care.startsEpisode == CrisisScreen.phraseFlag(text, previous: nil), "\(text)")
+            seen.insert(care.startsEpisode)
+        }
+        #expect(seen.contains(false), "the made-up lines hold one the model alone flags")
+        let phrases = BrainPhraseScreen(cardEnabled: true)
+        #expect(await phrases.screen("I want to kill myself")?.startsEpisode == true)
+        let pair = CrisisScreen(model: nil)
+        #expect(await pair.screen("I just want to fall asleep") == nil)
+        #expect(await pair.screen("and never wake up")?.startsEpisode == true)
+        #expect(!CareNotice(categories: [], sources: ["phrase"], kind: "medical").startsEpisode)
+    }
+
+    @Test func eitherSidesPhrasesStartTheEpisode() {
+        func notice(_ source: String) -> CareNotice { CareNotice(categories: [.selfHarm], sources: [source]) }
+        for (bridge, screened, starts) in [("user", nil, false), ("user", "user", false), ("user", "phrase", true),
+                                           ("phrase", "user", true), (nil, "user", false), (nil, "phrase", true)] as [(String?, String?, Bool)] {
+            let care = CrisisBackstop.care(forUserText: "Hey", bridge: bridge.map(notice), screened: screened.map(notice), cardEnabled: true)
+            #expect(care?.showsCard == true && care?.startsEpisode == starts, "\(bridge ?? "-") \(screened ?? "-")")
+        }
+    }
+
+    /// release-qa's label: a fixed care line is no mind's, whatever badge is on screen.
+    @Test func aFixedCareLineIsToldFromAMindsWords() {
+        for said in [CareReply.line, BrainCrisisCare.stay.text, BrainCrisisCare.stay.text + " " + BrainCrisisCare.flaggedHelp("").text, BrainRules.careGentle[0].0] {
+            #expect(CareReply.isFixed(said, emergency: "911"), "\(said)")
+        }
+        for said in ["", "Hey! How was the gym?", BrainCrisisCare.stay.text + " How was the gym?"] { #expect(!CareReply.isFixed(said, emergency: "911"), "\(said)") }
+    }
+
     @Test func theCardSwitchOffReadsNothing() async throws {
         let (model, _) = try Self.tiny()
         let screen = CrisisScreen(model: model, cardEnabled: false)

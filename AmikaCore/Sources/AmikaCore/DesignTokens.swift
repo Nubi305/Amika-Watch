@@ -152,6 +152,18 @@ public struct Palette: Sendable, Equatable {
 
     /// The stage's pink glow at its centre (Shared/AmikaComponents.swift Stage draws at most this).
     public static let stageGlowAlpha = 0.30
+    /// Her light on the iPhone's Home reaches this share of her height from her middle.
+    public static let glowReach = 0.62
+    /// How far her light reaches, `size` tall as she is. Its own square is twice this wide, so it ends where it has faded
+    /// to nothing: in her narrow figure's frame it was a pink box with hard sides (Stability 50974316515).
+    public static func glowRadius(size: Double) -> Double { max(1, size * glowReach) }
+    /// Where the light starts to fade, from its middle.
+    public static let glowStart = 4.0
+    /// The light's strength (0 to `stageGlowAlpha`) `distance` from its middle: a straight fade, as RadialGradient draws it.
+    public static func glowAlpha(at distance: Double, radius: Double) -> Double {
+        guard radius > glowStart else { return 0 }
+        return stageGlowAlpha * min(1, max(0, (radius - distance) / (radius - glowStart)))
+    }
 }
 
 /// The brand, spec 19.1.

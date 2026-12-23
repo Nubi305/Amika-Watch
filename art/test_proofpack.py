@@ -66,7 +66,7 @@ def test_every_state_shows_its_own_colour_and_no_other(pack, target):
 
 
 def test_a_blink_changes_pixels_only_inside_the_blink_judges_eye_region(pack):
-    """AliveBlinkCheck.eyes (x 0.24-0.76, y 0.44-0.76): the drawn face's judge works on this art unchanged."""
+    """AliveBlinkCheck.eyes (x 0.24-0.76, y 0.44-0.76): the UI tests' judge works on this art."""
     folder = pack / "layers" / "phone"
     a = alive.render_state(folder, {"eyes": "open", "mouth": "closed"})
     b = alive.render_state(folder, {"eyes": "closed", "mouth": "closed"})
@@ -77,14 +77,14 @@ def test_a_blink_changes_pixels_only_inside_the_blink_judges_eye_region(pack):
     assert ys.min() >= 0.44 * side and ys.max() <= 0.76 * side
 
 
-def test_colours_are_far_apart_and_far_from_the_drawn_face(pack):
+def test_colours_are_far_apart_and_far_from_her_accents(pack):
     colours = {"head": proofpack.HEAD, **{f"eyes.{k}": v for k, v in proofpack.EYES.items()},
                **{f"mouth.{k}": v for k, v in proofpack.MOUTHS.items()}}
     names = list(colours)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             assert max(abs(x - y) for x, y in zip(colours[a], colours[b])) > 2 * 36 + 20, (a, b)
-    # The drawn fallback's palette (AmikaCore PetPalette): no colour of it is within the UI tests' tolerance.
+    # Her accents (AmikaCore PetPalette, the placeholder's glow): none is within the UI tests' tolerance.
     text = (REPO / "AmikaCore/Sources/AmikaCore/Pet.swift").read_text(encoding="utf-8")
     body = text[text.index("public enum PetPalette"):]
     hexes = {int(h, 16) for h in re.findall(r'"#([0-9A-Fa-f]{6})"', body[:body.index("\n}")])}
@@ -101,6 +101,7 @@ def test_the_ui_tests_hold_the_same_colours_in_both_targets():
     phone = (REPO / "AmikaPhoneUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
     watch = (REPO / "AmikaWatchUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
     assert phone == watch
+    assert phone == (REPO / "AmikaMacUITests/ArtProofCheck.swift").read_text(encoding="utf-8")
 
     def block(name: str) -> dict:
         body = re.search(rf"static let {name} = \[(.*?)\n    \]", phone, re.S).group(1)

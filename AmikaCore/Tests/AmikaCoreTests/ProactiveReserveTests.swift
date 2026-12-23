@@ -66,7 +66,8 @@ struct ProactiveReserveTests {
     @Test func oneBudgetWhatTheyAskedForIsNotCounted() {
         #expect(!ProactiveKind.recap.counted && !ProactiveKind.leave.counted)
         // round 3 (the lead): a date she marks is hers, unprompted: counted in the 2
-        for kind in [ProactiveKind.morning, .followUp, .asked, .howItWent, .birthday, .checkIn] { #expect(kind.counted) }
+        for kind in [ProactiveKind.morning, .followUp, .asked, .howItWent, .birthday] { #expect(kind.counted) }
+        #expect(!ProactiveKind.checkIn.counted, "the check-in is outside the budget (the lead, 2026-12-22)")
         #expect(SpeaksFirstPlan.dailyCap == ProactiveGate.dailyBudget)
         let now = at(2027, 3, 1, 6, 0, ny)
         var ledger = ProactiveLedger()
@@ -83,7 +84,8 @@ struct ProactiveReserveTests {
     @Test func theSpeaksFirstPlanCountsFromTheGate() {
         // her morning tomorrow; the gate already has both of tomorrow's places (her ledger has none): nothing is planned
         let now = at(2027, 3, 1, 12, 0, ny)
-        let settings = AmikaSettings()
+        var settings = AmikaSettings()
+        settings.proactiveBudget = 2  // a cap of 2 a day (ProactiveBudget, as the Quiet preset sets it)
         let decide = { (spent: Int) in
             SpeaksFirstPlan.decide(now: now, calendar: self.ny, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
                                    macCounts: false, eventLines: true, spent: { _ in spent })

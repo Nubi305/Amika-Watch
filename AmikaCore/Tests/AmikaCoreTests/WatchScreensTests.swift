@@ -96,6 +96,12 @@ struct WatchScreensTests {
         #expect(TalkFailure.didNotHear.action == .retry)
         #expect(TalkFailure.tooSlow.action == .retry)
         #expect(TalkFailure.bridge("Bridge offline").action == .retry)
+        #expect(TalkFailure.linkLost(.notSent).action == .retry)
+        #expect(TalkFailure.linkLost(.unknown).action == nil)  // watch-alive: "not sure" asks for no second telling
+        // Retry is the Talk button, so neither her face nor a second button pushes the words under the clock.
+        #expect(!WatchTalkLayout.showsStage(.failed(.linkLost(.notSent))) && !WatchTalkLayout.showsStage(.failed(.linkLost(.unknown))))
+        #expect(!WatchTalkLayout.showsStage(.failed(.tooSlow)))
+        #expect(WatchTalkLayout.showsStage(.failed(.micDenied)) && WatchTalkLayout.showsStage(.idle) && WatchTalkLayout.showsStage(.listening(startedAt: 0)))
         #expect(TalkFailure.watchNotPaired.action == nil)  // spec 22.5: no retry
         #expect(TalkState.failed(.micDenied).failureAction == .typeInstead)
         #expect(TalkState.idle.failureAction == nil)
@@ -413,6 +419,26 @@ struct WatchScreensTests {
         // Her words stay up from the first chunk until the next turn resets the stream.
         #expect(!WatchTalkLayout.showsStream(streamText: ""))
         #expect(WatchTalkLayout.showsStream(streamText: "Hi! "))
+    }
+
+    /// care-after: a crisis card that comes before any of her words has their room at once, on every Watch.
+    @Test func theCrisisCardHasHerWordsRoomBeforeAnyOfThem() throws {
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: true) == .card)
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: false) == .lines)
+        #expect(WatchTalkLayout.room(streamText: "I'm", cardUp: true) == .words && WatchTalkLayout.room(streamText: "I'm", cardUp: false) == .words)
+        for screen in [197.0, 215, 224, 242, 248, 257] {
+            let visible = screen - 32
+            let words = WatchTalkLayout.streamMinHeight(screenHeight: screen, lineHeight: 18)
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible) >= words, "\(screen)")
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible, extra: 20) >= 3 * 18, "with the Lite badge, \(screen)")
+            // the lines' layout: her 52 pt face, one 20 pt state line, the buttons and three gaps
+            print("WATCH-CARD screen \(Int(screen)) now \(Int(WatchTalkLayout.cardRoom(visibleHeight: visible))) before \(Int(visible - 52 - 20 - WatchTalkLayout.buttonRowHeight - 3 * AmikaSpacing.s))")
+        }
+        let talk = try #require(try DayContextWipeTests.source("AmikaWatch/Views/WatchViews.swift").components(separatedBy: "struct TalkView").last)
+        #expect(TurnCardsTests.inOrder(talk, ["WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)",
+                                              "if room == .words {", "} else if room == .card, model.talk.state.failureAction == nil, let card = model.crisisCard {",
+                                              "CrisisCardView(card: card", "ForEach(Array(model.transcript", ".layoutPriority(1)",
+                                              "talkStateLabel"]) == nil)
     }
 
     @Test func homeButtonsAreAtLeast44PointsOnEveryWatch() {

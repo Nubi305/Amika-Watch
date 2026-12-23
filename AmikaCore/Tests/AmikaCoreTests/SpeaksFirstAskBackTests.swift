@@ -9,7 +9,8 @@ import Testing
 @Suite("speaks-first: a follow-up they asked for (delivery)")
 struct SpeaksFirstAskBackTests {
     let cal = newYork()
-    let settings = AmikaSettings()
+    /// The Quiet dial (ProactiveDial: a cap of 2 a day): these tests fill a day to its cap.
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveDial = .quiet; s.proactiveBudget = 2; return s }()
 
     func ask(_ when: SpeaksFirstAskBack.When, at asked: Date, thing: String = "how the interview went", id: String = "a1",
              threadDays: [String: String] = [:]) -> SpeaksFirstAskBack {
@@ -108,7 +109,13 @@ struct SpeaksFirstAskBackTests {
         let held = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 12, 5, cal), calendar: cal, settings: settings, ledger: ledger,
                                           thread: nil, macCounts: false, afterFlag: .checkIn, asksOn: true)
         #expect(held.cancelPending && !held.slots.contains { $0.kind == .asked })
+        // none was booked: their first turn after the due morning is her chance to ask, and their answer lifts it
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0, cal))
+        ledger.askedThem(at: at(2026, 12, 8, 9, 1, cal), calendar: cal)
+        let asked = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 2, cal), calendar: cal, settings: settings, ledger: ledger,
+                                           thread: nil, macCounts: false, asksOn: true)
+        #expect(!asked.slots.contains { $0.kind == .asked }, "asked, not answered yet")
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 4, cal))
         let back = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 5, cal), calendar: cal, settings: settings, ledger: ledger,
                                           thread: nil, macCounts: false, asksOn: true)
         #expect(back.slots.map(\.fireDate) == [at(2026, 12, 9, 18, 10, cal)])

@@ -1,7 +1,6 @@
 // Alive Amika (D-27): the players. What she does each instant is decided in AmikaCore (AliveDirector, LipSync,
 // AliveManifest; tested on Linux); this file only draws it.
 //
-// - AliveFace: the code-drawn AmikaFace, alive (natural blinks, breath, sway, gaze, lip-sync). What CI tests.
 // - AliveSpritePlayer: the private layered art composited from its manifest (schema "amika-alive/1",
 //   art/MANIFEST.md): base + patches per target. The art comes from the pack downloaded from the PC, else the
 //   git-ignored PrivateAssets.xcassets of a local build (D-009); see ArtPackDisplay.swift.
@@ -172,6 +171,67 @@ enum AliveCue {
         gestureDate = date
     }
 
+    /// A touch on her (TouchReply: a tap smiles or waves, a long press brings her close, care gets calm). Every face
+    /// on screen answers it; `letGo()` ends a long press. A touch older than a second is not acted on later.
+    private(set) static var touchSerial = 0
+    private(set) static var touchKind: TouchKind = .tap
+    private(set) static var touchDate = Date.distantPast
+    private(set) static var letGoSerial = 0
+    private(set) static var letGoDate = Date.distantPast
+    /// Taps before this touch, so they take turns (smile, wave, smile...).
+    private(set) static var tapsBefore = 0
+    private static var taps = 0
+
+    /// Where the last tap landed (TouchArea, steal #17; nil: not known), and whether she knew them then.
+    private(set) static var touchArea: TouchArea?
+    private(set) static var touchKnows = false
+
+    static func touch(_ kind: TouchKind, area: TouchArea? = nil, at date: Date = Date()) {
+        touchSerial += 1
+        touchKind = kind
+        touchDate = date
+        tapsBefore = taps
+        touchArea = kind == .tap ? area : nil
+        if kind == .tap { taps += 1 }
+        if kind != .call { touchKnows = familiar(at: date) }
+        #if DEBUG
+        // In care her face is a calm still (its frames pause), so no frame answers: nothing changes, which is the calm
+        // answer. The probe hears it here; a face does not count it again (answerTouch).
+        if AliveCareSource.now { AliveTouchProbe.answered(.calm) }
+        #endif
+    }
+
+    /// Counts a touch toward her familiarity with them (TouchFamiliarity) and says whether she knew them before it.
+    /// UI tests start from none and keep nothing.
+    private static func familiar(at date: Date) -> Bool {
+        let defaults = UserDefaults.standard
+        let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        var kept = uiTest ? TouchFamiliarity()
+            : defaults.data(forKey: TouchFamiliarity.key).flatMap { try? JSONDecoder().decode(TouchFamiliarity.self, from: $0) }
+                ?? TouchFamiliarity()
+        let knew = kept.knows
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        kept.touched(dayKey: String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+        if !uiTest, let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: TouchFamiliarity.key) }
+        return knew
+    }
+
+    /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
+    private(set) static var fingerSerial = 0
+    private(set) static var finger: (x: Double, y: Double) = (0, 0)
+    private(set) static var fingerDate = Date.distantPast
+
+    static func follow(x: Double, y: Double, at date: Date = Date()) {
+        finger = (x, y)
+        fingerDate = date
+        fingerSerial += 1
+    }
+
+    static func letGo(at date: Date = Date()) {
+        letGoSerial += 1
+        letGoDate = date
+    }
+
     /// The person's loudness while she listens (VoiceActivity's level, 0...1, one reading a mic buffer): every face
     /// on screen hears it, nods after their pauses and readies to answer when they stop (AmikaCore ListenCues). Only
     /// the last second is kept; a face reads each reading once.
@@ -185,6 +245,20 @@ enum AliveCue {
         if heard.count > 64 { heard.removeFirst(heard.count - 64) }
     }
 
+    /// What she feels as this sentence of hers starts (Feeling.swift), heard for `seconds`: every face on screen shows
+    /// it, and the gesture that goes with it if her words cued none. nil: a neutral sentence, or she was stopped, and
+    /// the one before lets go. A cue older than a second is not acted on later.
+    private(set) static var feltSerial = 0
+    private(set) static var felt: FeltFace?
+    private(set) static var feltDate = Date.distantPast
+
+    static func feel(_ feeling: Feeling?, for seconds: TimeInterval = 0, at date: Date = Date()) {
+        feltSerial += 1
+        feltDate = date
+        felt = feeling.map { FeltFace($0, at: date.timeIntervalSinceReferenceDate, for: seconds) }
+        if let cue = feeling?.cue, date.timeIntervalSince(gestureDate) > BodyLife.cueWait { gesture(cue, at: date) }
+    }
+
     /// A new line in a chat: her reply (with what the person said before it) cues a gesture when its words call for
     /// one (BodyCue.of). Not for a care turn, and not for old lines loaded from history.
     static func chatLine(heard: String?, reply: String, care: Bool, at date: Date) {
@@ -192,6 +266,20 @@ enum AliveCue {
         gesture(cue)
     }
 }
+
+#if DEBUG
+/// DEBUG, UI tests only: her last answer to a touch (TouchReply) and how many she has made, for HomeTouchUITests.
+@MainActor
+enum AliveTouchProbe {
+    private(set) static var last = "none"
+    private(set) static var count = 0
+
+    static func answered(_ answer: TouchAnswer) {
+        last = answer.rawValue
+        count += 1
+    }
+}
+#endif
 
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
 @MainActor
@@ -203,12 +291,38 @@ final class AliveDirectorBox {
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
     private var heardSeen = AliveCue.heardSerial
+    private var touchSeen = AliveCue.touchSerial
+    private var letGoSeen = AliveCue.letGoSerial
+    private var fingerSeen = AliveCue.fingerSerial
+    private var feltSeen = AliveCue.feltSerial
+    /// What she feels about the sentence she is saying (FeltFace), until it lets go.
+    private(set) var felt: FeltFace?
+    /// The touch she is answering (TouchReply), until it is over.
+    private(set) var touch: TouchReply?
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else its
+    /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+        // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
+        // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
+        var conditions = conditions
+        if !conditions.care, AliveCareSource.now { conditions.care = true }
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        let walking = walk?.walking ?? false
+        if director.walking != walking { director.walking = walking }
+        if let look = walk?.look, !conditions.care {   // the way she goes; back in at them on a peek (#20)
+            director.look(x: look.x, y: look.y, at: date.timeIntervalSinceReferenceDate)
+        }
+        // A finger moved on her (FingerLook, steal #20): her eyes follow it. Not in care (only her calm).
+        if fingerSeen != AliveCue.fingerSerial {
+            fingerSeen = AliveCue.fingerSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.fingerDate) < 1 {
+                director.look(x: AliveCue.finger.x, y: AliveCue.finger.y, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
@@ -239,8 +353,58 @@ final class AliveDirectorBox {
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
+        // No walk clip in the pack: the pack's body steps as she goes.
+        if let walk, walk.walking, frame.body.clip == nil, !frame.still, !conditions.care {
+            frame.body = frame.body.stepping(phase: walk.stepPhase)
+        }
+        frame = feel(frame, at: date, conditions: conditions)
+        frame = answerTouch(frame, at: date, conditions: conditions)
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
+    }
+
+    /// What she feels about the sentence she is saying (AliveCue.feel), laid over the frame while it lasts. Never in
+    /// care, nor on the dimmed Always On still.
+    private func feel(_ frame: AliveFrame, at date: Date, conditions: AliveConditions) -> AliveFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if feltSeen != AliveCue.feltSerial {
+            feltSeen = AliveCue.feltSerial
+            if date.timeIntervalSince(AliveCue.feltDate) < 1 {
+                if let new = AliveCue.felt { felt = new } else { felt?.letGo(at: t) }
+            }
+        }
+        if let now = felt, now.done(at: t) || !now.kept(care: conditions.care) { felt = nil }
+        guard let felt, !conditions.luminanceReduced else { return frame }
+        return felt.apply(to: frame, at: t, calm: conditions.calm, turnLimit: director.headTurnLimit)
+    }
+
+    /// A touch on her (AliveCue.touch): her answer laid over the frame while it lasts (TouchReply).
+    private func answerTouch(_ frame: AliveFrame, at date: Date, conditions: AliveConditions) -> AliveFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if touchSeen != AliveCue.touchSerial {
+            touchSeen = AliveCue.touchSerial
+            if date.timeIntervalSince(AliveCue.touchDate) < 1 {
+                let kind = AliveCue.touchKind
+                let reply = TouchReply(kind: kind, at: t, care: conditions.care, still: frame.still,
+                                       taps: AliveCue.tapsBefore, area: AliveCue.touchArea, knows: AliveCue.touchKnows)
+                touch = reply
+                #if DEBUG
+                if !conditions.care { AliveTouchProbe.answered(reply.answer) }   // care: AliveCue.touch counted it
+                #endif
+            }
+        }
+        if letGoSeen != AliveCue.letGoSerial {
+            letGoSeen = AliveCue.letGoSerial
+            touch?.letGo(at: t)
+        }
+        // A touch or call begun before care: a late flag clears what is showing (review-64 MUST 2; TouchReply.kept).
+        if let reply = touch, !reply.kept(care: conditions.care) { touch = nil }
+        guard let reply = touch else { return frame }
+        if reply.done(at: t) {
+            touch = nil
+            return frame
+        }
+        return reply.apply(to: frame, at: t, calm: conditions.calm)
     }
 }
 
@@ -249,15 +413,95 @@ final class AliveDirectorBox {
 struct AliveEnvironment {
     @MainActor
     static func conditions(reduceMotion: Bool, luminanceReduced: Bool) -> AliveConditions {
-        AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
-                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, care: AliveCareSource.now)
+        #if os(watchOS)
+        // The Watch: her time of day too, so late at night she is sleepy (watch-alive step 1, WatchAlive).
+        var c = WatchAlive.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
+                                      lowPower: AlivePower.shared.lowPower, hour: AliveHour.now())
+        c.care = AliveCareSource.now
+        return c
+        #else
+        return AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
+                               lowPower: AlivePower.shared.lowPower, care: AliveCareSource.now)
+        #endif
+    }
+
+    /// How often a face redraws. The Watch's budget (WatchAlive): idle at 15 fps, and nothing while the app is not
+    /// the active scene (the wrist is down). Elsewhere the plan as it was (AliveDirector.frameInterval).
+    @MainActor
+    static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
+                              scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        return WatchAlive.frameInterval(state: state, speaking: speaking, conditions: conditions,
+                                        wristDown: scenePhase != .active)
+        #else
+        return AliveDirector.frameInterval(state: state, speaking: speaking, conditions: conditions)
+        #endif
+    }
+}
+
+extension AliveEnvironment {
+    /// The conditions, in care too when the view says so (EnvironmentValues.aliveCare). A function, not a statement in
+    /// a view's body: a ViewBuilder takes no assignment (Compile 50895849753).
+    static func inCare(_ conditions: AliveConditions, _ shown: Bool) -> AliveConditions {
+        var c = conditions
+        if shown { c.care = true }
+        return c
+    }
+
+    /// Her full body's rate (AliveDirector.bodyFrameInterval), and on the Watch nothing with the wrist down.
+    @MainActor
+    static func bodyFrameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
+                                  scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        if scenePhase != .active { return nil }
+        #endif
+        return AliveDirector.bodyFrameInterval(state: state, speaking: speaking, conditions: conditions)
+    }
+}
+
+extension EnvironmentValues {
+    /// A view that must show her in care, still and soft, whatever the app's care reading (the Watch's check-in card,
+    /// WristTapView): AliveConditions.care for every face under it.
+    @Entry var aliveCare = false
+}
+
+/// Low Power Mode, observed: a face redraws when it turns on or off, where a plain read of ProcessInfo in a view's
+/// body would keep her moving (or still) until something else changed.
+@MainActor
+@Observable
+final class AlivePower {
+    static let shared = AlivePower()
+
+    private(set) var lowPower = AlivePower.system()
+    @ObservationIgnored private var observer: (any NSObjectProtocol)?
+
+    /// The system's switch; `-AmikaUITestLowPower` stands in for it in the UI tests (a simulator has none).
+    private static func system() -> Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestLowPower") { return true }
+        #endif
+        return ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+
+    private init() {
+        // @Sendable: the system posts this from any thread (F-crash-27800); the read hops to the main actor.
+        observer = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
+                                                          queue: nil) { @Sendable _ in
+            Task { @MainActor in AlivePower.shared.read() }
+        }
+    }
+
+    func read() {
+        let now = Self.system()
+        if now != lowPower { lowPower = now }
     }
 }
 
 /// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
-/// idle). Each app gives its reading: the iPhone its speaks-first ledger's care hold (set as a turn is screened, at
-/// its start), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
-/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
+/// idle). Each app gives its reading: the iPhone its speaks-first care episode (from a flag through the check-in
+/// window, not only the hold: SpeaksFirstPhone.careEpisode), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
+/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (an extension): never care, so the
+/// app writes it with the state (PetSnapshot.care, PetActivityContent.care).
 @MainActor
 enum AliveCareSource {
     static var reading: (@MainActor () -> Bool)?
@@ -272,90 +516,63 @@ enum AliveCareSource {
         return cached
     }
 
-    static func refresh() { readAt = .distantPast }
+    /// Set by the apps: care may have just begun or ended, so what the widgets and the Live Activity show is written
+    /// again (their process cannot ask).
+    static var refreshed: (@MainActor () -> Void)?
+
+    static func refresh() {
+        readAt = .distantPast
+        guard let refreshed else { return }
+        Task { @MainActor in refreshed() }  // after the turn's own work, never in its way
+    }
 }
 
-/// The drawn Amika, alive.
-struct AliveFace: View {
+/// The private layered art, composited from the manifest.
+struct AliveSpritePlayer: View {
     let state: PetState
     var size: CGFloat = 120
+    let art: AliveArtSet
+    /// In a square: a whole body is cut to her head and shoulders (AliveManifest.headSquare).
+    var square = false
     var box: AliveDirectorBox?
 
     @State private var ownBox = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
-
-    var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions))
-        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions)
-            ZStack {
-                // Emotion change: the old look stays whole under the new one while it fades in (AliveFrame.outgoing,
-                // 0.25 s). Fading both would leave her a quarter see-through half way (re-review r2).
-                if let old = alive.outgoing {
-                    AmikaDrawing(state: old.state, frame: Self.petFrame(old, state: old.state, date: context.date),
-                                 dimmed: luminanceReduced, alive: old)
-                }
-                // alive.state: talking while her voice plays (VoiceMouth), whatever `state` the screen gave.
-                AmikaDrawing(state: alive.state, frame: Self.petFrame(alive, state: alive.state, date: context.date),
-                             dimmed: luminanceReduced, alive: alive)
-                    .opacity(alive.incomingOpacity)
-            }
-            .frame(width: size, height: size)
-        }
-        .frame(width: size, height: size)
-        .accessibilityElement()
-        .accessibilityLabel(state.spokenLabel)
-        .accessibilityAddTraits(.isImage)
-        .accessibilityIdentifier("amikaFace")
-    }
-
-    /// The drawing's PetFrame, with the alive numbers in place of the fixed timings; extras (gear, dots, z) keep
-    /// PetFrame's own motion.
-    static func petFrame(_ alive: AliveFrame, state: PetState, date: Date) -> PetFrame {
-        var frame = PetFrame.at(date.timeIntervalSinceReferenceDate, state: state, reduceMotion: alive.still || AliveDebug.testing)
-        frame.scale = alive.scale
-        frame.bounce = alive.bobY
-        frame.blinking = alive.eyeOpenness <= 0.05 && !AliveDirector.eyesClosedFor(state)
-        frame.mouthOpen = state == .talking ? alive.mouthOpen : frame.mouthOpen
-        return frame
-    }
-}
-
-/// The private layered art, composited from the manifest. Same accessibility as the drawn face.
-struct AliveSpritePlayer: View {
-    let state: PetState
-    var size: CGFloat = 120
-    let art: AliveArtSet
-
-    @State private var box = AliveDirectorBox()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
+    /// Home's wander this instant (HomeWander; nil elsewhere): the pack's walk clip loops.
+    @Environment(\.homeWalk) private var walk
 
     var body: some View {
         let fullBody = art.manifest.isFullBody
-        let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        let conditions = AliveEnvironment.inCare(
+            Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody), shownInCare)
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
-        let interval = fullBody
-            ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
-            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
-        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
-            let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  turnLimit: art.manifest.headTurnLimit)
+        let interval = AliveDebug.interval(fullBody
+            ? AliveEnvironment.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                                 scenePhase: scenePhase)
+            : AliveEnvironment.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                             scenePhase: scenePhase))
+        // Safe Mode's one still picture of her does not move (HerLookSource.resting).
+        let resting = art.resting != nil
+        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil || resting)) { context in
+            let alive = resting ? AliveDirector.still(state)
+                : (box ?? ownBox).frame(at: context.date, state: state, conditions: conditions,
+                                        turnLimit: art.manifest.headTurnLimit,
+                                        clips: art.manifest.playerClips(square: square), walk: square ? nil : walk)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
-            ZStack(alignment: .topLeading) {
-                if let old = alive.outgoing {
-                    AliveComposite(art: art, frame: old, size: size)
-                }
-                AliveComposite(art: art, frame: alive, size: size).opacity(alive.incomingOpacity)
-            }
-            .opacity(luminanceReduced ? 0.7 : 1)
+            // The pack's walk clip faces right: mirrored while she walks left (only the clip, never her standing).
+            AliveLayers(art: art, frame: alive, size: size, square: square)
+                .scaleEffect(x: (walk?.mirrorClip ?? false) && alive.body.clip?.name == .walk ? -1 : 1)
+                .opacity(luminanceReduced ? 0.7 : 1)
         }
-        // A bust is square; her whole body is as tall as its canvas is at this width.
-        .frame(width: size, height: size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
+        // A bust is square; her whole body is as tall as its canvas is at this width, unless cut to a square.
+        .frame(width: size, height: square && fullBody
+            ? size : size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
+        .accessibilityValue(resting ? HerLookText.resting : "")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }
@@ -369,7 +586,7 @@ struct AliveSpritePlayer: View {
 }
 
 /// Device facts for the alive art: which targets suit this screen, and the lip-sync profile. The art itself is
-/// AliveArtLibrary's (ArtPackDisplay.swift): the downloaded pack, then the bundled catalog, then the drawn face.
+/// AliveArtLibrary's (ArtPackDisplay.swift): the downloaded pack, then the bundled catalog.
 @MainActor
 enum AliveArt {
     /// The lip-sync profile calibrated on her voice (private catalog), else the synthetic default.
@@ -397,7 +614,7 @@ enum AliveArt {
 }
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so
-/// screenshots taken over time differ only in the eye region (the CI judge for blinking on the drawn fallback).
+/// screenshots taken over time differ only in the eye region (the CI judge for blinking, on the made-up test pack).
 /// `-AmikaAliveHeadTest` keeps everything still except the head, turned 6 degrees about the neck for 0.6 s of every
 /// 1.2 s (the CI judge for her head moving on her shoulders).
 enum AliveDebug {

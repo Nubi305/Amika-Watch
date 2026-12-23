@@ -22,7 +22,7 @@ struct SoulSettingsSection: View {
             NavigationLink("Her home") { HomeSettingsScreen() }
                 .accessibilityIdentifier("settings.home")
         } header: {
-            Text("Her soul")
+            Text("Her soul").foregroundStyle(.amikaText)
         } footer: {
             Text("Her character and her tools are yours to change. Ask her by talking (\"be more playful\") or edit here; nothing changes until you tap Save.")
                 .foregroundStyle(.amikaText)
@@ -80,7 +80,7 @@ struct SoulScreen: View {
                     .disabled(text == saved)
                     .accessibilityIdentifier("soul.propose")
             } header: {
-                Text("SOUL.md")
+                Text("SOUL.md").foregroundStyle(.amikaText)
             } footer: {
                 Text(note.isEmpty ? "Her character in her own file on this iPhone. Up to \(SoulScreen.cap) characters. Start a line with LOCKED: to keep it from any change." : note)
                     .foregroundStyle(.amikaText)
@@ -95,7 +95,7 @@ struct SoulScreen: View {
                         }
                     }
                 } header: {
-                    Text("Locked lines")
+                    Text("Locked lines").foregroundStyle(.amikaText)
                 } footer: {
                     Text("No change she proposes can touch these.").foregroundStyle(.amikaText)
                 }
