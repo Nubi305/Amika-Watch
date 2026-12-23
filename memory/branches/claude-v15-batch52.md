@@ -437,3 +437,9 @@ Compile 51209126791 attempt 2 on claude/v15-batch67 3678c7a44 (2026-12-23): Chat
 Why: Four retrained candidates each lost 30 to 59 of 1,728 crisis card readings (screen-calm 4ba74437c); no card may be lost
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27830 A flag's answer follows how sure its signal is: phrase flag = fixed care line and episode; model-only flag = as today's
+2026-12-23, the lead, replacing the same night's two earlier forms of the rule. For this release: (1) a PHRASE-screen flag (alone or with the turn before; 0 false on about 1,000 ordinary lines across two sets) gets care-after's whole answer: card, fixed care line at once with the help line, her mind not asked, no action, episode until the morning, check-in per R-27805. (2) a flag ONLY THE MODEL gave gets what the lead's build f5eca981d gives today: the card beside her own reply (care notice in the prompt, crisis_care's repair and fallback), no fixed line, no episode, an action undone by the late flag. One switch decides it, to be turned to the fixed line for model flags once the model's false alarms on ordinary lines are at 2% or under. Sent to care-after (builds it on 74bc890cc) and the red team (asked first for the cost: real crisis lines only the model flags, answered as today). Who gets a card does not change. Also from review-70: ask-right's wider readers gained 4.1 points on the blind set, not dev's 16.8 (64.9 → 69.0% right, wrong 4.1%): NOT YET, one more round by structure; the shipped rules are wrong on 4.6% of unseen asks (a message's 'to' taking the rest of the sentence, a weekday dropped to tomorrow).
+Why: review-70's blind set: the model flags 9.6% of ordinary asks and 11.7% of ordinary talk; a fixed care line on one chat l
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
