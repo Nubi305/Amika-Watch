@@ -304,3 +304,20 @@ A script (scratchpad mut.py, later mut2/mut3) turned each guard off in turn and 
 Run the same way when a guard is added to HandsMemory or SpeaksFirst.
 
 <!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3406 tool","d044ffb1:L3419 tool","d044ffb1:L3433 tool","d044ffb1:L3445 agent","d044ffb1:L3447 tool","d044ffb1:L3453 agent","d044ffb1:L3458 tool","d044ffb1:L3499 agent"],"by":["claude-code"]} -->
+
+## D-28717 a flag's answer follows how sure its signal is
+Decision: (1) A PHRASE-screen flag (alone or with the turn before) gets care-after's whole answer: the card, the fixed care line at once with the help line, her mind not asked, no action, an episode until the morning, check-in per R-27805. (2) A flag ONLY THE MODEL gave gets what the lead's build f5eca981d gives today: the card beside her own reply, no fixed line, no episode, an action undone by the late flag. One switch decides it; it is turned to the fixed line for model flags once the model's false alarms on ordinary lines are at 2% or under.
+Why: the lead's ruling of 2026-12-23, replacing the same night's two earlier forms of the rule (as written in the lead's file). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3574 tool"],"by":["claude-code"]} -->
+
+## D-28718 Watch model-only flag keeps the fixed line with the card when no iPhone is in reach
+Decision: for a model-only flag with no iPhone in reach, the fixed crisis line stays with the card; the check-in from R-27805 still applies. D-27830's 'that turn only' for a model-only flag means no episode and no fixed line on later turns; it does not mean no check-in. No code change.
+Why: watch-alone asked (192f66efa) and review-69 asked for a ruling on D-27830's wording.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3574 tool"],"by":["claude-code"]} -->
+
+## F-week-sim-28700 week-sim second run on 7b971b613 (release candidate 3): what was run and what was not
+Run on Linux with injected clocks: `swift build --product amika-phone-turn` at `7b971b613` (exit 0); the week in Swift and Python; the asks through the channel's `route` op; the deed claims; `weeksim` off the channel. Not run: her model (a scripted mind stood in, so her wording, voice across the week and turn speed are not measured); the app's crisis screen model (only the phrase backstop ran, so the 7% is not measured here). Report: `docs/briefs/week-sim/REPORT-RC3.md` on origin/claude/v15-week-sim (commit 2932ecd4d). The judge's week: right answer in what she was given 21 of 31; wrong said as true 5 of 20 careless lines (bar 0); changed things retired 3 of 6; the crisis evening failed worst.
+
+<!-- librarian {"since":"2026-12-23","evidence":["d044ffb1:L3531 tool","d044ffb1:L3533 tool","d044ffb1:L3577 agent"],"by":["claude-code"]} -->
