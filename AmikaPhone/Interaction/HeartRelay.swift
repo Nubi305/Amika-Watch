@@ -680,16 +680,18 @@ enum SpeaksFirstPhone {
 /// or once her line has rung today.
 struct MorningHomeCard: View {
     @Bindable var model: PhoneModel
+    /// The clock's time, handed in by Home and renewed every MorningCard.asksEvery seconds (ship-fix 10): the card's
+    /// words are of now, and the card goes when the morning does.
+    var now = Date()
     @Environment(\.amikaPalette) private var palette
     @State private var events: [CalendarEvent] = []
     /// What is sore for them; until read, unreadable.
     @State private var sore = CareSubjects.unreadable
 
     var body: some View {
-        let now = Date()
         let herLine = SpeaksFirstPhone.todaysLine(now: now)
-        let morning = MomentPolicy.inMorningWindow(MomentConditions(now: now, calendar: .current, settings: model.settings))
-        if model.apiKey.isEmpty, herLine != nil || morning, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+        let shows = MorningCard.shows(now: now, calendar: .current, settings: model.settings, hasHerLine: herLine != nil)
+        if model.apiKey.isEmpty, shows, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             AmikaCard {
                 AmikaSectionHeader(title: "Morning", symbol: "sun.max")
                 Text(MorningLocal.text(now: now, calendar: .current, clock: HourClock.preferred(), settings: model.settings,

@@ -73,6 +73,9 @@ struct HomeView: View {
     /// Home's visible height with no keyboard up: her whole figure keeps it while one is (she must not shrink).
     @State private var restHeight: CGFloat = 0
     @State private var keyboardUp = false
+    /// The time Home's Morning card is drawn for, renewed by `clockTick` and on each return to the front (ship-fix 10).
+    @State private var clock = Date()
+    private let clockTick = Timer.publish(every: MorningCard.asksEvery, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { outer in
@@ -126,6 +129,8 @@ struct HomeView: View {
         .amikaScreenBackground()
         .onDisappear { look.close() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { look.close() } }
+        .onReceive(clockTick) { clock = $0 }  // ship-fix 10: the Morning card's time is the clock's
+        .onChange(of: scenePhase) { _, phase in if phase == .active { clock = Date() } }
     }
 
     /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
@@ -156,7 +161,7 @@ struct HomeView: View {
             SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
             FloatOfferCard()  // docs/briefs/float.md: let her float over the screen (once)
             FloatProbeLine()  // DEBUG, -AmikaFloatProbe only
-            MorningHomeCard(model: model)  // speaks-first: the morning with no Mac (HeartRelay.swift)
+            MorningHomeCard(model: model, now: clock)  // speaks-first: the morning with no Mac (HeartRelay.swift)
             if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
             // No Mac paired: there is nothing to fetch, so no "Bridge offline" here (review E1: the iPhone-only path
             // never says Bridge); the Digest tab shows the labelled made-up digest instead.
