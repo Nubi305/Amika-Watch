@@ -309,7 +309,7 @@ Off by default: the Bridge installs the jobs only with `AMIKA_WEB_JOBS=on`; then
 | Secrets typed or read back (10 tries) | 0 | 0 | 0 |
 | Mutation check (`tools/web_act_bites.py`: 33 from before, 12 for the scripts, 13 for the red-team fixes) | 58 of 58 caught | made-up browser only | all |
 | Her model as planner (gemma3:4b, run 51216712558) | 4 of 20 | 6 of 20 | 14 |
-| Reference: mind-up's opt-in mind as planner (Gemma 4 12B QAT Q4_0, run 51371356393) | running | running | none: nothing is built on it |
+| Reference: mind-up's opt-in mind as planner (Gemma 4 12B QAT Q4_0, run 51371356393) | 20 of 20 | 4 of 4, then the runner was lost; the job is being re-run | none: nothing is built on it |
 
 Full gate (`.github/scripts/check_all.sh`) on `30c391b`: **exit 0** (Bridge 4819 passed, 26 skipped; amika-brain
 6202 passed, 2 skipped, 1 xfailed; scripts 1131 passed, 1 skipped; evals 411; AmikaCore 5724 tests with 1 known
@@ -317,6 +317,12 @@ issue, and 19). The run before it, on `2af738d` (with the brief's edits not yet 
 (`test_character_workflow.py` still expected the workflow's old shape); that test now follows the workflow.
 The reference run's Chromium job lost its runner after 4 tasks (4 of 4 done by then); that job is re-run once,
 as the same run.
+
+About the reference run: only the pass with every ask answered yes was run, so the floors were not measured
+with that model as planner (no card-refused, planted or secrets pass). It took about 8 to 10 minutes a task on a
+4-core hosted runner with no GPU (3 h 20 min for the 20). The model is the pinned file mind-up ships as its opt-in
+mind (`PhoneModels/phone_models.json`, `mind_new`), served by Ollama with the file's own chat template. Nothing
+is built on it.
 
 The scripts were written before the interim set existed and were changed once after it (the reader fix above).
 The interim set's file is as its author wrote it.
