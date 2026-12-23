@@ -248,6 +248,52 @@ struct MindLlamaEngineTests {
         #expect(on.dropFirst().map(\.counts.readTokens).reduce(0, +) < off.dropFirst().map(\.counts.readTokens).reduce(0, +))
     }
 
+    /// The lead, D-27835. The app ends every reply of hers by cancelling it once her line is whole (BrainMindModel's
+    /// stream ends, MindGovernor.stop(ticket), cancel), and the cut lands while the token after her last word is being
+    /// read. That emptied what the engine held, so no turn of hers reused the one before: every turn restored her
+    /// prefix and read the whole conversation again (product bar 51292323551: prefix=restored on 42 of 42 turns, 241 to
+    /// 670 tokens read again each turn). llama.cpp takes an aborted token out of the context itself (b13004,
+    /// llama-context.cpp: "the last ubatch failed or was aborted -> remove all positions of that ubatch"), so what
+    /// is held after the cut is exactly the prompt and the words read before it.
+    @Test func aReplyCutWhileItsNextTokenIsReadIsReusedByTheNextTurnAndSaysTheSame() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let e = try engine(dir, reuse: true)
+        // Cut as the app cuts: cancel from the token's own callback, so the abort lands in that token's read.
+        var said = 0
+        var cutText = ""
+        let (cutCounts, cutStop) = try e.reply(request("Who was Tom?")) { piece in
+            cutText += piece
+            said += 1
+            if said == 3 { e.cancel() }
+            return true
+        }
+        #expect(cutStop == .stopped && cutCounts.generatedTokens == 3)
+        // Her prompt and the two words read back before the cut; the third was never read.
+        #expect(e.heldTokens == cutCounts.promptTokens + 2)
+        let next = MindRequest(messages: prefix + [MindMessage(role: "user", content: "Who was Tom?"),
+                                                   MindMessage(role: "assistant", content: cutText),
+                                                   MindMessage(role: "user", content: "Where was the sun?")],
+                               prefixCount: prefix.count, sampling: .greedy(maxTokens: 12))
+        let (text, counts, _) = try say(e, next)
+        #expect(e.lastPrefixUse == .reused && e.lastReusedTokens >= cutCounts.promptTokens - 1)
+        #expect(counts.cachedTokens == e.lastReusedTokens && counts.readTokens == counts.promptTokens - e.lastReusedTokens)
+        // The same prompt read from nothing by another engine: the same words, so the cut left nothing wrong behind.
+        let cleanDir = folder()
+        defer { try? FileManager.default.removeItem(at: cleanDir) }
+        let clean = try engine(cleanDir, reuse: false)
+        let (cleanText, cleanCounts, _) = try say(clean, next)
+        #expect(text == cleanText && !text.isEmpty)
+        #expect(counts.readTokens < cleanCounts.readTokens)
+        print("cut reuse: held \(cutCounts.promptTokens + 2), kept \(e.lastReusedTokens), read \(counts.readTokens) against \(cleanCounts.readTokens) from her prefix")
+        // A second cut straight after, at the first token: still whole.
+        var again = 0
+        _ = try e.reply(request("Who was Tom?")) { _ in again += 1; if again == 1 { e.cancel() }; return true }
+        #expect(e.heldTokens > 0)
+        let (after, _, _) = try say(e, next)
+        #expect(after == cleanText)
+    }
+
     @Test func aRewoundReuseReadsTheSameSuffixAgainAndAForgottenOneRestores() throws {
         // MindBench reusecost's trials: rewind to the common prefix and read the same suffix again; forget and restore.
         let dir = folder()

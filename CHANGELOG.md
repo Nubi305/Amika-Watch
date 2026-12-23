@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She reads only what is new, turn after turn (the lead, 2026-12-23; D-27835)
+- Every reply of hers is ended by the app once her line is whole, with a cut, and the cut lands while the next token is
+  being read. Her engine then threw away everything it held, so no turn reused the one before: each turn restored her
+  saved prefix and read the whole conversation after it again (product bar 51292323551, on the simulator's CPU:
+  prefix=restored on 42 of 42 turns, 241 to 670 tokens read again each turn, her first word a median 13.8 s after
+  Send). The cut token is now taken out and what was read before it is kept (`MindLlamaEngine.reply`; llama.cpp b13004
+  takes an aborted token out itself). On Linux with llama.cpp itself: after a cut reply 206 of 206 tokens are held, the
+  next turn reads 69 tokens where it read 275 from nothing, and says the same words as an engine that reads the prompt
+  from nothing. Not measured: the iPhone's GPU, where a cut may land between tokens and reuse may have worked already.
+
 ### Her first word after the app is opened (the lead, 2026-12-23; D-27832)
 - Her model is loaded as the app comes to the front and when her download ends, not when the first message is sent
   (`MindGovernor.loadAhead`, asked by `PhonePocket.readyAhead`). Her GPU model is freed each time the app leaves the
