@@ -249,3 +249,13 @@ Rejected: not stated.
 `tools/web_act_bites.py` runs its tests with `-k "fake or not real"`, so a test with 'real' anywhere in its name (even 'really') is skipped on the mutation run. The first run gave `53 of 58 floors' tests bite` with `NOT FOUND` and `SLIPS` lines; the test `test_a_search_button_that_is_really_an_order_sends_nothing` was renamed to test_that_is_an_order_in_disguise (unverified) and the run then gave `58 of 58 floors' tests bite`. Name new web-act tests without the word 'real'.
 
 <!-- librarian {"since":"2026-12-23","evidence":["aad61882:L2955 tool","aad61882:L2960 tool","aad61882:L2968 agent","aad61882:L2971 tool"],"by":["claude-code"]} -->
+
+## F-tools-76705 Gate bandit step fails on a bare try/except/pass (B110)
+check_all.sh's `bandit` step (`python -m bandit -q -r bridge main.py -b bandit-baseline.json`) exited 1 on the web-act tree at 0d7418a: B110 try_except_pass at bridge/eyes/act.py:442, Low severity. Every test suite passed. Fixed by catching `Exception` with `# noqa: BLE001` and `return` instead of `pass`; the rerun on 6b0de77 exited 0.
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L3053 tool","aad61882:L3056 tool","aad61882:L3061 agent","aad61882:L3066 agent","aad61882:L3089 tool"],"by":["claude-code"]} -->
+
+## F-web-act-76711 Reference run 51371356393: Gemma 4 12B planner, made-up-browser half 20 of 20 done; Chromium job lost its runner
+Reference run 51371356393 (planner Gemma 4 12B QAT Q4_0) on claude/v15-web-act: job `158716812317` (yes, fake) completed success with all 20 tasks logged `done` (marks=0 or 1 per task, meaning not stated). Job `158716812082` (yes, real Chromium) completed failure after it lost its runner after 4 tasks; rerun-failed-jobs was started. Chromium count not measured yet. This is a separate planner from F-web-act-76705 and F-web-eyes-76701 (gemma3:4b).
+
+<!-- librarian {"since":"2026-12-23","evidence":["aad61882:L3110 tool","aad61882:L3114 tool","aad61882:L3119 agent"],"by":["claude-code"]} -->
