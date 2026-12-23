@@ -70,8 +70,6 @@ struct HomeView: View {
     @State private var camera = LookPreviewCamera()
     /// A Look answered on this screen that did not reach the model's lastLook (Demo Mode, a camera problem).
     @State private var lookLine: HomeLine?
-    /// Home's visible height with no keyboard up: her whole figure keeps it while one is (she must not shrink).
-    @State private var restHeight: CGFloat = 0
     @State private var keyboardUp = false
     /// The time Home's Morning card is drawn for, renewed by `clockTick` and on each return to the front (ship-fix 10).
     @State private var clock = Date()
@@ -90,7 +88,7 @@ struct HomeView: View {
                     HomeStage(model: model, stage: stage, width: geo.width,
                               minHeight: visible, look: $look, camera: camera,
                               lookLine: lookLine, onLook: lookFromWindow,
-                              bodyHeight: keyboardUp && restHeight > 0 ? restHeight : visible)
+                              bodyHeight: visible)  // ship-fix 8: with the keyboard up too: she fits above it
                     more.padding(.horizontal, AmikaSpacing.phonePadding)
                 }
                 .padding(.top, AmikaSpacing.s)
@@ -99,7 +97,13 @@ struct HomeView: View {
             .scrollDismissesKeyboard(.interactively)
             .frame(width: geo.width, height: geo.height)
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
-            .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
+            // ship-fix 8: the message field stays just above the keyboard, with her face and her newest line over it:
+            // when the keyboard comes up, and after each line of theirs (never the cards below, as on build 51). Not
+            // when it goes: a drag down the page puts it away, and the page stays where the person took it.
+            .onChange(of: keyboardUp) { _, up in if up, HomeCare.key(model) == nil { HomeCare.rest(proxy) } }
+            .onChange(of: model.chat.last?.id) {
+                if model.chat.last?.fromAmika == false, HomeCare.key(model) == nil { HomeCare.rest(proxy) }
+            }
             .onChange(of: HomeCareFollow(key: HomeCare.key(model), lines: model.chat.count), initial: true) { _, now in
                 if let key = now.key { HomeCare.show(proxy, key: key) }
             }
@@ -131,6 +135,8 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { look.close() } }
         .onReceive(clockTick) { clock = $0 }  // ship-fix 10: the Morning card's time is the clock's
         .onChange(of: scenePhase) { _, phase in if phase == .active { clock = Date() } }
+        // ship-fix 8: leaving the app puts the keyboard away; it was still up over the same place on return.
+        .onChange(of: scenePhase) { _, phase in if phase == .background { KeyboardAway.now() } }
     }
 
     /// Look from the camera window: the preview stops, one still goes the usual way (deleted after), she answers.
