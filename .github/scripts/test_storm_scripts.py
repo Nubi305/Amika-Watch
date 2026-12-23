@@ -1573,6 +1573,31 @@ def test_a_run_has_the_same_morning_whatever_hour_it_starts():
     assert "DOWNLOAD_START=$(date '+" in job  # `log show --start` reads the Mac's own hours
 
 
+@pytest.mark.parametrize("takes,says", [(3, "STORM-CLOCK zone="), (10**6, "STORM-NOT-MEASURED clock: the Mac did not take the zone")])
+def test_the_clock_step_waits_for_the_mac_to_take_the_zone(tmp_path, monkeypatch, capsys, takes, says):
+    """Run 51317085668: asked once, right after the command, the Mac still said the old hour."""
+    import storm_clock
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    zone = storm_clock.morning(datetime.now(timezone.utc))
+    real, asked = subprocess.run, []
+
+    def run(cmd, **kw):
+        if cmd[0] == "sudo":
+            return real(["true"], **kw)
+        asked.append(cmd)
+        here = datetime.now(timezone.utc).astimezone(ZoneInfo(zone)).hour
+        return subprocess.CompletedProcess(cmd, 0, f"{here if len(asked) >= takes else (here + 5) % 24:02}\n", "")
+
+    seconds = iter(range(10**6))
+    monkeypatch.setattr(storm_clock, "morning", lambda now: zone)
+    monkeypatch.setattr(storm_clock.subprocess, "run", run)
+    monkeypatch.setattr(storm_clock.time, "sleep", lambda s: None)
+    monkeypatch.setattr(storm_clock.time, "monotonic", lambda: next(seconds))
+    assert storm_clock.main() == 0
+    assert capsys.readouterr().out.startswith(says) and 3 <= len(asked) <= storm_clock.TAKES_S + 1
+
+
 @pytest.mark.parametrize("hour,quiet", [(23, True), (6, True), (7, False), (9, False)])
 def test_a_reply_not_spoken_in_her_quiet_hours_is_not_measured(hour, quiet):
     log = (f"STORM-BAR voice clock hour={hour}\nSTORM-BAR voice speaking-after-thinking-ms=-1\nSTORM-BAR voice end heard=true heard-ms=9000 "

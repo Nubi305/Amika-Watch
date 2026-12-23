@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+TAKES_S = 60  # the longest wait for the Mac to say the new hour
 EARLIEST = 8  # with a job's six hours at most, it ends well before 23:00
 # West to east, no two neighbours more than three hours apart: at any moment one of them is in its morning.
 ZONES = ("Pacific/Honolulu", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "America/Sao_Paulo",
@@ -32,9 +34,16 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     zone = morning(now)
     subprocess.run(["sudo", "systemsetup", "-settimezone", zone], capture_output=True, text=True)
-    # Asked of a new process: this one may hold the zone it began with.
-    hour = subprocess.run(["date", "+%H"], capture_output=True, text=True).stdout.strip()
-    if hour != f"{now.astimezone(ZoneInfo(zone)).hour:02}":
+    # Asked of a new process each time: this one may hold the zone it began with. The Mac takes the zone a moment after
+    # the command: run 51317085668 said "did not take the zone" on Macs whose app then logged that zone's hour.
+    until = time.monotonic() + TAKES_S
+    while True:
+        there = datetime.now(timezone.utc).astimezone(ZoneInfo(zone))
+        hour = subprocess.run(["date", "+%H"], capture_output=True, text=True).stdout.strip()
+        if hour == f"{there.hour:02}" or time.monotonic() >= until:
+            break
+        time.sleep(1)
+    if hour != f"{there.hour:02}":
         print(f"STORM-NOT-MEASURED clock: the Mac did not take the zone {zone} (its hour is {hour}); between 23 and 07 she does not speak")
     else:
         print(f"STORM-CLOCK zone={zone} hour={hour} utc={now.hour:02}")
