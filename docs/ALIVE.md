@@ -269,13 +269,13 @@ at the shoulder and elbow once they turn, so a pack may carry each arm as one im
 - Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
   body and no art).
 
-### Her whole body bends live (docs/briefs/live-bend.md, step 1: the field)
+### Her whole body bends live (docs/briefs/live-bend.md)
 
 One picture, no new art, no 3D (R-27808). `AmikaCore/Sources/AmikaCore/BodyBend.swift` is one field over her canvas:
 for each point drawn, which point of the finished picture is shown there. Three steps, each a closed form (so a
 shader does it in one pass): her body (hips, sink, lean, breath, shrug, pelvis, shoulders, leaning in), what hangs
 from it (her head's roll and own shift, hair at her sides, her hem), and her face (D-27825's dome, bent last).
-Step 1 is the core only: no app draws with it yet (steps 2 to 4).
+The iPhone's and the Mac's app draw with it ("Her head turns" below).
 
 - **Her measures** (`BodyBend.Measures`) are read from her manifest (canvas, head top, waist, feet, head pivot, rig
   joints) and every size is the film's scaled by her own neck-to-feet length (`scale`); `amika-bend measures` prints
@@ -288,23 +288,23 @@ Step 1 is the core only: no app draws with it yet (steps 2 to 4).
   held: her upper body wanders, and where her other moves would cancel the wander it is carried on until each
   shoulder and the middle of her face is 1.25 px from where it was 0.15 s before (`keepMoving`). A calm still is the
   picture itself; a care turn, Reduce Motion and Low Power keep her breath and nothing else.
-- **The shader's arithmetic** is `BodyBend.shaderSource` on `Field.uniforms` (49 floats); step 2's Metal file is
+- **The shader's arithmetic** is `BodyBend.shaderSource` on `Field.uniforms` (49 floats); `AmikaPhone/Pet/BodyBend.metal` is
   held to it.
 
-Bars, on a made-up figure (900 x 1800, no art, D-009), `amika-bend bars --minutes 10 --seeds 3`, 2026-12-22, Linux:
+Bars, on a made-up figure (900 x 1800, no art, D-009), AmikaBendTests, 2026-12-23, Linux, with her head's turns:
 
 | Bar | Measured |
 |---|---|
-| No fold: determinant > 0.35, every combination of the limits (32768) at 1376 points | least 0.417 |
-| No fold over 10 min of the director, idle and conversation, 3 seeds | least 0.709 |
-| Continuity: at most 2.5 px a frame at 60 fps | most 0.85 px idle, 1.66 px in conversation (at her face) |
+| No fold: determinant > 0.35, every combination of the limits (32768) at 396 points | least 0.429 |
+| No fold over 10 min of a conversation, 3 seeds | least 0.60 |
+| Continuity: at most 2.5 px a frame at 60 fps, 4 px while her head turns | most 2.1 px, 3.9 px in a turn (her face) |
 | Feet: under 0.5 px | 0.0000 px |
-| Alive, 30 s idle: shoulders and head each travel at least 1.2 % of her height | 16.2 to 19.2 % (today's app: 8.9 to 11.7 %) |
-| Alive: never within 1 px for over 200 ms | longest 167 ms shoulders, 183 ms head (today's app: 783 to 1217 ms) |
-| Float port against Double | 0.00034 px apart at most |
+| Alive, 30 s idle, 6 seeds: shoulders and head each travel at least 1.2 % of her height | 19.7 to 36 % (before: 10.1 to 15.3 %) |
+| Alive: never within 1 px for over 200 ms | longest 183 ms, both (before: 767 to 1217 ms) |
+| Shader's arithmetic against Swift's (the Metal file's text compiled as C++) | 0.00006 px apart at most |
 
-Not measured: her own picture (the lead bends it with the field files), the Metal shader, frame time on a Mac,
-battery, the pictures on a Mac. BodyBendTests (AmikaBendTests) hold each bar.
+Not measured: her own picture (the lead bends it with the field files), the shader on a GPU, frame time on a Mac or a
+phone, battery, the pictures on a Mac (AliveNowPicturesTests prints `MEASURE BEND` lines there). BodyBendTests (AmikaBendTests) hold each bar.
 
 The field for a list of poses, as raw float grids (`index.json` says the layout):
 
@@ -312,6 +312,26 @@ The field for a list of poses, as raw float grids (`index.json` says the layout)
 cd AmikaCore && swift run -c release amika-bend field --manifest <manifest.json> --out <folder> \
     [--measures name=value,...] [--poses poses.json | --director idle:30 --fps 30 --seed 7] [--step 4]
 ```
+
+### Her head turns, and every turn has a reason
+
+One drawing, no new art. `BodyBend`'s dome turns her face (woora's rounded volume, docs/THIRD_PARTY.md); `HeadLook`
+(AmikaCore) says when and why; `BodyBend.Driver` adds the two and what follows them.
+
+- **How far.** At most 12 degrees of turn, 9 of nod, 5 of roll (`HeadTurn.limits`). The dome's size comes from the head
+  group's own box (0.46 of its width, 0.49 of its height, 0.42 of its width deep); her head goes 0.62 px a degree with it.
+- **Order.** Eyes first, her head 80-150 ms after them on a spring, her chest after her head (0.62 px a degree), her long
+  hair last, swinging past. A turn of 6 degrees or more starts with a blink.
+- **Her small living movement** (HeadMotion: drift, voice) is at most 2.5 degrees of turn. Anything larger is a
+  `MoveReason`, and `AliveDirector.moves` lists each with its time and size.
+- **Care, Reduce Motion, Low Power, Always On, asleep:** she faces them and nothing turns. A care turn that begins while she looks
+  away eases her back in 0.6 s; it does not cut.
+- **Drawing** (`HerBend`, `AliveLayers` in Shared/HerLook.swift): the figure is drawn at rest with her live face and
+  gesture (`AliveFrame.flat`), then `AmikaPhone/Pet/BodyBend.metal` moves all of it in one pass, so no seam can open.
+  A gesture's frame takes the turn where that frame has her head (`clipHeadShift`). `figureLean` is off then.
+- **Where not:** the Watch, widgets, the Live Activity, her head and shoulders in a square, a process without the shader, and
+  the float window (it draws its own frames into a video layer in the background, where the GPU may be refused):
+  drawn as before, head turned a little on her neck and the whole leaned about her feet.
 
 ### Previewing a pack as the apps draw it (step 3)
 

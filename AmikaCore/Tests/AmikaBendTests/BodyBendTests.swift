@@ -28,8 +28,9 @@ struct BodyBendFieldTests {
         #expect(m.problem == nil)
         #expect(m.neckX == 462 && m.neckY == 402 && m.waistY == 880 && m.feetY == 1700)
         // The outer ellipse ends a little under her chin and holds no part of her shoulders.
-        #expect(m.faceY + m.faceRy > m.chinY && m.faceY + m.faceRy < m.neckY)
-        #expect(m.faceY - m.faceRy > m.headTopY)
+        #expect(m.faceY + m.faceRy > m.chinY && m.faceY + m.faceRy < m.shoulderY)
+        // Her head's own picture says how large it is (344 x 330 at 290, 96).
+        #expect(m.faceX == 462 && m.faceY == 261 && abs(m.turnReach - 0.42 * 344) < 0.1)
         // A name the command can correct, and one it cannot.
         var edited = m
         #expect(edited.set("chin_y", to: m.chinY - 6) && edited.chinY == m.chinY - 6)
@@ -173,19 +174,19 @@ struct BodyBendFieldTests {
     @Test func herHeadTurnsFromOneDrawing() throws {
         let f = try Self.field { p, _ in p.turn = 12 }
         let m = f.measures
-        let nose = m.turnReach * sin(12 * Double.pi / 180)
-        // The middle of the dome moves most: what is drawn there, the head's own 0.62 of the travel along, comes from
+        let nose = m.turnReach * sin(12 * Double.pi / 180), own = BodyBend.headPerDegree * m.scale * 12
+        // The middle of the dome moves most: what is drawn there, the head's own 0.62 px a degree along, comes from
         // the dome's whole travel before it.
         let middle = Self.move(f, VPoint(m.faceX, m.faceY))
-        let most = f.source(VPoint(m.faceX + BodyBend.headShare * nose, m.faceY))
+        let most = f.source(VPoint(m.faceX + own, m.faceY))
         #expect(abs(most.x - (m.faceX - nose)) < 1e-9 && most.y == m.faceY)
-        #expect(middle.x > 1.5 * nose && middle.x < (1 + BodyBend.headShare) * nose && abs(middle.y) < 1e-9)
+        #expect(middle.x > nose && middle.x < nose + own && abs(middle.y) < 1e-9)
         // The dome moves nothing on the outline or outside it: there, only the head's own shift.
         for angle in stride(from: 0.0, to: 360, by: 30) {
             let r = angle * .pi / 180
             let edge = VPoint(m.faceX + m.faceRx * cos(r), m.faceY + m.faceRy * sin(r))
             #expect(f.face(edge).length < 1e-12)
-            if edge.y <= m.chinY { #expect(abs(Self.move(f, edge).x - BodyBend.headShare * nose) < 0.02) }
+            if edge.y <= m.chinY, abs(edge.x - m.faceX) <= m.faceRx { #expect(abs(Self.move(f, edge).x - own) < 0.02) }
         }
         // Everything inside moves less than the middle, and the dome's part falls outward.
         var last = Double.infinity
@@ -200,7 +201,6 @@ struct BodyBendFieldTests {
         let beside = f.face(VPoint(m.faceX + d * m.faceRx, m.faceY)).x
         #expect(beside > 0 && abs(below / beside - (1 - BodyBend.chinLess)) < 1e-9)
         // The head's own shift fades out through her neck: all of it at her chin, none from her shoulders down.
-        let own = BodyBend.headShare * nose
         #expect(abs(f.hanging(VPoint(m.neckX + 20, m.chinY)).x - own) < 1e-9)
         #expect(f.hanging(VPoint(m.neckX + 20, m.shoulderY)).x == 0)
         let neck = stride(from: m.chinY, through: m.shoulderY, by: 4).map { f.hanging(VPoint(m.neckX + 20, $0)).x }
@@ -440,20 +440,20 @@ struct BodyBendDirectorTests {
         var driver = BodyBend.Driver(measures: m, headTurnLimit: manifest.headTurnLimit, seed: 9)
         var frame = AliveDirector.still(.idle)
         frame.still = false
-        let unit = (m.ankleY - m.neckY) / BodyBend.Driver.bodyUnits
+        let side = BodyBend.Driver.hipPixels * m.scale
         var leans: [(t: Double, lean: Double)] = []
         var trail = 0.0
         var tilt: [Double] = []
         for n in 0..<(60 * 5) {
             let t = Double(n) / 60
             if t >= 1 {
-                frame.body.hipX = 4
+                frame.body.hipX = BodyLife.hipShift
                 frame.body.torsoRoll = 1.6
             }
             let pose = driver.pose(for: frame, at: t)
             // Her moving hold is apart from this: the wander, carried on (`wandered`), and her head's part of it.
             let drift = driver.wandered
-            #expect(abs(pose.hipShift - frame.body.hipX * unit) < 1e-9)
+            #expect(abs(pose.hipShift - frame.body.hipX / BodyLife.hipShift * side) < 1e-9)
             #expect(abs(pose.pelvis + BodyBend.pelvisPerShift * pose.hipShift / m.scale) < 1e-9)
             if t >= 1 {
                 leans.append((t - 1, pose.lean - drift.x))
@@ -463,7 +463,7 @@ struct BodyBendDirectorTests {
                 #expect(abs(pose.lean - drift.x) < 1e-9 && pose.shoulders == 0)
             }
         }
-        let goal = -BodyBend.Driver.counterLean * 4 * unit   // her chest back over her feet
+        let goal = -BodyBend.Driver.counterLean * side   // her chest back over her feet
         // Late: a tenth of a second on, her chest has made under a fifth of its way; it is past halfway by 0.6 s.
         #expect(abs(leans[6].lean) < 0.2 * abs(goal))
         #expect(abs(try #require(leans.first { $0.t >= 0.6 }).lean) > 0.5 * abs(goal))
@@ -489,7 +489,12 @@ struct BodyBendDirectorTests {
         frame.body.skirtSwing = -4
         frame.body.leanIn = 1
         let pose = driver.pose(for: frame, at: 0)
-        #expect(abs(pose.turn - 6) < 1e-9 && abs(pose.nod + 9) < 1e-9 && abs(pose.roll - 5) < 1e-9)
+        // Her living head alone: small, whatever it does.
+        #expect(abs(pose.turn - 1.25) < 1e-9 && abs(pose.nod + 3) < 1e-9 && abs(pose.roll - 1.5) < 1e-9)
+        // A look of hers on top of it, and never past what one drawing can turn.
+        frame.look = HeadTurn(turn: 7, nod: -9, roll: 2)
+        let looking = driver.pose(for: frame, at: 1.0 / 60)
+        #expect(abs(looking.turn - 8.25) < 1e-9 && looking.nod == -9 && abs(looking.roll - 3.5) < 1e-9)
         #expect(abs(pose.hair - 5 * BodyBend.Driver.hairPerDegree * m.scale) < 1e-9)
         #expect(abs(pose.skirt + 4 * BodyBend.Driver.skirtPerDegree * m.scale) < 1e-9)
         #expect(pose.leanIn == 1)
@@ -529,10 +534,12 @@ struct BodyBendDirectorTests {
         let m = try #require(BendBars.motion(manifest: manifest, seed: seed, script: .conversation, seconds: 600, foldEvery: 6))
         print("MEASURE bend motion script=conversation seed=\(seed) minutes=10 least_determinant=\(Self.number(m.fold.least, 4)) "
             + "max_step_px=\(Self.number(m.maxStep, 3)) at=\(m.maxStepPoint) t=\(Self.number(m.maxStepAt)) state=\(m.maxStepState.rawValue) "
-            + "feet_step_px=\(Self.number(m.feetStep, 4)) feet_offset_px=\(Self.number(m.feetOffset, 4)) bars: 0.35, 2.5 px, 0.5 px")
+            + "max_step_in_a_head_turn_px=\(Self.number(m.maxTurnStep, 3)) at=\(m.maxTurnPoint) t=\(Self.number(m.maxTurnAt)) "
+            + "feet_step_px=\(Self.number(m.feetStep, 4)) feet_offset_px=\(Self.number(m.feetOffset, 4)) bars: 0.35, 2.5 px (4 in a turn), 0.5 px")
         #expect(m.fold.least > 0.35)
         #expect(m.fold.checked > 3600 * 300)
         #expect(m.maxStep <= 2.5)
+        #expect(m.maxTurnStep <= 4)
         #expect(m.feetStep < 0.5 && m.feetOffset < 0.5)
     }
 

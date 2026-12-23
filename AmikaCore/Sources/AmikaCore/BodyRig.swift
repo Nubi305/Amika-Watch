@@ -498,6 +498,14 @@ extension AliveManifest {
         return PaintedClip(draws: draws, covers: shown.opacity >= 1)
     }
 
+    /// How far a gesture's frame has her neck from where she stands, canvas pixels (by how solid the gesture is).
+    public func clipHeadShift(for frame: AliveFrame) -> VPoint {
+        guard let rig = body, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed),
+              let neck = rig.joint("neck"), c.neckTrack.indices.contains(shown.frame) else { return VPoint(0, 0) }
+        let n = c.neckTrack[shown.frame]
+        return VPoint(n.x * canvas.width / c.canvas.width - neck.x, n.y * canvas.height / c.canvas.height - neck.y) * shown.opacity
+    }
+
     /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),
     /// its neck moved by as much as the frame's neck point is off her standing neck (so her nods go on in a clip, and
     /// nothing jumps where it starts) and turned toward its angle, both by how solid the clip is (an

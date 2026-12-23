@@ -289,6 +289,8 @@ targets:
       - Shared/ClipVideoDecoder.swift
       # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
       - AmikaPhone/Pet/ArmSkin.metal
+      # Her whole figure's bend (HerBend in Shared/HerLook.swift).
+      - AmikaPhone/Pet/BodyBend.metal
       - Shared/AmikaLog.swift  # os.Logger only; ArtPackDisplay names the clips it leaves out
       - Shared/ArtPackDisplay.swift
       - Shared/PetStore.swift

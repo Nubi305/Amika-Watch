@@ -401,7 +401,7 @@ struct VoiceLinesWiringTests {
         // Safe Mode's one still picture asks no director for a frame, on a face and in the floating window.
         #expect(file.contains("let alive = resting ? AliveDirector.still(state)"))
         let float = try source("AmikaPhone/Float/FloatRenderer.swift")
-        #expect(float.contains("speech: still ? nil : art?.manifest.speechArt)") && float.contains("if resting { alive = AliveDirector.still(shown) }"))
+        #expect(float.contains("speech: still || !floating ? nil : drawn?.speechArt)") && float.contains("if resting || conditions.heat >= .serious { alive = AliveDirector.still(shown, care: conditions.care) }"))
         // A crisis flag is read at the next frame, not up to a second later.
         let flag = try part(try source("AmikaPhone/Interaction/HeartRelay.swift"), "static func turnRead(", to: "\n    }")
         #expect(flag.contains("AliveCareSource.refresh()"))

@@ -68,7 +68,7 @@ public struct BendRun {
     public let script: BendScript
     public let fps: Double
     public var conditions = AliveConditions()
-    private var director: AliveDirector
+    public private(set) var director: AliveDirector
     private var driver: BodyBend.Driver
     private var index = 0
     private var touched = -1
@@ -81,6 +81,7 @@ public struct BendRun {
         self.fps = fps
         director = AliveDirector(seed: seed, start: 0)
         director.headTurnLimit = manifest.headTurnLimit
+        director.turnsHead = true
         driver = BodyBend.Driver(measures: measures, headTurnLimit: manifest.headTurnLimit, seed: seed)
     }
 
@@ -288,6 +289,10 @@ public enum BendBars {
         public var maxStepPoint = ""
         public var maxStepAt: TimeInterval = 0
         public var maxStepState = PetState.idle
+        /// The same while her head turns, nods or tilts for a reason (HeadLook), its own bar.
+        public var maxTurnStep = 0.0
+        public var maxTurnPoint = ""
+        public var maxTurnAt: TimeInterval = 0
         /// The most a foot moved between frames and from its place.
         public var feetStep = 0.0
         public var feetOffset = 0.0
@@ -311,6 +316,7 @@ public enum BendBars {
         var out = Motion()
         out.seconds = seconds
         var before: [VPoint] = []
+        var lookBefore = HeadTurn.front
         var shoulders = [Track(), Track()], todayShoulders = [Track(), Track()]
         let shoulderIndex = [marks.firstIndex { $0.name == "shoulder_left" } ?? 0, marks.firstIndex { $0.name == "shoulder_right" } ?? 0]
         let faceIndex = marks.firstIndex { $0.name == "face" } ?? 0
@@ -318,12 +324,18 @@ public enum BendBars {
         for n in 0..<frames {
             let (t, frame, pose) = run.next()
             let field = BodyBend.Field(measures: m, pose: pose)
+            // Her head goes somewhere: over 6 degrees a second in any way.
+            let (was, look) = (lookBefore, frame.look)
+            let turning = max(abs(look.turn - was.turn), abs(look.nod - was.nod), abs(look.roll - was.roll)) > 0.1
+            lookBefore = look
             let now = marks.map { field.drawn($0.point) }
             if !before.isEmpty {
                 for (i, mark) in marks.enumerated() {
                     let step = (now[i] - before[i]).length
                     if mark.name.hasPrefix("foot") || mark.name.hasPrefix("ankle") { out.feetStep = max(out.feetStep, step) }
-                    if step > out.maxStep { (out.maxStep, out.maxStepPoint, out.maxStepAt, out.maxStepState) = (step, mark.name, t, frame.state) }
+                    if turning {
+                        if step > out.maxTurnStep { (out.maxTurnStep, out.maxTurnPoint, out.maxTurnAt) = (step, mark.name, t) }
+                    } else if step > out.maxStep { (out.maxStep, out.maxStepPoint, out.maxStepAt, out.maxStepState) = (step, mark.name, t, frame.state) }
                 }
             }
             for (i, mark) in marks.enumerated() where mark.name.hasPrefix("foot") || mark.name.hasPrefix("ankle") {

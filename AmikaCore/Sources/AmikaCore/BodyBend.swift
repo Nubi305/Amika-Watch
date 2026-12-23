@@ -209,18 +209,31 @@ public enum BodyBend {
             faceRy = 0.36 * headHeight
             faceX = neck.x
             faceY = chinY + 0.02 * headHeight - faceRy
-            turnReach = 0.9 * faceRx / BodyBend.domeEnd
-            nodReach = 0.9 * faceRy / BodyBend.domeEnd
+            // Hair's own sizes stay with her face.
+            let face = faceRx
+            // Her head's own picture says how large her head is: the dome's film shape ends at 0.46 of its width and 0.49
+            // of its height from its middle (the sizes that worked on a person's own art), never as low as her shoulders.
+            if let box = manifest.groups?.first(where: { $0.name == "head" }) {
+                let (cx, cy) = (box.x + box.width / 2, box.y + box.height / 2)
+                let reach = min(0.49 * box.height * BodyBend.domeEnd, shoulderY - cy - 1)
+                if abs(cx - neck.x) < 0.25 * box.width, cy > headTopY, cy < chinY, reach > 0.5 * faceRy {
+                    (faceX, faceY) = (cx, cy)
+                    faceRx = 0.46 * box.width * BodyBend.domeEnd
+                    faceRy = reach
+                }
+            }
+            turnReach = 0.913 * faceRx / BodyBend.domeEnd      // 0.42 of the head picture's width
+            nodReach = 0.8 * min(turnReach, 0.913 * faceRy / BodyBend.domeEnd)
             // Hair: long-hair bands and back hair say how far down it hangs and how wide; else to her ribs.
             let hair = (manifest.groups ?? []).filter { $0.name.hasPrefix("hair_band_") || $0.name == "back_hair" }
             hairTopY = faceY
-            hairInner = 0.75 * faceRx
+            hairInner = 0.75 * face
             if let low = hair.map({ $0.y + $0.height }).max(), low > shoulderY {
                 hairEndY = min(low, hipY)
-                hairOuter = max(2 * faceRx, hair.map { max(abs($0.x - neck.x), abs($0.x + $0.width - neck.x)) }.max() ?? 0)
+                hairOuter = max(2 * face, hair.map { max(abs($0.x - neck.x), abs($0.x + $0.width - neck.x)) }.max() ?? 0)
             } else {
                 hairEndY = ribsY
-                hairOuter = 2.2 * faceRx
+                hairOuter = 2.2 * face
             }
             hairTailY = hairEndY + 0.08 * torso
             if let skirt = manifest.groups?.first(where: { $0.name == "skirt" }), skirt.width > 0, skirt.height > 0 {
@@ -234,6 +247,17 @@ public enum BodyBend {
             }
             skirtTailY = min(ankleY, skirtHemY + 0.12 * leg)
             if problem != nil { return nil }
+        }
+
+        /// Her head and neck moved by `d` (a gesture's frame has them there), held to where her parts stay in order.
+        public func headMoved(by d: VPoint) -> Measures {
+            guard d != VPoint(0, 0) else { return self }
+            let (wide, tall) = (0.6 * shoulderHalf, 0.5 * (shoulderY - chinY))
+            let (dx, dy) = (BodyBend.tame(d.x, wide / 2, wide), BodyBend.tame(d.y, tall / 2, tall))
+            var out = self
+            for x in [\Measures.faceX, \.neckX] { out[keyPath: x] += dx }
+            for y in [\Measures.faceY, \.neckY, \.chinY, \.headTopY] { out[keyPath: y] += dy }
+            return out.problem == nil ? out : self
         }
 
         /// These measures on a canvas `k` times the size (tests: the field scales with her).
@@ -331,11 +355,15 @@ public enum BodyBend {
     public static let breathWiden = 0.006
     /// Her pelvis tips this many degrees per px of hip shift (at the film's size): the hip over her weight rises.
     public static let pelvisPerShift = 0.1
-    /// The head's own shift, as a share of how far the middle of her face travels.
-    public static let headShare = 0.62
+    /// The head's own shift: px (at the film's size) per degree of its turn.
+    public static let headPerDegree = 0.62
+    /// The same for a nod, as a share of how far the middle of her face travels.
     public static let nodShare = 0.4
     /// Her chin travels this much less than her nose in a turn.
     public static let chinLess = 0.35
+    /// Beside her head its own moves run out between these shares of `faceRx` from the face's middle.
+    public static let headNear = 1.15
+    public static let headFar = 2.1
     /// Leaning in: she is this much larger at her neck, and her neck dips by `leanInDip` of that growth's rise.
     public static let leanInGrow = 0.012
     public static let leanInDip = 1.6
@@ -370,7 +398,7 @@ public enum BodyBend {
             grow = BodyBend.leanInGrow * p.leanIn
             faceDX = measures.turnReach * sin(p.turn * .pi / 180)
             faceDY = measures.nodReach * sin(p.nod * .pi / 180)
-            headDX = BodyBend.headShare * faceDX + p.headX
+            headDX = BodyBend.headPerDegree * measures.scale * p.turn + p.headX
             headDY = BodyBend.nodShare * faceDY + p.headY
         }
 
@@ -418,7 +446,7 @@ public enum BodyBend {
             let m = measures
             let fx = abs(q.x - m.faceX)
             var dx = 0.0, dy = 0.0
-            let head = (1 - BodyBend.ramp(m.chinY, m.shoulderY, q.y)) * (1 - BodyBend.ramp(1.7 * m.faceRx, 2.8 * m.faceRx, fx))
+            let head = (1 - BodyBend.ramp(m.chinY, m.shoulderY, q.y)) * (1 - BodyBend.ramp(BodyBend.headNear * m.faceRx, BodyBend.headFar * m.faceRx, fx))
             if head > 0 {
                 let (nx, ny) = (q.x - m.neckX, q.y - m.neckY)
                 dx += head * (-rollCos1 * nx - rollSin * ny + headDX)
@@ -582,7 +610,7 @@ public enum BodyBend {
         do {
             let fx = abs(x - u[17])
             var dx: Float = 0, dy: Float = 0
-            let head = (1 - ramp(u[9], u[6], y)) * (1 - ramp(1.7 * u[19], 2.8 * u[19], fx))
+            let head = (1 - ramp(u[9], u[6], y)) * (1 - ramp(Float(headNear) * u[19], Float(headFar) * u[19], fx))
             if head > 0 {
                 let nx = x - u[16], ny = y - u[7]
                 dx += head * (-u[42] * nx - u[41] * ny + u[43])
@@ -637,14 +665,36 @@ public enum BodyBend {
         public static let leanPerSway = 3.0
         /// Her body sinks this share of the relaxed hip's drop.
         public static let sinkShare = 0.45
-        /// Her head's shift and nod at which it is turned 12 and nodded 9 degrees (hundredths of the face's width).
+        /// The film's hips go 19 px to a side; BodyLife's a whole `BodyLife.hipShift`.
+        public static let hipPixels = 19.0
+        /// What her living head (HeadMotion: drift, breath, her voice) may turn, nod and roll her, degrees, at the shift
+        /// and nod below (hundredths of the face's width). Anything larger is a look of hers, with its reason
+        /// (AliveFrame.look, HeadLook).
+        public static let lifeTurn = 2.5
+        public static let lifeNod = 3.0
+        public static let lifeRoll = 1.5
         public static let fullTurn = 2.4
         public static let fullNod = 2.5
+        /// Her chest follows her head's turn, px (at the film's size) per degree.
+        public static let chestPerDegree = 0.62
+        /// How much further than her chest her hair swings when it comes after it.
+        public static let hairAfterChest = 1.6
+        /// A bend she is in when a care turn begins eases away in this long, and one she wakes into comes as slowly.
+        public static let easeTime: TimeInterval = 0.6
         /// Px of hair and hem (at the film's size) per degree of BodyLife's springs.
         public static let hairPerDegree = 0.8
         public static let skirtPerDegree = 1.1
         /// Her head trails her chest by this share of the gap between them.
         public static let headTrail = 0.6
+        /// What her hips, her sway and a turned head lean her by together: as it is up to `leanFree` (px at the film's
+        /// size), then running out softly toward `leanRoom`, so the wander on top always has room inside the pose's
+        /// limit and she is never held at it.
+        public static let leanFree = 9.3
+        public static let leanRoom = 12.3
+        static func leanHeld(_ v: Double) -> Double {
+            let over = abs(v) - leanFree, room = leanRoom - leanFree
+            return over <= 0 ? v : (v < 0 ? -1 : 1) * (leanFree + room * tanh(over / room))
+        }
         /// The wander: px at the film's size, and turns a second.
         public static let wanderRadius = 9.0
         public static let wanderRise = 0.8
@@ -653,6 +703,8 @@ public enum BodyBend {
         /// from where it was `holdWindow` seconds before: no eye finds her held for a fifth of a second.
         public static let holdReach = 1.25
         public static let holdWindow = 0.15
+        /// It carries her on by no more than about this in one frame, canvas px: the rest comes with the next ones.
+        public static let pushMost = 1.1
         /// The carried-on wander returns to its own path at this rate (a second), and her head's part of it fades so.
         public static let wanderReturn = 0.5
         public static let nudgeFade = 1.5
@@ -666,7 +718,16 @@ public enum BodyBend {
         private var head = BodySpring(omega: 5.5, zeta: 0.45)
         /// The director may start a breath in at once (she readies to answer): her chest lets the old one go first.
         private var breath = BodySpring(omega: 12, zeta: 1)
+        /// Her chest after her head's turn, and her long hair after her chest: it swings past and back.
+        private var follow = BodySpring(omega: 5.5, zeta: 0.68)
+        private var strands = BodySpring(omega: 7.4, zeta: 0.26)
         private var last: TimeInterval?
+        /// The pose a care turn found her in, and when; when she last woke from a calm still or a care turn.
+        private var leaving: Held?
+        private var shown: Held?
+        private struct Held: Sendable, Equatable { var pose: Pose; var at: TimeInterval }
+        private var wokeAt: TimeInterval?
+        private var resting = false
         /// Where the wander is (canvas px), her head's part of the moving hold, and where her shoulders and the
         /// middle of her face were drawn last frame.
         public private(set) var wandered = VPoint(0, 0)
@@ -700,7 +761,12 @@ public enum BodyBend {
             chest.snap(0)
             shoulders.snap(0)
             head.snap(0)
+            follow.snap(0)
+            strands.snap(0)
             last = nil
+            leaving = nil
+            shown = nil
+            wokeAt = nil
             wandered = VPoint(0, 0)
             nudge = VPoint(0, 0)
             drawnBefore = []
@@ -716,8 +782,15 @@ public enum BodyBend {
         public mutating func pose(for frame: AliveFrame, at t: TimeInterval, breathOnly: Bool = false) -> Pose {
             var pose = Pose()
             if frame.still || breathOnly {
+                // Care may begin in the middle of anything: what she was doing eases away, it is not cut.
+                let was = frame.still ? nil : leaving ?? shown.flatMap { t >= $0.at && t - $0.at < 1 ? $0 : nil }
                 rest()
+                resting = true
                 breath.snap(frame.body.breath)
+                if let was, t - was.at < Self.easeTime {
+                    leaving = was
+                    pose = was.pose.eased(1 - BodyBend.ramp(0, Self.easeTime, t - was.at))
+                }
                 pose.breath = frame.body.breath
                 return pose.limited(scale: measures.scale)
             }
@@ -725,19 +798,26 @@ public enum BodyBend {
             let unit = (measures.ankleY - measures.neckY) / Self.bodyUnits
             let dt = last.map { t - $0 } ?? -1
             last = t
+            leaving = nil
+            if resting { (resting, wokeAt) = (false, t) }
 
-            let hip = frame.body.hipX * unit
+            let hip = frame.body.hipX * Self.hipPixels * s / BodyLife.hipShift
+            let turnPull = Self.chestPerDegree * s * frame.look.turn
             let leanGoal = -Self.counterLean * hip + Self.leanPerSway * s * frame.swayDegrees
             if dt > 0, dt < 1 {
                 chest.step(toward: leanGoal, dt: dt)
                 shoulders.step(toward: frame.body.torsoRoll, dt: dt)
                 head.step(toward: chest.value, dt: dt)
+                follow.step(toward: turnPull, dt: dt)
+                strands.step(toward: follow.value, dt: dt)
                 breath.step(toward: frame.body.breath, dt: dt)
             } else {
                 breath.snap(frame.body.breath)
                 chest.snap(leanGoal)
                 shoulders.snap(frame.body.torsoRoll)
                 head.snap(leanGoal)
+                follow.snap(turnPull)
+                strands.snap(turnPull)
             }
             pose.breath = breath.value
             pose.hipShift = hip
@@ -745,15 +825,25 @@ public enum BodyBend {
             pose.shoulders = shoulders.value
             pose.leanIn = frame.body.leanIn
             func share(_ v: Double, of full: Double) -> Double { full > 0 ? min(1, max(-1, v / full)) : 0 }
-            pose.turn = 12 * share(frame.headX, of: Self.fullTurn)
-            pose.nod = 9 * share(frame.headY, of: Self.fullNod)
-            pose.roll = 5 * share(frame.headRoll, of: headTurnLimit)
-            pose.hair = Self.hairPerDegree * s * frame.body.hairSwing
+            pose.turn = frame.look.turn + Self.lifeTurn * share(frame.headX, of: Self.fullTurn)
+            pose.nod = frame.look.nod + Self.lifeNod * share(frame.headY, of: Self.fullNod)
+            pose.roll = frame.look.roll + Self.lifeRoll * share(frame.headRoll, of: headTurnLimit)
+            pose.hair = Self.hairPerDegree * s * frame.body.hairSwing + Self.hairAfterChest * (strands.value - follow.value)
             pose.skirt = Self.skirtPerDegree * s * frame.body.skirtSwing
             let sink = Self.sinkShare * frame.body.hipDrop * unit
             let trail = Self.headTrail * (head.value - chest.value)
-            keepMoving(&pose, lean: chest.value, sink: sink, trail: trail, at: t, dt: dt)
-            return pose.limited(scale: s)
+            keepMoving(&pose, lean: s * Self.leanHeld((chest.value + follow.value) / s), sink: sink, trail: trail, at: t, dt: dt)
+            pose = pose.limited(scale: s)
+            if let woke = wokeAt {
+                let k = BodyBend.ramp(0, Self.easeTime, t - woke)
+                if k >= 1 || t < woke { wokeAt = nil } else {
+                    let full = pose.breath
+                    pose = pose.eased(k)
+                    pose.breath = full
+                }
+            }
+            shown = Held(pose: pose, at: t)
+            return pose
         }
 
         /// The moving hold: puts the wander into `pose` (her lean and sink) and her head's small part of it (its own
@@ -772,6 +862,14 @@ public enum BodyBend {
                 pose.headY = n.y
                 return Field(measures: m, pose: pose)
             }
+            /// The wander held where her lean and sink are inside the pose's limits.
+            func inside(_ w: VPoint) -> VPoint {
+                func hold(_ v: Double, _ base: Double, _ path: WritableKeyPath<Pose, Double>) -> Double {
+                    guard let r = Pose.limits.first(where: { $0.path == path })?.range else { return v }
+                    return min(r.upperBound * m.scale - base, max(r.lowerBound * m.scale - base, v))
+                }
+                return VPoint(hold(w.x, lean, \.lean), hold(w.y, sink, \.sink))
+            }
             func remember(_ field: Field) {
                 drawnBefore.append(Marks(at: t, left: field.drawn(marks.left), right: field.drawn(marks.right), face: field.drawn(marks.face)))
                 // Keep one frame at least `holdWindow` old, and all newer.
@@ -786,20 +884,32 @@ public enum BodyBend {
             // Her body: along its own path, pulled back to it.
             let past = drift(at: t - dt)
             var w = wandered + VPoint(path.x - past.x, path.y - past.y)
-            w = w + (VPoint(path.x, path.y) - w) * min(1, Self.wanderReturn * dt)
+            w = inside(w + (VPoint(path.x, path.y) - w) * min(1, Self.wanderReturn * dt))
             var n = nudge * max(0, 1 - Self.nudgeFade * dt)
             if let before = drawnBefore.first, t - before.at >= Self.holdWindow - 1e-6 {
                 let need = Self.holdReach
                 func unit(_ v: VPoint, else other: VPoint) -> VPoint {
                     v.length > 1e-6 ? v * (1 / v.length) : (other.length > 1e-6 ? other * (1 / other.length) : VPoint(1, 0))
                 }
-                // Then on, the way she was going, until neither shoulder is where it was.
-                for _ in 0..<6 {
+                // Then on, the way she was going, until neither shoulder is where it was. At the edge of the pose's limit
+                // that way is shut (pushing on would hold her there): she goes along the edge, back toward her path.
+                var aside: VPoint?
+                let start = w
+                for _ in 0..<12 {
                     let field = place(w, n)
                     let (l, r) = (field.drawn(marks.left) - before.left, field.drawn(marks.right) - before.right)
                     let near = l.length <= r.length ? l : r
-                    guard near.length < need else { break }
-                    w = w + unit(near, else: w - wandered) * (1.05 * (need - near.length) + 0.01)
+                    guard near.length < need, (w - start).length < Self.pushMost else { break }
+                    let way = unit(near, else: w - wandered), size = 1.05 * (need - near.length) + 0.01
+                    let on = inside(w + (aside ?? way) * size)
+                    if aside == nil, (on - w).length < 0.6 * size {
+                        let along = VPoint(-way.y, way.x), home = VPoint(path.x, path.y) - w
+                        let side = along.x * home.x + along.y * home.y < 0 ? along * -1 : along
+                        aside = side
+                        w = inside(w + side * size)
+                    } else {
+                        w = on
+                    }
                 }
                 // Her head: its own shift, until the middle of her face is not either.
                 for _ in 0..<6 {

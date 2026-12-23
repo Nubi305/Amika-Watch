@@ -91,6 +91,7 @@ FILES = {
     "Amika*/Assets.xcassets/Contents.json": "the asset catalog's index",
     "Amika*/Assets.xcassets/AppIcon.appiconset/Contents.json": "the icon's index",
     "AmikaPhone/Pet/ArmSkin.metal": "bends her pack's own arm pictures",
+    "AmikaPhone/Pet/BodyBend.metal": "bends her pack's own whole figure",
     "AmikaWatch/Models/LICENSE-silero-vad.txt": "a licence",
     "AmikaWatch/Models/SileroVAD.mlpackage/Manifest.json": "the voice detector",
     "AmikaWatch/Models/SileroVAD.mlpackage/Data/com.apple.CoreML/model.mlmodel": "the voice detector",

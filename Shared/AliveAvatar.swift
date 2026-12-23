@@ -300,21 +300,28 @@ final class AliveDirectorBox {
     private var feltSeen = AliveCue.feltSerial
     /// What she feels about the sentence she is saying (FeltFace), until it lets go.
     private(set) var felt: FeltFace?
+    /// What bends her drawing (BodyBend.Driver), while she is on a surface that can.
+    private var bend: BodyBend.Driver?
+    private let bendSeed = UInt64.random(in: 0...UInt64.max)
     /// The touch she is answering (TouchReply), until it is over.
     private(set) var touch: TouchReply?
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
     /// `speech`: what the art gives her to speak with (AliveManifest.speechArt); nil: her head and body alone.
+    /// `bends`: her drawing can be bent on this surface (HerBend.measures): her head turns to things and the frame
+    /// carries the whole figure's pose (AliveFrame.bend); nil: she is drawn as before.
     /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else its
     /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil, speech art: SpeechArt? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, speech art: SpeechArt? = nil, walk: WanderFrame? = nil,
+               bends: BodyBend.Measures? = nil) -> AliveFrame {
         // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
         // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
         var conditions = conditions
         if !conditions.care, AliveCareSource.now { conditions.care = true }
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        if director.turnsHead != (bends != nil) { director.turnsHead = bends != nil }
         let walking = walk?.walking ?? false
         if director.walking != walking { director.walking = walking }
         if let look = walk?.look, !conditions.care {   // the way she goes; back in at them on a peek (#20)
@@ -368,6 +375,18 @@ final class AliveDirectorBox {
         }
         frame = feel(frame, at: date, conditions: conditions)
         frame = answerTouch(frame, at: date, conditions: conditions)
+        // Last, over all of it: how her drawing is bent for this frame. A calm still is the picture itself.
+        if let bends {
+            var now = bend ?? BodyBend.Driver(measures: bends, headTurnLimit: director.headTurnLimit, seed: bendSeed)
+            if now.measures != bends { now.measures = bends }
+            now.headTurnLimit = director.headTurnLimit
+            let pose = now.pose(for: frame, at: date.timeIntervalSinceReferenceDate,
+                                breathOnly: BodyBend.Driver.breathOnly(conditions))
+            bend = now
+            frame.bend = frame.still ? nil : pose
+        } else if bend != nil {
+            bend = nil
+        }
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
     }
@@ -571,7 +590,8 @@ struct AliveSpritePlayer: View {
                                         turnLimit: art.manifest.headTurnLimit,
                                         clips: art.manifest.playerClips(square: square),
                                         speech: square ? SpeechArt(face: art.manifest.speechFace) : art.manifest.speechArt,
-                                        walk: square ? nil : walk)
+                                        walk: square ? nil : walk,
+                                        bends: square ? nil : HerBend.measures(art))
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             // The pack's walk clip faces right: mirrored while she walks left (only the clip, never her standing).
             AliveLayers(art: art, frame: alive, size: size, square: square)
