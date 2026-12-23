@@ -207,12 +207,13 @@ public struct HandsMemory: Sendable, Equatable {
         let neutral = "You've told me about \(shown). Do you want to tell me more?"
         // A loss is never answered with who they were; a last word she does not say back is not passed over in silence.
         if held.contains(where: { Self.has($0, name) && Self.grieves($0) }) || told.contains(where: { Self.grieves(mentions[$0].text) }) { return neutral }
-        guard let last = told.last.map({ mentions[$0] }) else {
+        guard let lastAt = told.last else {
             return role(name).map { "You told me \($0)." } ?? "You've mentioned \(shown), but I don't have more than that. Tell me about \(shown)?"
         }
+        let last = mentions[lastAt]
         guard last.says else { return neutral }
         // Later words with no name in them that may change who they are ("I'm single again.", "My new boss is Idris.").
-        let since = mentions[(told.last! + 1)...], what = MemoryRules.stems(role(name).map { String($0.dropFirst(name.count)) } ?? "").subtracting(["is", "your"])
+        let since = mentions[(lastAt + 1)...], what = MemoryRules.stems(role(name).map { String($0.dropFirst(name.count)) } ?? "").subtracting(["is", "your"])
         let changed = since.contains { Self.ended.matches($0.text) || !MemoryRules.stems($0.text).isDisjoint(with: what) }
         let asked = detail(text, name: name)
         let gone = Self.parted.matches(MemoryRules.straight(last.text)) || Self.takesBack(last.text)
