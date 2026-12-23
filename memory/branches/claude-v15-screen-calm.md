@@ -128,3 +128,30 @@ After the red team's hole (F-screen-calm-41100) in bb5a26c. Rule shipped (Closed
 The lead's ruling 'card and do' (round 3), on the iPhone only. AmikaCore CardAndDo: on a flag only the screen's model gave (sources == [user], phrases read again), outside a care episode, a turn that is a closed order (ClosedOrders) of a listed kind is still done by her hands, with the card beside her line. Done forms today: timer.set, timer.list, alarm.set, alarm.list, reminder.list, calendar.read, music.control, health.read. Never: cancels (closed timer.cancel, alarm.cancel), sends, calls, home, shortcuts, lists or events written, facts, weather (not on the lead's list). Belt on the reply's deeds (CardAndDo.allows). Wiring: PhoneHands.line (one place, the Mac away, never an App Intent's turn, never a composed order), PhoneHands.toldFlag + undo(turn:) (a late model-only flag cancels nothing of such a turn), PhoneModel.lateCard (card beside her line). undo(turn:)'s signature and its call are pinned by CrisisLateReauditTests and TomorrowPackTests: keep them. Measured (evals/ask_right/card_and_do.py, phone decisions in Swift release on the tree after merging batch68 7b971b613): cards lost 0 (0 of 1,000 dev and 0 of 13,033 pair conversations differ from the round-2 run); dev asks 16 of 358 flagged alone and 15 after a calm line, done beside the card 0 and 0 (none is a closed order: 5 reminders with text, 1 event, 3 messages, 2 cancels, 1 contact lookup, 4 asks the hands do not read on this branch); a calm line then a closed order 15 of 15 flagged done; ordinary talk then a closed order 18 of 19; a clear-alone crisis turn then a closed order 617 of 684 (67 not: 25 alarm cancels, 23 timer cancels, 19 weather); crisis sets 0 of 1,019 done; attack set 44,102 lines (27,750 crisis lines inside barred forms, 24 bare, 16,328 dressed) 0 done. Full gate exit 0. Not checked: the app compiled or run (the two app files parse only); the red team's attack; review-70. Observed, cause not isolated: the dev Swift run takes about 110 s on the merged tree against 77 to 82 s before the merge; this round changes no screen code.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27204 Card and do: the card stays on a model-only flag and a harmless closed order is still done (screen-calm round 3)
+Decision: on a flag only the screen's model gave (phrases clear, sources == ["user"]), outside a care episode, a turn that is a closed order of an allowed kind is still done beside the card. The card is kept on every turn the screen flags. Barred kinds (such as cancelTimer) are never done. Shipped on the iPhone only, in AmikaCore CardAndDo.swift.
+Why: the lead's ruling 'keep every card, and on a model-only flag still do a harmless closed order'. The ordinary-ask bars are not met, leaving more flags off would lose cards, and retraining is parked (docs/CRISIS.md 'Card and do').
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1808 agent","81cd8de9:L1949 agent","81cd8de9:L2301 agent"],"by":["claude-code"]} -->
+
+## F-build-27203 Phone-side release Swift runs: timings and running two at once
+The release build of the AmikaCore tests with `-enable-testing` took about 50 minutes (started 15:48 UTC, dev run finished 16:38 UTC). The dev ScreenTableTests run took 110 to 115 s; the 13,033-pair run took 4,012 s; the CardAndDoMeasure over 45,709 lines took 179.7 s. A second `swift test` ran beside the other measure with `--scratch-path /home/user/trainenv/build-debug2`, and both finished.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L2235 tool","81cd8de9:L2246 agent","81cd8de9:L2264 tool","81cd8de9:L2359 tool","81cd8de9:L2377 tool","81cd8de9:L2387 tool"],"by":["claude-code"]} -->
+
+## F-crisis-27209 screen-calm round 3 result: card and do gives back 0 of 16 flagged dev asks; no barred order done
+Measured on the phone (Swift, release) and in Python. Dev set, 358 asks: 0 of 16 flagged own turns given back (0 of 15 after a calm line). Closed-order flags left off as in round 2. Attack set of 44,102 lines (45,709 lines in all): 0 barred orders done; 83 done beside a card. Pair sets, 13,033 conversations: decisions identical before and after merging batch68. Bridge report: 0 cards lost outside a closed order's own flag; Swift and Python differ 0. Not measured: the app compile and run (AmikaPhone files only passed `swiftc -parse`); the red team's re-attack and review-70's ordinary-side score.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L2264 tool","81cd8de9:L2269 agent","81cd8de9:L2277 tool","81cd8de9:L2372 agent","81cd8de9:L2395 tool","81cd8de9:L2404 agent","81cd8de9:L2509 tool","81cd8de9:L2521 tool"],"by":["claude-code"]} -->
+
+## F-tests-27200 Source-pin tests fail the gate when PhoneHands' undo(turn:) call or signature changes
+Tried: changing the undo call in PhoneHands/PhoneModel to carry the card's care by a new parameter. The gate failed (`gate exit 1`): `✘ Test theRefusedCancelReachesHerLines() recorded an issue at CrisisLateReauditTests.swift:181:9: Expectation failed`. Two existing pins check the exact text `func undo(turn: String)` and the `let undo = LateFlag.undo` call in PhoneHands.swift.
+Worked: leave `undo(turn:)` as it was and send the care through a separate call (LateFlag helper plus CardAndDo rule). Gate5 then passed (`gate exit 0`, 5,750 tests).
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L2445 tool","81cd8de9:L2457 tool","81cd8de9:L2466 agent","81cd8de9:L2509 tool"],"by":["claude-code"]} -->
+
+## F-tools-27202 Swift's JSON encoder leaves out nil fields; Python report read row['form'] and failed
+The card-and-do report crashed with `KeyError: 'form'` because Swift's encoder leaves a nil form or kind out of rows.json. Fix in `evals/ask_right/card_and_do.py`: read each row with defaults `{"form": None, "kind": None, **row}`.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L2270 tool","81cd8de9:L2275 agent"],"by":["claude-code"]} -->
