@@ -727,6 +727,67 @@ struct MindLlamaEngineTests {
         #expect(e.loaded == nil)
     }
 
+    /// speed-root: her thread count changes in place (llama_set_n_threads): nothing is reloaded, what she holds stays,
+    /// and her words are the ones a model loaded on that count writes, greedy and for a seed.
+    @Test func herThreadsChangeInPlaceAndHerWordsAreThoseOfAModelLoadedOnThatCount() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var seeded = request("Tom saw a bird.", max: 24)
+        seeded.sampling = .her(seed: 7)
+        seeded.sampling.maxTokens = 24
+        func words(_ e: MindLlamaEngine) throws -> [[Int32]] {
+            try [request("Tom saw a bird.", max: 24), seeded].map { _ = try say(e, $0); return e.lastReplyTokens }
+        }
+        var one = MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: dir, contextTokens: 512, batchTokens: 64)
+        one.reuseAcrossTurns = false
+        let loadedOnOne = MindLlamaEngine(config: one)
+        #expect(!loadedOnOne.setThreads(2) && loadedOnOne.threads == nil)  // not loaded: nothing to set
+        try loadedOnOne.load(compute: .cpu, threads: 1)
+        let onOne = try words(loadedOnOne)
+        #expect(loadedOnOne.lastTurn?.threads == 1)
+        let loadedOnTwo = try engine(dir)
+        let onTwo = try words(loadedOnTwo)
+        #expect(loadedOnTwo.lastTurn?.threads == 2)
+
+        #expect(loadedOnOne.setThreads(2) && loadedOnOne.threads == 2)
+        #expect(try words(loadedOnOne) == onTwo)
+        #expect(loadedOnOne.lastTurn?.threads == 2)
+        #expect(loadedOnOne.setThreads(1) && loadedOnOne.threads == 1)
+        #expect(try words(loadedOnOne) == onOne)
+        #expect(onOne.allSatisfy { !$0.isEmpty })
+    }
+
+    /// speed-root: the reply's record says how it was written: the longest wait between two tokens and the time its
+    /// tokens spent in the caller's onToken, which is the caller's and not the engine's.
+    @Test func theRecordSaysTheLongestGapAndTheCallersOwnTime() throws {
+        let e = try engine(nil)
+        var seen = 0
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in
+            seen += 1
+            if seen == 3 { Thread.sleep(forTimeInterval: 0.25) }  // the caller holds her engine's thread once
+            return true
+        }
+        let record = try #require(e.lastTurn)
+        #expect(record.generatedTokens == 8)
+        #expect(try #require(record.onTokenMs) >= 250)
+        #expect(try #require(record.maxGapMs) >= 250)  // the wait after the third token holds the caller's 0.25 s
+        _ = try e.reply(request("Tom saw a bird.", max: 8)) { _ in true }
+        #expect(try #require(e.lastTurn?.onTokenMs) < 250)
+        _ = try e.reply(request("Tom saw a bird.", max: 1)) { _ in true }
+        #expect(e.lastTurn?.maxGapMs == nil)  // one token: no gap
+    }
+
+    @Test func governorFollowsItsPolicysThreadsOnTheRealEngine() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil, contextTokens: 512, batchTokens: 64))
+        let mind = MindGovernor(engine: e, policy: MindPolicy(threads: 2, hotThreads: 1, gpuAvailable: false, cores: 3), appActive: false)
+        #expect(try mind.load(.cpu, threads: 1) == .cpu)  // the pocket's count on 3 cores
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 1)
+        _ = try mind.reply(request("Hi", max: 4)) { _ in true }
+        #expect(mind.lastTurn?.threads == 2)  // the policy's, with no reload
+        #expect(mind.stats.loads == [.cpu])
+    }
+
     @Test func governorDrivesTheRealEngineOnTheCPUInTheBackground() throws {
         let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil, contextTokens: 512, batchTokens: 64))
         let mind = MindGovernor(engine: e, policy: MindPolicy(threads: 2, gpuAvailable: false), appActive: false)

@@ -1169,12 +1169,33 @@ def test_the_macs_speed_is_read_from_llama_bench_or_said_to_be_unknown(tmp_path,
     bench = tmp_path / "bench"
     bench.write_text("#!/bin/sh\necho '[{\"n_prompt\":250,\"n_gen\":0,\"avg_ts\":310.52},{\"n_prompt\":0,\"n_gen\":64,\"avg_ts\":22.1}]'\n")
     bench.chmod(0o755)
-    storm_machine.main(["--bench", str(bench), "--model", "m"])
+    storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "5"])
     line = capsys.readouterr().out
-    assert line == "STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n" and storm_bar.machine(line)
+    # 5 cores: the app's count is the bar's 4, so one run of llama-bench gives both lines
+    assert line == ("STORM-MACHINE when=before threads=4 prompt-tps=310.5 reply-tps=22.1\n"
+                    "STORM-MACHINE-APP when=before threads=4 cores=5 prompt-tps=310.5 reply-tps=22.1\n")
+    assert storm_bar.machine(line) == storm_bar.machine(line.splitlines()[0])  # the bar reads the first line only
     bench.write_text("#!/bin/sh\nexit 1\n")
     assert storm_machine.main(["--bench", str(bench), "--model", "m"]) == 0
     assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED machine:")
+
+
+def test_the_macs_speed_is_also_measured_at_the_apps_own_thread_count(tmp_path, capsys):
+    """speed-root: "44 to 47 alone" was llama-bench at 4 threads; the app runs 2 on a runner's 3 cores."""
+    assert [storm_machine.app_threads(c) for c in (1, 2, 3, 4, 5, 6, 12)] == [1, 1, 2, 3, 4, 4, 4]  # MindPolicy.threads
+    bench = tmp_path / "bench"
+    # a llama-bench that is faster with more threads, and says which count it was given
+    bench.write_text("#!/bin/sh\nwhile [ \"$1\" != -t ]; do shift; done\n"
+                     "echo \"[{\\\"n_prompt\\\":250,\\\"n_gen\\\":0,\\\"avg_ts\\\":$2""00},"
+                     "{\\\"n_prompt\\\":0,\\\"n_gen\\\":64,\\\"avg_ts\\\":$2""0}]\"\n")
+    bench.chmod(0o755)
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "3", "--when", "after"]) == 0
+    first, second = capsys.readouterr().out.splitlines()
+    assert first == "STORM-MACHINE when=after threads=4 prompt-tps=400.0 reply-tps=40.0"
+    assert second == "STORM-MACHINE-APP when=after threads=2 cores=3 prompt-tps=200.0 reply-tps=20.0"
+    assert storm_bar.machine(first + "\n" + second) == storm_bar.machine(first)
+    assert storm_machine.main(["--bench", str(bench), "--model", "m", "--cores", "0"]) == 0
+    assert "STORM-NOT-MEASURED machine at the app's threads" in capsys.readouterr().out
 
 
 def test_the_bar_is_split_over_five_macs_and_its_parts_share_one():
