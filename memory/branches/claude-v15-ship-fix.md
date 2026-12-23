@@ -113,3 +113,19 @@ Rejected: not stated.
 A worker session's send_message to the lead's session was refused with `elevated_session_untrusted_device`; nothing was sent. It was asked for twice and tried once. Worked: the report goes into a file in the repo (docs/briefs/ship-fix-reply.md) and into the commit subjects, pushed on the worker's branch.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1318 tool"],"by":["claude-code"]} -->
+
+## D-85408 ship-fix: faults 8, 9, 10 reverted on claude/v15-ship-fix; fix 7 kept
+Decision: Revert ship-fix faults 8, 9 and 10 on claude/v15-ship-fix (reverts 74ca54f, 338d31d, b3880c3); keep fix 7 (its deletedAll pin in AmikaPhone/Onboarding/PhoneSetup.swift). Pushed at e39484f.
+Why: The lead reassigned the three Home faults to another builder (app-pro), so they must not stay on this branch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1344 agent","c4cabdc5:L1360 agent","c4cabdc5:L1361 agent","c4cabdc5:L1371 agent"],"by":["claude-code"]} -->
+
+## F-voice-85401 Home's Talk button does not run the Chat path; the 25 s hang is not yet traced to a cause
+Home's Talk calls `model.wiring.talkTapped()` (Views/HomeWiringViews.swift:20,35; long-press on her HomeStageViews.swift:277), not `phoneTalkTapped`. `phoneTalkTapped` is Chat's button (Views/ChatStatusBar.swift:130) and the intent (Intents/PhoneIntentDoor.swift:66). `Listening... Tap to cancel` is `PhoneTalk.buttonTitle` (Core/PhoneWiring.swift:806), visible text only on the full button at accessibility sizes.
+Home Talk has no wall-clock recording limit; Chat's has 20 s (PhoneWiring.swift:372 vs StreamingRelay.swift:740).
+`LiteListener.transcribe` can take 15 + 10 s, and a failed Home turn can run it twice (LiteAmika.swift:156,185; PhoneModel.swift:2766,1363). The 30 s queue give-up is silent for Home Talk (PhoneModel.swift:1844,2151).
+The checkup's speech row skips mic, VAD and SFSpeech (PhoneCheckup.swift:153).
+Cause on the real iPhone: not measured (read-only trace; the mapping above is read from code, the cause is inferred).
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L1406 subagent"],"by":["claude-code"]} -->
