@@ -35,3 +35,13 @@ python3 -I /home/user/Amika-Watch/.github/scripts/screens_from_log.py job.log pi
 The ship-fix brief cites F-release-27800, D-27839, D-27801, D-27802, D-27832, R-27807 and R-27808. node .context-librarian/cli.mjs show returned "no entry" for each of them.
 
 <!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L44 agent","c4cabdc5:L47 tool"],"by":["claude-code"]} -->
+
+## F-build-85401 A #expect that reads a @MainActor property fails to compile inside a test func
+In AmikaCore/Tests/AmikaCoreTests/WordsHoldTests.swift, #expect(WordsHold.bound > TurnVerdicts.replyWait) inside an unannotated test func failed with: error: main actor-isolated class property 'replyWait' can not be referenced from a nonisolated autoclosure. Fixed by putting @MainActor on func bound().
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L563 tool","c4cabdc5:L568 tool","c4cabdc5:L576 agent"],"by":["claude-code"]} -->
+
+## F-tests-85400 Source pins read a fixed-length window of the Swift file
+The source pin wholeLinesWaitToo in AmikaCore/Tests/AmikaCoreTests/WordsHoldTests.swift searched only model[start...].prefix(1400) of PhoneModel.swift and failed to find the expected call. Widened to prefix(3000) and the pin passed (185 tests in 21 suites, rc=0). A pin that slices a file by a fixed length needs a window big enough for the function it checks.
+
+<!-- librarian {"since":"2026-12-23","evidence":["c4cabdc5:L594 tool","c4cabdc5:L601 agent","c4cabdc5:L602 tool"],"by":["claude-code"]} -->
