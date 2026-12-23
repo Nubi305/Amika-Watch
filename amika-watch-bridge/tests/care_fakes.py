@@ -8,6 +8,8 @@ CARE = {"kind": "crisis", "categories": ["self_harm"], "sources": ["phrase"], "v
 class FakeCare:
     """Like schemas.Care: a model the Bridge dumps to JSON."""
 
+    pair_only = False  # Care.pair_only: this fake's flag is a confirmed one
+
     def __init__(self, data: dict):
         self.data = data
 

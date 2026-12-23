@@ -50,6 +50,13 @@ public enum CareReply {
             && (BrainCrisisCare.helps(text) || said.isDisjoint(with: urgent))
     }
 
+    /// The whole text is her fixed care lines (and the emergency sentence, `emergency`'s number or none): no mind wrote it,
+    /// whatever badge stands beside it (the UI tests' `made-by`).
+    public static func isFixed(_ text: String, emergency number: String = emergency(AmikaSettings())) -> Bool {
+        let said = Set(keys(text))
+        return !said.isEmpty && said.isSubset(of: fixed.union(["", number].flatMap { keys(BrainCrisisCare.emergency($0)) }))
+    }
+
     private static let ended = PyRe(#"[.!?]\s+$"#)
     private static func keys(_ text: String) -> [String] { BrainRules.crisisSentence.findall(text).map(BrainCrisisCare.key) }
 

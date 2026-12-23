@@ -475,7 +475,8 @@ def test_two_turns_reach_the_screen_with_the_turn_befores_verdict(make_client, a
     assert talk(client, "I've got the petrol and", auth, session="p")["care"] is None
     care = talk(client, "the door is open", auth, session="p")["care"]
     assert care["categories"] == ["harm_to_others"]
-    assert model.calls[-1] == ("the door is open", "I've got the petrol and", False)
+    # with the turn before, then these words alone, which only say whether the flag is confirmed (Care.pair_only)
+    assert model.calls[-2:] == [("the door is open", "I've got the petrol and", False), ("the door is open", None, None)]
 
 
 def test_with_a_guard_the_guard_still_runs(with_guard, auth):
@@ -675,7 +676,7 @@ def test_flags_reads_with_the_turn_before_when_given_and_keeps_nothing():
         screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: False, model=model)
         screen._last["s1"] = crisis._Turn(text="live turn", at=1.0)
         assert await screen.flags("at dawn", previous="meet me by the bridge", previous_flagged=False) is not None
-        assert model.calls[-1] == ("at dawn", "meet me by the bridge", False)
+        assert model.calls[-2:] == [("at dawn", "meet me by the bridge", False), ("at dawn", None, None)]
         assert await screen.flags("at dawn") is None  # alone it is clear
         # the turn before had its own card: it does not flag these words (the model reads them alone then)
         assert await screen.flags("see you at noon", previous="meet me by the bridge at dawn", previous_flagged=True) is None

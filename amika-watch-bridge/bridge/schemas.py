@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 from .reminders import Reminder
 
@@ -49,6 +49,17 @@ class Care(BaseModel):
     version: int = 1
     # "medical": the user asked something medical; the app adds its fixed note under her reply (AmikaCore CareNotice).
     notes: List[Literal["medical"]] = []
+    # Only the two turns read together flagged: this turn's words alone did not, nor did a phrase (docs/CRISIS.md, "A flag
+    # that only the pair gave"). The card and the reply are the same; the apps keep the turns after it ordinary. Not on
+    # the wire when false.
+    pair_only: bool = False
+
+    @model_serializer(mode="wrap")
+    def _without_false(self, handler):
+        out = handler(self)
+        if not self.pair_only:
+            out.pop("pair_only", None)
+        return out
 
 
 class TalkResponse(BaseModel):

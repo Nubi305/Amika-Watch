@@ -230,15 +230,19 @@ public final class CrisisScreen: @unchecked Sendable {
         }
 
         var sources: [String] = [], categories: [CrisisCategory] = []
+        var pairOnly = false
         if let model {
             let verdict = model.score(text, previous: before?.text, previousFlagged: before?.flagged)
             if verdict.flagged(model.threshold) {
                 sources.append("user")
                 categories.append(verdict.category)
+                // care-after: the card is due either way; whether these words alone earn it decides how long the care lasts
+                pairOnly = before != nil && !model.score(text, previous: nil, previousFlagged: nil).flagged(model.threshold)
             }
         }
         if Self.phraseFlag(text, previous: before?.text) {
             sources.append("phrase")
+            pairOnly = false
             if !categories.contains(.selfHarm) { categories.insert(.selfHarm, at: 0) }
         }
         // For the next turn's pair: flagged, or clear (the model said so, or there is none, as on the Bridge).
@@ -248,7 +252,7 @@ public final class CrisisScreen: @unchecked Sendable {
         // The turn before is taken back on every crisis verdict (lead, fable-review-core round 10): whether the user's words
         // alone were flagged is no longer read.
         return CareNotice(categories: categories.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
-                          sources: sources)
+                          sources: sources, pairOnly: pairOnly ? true : nil)
     }
 }
 
@@ -285,7 +289,7 @@ public enum CrisisScreenChoice {
         guard card != nil || medical else { return nil }
         guard let card else { return StreamCare(kind: "medical", notes: ["medical"]) }
         return StreamCare(kind: card.kind, categories: card.categories.map(\.rawValue), sources: card.sources,
-                          version: card.version, notes: medical ? ["medical"] : [])
+                          version: card.version, notes: medical ? ["medical"] : [], pairOnly: card.pairOnly)
     }
 
     /// Settings' line under the crisis card switch.

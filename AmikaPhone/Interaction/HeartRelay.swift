@@ -256,8 +256,9 @@ enum SpeaksFirstPhone {
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
     /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
     /// is not counted (the door's tell counts the turn).
-    static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
-        book.turnEnded(reading, at: date, counted: false)
+    /// `care`, `turn`: the flag's notice and its turn, where the caller has them (SpeaksFirstLedger.turnEnded, `pairOnly`).
+    static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date(), care: CareNotice? = nil, turn: String? = nil) {
+        book.turnEnded(reading, at: date, counted: false, pairOnly: care?.pairOnly == true, turn: turn)
         if reading == .flagged { Task { await planCheckIn() } }  // the next morning's check-in is booked now
         AliveCareSource.refresh()  // her face and body keep care from this frame
     }
@@ -280,8 +281,10 @@ enum SpeaksFirstPhone {
     static func screened(_ turnId: String, _ screened: TurnDoor.Screened, source: TurnDoor.Source, words: String? = nil,
                          now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
+        var pairOnly = false
+        if case .flagged(let care) = screened { pairOnly = care.pairOnly == true }
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source,
-                       saidAt: doorClock.saidAt(turnId))
+                       saidAt: doorClock.saidAt(turnId), pairOnly: pairOnly, turn: turnId)
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
         // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)

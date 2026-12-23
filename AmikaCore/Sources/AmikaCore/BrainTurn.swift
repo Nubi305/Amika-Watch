@@ -64,7 +64,8 @@ public protocol BrainMemory: AnyObject {
     /// In a care episode, is this the turn on which she asks how they are (memory.py `care_asks`)?
     func careAsks() -> Bool
     /// The screen flagged turn `turnId`, about to be answered: what they said in the hour before is no fact (`flag_turn`).
-    func flag(_ turnId: String)
+    /// `pairOnly`: CareNotice.pairOnly.
+    func flag(_ turnId: String, pairOnly: Bool)
     /// Barge-in or Stop (memory.py `cut_turn`): a kept reply he heard only part of keeps that part.
     func cut(_ turnId: String, reply: String, raw: String)
     /// Barge-in or Stop before he heard a word (memory.py `drop_turn`): the turn is not hers to remember.
@@ -84,7 +85,7 @@ extension BrainMemory {
     public func keep(_ turn: BrainKeptTurn, flagged: Bool, care: Bool) -> String { keep(turn, flagged: flagged || care) }
     public func inCare() -> Bool { false }
     public func careAsks() -> Bool { false }
-    public func flag(_ turnId: String) {}
+    public func flag(_ turnId: String, pairOnly: Bool) {}
     public func cut(_ turnId: String, reply: String, raw: String) {}
     public func drop(_ turnId: String) {}
 }
@@ -286,11 +287,12 @@ public final class BrainSession {
     /// `careAsks`: what that ledger says of her asking how they are this turn (SpeaksFirstBook: a check-in booked for
     /// the morning asks by itself); nil, no ledger: her memory is asked.
     /// `emergency`: the help card's emergency number, "" where it is not known (BrainCrisisCare.emergency).
+    /// `pairOnly`: the turn is flagged, and only with the turn before read in (CareNotice.pairOnly).
     /// `deed`: what acted this turn (brain.py's `acted`, `look_on`, `away`, `booked` for the turn): the hands' bookings,
     /// the Look, a deed done now, MacAway's line said. Its `turn` and `last` are the session's own.
     public func turn(_ text: String, context: String, proactive: Bool = false, provisional: Bool = false,
                      turnId: String = UUID().uuidString, deed signalIn: DeedSignal = .nothing, inCare: Bool = false,
-                     careAsks: Bool? = nil, emergency: String = "",
+                     careAsks: Bool? = nil, emergency: String = "", pairOnly: Bool = false,
                      listener: ((BrainEvent) -> Void)? = nil) async -> BrainTurnResult {
         var events: [BrainEvent] = []
         func emit(_ event: BrainEvent) { events.append(event); listener?(event) }
@@ -304,9 +306,10 @@ public final class BrainSession {
         // and only gentle words of hers are said (BrainCrisisCare.tend); nothing that jokes or raises a topic runs.
         let care = !proactive && !crisis && (inCare || memory.inCare())
         let tended = crisis || care
-        let asksThem = care && (careAsks ?? memory.careAsks())  // brain.py: none booked, and the morning has come
+        // brain.py: none booked, and the morning after any flag has come (after one not confirmed, her own reply ends with it)
+        let asksThem = !proactive && !crisis && (careAsks ?? memory.careAsks())
         // now, before her mind answers: a reply cut off or failed still leaves the episode on
-        if crisis && !provisional { memory.flag(turnId) }
+        if crisis && !provisional { memory.flag(turnId, pairOnly: pairOnly) }
         let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !tended)
         let cut = proactive ? "" : cutNote
         if !proactive { cutNote = "" }
@@ -373,7 +376,7 @@ public final class BrainSession {
         let names = BrainRecallCare.knownNames(hisLines + persona.texts())
         let persons = BrainRecallCare.people(hisLines)
         let sent = exactHistory ? userContent(said0, context: fullContext) : nil
-        let early = !proactive && !asked && !tended && !unheld && !story && canon == nil && !inbox
+        let early = !proactive && !asked && !tended && !unheld && !story && canon == nil && !inbox && !asksThem
         let prompt = messages(history: given, text: said0, context: fullContext, sent: sent)
         var held: [String: String] = [:]
         for (name, on) in [("asked", asked), ("crisis", crisis), ("care", care), ("unheld", unheld), ("story", story), ("inbox", inbox), ("early", early)] where on {
@@ -440,7 +443,8 @@ public final class BrainSession {
             // Crash-hunt (review-62 SHOULD 6): her prompt's frame never reaches her reply (ScaffoldGate); at a frame
             // marker her reply ends, and leaving the stream stops her model.
             let gate = ScaffoldGate()
-            for try await delta in model.stream(prompt) {
+            // In care only fixed lines are said (BrainCrisisCare): her mind is not asked, so they come at once (brain.py).
+            for try await delta in tended ? AsyncThrowingStream { $0.finish() } : model.stream(prompt) {
                 let (safe, framed) = gate.feed(delta)
                 let fresh = safe.isEmpty ? [] : reader.feed(safe)
                 if !fresh.isEmpty { take(fresh, more: true) }
@@ -535,6 +539,7 @@ public final class BrainSession {
             }
             TurnStages.mark("repaired", "said=\(said.count)")
             if said.isEmpty { throw EmptyReply() }
+            if asksThem && !care { said = BrainCrisisCare.asking(said) }
             let raw = BrainReply.tagged(said)
             if proactive {
                 emit(.deep(segments: said, raw: raw))
@@ -544,6 +549,7 @@ public final class BrainSession {
             }
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
+            if crisis && provisional { memory.flag(turnId, pairOnly: pairOnly) }
             let name = memory.keep(kept, flagged: crisis, care: care)  // a flagged turn teaches her nothing (round 10)
             TurnStages.mark("kept")
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }

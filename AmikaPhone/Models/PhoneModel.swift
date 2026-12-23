@@ -541,7 +541,7 @@ final class PhoneModel {
     /// turn of theirs. A backup flag for her care (SpeaksFirstPhone.turnRead: the hold, the episode, its check-in), the
     /// quiet hour for needs-you, and the card when it is on in Settings.
     private func sharedReadsAsCrisis(_ item: SharedItem, screened: CareNotice? = nil) {
-        SpeaksFirstPhone.turnRead(.flagged)
+        SpeaksFirstPhone.turnRead(.flagged, care: screened, turn: "share-" + item.id)
         PhoneNeedsYou.shared.flagged("share-" + item.id)
         guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard, screened: screened),
               let card = CrisisCard.forReply(care, settings: settings) else { return }
@@ -1077,7 +1077,7 @@ final class PhoneModel {
             chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
         }
         TurnStages.mark("relay-shown", "shown=\(!heardNothing)")
-        if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
+        if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged, care: reply.care, turn: id) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -1204,7 +1204,7 @@ final class PhoneModel {
         let began = Date()  // crisis-reach: a reading is timed by its turn, not by when a late verdict came
         let screen = CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)
         let care = await screen.screen(text)
-        if care?.showsCard == true { await SpeaksFirstPhone.turnRead(.flagged, at: began) }
+        if care?.showsCard == true { await SpeaksFirstPhone.turnRead(.flagged, at: began, care: care) }
         return care
     }
 }
@@ -1512,7 +1512,7 @@ extension PhoneModel {
     /// still knows the idea.
     func ideaHeldForCare(_ id: String, _ care: CareNotice, marked: Bool = false) async {
         if !marked {
-            SpeaksFirstPhone.turnRead(.flagged)
+            SpeaksFirstPhone.turnRead(.flagged, care: care, turn: "idea-" + id)
             PhoneNeedsYou.shared.flagged("idea-" + id)
         }
         connectivity.send(.talkReply(QuickIdeaDoor.watchCare(id: id, care: care, timestamp: Date().timeIntervalSince1970)))
@@ -1841,8 +1841,9 @@ extension PhoneModel {
         // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
         // too, whatever the card switch says; a Bridge "clear" lifts nothing.
         let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)
-        if CrisisBackstop.care(forUserText: words, bridge: relay.care?.notice, screened: relay.screened, cardEnabled: true)?.showsCard == true {
-            SpeaksFirstPhone.turnRead(.flagged)
+        let flag = CrisisBackstop.care(forUserText: words, bridge: relay.care?.notice, screened: relay.screened, cardEnabled: true)
+        if flag?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged, care: flag, turn: relay.id)
         }
         if answered { doorMark(relay.id, .kept) }  // the Mac answered it: a plain turn (anything else is a fallback line)
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
@@ -2126,7 +2127,7 @@ extension PhoneModel {
     /// wrist gets the card too, before any of her words. The card's switch in Settings decides the card, never the hold.
     private func raise(_ id: String, _ care: CareNotice?) {
         guard let care, care.showsCard, !refusesTurns, !wiped(id) else { return }  // a turn Stop ended still gets its card (R-022)
-        SpeaksFirstPhone.turnRead(.flagged)
+        SpeaksFirstPhone.turnRead(.flagged, care: care, turn: id)
         defer { if careTurns.flag(id) { takeBackWords(id, care) } }  // message E: after the card, whatever its switch says
         guard settings.crisisCard, !hasCard(id), cards.raise(id, care, at: Date()) else { return }
         guard let session = watchSessions.last(where: { $0.id == id })?.session else { return }
@@ -2139,7 +2140,8 @@ extension PhoneModel {
     private func careTurn(_ id: String?) -> CareReply.Check? {
         var here = BrainTalkContext(context())  // the clock her plain answers read (CarePlain); no message or Look of theirs
         (here.digestSummary, here.lastLookDescription) = (nil, nil)
-        var check = careTurns.check(id, episode: SpeaksFirstPhone.book.careEpisode(turn: id, at: Date()),
+        let book = SpeaksFirstPhone.book
+        var check = careTurns.check(id, episode: id.map { book.careEpisode(turn: $0, at: Date()) } ?? book.confirmedEpisode(at: Date()),
                                     context: BrainContextLine.build(here, includeHealth: false))
         check?.emergency = CareReply.emergency(settings)
         return check
@@ -2282,7 +2284,7 @@ extension PhoneModel {
             return Undone(undone: undone, refused: refused)
         }
         await lateCard(id, care, first: first, source: source, undone: took?.undone ?? false, refused: took?.refused ?? [])
-        await PhoneHerMind.shared.flaggedLate(id)
+        await PhoneHerMind.shared.flaggedLate(id, care)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
         await PhoneRecap.plan(settings: settings)
@@ -2531,8 +2533,9 @@ extension PhoneModel {
                            turnId: String) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)
         // speaks-first: the Bridge failed and the phone did not screen this turn: a flag here holds her first words too.
-        if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)?.showsCard == true {
-            SpeaksFirstPhone.turnRead(.flagged)
+        let flag = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)
+        if flag?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged, care: flag, turn: turnId)
         }
         return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired, why: noAnswerWhy), at: Date(), care: care, turnId: turnId)
     }
@@ -2847,6 +2850,11 @@ extension PhoneModel {
                                   closing: closing,
                                   extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id, tones: tones) { ending.forgot = $0.forgot; ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
                 cut: { ending.cut })
+        } else if let check = careTurn(id) {
+            // On a care turn only fixed lines are said, so Apple's model is not asked either: they come at once.
+            repair = nil
+            appleAnswers = true
+            snapshots = MacAway.reply(CareReply.said("", his: mindHeard, check: check))
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -3082,7 +3090,7 @@ extension PhoneModel {
     /// late or not, in `verdicts`), and the phrase backstop's when the screen ran past a reply's wait or the words
     /// were an older turn's read again. A verdict without one changes nothing here: only the full screen lifts it.
     private func held(_ care: CareNotice?) -> CareNotice? {
-        if care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }
+        if care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged, care: care) }
         return care
     }
 

@@ -325,7 +325,7 @@ struct TurnCardsTests {
         let run = try Self.source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(Self.inOrder(run, after: "cardUp: (@MainActor (CareNotice) -> Void)? = nil", [
             "if let care = relay.takeCard() { cardUp?(care) }", "for try await fed in feed {",
-            "let chunks = relay.consume(event", "if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }",
+            "let chunks = relay.consume(event", "if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged, care: relay.care?.notice, turn: relay.id) }",
             "if let care = relay.takeCard() { cardUp?(care) }", "onHeard?(heard)", "for chunk in chunks { toWatch(chunk) }",
             "say(relay.takeSpeech())", "await voice.untilIdle()"]) == nil)
         #expect(run.contains("case .done, .error, .care: break"), "a flag that comes after a Stop is read")
@@ -342,7 +342,7 @@ struct TurnCardsTests {
         let answer = try DayContextWipeTests.body(of: "answerText", in: model).joined(separator: "\n")
         #expect(Self.inOrder(answer, ["readNow(id, text)", "await screenFirst(id, text)"]) == nil)
         let raise = try DayContextWipeTests.body(of: "raise", in: model).joined(separator: "\n")
-        #expect(Self.inOrder(raise, ["!wiped(id)", "SpeaksFirstPhone.turnRead(.flagged)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
+        #expect(Self.inOrder(raise, ["!wiped(id)", "SpeaksFirstPhone.turnRead(.flagged, care: care, turn: id)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
                                      "connectivity.send(.talkReply(TurnCards.watchChunk("]) == nil)
         let deliver = try DayContextWipeTests.body(of: "deliver", in: model).joined(separator: "\n")
         #expect(deliver.contains("raise(id, told.result.care)"), "a verdict raises the card whenever it lands")
@@ -380,7 +380,7 @@ struct TurnCardsTests {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let late = try DayContextWipeTests.body(of: "flaggedLate", in: model).joined(separator: "\n")
         #expect(Self.inOrder(late, ["guard !wiped(id) else { return }", "liteFiled.flaggedLate(id, in: &liteHistory)", "Deadline.value(within: LateFlag.undoWait)",
-                                    "await lateCard(", "PhoneHerMind.shared.flaggedLate(id)", "PhoneRecap.plan("]) == nil)
+                                    "await lateCard(", "PhoneHerMind.shared.flaggedLate(id, care)", "PhoneRecap.plan("]) == nil)
         let card = try DayContextWipeTests.body(of: "lateCard", in: model).joined(separator: "\n")
         #expect(Self.inOrder(card, ["while runningTurns.contains(id), !turnsAtWork.isStopped(id)", "guard !wiped(id) else { return }", "defer { cards.remove(id) }",
                                     "chat.removeAll { $0.turnId == id && $0.fromAmika && $0.id != keep }", "if waited || !hasCard(id) {"]) == nil)

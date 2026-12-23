@@ -68,7 +68,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     public func careAsks() -> Bool { store.careAsks() }
 
     /// memory.py `flag_turn`, before her mind answers: a reply cut off or failed still leaves the episode on.
-    public func flag(_ turnId: String) { _ = try? store.flagTurn(turnId: turnId) }
+    public func flag(_ turnId: String, pairOnly: Bool) { _ = try? store.flagTurn(turnId: turnId, pairOnly: pairOnly) }
 
     /// memory.py `cut_turn` (barge-in, Stop): a failed write keeps the whole reply, as brain.py logs and goes on.
     public func cut(_ turnId: String, reply: String, raw: String) { try? store.cutTurn(turnId: turnId, replyText: reply, replyRaw: raw) }
@@ -89,7 +89,7 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         let care = turn.kind == "talk" && !flagged && (care || store.careUntil(at: at) != nil)
         try store.addTurn(turnId: turn.turnId, userText: turn.text, replyText: turn.reply, replyRaw: turn.raw, kind: turn.kind, at: at,
                           owed: turn.kind == "talk" && !flagged && !care && !learns)
-        if turn.kind == "talk", flagged { try store.flagTurn(turnId: turn.turnId) }
+        if turn.kind == "talk", flagged { try store.flagTurn(turnId: turn.turnId, pairOnly: nil) }  // told as the turn began (`flag`)
         if care { try store.markCare(turnId: turn.turnId) }
         guard turn.kind == "talk", !flagged, !care else { return "" }
         if learns { _ = try store.learnFrom(turn.text, at: at, turnId: turn.turnId) }

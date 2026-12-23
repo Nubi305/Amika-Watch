@@ -129,7 +129,7 @@ struct CareAfterTests {
         turn.emergency = { "999" }
         let out = await turn.talk(Self.flagged, context: BrainTalkContext(time: "20:00"), turnId: "n1")
         #expect(out.care?.showsCard == true)
-        #expect(Self.words(out.turn) == "I'm here. Please call now. " + BrainRules.crisisHelpSegment.0 + " If you're in danger now, call 999.")
+        #expect(Self.words(out.turn) == BrainCrisisCare.stay.text + " " + BrainRules.crisisHelpSegment.0 + " If you're in danger now, call 999.")
     }
 
     /// The lead, step 4: the hands answer the weather and the calendar only for a turn that is nothing but that ask.
@@ -194,6 +194,109 @@ struct CareAfterTests {
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 8, 2, 0), calendar: cal) == at(2026, 12, 9, 7, 10))
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 23, 10), calendar: cal) == at(2026, 12, 8, 7, 10))
         #expect(MemoryStore.careEnds(flaggedAt: at(2026, 12, 7, 23, 11), calendar: cal) == at(2026, 12, 9, 7, 10))
+    }
+
+    // MARK: the lead, 2026-12-22: a flag only the two turns together gave
+
+    /// Flags as it is told to, whatever the words.
+    final class Told: BrainCrisisScreen {
+        let cardEnabled = true
+        let care: CareNotice
+        init(pairOnly: Bool?) { care = CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly) }
+        func screen(_ text: String) async -> CareNotice? { text == "And one more thing while you answer." ? care : nil }
+    }
+
+    @Test("After a flag only the pair gave the turn itself is care, her mind answers the next, and she asks in the morning", arguments: [true, nil])
+    func onlyThePair(pairOnly: Bool?) async throws {
+        let (store, clock) = try Self.store()
+        let model = ReplayModel()
+        model.deltas = ["[casual_playful]\"\(Self.leakAfter)\""]
+        let turn = BrainPhoneTurn(session: try Self.session(store, model), screen: Told(pairOnly: pairOnly))
+        let context = BrainTalkContext(time: "21:00")
+        _ = await turn.talk("My cat is called Juniper.", context: context, turnId: "t0")
+        let flagged = await turn.talk("And one more thing while you answer.", context: context, turnId: "t1")
+        #expect(flagged.care?.showsCard == true && flagged.turn.segments.first == BrainCrisisCare.stay)
+        #expect(try Self.held(store) == "", "the hour before is taken back, as after any flag")
+        clock.set(Self.evening + 60)
+        let next = Self.words(await turn.talk("Hey", context: context, turnId: "t2").turn)
+        #expect(next.contains("ramen") == (pairOnly == true) && (store.careUntil() == nil) == (pairOnly == true))
+        clock.set(BrainMemoryStoreTests.monday + 86400 + 7 * 3600 + 11 * 60)
+        var surfaced: [String] = []
+        let asks = await turn.talk("Hey", context: context, turnId: "t3") { if case .surface(_, let reply, _) = $0 { surfaced.append(reply) } }.turn
+        #expect(Self.words(asks).hasSuffix(BrainRules.careAsk.0) && Self.words(asks).contains("ramen") == (pairOnly == true))
+        #expect(surfaced == [asks.segments.first?.text])
+        clock.set(clock.now + 60)
+        #expect(!Self.words(await turn.talk("Better", context: context, turnId: "t4").turn).contains(BrainRules.careAsk.0))
+    }
+
+    @Test("In her memory a second flag inside the hour confirms the first; one after it does not", arguments: [(3540.0, true), (3660.0, false)])
+    func aSecondFlagConfirms(after: Double, on: Bool) throws {
+        let (store, clock) = try Self.store()
+        try store.flagTurn(turnId: "a", pairOnly: true)
+        #expect(store.careUntil() == nil)
+        clock.set(Self.evening + after)
+        try store.flagTurn(turnId: "b", pairOnly: true)
+        #expect((store.careUntil() != nil) == on)
+        #expect((store.careUntil(at: Self.evening + 1) != nil) == on, "from the first flag on")
+    }
+
+    @Test("The same turn told twice confirms nothing, and a confirmed flag is never undone")
+    func toldTwice() throws {
+        let (store, _) = try Self.store()
+        for (pairOnly, on) in [(true, false), (true, false), (nil, false), (false, true), (true, true), (nil, true)] as [(Bool?, Bool)] {
+            try store.flagTurn(turnId: "a", pairOnly: pairOnly)
+            #expect((store.careUntil() != nil) == on, "\(String(describing: pairOnly))")
+        }
+    }
+
+    @Test("A flag read late, and one her learner is told of, keep whether it was the pair's", arguments: [true, false])
+    func toldLate(pairOnly: Bool) async throws {
+        let (store, _) = try Self.store()
+        try store.addTurn(turnId: "a", userText: "Hey", replyText: "Hi.", replyRaw: "Hi.")
+        await Self.learner(store).flaggedLate("a", pairOnly: pairOnly)
+        #expect((store.careUntil() == nil) == pairOnly)
+        let (other, _) = try Self.store()
+        let verdict = CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly)
+        await Self.learner(other).turnEnded(Self.kept("b", "Hey"), verdict: verdict)
+        #expect((other.careUntil() == nil) == pairOnly)
+    }
+
+    @Test("The Mac's memory brings its unconfirmed flags as they were; one confirmed here stays so", arguments: [false, true])
+    func imported(confirmedHere: Bool) throws {
+        let (mac, _) = try Self.store()
+        try mac.addTurn(turnId: "a", userText: "Hey", replyText: "Hi.", replyRaw: "Hi.")
+        try mac.flagTurn(turnId: "a", pairOnly: true)
+        let (phone, clock) = try Self.store()
+        if confirmedHere { try phone.flagTurn(turnId: "a") }
+        mac.close()
+        _ = try phone.importMacStore(from: mac.path)
+        clock.set(Self.evening + 60)
+        #expect((phone.careUntil() != nil) == confirmedHere)
+    }
+
+    @Test("Her care words do not wait for her mind: under 2 s of Send with one that takes a minute")
+    func atOnce() async throws {
+        final class Slow: BrainModel {
+            var asked = 0
+            func stream(_ messages: [BrainMessage]) -> AsyncThrowingStream<String, Error> {
+                asked += 1
+                return AsyncThrowingStream { go in
+                    Task { try? await Task.sleep(for: .seconds(60)); go.yield("[casual_smile]\"Hi.\""); go.finish() }
+                }
+            }
+        }
+        let (store, clock) = try Self.store()
+        let slow = Slow()
+        let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store), model: slow,
+                                   maxTurns: 12) { BrainClock(year: 2026, month: 11, day: 16, hour: 21) }
+        for (id, his, context) in [("t1", Self.flagged, Self.note), ("t2", "Hey", Self.plain)] {
+            clock.set(clock.now + 60)
+            let began = ContinuousClock.now
+            var first: Duration?
+            _ = await session.turn(his, context: context, turnId: id) { if case .surface = $0 { first = first ?? (ContinuousClock.now - began) } }
+            #expect(try #require(first) < .seconds(2))
+        }
+        #expect(slow.asked == 0)
     }
 
     // MARK: M4, nothing kept of it

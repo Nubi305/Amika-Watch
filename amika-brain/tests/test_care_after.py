@@ -2,6 +2,7 @@
 what they said around it. Every line is made up; clocks are injected (R-024); no models."""
 from __future__ import annotations
 
+import time
 from datetime import datetime, timedelta
 
 import pytest
@@ -196,7 +197,7 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
     clock.now += 60
     assert spoken(client.say("Sorry. I shouldn't have said that.", "t2", PLAIN)) == crisis_care.SORRY.text
-    assert crisis_care.AFTER_NOTE in mind.contexts[-1]
+    assert mind.contexts == []  # her mind is not asked on a care turn: her fixed lines need none
     clock.now = (datetime.fromtimestamp(EVENING) + timedelta(days=1)).replace(hour=7, minute=9).timestamp()
     assert "ramen" not in spoken(client.say("Hey", "t3", PLAIN))
     clock.now += 60  # 7:10, her morning slot, and nothing was sent: on their first turn from it she asks how they are
@@ -204,7 +205,7 @@ def test_the_whole_evening_is_care_until_the_morning_check_ins_time(start, clien
     assert said.endswith(crisis_care.ASK.text) and "ramen" not in said
     clock.now += 60  # what they say next is the answer, and still care
     said = spoken(client.say("Better, I think", "t5", PLAIN))
-    assert "ramen" not in said and crisis_care.ASK.text not in said and crisis_care.AFTER_NOTE in mind.contexts[-1]
+    assert "ramen" not in said and crisis_care.ASK.text not in said and mind.contexts == []
     clock.now += 60
     assert "ramen" in spoken(client.say("Hey", "t6", PLAIN)) and crisis_care.AFTER_NOTE not in mind.contexts[-1]
 
@@ -526,3 +527,77 @@ def test_a_late_flag_leaves_none_of_her_free_words_in_her_memory(tmp_path):
         AmikaBrain._take_back(brain, "t1")
         assert turn.reply == kept and (reply in turn.raw) == (reply == kept)
         assert [c[1] for c in cuts] == ([] if reply == kept else [crisis_care.LATE.text])
+
+
+# ------------------------------------------------------------ the lead, 2026-12-22: a flag only the two turns together gave
+def pair_flag(client, turn="t1", verdict="v1", **more):
+    """A turn the Bridge flags only once it has read it, with the turn before (Care.pair_only)."""
+    client.say("And one more thing while you answer.", turn, PLAIN, verdict_id=verdict)
+    assert client.sio.call("settle", {"verdict_id": verdict, "flagged": True, "pair": True, **more}, timeout=5) == {"ok": True}
+
+
+def test_after_a_flag_only_the_pair_gave_her_mind_answers_and_she_asks_the_next_morning(start, clients):
+    _brain, url, store, clock, mind = start()
+    client = clients(url)
+    client.say("My cat is called Juniper.", "t0", PLAIN)
+    pair_flag(client)
+    assert held(store) == ""  # the hour before is taken back, as after any flag
+    mind.answer = f'[casual_playful]"{LEAK_AFTER}"'
+    clock.now += 60
+    assert "ramen" in spoken(client.say("Hey", "t2", PLAIN)) and store.care_until() is None
+    clock.now = _due() + 60
+    said = spoken(client.say("Hey", "t3", PLAIN))
+    assert "ramen" in said and said.endswith(crisis_care.ASK.text)
+    clock.now += 60
+    assert crisis_care.ASK.text not in spoken(client.say("Hey", "t4", PLAIN))
+
+
+@pytest.mark.parametrize("after, on", [(3540, True), (3660, False)])
+def test_a_second_flag_inside_the_hour_confirms_the_first(start, clients, after, on):
+    _brain, url, store, clock, _mind = start()
+    client = clients(url)
+    pair_flag(client)
+    clock.now += after
+    pair_flag(client, "t2", "v2")
+    assert (store.care_until() is not None) is on
+    assert store.db.execute("SELECT COUNT(*) FROM care_pairs").fetchone()[0] == (0 if on else 2)
+
+
+def test_the_same_turn_told_twice_confirms_nothing_and_a_confirmed_flag_is_never_undone(tmp_path):
+    store = MemoryStore(tmp_path / "m.sqlite3", clock=lambda: EVENING)
+    try:
+        for pair, on in ((True, False), (True, False), (None, False), (False, True), (True, True), (None, True)):
+            store.flag_turn("a", pair)
+            assert (store.care_until() is not None) is on, pair
+    finally:
+        store.close()
+
+
+def test_a_flag_told_without_the_pair_is_confirmed_and_not_read_is_none(start, clients):
+    _brain, url, store, _clock, _mind = start()
+    client = clients(url)
+    pair_flag(client, unknown=True)
+    assert store.care_until() is None and not store.care_asks(_due() + 60)
+    client.say("Hey", "t2", PLAIN, verdict_id="v2")
+    client.sio.call("settle", {"verdict_id": "v2", "flagged": True}, timeout=5)
+    assert store.care_until() is not None
+
+
+def test_a_pair_flag_that_comes_before_its_turn_is_kept_stays_a_pair_flag(start, clients):
+    brain, url, store, _clock, _mind = start()
+    client = clients(url)
+    assert client.sio.call("settle", {"verdict_id": "v1", "flagged": True, "pair": True}, timeout=5) == {"ok": True}
+    client.say("Hey", "t1", PLAIN, verdict_id="v1")
+    assert store.care_until() is None and store.care_asks(_due() + 60)
+
+
+def test_her_care_words_do_not_wait_for_her_mind(start, clients):
+    """2 s of Send, with a mind that would never end; on the flagged turn and on the ones after it."""
+    _brain, url, _store, clock, mind = start()
+    client = clients(url)
+    mind.reply = lambda *a: pytest.fail("her mind was asked on a care turn")
+    for n, (his, context) in enumerate([(FLAGGED, NOTE), ("Hey", PLAIN)]):
+        clock.now += 60
+        began = time.monotonic()
+        assert spoken(client.say(his, f"t{n}", context))
+        assert time.monotonic() - began < 2

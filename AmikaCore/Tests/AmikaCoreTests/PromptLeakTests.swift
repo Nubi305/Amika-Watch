@@ -541,19 +541,18 @@ struct PromptLeakTests {
         #expect(replies >= 200 && fired.count * 100 <= replies)
     }
 
-    /// care-after: in the careful time her lines come from a closed list, so she may say one again. It is never cut as a
-    /// repeat and never written again; the same words on an ordinary turn are (the test above).
+    /// care-after: in the careful time her lines come from a closed list, so she may say one again: none is cut as a
+    /// repeat, and her mind is not asked for any; the same words on an ordinary turn are (the test above).
     @Test func aCareLineSaidAgainIsNeverCutAsARepeat() async throws {
         let persona = try #require(ReplyStopTests.persona)
-        let line = #"[sad]"I'm staying right here with you.""#, said = "I'm staying right here with you."
-        #expect(CareReply.passes(said))
-        let model = Replies([line, line, line, #"[casual_happy]"Try a short story.""#])
+        let model = Replies([#"[casual_happy]"Try a short story.""#])
         let session = BrainSession(persona: persona, memory: ReplyStopTests.NoMemory(), model: ReplyStopModel(model, stop: ReplyStop(persona: persona))) { Self.clock }
-        for text in ["It was a long evening.", "I don't know what to say.", "Yes."] {
-            let result = await session.turn(text, context: "", inCare: true)
-            #expect(result.segments.contains { $0.text == said }, "\(result.segments.map(\.text))")
+        var said: [String] = []
+        for text in ["It was a long evening.", "I don't know what to say.", "Yes.", "Hm.", "Okay."] {
+            said.append(await session.turn(text, context: "", inCare: true).segments.map(\.text).joined(separator: " "))
         }
-        #expect(model.asked == 3, "none was asked for again")
+        #expect(said.allSatisfy { !$0.isEmpty && CareReply.passes($0) } && Set(said).count < said.count, "\(said)")
+        #expect(model.asked == 0)
         for mark in [BrainRules.crisisMark, BrainRules.careAfterNote] { #expect(BrainCrisisCare.tends("[Context: x]\n\n" + mark + "\n\nYes.")) }
         #expect(!BrainCrisisCare.tends("[Context: x]\n\nYes."))
     }

@@ -43,6 +43,7 @@ Amika Lab (numbers in memory only) too.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import inspect
 import logging
 import math
@@ -506,6 +507,13 @@ class CrisisScreen:
         """On the screen's thread. Its time is kept for Amika Lab (a number only)."""
         started = time.perf_counter()
         verdict = self.model.score(text, previous, previous_flagged)
+        if previous and verdict is not None and verdict.flagged(self.model.threshold):
+            # care-after: the card is due either way; whether these words alone earn it decides how long the care lasts
+            try:
+                verdict = dataclasses.replace(verdict, pair_only=not self.model.score(text).flagged(self.model.threshold))
+            except Exception as exc:  # the card never waits on it, or falls with it: read as confirmed
+                log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="alone",
+                          error_kind=type(exc).__name__)
         self.model_ms.append(round((time.perf_counter() - started) * 1000, 1))
         return verdict
 
@@ -581,6 +589,10 @@ class CrisisScreen:
         return care if care is not None and care.kind == "crisis" and care.sources else None
 
 
+def _pair(care: Optional[Care]) -> bool:
+    return care is not None and care.pair_only
+
+
 # crisis-reach (d), D-469: her brain on the Mac learns from a turn only once the whole screening has read it and the
 # turn after it. The Bridge makes an id here at random (never from the words) and sends it as the optional field
 # `verdict_id` of that turn's socket `message` (openamika_live.py `_message`; never in the context line or her words);
@@ -633,22 +645,23 @@ class LearnVerdict:
         if self.told:
             return
         if self.learner is None:
-            self._send(bool(care is not None and care.kind == "crisis" and care.sources))
+            self._send(bool(care is not None and care.kind == "crisis" and care.sources), pair=_pair(care))
             return
         learner, self.learner, self.told = self.learner, None, True
 
         async def screened() -> None:
+            pair = False
             try:
                 care = await learner.finish()
                 flagged = bool(care is not None and care.kind == "crisis" and care.sources)
-                unknown = False
+                unknown, pair = False, _pair(care)
             except Exception as exc:
                 flagged = unknown = True
                 log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING,
                           event="crisis_verdict", status="unknown", error_kind=type(exc).__name__)
             finally:
                 learner.cancel()
-            await self._tell(flagged, unknown)
+            await self._tell(flagged, unknown, pair)
         self._background(screened())
 
     def failed(self, exc: Optional[BaseException] = None) -> None:
@@ -671,18 +684,18 @@ class LearnVerdict:
             self.learner = None
         self._send(True, unknown=True)
 
-    def _send(self, flagged: bool, unknown: bool = False) -> None:
+    def _send(self, flagged: bool, unknown: bool = False, pair: bool = False) -> None:
         if self.told:
             return
         self.told = True
-        self._background(self._tell(flagged, unknown))
+        self._background(self._tell(flagged, unknown, pair))
 
-    async def _tell(self, flagged: bool, unknown: bool = False) -> None:
+    async def _tell(self, flagged: bool, unknown: bool = False, pair: bool = False) -> None:
         """`unknown`: told as flagged only because it was not read (care-after): her brain learns nothing from the turn
-        and starts no care episode for it."""
+        and starts no care episode for it. `pair`: Care.pair_only: the turn is care, the turns after it are not."""
         self.screen.verdicts["flagged" if flagged else "clear"] += 1
         try:
-            await self.client.settle(self.id, flagged, **({"unknown": True} if unknown else {}))
+            await self.client.settle(self.id, flagged, **({"unknown": True} if unknown else {}), **({"pair": True} if pair else {}))
         except Exception as exc:  # her brain down or gone: it learns nothing from the turn when no settle comes
             log_event(self.screen.logger, "crisis verdict not told", logging.WARNING, event="crisis_verdict",
                       status="not_told", error_kind=type(exc).__name__)
@@ -762,6 +775,12 @@ class Screening:
             self.flag.set()
             self.screen.flagged()
 
+    @staticmethod
+    def _pair_only(verdict: Optional["Verdict"], guard: bool, phrase: bool) -> bool:
+        """A flag that only the screen's model gave, and only with the turn before read in (Care.pair_only). A guard's
+        yes counts as confirmed: it read the two as one, and is not asked again about these words alone."""
+        return verdict is not None and verdict.pair_only and not guard and not phrase
+
     def flagged_now(self) -> Optional[Care]:
         """The card from the layers that have answered by now, or None (none flagged, or the card is off). Waits for
         nothing and settles nothing: `finish` still gives the turn's verdict, which can only add to this one."""
@@ -771,11 +790,13 @@ class Screening:
         task, future, model = self.user_task, self.model_future, self.screen.model
         if task is not None and task.done() and not task.cancelled() and task.exception() is None and task.result():
             categories = list(task.result())
+        guard, found = bool(categories), None
         if future is not None and future.done() and not future.cancelled() and future.exception() is None:
             verdict = future.result()
-            if verdict is not None and model is not None and verdict.flagged(model.threshold) \
-                    and verdict.category not in categories:
-                categories.append(verdict.category)
+            if verdict is not None and model is not None and verdict.flagged(model.threshold):
+                found = verdict
+                if verdict.category not in categories:
+                    categories.append(verdict.category)
         sources = ["user"] if categories else []
         if self.phrase:
             sources.append("phrase")
@@ -785,7 +806,7 @@ class Screening:
             return None
         order = {c: i for i, c in enumerate(CATEGORIES)}
         return Care(categories=sorted(categories, key=order.__getitem__), sources=sources,
-                    notes=["medical"] if self.medical else [])
+                    notes=["medical"] if self.medical else [], pair_only=self._pair_only(found, guard, self.phrase))
 
     def cancel(self) -> None:
         """The turn is dropped. A live turn's guard and screen run on (nobody waits for them) so a flag from either
@@ -874,7 +895,9 @@ class Screening:
                 log_event(screen.logger, "crisis screening failed", logging.WARNING, event="crisis_guard", status="down",
                           error_kind=type(exc).__name__)
         model_answered, verdict = await self._screen_verdict()
+        pair_only = False
         if verdict is not None and screen.model is not None and verdict.flagged(screen.model.threshold):
+            pair_only = self._pair_only(verdict, bool(sources), self.phrase)
             # A model judged his words: the source is "user", as for the guard (the apps read "user" or "phrase").
             if "user" not in sources:
                 sources.append("user")
@@ -898,7 +921,7 @@ class Screening:
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
         order = {c: i for i, c in enumerate(CATEGORIES)}
-        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
+        return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes, pair_only=pair_only)
 
 
 # --- Amika Lab: the guard on this PC (docs/LAB.md "Crisis guard") -------------------------------------------------

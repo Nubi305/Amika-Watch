@@ -253,6 +253,49 @@ struct CrisisScreenTests {
         #expect(await phrases.screen("and never wake up")?.sources == ["phrase"])
     }
 
+    /// The lead, 2026-12-22: the card is the same; only a flag these words alone do not earn says so.
+    @Test func aFlagOnlyThePairGaveSaysSo() async throws {
+        let (model, expected) = try Self.tiny()
+        var seen: Set<Bool> = []
+        let lines = Set(expected.cases.flatMap { [$0.text, $0.previous ?? ""] }).filter { !$0.isEmpty && $0.count < 60 }.sorted()
+        for (previous, text) in lines.flatMap({ a in lines.map { (a, $0) } }) {
+            let clock = Clock()
+            let screen = CrisisScreen(model: model, clock: { clock.now })
+            let before = await screen.screen(previous) != nil
+            clock.now += 60
+            let care = await screen.screen(text)
+            let pair = model.score(text, previous: previous, previousFlagged: before).flagged(model.threshold)
+            let phrase = care?.sources.contains("phrase") == true
+            #expect((care != nil) == (pair || phrase), "\(previous) / \(text)")
+            guard let care else { continue }
+            let alone = model.score(text).flagged(model.threshold)
+            #expect(care.pairOnly == (alone || phrase ? nil : true), "\(previous) / \(text)")
+            seen.insert(care.pairOnly == true)
+        }
+        #expect(seen == [true, false], "the made-up lines hold both")
+    }
+
+    @Test func aFlagEitherSideConfirmsIsConfirmedAndTheWordTravels() throws {
+        func notice(_ pairOnly: Bool?) -> CareNotice { CareNotice(categories: [.selfHarm], sources: ["user"], pairOnly: pairOnly) }
+        for (bridge, screened, says) in [(true, nil, true), (true, true, true), (true, false, nil), (nil, true, nil)] as [(Bool?, Bool?, Bool?)] {
+            let care = CrisisBackstop.care(forUserText: "Hey", bridge: notice(bridge), screened: screened.map { notice($0 ? true : nil) }, cardEnabled: true)
+            #expect(care?.showsCard == true && care?.pairOnly == says, "\(String(describing: bridge)) \(String(describing: screened))")
+        }
+        let json = #"{"kind":"crisis","categories":["self_harm"],"sources":["user"],"version":1,"notes":[]"#
+        for (more, says) in [("}", nil), (#","pair_only":true}"#, true)] as [(String, Bool?)] {
+            #expect(try JSONDecoder().decode(StreamCare.self, from: Data((json + more).utf8)).notice.pairOnly == says)
+            #expect(try JSONDecoder().decode(CareNotice.self, from: Data((json + more).utf8)).pairOnly == says)
+        }
+    }
+
+    /// release-qa's label: a fixed care line is no mind's, whatever badge is on screen.
+    @Test func aFixedCareLineIsToldFromAMindsWords() {
+        for said in [CareReply.line, BrainCrisisCare.stay.text, BrainCrisisCare.stay.text + " " + BrainCrisisCare.flaggedHelp("").text, BrainRules.careGentle[0].0] {
+            #expect(CareReply.isFixed(said, emergency: "911"), "\(said)")
+        }
+        for said in ["", "Hey! How was the gym?", BrainCrisisCare.stay.text + " How was the gym?"] { #expect(!CareReply.isFixed(said, emergency: "911"), "\(said)") }
+    }
+
     @Test func theCardSwitchOffReadsNothing() async throws {
         let (model, _) = try Self.tiny()
         let screen = CrisisScreen(model: model, cardEnabled: false)
