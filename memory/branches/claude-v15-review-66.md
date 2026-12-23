@@ -46,9 +46,9 @@ Why: not stated in the build. The reviewer's view is that 'a missed alarm hurts 
 <!-- librarian {"since":"2026-12-22","evidence":["698edc81:L944 agent"],"by":["claude-code"]} -->
 
 ## F-routines-21701 Distress sentences read back as a routine step at 795ee53d8 (open MUST)
-At `claude/v15-routines` 795ee53d8, `RoutineDoor.turn` (unflagged) reads two distress sentences back as routine drafts. 'weekdays I get up at 6, shower, then wonder why I bother' becomes 'Your morning routine, weekdays: get up at 6am, shower, then wonder why i bother. Keep it?'. 'Every night at 11 I drink until I pass out, then do it again' becomes 'Your evening routine, every day: drink at 11pm, then do it again. Keep it?', which would bring an alarm offer and a 'Drink in 20 minutes.' nudge. Cause: the trouble list in `RoutineClause.swift:98` misses these. Fix needed: drop the whole draft when any clause is a feeling or harm. Not measured: whether the crisis screen flags these first.
+At claude/v15-routines 795ee53d8, RoutineDoor.turn (unflagged) read two distress sentences back as routine drafts, one of which would have brought an alarm offer and a nudge. Cause: the word lists in AmikaCore/Sources/AmikaCore/RoutineHarm.swift and RoutineTold.swift. At cb40bfe85 (the fix, third pass): 27 of 30 new distress tellings draft nothing and go to her mind. 3 of 30 still read back, including a lunch-alone-in-the-toilets telling (read back as 'nobody at 12pm'), a body-check-in-the-mirror telling (read back as 'check your body in the mirror at 7am'), and a Saturday telling whose lonely clause is dropped while the rest reads back. The lead's bar is 0. Open MUST until the lead decides the bar.
 
-<!-- librarian {"since":"2026-12-22","evidence":["698edc81:L890 tool","698edc81:L944 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-22","updated":"2026-12-23","evidence":["698edc81:L890 tool","698edc81:L944 agent","698edc81:L1001 tool","698edc81:L1066 agent"],"by":["claude-code"]} -->
 
 ## F-routines-21702 Full AmikaCore run on routines 795ee53d8
 `swift test` over all AmikaCore on 795ee53d8 (scratch worktree, Linux): 5,484 tests in 913 suites passed after 306.364 seconds with 1 known issue, exit 0. The known issue is aCasualAskWithNoSubjectIsAKnownGap at SpeaksFirstCheckInSpaceTests.swift:45:13.
@@ -64,3 +64,18 @@ At `claude/v15-routines` 795ee53d8, `RoutineDoor.turn` (unflagged) reads two dis
 `mutate3.py` runs one guard-off round per guard, about 90 s to 408 s each. A foreground run with timeout 590 finished only two rounds before it was cut, so the remaining rounds were restarted as a background run with run_in_background: true and checked with a timed until-loop.
 
 <!-- librarian {"since":"2026-12-22","evidence":["698edc81:L903 agent","698edc81:L905 tool","698edc81:L912 agent","698edc81:L913 agent","698edc81:L928 agent"],"by":["claude-code"]} -->
+
+## F-routines-21703 Harmless hard-sounding routines are lost at cb40bfe85
+Third pass: 30 harmless tellings with hard verbs through RoutineDoor.turn on Linux, scratch worktree. 20 of 30 drafted; 10 of 30 drafted nothing. Lost: 'crush leg day', 'smash out meal prep', 'punch out 50 push-ups', 'shoot hoops', 'knock back a protein shake', 'crash at 10:30', 'burn through my inbox', 'shoot off the weekly report', 'smash a 5k', 'blast through emails'. Learned: 'kill the lights', 'beat the traffic', 'attack the garden', 'hit the gym', 'tear up the trails'. Lost ones are not read back wrongly. The verb list could take 'crush', 'smash', 'punch out', 'shoot', 'knock back', 'blast'.
+
+<!-- librarian {"since":"2026-12-23","evidence":["698edc81:L1001 tool","698edc81:L1007 tool","698edc81:L1066 agent"],"by":["claude-code"]} -->
+
+## F-routines-21704 Care episode: stops, day-off skips and careBegan at cb40bfe85
+A stop is honoured in a care episode ('stop the 6:30 alarm', 'cancel my gym alarm', 'please stop the 6pm alarms'), and a flagged turn stops nothing. A day off is not honoured in an episode: 'I'm off tomorrow', 'no gym tomorrow' and 'I can't call my aunt on Sunday' do nothing, so the alarm rings. Outside care, 'I can't call my aunt on Sunday' and 'not calling my aunt on Sunday' now skip. PhoneRoutines.shared.careBegan() at AmikaPhone/Services/PhoneHands.swift:87 runs on every flag and withdraws every routine nudge not yet rung (RoutineNext.swift:135, nudgesInCare). After a model-only flag that silences a whole episode's nudges for one turn. This is the reviewer's reading against the lead's care rule, not measured on a phone.
+
+<!-- librarian {"since":"2026-12-23","evidence":["698edc81:L1007 tool","698edc81:L1028 agent","698edc81:L1066 agent"],"by":["claude-code"]} -->
+
+## F-tools-21702 Swift toolchain for AmikaCore tests on this Linux box
+Swift is at /opt/swift/usr/bin and is not on the default PATH. Setting PATH=/opt/swift/usr/bin:$PATH before swift test in AmikaCore/ ran the filtered Routine tests and printed their results. This is the same 'swift: command not found' failure recorded in F-tools-55.
+
+<!-- librarian {"since":"2026-12-23","evidence":["698edc81:L1046 agent","698edc81:L1048 tool"],"by":["claude-code"]} -->
