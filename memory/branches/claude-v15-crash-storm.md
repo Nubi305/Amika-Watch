@@ -489,3 +489,14 @@ Of release-qa's seven ways the harness could excuse a real failure, fixed here: 
 `storm_mic.sh` had never run on a Mac before this run. A silent loopback alone no longer excuses a Watch input that never started. A retry on "iPhone not connected" has no cap; the row prints the count. The bar does not read the Compile probe `CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone`: check it separately.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83828 Candidate 3's bar run 51414103536: only texting-1 and download ran; three shards never got a Mac; texting-1 was slow
+Stability run `51414103536` (app `7b0a736f6`, seed 27800, harness `5d366aa74`) ended 2026-12-23 20:31 UTC as failure, 2 of 9 journeys passed, 0 crashes in what ran.
+
+Not run: shards first-run (setup, voice, crisis), watch and texting-2. Each job's annotation says "The job was not acquired by Runner of type hosted even after multiple attempts" (GitHub capacity, as in F-ci-175). Their fails say nothing about the app, and `storm_mic.sh` still has never run on a Mac. The release build with the overlay harness succeeded.
+
+Ran: download passed (paused 16%, resumed 23%, 105,666 ms); background passed (5 turns, slowest 18,001 ms); texting-1 ran 25 of 25 turns, all answered, 0 crashes, but 7 took over 30 s: turn 2 (32.0 s, one long message), 12 (35.1 s, one long message), 5 (39.1 s, two messages), 4, 14, 19 and 25 (35.8, 64.5, 34.8, 37.0 s, bursts of three). stop-and-new-message fails on turn 5. The Mac alone read 190 and wrote 64 tokens a second. In turn 12 (app turn 17): reading 706 tokens 12.8 s, writing 7.2 s, 11.8 s after the writing. App turns 18 to 21 and 31 also spent 11 to 14.5 s after the writing; the cause is not found. Turn 8's bubble showed a literal `<endturn>` (stand-in mind).
+
+Not rerun: candidate 3's own UI tests don't compile (F-release-27804 on `claude/v15-batch52`) and candidate 4 (`claude/v15-batch69`) replaces it.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
