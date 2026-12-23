@@ -717,3 +717,21 @@ Why: The person, 2026-12-23: 'more alive, more active, more proactive, not react
 Why: The lead's third scripted phone session, 2026-12-23 about 18:25 UTC (~/Amika-Private/logs/d1223k_report.md, device_full2
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## R-27810 Top-quality app: look amazing and work, with a team of experts on it
+The app's look and feel is held to the standard of a top iPhone app, not only its functions. A design team works on it: design-audit (expert audit, spec, references, rubric) and app-pro (builds it). Ideas may be taken from any public app or repository; code and assets are not copied (R-017).
+Why: The user, 2026-12-23: 'let's try to improve the application as much as you can. Let's make this application look amazing
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27852 Home is her, nothing dead on screen, and visual work may ask for its own Mac compiles
+app-pro (claude/v15-app-pro) rebuilds Home so her figure stays in view through a conversation, with the message bar pinned and one today strip; a tab, row or card that can do nothing real on the phone as set up is not shown (no demo people, no 'coming in v2'); one written design language. It may make up to 8 Compile requests on its own branch, one at a time, to see its pictures (an exception to this wave's no-Compile rule for workers). design-audit scores today's app and app-pro's result blind with one rubric. Home's layout faults (scroll, Setup card, Morning hour) moved from ship-fix to app-pro. The crisis card's words, rows and timing stay as they are; only its place may change.
+Why: The lead, 2026-12-23, from the recorded session on the person's iPhone (build 51): her face leaves the screen as soon as
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27853 A reminder the person asked for shows its own words, and she says it in the chat when it comes due
+Default flipped: the banner carries the reminder's words; the app's switch to hide them stays. Due with the app open: a line of hers in the chat, spoken when her voice is on, kept in history. With the app closed the banner opens her on that line. Owner: awake-2, step 6. The person can veto the default.
+Why: The lead, 2026-12-23: on the person's iPhone a reminder came due as the banner 'Amika has a reminder for you.' with the
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
