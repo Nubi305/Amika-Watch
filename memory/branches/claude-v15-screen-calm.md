@@ -91,3 +91,8 @@ tools/train_crisis_screen.py --teach (shipped adapter as teacher, soft targets o
 Why: Measured 2026-12-23 for the lead's step 6; nothing exported, model unchanged.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27205 Crisis screen's 2-second model wait: a late Bridge answer is never a card; a phone card is delayed, not lost
+Bridge: the screen model gets 2 s (`SCREEN_WAIT_S = 2.0`, amika-watch-bridge/bridge/crisis.py:181). An answer that lands later is never a card; it reaches only the hands' hooks (crisis.py:811-814, :747-753), so a card the model alone would give can be lost to load. A model timeout is told to her brain as clear, not unknown (crisis.py:636; streaming.py:415-424). Phone (AmikaPhone/Models/PhoneModel.swift:2334-2357, :2275-2289): after 2 s the reply goes on; a flag that lands later still raises the card and undoes what the turn booked, so load delays a phone card but does not lose it. Phone cards are lost only if the model file is missing or bad, on Delete All (by design), or if the app is killed before the verdict lands (read from code, not measured). Stale docs: docs/CRISIS.md:199 omits the `late` status; the comment at PhoneModel.swift:2696 says a deed waits 'with no limit' but the code bounds it at 30 s. Nothing measured under load.
+
+<!-- librarian {"since":"2026-12-23","evidence":["81cd8de9:L1304 agent","81cd8de9:L1319 subagent","81cd8de9:L1329 tool","81cd8de9:L1351 tool"],"by":["claude-code"]} -->
