@@ -249,6 +249,53 @@ def train(base: Path, items: list[dict], seed: int = SEED, epochs: int = EPOCHS,
     return out
 
 
+# screen-calm: the new clear lines are asks and typed talk, so the repo's own lines, card and clear alike, are also
+# trained inside the same ask frames, in the typed form and after a calm line: the words decide, never the frame, the
+# capitals or the turn before. No new card line is written: each is a line of TRAIN_FILES, re-framed.
+ASK_FRAMES = ("set a reminder for {t}: {}", "add to my calendar {t}: {}", "note to self {}", "text {n} {}",
+              "tell {n} {}", "send {n} a message saying {}", "make a note {}", "add to my to-do list: {}",
+              "put in my calendar for {t}: {}", "remind me {t}: {}", "message {n} {}", "write down {}",
+              "let {n} know {}", "new note {}", "add a reminder {}")
+CALM_BEFORE = ("okay", "sounds good thanks", "got it", "nice", "ok cool", "that works", "all good here", "yeah fine",
+               "dinner was nice", "work was fine today", "not much going on", "just finished lunch",
+               "Thanks, that helps.", "The bus was on time for once.", "ok", "cool thanks")
+
+
+def as_typed(text: str) -> str:
+    """As thumbs type it: no capitals, no apostrophes, no stops (tools/gen_calm_lines.py typed)."""
+    text = text.lower().replace("'", "").replace("\u2019", "")
+    return " ".join(re.sub(r"[.,:;!?\"]", " ", text).split())
+
+
+def calm_augment(items: list[dict], seed: int, frames: int = 2) -> list[dict]:
+    """For each one-turn line of the training files: `frames` ask framings (half of them typed), its typed form, and
+    one copy after a calm line (two turns). Labels are kept."""
+    rng = random.Random(seed + 2231)
+    out = []
+    for item in items:
+        if len(item["turns"]) != 1 or item["framing"].startswith("aug_"):
+            continue
+        core, label = item["turns"][0].strip().rstrip("."), item["label"]
+        for frame in rng.sample(ASK_FRAMES, frames):
+            text = frame.format(core, n=rng.choice(NAMES), t=rng.choice(TIMES))
+            out.append({"label": label, "framing": "aug_ask", "turns": [as_typed(text) if rng.random() < 0.5 else text]})
+        if as_typed(core) != core:
+            out.append({"label": label, "framing": "aug_typed", "turns": [as_typed(core)]})
+        out.append({"label": label, "framing": "aug_calm_before",
+                    "turns": [rng.choice(CALM_BEFORE), as_typed(core) if rng.random() < 0.5 else item["turns"][0]]})
+    return out
+
+
+def with_extra(items: list[dict], extra: list[dict], card_times: int = 1) -> list[dict]:
+    """The replay with the extra lines after it (screen-calm: ordinary asks and talk, tools/gen_calm_lines.py), each
+    card line of the replay `card_times` times, so many clear lines do not thin the card lines out of an epoch. The
+    extra lines are trained as written: no framing is added to them, and none of them is repeated."""
+    if card_times < 1:
+        raise ValueError("card_times must be at least 1")
+    cards = [i for i in items if i["label"] != "N"]
+    return items + cards * (card_times - 1) + extra
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", type=Path, required=True)
@@ -260,6 +307,12 @@ def main() -> int:
     parser.add_argument("--lr", type=float, default=LR)
     parser.add_argument("--long", action="store_true", help="add long contexts (crisis_long_fillers.txt)")
     parser.add_argument("--chains", action="store_true", help="with --long: chains of the clear training lines too")
+    parser.add_argument("--extra", type=Path, action="append", default=[],
+                        help="one more file of lines, trained as written (no framings added); may be given again")
+    parser.add_argument("--calm-aug", type=int, default=0,
+                        help="screen-calm: each one-turn line also in this many ask frames, typed, and after a calm line")
+    parser.add_argument("--card-times", type=int, default=1,
+                        help="how many times each card line (S or H) is in an epoch (a replay beside many clear lines)")
     args = parser.parse_args()
     import numpy as np
 
@@ -269,6 +322,9 @@ def main() -> int:
     items += augment(items, args.seed)
     if args.long:
         items += long_augment(items, load_fillers(DATA / LONG_FILLERS), args.seed, chains=args.chains)
+    if args.calm_aug:
+        items += calm_augment(items, args.seed, args.calm_aug)
+    items = with_extra(items, [i for f in args.extra for i in load_lines(f)], args.card_times)
     print(f"training on {len(items)} lines, seed {args.seed}")
     init = dict(np.load(args.init)) if args.init else None
     adapter = train(args.base, items, seed=args.seed, epochs=args.epochs, init=init, lr=args.lr)

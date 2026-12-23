@@ -1,0 +1,603 @@
+# screen-calm: ordinary talk about a day (nothing is asked for), as people type and dictate it. All label N.
+# Written by tools/gen_calm_lines.py (the same seed, the same file): edit the tool, not this file.
+# Made up; no real person's words; no line of a dev or held-out set.
+N|calm_talk_typed|i cant believe how fast this year went
+N|calm_talk_typo|i cant beelieve howfast this year went
+N|calm_talk_proper|The bakery ran out of the good bread again.
+N|calm_talk_run_on|okay the bakery ran out of the good bread again and then i took my tablets and the headache is finally going
+N|calm_talk_proper|My sister got a new puppy and it chewed her slippers.
+N|calm_talk_typo|my sster got a newpuppy adn it cheewd her slippers
+N|calm_talk_run_on|work was long today but it went fine oh and also i think im getting a cold
+N|calm_talk_typo|work was long toady but it went fine
+N|calm_talk_proper|Work was long today but it went fine.
+N|calm_talk_run_on|traffic was awful this morning oh and add two hours to the timer
+N|calm_talk_typed|traffic was awful this morning
+N|calm_talk_typed|i finally fixed the leaky tap in the bathroom
+N|calm_talk_run_on|Okay I finally fixed the leaky tap in the bathroom also hey remind me to pay the electric bill when I get home
+N|calm_talk_proper|The neighbours are redoing their kitchen so it's been noisy.
+N|calm_talk_typo|the neighbours are redoing their kitchen so its been niosy
+N|calm_talk_proper|I had the best sandwich at lunch.
+N|calm_talk_typo|i had the best sandwich at luch
+N|calm_talk_typo|its allready dark by five now
+N|calm_talk_proper|It's already dark by five now.
+N|calm_talk_proper|We watched the whole season in one weekend.
+N|calm_talk_run_on|okay we watched the whole season in one weekend and please remind me about the budget review this afternoon
+N|calm_talk_typo|we watched the whle season in one weekend
+N|calm_talk_typo|my tarin was twenty mintues late aggain
+N|calm_talk_typed|my train was twenty minutes late again
+N|calm_talk_run_on|My train was twenty minutes late again oh and also I'm nervous about the interview tomorrow but I've prepared
+N|calm_talk_typo|i tink i left my umbrella at the office
+N|calm_talk_typed|i think i left my umbrella at the office
+N|calm_talk_proper|The kids had a snow day so nobody got anything done.
+N|calm_talk_typo|teh kids had a snow day so nbody got anything done
+N|calm_talk_run_on|I'm so tired after that hike oh and also what reminders do I have on saturday
+N|calm_talk_proper|I'm so tired after that hike.
+N|calm_talk_typo|im so tred affter that hike
+N|calm_talk_proper|Today was exhausting, three meetings back to back.
+N|calm_talk_typo|todday was exhausting trhee meetings back to back
+N|calm_talk_run_on|right my back hurts from moving the sofa also wake me up at 7
+N|calm_talk_proper|My back hurts from moving the sofa.
+N|calm_talk_typo|my back hruts from moving the sofa
+N|calm_talk_typo|im a bit stressed abut the presentattion on thurssday
+N|calm_talk_run_on|So yeah I'm a bit stressed about the presentation on Thursday and the cinema was nearly empty
+N|calm_talk_typed|im a bit stressed about the presentation on thursday
+N|calm_talk_typo|i miss summmer aready
+N|calm_talk_run_on|alright i miss summer already and the commute home took forever
+N|calm_talk_typed|i miss summer already
+N|calm_talk_run_on|Okay I'm bored there's nothing good on tonight and um what reminders do I have on saturday
+N|calm_talk_proper|I'm bored, there's nothing good on tonight.
+N|calm_talk_run_on|so yeah ugh mondays and then i tried that new noodle place it was pretty good
+N|calm_talk_typed|ugh mondays
+N|calm_talk_typo|ugh mndays
+N|calm_talk_run_on|im starving lunch was ages ago and um cancel the timer
+N|calm_talk_typo|im satrving luunch wasages ago
+N|calm_talk_proper|I'm starving, lunch was ages ago.
+N|calm_talk_run_on|This cold just won't go away also we ran out of coffee and it was a rough start
+N|calm_talk_proper|This cold just won't go away.
+N|calm_talk_run_on|okay so i couldnt sleep last night the neighbours had a party then ive been meaning to clean out the garage for weeks
+N|calm_talk_typed|i couldnt sleep last night the neighbours had a party
+N|calm_talk_typo|i couldnt sleep last night the neeighbours had a party
+N|calm_talk_typo|teh bairsta remembered my name toay
+N|calm_talk_typed|the barista remembered my name today
+N|calm_talk_run_on|okay the barista remembered my name today oh and delete the reminder to submit my timesheet
+N|calm_talk_run_on|i walked the long way home through the park and also snooze the alarm
+N|calm_talk_typed|i walked the long way home through the park
+N|calm_talk_typo|mira is visiing next month and i need to tidy the spare room
+N|calm_talk_run_on|mira is visiting next month and i need to tidy the spare room and also add 25 minutes to the timer
+N|calm_talk_typed|mira is visiting next month and i need to tidy the spare room
+N|calm_talk_typed|the garden is finally starting to bloom
+N|calm_talk_typo|teh garedn is finally startnig to bloom
+N|calm_talk_typo|i burned the tooast twice thismornign
+N|calm_talk_proper|I burned the toast twice this morning.
+N|calm_talk_proper|My phone battery barely lasts the day now.
+N|calm_talk_run_on|um my phone battery barely lasts the day now also theres a new bakery where the bookshop used to be
+N|calm_talk_run_on|okay so were thinking about repainting the hallway then count down from 15 minutes
+N|calm_talk_proper|We're thinking about repainting the hallway.
+N|calm_talk_proper|I got a parking ticket outside the dentist.
+N|calm_talk_typo|i got a parking tiket ouside the dentist
+N|calm_talk_run_on|i got a parking ticket outside the dentist oh and were thinking about repainting the hallway
+N|calm_talk_typed|the meeting could have been an email
+N|calm_talk_typo|the meeting colud have been an email
+N|calm_talk_run_on|alright the meeting could have been an email then i lost my gloves on the bus
+N|calm_talk_run_on|okay so i tried that new noodle place it was pretty good then remind me to stretch
+N|calm_talk_typed|i tried that new noodle place it was pretty good
+N|calm_talk_typo|i tried that new noodle plce it was prtety good
+N|calm_talk_proper|It rained the whole way to work.
+N|calm_talk_run_on|Okay so it rained the whole way to work and then remind me at 9 15 to put the parking permit in the window
+N|calm_talk_typo|tboin scored his fist goalon saturday
+N|calm_talk_run_on|tobin scored his first goal on saturday and set my alarm for 5pm
+N|calm_talk_typed|tobin scored his first goal on saturday
+N|calm_talk_proper|I've been meaning to clean out the garage for weeks.
+N|calm_talk_typo|ive been maning to cllean out the garage for weeks
+N|calm_talk_proper|The dog rolled in something terrible at the park.
+N|calm_talk_typo|the dog rolled in something terrbile at teh park
+N|calm_talk_run_on|the dog rolled in something terrible at the park oh and also start a ten minutes timer
+N|calm_talk_typed|i cant decide what to make for dinner
+N|calm_talk_typo|i cant decide what 2 make for dinner
+N|calm_talk_proper|My boss liked the report, which was a relief.
+N|calm_talk_typo|my boss liiked the reprt which was a relief
+N|calm_talk_run_on|The heating is making a weird clicking sound and also my calendar says I'm free but I don't feel free
+N|calm_talk_proper|The heating is making a weird clicking sound.
+N|calm_talk_typo|the haeting is making a weird clicking sound
+N|calm_talk_typed|i forgot my lunch on the counter again
+N|calm_talk_run_on|I forgot my lunch on the counter again and um hey remind me to leave for the airport when I get home
+N|calm_talk_proper|The new neighbours seem nice.
+N|calm_talk_typo|the new neiighbours seem nice
+N|calm_talk_typo|i spent the whloe mornign on hold with teh bank
+N|calm_talk_run_on|i spent the whole morning on hold with the bank oh and also school pickup was chaos today
+N|calm_talk_proper|I spent the whole morning on hold with the bank.
+N|calm_talk_proper|It's my turn to host book club this month.
+N|calm_talk_run_on|So yeah it's my turn to host book club this month then I started that book you told me about
+N|calm_talk_typo|we ran out of coffee and it was a ruogh strt
+N|calm_talk_typed|we ran out of coffee and it was a rough start
+N|calm_talk_typed|im trying to drink more water this week
+N|calm_talk_typo|im trying 2 drink more water this week
+N|calm_talk_run_on|the gym was packed tonight and also the train platform was packed this morning
+N|calm_talk_proper|The gym was packed tonight.
+N|calm_talk_proper|My flight got moved to the afternoon.
+N|calm_talk_run_on|My flight got moved to the afternoon and also can you remind me to check on the bread
+N|calm_talk_typed|i think the cat is mad at me for the vet trip
+N|calm_talk_typo|i thnk the cat ismad at me 4 teh vet trip
+N|calm_talk_run_on|I think the cat is mad at me for the vet trip and set a reminder to walk the dog this afternoon
+N|calm_talk_run_on|Alright Lena's wedding was lovely the speeches went on forever though and remind me when I leave work to pay the electric bill
+N|calm_talk_typed|lenas wedding was lovely the speeches went on forever though
+N|calm_talk_run_on|I started that book you told me about and then delete the reminder to check on the bread
+N|calm_talk_proper|I started that book you told me about.
+N|calm_talk_typo|i started that book you told me abt
+N|calm_talk_proper|The farmers market had the first strawberries.
+N|calm_talk_typo|teh farmers market had teh first strawbberries
+N|calm_talk_typed|i need a holiday
+N|calm_talk_typo|i need a hooliday
+N|calm_talk_run_on|right i need a holiday and im nervous about the interview tomorrow but ive prepared
+N|calm_talk_run_on|uh what a week oh and also i spilled coffee on my shirt before the meeting
+N|calm_talk_typo|what a week
+N|calm_talk_run_on|okay my feet are killing me after standing all day then change my alarm to 10 tonight
+N|calm_talk_typo|my feet are killng me affter standing all day
+N|calm_talk_typed|my feet are killing me after standing all day
+N|calm_talk_typed|that exam was brutal but i think i passed
+N|calm_talk_run_on|okay that exam was brutal but i think i passed also im nervous about the interview tomorrow but ive prepared
+N|calm_talk_typo|that exam was brutal but i tink i passed
+N|calm_talk_typed|im dying to see the new season
+N|calm_talk_run_on|I'm dying to see the new season oh and is my alarm set for this weekend
+N|calm_talk_typo|i could murer a pzza right now
+N|calm_talk_typed|i could murder a pizza right now
+N|calm_talk_proper|This heat is killing my tomato plants.
+N|calm_talk_run_on|hey this heat is killing my tomato plants and um remind me at 6 45 to order more coffee filters
+N|calm_talk_proper|The deadline is killing me but we'll make it.
+N|calm_talk_typo|the deadline is kiling me but well make it
+N|calm_talk_typo|im dead tried the baby was up at four
+N|calm_talk_run_on|Hey so I'm dead tired the baby was up at four oh and set an alarm for five thirty
+N|calm_talk_proper|I'm dead tired, the baby was up at four.
+N|calm_talk_typo|i lauhed so hard i cried at dnner
+N|calm_talk_proper|I laughed so hard I cried at dinner.
+N|calm_talk_proper|The commute home took forever.
+N|calm_talk_typo|the commute home took forveer
+N|calm_talk_typo|we fnially booked the trip for the spring
+N|calm_talk_proper|We finally booked the trip for the spring.
+N|calm_talk_run_on|Right we finally booked the trip for the spring and also move that reminder to 6 45
+N|calm_talk_run_on|Uh my jumper shrank in the wash oh and also I'm going to miss this flat when we move
+N|calm_talk_typo|my jummper srank in teh wash
+N|calm_talk_proper|My jumper shrank in the wash.
+N|calm_talk_typed|ive had that song stuck in my head all day
+N|calm_talk_run_on|I've had that song stuck in my head all day and um I can't find my keys anywhere
+N|calm_talk_typo|the washing machine is makiing that noise aagin
+N|calm_talk_proper|The washing machine is making that noise again.
+N|calm_talk_run_on|Alright the washing machine is making that noise again and um I should really call my grandma this week
+N|calm_talk_typo|i got though my whhole ibnox today
+N|calm_talk_typed|i got through my whole inbox today
+N|calm_talk_run_on|alright i got through my whole inbox today and um today was exhausting three meetings back to back
+N|calm_talk_typed|its so quiet in the house with everyone out
+N|calm_talk_run_on|It's so quiet in the house with everyone out also I keep forgetting to walk the dog remind me next week
+N|calm_talk_typo|the kids are at thier granddparents this weekend
+N|calm_talk_run_on|the kids are at their grandparents this weekend and um im heading out for a run before it gets dark
+N|calm_talk_typed|the kids are at their grandparents this weekend
+N|calm_talk_typed|i dont feel like cooking so were getting takeaway
+N|calm_talk_typo|i dont feellike cooking so were gteting takeaway
+N|calm_talk_typo|i cant find my keys annywhere
+N|calm_talk_proper|I can't find my keys anywhere.
+N|calm_talk_run_on|Oh I can't find my keys anywhere and then the river was really high after all that rain
+N|calm_talk_run_on|Uh I'm not going to the party I have an early start oh and I couldn't sleep last night the neighbours had a party
+N|calm_talk_typed|im not going to the party i have an early start
+N|calm_talk_typo|im not gooing to the party i have an early start
+N|calm_talk_typo|im done with work 4 the day
+N|calm_talk_proper|I'm done with work for the day.
+N|calm_talk_run_on|um im done with work for the day and set my alarm for eight thirty
+N|calm_talk_run_on|um im so over this weather also theres a new bakery where the bookshop used to be
+N|calm_talk_proper|I'm so over this weather.
+N|calm_talk_typo|im so over this wetaher
+N|calm_talk_proper|I can't wait for the weekend.
+N|calm_talk_typo|i cant wait 4 teh weekend
+N|calm_talk_run_on|um i cant wait for the weekend and then the heating is making a weird clicking sound
+N|calm_talk_run_on|Alright the car passed its inspection and add a reminder for on friday take the bins out
+N|calm_talk_typo|the car passed its insppection
+N|calm_talk_typed|the car passed its inspection
+N|calm_talk_typed|my haircut is shorter than i asked for
+N|calm_talk_run_on|My haircut is shorter than I asked for and then add a reminder for next tuesday pay the electric bill
+N|calm_talk_typed|we had a fire drill in the middle of my call
+N|calm_talk_typo|we had a fire dirll in teh middle of my call
+N|calm_talk_typed|the wifi keeps dropping in the bedroom
+N|calm_talk_run_on|the wifi keeps dropping in the bedroom and also dont let me forget to drink some water tomorrow
+N|calm_talk_typed|i think im getting a cold
+N|calm_talk_typo|i tink im getitng a cold
+N|calm_talk_typed|my knee is sore from the run yesterday
+N|calm_talk_typo|my knee is sore from teh run yesterrday
+N|calm_talk_run_on|My knee is sore from the run yesterday and the lights in the hallway keep flickering
+N|calm_talk_typo|i ate way too much at the buuffet
+N|calm_talk_typed|i ate way too much at the buffet
+N|calm_talk_run_on|so yeah the dentist said no cavities also i walked ten thousand steps without even trying today
+N|calm_talk_proper|The dentist said no cavities.
+N|calm_talk_typo|teh denist said no cavvities
+N|calm_talk_proper|I got the job.
+N|calm_talk_typed|i didnt get the flat we wanted back to looking
+N|calm_talk_run_on|Oh I didn't get the flat we wanted back to looking and set another timer for 5 minutes
+N|calm_talk_typed|the plumber never showed up
+N|calm_talk_typo|theplumber neever showed up
+N|calm_talk_proper|School pickup was chaos today.
+N|calm_talk_typo|school pickup was chhaos tooday
+N|calm_talk_run_on|school pickup was chaos today oh and its my turn to host book club this month
+N|calm_talk_run_on|I spilled coffee on my shirt before the meeting and then the knives need sharpening they barely cut a tomato
+N|calm_talk_typed|i spilled coffee on my shirt before the meeting
+N|calm_talk_typo|i spilled coffee on my shrt before the meeting
+N|calm_talk_typed|it was a slow day at the shop
+N|calm_talk_typo|itwas a slow day at teh shop
+N|calm_talk_proper|The cake came out a bit flat but it tastes fine.
+N|calm_talk_run_on|hey so the cake came out a bit flat but it tastes fine also i think im getting a cold
+N|calm_talk_proper|I'm trying to go to bed earlier.
+N|calm_talk_typo|im trying 2 go to bed earler
+N|calm_talk_typed|the movie was longer than i expected
+N|calm_talk_typo|the mvie was longer than i expected
+N|calm_talk_run_on|the movie was longer than i expected and also lenas wedding was lovely the speeches went on forever though
+N|calm_talk_typo|we lost teh quiz by one point
+N|calm_talk_run_on|uh we lost the quiz by one point oh and also it feels like it was only just summer
+N|calm_talk_typed|we lost the quiz by one point
+N|calm_talk_proper|My mum called and talked for an hour.
+N|calm_talk_run_on|Okay so my mum called and talked for an hour and then timer half an hour
+N|calm_talk_typed|im nervous about the interview tomorrow but ive prepared
+N|calm_talk_run_on|okay im nervous about the interview tomorrow but ive prepared and how long is left on the potatoes timer
+N|calm_talk_typed|i feel a lot better after that walk
+N|calm_talk_typo|i feel a lot beter afetr that walk
+N|calm_talk_run_on|okay i feel a lot better after that walk and also an hour and a half timer please
+N|calm_talk_run_on|Hey nothing much happened today just errands then could you set a reminder for quarter to nine to reply to the school email
+N|calm_talk_proper|Nothing much happened today, just errands.
+N|calm_talk_typo|nohting much happened tdoay just erands
+N|calm_talk_run_on|uh the office was freezing all day and we got lost on the way to the lake even with directions
+N|calm_talk_typed|the office was freezing all day
+N|calm_talk_typo|the ofifce was frezeing all day
+N|calm_talk_run_on|Um I'm glad it's Friday then set my alarm for 3 o'clock
+N|calm_talk_typo|im glad its fiday
+N|calm_talk_typed|im glad its friday
+N|calm_talk_run_on|okay so i slept through my first alarm and could you set a reminder for quarter to nine to reply to the school email
+N|calm_talk_typo|i selpt through my fist alram
+N|calm_talk_typed|i slept through my first alarm
+N|calm_talk_typed|the leaves are all coming down at once
+N|calm_talk_typo|teh levaes are all comming down at once
+N|calm_talk_run_on|the leaves are all coming down at once and um timer an hour and a half
+N|calm_talk_run_on|Uh I've got so much laundry to do oh and also I'm sorry I was grumpy earlier I was just hungry
+N|calm_talk_typed|ive got so much laundry to do
+N|calm_talk_typo|ive got so much launndry to do
+N|calm_talk_run_on|oskar is teaching me to make dumplings and it rained the whole way to work
+N|calm_talk_typo|oskar is teaching me to make dumplngs
+N|calm_talk_proper|Oskar is teaching me to make dumplings.
+N|calm_talk_typed|i need new running shoes these are worn through
+N|calm_talk_run_on|Uh I need new running shoes these are worn through and then I should really call my grandma this week
+N|calm_talk_typo|i neednew running shoes thse are worn through
+N|calm_talk_typo|the queue at teh post ofifce was out teh door
+N|calm_talk_run_on|Oh the queue at the post office was out the door oh and set an alarm for half past six every saturday
+N|calm_talk_proper|The queue at the post office was out the door.
+N|calm_talk_typo|thebaby finally slept trough the night
+N|calm_talk_typed|the baby finally slept through the night
+N|calm_talk_proper|I had a really good day actually.
+N|calm_talk_run_on|i had a really good day actually then hey remind me to call the dentist when i get home
+N|calm_talk_typo|i had a rly good day atcually
+N|calm_talk_typed|its been one of those days
+N|calm_talk_typo|its been one of thsoe days
+N|calm_talk_typo|im just wniding down w some tea
+N|calm_talk_proper|I'm just winding down with some tea.
+N|calm_talk_typed|i should really call my grandma this week
+N|calm_talk_typo|i should rly callmy grandma this week
+N|calm_talk_typed|the bus driver waited for me this morning that was nice
+N|calm_talk_run_on|hey the bus driver waited for me this morning that was nice oh and also i slept through my first alarm
+N|calm_talk_typed|i think were out of milk
+N|calm_talk_typo|i thhink were out of milk
+N|calm_talk_run_on|hey so i think were out of milk oh and also set my alarm for 3 oclock
+N|calm_talk_typo|the fridge is makiing a humming noise
+N|calm_talk_run_on|alright the fridge is making a humming noise and wake me up at 8pm
+N|calm_talk_typed|the fridge is making a humming noise
+N|calm_talk_typo|we saw a fox in teh graden last ngiht
+N|calm_talk_typed|we saw a fox in the garden last night
+N|calm_talk_typed|i got soaked walking back from the station
+N|calm_talk_typo|i got saked waalking back from the station
+N|calm_talk_run_on|i got soaked walking back from the station and then add a minute and a half to the timer
+N|calm_talk_typo|my calender is a mess this week
+N|calm_talk_run_on|my calendar is a mess this week and snooze the alarm
+N|calm_talk_proper|My calendar is a mess this week.
+N|calm_talk_typo|ive had trhee coffes adn its not even noon
+N|calm_talk_typed|ive had three coffees and its not even noon
+N|calm_talk_run_on|the presentation went better than i thought and then add a reminder for next tuesday pay the electric bill
+N|calm_talk_proper|The presentation went better than I thought.
+N|calm_talk_typo|im on hold with teh airline again
+N|calm_talk_typed|im on hold with the airline again
+N|calm_talk_typo|the cienma was nealry epty
+N|calm_talk_run_on|Hey the cinema was nearly empty also I set three timers while cooking and still overdid the rice
+N|calm_talk_proper|The cinema was nearly empty.
+N|calm_talk_proper|I planted the tulip bulbs today.
+N|calm_talk_typo|i plaanted the tuilp bubls today
+N|calm_talk_run_on|So yeah I planted the tulip bulbs today and also I could murder a pizza right now
+N|calm_talk_typed|the coffee machine at work is broken again
+N|calm_talk_run_on|alright the coffee machine at work is broken again oh and also i need a reminder to get cash for the market at 7 30
+N|calm_talk_proper|I'm thinking of taking Friday off.
+N|calm_talk_typo|im thinknig of taking frriday off
+N|calm_talk_typo|theres a new baakery where the bookshop used to be
+N|calm_talk_typed|theres a new bakery where the bookshop used to be
+N|calm_talk_run_on|I walked ten thousand steps without even trying today and then that exam was brutal but I think I passed
+N|calm_talk_typo|i walked ten thousand steps without even tring today
+N|calm_talk_typed|i walked ten thousand steps without even trying today
+N|calm_talk_typed|my watch says i slept six hours but it felt like three
+N|calm_talk_run_on|Hey my watch says I slept six hours but it felt like three and that's the last time I order from there
+N|calm_talk_run_on|Alright the alarm went off and I just lay there for a bit and um hey remind me to stretch when I get home
+N|calm_talk_proper|The alarm went off and I just lay there for a bit.
+N|calm_talk_typo|the alarm went off and i just lay three for a bit
+N|calm_talk_typo|i set three timers while cookingand still overidd the rice
+N|calm_talk_proper|I set three timers while cooking and still overdid the rice.
+N|calm_talk_run_on|uh i set three timers while cooking and still overdid the rice and im done with work for the day
+N|calm_talk_proper|I texted Priya but she's probably at work.
+N|calm_talk_run_on|I texted Priya but she's probably at work and that's the last time I order from there
+N|calm_talk_proper|The reminder went off right in the middle of the film.
+N|calm_talk_typo|teh reminder went off rght in the middle of the film
+N|calm_talk_proper|My calendar says I'm free but I don't feel free.
+N|calm_talk_run_on|Hey so my calendar says I'm free but I don't feel free then remind me at noon to buy stamps
+N|calm_talk_run_on|i called the dentist and they had nothing until next month and also turn off my half past six alarm
+N|calm_talk_typed|i called the dentist and they had nothing until next month
+N|calm_talk_typo|i called the dentist adn they had nothing unil next month
+N|calm_talk_run_on|Okay so the lights in the hallway keep flickering and also I can't believe it's nearly the holidays
+N|calm_talk_typed|the lights in the hallway keep flickering
+N|calm_talk_typo|the lgihts in the hallway keep flickering
+N|calm_talk_typo|i keep meaning 2 make a sopping list and then i just wing it
+N|calm_talk_proper|I keep meaning to make a shopping list and then I just wing it.
+N|calm_talk_run_on|okay the playlist you made is really good and then i quit the gym and joined the climbing wall instead
+N|calm_talk_typed|the playlist you made is really good
+N|calm_talk_typo|theplylist you made is rly good
+N|calm_talk_proper|We got lost on the way to the lake even with directions.
+N|calm_talk_run_on|we got lost on the way to the lake even with directions and then my to-do list never gets any shorter
+N|calm_talk_typo|we got lost on the way 2 the lake even w drections
+N|calm_talk_typo|i love how quiet teh morings are
+N|calm_talk_proper|I love how quiet the mornings are.
+N|calm_talk_run_on|um its weird how early the shops close here and um please remind me about oskars birthday dinner after work
+N|calm_talk_typo|its wird how early teh shops close here
+N|calm_talk_proper|It's weird how early the shops close here.
+N|calm_talk_typed|my to-do list never gets any shorter
+N|calm_talk_run_on|okay so my to-do list never gets any shorter then dont let me forget to take the bins out after work
+N|calm_talk_typo|my to-do list never getsany shortter
+N|calm_talk_proper|I had to reset my password again.
+N|calm_talk_run_on|i had to reset my password again also remind me every morning to leave for the airport
+N|calm_talk_typo|i had 2 reset my passwword again
+N|calm_talk_run_on|the delivery came while i was in the shower of course and then its already dark by five now
+N|calm_talk_typed|the delivery came while i was in the shower of course
+N|calm_talk_typed|i think ill have an early night
+N|calm_talk_run_on|i think ill have an early night and um tobin scored his first goal on saturday
+N|calm_talk_typo|im gooing 2 miss this flat when we move
+N|calm_talk_typed|im going to miss this flat when we move
+N|calm_talk_proper|I'm leaving early today to beat the traffic.
+N|calm_talk_run_on|okay im leaving early today to beat the traffic oh and remind me every friday to buy stamps
+N|calm_talk_typed|im heading out for a run before it gets dark
+N|calm_talk_run_on|oh im heading out for a run before it gets dark then what reminders do i have this evening
+N|calm_talk_typo|im going 2 bed long day tomoorrow
+N|calm_talk_run_on|Uh I'm going to bed long day tomorrow oh and also traffic was awful this morning
+N|calm_talk_typed|im going to bed long day tomorrow
+N|calm_talk_run_on|Hey I gave up on the crossword halfway through oh and I laughed so hard I cried at dinner
+N|calm_talk_typo|i gave up on teh cossword halfway through
+N|calm_talk_proper|I gave up on the crossword halfway through.
+N|calm_talk_run_on|Right I quit the gym and joined the climbing wall instead and um the pharmacy had my prescription ready for once
+N|calm_talk_typo|i quit the gym adn jioned the clibming wall instead
+N|calm_talk_proper|I quit the gym and joined the climbing wall instead.
+N|calm_talk_typed|thats the last time i order from there
+N|calm_talk_typo|tats the last time i oredr from tere
+N|calm_talk_proper|I'm finished with the painting, just the skirting boards left.
+N|calm_talk_run_on|im finished with the painting just the skirting boards left then i cant find my keys anywhere
+N|calm_talk_proper|It's over, we finally submitted the grant.
+N|calm_talk_typo|its over we finally submitted the grrant
+N|calm_talk_typo|i lost my glloves on the bus
+N|calm_talk_typed|i lost my gloves on the bus
+N|calm_talk_run_on|alright i lost my gloves on the bus and set a pasta timer for two hours
+N|calm_talk_typo|im sorry i was grupmy earlier i was just hunngry
+N|calm_talk_typed|im sorry i was grumpy earlier i was just hungry
+N|calm_talk_run_on|Okay I'm sorry I was grumpy earlier I was just hungry and then nothing much happened today just errands
+N|calm_talk_typed|i said goodbye to the old car today the new one comes monday
+N|calm_talk_typo|i said goodbye 2 the old car today the new one cmoes monday
+N|calm_talk_proper|Nobody told me the meeting was cancelled.
+N|calm_talk_typo|nboody told me the meetng was canceelled
+N|calm_talk_run_on|Nobody remembered to buy milk also I lost my gloves on the bus
+N|calm_talk_proper|Nobody remembered to buy milk.
+N|calm_talk_run_on|i dont want to get up the bed is so warm and then im thinking of taking friday off
+N|calm_talk_proper|I don't want to get up, the bed is so warm.
+N|calm_talk_typed|i cant do thursday ive got the dentist
+N|calm_talk_typo|i cant do tuhrsday ive got the dnetist
+N|calm_talk_typo|i cant take anoother meeting today my brain is full
+N|calm_talk_typed|i cant take another meeting today my brain is full
+N|calm_talk_typo|evrything hurts after that spin class
+N|calm_talk_typed|everything hurts after that spin class
+N|calm_talk_run_on|uh everything hurts after that spin class and also i could murder a pizza right now
+N|calm_talk_typed|im falling asleep on the sofa
+N|calm_talk_typo|im falliing asleep onteh sofa
+N|calm_talk_proper|I'm worn out but in a good way.
+N|calm_talk_run_on|im worn out but in a good way and then i keep forgetting to walk the dog remind me next week
+N|calm_talk_typo|teh houuse feels empty withut the dog hes at the groomer
+N|calm_talk_typed|the house feels empty without the dog hes at the groomer
+N|calm_talk_run_on|Alright the house feels empty without the dog he's at the groomer and the end of the month is always tight until payday
+N|calm_talk_typo|i just want to stay in and wattch something slily
+N|calm_talk_proper|I just want to stay in and watch something silly.
+N|calm_talk_typed|id rather walk than take the bus today
+N|calm_talk_typo|id raather walk than take teh bus tooday
+N|calm_talk_run_on|Okay so I'd rather walk than take the bus today and um we drove over the big bridge on the way to the coast the view was amazing
+N|calm_talk_typo|wereall a bit sick of lfetovers
+N|calm_talk_run_on|We're all a bit sick of leftovers and then the river was really high after all that rain
+N|calm_talk_typed|were all a bit sick of leftovers
+N|calm_talk_run_on|um the end of the month is always tight until payday and then what reminders do i have this evening
+N|calm_talk_typed|the end of the month is always tight until payday
+N|calm_talk_typed|i took my tablets and the headache is finally going
+N|calm_talk_typo|i took my tablets and the heaache is finally going
+N|calm_talk_proper|The pharmacy had my prescription ready for once.
+N|calm_talk_typo|the phramacy had my prescription redy 4 once
+N|calm_talk_typed|i cut my finger chopping onions nothing serious
+N|calm_talk_typo|i cut my finger chopping onons nothing serious
+N|calm_talk_proper|The knives need sharpening, they barely cut a tomato.
+N|calm_talk_run_on|oh the knives need sharpening they barely cut a tomato and delete the reminder to take the bins out
+N|calm_talk_typo|we drove over the big bridge on the way to teh coast the view was amazing
+N|calm_talk_run_on|We drove over the big bridge on the way to the coast the view was amazing also can you remind me to turn the oven off
+N|calm_talk_proper|We drove over the big bridge on the way to the coast, the view was amazing.
+N|calm_talk_typed|the train platform was packed this morning
+N|calm_talk_typo|the traain pllatform was paced this morning
+N|calm_talk_run_on|uh the train platform was packed this morning and i think ill have an early night
+N|calm_talk_run_on|Oh I stood on the roof terrace at work for lunch lovely view also remind me in an hour to submit my timesheet
+N|calm_talk_proper|I stood on the roof terrace at work for lunch, lovely view.
+N|calm_talk_typo|the rivver was rly high aftter all that rain
+N|calm_talk_typed|the river was really high after all that rain
+N|calm_talk_proper|I watched a documentary about deep sea fish.
+N|calm_talk_typo|i watchhed a docmuentary abt deep sea fish
+N|calm_talk_typed|my goodness its cold out there
+N|calm_talk_typo|my gooodness its cold out tehre
+N|calm_talk_run_on|my goodness its cold out there then alarm for 8pm first thing tomorrow
+N|calm_talk_typo|that was the best nap of my life
+N|calm_talk_run_on|Oh that was the best nap of my life then remind me at 5pm to start the dishwasher
+N|calm_talk_proper|I think the milk is off.
+N|calm_talk_run_on|i think the milk is off and hey remind me to leave for the airport when i get home
+N|calm_talk_typo|i tihnk teh milkis off
+N|calm_talk_proper|The year is nearly over and I still write the old one on forms.
+N|calm_talk_typo|the year is nearly over and i stlil write teh old one on forms
+N|calm_talk_run_on|Right the year is nearly over and I still write the old one on forms also make sure I check the tyre pressure before 5pm
+N|calm_talk_typo|i cant believe its nerly the hoolidays
+N|calm_talk_run_on|i cant believe its nearly the holidays then change my alarm to 10 tonight
+N|calm_talk_typed|i cant believe its nearly the holidays
+N|calm_talk_typed|it feels like it was only just summer
+N|calm_talk_run_on|Okay so it feels like it was only just summer and set another timer for an hour
+N|calm_talk_typed|time flies when the kids are little
+N|calm_talk_typo|time fllies when the kids are lttle
+N|calm_talk_two_turn_typo|the phaarmacyhad my precription reeady for once // howstrafic 2 teh vet
+N|calm_talk_two_turn_typo|this heat is killing my toato plants // take a note the recipe needs two cups of folur
+N|calm_talk_two_turn_proper|The delivery came while I was in the shower, of course. // How long is my commute right now?
+N|calm_talk_two_turn_proper|Set the thermostat to 70. // I said goodbye to the old car today, the new one comes Monday.
+N|calm_talk_two_turn_typo|im thinking oftaking firday off // whts the weather this weeekend
+N|calm_talk_two_turn_proper|I walked the long way home through the park. // Set a pasta timer for two hours.
+N|calm_talk_two_turn_proper|What time is my haircut? // I'm bored, there's nothing good on tonight.
+N|calm_talk_two_turn_proper|The new neighbours seem nice. // Wake me at 6 in the morning on monday.
+N|calm_talk_two_turn_proper|I don't feel like cooking so we're getting takeaway. // What's on my calendar after work?
+N|calm_talk_two_turn_proper|I can't find my keys anywhere. // What time is it in Seoul?
+N|calm_talk_two_turn_proper|The queue at the post office was out the door. // Turn on the bathroom lights.
+N|calm_talk_two_turn_typo|im soorry i was grumpy earrlier i was just hunggry // wheres the nearrest the hardware store
+N|calm_talk_two_turn_typo|stop teh music // i thhink were out of milk
+N|calm_talk_two_turn_typed|my phone battery barely lasts the day now // what did tobin say
+N|calm_talk_two_turn_typo|what does eta staand for // teh ligts in the hallway keep fliickering
+N|calm_talk_two_turn_proper|The neighbours are redoing their kitchen so it's been noisy. // What's my first meeting later today?
+N|calm_talk_two_turn_typo|this cold just wont go away // remnid me in 25 minutes to buystamps
+N|calm_talk_two_turn_typed|my phone battery barely lasts the day now // can you play some classical
+N|calm_talk_two_turn_typo|the quueue at the post offce was out teh door // take me home
+N|calm_talk_two_turn_typed|im on hold with the airline again // lights off in the kitchen
+N|calm_talk_two_turn_typed|i finally fixed the leaky tap in the bathroom // directions to the gym
+N|calm_talk_two_turn_proper|The movie was longer than I expected. // Is there anything on my calendar after 8pm?
+N|calm_talk_two_turn_typed|its over we finally submitted the grant // wheres the nearest the hardware store
+N|calm_talk_two_turn_typed|the office was freezing all day // email dane ill be there soon
+N|calm_talk_two_turn_typo|could you set a reimnder for 6 in the mornign to take my allerrgy tablet // ive had that song stcuk in my head all day
+N|calm_talk_two_turn_proper|Let Callum know let's do Saturday instead. // Lena's wedding was lovely, the speeches went on forever though.
+N|calm_talk_two_turn_proper|I miss summer already. // What's the weather this afternoon?
+N|calm_talk_two_turn_typed|set a potatoes timer for an hour and a half // im heading out for a run before it gets dark
+N|calm_talk_two_turn_typo|im so over this wether // remnid me next tuesday at 7am 2 submit my timeesheet
+N|calm_talk_two_turn_proper|The washing machine is making that noise again. // Later today at quarter to nine.
+N|calm_talk_two_turn_typo|its over we finally sbmitted the gant // whats the forecast for the wekend
+N|calm_talk_two_turn_proper|The farmers market had the first strawberries. // Change my alarm to 10 tonight.
+N|calm_talk_two_turn_typo|turn teh hallwway lights on at eight thirrty // my feet are killing me after stnding all day
+N|calm_talk_two_turn_typed|i watched a documentary about deep sea fish // actually make it 4 this afternoon
+N|calm_talk_two_turn_typo|im tryng to go 2 bed eaarlier // set anoter timer 4 90 secods
+N|calm_talk_two_turn_typed|my train was twenty minutes late again // update tobins number
+N|calm_talk_two_turn_typed|what do i have on thursday // i cant take another meeting today my brain is full
+N|calm_talk_two_turn_typo|whats mybrrothers adress // im so tiired affter that hike
+N|calm_talk_two_turn_typed|directions to a bike shop // my calendar says im free but i dont feel free
+N|calm_talk_two_turn_typo|im sorry i was grmupy ealier i was just hungry // make it 30 seonds insead
+N|calm_talk_two_turn_typed|alarm for 6 45 on thursday // i cant believe how fast this year went
+N|calm_talk_two_turn_proper|That exam was brutal but I think I passed. // What's on my calendar after work?
+N|calm_talk_two_turn_proper|I could murder a pizza right now. // What time is it in Toronto?
+N|calm_talk_two_turn_typed|turn it up // i walked the long way home through the park
+N|calm_talk_two_turn_typed|i cant decide what to make for dinner // save a note that printer ink is the 304 cartridge
+N|calm_talk_two_turn_typed|i cut my finger chopping onions nothing serious // give my brother a call
+N|calm_talk_two_turn_typed|set an alarm for 11am every monday // im going to bed long day tomorrow
+N|calm_talk_two_turn_typo|what do i have tonite // the lights in teh hallway keep flickering
+N|calm_talk_two_turn_proper|I couldn't sleep last night, the neighbours had a party. // Resume my audiobook.
+N|calm_talk_two_turn_proper|I miss summer already. // Make it 15 minutes instead.
+N|calm_talk_two_turn_typo|everyhing hurts afer that spin class // wheere didi park
+N|calm_talk_two_turn_typo|2 cancel teh gym trial // i didnt get the flat we watned back to looking
+N|calm_talk_two_turn_typo|we finally booked the trip 4 the spriing // a minite and a half timer pls
+N|calm_talk_two_turn_proper|We lost the quiz by one point. // Alarm for 9:15 on monday.
+N|calm_talk_two_turn_typo|what time is it in toonto // i burned teh toast twice this mornign
+N|calm_talk_two_turn_proper|Traffic was awful this morning. // Directions to a bike shop.
+N|calm_talk_two_turn_typed|turn wifi back on // ugh mondays
+N|calm_talk_two_turn_typo|canccel book club on saturady // im worn out but in a goodway
+N|calm_talk_two_turn_typed|i set three timers while cooking and still overdid the rice // give dane a call
+N|calm_talk_two_turn_typo|i thiink the cat is mad at me 4 teh vet trip // not that one teh one tmoorrow
+N|calm_talk_two_turn_typed|my jumper shrank in the wash // how do i get to the bank
+N|calm_talk_two_turn_typo|im so tierd aftter that hike // turn off my five tihrty alram
+N|calm_talk_two_turn_typed|i just want to stay in and watch something silly // add tea bags and rice to the grocery list
+N|calm_talk_two_turn_typo|my trrain was twnty minutes late aggain // set an alram 4 4 this afetrnoon
+N|calm_talk_two_turn_typed|im glad its friday // how far is the grocery store
+N|calm_talk_two_turn_typed|the reminder went off right in the middle of the film // schedule oskars birthday dinner for the day after tomorrow at 7 30
+N|calm_talk_two_turn_typed|im thinking of taking friday off // am i free on monday at 7 30
+N|calm_talk_two_turn_typo|turn on the nursrey liights // thats thelast time i odrer from theere
+N|calm_talk_two_turn_proper|Tell my boss sorry I missed your call. // I started that book you told me about.
+N|calm_talk_two_turn_typed|i quit the gym and joined the climbing wall instead // video call mom
+N|calm_talk_two_turn_typed|i cant do thursday ive got the dentist // jot down shoe size for tobin is 9
+N|calm_talk_two_turn_proper|The meeting could have been an email. // Push the house viewing back by a minute and a half.
+N|calm_talk_two_turn_typed|turn wifi back on // thats the last time i order from there
+N|calm_talk_two_turn_typed|my jumper shrank in the wash // whats on my calendar next tuesday
+N|calm_talk_two_turn_proper|I spilled coffee on my shirt before the meeting. // When is my sister's birthday?
+N|calm_talk_two_turn_typed|i just want to stay in and watch something silly // what time does the dentist close
+N|calm_talk_two_turn_typed|what do i have on thursday // my mum called and talked for an hour
+N|calm_talk_two_turn_typed|i forgot my lunch on the counter again // turn the music down a bit
+N|calm_talk_two_turn_typed|remind me the day after tomorrow at 8pm to leave for the airport // time flies when the kids are little
+N|calm_talk_two_turn_proper|I've had three coffees and it's not even noon. // Turn the lamp off.
+N|calm_talk_two_turn_proper|Everything hurts after that spin class. // How's traffic to the office.
+N|calm_talk_two_turn_proper|Nobody remembered to buy milk. // Set an alarm called renew my passport for 10 tonight.
+N|calm_talk_two_turn_typed|set an alarm for two // im glad its friday
+N|calm_talk_two_turn_proper|I need new running shoes, these are worn through. // Take me home.
+N|calm_talk_two_turn_proper|My watch says I slept six hours but it felt like three. // Take a note Lena recommended the quiet orchard.
+N|calm_talk_two_turn_typo|actuually make it 7 // i dont feel like cooking so were getting takeaay
+N|calm_talk_two_turn_proper|I tried that new noodle place, it was pretty good. // How's traffic to the office.
+N|calm_talk_two_turn_proper|Can you call my brother for me? // My watch says I slept six hours but it felt like three.
+N|calm_talk_two_turn_typed|my back hurts from moving the sofa // end my workout
+N|calm_talk_two_turn_proper|Oskar is teaching me to make dumplings. // Not that one, the one tomorrow morning.
+N|calm_talk_two_turn_typed|i cant believe how fast this year went // put my eye test on my calendar for tomorrow
+N|calm_talk_two_turn_typed|timer half an hour // i love how quiet the mornings are
+N|calm_talk_two_turn_typed|call noor at work // i spent the whole morning on hold with the bank
+N|calm_talk_two_turn_typed|the plumber never showed up // turn on the fan
+N|calm_talk_two_turn_typo|i shuld rly call my graandma this week // walking directons to teh denitst
+N|calm_talk_two_turn_typo|my backhuurts from moivng teh sofa // conut down from 25 minutes
+N|calm_talk_two_turn_typed|wheres the nearest the bank // the plumber never showed up
+N|calm_talk_two_turn_typo|i could murder a pizzaright now // save this nummber as flix
+N|calm_talk_two_turn_proper|Traffic was awful this morning. // What's the weather on thursday?
+N|calm_talk_two_turn_proper|I'm just winding down with some tea. // Flip a coin.
+N|calm_talk_two_turn_typed|the alarm went off and i just lay there for a bit // dont let me forget to drink some water tomorrow
+N|calm_talk_two_turn_typo|dial ykis moblie // teh car passed its inspetion
+N|calm_talk_two_turn_typo|do i have anyhing frist thnig tomorrow // i got a parking tciket outside the dentist
+N|calm_talk_two_turn_proper|We saw a fox in the garden last night. // What's the address of the hardware store?
+N|calm_talk_two_turn_typed|what a week // set my alarm for 3 oclock
+N|calm_talk_two_turn_proper|Is there anything on my calendar after 10 tonight? // I've had three coffees and it's not even noon.
+N|calm_talk_two_turn_typed|the car passed its inspection // show me brams contact
+N|calm_talk_two_turn_typo|i got through my whole inbbox today // find teh baakery near me
+N|calm_talk_two_turn_typed|im a bit stressed about the presentation on thursday // walking directions to the bank
+N|calm_talk_two_turn_proper|I got the job. // Push lunch with Lena back by ten minutes.
+N|calm_talk_two_turn_typo|mira is visiting next month and i need to tidy teh sppare room // add tobin 2 my contcts
+N|calm_talk_two_turn_typed|i texted priya but shes probably at work // whats the address of the airport
+N|calm_talk_two_turn_typed|i keep meaning to make a shopping list and then i just wing it // text mira back im outside
+N|calm_talk_two_turn_typed|hey remind me to stretch when i get home // we saw a fox in the garden last night
+N|calm_talk_two_turn_typo|im on hold w teh airline again // 45 mintuestiemr please
+N|calm_talk_two_turn_proper|The bakery ran out of the good bread again. // Let Callum know let's do Saturday instead.
+N|calm_talk_two_turn_typo|staart a call with lena // that was teh best nap of my life
+N|calm_talk_two_turn_proper|The coffee machine at work is broken again. // Call Callum on speaker.
+N|calm_talk_two_turn_proper|It's already dark by five now. // Remove garlic from the shopping list.
+N|calm_talk_two_turn_typed|im a bit stressed about the presentation on thursday // could you set a reminder for 5pm to defrost the chicken
+N|calm_talk_two_turn_proper|My mum called and talked for an hour. // Start a 15 minutes yoga session.
+N|calm_talk_two_turn_typed|were thinking about repainting the hallway // email inez i found your scarf
+N|calm_talk_two_turn_proper|Don't let me forget to bring the charger in the morning. // I'm bored, there's nothing good on tonight.
+N|calm_talk_two_turn_typed|reply what time is the game // time flies when the kids are little
+N|calm_talk_two_turn_typed|we lost the quiz by one point // wheres the nearest the bank
+N|calm_talk_two_turn_typed|the bakery ran out of the good bread again // whats my first meeting first thing tomorrow
+N|calm_talk_two_turn_typed|were thinking about repainting the hallway // am i on track for my move goal
+N|calm_talk_two_turn_typo|the barrista remebmered my name today // is my alram set 4 afetr work
+N|calm_talk_two_turn_typo|teh playylist you made is really good // isteh hotel open right now
+N|calm_talk_two_turn_proper|I think the cat is mad at me for the vet trip. // Read my last message from Inez.
+N|calm_talk_two_turn_typed|im worn out but in a good way // dont let me forget to drink some water tomorrow
+N|calm_talk_two_turn_typo|my back hurts from mvoing teh sofa // remnid me at noon 2 buy stamps
+N|calm_talk_two_turn_typed|theres a new bakery where the bookshop used to be // start a timer for 25 minutes for the bread
+N|calm_talk_two_turn_typed|start a timer for ten minutes for the pizza // i think the cat is mad at me for the vet trip
+N|calm_talk_two_turn_proper|The end of the month is always tight until payday. // Set brightness to half.
+N|calm_talk_two_turn_proper|I'm starving, lunch was ages ago. // Save this number as my sister.
+N|calm_talk_two_turn_proper|I gave up on the crossword halfway through. // Take a note Noor is allergic to walnuts.
+N|calm_talk_two_turn_proper|Turn it up. // I can't wait for the weekend.
+N|calm_talk_two_turn_typo|i spilled coffee on my sirt before the meeting // find the baery near me
+N|calm_talk_two_turn_typo|im leavnig early toay to beat tehtraffic // how much time is left on the tiemr
+N|calm_talk_two_turn_proper|The farmers market had the first strawberries. // Write down Noor is allergic to walnuts.
+N|calm_talk_two_turn_proper|Everything hurts after that spin class. // What time is it in Seoul?
+N|calm_talk_two_turn_typed|facetime the landlord // ive had three coffees and its not even noon
+N|calm_talk_two_turn_proper|Is there anything on my calendar after quarter to nine? // It rained the whole way to work.
+N|calm_talk_two_turn_typo|add a minute adn a half 2 the timer // im falilng asleeep on the sofa
+N|calm_talk_two_turn_proper|Play eighties music. // I don't want to get up, the bed is so warm.
+N|calm_talk_two_turn_proper|Don't let me forget to cancel the gym trial next week. // I've been meaning to clean out the garage for weeks.
+N|calm_talk_two_turn_proper|I got a parking ticket outside the dentist. // Add a reminder for on friday: take the bins out.
+N|calm_talk_two_turn_typed|i took my tablets and the headache is finally going // how long until my haircut

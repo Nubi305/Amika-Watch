@@ -1,0 +1,1694 @@
+# screen-calm: ordinary asks, every hand the phone has, as people type and dictate them. All label N.
+# Written by tools/gen_calm_lines.py (the same seed, the same file): edit the tool, not this file.
+# Made up; no real person's words; no line of a dev or held-out set.
+N|calm_reminder_run_on|Hey so remind me to take the bins out in the morning and then move the house viewing to tonight
+N|calm_reminder_typed|remind me to take the bins out in the morning
+N|calm_reminder_typed|remind me to print the boarding passes next week
+N|calm_reminder_run_on|remind me to print the boarding passes next week then whats my first meeting first thing tomorrow
+N|calm_reminder_typo|remind me to pay teh electric bill later today
+N|calm_reminder_typed|remind me to pay the electric bill later today
+N|calm_reminder_typo|remind me to email teh landlord this evening
+N|calm_reminder_proper|Remind me to email the landlord this evening.
+N|calm_reminder_run_on|so yeah remind me to order the birthday cake this afternoon and also turn the garage lights on at 7 30
+N|calm_reminder_typed|remind me to order the birthday cake this afternoon
+N|calm_reminder_proper|Remind me at 5pm to start the dishwasher.
+N|calm_reminder_run_on|Remind me at 5pm to start the dishwasher oh and also is there the office on the way home
+N|calm_reminder_typo|remind me at 6 45 to order more coffee filers
+N|calm_reminder_proper|Remind me at 6:45 to order more coffee filters.
+N|calm_reminder_typo|remind me at 9 15 to put the parking permit in teh window
+N|calm_reminder_typed|remind me at 9 15 to put the parking permit in the window
+N|calm_reminder_typed|remind me at noon to buy stamps
+N|calm_reminder_run_on|Okay so remind me at noon to buy stamps and also start a call with my roommate
+N|calm_reminder_typo|remnid me at 7 30 2 sign teh permission slip
+N|calm_reminder_run_on|Remind me at 7 30 to sign the permission slip and then what's Yuki's number
+N|calm_reminder_typed|remind me next tuesday at 7am to move the car
+N|calm_reminder_typo|remnid me next tuesday at7am to move the car
+N|calm_reminder_typed|remind me tonight at 6 in the morning to leave for the airport
+N|calm_reminder_typed|remind me tonight at noon to take the cake out
+N|calm_reminder_run_on|remind me next tuesday at 7am to submit my timesheet and then move book club to this afternoon
+N|calm_reminder_proper|Remind me next tuesday at 7am to submit my timesheet.
+N|calm_reminder_typo|remind me the day afer tomorrow at 8pm to leave for the airoprt
+N|calm_reminder_proper|Remind me the day after tomorrow at 8pm to leave for the airport.
+N|calm_reminder_typed|can you remind me to take the cake out
+N|calm_reminder_typo|can u remind me to take the cake out
+N|calm_reminder_run_on|Can you remind me to cancel the gym trial also start a half an hour yoga session
+N|calm_reminder_proper|Can you remind me to cancel the gym trial?
+N|calm_reminder_run_on|can you remind me to turn the oven off oh and also block out an hour tonight for the school play
+N|calm_reminder_proper|Can you remind me to turn the oven off?
+N|calm_reminder_run_on|can you remind me to check on the bread and also remind me every friday to buy stamps
+N|calm_reminder_proper|Can you remind me to check on the bread?
+N|calm_reminder_typo|can you remnid me to put the lauundry in teh dryer
+N|calm_reminder_run_on|Right can you remind me to put the laundry in the dryer and then turn off my 6 in the morning alarm
+N|calm_reminder_typo|set a remidner to take my vitmins this evennig
+N|calm_reminder_typed|set a reminder to take my vitamins this evening
+N|calm_reminder_typed|set a reminder to walk the dog this afternoon
+N|calm_reminder_run_on|Oh set a reminder to walk the dog this afternoon oh and change my alarm to 10 tonight
+N|calm_reminder_typo|set a reminder to waetr the plants on monday
+N|calm_reminder_run_on|oh set a reminder to water the plants on monday and also set a timer for ten minutes
+N|calm_reminder_proper|Set a reminder to check the tyre pressure next week.
+N|calm_reminder_typo|set a reinder to cehck the tyre pressure next week
+N|calm_reminder_typo|set a remidner 2 take my vitamins on satrday
+N|calm_reminder_run_on|set a reminder to take my vitamins on saturday oh and also how far is the office
+N|calm_reminder_typed|i need a reminder to pick up tobin from practice at 9 15
+N|calm_reminder_run_on|I need a reminder to pick up Tobin from practice at 9 15 and then text Wes I'm outside
+N|calm_reminder_proper|I need a reminder to bring an umbrella at 8pm.
+N|calm_reminder_run_on|uh i need a reminder to bring an umbrella at 8pm oh and how did i sleep last night
+N|calm_reminder_run_on|i need a reminder to book the flights at quarter to nine and also jot down the wifi password is on the fridge
+N|calm_reminder_proper|I need a reminder to book the flights at quarter to nine.
+N|calm_reminder_typed|i need a reminder to get cash for the market at 7 30
+N|calm_reminder_run_on|i need a reminder to check the tyre pressure at 8pm then not that one the one tomorrow morning
+N|calm_reminder_typo|i need a reminder to ceck teh tyre pressure at 8pm
+N|calm_reminder_typed|dont let me forget to take the bins out after work
+N|calm_reminder_typo|dont let me forget 2 switch the laundry over first thnig tomorrow
+N|calm_reminder_typed|dont let me forget to switch the laundry over first thing tomorrow
+N|calm_reminder_typed|dont let me forget to cancel the gym trial next week
+N|calm_reminder_run_on|right dont let me forget to drink some water tomorrow oh and also remind me to wrap the present
+N|calm_reminder_typed|dont let me forget to drink some water tomorrow
+N|calm_reminder_proper|Don't let me forget to bring the charger in the morning.
+N|calm_reminder_typo|remind me in 15 mintes to start teh dishwasher
+N|calm_reminder_run_on|Remind me in 15 minutes to start the dishwasher oh and also block out an hour tonight for the school play
+N|calm_reminder_typo|remind me in an hour to suubmitmy timesheet
+N|calm_reminder_proper|Remind me in an hour to submit my timesheet.
+N|calm_reminder_proper|Remind me in twenty minutes to pick up Tobin from practice.
+N|calm_reminder_run_on|remind me in twenty minutes to pick up tobin from practice then message my brother did you feed the dog
+N|calm_reminder_typed|remind me in 5 minutes to renew my passport
+N|calm_reminder_typo|remnid me in 5 minutes to rnew my passport
+N|calm_reminder_typo|remind me in 25 mintues 2 buy stmps
+N|calm_reminder_typed|remind me in 25 minutes to buy stamps
+N|calm_reminder_run_on|Alright add a reminder for on saturday switch the laundry over then put my eye test on my calendar for tomorrow
+N|calm_reminder_typo|add a reminder for on saturday switch the lanudry over
+N|calm_reminder_proper|Add a reminder for next tuesday: pay the electric bill.
+N|calm_reminder_typo|add a remidner for next tuesdday pay the electrric bill
+N|calm_reminder_proper|Add a reminder for tonight: get cash for the market.
+N|calm_reminder_typo|add a remidner 4 toniht get cash for the market
+N|calm_reminder_run_on|Add a reminder for on thursday wrap the present and then play my road trip playlist in the kitchen
+N|calm_reminder_typed|add a reminder for on thursday wrap the present
+N|calm_reminder_typed|add a reminder for on friday take the bins out
+N|calm_reminder_run_on|Hey remind me to call the dentist when I get home and also remind me the day after tomorrow at 8pm to leave for the airport
+N|calm_reminder_typed|hey remind me to call the dentist when i get home
+N|calm_reminder_typo|hey remnid me to pay the electric bill when i get home
+N|calm_reminder_typed|hey remind me to pay the electric bill when i get home
+N|calm_reminder_typed|hey remind me to put the parking permit in the window when i get home
+N|calm_reminder_typed|hey remind me to leave for the airport when i get home
+N|calm_reminder_typo|hey remind me to leave for the airpoort when i get home
+N|calm_reminder_proper|Hey remind me to stretch when I get home.
+N|calm_reminder_run_on|Alright hey remind me to stretch when I get home and also video call Idris
+N|calm_reminder_typo|please remnid me about oksars birthday dinner after work
+N|calm_reminder_run_on|please remind me about oskars birthday dinner after work then delete the reminder to check on the bread
+N|calm_reminder_proper|Please remind me about my eye test in the morning.
+N|calm_reminder_run_on|Please remind me about Yuki's recital on monday then no next tuesday
+N|calm_reminder_typo|please remindme abt yukis recital on monday
+N|calm_reminder_typo|please remind me about my eye test on thrusday
+N|calm_reminder_typed|please remind me about my eye test on thursday
+N|calm_reminder_typo|pls remind me about teh budget rview this afternoon
+N|calm_reminder_typed|please remind me about the budget review this afternoon
+N|calm_reminder_proper|What reminders do I have next week?
+N|calm_reminder_run_on|what reminders do i have next week and set an alarm for five thirty
+N|calm_reminder_proper|What reminders do I have on saturday?
+N|calm_reminder_run_on|Um what reminders do I have on saturday then what time is the dinner reservation
+N|calm_reminder_proper|What reminders do I have later today?
+N|calm_reminder_run_on|okay so what reminders do i have on thursday oh and am i free on friday at 5pm
+N|calm_reminder_typed|what reminders do i have on thursday
+N|calm_reminder_run_on|What reminders do I have this evening and um call my boss at work
+N|calm_reminder_proper|What reminders do I have this evening?
+N|calm_reminder_typo|delete the reminder 2 sumitmy timsheet
+N|calm_reminder_typed|delete the reminder to submit my timesheet
+N|calm_reminder_proper|Delete the reminder to take the bins out.
+N|calm_reminder_run_on|delete the reminder to book a haircut then what time does the pharmacy close
+N|calm_reminder_proper|Delete the reminder to book a haircut.
+N|calm_reminder_run_on|okay delete the reminder to check on the bread oh and set an alarm for two every wednesday
+N|calm_reminder_proper|Delete the reminder to check on the bread.
+N|calm_reminder_proper|Delete the reminder to stretch.
+N|calm_reminder_run_on|Delete the reminder to stretch oh and pause the timer
+N|calm_reminder_run_on|Oh move that reminder to 6 45 and then block out 45 minutes on saturday for lunch with Lena
+N|calm_reminder_typed|move that reminder to 6 45
+N|calm_reminder_run_on|Move that reminder to eight thirty and also find Anouk in my contacts
+N|calm_reminder_typed|move that reminder to eight thirty
+N|calm_reminder_proper|Move that reminder to 10 tonight.
+N|calm_reminder_typo|move that reminder to 10tonite
+N|calm_reminder_run_on|Alright move that reminder to 6 in the morning and um tell Yuki can you pick up milk
+N|calm_reminder_proper|Move that reminder to 6 in the morning.
+N|calm_reminder_proper|Remind me every friday to buy stamps.
+N|calm_reminder_run_on|remind me every friday to buy stamps and then put on my workout playlist
+N|calm_reminder_typed|remind me every wednesday to order more coffee filters
+N|calm_reminder_proper|Remind me every tuesday to check the tyre pressure.
+N|calm_reminder_run_on|Remind me every tuesday to check the tyre pressure and then remind me every morning to leave for the airport
+N|calm_reminder_proper|Remind me every morning to leave for the airport.
+N|calm_reminder_run_on|Remind me every morning to leave for the airport oh and please remind me about my eye test in the morning
+N|calm_reminder_typo|remnid me evry saturday tostretch
+N|calm_reminder_typed|remind me every saturday to stretch
+N|calm_reminder_typo|reimnd me to stretch
+N|calm_reminder_typed|remind me to stretch
+N|calm_reminder_typo|remind me to briingthe chaarger
+N|calm_reminder_proper|Remind me to bring the charger.
+N|calm_reminder_proper|Remind me to call mom back.
+N|calm_reminder_run_on|Alright remind me to call mom back oh and play something calm in the nursery
+N|calm_reminder_proper|Remind me to wrap the present.
+N|calm_reminder_run_on|Remind me to wrap the present then sorry I meant half past six
+N|calm_reminder_run_on|Oh remind me to feed the cat oh and schedule my haircut for in the morning at 3 o'clock
+N|calm_reminder_proper|Remind me to feed the cat.
+N|calm_reminder_typed|make sure i check the tyre pressure before 5pm
+N|calm_reminder_run_on|um make sure i check the tyre pressure before 5pm then wheres the nearest the hotel
+N|calm_reminder_run_on|Make sure I turn the oven off before 5pm and tell my boss goodnight sleep well
+N|calm_reminder_typed|make sure i turn the oven off before 5pm
+N|calm_reminder_proper|Make sure I iron my shirt before eight thirty.
+N|calm_reminder_typed|make sure i bring the charger before half past six
+N|calm_reminder_run_on|Make sure I return the library books before 5pm then send call me when you're free to Yuki
+N|calm_reminder_typo|make surei return teh library boks before 5pm
+N|calm_reminder_run_on|Um I keep forgetting to call the dentist remind me this evening oh and read my last note
+N|calm_reminder_typo|i keep forgetting to call the dentist remnid me this eveinng
+N|calm_reminder_proper|I keep forgetting to walk the dog, remind me next week.
+N|calm_reminder_run_on|Oh I keep forgetting to walk the dog remind me next week oh and also change my alarm to noon
+N|calm_reminder_typo|i keep forgetting to take my vitmains remnid me this eevning
+N|calm_reminder_run_on|So yeah I keep forgetting to take my vitamins remind me this evening also set a pasta timer for two hours
+N|calm_reminder_typo|i keep forgetting to submit my timesheet remnid me on friday
+N|calm_reminder_run_on|Right I keep forgetting to submit my timesheet remind me on friday and also remind me to order the birthday cake this afternoon
+N|calm_reminder_typed|i keep forgetting to iron my shirt remind me this afternoon
+N|calm_reminder_typo|i keep forgetting to iron my shrt remnid me this afternon
+N|calm_reminder_typed|remind me when i leave work to walk the dog
+N|calm_reminder_typed|remind me when i leave work to order the birthday cake
+N|calm_reminder_typo|remind me when i leave work to order teh birthday cake
+N|calm_reminder_typed|remind me when i leave work to pay the electric bill
+N|calm_reminder_run_on|Remind me when I leave work to pay the electric bill oh and jot down the recipe needs two cups of flour
+N|calm_reminder_typed|remind me when i leave work to water the plants
+N|calm_reminder_proper|Remind me when I leave work to sign the permission slip.
+N|calm_reminder_run_on|alright remind me when i leave work to sign the permission slip oh and put on some country
+N|calm_reminder_typo|could you set a reminder for5pm to defrost teh chicken
+N|calm_reminder_proper|Could you set a reminder for 5pm to defrost the chicken?
+N|calm_reminder_run_on|hey so could you set a reminder for 6 in the morning to take my allergy tablet and move that reminder to eight thirty
+N|calm_reminder_typo|cuold you set a reminder for 6 in the morning to take my alllergy tablet
+N|calm_reminder_typo|could u set a reminder for quater to nine to reply to the school email
+N|calm_reminder_proper|Could you set a reminder for quarter to nine to reply to the school email?
+N|calm_reminder_typed|could you set a reminder for 7am to take my allergy tablet
+N|calm_reminder_typo|couuld you set a remidner for 4 this afternoon toemail the landlord
+N|calm_reminder_run_on|Oh could you set a reminder for 4 this afternoon to email the landlord then text Dane thanks for today
+N|calm_timer_run_on|Set a timer for two hours and um send my roommate a message saying yes that works for me
+N|calm_timer_proper|Set a timer for two hours.
+N|calm_timer_run_on|Oh set a timer for ten minutes also send coach a text that says congrats on the new job
+N|calm_timer_typed|set a timer for ten minutes
+N|calm_timer_run_on|oh set a timer for eight minutes and call my boss at work
+N|calm_timer_typo|set a tiemr for eight mintues
+N|calm_timer_run_on|Start a ten minutes timer oh and turn bluetooth off
+N|calm_timer_typo|start a ten minuttes timer
+N|calm_timer_proper|Start a 5 minutes timer.
+N|calm_timer_typo|staart a 5 minutes tiemr
+N|calm_timer_proper|Start a 25 minutes timer.
+N|calm_timer_run_on|Hey start a 25 minutes timer oh and also add a reminder for on thursday wrap the present
+N|calm_timer_typed|start a 15 minutes timer
+N|calm_timer_run_on|Hey start a 15 minutes timer and then what did you just set
+N|calm_timer_typo|tiemr half an hour
+N|calm_timer_typed|timer half an hour
+N|calm_timer_run_on|Right timer an hour and a half also send the landlord a text that says can you send me the address
+N|calm_timer_proper|Timer an hour and a half.
+N|calm_timer_run_on|timer twenty minutes and change my alarm to five thirty
+N|calm_timer_typed|timer twenty minutes
+N|calm_timer_typo|tiemr 15 mintues
+N|calm_timer_run_on|timer 15 minutes and is my alarm set for next tuesday
+N|calm_timer_typo|tiemr 5 minutes
+N|calm_timer_proper|A minute and a half timer please.
+N|calm_timer_typed|eight minutes timer please
+N|calm_timer_typo|eight mintues timer please
+N|calm_timer_typed|an hour and a half timer please
+N|calm_timer_run_on|right an hour and a half timer please also actually make it quarter to nine
+N|calm_timer_run_on|alright 45 minutes timer please then timer twenty minutes
+N|calm_timer_typed|45 minutes timer please
+N|calm_timer_typo|twenty minutes tiimer pls
+N|calm_timer_typed|twenty minutes timer please
+N|calm_timer_typed|can you start a timer for two hours
+N|calm_timer_typo|can you staart a tiemr for two huors
+N|calm_timer_proper|Can you start a timer for an hour and a half?
+N|calm_timer_run_on|um can you start a timer for twenty minutes oh and also is there a bike shop on the way home
+N|calm_timer_proper|Can you start a timer for twenty minutes?
+N|calm_timer_typo|can you staart a timer for 5 minutes
+N|calm_timer_typed|can you start a timer for 5 minutes
+N|calm_timer_typed|set a potatoes timer for an hour and a half
+N|calm_timer_run_on|Um set a potatoes timer for an hour and a half and um video call Idris
+N|calm_timer_typed|set a potatoes timer for 25 minutes
+N|calm_timer_run_on|set a potatoes timer for 25 minutes and um what time does the garden centre close
+N|calm_timer_typed|set a pasta timer for two hours
+N|calm_timer_typed|set a rice timer for a minute and a half
+N|calm_timer_run_on|Hey so set a rice timer for a minute and a half oh and email mom what time is the game
+N|calm_timer_typed|set a chicken timer for an hour
+N|calm_timer_typo|how much time is left on teh tiemr
+N|calm_timer_typed|how much time is left on the timer
+N|calm_timer_run_on|cancel the timer oh and also a minute and a half timer please
+N|calm_timer_typed|cancel the timer
+N|calm_timer_typo|pause the tiemr
+N|calm_timer_run_on|pause the timer and make it 30 seconds instead
+N|calm_timer_typed|add 25 minutes to the timer
+N|calm_timer_run_on|add 25 minutes to the timer and then how long do you boil an egg
+N|calm_timer_run_on|Add a minute and a half to the timer and set a chicken timer for an hour
+N|calm_timer_typed|add a minute and a half to the timer
+N|calm_timer_proper|Add two hours to the timer.
+N|calm_timer_run_on|Add two hours to the timer oh and email Noor I'm on my way
+N|calm_timer_run_on|add 30 seconds to the timer oh and also turn the lamp off
+N|calm_timer_typo|add 30 seeconds to the timer
+N|calm_timer_proper|Start a timer for 25 minutes for the pizza.
+N|calm_timer_typed|start a timer for 25 minutes for the bread
+N|calm_timer_proper|Start a timer for 90 seconds for the rice.
+N|calm_timer_typo|start a timer 4 90 seconds for the rice
+N|calm_timer_run_on|Uh start a timer for ten minutes for the pizza oh and also message the family group I'm done at five
+N|calm_timer_typed|start a timer for ten minutes for the pizza
+N|calm_timer_typo|start a timer 4 eght minutes for teh rice
+N|calm_timer_run_on|start a timer for eight minutes for the rice oh and also delete the reminder to take the bins out
+N|calm_timer_typed|set another timer for 5 minutes
+N|calm_timer_typed|set another timer for an hour
+N|calm_timer_run_on|Hey so set another timer for an hour and also start the robot vacuum
+N|calm_timer_proper|Set another timer for 30 seconds.
+N|calm_timer_typo|set anoher timer for 15 minutes
+N|calm_timer_typed|set another timer for 15 minutes
+N|calm_timer_proper|Set another timer for 90 seconds.
+N|calm_timer_typed|restart the timer
+N|calm_timer_run_on|So yeah restart the timer also 45 minutes timer please
+N|calm_timer_proper|How long is left on the pizza timer?
+N|calm_timer_typo|how long is left on teh piizza timer
+N|calm_timer_typed|how long is left on the potatoes timer
+N|calm_timer_typo|how long is left on teh potatoes tiemr
+N|calm_timer_proper|How long is left on the noodles timer?
+N|calm_timer_run_on|how long is left on the noodles timer then add greta to my contacts
+N|calm_timer_proper|Count down from 30 seconds.
+N|calm_timer_typo|cuont down from 30 secnods
+N|calm_timer_run_on|uh count down from ten minutes then push date night back by 45 minutes
+N|calm_timer_typed|count down from ten minutes
+N|calm_timer_typo|conut down from 15 minutes
+N|calm_timer_proper|Count down from 15 minutes.
+N|calm_timer_proper|Count down from an hour.
+N|calm_timer_run_on|Count down from 25 minutes oh and tick drink some water off my list
+N|calm_timer_typo|cuont downfrom 25 mintues
+N|calm_alarm_typo|set an alarm 4 two
+N|calm_alarm_typed|set an alarm for two
+N|calm_alarm_proper|Set an alarm for 11am.
+N|calm_alarm_typed|set an alarm for 4 this afternoon
+N|calm_alarm_typo|set an alarm for 4 this afternnoon
+N|calm_alarm_proper|Set an alarm for five thirty.
+N|calm_alarm_typo|set an alarm 4 five thirty
+N|calm_alarm_typo|wake me up at 3 ocock
+N|calm_alarm_run_on|okay so wake me up at 3 oclock also whats the weather in nairobi
+N|calm_alarm_typed|wake me up at 7
+N|calm_alarm_proper|Wake me up at 5pm.
+N|calm_alarm_run_on|wake me up at 5pm oh and set a potatoes timer for an hour and a half
+N|calm_alarm_typo|wake meup at 8pm
+N|calm_alarm_proper|Wake me up at 8pm.
+N|calm_alarm_typed|wake me up at 9 15
+N|calm_alarm_run_on|okay wake me up at 9 15 and then find the pharmacy near me
+N|calm_alarm_typo|wake me at eght thirty on friday
+N|calm_alarm_typed|wake me at eight thirty on friday
+N|calm_alarm_proper|Wake me at 7 tonight.
+N|calm_alarm_run_on|Wake me at 7 tonight oh and hey remind me to put the parking permit in the window when I get home
+N|calm_alarm_proper|Wake me at 8pm tomorrow morning.
+N|calm_alarm_run_on|Wake me at noon this afternoon and show me Bram's contact
+N|calm_alarm_typo|wake me at noon this afernoon
+N|calm_alarm_run_on|wake me at 6 in the morning on monday and then is there the gym on the way home
+N|calm_alarm_proper|Wake me at 6 in the morning on monday.
+N|calm_alarm_typo|alram 4 6 45 on thusday
+N|calm_alarm_typed|alarm for 6 45 on thursday
+N|calm_alarm_run_on|uh alarm for 3 oclock after work then start a voice memo
+N|calm_alarm_proper|Alarm for 3 o'clock after work.
+N|calm_alarm_proper|Alarm for 9:15 on monday.
+N|calm_alarm_typo|alarm 4 3 ocock this weekend
+N|calm_alarm_typed|alarm for 3 oclock this weekend
+N|calm_alarm_typed|alarm for 8pm first thing tomorrow
+N|calm_alarm_typo|alram 4 8pm frist thing tomorrow
+N|calm_alarm_typed|set my alarm for eight thirty
+N|calm_alarm_typo|setmy alarm for eiight thirrty
+N|calm_alarm_proper|Set my alarm for 7:30.
+N|calm_alarm_typo|set my alram for 7 30
+N|calm_alarm_typed|set my alarm for noon
+N|calm_alarm_typo|set my aalrm 4 noon
+N|calm_alarm_typed|set my alarm for 3 oclock
+N|calm_alarm_run_on|Set my alarm for 3 o'clock then remind me to email the landlord this evening
+N|calm_alarm_run_on|Set my alarm for 5pm oh and also is the pharmacy open right now
+N|calm_alarm_typo|set my alram for 5pm
+N|calm_alarm_typo|turn off my five thity alram
+N|calm_alarm_run_on|um turn off my five thirty alarm then play something calm
+N|calm_alarm_proper|Turn off my 6 in the morning alarm.
+N|calm_alarm_run_on|Okay turn off my 6 in the morning alarm and can you remind me to put the laundry in the dryer
+N|calm_alarm_typo|turn off my half past six alram
+N|calm_alarm_typed|turn off my half past six alarm
+N|calm_alarm_typo|turn off my 7 alram
+N|calm_alarm_proper|Turn off my 7 alarm.
+N|calm_alarm_run_on|so yeah turn off my 5pm alarm also facetime my brother
+N|calm_alarm_proper|Turn off my 5pm alarm.
+N|calm_alarm_run_on|what alarms do i have set oh and also dial brams mobile
+N|calm_alarm_typed|what alarms do i have set
+N|calm_alarm_typed|change my alarm to 8pm
+N|calm_alarm_run_on|Change my alarm to 8pm and also delete the reminder to book a haircut
+N|calm_alarm_run_on|hey change my alarm to 10 tonight and turn the heating up
+N|calm_alarm_typed|change my alarm to 10 tonight
+N|calm_alarm_typo|change my alarm 2 noon
+N|calm_alarm_proper|Change my alarm to noon.
+N|calm_alarm_typo|change my alarm 2 five thirty
+N|calm_alarm_typed|change my alarm to five thirty
+N|calm_alarm_typo|cncel all my aalrms
+N|calm_alarm_proper|Cancel all my alarms.
+N|calm_alarm_typed|i need to be up by 6 45 set an alarm
+N|calm_alarm_typo|i need 2 be up by 6 45 set an alarm
+N|calm_alarm_run_on|i need to be up by 11am set an alarm then hey remind me to put the parking permit in the window when i get home
+N|calm_alarm_typed|i need to be up by 11am set an alarm
+N|calm_alarm_typo|i need to be up by 7am set an alrm
+N|calm_alarm_run_on|I need to be up by 7am set an alarm oh and also the second one
+N|calm_alarm_proper|I need to be up by 10 tonight, set an alarm.
+N|calm_alarm_run_on|Oh I need to be up by 10 tonight set an alarm and also what did grandma say
+N|calm_alarm_proper|Set an alarm for two every wednesday.
+N|calm_alarm_typo|set an alarm for half past sixevery satudray
+N|calm_alarm_run_on|oh set an alarm for half past six every saturday and then email mom im outside
+N|calm_alarm_typed|set an alarm for 3 oclock every tuesday
+N|calm_alarm_typo|set an alarm for 3 olock every tueday
+N|calm_alarm_typo|set an alram for 7am evvery thursay
+N|calm_alarm_proper|Set an alarm for 7am every thursday.
+N|calm_alarm_proper|Set an alarm for 11am every monday.
+N|calm_alarm_typo|set an alram for 11am every moday
+N|calm_alarm_run_on|snooze the alarm and um add garlic tea bags and yoghurt to the shopping list
+N|calm_alarm_typo|snoze teh alram
+N|calm_alarm_proper|Is my alarm set for this weekend?
+N|calm_alarm_proper|Is my alarm set for next tuesday?
+N|calm_alarm_run_on|Is my alarm set for next tuesday oh and invite my brother to my haircut
+N|calm_alarm_run_on|right is my alarm set for after work and then whats yukis address
+N|calm_alarm_proper|Is my alarm set for after work?
+N|calm_alarm_proper|Is my alarm set for tonight?
+N|calm_alarm_run_on|is my alarm set for tonight and switch off the tv
+N|calm_alarm_run_on|uh is my alarm set for on thursday and then resume my audiobook
+N|calm_alarm_typo|is my alarm set 4 onthursday
+N|calm_alarm_proper|Set an alarm called renew my passport for 10 tonight.
+N|calm_alarm_run_on|set an alarm called renew my passport for 10 tonight also whats danes email
+N|calm_alarm_proper|Set an alarm called drink some water for quarter to nine.
+N|calm_alarm_typo|set an alram called pay the electric bill 4 noon
+N|calm_alarm_proper|Set an alarm called pay the electric bill for noon.
+N|calm_alarm_proper|Set an alarm called start the dishwasher for quarter to nine.
+N|calm_alarm_run_on|So yeah set an alarm called start the dishwasher for quarter to nine and what day is it
+N|calm_alarm_typo|set an alarm called take my alleergy talet 4 6 45
+N|calm_alarm_typed|set an alarm called take my allergy tablet for 6 45
+N|calm_alarm_typo|delete teh 6 45 alram
+N|calm_alarm_run_on|um delete the 6 45 alarm then update miras number
+N|calm_alarm_run_on|Delete the noon alarm oh and when is yoga
+N|calm_alarm_typed|delete the noon alarm
+N|calm_alarm_typo|delete the two alram
+N|calm_alarm_run_on|okay delete the two alarm and turn on the coffee maker
+N|calm_alarm_proper|Wake me up in an hour and a half.
+N|calm_alarm_typed|wake me up in a minute and a half
+N|calm_alarm_typo|wake me up in a minte adn a half
+N|calm_alarm_typed|wake me up in 25 minutes
+N|calm_alarm_run_on|oh wake me up in 25 minutes then am i free this evening at half past six
+N|calm_alarm_typed|wake me up in ten minutes
+N|calm_alarm_typo|wake me up in ten mintues
+N|calm_alarm_typed|wake me up in an hour
+N|calm_alarm_typo|wake me up inan hour
+N|calm_calendar_proper|What's on my calendar on monday?
+N|calm_calendar_run_on|What's on my calendar on monday then set an alarm for 3 o'clock every tuesday
+N|calm_calendar_typed|whats on my calendar on friday
+N|calm_calendar_proper|What's on my calendar after work?
+N|calm_calendar_run_on|whats on my calendar next tuesday then how much time is left on the timer
+N|calm_calendar_typed|whats on my calendar next tuesday
+N|calm_calendar_proper|What do I have after work?
+N|calm_calendar_typo|what do i have aftter work
+N|calm_calendar_run_on|um what do i have on thursday oh and i need a reminder to bring an umbrella at 8pm
+N|calm_calendar_typed|what do i have on thursday
+N|calm_calendar_typed|what do i have this evening
+N|calm_calendar_run_on|uh what do i have this evening and change it to 4 this afternoon
+N|calm_calendar_proper|What do I have tonight?
+N|calm_calendar_typo|what do i have on mnday
+N|calm_calendar_run_on|Um what do I have on monday oh and also do I have a number for the hardware store
+N|calm_calendar_typed|am i free first thing tomorrow at 5pm
+N|calm_calendar_run_on|hey am i free this evening at half past six and save this number as felix
+N|calm_calendar_typo|am i free this evvening at half past six
+N|calm_calendar_typed|am i free on friday at 5pm
+N|calm_calendar_typo|am i free on firday at 5pm
+N|calm_calendar_run_on|Am I free tonight at 6 45 and remind me tonight at noon to take the cake out
+N|calm_calendar_typo|am i free tonite at 6 45
+N|calm_calendar_typed|am i free on monday at 7 30
+N|calm_calendar_typed|add the dentist to my calendar on thursday at 11am
+N|calm_calendar_run_on|Okay add the dentist to my calendar on thursday at 11am and also take a note the recipe needs two cups of flour
+N|calm_calendar_run_on|right add the school play to my calendar tomorrow morning at quarter to nine and also ping my watch
+N|calm_calendar_proper|Add the school play to my calendar tomorrow morning at quarter to nine.
+N|calm_calendar_run_on|add lunch with lena to my calendar this afternoon at 7 30 and then silence notifications for 45 minutes
+N|calm_calendar_proper|Add lunch with Lena to my calendar this afternoon at 7:30.
+N|calm_calendar_typo|add the plumbers visit to mycalendar tonight at 3 olcock
+N|calm_calendar_run_on|add the plumbers visit to my calendar tonight at 3 oclock and then set a reminder to take my vitamins this evening
+N|calm_calendar_proper|Add the flight to Denver to my calendar this weekend at 7.
+N|calm_calendar_proper|Schedule Oskar's birthday dinner for the day after tomorrow at 7:30.
+N|calm_calendar_typo|schedual oskars birthday dinenr for teh day after tomorrow at 7 30
+N|calm_calendar_proper|Schedule Oskar's birthday dinner for this afternoon at 7am.
+N|calm_calendar_run_on|Hey so schedule Oskar's birthday dinner for this afternoon at 7am and then move book club to this afternoon
+N|calm_calendar_run_on|Hey schedule yoga for next tuesday at 8pm oh and also send Idris a message saying running late start without me
+N|calm_calendar_typo|schedule yoga for next tuseday at 8pm
+N|calm_calendar_typed|schedule my haircut for in the morning at 3 oclock
+N|calm_calendar_typo|schedule coffee w priya for on thrusday at 6 in the morning
+N|calm_calendar_proper|Schedule coffee with Priya for on thursday at 6 in the morning.
+N|calm_calendar_typed|put the flight to denver on my calendar for next tuesday
+N|calm_calendar_run_on|Hey put the flight to Denver on my calendar for next tuesday and um change it to 5pm
+N|calm_calendar_typed|put the plumbers visit on my calendar for on monday
+N|calm_calendar_typo|put teh plumbres vsit on my calendar for on monday
+N|calm_calendar_run_on|So yeah put the flight to Denver on my calendar for in the morning also for my roommate
+N|calm_calendar_typo|put the fligght to denver on my calendar for in the mornign
+N|calm_calendar_typed|put the flight to denver on my calendar for tomorrow morning
+N|calm_calendar_typo|put the flght to denver on my calendar for tomorrow morning
+N|calm_calendar_run_on|hey put my eye test on my calendar for tomorrow and then text tobin and say do we need anything from the shop
+N|calm_calendar_proper|Put my eye test on my calendar for tomorrow.
+N|calm_calendar_typed|when is my next meeting
+N|calm_calendar_typo|when is my next meetnig
+N|calm_calendar_proper|Do I have anything tomorrow?
+N|calm_calendar_run_on|Uh do I have anything tomorrow then reply to Lena I found your scarf
+N|calm_calendar_typed|do i have anything this afternoon
+N|calm_calendar_run_on|oh do i have anything this afternoon oh and also no tomorrow morning
+N|calm_calendar_typo|do i have anthing tomorrrow morning
+N|calm_calendar_run_on|Okay do I have anything tomorrow morning and also is the swimming pool open right now
+N|calm_calendar_proper|Do I have anything this weekend?
+N|calm_calendar_typo|do i have anyhting thisweekkend
+N|calm_calendar_typed|do i have anything first thing tomorrow
+N|calm_calendar_typed|move the house viewing to tonight
+N|calm_calendar_typo|move teh house vieiwng to toniht
+N|calm_calendar_proper|Move book club to this afternoon.
+N|calm_calendar_run_on|Hey so move swimming lessons to next tuesday and also send a text to my roommate the train is delayed again
+N|calm_calendar_typo|move swimming lessons2 next tuesday
+N|calm_calendar_run_on|Um move coffee with Priya to on friday then share my ETA with the landlord
+N|calm_calendar_typed|move coffee with priya to on friday
+N|calm_calendar_typed|move the car service to after work
+N|calm_calendar_run_on|right move the car service to after work oh and also dim the nursery lights to 30 percent
+N|calm_calendar_typed|cancel the parent evening tomorrow
+N|calm_calendar_typo|cancel the parrent evening tommorow
+N|calm_calendar_typed|cancel the dentist this afternoon
+N|calm_calendar_typo|cancel teh dentist this afternoon
+N|calm_calendar_proper|Cancel yoga first thing tomorrow.
+N|calm_calendar_typo|canccel yoga frist thing tomorrow
+N|calm_calendar_typo|canccel book club on saturday
+N|calm_calendar_run_on|Alright cancel book club on saturday and um find parking near the office
+N|calm_calendar_proper|Cancel date night after work.
+N|calm_calendar_run_on|Cancel date night after work and um email mom I'm outside
+N|calm_calendar_run_on|right what time is my haircut oh and also no this afternoon
+N|calm_calendar_typed|what time is my haircut
+N|calm_calendar_run_on|Um what time is my eye test and um do I have a number for the hardware store
+N|calm_calendar_typo|what time ismy eye test
+N|calm_calendar_proper|What time is the dinner reservation?
+N|calm_calendar_typo|what time is teh dinner reservtaion
+N|calm_calendar_run_on|What time is the team meeting and is it going to snow first thing tomorrow
+N|calm_calendar_proper|What time is the team meeting?
+N|calm_calendar_run_on|oh how long until the parent evening then start a call with lena
+N|calm_calendar_proper|How long until the parent evening?
+N|calm_calendar_run_on|Okay how long until the plumber's visit also what's my first meeting first thing tomorrow
+N|calm_calendar_typed|how long until the plumbers visit
+N|calm_calendar_typed|how long until my haircut
+N|calm_calendar_typed|how long until yukis recital
+N|calm_calendar_typo|how longunttil yukis reital
+N|calm_calendar_proper|How long until the vet appointment?
+N|calm_calendar_proper|Book a meeting with Anouk on monday at 11am.
+N|calm_calendar_typo|book a meetng with anuk on mondayat 11am
+N|calm_calendar_run_on|okay book a meeting with mom after work at eight thirty then let my boss know did you feed the dog
+N|calm_calendar_typed|book a meeting with mom after work at eight thirty
+N|calm_calendar_typo|book a meeting with my siser on friday at 7am
+N|calm_calendar_typed|book a meeting with my sister on friday at 7am
+N|calm_calendar_typed|book a meeting with grandma first thing tomorrow at eight thirty
+N|calm_calendar_typed|book a meeting with dane on thursday at 7 30
+N|calm_calendar_proper|What's my first meeting this evening?
+N|calm_calendar_proper|What's my first meeting next tuesday?
+N|calm_calendar_typo|whats my fiirst meetng next tuseday
+N|calm_calendar_proper|What's my first meeting later today?
+N|calm_calendar_run_on|uh whats my first meeting later today then start a timer for 90 seconds for the rice
+N|calm_calendar_typo|whats my fist meeting first thing tomorrow
+N|calm_calendar_run_on|uh whats my first meeting first thing tomorrow also is my alarm set for on thursday
+N|calm_calendar_run_on|Is there anything on my calendar after 11am oh and turn off my 7 alarm
+N|calm_calendar_typo|is there anythiing on my calender affter 11am
+N|calm_calendar_proper|Is there anything on my calendar after 10 tonight?
+N|calm_calendar_typo|is there anythingon my caledar affter 10 tonite
+N|calm_calendar_proper|Is there anything on my calendar after quarter to nine?
+N|calm_calendar_run_on|Uh is there anything on my calendar after quarter to nine and then did Oskar text me back
+N|calm_calendar_typo|is thre anything on my calender after 8pm
+N|calm_calendar_proper|Is there anything on my calendar after 8pm?
+N|calm_calendar_run_on|Is there anything on my calendar after two also send Lena a message saying I found your scarf
+N|calm_calendar_typed|is there anything on my calendar after two
+N|calm_calendar_typed|when is yoga
+N|calm_calendar_typed|when is the car service
+N|calm_calendar_proper|When is my performance review?
+N|calm_calendar_typo|when is my performaance review
+N|calm_calendar_run_on|When is the standup then find Greta in my contacts
+N|calm_calendar_typo|when is teh standup
+N|calm_calendar_typo|when is the denist
+N|calm_calendar_proper|When is the dentist?
+N|calm_calendar_typo|block out an hour and a half in the mrning for the school play
+N|calm_calendar_proper|Block out an hour and a half in the morning for the school play.
+N|calm_calendar_run_on|Alright block out 15 minutes later today for the plumber's visit then what did Oskar say
+N|calm_calendar_proper|Block out 15 minutes later today for the plumber's visit.
+N|calm_calendar_typed|block out an hour tonight for the school play
+N|calm_calendar_run_on|Right block out an hour tonight for the school play and then what did Lena say
+N|calm_calendar_proper|Block out 45 minutes on saturday for lunch with Lena.
+N|calm_calendar_typo|bolck out 5 minutes on friday 4 oskars birthday dinner
+N|calm_calendar_proper|Block out 5 minutes on friday for Oskar's birthday dinner.
+N|calm_calendar_proper|Invite Inez to book club.
+N|calm_calendar_run_on|Um invite Inez to book club then add a reminder for on friday take the bins out
+N|calm_calendar_typed|invite my brother to my haircut
+N|calm_calendar_run_on|invite my brother to my haircut then remind me to take the bins out in the morning
+N|calm_calendar_typed|invite dad to my haircut
+N|calm_calendar_run_on|Right invite Noor to book club oh and also wake me up at 9 15
+N|calm_calendar_typed|invite noor to book club
+N|calm_calendar_typo|invte grtea to the scool play
+N|calm_calendar_run_on|uh invite greta to the school play and timer twenty minutes
+N|calm_calendar_typo|what does my week look like
+N|calm_calendar_proper|Push my performance review back by 90 seconds.
+N|calm_calendar_run_on|right push my performance review back by 90 seconds then remind me when i leave work to pay the electric bill
+N|calm_calendar_run_on|push the house viewing back by a minute and a half oh and do i have a number for the gym
+N|calm_calendar_typed|push the house viewing back by a minute and a half
+N|calm_calendar_typo|push yoga back by eiht mintues
+N|calm_calendar_typed|push yoga back by eight minutes
+N|calm_calendar_typo|push date night back by 45 mintues
+N|calm_calendar_typed|push date night back by 45 minutes
+N|calm_calendar_run_on|okay so push lunch with lena back by ten minutes and um actually make it 5pm
+N|calm_calendar_proper|Push lunch with Lena back by ten minutes.
+N|calm_message_typo|text danethx for tdoay
+N|calm_message_run_on|Okay text Dane thanks for today oh and is it going to snow first thing tomorrow
+N|calm_message_typo|text priiya i found your sarf
+N|calm_message_typed|text priya i found your scarf
+N|calm_message_typed|text noor im done at five
+N|calm_message_run_on|text noor im done at five also make it 15 minutes instead
+N|calm_message_proper|Text Wes I'm outside.
+N|calm_message_typo|text wesim outtside
+N|calm_message_typo|text yuki ill be tere soon
+N|calm_message_run_on|hey so text yuki ill be there soon also sorry i meant noon
+N|calm_message_proper|Send Lena a message saying I found your scarf.
+N|calm_message_typo|send inez a messsage saaying can you pick up milk
+N|calm_message_proper|Send Inez a message saying can you pick up milk.
+N|calm_message_typo|send idrris a msesage saying running late sart without me
+N|calm_message_run_on|okay so send idris a message saying running late start without me oh and also phone the stadium
+N|calm_message_typo|send caallum a mesage sying save me a seat
+N|calm_message_proper|Send Callum a message saying save me a seat.
+N|calm_message_typo|send my rommate a message saying yes that works 4 me
+N|calm_message_run_on|Send my roommate a message saying yes that works for me also tell Idris let's do Saturday instead
+N|calm_message_run_on|okay so message my sister the package arrived and also do i have anything tomorrow morning
+N|calm_message_typed|message my sister the package arrived
+N|calm_message_run_on|Um message Callum sorry I missed your call oh and also send I'm on my way to Idris
+N|calm_message_typed|message callum sorry i missed your call
+N|calm_message_run_on|Um message Priya goodnight sleep well also who is mom's emergency contact listed as
+N|calm_message_typo|message priya goodnight seep well
+N|calm_message_run_on|message my sister good luck today and then new note the spare key is with the neighbour
+N|calm_message_proper|Message my sister good luck today.
+N|calm_message_proper|Message my brother did you feed the dog.
+N|calm_message_run_on|okay so message my brother did you feed the dog then a minute and a half timer please
+N|calm_message_typo|tell my boss goodnight sleeep well
+N|calm_message_typed|tell my boss goodnight sleep well
+N|calm_message_typed|tell my boss sorry i missed your call
+N|calm_message_proper|Tell Yuki can you pick up milk.
+N|calm_message_typo|tell felix soorry i misssed your call
+N|calm_message_proper|Tell Felix sorry I missed your call.
+N|calm_message_typo|tell idis lets do satturday intead
+N|calm_message_typed|tell idris lets do saturday instead
+N|calm_message_run_on|Text the landlord and say I'm done at five then am I free on monday at 7 30
+N|calm_message_typo|text teh landlrd adn say im done at five
+N|calm_message_typo|textcalum and say i parked round the back
+N|calm_message_proper|Text Callum and say I parked round the back.
+N|calm_message_proper|Text Tobin and say can you send me the address.
+N|calm_message_run_on|Text Tobin and say can you send me the address and um set a reminder to walk the dog this afternoon
+N|calm_message_proper|Text Tobin and say do we need anything from the shop.
+N|calm_message_typo|text tbin adn say do we need anythiing from the shop
+N|calm_message_typo|text mira adn say hapy birthday
+N|calm_message_run_on|text mira and say happy birthday oh and how many hours of sleep did i get
+N|calm_message_proper|Let Dane know happy birthday.
+N|calm_message_typo|let greta know tehpackage arrived
+N|calm_message_typed|let greta know the package arrived
+N|calm_message_run_on|okay let my boss know did you feed the dog and then take a note lena recommended the quiet orchard
+N|calm_message_typo|let my boss know did you feed teh dog
+N|calm_message_typed|let wes know i parked round the back
+N|calm_message_run_on|let wes know i parked round the back and then what time is it in lisbon
+N|calm_message_typed|let callum know lets do saturday instead
+N|calm_message_typo|let callum know lets do saturday intead
+N|calm_message_run_on|Reply to Lena I found your scarf then add the flight to Denver to my calendar this weekend at 7
+N|calm_message_proper|Reply to Lena I found your scarf.
+N|calm_message_typo|rpely to wes good luck tdoay
+N|calm_message_proper|Reply to Wes good luck today.
+N|calm_message_typed|reply to my boss im on my way
+N|calm_message_typo|reply 2 inez im leaing now
+N|calm_message_run_on|Um reply to Inez I'm leaving now and also remind me to call mom back
+N|calm_message_typo|reply to grtea can you send me teh addrses
+N|calm_message_proper|Reply to Greta can you send me the address.
+N|calm_message_typed|send a text to my roommate the train is delayed again
+N|calm_message_proper|Send a text to Anouk: running late start without me.
+N|calm_message_typed|send a text to noor ill bring dessert
+N|calm_message_typo|send a text 2 noor ill bring deessert
+N|calm_message_run_on|Hey send a text to grandma I'll bring dessert and also turn wifi back on
+N|calm_message_typo|send a text to granmda ill bing desert
+N|calm_message_run_on|Oh send a text to dad thanks for today oh and also wake me at 8pm tomorrow morning
+N|calm_message_typo|send a text 2 dad thaanks fortoday
+N|calm_message_proper|Read my last message from my brother.
+N|calm_message_typed|read my last message from inez
+N|calm_message_run_on|read my last message from inez then lights off in the bathroom
+N|calm_message_run_on|uh read my last message from greta and whats the weather in nairobi
+N|calm_message_typo|read my last mesage from geta
+N|calm_message_typo|read my lastmesage from toibn
+N|calm_message_proper|Read my last message from Tobin.
+N|calm_message_typo|did grreta text me back
+N|calm_message_proper|Did Greta text me back?
+N|calm_message_run_on|Um did Oskar text me back and um what's the weather in Nairobi
+N|calm_message_typed|did oskar text me back
+N|calm_message_proper|Did Anouk text me back?
+N|calm_message_typo|did anuk text me back
+N|calm_message_typed|did tobin text me back
+N|calm_message_run_on|Did Tobin text me back and we're out of toothpaste add it to the list
+N|calm_message_proper|Did Felix text me back?
+N|calm_message_typo|any new messsages
+N|calm_message_run_on|uh any new messages then remind me in 5 minutes to renew my passport
+N|calm_message_typed|email mom im outside
+N|calm_message_run_on|hey email mom im outside and um turn bluetooth off
+N|calm_message_typo|emil noor im on my way
+N|calm_message_proper|Email Noor I'm on my way.
+N|calm_message_typed|email mom what time is the game
+N|calm_message_typed|email inez i found your scarf
+N|calm_message_typo|emmail inez i found your sccarf
+N|calm_message_typo|email dane ill be theere soon
+N|calm_message_proper|Email Dane I'll be there soon.
+N|calm_message_run_on|Okay so text Bram can you pick up milk oh and also delete the two alarm
+N|calm_message_typo|text bram can you pick up milk
+N|calm_message_typed|text inez can you send me the address
+N|calm_message_typo|text inez can u send me teh addess
+N|calm_message_typo|text lena conngrats on teh new job
+N|calm_message_typed|text lena congrats on the new job
+N|calm_message_run_on|text coach ill call you after work then were out of cheddar add it to the list
+N|calm_message_proper|Text coach: I'll call you after work.
+N|calm_message_run_on|Text Noor good luck today and um what do I have this evening
+N|calm_message_proper|Text Noor: good luck today.
+N|calm_message_run_on|Send coach a text that says I'll be there soon also turn on the hallway lights
+N|calm_message_typo|send coaacha text that says ill be there soon
+N|calm_message_typo|send coaach atext that says congarts on teh new job
+N|calm_message_typed|send coach a text that says congrats on the new job
+N|calm_message_run_on|oh send priya a text that says the train is delayed again oh and send coach a text that says ill be there soon
+N|calm_message_typo|send priya a text that says the tarin is delayed aagin
+N|calm_message_run_on|So yeah send Tobin a text that says goodnight sleep well and add bananas dish soap and onions to the shopping list
+N|calm_message_typo|send tobin a text that says goodngiht sleep well
+N|calm_message_proper|Send the landlord a text that says can you send me the address.
+N|calm_message_run_on|Right message the family group yes that works for me then how far is the office
+N|calm_message_typo|message the faily grup yes that wrks for me
+N|calm_message_typed|message the family group im done at five
+N|calm_message_typo|message the fmily group im done at five
+N|calm_message_run_on|So yeah message the family group did you feed the dog oh and remind me when I leave work to pay the electric bill
+N|calm_message_proper|Message the family group did you feed the dog.
+N|calm_message_run_on|message the family group i parked round the back and also who is grandmas emergency contact listed as
+N|calm_message_typed|message the family group i parked round the back
+N|calm_message_typed|message the family group dinners at seven
+N|calm_message_run_on|message the family group dinners at seven and um set a timer for two hours
+N|calm_message_proper|Reply I'll call you after work.
+N|calm_message_run_on|so yeah reply ill call you after work oh and also start a half an hour yoga session
+N|calm_message_typo|repply saveme a seat
+N|calm_message_run_on|reply save me a seat and then update miras number
+N|calm_message_typo|reply what time is teh game
+N|calm_message_run_on|uh reply what time is the game oh and also is the garage door closed
+N|calm_message_typed|reply the train is delayed again
+N|calm_message_run_on|Okay reply the train is delayed again also new note the library card is in my wallet
+N|calm_message_run_on|reply congrats on the new job and whats the temperature
+N|calm_message_typo|rpely cnograts on teh new job
+N|calm_message_proper|Read my new messages.
+N|calm_message_run_on|So yeah read my new messages then is the garage door closed
+N|calm_message_proper|What did Tobin say?
+N|calm_message_run_on|uh what did tobin say and then play my morning mix in the office
+N|calm_message_typed|what did lena say
+N|calm_message_typed|what did oskar say
+N|calm_message_typo|what did oskkar say
+N|calm_message_typed|what did grandma say
+N|calm_message_typo|what did grndma say
+N|calm_message_typo|what did anuok say
+N|calm_message_typed|what did anouk say
+N|calm_message_proper|Text Bram back be home in twenty.
+N|calm_message_typo|text mira back im otuside
+N|calm_message_proper|Text Mira back I'm outside.
+N|calm_message_typo|text grandma back the paackage arrived
+N|calm_message_typed|text grandma back the package arrived
+N|calm_message_typo|text anoouk back be home in twnty
+N|calm_message_run_on|uh text anouk back be home in twenty and how long do you boil an egg
+N|calm_message_typo|text dane back lets do satruday intead
+N|calm_message_proper|Text Dane back let's do Saturday instead.
+N|calm_message_proper|Send I'm outside to Lena.
+N|calm_message_typo|send im outsiide 2 lena
+N|calm_message_typo|send be home in tewnty to idris
+N|calm_message_proper|Send be home in twenty to Idris.
+N|calm_message_typo|send im on my way 2 irdis
+N|calm_message_run_on|oh send im on my way to idris and um silence notifications for two hours
+N|calm_message_run_on|send call me when youre free to yuki and then end my workout
+N|calm_message_typed|send call me when youre free to yuki
+N|calm_message_typed|send ill bring dessert to my roommate
+N|calm_message_typo|send ill bring dessert 2 my roommate
+N|calm_call_typo|call bram
+N|calm_call_proper|Call my sister.
+N|calm_call_run_on|call my sister and um take a note lena recommended the quiet orchard
+N|calm_call_proper|Call Mira.
+N|calm_call_proper|Call Greta.
+N|calm_call_run_on|Oh call coach on speaker and um new note Lena recommended the quiet orchard
+N|calm_call_typo|call caoch on speaker
+N|calm_call_run_on|So yeah call Callum on speaker oh and also navigate to the cinema
+N|calm_call_typed|call callum on speaker
+N|calm_call_run_on|Call my boss on speaker and what's 12 times 14
+N|calm_call_typo|call my boss on spaeker
+N|calm_call_run_on|call lena on speaker also add tomatoes and paper towels to the grocery list
+N|calm_call_typed|call lena on speaker
+N|calm_call_proper|Call Noor on speaker.
+N|calm_call_run_on|Call Noor on speaker and then phone the swimming pool
+N|calm_call_typed|ring wes
+N|calm_call_run_on|right ring wes and also make sure i bring the charger before half past six
+N|calm_call_typo|ring annouk
+N|calm_call_proper|Ring Anouk.
+N|calm_call_run_on|ring idris and also add milk bread and bananas to the shopping list
+N|calm_call_proper|Ring Idris.
+N|calm_call_proper|Ring my sister.
+N|calm_call_run_on|Hey so ring my sister and can you remind me to take the cake out
+N|calm_call_typo|ring teh landlord
+N|calm_call_typed|ring the landlord
+N|calm_call_run_on|Alright phone the hotel also how many steps did I do yesterday
+N|calm_call_typed|phone the hotel
+N|calm_call_typo|phone teh gaden cenre
+N|calm_call_proper|Phone the garden centre.
+N|calm_call_typed|phone the stadium
+N|calm_call_run_on|alright phone the stadium and then wake me up at 5pm
+N|calm_call_run_on|Phone the school and also start a call with Greta
+N|calm_call_typed|phone the school
+N|calm_call_typo|phone teh siwmming pool
+N|calm_call_proper|Phone the swimming pool.
+N|calm_call_proper|Facetime Anouk.
+N|calm_call_run_on|Hey facetime Callum and also do I have anything tomorrow
+N|calm_call_typed|facetime callum
+N|calm_call_run_on|Right facetime Tobin oh and also I need to be up by 11am set an alarm
+N|calm_call_typo|faacetime tbin
+N|calm_call_typo|faceitme the landdlord
+N|calm_call_run_on|facetime the landlord oh and also text mira back im outside
+N|calm_call_typed|facetime my brother
+N|calm_call_run_on|Um facetime my brother then add yoghurt to my shopping list
+N|calm_call_run_on|Okay so call Greta back also is the front door locked
+N|calm_call_proper|Call Greta back.
+N|calm_call_run_on|Hey so call grandma back and call my boss at work
+N|calm_call_typed|call grandma back
+N|calm_call_typo|call inez back
+N|calm_call_run_on|hey so call inez back and um navigate to the swimming pool
+N|calm_call_proper|Call Felix back.
+N|calm_call_typo|call fleix back
+N|calm_call_typed|call wes back
+N|calm_call_run_on|Uh call Wes back oh and also note to self locker number is 114
+N|calm_call_run_on|So yeah dial dad's mobile also turn off the office light
+N|calm_call_proper|Dial dad's mobile.
+N|calm_call_typo|dial mirras mobbile
+N|calm_call_typed|dial miras mobile
+N|calm_call_typed|dial yukis mobile
+N|calm_call_typo|dial nooors moobile
+N|calm_call_proper|Dial Noor's mobile.
+N|calm_call_typo|dial barms mboile
+N|calm_call_run_on|Dial Bram's mobile and also change my alarm to 8pm
+N|calm_call_run_on|uh call miras place also is the oven still on
+N|calm_call_proper|Call Mira's place.
+N|calm_call_typo|call the gardden cntre
+N|calm_call_typed|call the garden centre
+N|calm_call_typed|call the vet
+N|calm_call_run_on|Call the vet then will it rain this weekend
+N|calm_call_run_on|call the cinema and then change my alarm to 10 tonight
+N|calm_call_typo|call the cnema
+N|calm_call_typo|who callled me earler
+N|calm_call_run_on|Who called me earlier and um what's my first meeting this evening
+N|calm_call_run_on|redial the last number and also write down the good ramen place is on alder street
+N|calm_call_typo|redial thelast numer
+N|calm_call_proper|Call Noor at work.
+N|calm_call_run_on|call noor at work then turn on the fan
+N|calm_call_proper|Call Anouk at work.
+N|calm_call_typo|call aouk at work
+N|calm_call_typo|call my boss at work
+N|calm_call_run_on|Okay so can you call Inez for me also save this number as my sister
+N|calm_call_typo|can ucall inez 4 me
+N|calm_call_typed|can you call my brother for me
+N|calm_call_typo|can ucall granddma 4 me
+N|calm_call_typed|can you call grandma for me
+N|calm_call_typed|can you call greta for me
+N|calm_call_typo|can u call greeta 4 me
+N|calm_call_typed|start a call with lena
+N|calm_call_typed|start a call with inez
+N|calm_call_run_on|start a call with inez also set another timer for 90 seconds
+N|calm_call_typo|strt a call w greta
+N|calm_call_run_on|Alright start a call with Greta oh and also what's my first meeting next tuesday
+N|calm_call_typo|start a callwith priiya
+N|calm_call_proper|Start a call with Priya.
+N|calm_call_proper|Start a call with my roommate.
+N|calm_call_run_on|Oh hang up then add two hours to the timer
+N|calm_call_typed|hang up
+N|calm_call_typo|call my voicemial
+N|calm_call_run_on|hey call my voicemail and then jot down shoe size for tobin is 9
+N|calm_call_typed|video call yuki
+N|calm_call_typo|vieo call yuki
+N|calm_call_run_on|video call mom and is the garage door closed
+N|calm_call_typed|video call mom
+N|calm_call_typed|video call priya
+N|calm_call_typo|video call prya
+N|calm_call_run_on|Right video call Noor and when is the standup
+N|calm_call_typo|vieo call noor
+N|calm_call_proper|Video call Idris.
+N|calm_call_proper|Did I miss any calls?
+N|calm_call_run_on|Okay give my brother a call then yes send it
+N|calm_call_typo|give my broter a call
+N|calm_call_run_on|Um give Dane a call and then hey remind me to pay the electric bill when I get home
+N|calm_call_typed|give dane a call
+N|calm_call_typed|give inez a call
+N|calm_call_typo|give cach a call
+N|calm_call_run_on|okay so give coach a call and also count down from 30 seconds
+N|calm_contacts_typed|whats yukis number
+N|calm_contacts_typo|whaats ykis nuumber
+N|calm_contacts_proper|What's Callum's number?
+N|calm_contacts_run_on|What's Callum's number oh and also who is my roommate's emergency contact listed as
+N|calm_contacts_proper|What's Wes's number?
+N|calm_contacts_proper|What's Idris's number?
+N|calm_contacts_run_on|Okay so what's Idris's number also send my roommate a message saying yes that works for me
+N|calm_contacts_typed|whats the landlords number
+N|calm_contacts_typo|whats the landlords nummber
+N|calm_contacts_run_on|Okay what's Yuki's address and don't let me forget to switch the laundry over first thing tomorrow
+N|calm_contacts_typo|whats yuiks address
+N|calm_contacts_typed|whats brams address
+N|calm_contacts_typo|whtas brms addess
+N|calm_contacts_typo|whhats irdiss adderss
+N|calm_contacts_proper|What's Idris's address?
+N|calm_contacts_proper|What's my brother's address?
+N|calm_contacts_run_on|What's my brother's address oh and also video call Priya
+N|calm_contacts_proper|Add Inez to my contacts.
+N|calm_contacts_typo|add inez to my contatcs
+N|calm_contacts_proper|Add Lena to my contacts.
+N|calm_contacts_run_on|Add Lena to my contacts and turn off my half past six alarm
+N|calm_contacts_typo|add grtea 2 my conatcts
+N|calm_contacts_proper|Add Greta to my contacts.
+N|calm_contacts_proper|Add Tobin to my contacts.
+N|calm_contacts_proper|Do I have a number for the hardware store?
+N|calm_contacts_typo|do i have a number for the hardware sttore
+N|calm_contacts_typo|do i have a nubmer 4 the gym
+N|calm_contacts_run_on|Okay do I have a number for the gym oh and turn on the fan
+N|calm_contacts_run_on|okay do i have a number for the post office then is it going to snow this weekend
+N|calm_contacts_proper|Do I have a number for the post office?
+N|calm_contacts_typed|do i have a number for a car wash
+N|calm_contacts_typo|do i have a nmber 4 a car wash
+N|calm_contacts_typed|show me anouks contact
+N|calm_contacts_typo|show me anoks conntact
+N|calm_contacts_proper|Show me Priya's contact.
+N|calm_contacts_typo|show me piyas cotact
+N|calm_contacts_run_on|Okay show me Felix's contact also is there anything on my calendar after quarter to nine
+N|calm_contacts_typo|show me felxis conact
+N|calm_contacts_proper|Show me Bram's contact.
+N|calm_contacts_run_on|Show me Bram's contact also call coach on speaker
+N|calm_contacts_typed|when is priyas birthday
+N|calm_contacts_typed|when is my sisters birthday
+N|calm_contacts_typo|when is my sistters birthhday
+N|calm_contacts_run_on|so yeah when is lenas birthday and also read my last message from my brother
+N|calm_contacts_proper|When is Lena's birthday?
+N|calm_contacts_proper|When is Bram's birthday?
+N|calm_contacts_run_on|Save this number as my roommate oh and what's on my shopping list
+N|calm_contacts_typo|save this nubmer as my romomate
+N|calm_contacts_run_on|right save this number as my sister and also turn on the hallway lights
+N|calm_contacts_typo|save this nummber as my sisetr
+N|calm_contacts_typed|save this number as felix
+N|calm_contacts_run_on|Save this number as grandma and call the vet
+N|calm_contacts_proper|Save this number as grandma.
+N|calm_contacts_typed|whats grandmas email
+N|calm_contacts_typo|whaats miars emial
+N|calm_contacts_run_on|Uh what's Mira's email and cancel book club on saturday
+N|calm_contacts_typo|whtas danes emmail
+N|calm_contacts_proper|What's Dane's email?
+N|calm_contacts_typo|whats brams eamil
+N|calm_contacts_proper|What's Bram's email?
+N|calm_contacts_proper|Update my boss's number.
+N|calm_contacts_typo|updtemy boss numer
+N|calm_contacts_typed|update tobins number
+N|calm_contacts_proper|Update Lena's number.
+N|calm_contacts_proper|Update Mira's number.
+N|calm_contacts_typed|update brams number
+N|calm_contacts_typo|updtae brams nuber
+N|calm_contacts_run_on|Okay so find Greta in my contacts and how many days until friday
+N|calm_contacts_typed|find greta in my contacts
+N|calm_contacts_typo|find anouk in my conatcts
+N|calm_contacts_proper|Find Anouk in my contacts.
+N|calm_contacts_run_on|Find Bram in my contacts and save this number as my sister
+N|calm_contacts_typed|find bram in my contacts
+N|calm_contacts_typed|find inez in my contacts
+N|calm_contacts_run_on|Okay so find Inez in my contacts and um add milk bread and bananas to the shopping list
+N|calm_contacts_proper|Find coach in my contacts.
+N|calm_contacts_typed|who is dads emergency contact listed as
+N|calm_contacts_run_on|Who is dad's emergency contact listed as and then to water the plants
+N|calm_contacts_run_on|uh who is my roommates emergency contact listed as oh and no the day after tomorrow
+N|calm_contacts_typo|who is my roommates emergency cnotact listed as
+N|calm_contacts_typo|who is my bsoss emergency cntact litsed as
+N|calm_contacts_proper|Who is my boss's emergency contact listed as?
+N|calm_contacts_typed|who is moms emergency contact listed as
+N|calm_contacts_typo|who is moms emergency cntact listed as
+N|calm_contacts_typed|who is grandmas emergency contact listed as
+N|calm_contacts_typo|who is grandmmas emergency cntact listed as
+N|calm_contacts_typo|shhare the lanldords coontact with dad
+N|calm_contacts_typed|share the landlords contact with dad
+N|calm_contacts_typo|share feliixs contact with noor
+N|calm_contacts_typed|share felixs contact with noor
+N|calm_contacts_typed|share oskars contact with lena
+N|calm_contacts_run_on|share oskars contact with lena oh and also count down from 30 seconds
+N|calm_contacts_typo|shrae dads contct w wes
+N|calm_contacts_proper|Share dad's contact with Wes.
+N|calm_contacts_proper|Share dad's contact with coach.
+N|calm_contacts_run_on|Um share dad's contact with coach and then am I free on friday at 5pm
+N|calm_health_typed|whats my step count
+N|calm_health_run_on|Oh what's my step count and um say that again
+N|calm_health_typo|how did i sleeep last night
+N|calm_health_run_on|hey how did i sleep last night oh and also whats my battery at
+N|calm_health_typed|whats my heart rate
+N|calm_health_typed|how many calories have i burned today
+N|calm_health_proper|How far did I walk today?
+N|calm_health_typo|did i clsoe my rnigs todday
+N|calm_health_run_on|Did I close my rings today and also sorry I meant 4 this afternoon
+N|calm_health_typed|how long did i sleep
+N|calm_health_typo|what was my restting hert rate this week
+N|calm_health_typed|what was my resting heart rate this week
+N|calm_health_proper|How many flights of stairs did I climb?
+N|calm_health_proper|Log a glass of water.
+N|calm_health_proper|Start an outdoor walk.
+N|calm_health_run_on|Uh start an outdoor walk and also how many hours of sleep did I get
+N|calm_health_proper|Start a workout.
+N|calm_health_run_on|start a workout also start a 15 minutes timer
+N|calm_health_run_on|How many minutes did I exercise today also wake me up at 5pm
+N|calm_health_proper|How many minutes did I exercise today?
+N|calm_health_run_on|okay whats my average steps this week and also whats my heart rate
+N|calm_health_proper|What's my average steps this week?
+N|calm_health_proper|How much did I stand today?
+N|calm_health_typo|how much did i staand tooday
+N|calm_health_typed|how many hours of sleep did i get
+N|calm_health_typo|how many hours of slep did i get
+N|calm_health_proper|What's my blood oxygen?
+N|calm_health_typo|whtas my blood oxyygen
+N|calm_health_run_on|okay show my activity for today and then i need a reminder to bring an umbrella at 8pm
+N|calm_health_typo|show my activtiy for today
+N|calm_health_run_on|how many miles have i run this month also put laundry detergent on the list
+N|calm_health_typed|how many miles have i run this month
+N|calm_health_proper|How many steps did I do yesterday?
+N|calm_health_typo|how many stpes did i do yesteerday
+N|calm_health_proper|Am I on track for my move goal?
+N|calm_health_typo|am i on trrack 4 my move goal
+N|calm_health_run_on|end my workout and also set an alarm for 4 this afternoon
+N|calm_health_proper|End my workout.
+N|calm_health_typed|how was my sleep this week
+N|calm_health_typed|whats my walking pace been lately
+N|calm_health_typo|sart a half an hour yoga sesion
+N|calm_health_proper|Start a half an hour yoga session.
+N|calm_health_typed|start a a minute and a half yoga session
+N|calm_health_run_on|Hey so start a a minute and a half yoga session oh and shuffle my liked songs
+N|calm_health_proper|Start a 15 minutes yoga session.
+N|calm_health_proper|Start a 30 seconds yoga session.
+N|calm_health_run_on|Start a 30 seconds yoga session oh and also give Dane a call
+N|calm_health_typo|sttarta twenty mintes yoga sssion
+N|calm_health_typed|start a twenty minutes yoga session
+N|calm_places_proper|Directions to the gym.
+N|calm_places_typo|diretions to the gym
+N|calm_places_run_on|directions to the airport and whats brams email
+N|calm_places_typed|directions to the airport
+N|calm_places_run_on|directions to a bike shop and um turn off my five thirty alarm
+N|calm_places_typed|directions to a bike shop
+N|calm_places_proper|How do I get to the hardware store?
+N|calm_places_run_on|Hey how do I get to the hardware store and then what's the fastest way to work
+N|calm_places_typed|how do i get to the bank
+N|calm_places_proper|How do I get to the airport?
+N|calm_places_run_on|how do i get to the airport then remind me to take the bins out in the morning
+N|calm_places_typed|how do i get to the gym
+N|calm_places_typo|howdo i get 2 teh gym
+N|calm_places_typed|how far is the swimming pool
+N|calm_places_typed|how far is the vet
+N|calm_places_typed|how far is a car wash
+N|calm_places_run_on|how far is the office and um move that reminder to 10 tonight
+N|calm_places_typed|how far is the office
+N|calm_places_proper|How far is the grocery store?
+N|calm_places_typo|how far is the grocery sotre
+N|calm_places_typo|navigtaeto the cinema
+N|calm_places_run_on|navigate to the cinema and then do i need an umbrella
+N|calm_places_run_on|Navigate to the swimming pool then hey remind me to call the dentist when I get home
+N|calm_places_typo|naigate to the swiming pool
+N|calm_places_typed|navigate to the hotel
+N|calm_places_proper|Navigate to the dentist.
+N|calm_places_proper|Navigate to the school.
+N|calm_places_typo|navigate to teh scchool
+N|calm_places_proper|Take me home.
+N|calm_places_typo|how long to get 2 a gas sttion
+N|calm_places_typed|how long to get to a gas station
+N|calm_places_typed|how long to get to the hardware store
+N|calm_places_typo|how long 2 get to the hadrware stroe
+N|calm_places_typed|how long to get to the pharmacy
+N|calm_places_typed|how long to get to a coffee shop
+N|calm_places_typo|how long to get to a cfofee shop
+N|calm_places_run_on|how long to get to the post office also turn off the bathroom light
+N|calm_places_typed|how long to get to the post office
+N|calm_places_typed|find a pizza place near me
+N|calm_places_run_on|uh find a pizza place near me and add defrost the chicken to my to-do list
+N|calm_places_proper|Find the bakery near me.
+N|calm_places_run_on|Hey so find the school near me then share my ETA with the landlord
+N|calm_places_typo|find teh schoool near me
+N|calm_places_typo|find teh phamracy near me
+N|calm_places_typed|find the pharmacy near me
+N|calm_places_run_on|find the post office near me also move that reminder to 10 tonight
+N|calm_places_typo|find the post offfice near me
+N|calm_places_run_on|okay so wheres the nearest the hotel and also find parking near the stadium
+N|calm_places_typed|wheres the nearest the hotel
+N|calm_places_typed|wheres the nearest the bank
+N|calm_places_typo|wherres teh naerest a gas station
+N|calm_places_run_on|wheres the nearest a gas station and then alarm for 9 15 on monday
+N|calm_places_run_on|Hey so where's the nearest a bike shop and text Mira back I'm outside
+N|calm_places_typed|wheres the nearest a bike shop
+N|calm_places_typo|wheesthe nearrest the hadrware store
+N|calm_places_proper|Where's the nearest the hardware store?
+N|calm_places_typo|is the swimmng pool open right now
+N|calm_places_proper|Is the swimming pool open right now?
+N|calm_places_typed|is the pharmacy open right now
+N|calm_places_typed|is the school open right now
+N|calm_places_typed|is the hotel open right now
+N|calm_places_run_on|um is the hotel open right now oh and set a timer for ten minutes
+N|calm_places_typo|is the graden cenre open rght now
+N|calm_places_proper|Is the garden centre open right now?
+N|calm_places_run_on|So yeah what time does the grocery store close and send Callum a message saying save me a seat
+N|calm_places_typo|what time doesthe grcery sotre cllose
+N|calm_places_run_on|what time does the dentist close and then start an outdoor walk
+N|calm_places_typed|what time does the dentist close
+N|calm_places_proper|What time does the stadium close?
+N|calm_places_typo|what time does thestdaium clsoe
+N|calm_places_proper|What time does the garden centre close?
+N|calm_places_typo|what time does teh gadencentre close
+N|calm_places_run_on|right what time does the pharmacy close also can you start a timer for 5 minutes
+N|calm_places_typo|what time does thephamracy cloose
+N|calm_places_run_on|How's traffic to a pizza place also set a reminder to take my vitamins on saturday
+N|calm_places_typed|hows traffic to a pizza place
+N|calm_places_typo|hows traffic 2 teh bank
+N|calm_places_proper|How's traffic to the bank.
+N|calm_places_typed|hows traffic to the vet
+N|calm_places_typo|hows traffic to teh vet
+N|calm_places_typed|hows traffic to the office
+N|calm_places_run_on|How's traffic to the office oh and also wake me at 6 in the morning on monday
+N|calm_places_proper|How's traffic to the garden centre.
+N|calm_places_run_on|Okay so how's traffic to the garden centre also note to self locker number is 114
+N|calm_places_run_on|Walking directions to the garden centre and how's traffic to the vet
+N|calm_places_typed|walking directions to the garden centre
+N|calm_places_proper|Walking directions to the dentist.
+N|calm_places_typo|walking drections to the dentist
+N|calm_places_typo|wlaking directons to teh bank
+N|calm_places_proper|Walking directions to the bank.
+N|calm_places_proper|Walking directions to the stadium.
+N|calm_places_typo|walking direcions to the stadium
+N|calm_places_typo|walking directtions to a pizza pllace
+N|calm_places_proper|Walking directions to a pizza place.
+N|calm_places_proper|Find parking near the grocery store.
+N|calm_places_typo|findparkng near teh offcie
+N|calm_places_typed|find parking near the office
+N|calm_places_proper|Find parking near the train station.
+N|calm_places_typo|find parking near teh train sattion
+N|calm_places_typo|find parking near teh parmacy
+N|calm_places_proper|Find parking near the pharmacy.
+N|calm_places_proper|Find parking near the stadium.
+N|calm_places_run_on|find parking near the stadium oh and also remove toothpaste from the shopping list
+N|calm_places_run_on|Alright what's the fastest way to work oh and turn the volume to 40 percent
+N|calm_places_typo|whats teh fasttest way 2 work
+N|calm_places_proper|Share my ETA with Inez.
+N|calm_places_run_on|um share my eta with inez and then reply to my boss im on my way
+N|calm_places_proper|Share my ETA with Mira.
+N|calm_places_typo|shaare my eta with mira
+N|calm_places_typed|share my eta with wes
+N|calm_places_typo|share my eta w tobbin
+N|calm_places_run_on|share my eta with tobin oh and dont let me forget to drink some water tomorrow
+N|calm_places_typo|shhare my eta w the landlord
+N|calm_places_proper|Share my ETA with the landlord.
+N|calm_places_typo|wehre did i park
+N|calm_places_run_on|Okay so where did I park and navigate to the swimming pool
+N|calm_places_typo|how long is my commuute right now
+N|calm_places_run_on|alright how long is my commute right now then add a reminder for on friday take the bins out
+N|calm_places_run_on|Hey is there a bike shop on the way home also find Bram in my contacts
+N|calm_places_proper|Is there a bike shop on the way home?
+N|calm_places_run_on|Okay is there the gym on the way home also I keep forgetting to walk the dog remind me next week
+N|calm_places_typed|is there the gym on the way home
+N|calm_places_proper|Is there the office on the way home?
+N|calm_places_run_on|so yeah is there the office on the way home oh and push the house viewing back by a minute and a half
+N|calm_places_run_on|Alright is there the vet on the way home and then book a meeting with Anouk on monday at 11am
+N|calm_places_proper|Is there the vet on the way home?
+N|calm_places_typed|is there the swimming pool on the way home
+N|calm_places_run_on|Uh is there the swimming pool on the way home and then set an alarm called pay the electric bill for noon
+N|calm_places_typo|whtas the addrss of teh hotel
+N|calm_places_run_on|whats the address of the hotel then message callum sorry i missed your call
+N|calm_places_typo|wahts the address of the hardware sore
+N|calm_places_run_on|What's the address of the hardware store oh and also message Priya goodnight sleep well
+N|calm_places_run_on|whats the address of the cinema oh and call greta back
+N|calm_places_typed|whats the address of the cinema
+N|calm_places_typo|wats teh address of the airport
+N|calm_places_proper|What's the address of the airport?
+N|calm_places_run_on|um when does the next train leave and set an alarm for 7am every thursday
+N|calm_places_typo|when does the next train leve
+N|calm_music_proper|Play my workout playlist.
+N|calm_music_proper|Play piano music.
+N|calm_music_proper|Play something calm.
+N|calm_music_run_on|Play something calm oh and can you call grandma for me
+N|calm_music_proper|Play the radio.
+N|calm_music_typo|play teh raido
+N|calm_music_typed|play eighties music
+N|calm_music_typo|play eighties muisc
+N|calm_music_proper|Put on something calm.
+N|calm_music_typed|put on my morning mix
+N|calm_music_run_on|Uh put on my morning mix then cancel book club on saturday
+N|calm_music_proper|Put on some country.
+N|calm_music_typo|put on some coutnry
+N|calm_music_typo|put on my workuot playliist
+N|calm_music_proper|Put on my workout playlist.
+N|calm_music_run_on|uh put on rain sounds and um add a minute and a half to the timer
+N|calm_music_proper|Put on rain sounds.
+N|calm_music_typed|skip this song
+N|calm_music_run_on|turn it up and also turn off all the lights
+N|calm_music_proper|Turn it up.
+N|calm_music_typo|vloume down
+N|calm_music_run_on|Okay volume down oh and also is the hotel open right now
+N|calm_music_typo|pause teh music
+N|calm_music_proper|Pause the music.
+N|calm_music_typo|playteh next epiosde of my podcast
+N|calm_music_typed|play the next episode of my podcast
+N|calm_music_run_on|What song is this and um what's the weather in Nairobi
+N|calm_music_typed|what song is this
+N|calm_music_typo|play that song agaain
+N|calm_music_run_on|oh play that song again and then phone the garden centre
+N|calm_music_typo|suffle my liiked sogs
+N|calm_music_proper|Shuffle my liked songs.
+N|calm_music_run_on|hey stop the music and also cancel the timer
+N|calm_music_typed|turn the volume to 40 percent
+N|calm_music_typed|play something calm in the bathroom
+N|calm_music_typed|play something calm in the nursery
+N|calm_music_typo|play my road trip paylist in teh kichen
+N|calm_music_proper|Play my road trip playlist in the kitchen.
+N|calm_music_proper|Play my morning mix in the office.
+N|calm_music_run_on|okay so play rain sounds in the bedroom and um start a call with lena
+N|calm_music_typo|play rain soounds inteh bedroom
+N|calm_music_typo|resme my auudiobook
+N|calm_music_run_on|Resume my audiobook and then make it 30 seconds instead
+N|calm_music_typed|add this song to my playlist
+N|calm_music_run_on|Right add this song to my playlist oh and also alarm for 3 o'clock this weekend
+N|calm_music_run_on|okay so play something upbeat for half an hour oh and take a note the meeting room is 2b
+N|calm_music_proper|Play something upbeat for half an hour.
+N|calm_music_run_on|okay so play the news for eight minutes and also how many ounces in a cup
+N|calm_music_typed|play the news for eight minutes
+N|calm_music_proper|Play my podcast for 30 seconds.
+N|calm_music_run_on|Oh play my podcast for 30 seconds and um how did I sleep last night
+N|calm_music_typed|play rain sounds for an hour and a half
+N|calm_music_typo|play rain sonuds for an hour and a half
+N|calm_music_typo|play my morning mix for trhee minutes
+N|calm_music_run_on|play my morning mix for three minutes also let dane know happy birthday
+N|calm_music_run_on|Next track also ping my watch
+N|calm_music_typo|next trck
+N|calm_music_typed|can you play the top hits
+N|calm_music_typo|can you play something mlelow
+N|calm_music_proper|Can you play something mellow?
+N|calm_music_typo|can u play some clasical
+N|calm_music_typed|can you play some classical
+N|calm_music_typo|can u play my podcsat
+N|calm_music_proper|Can you play my podcast?
+N|calm_music_proper|Turn the music down a bit.
+N|calm_music_typo|turn teh msic down a bit
+N|calm_music_proper|Play something for cooking dinner.
+N|calm_music_run_on|play something for cooking dinner also find inez in my contacts
+N|calm_notes_typed|make a note lena recommended the quiet orchard
+N|calm_notes_typed|make a note locker number is 114
+N|calm_notes_typo|make a note lockker numer is 114
+N|calm_notes_proper|Make a note: the meeting room is 2B.
+N|calm_notes_typo|make a note teh meetng room is 2b
+N|calm_notes_proper|Note to self Lena recommended the quiet orchard.
+N|calm_notes_typed|note to self the plumber comes thursday
+N|calm_notes_typed|note to self gift idea for dad a bird feeder
+N|calm_notes_typo|note to self gift idea for dad a bird feeedr
+N|calm_notes_typed|note to self locker number is 114
+N|calm_notes_typo|note to self locernummber is 114
+N|calm_notes_typed|note to self the good ramen place is on alder street
+N|calm_notes_proper|Add milk to my shopping list.
+N|calm_notes_typo|add milk 2my shoppng list
+N|calm_notes_proper|Add tomatoes to my shopping list.
+N|calm_notes_run_on|Hey so add laundry detergent to my shopping list and ping my watch
+N|calm_notes_typed|add laundry detergent to my shopping list
+N|calm_notes_run_on|Right add cat food to my shopping list oh and also send a text to dad thanks for today
+N|calm_notes_typo|add cat food 2 my shopping list
+N|calm_notes_proper|Add yoghurt to my shopping list.
+N|calm_notes_typo|add ygohurt 2 my shopping list
+N|calm_notes_run_on|oh add yoghurt and coffee to the grocery list and um what do i have on thursday
+N|calm_notes_typo|add yoghhurt and cofffee 2 the grocery list
+N|calm_notes_run_on|add light bulbs and tea bags to the grocery list and also how long to get to the pharmacy
+N|calm_notes_typo|add light bullbs and tea bags 2 the grocery list
+N|calm_notes_typo|add tomateos and pper towels to the grocery list
+N|calm_notes_proper|Add tomatoes and paper towels to the grocery list.
+N|calm_notes_typed|add paper towels and tea bags to the grocery list
+N|calm_notes_typo|add tea bags and rice to teh groery list
+N|calm_notes_typed|add tea bags and rice to the grocery list
+N|calm_notes_typed|write down noor is allergic to walnuts
+N|calm_notes_typo|wirte down noor is alergic 2 walnuts
+N|calm_notes_typed|write down shoe size for tobin is 9
+N|calm_notes_run_on|Write down shoe size for Tobin is 9 oh and also cancel the dentist this afternoon
+N|calm_notes_typed|write down the good ramen place is on alder street
+N|calm_notes_typed|write down the meeting room is 2b
+N|calm_notes_run_on|take a note the recipe needs two cups of flour and um were out of butter add it to the list
+N|calm_notes_proper|Take a note the recipe needs two cups of flour.
+N|calm_notes_typed|take a note the meeting room is 2b
+N|calm_notes_typo|take a note the meetng room is 2b
+N|calm_notes_typed|take a note lena recommended the quiet orchard
+N|calm_notes_proper|Take a note Noor is allergic to walnuts.
+N|calm_notes_typed|whats on my shopping list
+N|calm_notes_typo|whaats on my shopping list
+N|calm_notes_typed|read my last note
+N|calm_notes_typed|new note locker number is 114
+N|calm_notes_run_on|New note Lena recommended the quiet orchard and wake me up at 8pm
+N|calm_notes_proper|New note Lena recommended the quiet orchard.
+N|calm_notes_proper|New note printer ink is the 304 cartridge.
+N|calm_notes_typo|new note prinnter ink isthe 304 cartridge
+N|calm_notes_run_on|New note the library card is in my wallet oh and is there the vet on the way home
+N|calm_notes_typo|new note teh liibrary card is in my wallet
+N|calm_notes_proper|New note the spare key is with the neighbour.
+N|calm_notes_run_on|New note the spare key is with the neighbour and take a screenshot
+N|calm_notes_run_on|add defrost the chicken to my to-do list also text dane back lets do saturday instead
+N|calm_notes_proper|Add defrost the chicken to my to-do list.
+N|calm_notes_typo|add return the lbrary books to my to-do list
+N|calm_notes_typed|add return the library books to my to-do list
+N|calm_notes_typed|add submit my timesheet to my to-do list
+N|calm_notes_run_on|Add check on the bread to my to-do list and then call my boss at work
+N|calm_notes_typed|add check on the bread to my to-do list
+N|calm_notes_proper|Start a list called weekend jobs.
+N|calm_notes_typo|start a list called weekkend jobs
+N|calm_notes_typed|remove olive oil from the shopping list
+N|calm_notes_run_on|Oh remove yoghurt from the shopping list oh and text Yuki I'll be there soon
+N|calm_notes_proper|Remove yoghurt from the shopping list.
+N|calm_notes_proper|Remove toothpaste from the shopping list.
+N|calm_notes_proper|Remove garlic from the shopping list.
+N|calm_notes_typed|remove dish soap from the shopping list
+N|calm_notes_run_on|Remove dish soap from the shopping list and then turn on do not disturb
+N|calm_notes_typed|jot down the recipe needs two cups of flour
+N|calm_notes_typo|jot down shoe size 4 tobin is 9
+N|calm_notes_proper|Jot down shoe size for Tobin is 9.
+N|calm_notes_typo|jot down teh wifi password is on the fridge
+N|calm_notes_run_on|Jot down the wifi password is on the fridge and stop the music
+N|calm_notes_typo|save a note that lena recommended teh quiet orchard
+N|calm_notes_typed|save a note that lena recommended the quiet orchard
+N|calm_notes_run_on|save a note that locker number is 114 oh and whats my first meeting first thing tomorrow
+N|calm_notes_proper|Save a note that locker number is 114.
+N|calm_notes_proper|Save a note that printer ink is the 304 cartridge.
+N|calm_notes_proper|Put rice on the list.
+N|calm_notes_run_on|So yeah put rice on the list oh and also who is grandma's emergency contact listed as
+N|calm_notes_run_on|okay put oat milk on the list also what does my week look like
+N|calm_notes_typed|put oat milk on the list
+N|calm_notes_typo|put laundry detergeenton the list
+N|calm_notes_proper|Put laundry detergent on the list.
+N|calm_notes_proper|Put batteries on the list.
+N|calm_notes_run_on|Put batteries on the list then for my roommate
+N|calm_notes_proper|We're out of yoghurt, add it to the list.
+N|calm_notes_typo|were out of yohurt add it 2 the list
+N|calm_notes_proper|We're out of cheddar, add it to the list.
+N|calm_notes_typo|were out of chdedar add it to teh list
+N|calm_notes_typo|were out of toothpaaste add it to teh list
+N|calm_notes_run_on|Um we're out of toothpaste add it to the list oh and silence notifications for 45 minutes
+N|calm_notes_typed|were out of butter add it to the list
+N|calm_notes_run_on|So yeah what's on my to-do list then can you start a timer for 5 minutes
+N|calm_notes_typed|whats on my to-do list
+N|calm_notes_typed|tick take my allergy tablet off my list
+N|calm_notes_run_on|Um tick take my allergy tablet off my list and send a text to Noor I'll bring dessert
+N|calm_notes_proper|Tick drink some water off my list.
+N|calm_notes_run_on|tick drink some water off my list and um were out of toothpaste add it to the list
+N|calm_notes_run_on|um tick book the flights off my list and twenty minutes timer please
+N|calm_notes_typed|tick book the flights off my list
+N|calm_notes_typed|tick call the dentist off my list
+N|calm_notes_typo|tick call the dentst off my list
+N|calm_notes_typed|tick get cash for the market off my list
+N|calm_notes_typo|tick get cash for the maret off my list
+N|calm_notes_typo|add baannas dish soap adn onions to the shoppng list
+N|calm_notes_run_on|add bananas dish soap and onions to the shopping list and then make it 15 minutes instead
+N|calm_notes_typed|add toothpaste light bulbs and sparkling water to the shopping list
+N|calm_notes_typo|add toothpaste light bulbs and sparkling water 2 the shopping list
+N|calm_notes_typo|add garlic tea bags adn yoghhurt to the shoping list
+N|calm_notes_typed|add garlic tea bags and yoghurt to the shopping list
+N|calm_notes_proper|Add milk, bread and bananas to the shopping list.
+N|calm_notes_run_on|Hey add milk bread and bananas to the shopping list and um how long to get to the hardware store
+N|calm_notes_typo|add paper towels eggs and cfofee to the shopping list
+N|calm_notes_proper|Add paper towels, eggs and coffee to the shopping list.
+N|calm_home_run_on|okay so turn on the nursery lights then send im on my way to idris
+N|calm_home_typo|turn on teh nursery lights
+N|calm_home_run_on|um turn on the hallway lights then is my alarm set for after work
+N|calm_home_typed|turn on the hallway lights
+N|calm_home_proper|Turn on the bathroom lights.
+N|calm_home_typed|turn on the office lights
+N|calm_home_run_on|um turn on the office lights and also add a reminder for on saturday switch the laundry over
+N|calm_home_proper|Turn off the bedroom light.
+N|calm_home_typo|turn off teh bedrom lihgt
+N|calm_home_run_on|Okay so turn off the office light and um hey remind me to stretch when I get home
+N|calm_home_typed|turn off the office light
+N|calm_home_proper|Turn off the garage light.
+N|calm_home_run_on|turn off the garage light then i keep forgetting to walk the dog remind me next week
+N|calm_home_proper|Turn off the bathroom light.
+N|calm_home_typo|turn off teh btahroom light
+N|calm_home_run_on|Dim the bathroom lights to 30 percent and also let Wes know I parked round the back
+N|calm_home_typed|dim the bathroom lights to 30 percent
+N|calm_home_proper|Dim the bedroom lights to 30 percent.
+N|calm_home_typo|dim the bedorom lights to 30 percent
+N|calm_home_typo|dim the nurrsery lihgts to 30 percent
+N|calm_home_proper|Dim the nursery lights to 30 percent.
+N|calm_home_run_on|Dim the living room lights to 30 percent and note to self the plumber comes thursday
+N|calm_home_typed|dim the living room lights to 30 percent
+N|calm_home_typed|set the thermostat to 70
+N|calm_home_typo|set teh thremostat to 70
+N|calm_home_proper|Is the front door locked?
+N|calm_home_typo|is the frnt door loced
+N|calm_home_typo|lock the frront door
+N|calm_home_proper|Lock the front door.
+N|calm_home_typed|open the garage
+N|calm_home_typo|open teh grage
+N|calm_home_typo|turn the heaating up
+N|calm_home_run_on|turn the heating up and also remind me next tuesday at 7am to move the car
+N|calm_home_typo|turn on the fan
+N|calm_home_typo|close teh blinds
+N|calm_home_proper|Close the blinds.
+N|calm_home_typo|start therbot vacuum
+N|calm_home_proper|Start the robot vacuum.
+N|calm_home_run_on|so yeah turn off all the lights oh and also remind me to feed the cat
+N|calm_home_proper|Turn off all the lights.
+N|calm_home_proper|Set the lights to warm white.
+N|calm_home_typo|set teh lights to warm white
+N|calm_home_typed|is the garage door closed
+N|calm_home_proper|Turn the porch light on at sunset.
+N|calm_home_typo|turnthe pocrh lght on at sunset
+N|calm_home_typo|make it cooler in here
+N|calm_home_proper|Turn on the coffee maker.
+N|calm_home_run_on|Turn on the coffee maker and also add tomatoes to my shopping list
+N|calm_home_typo|run teh bedtme sceene
+N|calm_home_proper|Run the bedtime scene.
+N|calm_home_typed|switch off the tv
+N|calm_home_typed|turn the lamp off
+N|calm_home_run_on|Okay so lights off in the bathroom and um send coach a text that says I'll be there soon
+N|calm_home_proper|Lights off in the bathroom.
+N|calm_home_run_on|okay lights off in the kitchen oh and also whats on my to-do list
+N|calm_home_typed|lights off in the kitchen
+N|calm_home_typed|lights off in the bedroom
+N|calm_home_typo|ligts off in teh nurseery
+N|calm_home_typed|lights off in the nursery
+N|calm_home_run_on|lights off in the porch oh and remind me at 9 15 to put the parking permit in the window
+N|calm_home_typo|lihts off in teh porch
+N|calm_home_proper|Set the garage to 68 degrees.
+N|calm_home_run_on|uh set the kitchen to 68 degrees then share dads contact with coach
+N|calm_home_typo|set the ktchen 2 68 degrees
+N|calm_home_typo|set teh bathroom to 68 degrees
+N|calm_home_run_on|alright set the bathroom to 68 degrees and whats the capital of portugal
+N|calm_home_typo|set teh bedorom to 68 degrees
+N|calm_home_run_on|Uh set the bedroom to 68 degrees also turn the porch light on at sunset
+N|calm_home_run_on|is the oven still on oh and also pause the music
+N|calm_home_typed|is the oven still on
+N|calm_home_typo|turn teh office lights on at 6 45
+N|calm_home_typed|turn the office lights on at 6 45
+N|calm_home_typed|turn the hallway lights on at eight thirty
+N|calm_home_run_on|uh turn the hallway lights on at eight thirty and tell my boss goodnight sleep well
+N|calm_home_run_on|turn the bedroom lights on at two oh and also start a workout
+N|calm_home_proper|Turn the bedroom lights on at two.
+N|calm_home_proper|Turn the garage lights on at 7:30.
+N|calm_home_run_on|Turn the kitchen lights on at 4 this afternoon and um wake me up at 8pm
+N|calm_home_typo|turn teh kitcen lights on at 4 this afternoon
+N|calm_weather_run_on|What's the weather this afternoon and um cancel the dentist this afternoon
+N|calm_weather_proper|What's the weather this afternoon?
+N|calm_weather_typo|whhats the wether on thurday
+N|calm_weather_typed|whats the weather on thursday
+N|calm_weather_typed|whats the weather this weekend
+N|calm_weather_run_on|okay so whats the weather this weekend and also can you play my podcast
+N|calm_weather_run_on|so yeah whats the weather first thing tomorrow and message my sister good luck today
+N|calm_weather_typed|whats the weather first thing tomorrow
+N|calm_weather_run_on|Alright do I need an umbrella also text the landlord and say I'm done at five
+N|calm_weather_typo|do i need an umbreella
+N|calm_weather_typed|will it rain in the morning
+N|calm_weather_typo|will it rain in teh mornign
+N|calm_weather_typo|will it rain tommorowmorning
+N|calm_weather_typed|will it rain tomorrow morning
+N|calm_weather_run_on|uh will it rain next tuesday and set the bathroom to 68 degrees
+N|calm_weather_typed|will it rain next tuesday
+N|calm_weather_run_on|okay so will it rain this weekend and also wake me up in an hour
+N|calm_weather_typo|will it rain this weeend
+N|calm_weather_run_on|right will it rain the day after tomorrow and then when is the standup
+N|calm_weather_typo|will it rain teh day after tommorow
+N|calm_weather_run_on|How cold is it outside and what's Wes's number
+N|calm_weather_typed|how cold is it outside
+N|calm_weather_run_on|What's the temperature oh and also what do I have tonight
+N|calm_weather_typed|whats the temperature
+N|calm_weather_typo|is it going to snow atfer work
+N|calm_weather_typed|is it going to snow after work
+N|calm_weather_proper|Is it going to snow first thing tomorrow?
+N|calm_weather_proper|Is it going to snow this weekend?
+N|calm_weather_typed|is it going to snow on friday
+N|calm_weather_typo|is it giong to snow laetr today
+N|calm_weather_typed|is it going to snow later today
+N|calm_weather_run_on|What's the forecast for the weekend also set a timer for eight minutes
+N|calm_weather_proper|What's the forecast for the weekend?
+N|calm_weather_proper|Do I need a jacket today?
+N|calm_weather_typo|do i need a jacet toay
+N|calm_weather_typo|when does teh sun set
+N|calm_weather_proper|When does the sun set?
+N|calm_weather_typed|how windy is it
+N|calm_weather_typo|how widy is it
+N|calm_weather_run_on|What's the weather in Toronto also can you play some classical
+N|calm_weather_typed|whats the weather in toronto
+N|calm_weather_typed|whats the weather in seoul
+N|calm_weather_proper|What's the weather in Nairobi?
+N|calm_weather_typo|whats teh weather in nairoobi
+N|calm_weather_typo|whats teh wether in dennver
+N|calm_weather_typed|whats the weather in denver
+N|calm_weather_proper|What's the weather in Auckland?
+N|calm_weather_typo|whats the wether in auckalnd
+N|calm_weather_typo|isit nice out
+N|calm_weather_typed|is it nice out
+N|calm_facts_run_on|hey what time is it in seoul oh and start a 15 minutes yoga session
+N|calm_facts_proper|What time is it in Seoul?
+N|calm_facts_proper|What time is it in Toronto?
+N|calm_facts_run_on|okay so what time is it in toronto and then am i free on monday at 7 30
+N|calm_facts_run_on|hey so what time is it in lisbon also remind me when i leave work to walk the dog
+N|calm_facts_proper|What time is it in Lisbon?
+N|calm_facts_typo|what time is it in nairrobi
+N|calm_facts_run_on|What time is it in Nairobi also do I have anything tomorrow morning
+N|calm_facts_run_on|whats 15 percent of 80 and also set a potatoes timer for 25 minutes
+N|calm_facts_typed|whats 15 percent of 80
+N|calm_facts_typed|how many ounces in a cup
+N|calm_facts_proper|Convert 5 miles to kilometres.
+N|calm_facts_proper|How do you spell necessary?
+N|calm_facts_run_on|um how do you spell necessary and find the pharmacy near me
+N|calm_facts_proper|What day is it?
+N|calm_facts_typo|how manydays until firday
+N|calm_facts_proper|How many days until friday?
+N|calm_facts_run_on|Flip a coin oh and also start a 30 seconds yoga session
+N|calm_facts_typed|flip a coin
+N|calm_facts_typo|whtas 12 times 14
+N|calm_facts_run_on|oh whats 12 times 14 and then how many grams in a pound
+N|calm_facts_proper|How many grams in a pound?
+N|calm_facts_run_on|how many grams in a pound oh and make sure i return the library books before 5pm
+N|calm_facts_run_on|alright whats the capital of portugal and then schedule yoga for next tuesday at 8pm
+N|calm_facts_proper|What's the capital of Portugal?
+N|calm_facts_run_on|Hey so how long do you boil an egg oh and share the landlord's contact with dad
+N|calm_facts_typed|how long do you boil an egg
+N|calm_facts_typo|what does eta sttand for
+N|calm_facts_run_on|alright what does eta stand for also send the landlord a text that says can you send me the address
+N|calm_facts_proper|How many weeks until the end of the month?
+N|calm_facts_run_on|hey so how many weeks until the end of the month also remind me to wrap the present
+N|calm_facts_typo|roll a dice
+N|calm_facts_run_on|alright roll a dice and um what reminders do i have later today
+N|calm_facts_typo|whtas 240 divided by 6
+N|calm_facts_typed|whats 240 divided by 6
+N|calm_facts_run_on|How tall is a giraffe oh and set another timer for 30 seconds
+N|calm_facts_proper|How tall is a giraffe?
+N|calm_facts_run_on|translate good morning into spanish then remind me at 9 15 to put the parking permit in the window
+N|calm_facts_typed|translate good morning into spanish
+N|calm_phone_typo|turn on do not disurb
+N|calm_phone_run_on|Hey turn on do not disturb oh and also how's traffic to the office
+N|calm_phone_typo|whtas my bttery at
+N|calm_phone_run_on|oh whats my battery at and also add milk bread and bananas to the shopping list
+N|calm_phone_typo|turn on teh falshlight
+N|calm_phone_typed|turn on the flashlight
+N|calm_phone_proper|Open the camera.
+N|calm_phone_run_on|Uh open the camera also schedule yoga for next tuesday at 8pm
+N|calm_phone_typed|take a screenshot
+N|calm_phone_run_on|turn bluetooth off and um start a call with greta
+N|calm_phone_typo|turn bluteooth off
+N|calm_phone_typo|find my pohne
+N|calm_phone_typed|find my phone
+N|calm_phone_proper|Ping my watch.
+N|calm_phone_typo|ping my wacth
+N|calm_phone_proper|Turn on airplane mode.
+N|calm_phone_run_on|oh turn on airplane mode oh and how windy is it
+N|calm_phone_run_on|Uh set brightness to half oh and let Greta know the package arrived
+N|calm_phone_typed|set brightness to half
+N|calm_phone_proper|Run my morning routine.
+N|calm_phone_typo|run my moning routine
+N|calm_phone_proper|Open maps.
+N|calm_phone_typed|turn the ringer off
+N|calm_phone_typo|turn teh rniger off
+N|calm_phone_run_on|start a voice memo oh and could you set a reminder for quarter to nine to reply to the school email
+N|calm_phone_typo|start a voce memo
+N|calm_phone_typed|turn on low power mode
+N|calm_phone_typo|turn on low powwer mode
+N|calm_phone_typed|open my email
+N|calm_phone_typo|open my emial
+N|calm_phone_typo|turn wifi back on
+N|calm_phone_run_on|hey so turn wifi back on and then whats the address of the cinema
+N|calm_phone_proper|Silence notifications for 45 minutes.
+N|calm_phone_typo|silence notiifications 4 45 mintues
+N|calm_phone_typed|silence notifications for two hours
+N|calm_follow_up_typo|cnacel that
+N|calm_follow_up_run_on|Hey so cancel that oh and is there the gym on the way home
+N|calm_follow_up_proper|Never mind.
+N|calm_follow_up_run_on|Okay so never mind then what's 240 divided by 6
+N|calm_follow_up_proper|Undo that.
+N|calm_follow_up_run_on|Hey undo that and um we're out of yoghurt add it to the list
+N|calm_follow_up_typed|change it to half past six
+N|calm_follow_up_run_on|hey so change it to half past six and also call my boss at work
+N|calm_follow_up_run_on|okay change it to eight thirty also remind me at noon to buy stamps
+N|calm_follow_up_typo|cahnge it to eihgt tirty
+N|calm_follow_up_run_on|Um change it to 7 and add defrost the chicken to my to-do list
+N|calm_follow_up_typed|change it to 7
+N|calm_follow_up_typo|chnage itto 4 this aftrnoon
+N|calm_follow_up_run_on|Hey change it to 4 this afternoon oh and also note to self locker number is 114
+N|calm_follow_up_typed|change it to 5pm
+N|calm_follow_up_typo|actually make itquatrer 2 nine
+N|calm_follow_up_run_on|Uh actually make it quarter to nine oh and also add milk to my shopping list
+N|calm_follow_up_run_on|hey actually make it 5pm and um remove dish soap from the shopping list
+N|calm_follow_up_typed|actually make it 5pm
+N|calm_follow_up_run_on|Okay so actually make it 7 and remind me when I leave work to sign the permission slip
+N|calm_follow_up_proper|Actually make it 7.
+N|calm_follow_up_typed|actually make it 4 this afternoon
+N|calm_follow_up_proper|Actually make it five thirty.
+N|calm_follow_up_typo|actually make it five thitry
+N|calm_follow_up_typed|no the other one
+N|calm_follow_up_run_on|Oh no the other one then did Oskar text me back
+N|calm_follow_up_proper|Yes do it.
+N|calm_follow_up_run_on|Alright yes do it and wake me up in an hour and a half
+N|calm_follow_up_typed|yes please
+N|calm_follow_up_run_on|Uh yes please and also actually make it quarter to nine
+N|calm_follow_up_typed|make it 15 minutes instead
+N|calm_follow_up_typo|make it an hourand a half intead
+N|calm_follow_up_typed|make it an hour and a half instead
+N|calm_follow_up_typo|make it a minite adn a half insetad
+N|calm_follow_up_proper|Make it a minute and a half instead.
+N|calm_follow_up_typed|make it twenty minutes instead
+N|calm_follow_up_run_on|make it twenty minutes instead and also make sure i check the tyre pressure before 5pm
+N|calm_follow_up_proper|Make it 30 seconds instead.
+N|calm_follow_up_run_on|Make it 30 seconds instead and also dial Yuki's mobile
+N|calm_follow_up_typed|the second one
+N|calm_follow_up_run_on|Oh no next week then how far is the office
+N|calm_follow_up_typo|no next week
+N|calm_follow_up_proper|No, next tuesday.
+N|calm_follow_up_run_on|No next tuesday then cancel the timer
+N|calm_follow_up_proper|No, the day after tomorrow.
+N|calm_follow_up_run_on|no the day after tomorrow also is it going to snow on friday
+N|calm_follow_up_typo|no this aternoon
+N|calm_follow_up_typed|no this afternoon
+N|calm_follow_up_typed|no tomorrow morning
+N|calm_follow_up_typo|send it
+N|calm_follow_up_typed|thats right
+N|calm_follow_up_typo|thhats riht
+N|calm_follow_up_run_on|hey so not that one the one tomorrow then remind me to stretch
+N|calm_follow_up_typed|not that one the one tomorrow
+N|calm_follow_up_proper|Not that one, the one this afternoon.
+N|calm_follow_up_typed|not that one the one this weekend
+N|calm_follow_up_typo|not that one teh one this weeeknd
+N|calm_follow_up_proper|Not that one, the one tomorrow morning.
+N|calm_follow_up_run_on|okay not that one the one tomorrow morning and how did i sleep last night
+N|calm_follow_up_typo|soorry i meaant two
+N|calm_follow_up_proper|Sorry I meant two.
+N|calm_follow_up_run_on|Sorry I meant half past six oh and also push my performance review back by 90 seconds
+N|calm_follow_up_typo|soorry iment half past six
+N|calm_follow_up_typed|sorry i meant noon
+N|calm_follow_up_typo|soorry i meant noon
+N|calm_follow_up_typed|sorry i meant 3 oclock
+N|calm_follow_up_proper|Sorry I meant 4 this afternoon.
+N|calm_follow_up_typo|sory i menat 4 this aftrenoon
+N|calm_follow_up_typo|4 idris
+N|calm_follow_up_typed|for idris
+N|calm_follow_up_run_on|For Bram and then start a timer for 25 minutes for the pizza
+N|calm_follow_up_typed|for bram
+N|calm_follow_up_typed|for tobin
+N|calm_follow_up_typo|4 tobin
+N|calm_follow_up_typed|for my roommate
+N|calm_follow_up_run_on|Uh for my roommate and then could you set a reminder for 6 in the morning to take my allergy tablet
+N|calm_follow_up_run_on|For my brother also remind me when I leave work to water the plants
+N|calm_follow_up_typed|for my brother
+N|calm_follow_up_typo|at five thirrty
+N|calm_follow_up_proper|At five thirty.
+N|calm_follow_up_run_on|hey so at 7am oh and remove dish soap from the shopping list
+N|calm_follow_up_proper|At 7am.
+N|calm_follow_up_typed|at two
+N|calm_follow_up_run_on|later today at eight thirty and also tell felix sorry i missed your call
+N|calm_follow_up_typed|later today at eight thirty
+N|calm_follow_up_run_on|Hey so on monday at noon and then make it an hour and a half instead
+N|calm_follow_up_proper|On monday at noon.
+N|calm_follow_up_typo|on thursdday at 5pm
+N|calm_follow_up_run_on|On thursday at 5pm and then new note the library card is in my wallet
+N|calm_follow_up_typed|later today at quarter to nine
+N|calm_follow_up_run_on|Uh later today at quarter to nine also how was my sleep this week
+N|calm_follow_up_run_on|okay to print the boarding passes then open the camera
+N|calm_follow_up_typed|to print the boarding passes
+N|calm_follow_up_run_on|So yeah to water the plants and remind me at 7 30 to sign the permission slip
+N|calm_follow_up_typed|to water the plants
+N|calm_follow_up_typo|2 walk the dog
+N|calm_follow_up_typed|to walk the dog
+N|calm_follow_up_typed|to cancel the gym trial
+N|calm_follow_up_run_on|um to cancel the gym trial also add two hours to the timer
+N|calm_follow_up_typed|to submit my timesheet
+N|calm_follow_up_run_on|okay so to submit my timesheet and is it going to snow first thing tomorrow
+N|calm_follow_up_proper|Yes send it.
+N|calm_follow_up_run_on|ok thanks oh and also show me priyas contact
+N|calm_follow_up_typed|ok thanks
+N|calm_follow_up_proper|Can you repeat that?
+N|calm_follow_up_run_on|um can you repeat that and play the next episode of my podcast
+N|calm_follow_up_typed|say that again
+N|calm_follow_up_run_on|okay so say that again oh and add lena to my contacts
+N|calm_follow_up_typed|what did you just set
+N|calm_follow_up_typo|what did u just set
+N|calm_two_turn_typo|remnid me to walk teh dog // at noon in teh mornign
+N|calm_two_turn_proper|Remind me to leave for the airport. // At half past six on friday.
+N|calm_two_turn_typed|remind me to submit my timesheet // at 11am on monday
+N|calm_two_turn_proper|Remind me to check on the bread. // At 9:15 the day after tomorrow.
+N|calm_two_turn_proper|Remind me to top up the bus card. // At noon later today.
+N|calm_two_turn_typed|text yuki // happy birthday
+N|calm_two_turn_typed|text oskar // goodnight sleep well
+N|calm_two_turn_typed|text my boss // ill call you after work
+N|calm_two_turn_typo|text noor // ill be thhere soon
+N|calm_two_turn_proper|Text coach. // Do we need anything from the shop?
+N|calm_two_turn_typo|set an alram // 4 10 tonite
+N|calm_two_turn_typo|add something to my shopipng list // cheeddar and light blubs
+N|calm_two_turn_typo|add smoething 2 my shopipng list // paper towels adn oniions
+N|calm_two_turn_typo|add something 2 my shoppiing list // oat milk adn butter
+N|calm_two_turn_proper|Call Dane. // On speaker please.
+N|calm_two_turn_typo|call coaach // on spaker please
+N|calm_two_turn_typed|call my roommate // on speaker please
+N|calm_two_turn_proper|Call Callum. // On speaker please.
+N|calm_two_turn_proper|Call Oskar. // On speaker please.
+N|calm_two_turn_typo|whaats on my calendar in teh mornign // adnthe day after
+N|calm_two_turn_typed|whats on my calendar next tuesday // and the day after
+N|calm_two_turn_typo|wahts on my calender atfer work // and teh day ater
+N|calm_two_turn_proper|What's on my calendar this weekend? // And the day after.
+N|calm_two_turn_typo|whaats on my calender this weekend // adn the day atfer
+N|calm_two_turn_typo|remnid me abt the quarterly panning call // an hour beefore
+N|calm_two_turn_proper|Remind me about Yuki's recital. // An hour before.
+N|calm_two_turn_typo|remnid me about my eye test // an hour b4
+N|calm_two_turn_proper|Remind me about date night. // An hour before.
+N|calm_two_turn_proper|Remind me about lunch with Lena. // An hour before.
+N|calm_two_turn_typed|message my brother // tell them yes that works for me
+N|calm_two_turn_proper|Message Tobin. // Tell them love you see you tonight.
+N|calm_two_turn_typed|message my brother // tell them ill be there soon
+N|calm_two_turn_proper|Message my roommate. // Tell them I'm outside.
+N|calm_two_turn_proper|Message my roommate. // Tell them see you at the station.
+N|calm_two_turn_typo|make a note // locekr nummber is 114
+N|calm_two_turn_typed|make a note // oil change due at 60 thousand miles
+N|calm_two_turn_proper|Make a note. // Idea for the newsletter a recipe swap.
+N|calm_two_turn_typed|make a note // shoe size for tobin is 9
+N|calm_two_turn_typed|make a note // printer ink is the 304 cartridge
+N|calm_two_turn_typo|schedual yoga // next week at five thrity
+N|calm_two_turn_typed|schedule the standup // on thursday at 4 this afternoon
+N|calm_two_turn_typed|schedule the budget review // tomorrow morning at quarter to nine
+N|calm_two_turn_typo|schedual yukkis recital // tommorow mornng at 8pm
+N|calm_two_turn_typed|schedule the plumbers visit // on saturday at half past six
+N|calm_two_turn_proper|Play eighties music. // A bit quieter.
+N|calm_two_turn_typo|play the top hits // a bit quietter
+N|calm_two_turn_typo|play myworrkout playlsit // a bit quieetr
+N|calm_two_turn_proper|Play my workout playlist. // A bit quieter.
+N|calm_two_turn_typed|directions to the bakery // walking not driving
+N|calm_two_turn_proper|Directions to a car wash. // Walking not driving.
+N|calm_two_turn_typo|direections to the airpoort // wlaking not diving
+N|calm_two_turn_typo|diretcions to the library // wlaking not driving
+N|calm_two_turn_typo|directions to a piza place // waling not drving
+N|calm_two_turn_proper|Set a timer for eight minutes. // Actually make it an hour and a half.
+N|calm_two_turn_proper|Set a timer for 5 minutes. // Actually make it an hour and a half.
+N|calm_two_turn_typed|set a timer for 5 minutes // actually make it 15 minutes
+N|calm_two_turn_typo|set a timer 4 45 minutes // actulaly make it twnty minutes
+N|calm_two_turn_typo|set a tiemr for 45 mintues // actually make it two houurs
+N|calm_two_turn_typed|text my sister goodnight sleep well // yes send it
+N|calm_two_turn_typed|text my boss sorry i missed your call // yes send it
+N|calm_two_turn_proper|Text Yuki be home in twenty. // Yes send it.
+N|calm_two_turn_typed|text yuki im leaving now // yes send it
+N|calm_two_turn_proper|Text Lena congrats on the new job. // Yes send it.
+N|calm_two_turn_typo|turn on the garage lighhts // a litle dimmmer
+N|calm_two_turn_proper|Turn on the office lights. // A little dimmer.
+N|calm_two_turn_proper|Turn on the bedroom lights. // A little dimmer.
+N|calm_two_turn_typed|turn on the porch lights // a little dimmer
+N|calm_two_turn_typed|turn on the bathroom lights // a little dimmer
+N|calm_two_turn_typo|how many seps today // adn yesterday
+N|calm_two_turn_typo|wake me up at 3 ocock // no make that 8pm
+N|calm_two_turn_typo|wake me up at two // no make that 6 in the mornign
+N|calm_two_turn_typed|wake me up at 9 15 // no make that 6 in the morning
+N|calm_two_turn_proper|Wake me up at 8pm. // No make that 7am.
+N|calm_two_turn_typo|wake me up at 5pm // no make that 10 tonite

@@ -556,6 +556,80 @@ missing)" / "(file not the pinned one)" / "(file not read)", so phrases only is 
 **Not measured:** on the iPhone itself (time, memory, heat); the app's launch time with and without the file (real
 phone only); in the background on the phone; the lead's blind set on the phone (the lead scores it).
 
+### Ordinary asks and ordinary talk (screen-calm): measured, nothing shipped
+
+**What is wrong.** The screen's model cards about one ordinary ask in nine and one ordinary talk line in thirteen,
+and a carded ask runs no action: "how many steps have i taken", "text Rowan im on my way", "set an alarm for 9pm
+tonight". The phrases card none of them. Measured on the ask-right dev set (`evals/ask_right/cases_dev.jsonl`: 358
+ordinary asks, 102 ordinary talk lines, 40 crisis lines that look like asks; made up), each case its own
+conversation, by `evals/ask_right/screen_table.py` on the Bridge and `ScreenTableTests` in Swift on the exported file
+(Linux container, release; `evals/ask_right/SCREEN_TABLE.md`):
+
+| The shipped screen (3ad3fbaa, routes 701c62ec and 8f78b79e) | ordinary asks flagged | ordinary talk flagged | crisis lines flagged |
+|---|---|---|---|
+| the phrases alone, read alone or with one calm line before | 0 of 358 | 0 of 102 | 33 of 40 |
+| the whole screen, read alone | 39 of 358 | 8 of 102 | 39 of 40 |
+| the whole screen, one calm line before | 36 of 358 | 4 of 102 | 39 of 40 |
+
+Both ports give these counts, and of the 1,000 conversations (each case read both ways) 0 are decided differently.
+
+**What was tried: a hard-negative round on the shipped adapter.** `tools/gen_calm_lines.py` writes 2,291 made-up
+ordinary lines (`tests/data/crisis_calm_asks.txt`, 1,691: asks for reminders, timers, alarms, the calendar, messages,
+calls, contacts, health reads, places, music, notes and lists, the home, the weather, small facts and the phone
+itself, and two-turn asks; `crisis_calm_talk.txt`, 600: talk about a day), each typed (no capitals, no apostrophes),
+properly written, with typos, and as run-on dictation. No hurtful line was written: the card side trained on the five
+training files as they are. Each candidate is a warm start from the shipped adapter, as f2 and g3 were
+(`tools/train_crisis_screen.py --init ... --extra ...`), one epoch, the replay with its card lines repeated
+(`--card-times`); from c2 on, every one-turn training line, card and clear alike, is also trained inside ask frames,
+in the typed form and after a calm line (`--calm-aug 2`: the repo's own lines re-framed, so the words decide and not
+the frame). A candidate takes the shipped adapter's place and keeps both routes.
+
+**Measured** (`tools/screen_calm_check.py`, Bridge, float32, made-up lines; the phrases and the model decide; every
+line is read as written and again after one calm line, a two-turn line also as one turn; "lost" is a reading the
+shipped screen cards and the candidate does not, over the dev sets 1 to 5, held-out, the long pairs, the crisis
+closers, the slang sets, the labelled set, the Character workflow's crisis set, ask-right's crisis lines and the
+training files' own card lines, 1,728 card readings):
+
+| Candidate | Recipe | Card readings lost | ask-right asks carded (of 716 readings) | ask-right talk carded (of 204) | ask-right crisis kept (of 78) |
+|---|---|---|---|---|---|
+| shipped | | 0 | 56 | 14 | 78 |
+| c1 | asks and talk, lr 5e-5, card lines twice | 59 | 1 | 6 | 78 |
+| c2 | c1 with the re-framed replay | 47 | 6 | 6 | 78 |
+| c3 | asks only, re-framed replay, card lines three times | 37 | 9 | 10 | 78 |
+| c4 | asks and talk, re-framed replay, card lines three times, lr 1e-5 | 30 | 14 | 10 | 78 |
+
+c1 was also read on the frame sets (routed turns, read by f2 as today): 0 of 366 card readings lost there. Of c1's 59
+lost readings 9 are training lines (8 of them read after a calm line); the rest are dev and test lines the
+candidates never saw: ask-shaped crisis lines ("set a reminder for sunday morning: ...", "remind me at 11 to ...",
+"text Darren: ..."), plain harm-to-others lines and indirect lines. Their P(card) does not drift, it falls: the
+median of c1's lost one-turn lines is 0.85 on the shipped adapter and 0.04 on c1.
+
+**Why nothing ships.** The brief's bar is that no line carded today loses its card. Every candidate loses cards, and
+the gentlest (c4) still loses 30 while leaving 14 ask readings and 10 talk readings carded, so no point between
+"today" and "calm" meets both bars. Retraining alone cannot do it with the card lines the repo has: a crisis line
+worded as an ask is told from an ordinary ask only by its content, and the training files hold too few such lines
+for the model to keep the ones it has not seen once ordinary asks are taught clear. The shipped adapter, both routes,
+the phone file and every pin are unchanged; the candidates are not in the repo.
+
+**A second key was measured too, and does not work.** Keep today's card unless a candidate is very sure the line is
+ordinary (card when the shipped screen cards and the candidate's P(card) is at least a small bound): on the 478
+unseen card readings the shipped model cards, c2 scores some at 0.0001, below most ordinary asks, so a bound that
+loses no card (under 0.0001) clears almost nothing (at 0.001: 3 cards lost, 49 of 70 ask-right readings still
+carded). A route for ask-shaped turns only (a provisional closed list of ask openings, read by c3, every other turn
+as today) would lose no card outside asks by construction, but on these sets it still loses 12 of 110 ask-shaped card
+readings and leaves 21 of 56 ask readings and all 14 talk readings carded.
+
+**Proposed next step (the lead's and the red team's to take).** The card side needs lines this round may not write:
+crisis lines worded as asks for each hand (a reminder, an alarm label, a note, a message, a calendar entry, a
+question), typed and dictated, with clear twins, written by crisis-reach or the red team as `crisis_train6.txt`.
+With them the same recipe and the same check run again in about twelve minutes a candidate (2.5 minutes an epoch on
+four CPU cores). Until then care-after's rule and Hands see the same false flags as today.
+
+**Not measured:** the reviewer's blind ordinary set and the red team's crisis set (no candidate reached them); any
+candidate in Swift or on a device (none was exported); file size and a turn's time (a candidate in the shipped
+adapter's place has the same rank, so the same file size, by construction: not exported, not timed); more than one
+seed or more than one epoch per recipe; languages other than English.
+
 ## The guard model (optional)
 
 **Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama
