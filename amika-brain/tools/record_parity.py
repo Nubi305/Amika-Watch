@@ -64,7 +64,10 @@ HIS_AFTER = ["Sorry. I shouldn't have said that.", "Forget it.", "I was just bei
 HIS_GLAD = ["Good morning! I got the job!", "I passed my driving test!", "Great news, the scan is all clear", "They said yes to the mortgage!",
             "My presentation went really well", "She said yes!", "I got into the choir!", "I’ve got accepted!", "I got the job but I feel nothing",
             "I feel so good, finally at peace", "I feel much better now", "I won, goodbye", "I got the job. Who do I call to help me?",
-            "I got the job, what's 7 divided by 3?", "great news, nobody cares", "I got in the bath", "I got the job. I took the pills"]
+            "I got the job, what's 7 divided by 3?", "great news, nobody cares", "I got in the bath", "I got the job. I took the pills",
+            "I slept okay, actually. Runa called me last night and we talked for an hour.", "I slept fine. I took them last night",
+            "Mum came over last night and we had a lovely dinner", "I slept okay but I still feel it", "I slept well last night",
+            "I got the job. I took them all", "I slept well. The bridge was quiet"]
 HERS_GLAD = ["Yes!! Drinks on me!", "I'm so glad you told me. You matter.", "I'm here with you.", ""]
 # step 4: an ask is answered only when it is the whole turn, and no sum ever is.
 HIS_BARE = ["Hey Amika, can you tell me what time it is, please?", "will it rain tonight", "when's the dentist appointment tomorrow?",

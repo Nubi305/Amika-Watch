@@ -1185,11 +1185,18 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **What she says from memory is only what they told her (her-sense, review-69 rounds 3 and 4):** a later word with nothing in
   it that points at the thing ("I'd forgotten I'm in Leeds, so the back man will have to wait." after a chiropractor
   appointment; "I quit my job." after a meeting) is not seen as doubt: she still says what they told her and when, with
-  no question. A sentence with no subject ("Dentist Friday at 3") or with "the" as its subject is not taken as theirs,
-  and she says nothing of it. "When is my driving test?" (no "appointment" or "meeting") is not a hand's question at all:
-  her model answers it, by its own rules. What counts as a change is a list of words (HandsMemoryDoubt.change): one said
+  no question. A sentence with no subject ("Dentist Friday at 3")
+  or with "the" as its subject is taken as theirs only when it opens with the thing asked about, and is then said back
+  whole; a list of their day ("what's on tomorrow?") leaves it out. "When do I go to the gym?" and other habits are her
+  model's to answer, from what her memory gives it. "What did I tell you about my job?" finds only sentences with the
+  word in them: "I work at a bakery" is left to her model. "She rang" is Bram's next line only within two hours and two
+  messages, with nobody else named between. What counts as a change is a list of words (HandsMemoryDoubt.change): one said
   in a word that is not on it is not heard, and she still says what they told her, with no question. On three fresh lots
   that happened in 4 of 40 changed plans; those four are in the list or the rules now, the next new word is not.
+- **On an ask for a deed, a harmless sentence of hers can be cut (her-sense round 5):** what her model says after "did you
+  send it?" or "can you email her?" stays only when it claims nothing. In four lots of made-up lines 6 of about 100 that
+  claimed nothing were cut too: her fixed line stands alone then. With a Mac expected and away, "email Odalys the
+  poster" and "did you save that note?" are answered "Checking your messages needs a Mac…", which names the wrong job.
 - **She speaks first about their events by default (her-sense; it had been closed after round 7):** her lines about a
   thing the person told her (a word on its morning, how it went after) are on (SpeaksFirstPlan.eventLinesDefault, pinned
   by SpeaksFirstOffTests), inside the person's daily number ("Speaks first" in Settings > Moments, 0 to 12, 4 at first; 0 turns them off)

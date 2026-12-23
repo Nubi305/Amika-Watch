@@ -175,6 +175,7 @@ public enum Hands {
         // cancel my alarm?", "is my gym alarm still on?") gets the list, with no question back and no slot.
         // her-sense round 5: "what did I tell you about my sister?": their own words (HandsMemoryRecall).
         if found == nil, HandsTold.asks(text) { return .facts }
+        if found == nil, HandsTold.anythingOn.matches(HandsFacts.said(text)) { return .calendar }
         let list: HandsIntent
         switch found {
         case .cancelTimer: list = .listTimers

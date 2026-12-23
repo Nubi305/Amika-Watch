@@ -174,7 +174,7 @@ def block() -> str:
     let("crisisLocalEmergency", literal(crisis_care.LOCAL_EMERGENCY))
     let("careUrgent", strings(crisis_care.URGENT))
     let("crisisMaxSegments", str(crisis_care.MAX_SEGMENTS))
-    for name in ("_SENTENCE", "_SMALL", "_STAYS", "_HELP", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP", "_GOOD_NEWS", "_NOT_ONLY_GOOD"):
+    for name in ("_SENTENCE", "_SMALL", "_STAYS", "_HELP", "_SORRY", "_TAKES_BACK", "_NIGHT", "_MORNING", "_WANTS_HELP", "_GOOD_NEWS", "_NOT_ONLY_GOOD", "_THAT_NIGHT"):
         let("crisis" + _camel(name), pat(getattr(crisis_care, name)))
     let("careLines", strings(crisis_care.LINES))  # persona/care_lines.txt
     let("careStaying", strings(crisis_care.STAYING))

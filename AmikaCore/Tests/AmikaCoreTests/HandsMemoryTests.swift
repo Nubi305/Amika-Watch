@@ -251,6 +251,13 @@ struct DeedTheirsTests {
                              ("The train strike made me late.", "strike"), ("I saw the president on tv.", "president"), ("I saw they finished the bridge.", "bridge")] {
             #expect(try live(row, thing) == "news", "\(row)")
         }
+        // Round 5, the judge's week: "The Harbor Festival poster is done." and she could not see the news.
+        for row in ["I sent it. The harbour fair poster is done.", "The poster's almost there. One more pass tomorrow.", "The fair poster went really well."] {
+            #expect(DeedCare.aboutTheirs("What happened with the poster?", theirs: "- He said: \"\(row)\""), "\(row)")
+        }
+        for row in ["The bridge is closed.", "The bridge went under water."] {
+            #expect(!DeedCare.aboutTheirs("What happened with the bridge?", theirs: "- He said: \"\(row)\""), "\(row)")
+        }
         #expect(!DeedCare.aboutTheirs("What happened with the poster?", theirs: DeedCare.ownRows("Earlier conversations this reminds you of:\n- He: I finished the poster.")))
     }
 }

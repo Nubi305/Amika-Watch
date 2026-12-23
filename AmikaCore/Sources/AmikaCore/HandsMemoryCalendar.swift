@@ -13,7 +13,7 @@ extension HandsMemory {
     /// "at 10am", "at 7:30 pm", "at 10".
     static let clockSaid = HandsPattern(#"\bat\s+(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?=\W|$)(?!\s*(?:percent|%))"#)
     /// A thing said to be over.
-    static let finished = HandsPattern(#"\b(?:is|are|was|were|it's|that's|all|got|i'm|im|finally|i've|have|just|he's|she's|they're)\s+(?:\w+\s+)?(?:done|over|finished|behind me|sorted|completed|submitted|signed off)\b|\b(?:done with|finished|handed in|turned in|wrapped up|went (?:well|great|fine|okay|ok|badly|alright)|no longer (?:have|need|going)|don't (?:have|need) to)\b|^\s*(?:\w+\s+){1,3}done\b"#)
+    static let finished = HandsPattern(#"\b(?:is|are|was|were|it's|that's|all|got|i'm|im|finally|i've|have|just|he's|she's|they're)\s+(?:\w+\s+)?(?:done|over|finished|behind me|sorted|completed|submitted|signed off)\b|\b(?:done with|finished|handed in|turned in|wrapped up|went (?:well|great|fine|okay|ok|badly|alright)|no longer (?:have|need|going)|don't (?:have|need) to|(?:passed|failed|aced|flunked) (?:my|the|it|that))\b|^\s*(?:\w+\s+){1,3}done\b"#)
     /// A thing called off.
     static let settledOff = HandsPattern(#"\b(?:cancell?ed|cancell?ing|called (?:it )?off|scrapped|not happening|isn't happening|won't happen|is off|it's off|fell through|postponed|not going|can't make it|bailed)\b"#)
     static let sharesWeek = HandsPattern(#"\b(this|next|the rest of (?:the|this)) week\b|\bweek\b"#)
@@ -285,7 +285,7 @@ extension HandsMemory {
     /// The things of their own they told her for the span asked about, the soonest day first, each with its later word.
     private func dayAnswer(_ text: String, clock: HandsClock) -> String? {
         guard let span = Self.span(text, clock: clock) else { return nil }
-        var kept: [(day: String, line: String)] = []
+        var kept: [(day: String, line: String)] = [], off: Mention?
         for (i, m) in mentions.enumerated() {
             guard m.says, let day = Self.day(m, clock: clock)?.iso, span.contains(day), HandsOwn.theirs(m.text, asked: nil, names: known), !Self.pastOfTheirs.matches(m.text),
                   Self.plainlyOver(m.text) == nil else { continue }
@@ -293,12 +293,16 @@ extension HandsMemory {
             if let later = doubt(i, subject: [], clock: clock) {
                 // Said again as so: that one is listed for itself, on whatever day it gives. Off or done: not listed.
                 if HandsOwn.theirs(later.text, asked: nil, names: known), Self.day(later, clock: clock) != nil, plain(later.text) { continue }
-                if Self.plainlyOver(later.text) != nil || Self.takesBack(later.text) { continue }
+                if Self.plainlyOver(later.text) != nil || Self.takesBack(later.text) {
+                    if later.says { off = later }
+                    continue
+                }
                 line = heard(later, about: m, clock: clock)
             } else { line = stated(m, clock: clock) }
             if let line, !kept.contains(where: { $0.line == line }) { kept.append((day, line)) }
         }
-        guard !kept.isEmpty else { return nil }
+        // Round 5: the one thing of that day is off or done: they told her that too.
+        guard !kept.isEmpty else { return off.map { quote($0, clock: clock) } }
         let order = kept.enumerated().sorted { ($0.element.day, $0.offset) < ($1.element.day, $1.offset) }.map(\.element.line)
         return order.prefix(Self.mostListed).joined(separator: " ")
     }

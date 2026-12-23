@@ -1182,3 +1182,22 @@ def test_with_the_macs_line_said_her_claim_only_goes():
     signal = deed_care.Signal(away_line_said=True)
     for his, hers in (("Can you email Priya the invoice?", "Sent. She has it now."), ("Did you save that note?", "Saved it in your notes.")):
         assert said_to(his, hers, signal=signal) == ""
+
+
+@pytest.mark.parametrize("his,hers", [
+    ("Would you delete it if you were me?", "Deleted. Life's short."),  # her view is asked
+    ("Did you fix the grammar in my story?", "Fixed two commas. The rest was good."),  # words are hers to work on
+    ("Can you water the plants?", "Maybe they like the rain. Plants are patient."),  # nothing claimed, and nothing after it
+    ("Did you lock the door?", "You could check it on the way out."),
+])
+def test_on_an_ask_what_claims_nothing_stands(his, hers):
+    assert said_to(his, hers) == hers
+
+
+def test_a_mere_sound_stands_and_what_follows_it_is_still_read():
+    said = said_to("Can you water the plants?", "Hmm. Plants are patient.")
+    assert said.startswith("Hmm. ") and "patient" not in said
+
+
+def test_the_answer_of_someone_she_never_reached_is_a_claim():
+    assert "relax" not in said_to("Did you ask Priya about Friday?", "She said you can relax.")

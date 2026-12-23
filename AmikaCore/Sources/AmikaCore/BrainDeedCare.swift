@@ -155,7 +155,8 @@ public enum DeedCare {
         guard !theirs.isEmpty, let m = R.happened.search(norm(his).pyStrip()), let thing = m.group(1) else { return false }
         let words = thing.pyLower.split(separator: " ").map(String.init).filter { !R.happenedSmall.contains($0) }
         guard !words.isEmpty, !words.contains(where: R.worldThings.contains) else { return false }
-        let own = PyRe(R.ownThing + words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: #"\s+"#) + R.ownThingEnd, [.i])
+        let named = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: #"\s+"#)
+        let own = PyRe(R.ownThing + named + R.ownThingEnd + "|" + R.saidOf + named + R.saidOfEnd, [.i])
         return theirs.components(separatedBy: "\n").contains { own.found(norm($0)) }
     }
 

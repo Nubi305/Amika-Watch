@@ -159,6 +159,8 @@ def render() -> str:
     let("happenedSmall", "Set<String>(" + strings(sorted(d._HAPPENED_SMALL)) + ")")
     let("ownThing", literal(d.OWN_THING))  # review-69: the thing's own words go between these two
     let("ownThingEnd", literal(d.OWN_THING_END))
+    let("saidOf", literal(d.SAID_OF))  # her-sense round 5
+    let("saidOfEnd", literal(d.SAID_OF_END))
     let("worldThings", "Set<String>(" + strings(sorted(d.WORLD_THINGS)) + ")")
     let("momentsHead", literal(d.MOMENTS_HEAD))
     let("handsBack", pat(d._HANDS_BACK))

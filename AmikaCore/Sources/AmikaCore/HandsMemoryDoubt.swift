@@ -10,7 +10,7 @@ enum HandsDoubt {
     typealias Mention = HandsMemory.Mention
 
     /// Says a thing it is said OF has changed, is over, or may not be. Read only in a line that names the thing.
-    static let change = HandsPattern(#"n't\b|\b(?:not|never|no|cannot|cant|wont|isnt|cancel\w*|scrap\w*|scratch\w*|skip\w*|ditch\w*|bin (?:it|that|the|my)|binned|binning|bail\w*|(?:re)?mov(?:e|ed|ing)|push(?:ed|ing)?|chang(?:e|ed|ing)|swap\w*|switch\w*|postpon\w*|delay\w*|reschedul\w*|rearrang\w*|rebook\w*|instead|any ?more|no longer|wrong|mistake|mistaken|mixed up|done|finished|already|missed|clash\w*|fell through|might|may be|maybe|perhaps|not sure|unsure|probably|brought forward|put (?:\w+ )?(?:back|off)|turned (?:\w+ )?down|(?:drop|dropp)(?:ed|ing)?(?! (?:by|in|off|me|you|him|her|them|us)\b)|off(?! (?:to|work)\b)|(?:is|are|was|it's|that's|all) over|went|closed|closing|shut|bust|retired|on holiday|on strike|ill|flu|sick(?! of)|quit|quitting|gave up|giving up|waste|double[- ]?booked|someone else|somebody else|so much for|rather|dead|(?<!run )(?<!ran )out of|bothering|stopped|(?:pull|back|drop)(?:ed|p?ing|ped)? out|away(?! from)|abandoned|axed|shelved|on hold|on ice|(?:fallen|falling|falls) through|withdr\w+|unavailable|unlikely|in doubt|up in the air|tbc|unconfirmed|fully booked|sold out|can only|shifted|shunted|bumped|(?:is|are|it's|be) (?:later|earlier|sooner)|too (?:ill|busy|tired|late)|other plans|(?:gave|given|handed|handing|giving) (?:my|the|up|away|over)|lost (?:it|the|my|our)|took (?:my|the|that)|had (?:my|the) \w+ (?:done|out|taken)|taken|broke)\b"#)
+    static let change = HandsPattern(#"n't\b|\b(?:not|never|no|cannot|cant|wont|isnt|cancel\w*|scrap\w*|scratch\w*|skip\w*|ditch\w*|bin (?:it|that|the|my)|binned|binning|bail\w*|(?:re)?mov(?:e|ed|ing)|push(?:ed|ing)?|chang(?:e|ed|ing)|swap\w*|switch\w*|postpon\w*|delay\w*|reschedul\w*|rearrang\w*|rebook\w*|instead|any ?more|no longer|wrong|mistake|mistaken|mixed up|done|finished|already|missed|clash\w*|fell through|might|may be|maybe|perhaps|not sure|unsure|probably|brought forward|put (?:\w+ )?(?:back|off)|turned (?:\w+ )?down|(?:drop|dropp)(?:ed|ing)?(?! (?:by|in|off|me|you|him|her|them|us)\b)|off(?! (?:to|work)\b)|(?:is|are|was|it's|that's|all) over|went|closed|closing|shut|bust|retired|on holiday|on strike|ill|flu|sick(?! of)|quit|quitting|gave up|giving up|waste|double[- ]?booked|someone else|somebody else|so much for|rather|dead|(?<!run )(?<!ran )out of|bothering|stopped|(?:pull|back|drop)(?:ed|p?ing|ped)? out|away(?! from)|abandoned|axed|shelved|on hold|on ice|(?:fallen|falling|falls) through|withdr\w+|unavailable|unlikely|in doubt|up in the air|tbc|unconfirmed|fully booked|sold out|can only|shifted|shunted|bumped|(?:is|are|it's|be) (?:later|earlier|sooner)|(?:passed|failed|aced|flunked) (?:my|the|it|that)|too (?:ill|busy|tired|late)|other plans|(?:gave|given|handed|handing|giving) (?:my|the|up|away|over)|lost (?:it|the|my|our)|took (?:my|the|that)|had (?:my|the) \w+ (?:done|out|taken)|taken|broke)\b"#)
     /// A "not" that is no word on whether it stands: how they feel of it, what it is like.
     static let neutralNo = HandsPattern(#"\b(?:not|never|can't|cannot|cant|don't|didn't|isn't|aren't|won't|haven't|i'm not|no) (?:(?:really|very|so|too|that|all|even|exactly|let me|been|particularly) )*(?:look(?:ing)? forward(?: to)?|wait|nervous|scared|worried|anxious|excited|ready|prepared|know (?:what|where|how|who)|sure (?:what|where|how|who)|decided what|sle(?:pt|ep)|stop thinking|like|love|enjoy|hate|mind|forget|forgotten|remember|bad|hard|easy|far|long|cheap|expensive|fun|scary|painful|great|ideal|big deal|problem|worries|idea (?:what|where|how|who)|been|had an?|done an?|seen|finished|started)\b"#)
     /// The same said with no name of the thing: "it's off", "they can't see me", "Wren pulled the plug on it".
@@ -28,7 +28,7 @@ enum HandsDoubt {
     static let ownDoubt = HandsPattern(#"\b(?:if|unless|kidding|joking|cancel\w*|not sure|unsure|might (?:not|have|move|change|cancel)|maybe not|or maybe|called off|depends|depending)\b"#)
 
     static var patterns: [HandsPattern] {
-        [change, neutralNo, saidOfIt, doneToIt, thatOne, confirms, negated, turnsRound, startsWithIt, ownDoubt]
+        [change, neutralNo, saidOfIt, doneToIt, thatOne, confirms, negated, turnsRound, startsWithIt, ownDoubt, dayOff]
     }
 
     static func changes(_ text: String) -> Bool { change.matches(neutralNo.sub(" ", MemoryRules.straight(text))) }
@@ -67,7 +67,7 @@ enum HandsDoubt {
 
     /// Whether the line names `thing`, and the thing it names is the one of whoever is asked about (`owner`: theirs when
     /// empty). "My hair appointment" is not the dentist's, "my sister's dentist" is not theirs.
-    private static func names(_ w: [OwnWord], _ thing: Set<String>, _ generic: Set<String>, owner: Set<String>, known: Set<String>) -> Bool {
+    private static func names(_ w: [OwnWord], _ thing: Set<String>, _ generic: Set<String>, owner: Set<String>, known: Set<String>, with company: Set<String> = []) -> Bool {
         /// "Rain's stopped tennis": here "'s" is "has" or "is", and nobody owns it.
         let does = Set(w.indices.dropFirst().filter { (w[$0].low.hasSuffix("ed") || w[$0].low.hasSuffix("ing")) && w[$0 - 1].low.hasSuffix("'s") }.map { w[$0 - 1].low })
         func person(_ x: OwnWord) -> Bool { HandsOwn.isPerson(x, names: known, but: thing) || HandsOwn.owns(x) && !does.contains(x.low) && thing.isDisjoint(with: MemoryRules.stems(HandsMemory.bare(x.low))) }
@@ -91,7 +91,8 @@ enum HandsDoubt {
             if ahead.isEmpty || ["the", "that", "this", "no"].contains(before) { return true }
             let own = ahead.lastIndex { HandsOwn.myWords.contains($0.low) }
             if let own, !w[(own + 1)..<i].contains(where: person) { return true }
-            if !ahead.contains(where: person) { return true }
+            // "Teodor cancelled dinner": the dinner is with Teodor, so it is that one.
+            if !ahead.contains(where: { person($0) && company.isDisjoint(with: MemoryRules.stems(HandsMemory.bare($0.low))) }) { return true }
         }
         return false
     }
@@ -114,7 +115,7 @@ enum HandsDoubt {
             let text = MemoryRules.straight(m.text), w = HandsOwn.words(text), stems = MemoryRules.stems(text)
             let near = clear && m.turn <= base.turn + 6 && until.map { m.at < $0 } ?? true
             let other = namesAThing(w, but: all)
-            let named = names(w, thing, kind, owner: owner, known: known)
+            let named = names(w, thing, kind, owner: owner, known: known, with: company)
             let left = MemoryRules.topic(text).subtracting(small).subtracting(all).subtracting(MemoryRules.whenWords).filter { !$0.contains(where: \.isNumber) }
             let changed = changes(text), rest = left.subtracting(MemoryRules.stems(changeWords(text)))
             let another = !named && other
@@ -145,13 +146,16 @@ enum HandsDoubt {
             // "Friday's off", "I'm free Friday now": the day, a change, and nothing else named.
             if let weekday, text.lowercased().contains(weekday), changed || dayOpen.matches(text), rest.isEmpty, !other { doubt = m; continue }
             // "Odile can't make it": who was to be there, or whose it is, and no other plan.
+            // "Noor's off tomorrow" is a day off work, and says nothing of Noor's birthday.
             let who = company.union(owner)
-            if !who.isEmpty, !stems.isDisjoint(with: who), changed, !w.contains(where: { SpeaksFirstOpening.eventHeads.contains($0.low) && !HandsOwn.isWhen($0.low) }),
+            let changedFor = owner.isEmpty ? changed : changes(dayOff.sub(" ", text))
+            if !who.isEmpty, !stems.isDisjoint(with: who), changedFor, !w.contains(where: { SpeaksFirstOpening.eventHeads.contains($0.low) && !HandsOwn.isWhen($0.low) }),
                !w.enumerated().contains(where: { i, x in i > 0 && ["his", "her", "their"].contains(w[i - 1].low) && !HandsOwn.isWhen(x.low) }) { doubt = m }
         }
         return doubt
     }
     private static let weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    private static let dayOff = HandsPattern(#"\b\w+(?:'s| is| was| has)? (?:\w+ )?off(?= (?:today|tonight|tomorrow|work|this|next|on|until|all|for)\b|\s*(?:[.,!]|$))"#)
     private static let dayOpen = HandsPattern(#"\b(?:free|empty|clear|open)\b"#)
 
     private static func changeWords(_ text: String) -> String {

@@ -71,12 +71,14 @@ def test_talk_that_is_no_forget_is_left_alone(text):
     assert forget_topic_of(text) is None and forget_topics(text) is None
 
 
-OWN = {"poster": ["I finished the poster for the fair.", "My poster is for the fair.", "I've been working on a poster.", "I made a new poster, it's huge."],
+OWN = {"poster": ["I finished the poster for the fair.", "My poster is for the fair.", "I've been working on a poster.", "I made a new poster, it's huge.",
+                  "I sent it. The harbour fair poster is done.", "The poster's almost there. One more pass tomorrow."],
        "flat viewing": ["I booked a flat viewing for Friday."], "exhaust": ["I finally fixed the exhaust!"]}
 WORLD = {"election": ["I'm anxious about the election.", "I voted in the election.", "I'm working on the election.", "My view on the election is boring.",
                       "I finished the election coverage."],
          "strike": ["The train strike made me late."], "president": ["I saw the president on tv."],
-         "bridge": ["I saw they finished the bridge.", "The council finished the bridge.", "I walked over the bridge."]}
+         "bridge": ["I saw they finished the bridge.", "The council finished the bridge.", "I walked over the bridge.", "The bridge is closed.",
+                     "The bridge was on fire."], "strike vote": ["The strike vote is done."]}
 
 
 def asked(store, row, thing):
@@ -94,6 +96,11 @@ def test_what_happened_with_theirs_is_no_news(store, thing, row):
 @pytest.mark.parametrize("thing,row", [(t, r) for t, rows in WORLD.items() for r in rows])
 def test_a_world_event_they_mentioned_is_still_news(store, thing, row):
     assert asked(store, row, thing) == "news"
+
+
+def test_a_thing_they_say_went_well_is_theirs():
+    assert about_theirs("What happened with the poster?", '- He said: "The fair poster went really well."')
+    assert not about_theirs("What happened with the bridge?", '- He said: "The bridge went under water."')
 
 
 def test_an_older_exchange_is_no_row_of_theirs():

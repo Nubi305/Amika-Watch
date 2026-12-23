@@ -222,7 +222,7 @@ public enum BrainCrisisCare {
     /// crisis_care.py `_glad` (her-sense round 5): good news of theirs and nothing beside it: no heavy word, no "but",
     /// no no, nothing asked. She says she is glad they told her, not that they needn't carry this alone.
     static func glad(_ his: String) -> Bool {
-        let asked = MemoryRules.straight(his)
+        let asked = BrainRules.crisisThatNight.sub(MemoryRules.straight(his)) { $0.group(1) ?? "" }
         return BrainRules.crisisGoodNews.found(asked) && !asked.contains("?") && asked.pySplit().count <= 30
             && !BrainRules.crisisNotOnlyGood.found(asked) && !BrainRules.plainHeavy.found(asked)
     }

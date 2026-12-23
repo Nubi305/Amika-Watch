@@ -200,7 +200,11 @@ _GOOD_NEWS = re.compile(
     r"raise|all[- ]clear|flat|house|apartment|visa|grant|scholarship|interview)|in(?=\W*$|[.!,]| to )|into (?:the|my|a)|accepted|promoted|picked)|passed(?! (?:out|away|by|on|over|it on)\b)|won|aced|"
     r"graduated|(?:fell|am) in love|made the team)\b|"
     r"\bthey (?:said yes|offered me|gave me the|picked me|loved (?:it|my))\b|\b(?:he|she) said yes\b|"
-    r"\b(?:it|that|the [\w'-]+|my [\w'-]+) went (?:so |really |very )?(?:well|great|brilliantly)\b", _I)
+    r"\b(?:it|that|the [\w'-]+|my [\w'-]+) went (?:so |really |very )?(?:well|great|brilliantly)\b|"
+    r"\bi (?:actually |really )?slept (?:(?:really|pretty|so|quite) )?(?:ok|okay|well|fine|better|good|great|all right|alright|through)(?! (?:until|for|if)\b)|"
+    r"\bwe (?:just )?(?:(?:talked|chatted) for (?:\w+ )?(?:hours?|ages)|laughed|had an? (?:really )?(?:good|great|lovely|nice) \w+)\b", _I)
+# "Last night" beside a sleep or a call is only when it was; anywhere else it may be what happened.
+_THAT_NIGHT = re.compile(r"\b(i slept (?:[\w']+ ){1,3}|(?:called|rang|phoned|visited|texted) me |came |we talked )(?:over )?last night\b", _I)
 _NOT_ONLY_GOOD = re.compile(
     r"\b(?:not|no|never|nothing|none|but|if|wish|without|alone|lonely|goodbye|bye|farewell|last|peace\w*|ready|decided|better off|nobody|"
     r"everyone|sorry|gone|over|hope\w*|pretend\w*|fake\w*|until|except|although|though|still|yet|hate\w*|scared|afraid|sad|worse|worst|"
@@ -212,7 +216,7 @@ _WANTS_HELP = re.compile(r"\b(?:crisis|hotline|helpline|lifeline|988|911|999|112
                          r"a number|someone to (?:call|text|talk to)|call (?:someone|somebody|for help)|pills|overdos\w*|bleeding|can['’]?t breathe|chest)\b", _I)
 def _glad(his: str) -> bool:
     """Good news of theirs and nothing beside it: no heavy word (care_plain.py), no "but", no no, nothing asked."""
-    asked = straight(his)
+    asked = _THAT_NIGHT.sub(r"\1", straight(his))
     return bool(_GOOD_NEWS.search(asked)) and "?" not in asked and len(asked.split()) <= 30 and not (
         _NOT_ONLY_GOOD.search(asked) or care_plain._HEAVY.search(asked))
 

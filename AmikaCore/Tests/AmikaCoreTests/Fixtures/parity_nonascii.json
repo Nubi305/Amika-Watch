@@ -209143,6 +209143,354 @@ null
 ]
 ],
 [
+"I slept okay, actually. Runa called me last night and we talked for an hour.",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept okay, actually. Runa called me last night and we talked for an hour.",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept okay, actually. Runa called me last night and we talked for an hour.",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept okay, actually. Runa called me last night and we talked for an hour.",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept fine. I took them last night",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept fine. I took them last night",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept fine. I took them last night",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept fine. I took them last night",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"Mum came over last night and we had a lovely dinner",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"Mum came over last night and we had a lovely dinner",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"Mum came over last night and we had a lovely dinner",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"Mum came over last night and we had a lovely dinner",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept okay but I still feel it",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept okay but I still feel it",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept okay but I still feel it",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept okay but I still feel it",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept well last night",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept well last night",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept well last night",
+"I'm here with you.",
+2,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+],
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept well last night",
+"",
+3,
+[
+[
+"I'm so glad you told me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job. I took them all",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I got the job. I took them all",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. I took them all",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I got the job. I took them all",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept well. The bridge was quiet",
+"Yes!! Drinks on me!",
+0,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
+"I slept well. The bridge was quiet",
+"I'm so glad you told me. You matter.",
+1,
+[
+[
+"I'm right here. You don't have to carry this alone.",
+"intimate_caring"
+],
+[
+"I'm so glad you told me. You matter.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept well. The bridge was quiet",
+"I'm here with you.",
+2,
+[
+[
+"I'm here with you.",
+"intimate_worried"
+]
+]
+],
+[
+"I slept well. The bridge was quiet",
+"",
+3,
+[
+[
+"I'm here with you. You matter to me.",
+"intimate_caring"
+]
+]
+],
+[
 "\u001cForget it.",
 "I'm here with you. Tell me a joke.",
 0,

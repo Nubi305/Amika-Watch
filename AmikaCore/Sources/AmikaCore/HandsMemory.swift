@@ -100,7 +100,7 @@ public struct HandsMemory: Sendable, Equatable {
     static var allPatternsCompile: Bool {
         [calledRule, lowMoment, whoAsked, countAsked, counted, was, goesOn, clockSaid, finished, settledOff, sharesWeek,
          unsure, takenBack, mistaken, parted, due, oneThing, openersCut, asks, hedged,
-         pastOfTheirs, whenAsked, aboutThem, romance, work, home, anew, grown, HandsOwn.joints, HandsTold.said, HandsTold.known, HandsTold.who].allSatisfy { $0.regex != nil } && HandsDoubt.patterns.allSatisfy { $0.regex != nil }
+         pastOfTheirs, whenAsked, aboutThem, romance, work, home, anew, grown, HandsOwn.joints, HandsTold.said, HandsTold.known, HandsTold.who, HandsTold.when, HandsTold.anythingOn, weAsked, sheWord, heWord].allSatisfy { $0.regex != nil } && HandsDoubt.patterns.allSatisfy { $0.regex != nil }
     }
 
     // MARK: a person or a thing they told her about
@@ -201,8 +201,7 @@ public struct HandsMemory: Sendable, Equatable {
         var told: [Int] = []
         for i in mentions.indices {
             if Self.has(mentions[i].text, name) { told.append(i); continue }
-            if let l = told.last, mentions[i].turn <= mentions[l].turn + 2, mentions[i].turn > 0, Self.aboutThem.matches(mentions[i].text),
-               mentions[(l + 1)..<i].allSatisfy({ !HandsOwn.names(someoneIn: $0.text, names: known, but: []) }) { told.append(i) }
+            if let l = told.last, goesOnAbout(i, from: l) { told.append(i) }
         }
         let neutral = "You've told me about \(shown). Do you want to tell me more?"
         // A loss is never answered with who they were; a last word she does not say back is not passed over in silence.
@@ -240,7 +239,7 @@ public struct HandsMemory: Sendable, Equatable {
         return changed && !line.hasSuffix("?") ? line + " Is that still so?" : line
     }
     /// What ends it, by what they are to the person: said with no name in it ("I'm single again.").
-    private static func endings(_ role: Set<String>) -> HandsPattern? {
+    static func endings(_ role: Set<String>) -> HandsPattern? {
         func any(_ words: String) -> Bool { !role.isDisjoint(with: MemoryRules.stems(words)) }
         if any("girlfriend boyfriend wife husband partner fiance fiancee") { return romance }
         if any("boss manager colleague coworker") { return work }
@@ -293,7 +292,7 @@ public struct HandsMemory: Sendable, Equatable {
     }
 
     /// "Mirela is your friend", "Biscuit is your cat", as they told her, or nil.
-    private func role(_ name: String) -> String? {
+    func role(_ name: String) -> String? {
         let n = name.lowercased()
         // "Wren is my cousin's girlfriend" does not make Wren the cousin.
         if let p = people.first(where: { $0.name.lowercased() == n }), !p.relation.contains("'"),

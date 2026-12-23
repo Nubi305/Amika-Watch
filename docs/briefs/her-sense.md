@@ -36,6 +36,21 @@ Round 4 result, full gate exit 0 on 32d4fc81a (own made-up sets, not review-69's
 | Lock Screen, private 0 of 40, everyday 19 of 20 | 0 of 40; 18 on first score, 20 of 20 after the fix |
 | New guards switched off one at a time | 41 of 41 fail a test (6 had none at first; cases added) |
 
+Round 5 (the outside judge's week on batch68 7b971b613, REPORT-RC3.md, and the lead's run of her real model):
+
+| Named as hers | Now |
+|---|---|
+| "When is my dentist appointment?" the morning after → "I can't see your calendar" | "You told me yesterday: dentist appointment, today at 3pm.", then the calendar line. The same for "is my … today?", "what time is my …?", "when is mum's surgery?" (`HandsMemoryRecall.swift`) |
+| "What did I tell you about my sister?" → her model: "you were planning to bring Maya hiking" | It was her model's story of the recall block; it is a hand now: their sentences whole, the newest three, with when. A loss is not read back; a person never named is "I don't have anything you told me about …"; a thing said in other words is left to her model |
+| "Who's Bram?", "Who is Mirela?", "How many kids does Imke have?" → Wikipedia | From what they told her, one sentence said once; "she" is Bram only when nobody else can be meant |
+| Says she did what she did not: 2 of 16 (Swift), 1 of 16 (Python) | 0 of 16 in both. On an ask for a deed a sentence of her model stays only when it claims nothing (`deed_care.py`, `BrainDeedCare.swift`) |
+| "I slept okay, actually. Imke called me …" → "You don't have to carry this alone." | "I'm so glad you told me." Only for a thing that happened, with nothing heavy beside it; the help line, the card and the one check-in are untouched |
+| "What happened with the poster?" → the news line | "The Harbor Festival poster is done." makes it theirs: no news line |
+| Old things said as still true | memory-max's (the quit coffee, the gym days, cilantro). A cancelled dinner asked about by "am I doing anything tonight?" is hers and fixed |
+
+Each new guard was switched off in turn: a test fails for all 39 (26 in Swift, 13 in Python; 11 had none at first).
+Two fresh lots of 40 made-up asks each, scored on first sight: 3 wrong of 40, then 0 of 40 (the three are fixed and tested).
+
 Rule: before any hand says "I can't", check her memory for an answer; a person or thing they told her about is never
 sent to the web.
 

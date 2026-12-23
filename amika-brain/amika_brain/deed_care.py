@@ -2159,6 +2159,10 @@ OWN_THING = (r"(?:\bmy\s+(?:(?!(?:on|in|about|of|at|for|with|to|from|by|after|be
 OWN_THING_END = (r"(?=\W*$|\s*[.,;:!?\"…)]|\s+(?:for|on|at|in|to|with|and|but|by|from|is|was|this|next|last|today|yesterday|"
                  r"tomorrow|tonight|so|that|off|over|again|before|after|about|now|already|since|because|which|went|has|had)\b)")
 """After them: not the first word of a longer name ("the election coverage")."""
+SAID_OF = r"(?:^|[\".!?;]\s*)(?:(?:oh|so|and|well|ok|okay),?\s+)?(?:the|our)\s+(?:(?!(?:on|in|about|of|at|for|with|to|from|by|and|is|was|the|a|an)\b)[\w'-]+\s+){0,3}?"
+SAID_OF_END = (r"(?:(?:'s|\s+(?:is|was|looks))\s+(?:(?:finally|almost|nearly|all|now|just|not|still not)\s+){0,2}(?:done|finished|ready|there|sent|"
+               r"printed|framed|approved|signed off|handed in|submitted|delivered)|\s+went\s+(?:(?:really|so|very|pretty)\s+)?(?:well|badly|fine|okay|ok|great|wrong))\b")
+"""her-sense round 5: "The harbour fair poster is done.": what they tell her of a thing makes it theirs too."""
 WORLD_THINGS = frozenset("""election elections referendum president parliament government congress senate minister war
     ceasefire strike strikes riot riots protest protests hurricane earthquake flood floods wildfire wildfires pandemic
     budget economy news""".split())
@@ -2180,7 +2184,8 @@ def about_theirs(his: str, theirs: str) -> bool:
     words = [w for w in m.group(1).lower().split() if w not in _HAPPENED_SMALL]
     if not words or any(w in WORLD_THINGS for w in words):
         return False
-    own = re.compile(OWN_THING + r"\s+".join(re.escape(w) for w in words) + OWN_THING_END, _I)
+    thing = r"\s+".join(re.escape(w) for w in words)
+    own = re.compile(OWN_THING + thing + OWN_THING_END + "|" + SAID_OF + thing + SAID_OF_END, _I)
     return any(own.search(normalise(row)) for row in theirs.split("\n"))
 
 
