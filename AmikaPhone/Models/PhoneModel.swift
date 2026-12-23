@@ -3160,6 +3160,11 @@ extension PhoneModel {
             let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
             brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: relay.careReplaced ? line.text : PhoneHands.shared.history(turnId: id) ?? filed,
                                  at: ISO8601.string(Date(), timeZone: .current), forgot: herEnding.forgot))
+            // routines (D-27841): her own whole reply to a turn with no care in it, on this iPhone (a Watch turn's Chat
+            // is not in front of them, so it is not asked there)
+            if finished, herEnding.kept != nil, herEnding.forgot == nil, !fromWatch, !relay.careReplaced, line.care == nil, lastVerdict == nil {
+                askAboutRoutine(heard, id: id)
+            }
         }
         brain.remember(heard, sessionId: sessionId)
         // Not after a Stop: her face has left the turn already (stopAmika).
@@ -3170,6 +3175,18 @@ extension PhoneModel {
         phoneBrainAfterTurn()
         if fromWatch, !phoneTurnActive, streaming.queue.count > 0 { phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) } }
         return true
+    }
+
+    /// Behind the turn, never in it: her read-back of a routine her mind had to place, as a line of hers in Chat.
+    private func askAboutRoutine(_ heard: String, id: String) {
+        Task { [weak self] in
+            let line = await PhoneRoutines.shared.placed(heard, turnId: id) { [weak self] in
+                guard let self else { return false }
+                return await self.turnVerdict(id, heard) == nil
+            }
+            guard let self, let line, !self.wiped(id) else { return }
+            self.chat.append(ChatLine(fromAmika: true, text: line, at: Date(), turnId: id))
+        }
     }
 
     /// crisis-late (audit hole 4): an intent's fields, uncut, read by the turn's screen with no turn made (before a

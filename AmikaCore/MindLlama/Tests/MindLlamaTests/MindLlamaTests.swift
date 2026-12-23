@@ -700,6 +700,38 @@ struct MindLlamaEngineTests {
         #expect(object != nil && !text.contains("```"))
         print("learn JSON on gemma3 4B:", text.replacingOccurrences(of: "\n", with: " "))
     }
+    @Test func aLeanHandsAWordItsHeadStartAndNoMore() throws {
+        let e = try engine(nil)
+        var r = request("Tom", max: 6)
+        r.sampling.grammar = "root ::= \"ordinary\" | \"worry\""
+        r.sampling.lean = ["worry": 60]
+        #expect(try say(e, r).0 == "worry")
+        r.sampling.lean = ["ordinary": 60]
+        #expect(try say(e, r).0 == "ordinary")
+        // a word the grammar rules out stays out, however far it leans
+        r.sampling.grammar = "root ::= \"ordinary\""
+        r.sampling.lean = ["worry": 60]
+        #expect(try say(e, r).0 == "ordinary")
+    }
+
+    // routines (D-27841): her current mind and the app's own request (RoutineAsk), made-up tellings.
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: TestModels.her)))
+    func herMindPlacesARoutineOnlyWhenSure() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.her, modelSHA256: TestModels.herSHA, stateFolder: nil,
+                                                        contextTokens: 1024, batchTokens: 256))
+        try e.load(compute: .cpu, threads: max(2, ProcessInfo.processInfo.activeProcessorCount))
+        defer { e.unload() }
+        let margin = try #require(RoutineAsk.margin(forMindSHA256: TestModels.herSHA))
+        for (telling, ordinary) in [("Every morning at 6:20 I shovel the snow off the ramp, warm up the truck and go to the mill.", true),
+                                    ("Every evening at 7 I write the letters, just a few lines each, then I do the washing up.", false)] {
+            let r = RoutineAsk.request(telling, margin: margin)
+            var text = ""
+            let (counts, stop) = try e.reply(r) { text += $0; return true }
+            #expect(RoutineAsk.placed(text, stop: stop) == ordinary, "\(telling): \(text)")
+            #expect(counts.promptTokens + r.sampling.maxTokens < Int(MindLearnContext.tokens))
+        }
+    }
+
     @Test func aGrammarLlamaCppCannotParseIsAnError() throws {
         let e = try engine(nil)
         var r = request("Tom", max: 4)

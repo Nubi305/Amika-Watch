@@ -106,6 +106,11 @@ final class PhoneHerMind {
     @ObservationIgnored private var store: MemoryStore?
     /// Her learn call (BrainLearner, brain.py `_learn`): after a Talk's reply has gone out, in a quiet moment.
     @ObservationIgnored private(set) var learner: BrainLearner?
+    /// routines (D-27841): her one short call about a telling the table could not place; nil for a mind it was not
+    /// measured on.
+    @ObservationIgnored private var asker: RoutineAsker?
+    /// Counts the turns begun (heard): a line of hers that belongs after one turn is not said once the next began.
+    @ObservationIgnored private(set) var turnsHeard = 0
     private static let log = Logger(subsystem: "amika.phone", category: "her-mind")
 
     private init() {}
@@ -140,6 +145,7 @@ final class PhoneHerMind {
         await old?.settled()
         let learner = learner
         self.learner = nil
+        await asker?.turnStarted()
         await learner?.wipe()
         store?.close()
         store = nil
@@ -170,6 +176,8 @@ final class PhoneHerMind {
         await old?.settled()
         let learner = learner
         self.learner = nil
+        await asker?.turnStarted()
+        asker = nil
         await learner?.pause()
         releaseMind()
         prepareIfReady()
@@ -213,6 +221,7 @@ final class PhoneHerMind {
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
                                    file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: Self.learnsHisWords)
         self.learner = learner
+        asker = RoutineAsker(mind: MindGovernorRoutineMind(mind.governor, ownContext: MindLearnContext.isOnHere()), mindSHA256: sha)
         // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
         Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
         // a crisis verdict that takes a turn back takes its card with it (memory-see MS-4)
@@ -272,7 +281,10 @@ final class PhoneHerMind {
         let center = NotificationCenter.default
         watching = [
             center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { @Sendable _ in
-                Task { @MainActor in await PhoneHerMind.shared.learner?.pause() }
+                Task { @MainActor in
+                    await PhoneHerMind.shared.asker?.turnStarted()  // her routine call too: the GPU is not hers there
+                    await PhoneHerMind.shared.learner?.pause()
+                }
             },
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { @Sendable _ in
                 Task { @MainActor in await PhoneHerMind.shared.learner?.resume() }
@@ -282,9 +294,15 @@ final class PhoneHerMind {
 
     /// He is talking (any turn, typed, spoken or from the Watch): her learn call stops, nothing of it is stored.
     func heard() async {
+        turnsHeard += 1
+        if let asker { _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await asker.turnStarted(); return true } }
         guard let learner else { return }
         _ = await Deadline.value(within: AwaitBound.learnerNote) { () async -> Bool? in await learner.turnStarted(); return true }  // review-62
     }
+
+    /// routines (D-27841): whether her mind finds every clause of `telling` ordinary; false without a sure, timely yes,
+    /// and with no mind loaded. After her reply has gone out only: heard() cuts it.
+    func places(_ telling: RoutineLoose.Heard) async -> Bool { await asker?.places(telling) ?? false }
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
@@ -334,6 +352,8 @@ final class PhoneHerMind {
         let store = store
         self.learner = nil
         self.store = nil
+        await asker?.turnStarted()
+        asker = nil
         await learner?.wipe()  // what waits is dropped and its queue file removed; a call in flight stores nothing
         store?.close()
         releaseMind()  // Delete All puts her back on her current mind (MindDownload.wipe): the 12B's model is not reused
@@ -375,6 +395,8 @@ final class PhoneHerMind {
     let primeRequest: MindRequest? = nil  // no mind of hers here: nothing to read ahead
     func textDrafter(inFront: Bool) -> HerMessagesMindDraft? { nil }
     func heard() async {}
+    let turnsHeard = 0
+    func places(_ telling: RoutineLoose.Heard) async -> Bool { false }  // no mind of hers here: the table alone decides
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
     func flaggedLate(_ turnId: String, _ care: CareNotice) async {}

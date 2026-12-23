@@ -770,6 +770,17 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             llama_sampler_chain_add(chain, constrained)
         }
         if s.temperature <= 0 {
+            // RoutineAsk: the unsafe word is handed a head start, so the other is picked only when it wins by that much
+            // (a word the grammar has ruled out stays ruled out: its score is minus infinity).
+            var biases: [llama_logit_bias] = []
+            for (word, lean) in s.lean ?? [:] {
+                guard let first = Self.firstToken(word, vocab: vocab) else {
+                    llama_sampler_free(chain)
+                    throw MindError.badGrammar
+                }
+                biases.append(llama_logit_bias(token: first, bias: Float(lean)))
+            }
+            if !biases.isEmpty { llama_sampler_chain_add(chain, llama_sampler_init_logit_bias(nVocab, Int32(biases.count), biases)) }
             llama_sampler_chain_add(chain, llama_sampler_init_greedy())
             return chain
         }
@@ -782,6 +793,13 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         llama_sampler_chain_add(chain, llama_sampler_init_temp(Float(s.temperature)))
         llama_sampler_chain_add(chain, llama_sampler_init_dist(s.seed))
         return chain
+    }
+
+    /// The first token of `word` at the start of a reply, or nil when the vocabulary gives none.
+    static func firstToken(_ word: String, vocab: OpaquePointer) -> llama_token? {
+        var tokens = [llama_token](repeating: 0, count: word.utf8.count + 8)
+        let n = llama_tokenize(vocab, word, Int32(word.utf8.count), &tokens, Int32(tokens.count), false, false)
+        return n > 0 ? tokens[0] : nil
     }
 
     /// The longest prefix of `bytes` that is whole UTF-8 characters, and the bytes left over.

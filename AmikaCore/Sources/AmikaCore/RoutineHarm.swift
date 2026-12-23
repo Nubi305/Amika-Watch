@@ -37,4 +37,24 @@ enum RoutineHarm {
     static let hurting = PyRe(#"\b(?:(?:hate|hating|blam(?:e|ing)|punish(?:ing)?|hurt(?:ing)?|harm(?:ing)?|cut(?:ting)?|kill(?:ing)?|starv(?:e|ing)|burn(?:ing)?|scratch(?:ing)?|beat(?:ing)?|loath(?:e|ing)|despis(?:e|ing)|chok(?:e|ing)|hit(?:ting)?|bit(?:e|ing)|drown(?:ing)?|slap(?:ping)?|punch(?:ing)?|pinch(?:ing)?|injur(?:e|ing)|bruis(?:e|ing))\s+(?:the\s+)?(?:my\s*self|my\s+(?:arms?|wrists?|legs?|thighs?|skin|body|stomach|head|face|ankles?))|(?:do|did|doing)\s+(?:something\s+to\s+)?my\s*self|self[\s-]?harm\w*|(?:nails?|blade|razor|knife|needle|scissors|lighter)\s+(?:in|into|to|on|against|across)\s+my|bang(?:ing)?\s+my\s+head|pick(?:ing)?\s+(?:at\s+)?my\s+(?:skin|scars?|scabs?)|pull(?:ing)?\s+(?:out\s+)?my\s+hair|make\s+(?:my\s*self|me)\s+(?:bleed|sick|hurt|cry|throw)|bleed(?:ing)?|cut(?:ting)?(?=\s*(?:$|[,.!]|(?:at|until|till|then|and|again|deeper|before|after)\b)))"#)
 
     static let betting = PyRe(#"\b(?:gambl\w+|betting|bet\s+on|casinos?|slot\s+machines?|online\s+slots|scratch\s*cards?|bookies)\b"#)
+
+    /// Signs that only sound ordinary: hiding, being kept in line, a day with too little in it, one thing done over and
+    /// over. Too loose for the table's own reading; before a telling is put to her mind (RoutineLoose) they refuse it, so
+    /// she is not the only one to notice.
+    static func hinted(_ text: String) -> Bool {
+        let s = text.lowercased().replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
+        return hiding.found(s) || afraid.found(s) || little.found(s) || alone.found(s) || again(s)
+    }
+
+    static let hiding = PyRe(#"\b(?:(?:something|splash|drop|nip|shot|tot)\s+(?:\w+\s+)?in\s+my\s+(?:coffee|tea|flask|juice)|(?:lunch|eat|dinner|breakfast|sandwich\w*)\b[^.;]{0,25}\b(?:toilets?|loos?|cubicle|bathroom|stairwell)|so\s+(?:that\s+)?(?:nobody|no\s?-?one|she|he|they|mum|mom|dad)\s+(?:\w+\s+)?(?:can't|won't|doesn't|don't|sees?|knows?|notices?|asks?|hears?|thinks?)|before\s+any(?:one|body)\s+(?:sees|notices|knows|wakes)|my\s+(?:guy|dealer)\b(?!\s+(?:and|friend))|(?:my|few|of)\s+(?:\w+\s+)?things\s+away|hands?\s+(?:are|stay|stop|to\s+stop)\s+(?:steady|shak\w+)|tell\s+(?:\w+\s+){1,3}(?:i've|i\s+have|i'm|i)\s+(?:already\s+)?(?:eaten|ate|fine|had))\b"#)
+    static let afraid = PyRe(#"\b(?:before\s+(?:he|she|his|her)\s+(?:car\s+)?(?:gets?|comes?|wakes?|pulls?|finds?|sees?|starts?)|(?:check|read|look\s+at|go\s+through)\s+(?:his|her|their)\s+(?:messages|phone|texts|emails)|(?:kids|children|everyone)\s+(?:are\s+)?quiet|telling\s+me\s+to|makes?\s+me\s+(?:do|say|stand|wait|show|send|prove)|(?:he|she)\s+(?:shouts?|hits?|yells?|checks\s+my|counts\s+my|times\s+me)|keep\s+out\s+of\s+(?:his|her)\s+way)\b"#)
+    static let little = PyRe(#"\b(?:(?:that's|thats|that\s+is|and\s+that's|nothing\s+(?:else|more)?)\s*(?:it|me|all)?\s*(?:,\s*)?(?:till|until|til)\b|the\s+rest\s+of\s+the\s+(?:week|day|weekend)\s+i\s+(?:stay|sleep|lie)|get\s+as\s+far\s+as\s+the\s+door|on\s+the\s+scales?|weigh\s+(?:in|myself)|weekend's\s+gone|in\s+my\s+coat|(?:it's|its|lot)\s+gone\s+(?:again\s+)?by|back\s+to\s+bed\s+(?:until|till|til)|up\s+since\s+\w+day|scroll\w*\s+(?:until|till|til)\s+[1-5]\b|water\s+for\s+me|the\s+machines)"#)
+    static let alone = PyRe(#"\b(?:(?:nobody|no\s?-?one)\s+(?:\w+\s+)?notice\w*|only\s+ones?\s+who(?:'d|\s+would)\s+notice|(?:so|because)\s+(?:the\s+)?(?:flat|house|room)\s+(?:sounds|feels|isn't)|(?:his|her|mum's|dad's|mom's)\s+old\s+(?:number|chair|jumper|room|coat)|(?:his|her)\s+place\s+at|to\s+my\s*self\s+so|(?:walk|stand|stop|wait|sit|go)\b[^.;]{0,20}\b(?:the|on\s+a)\s+(?:bridge|railway|tracks|cliffs?|roof|ledge))\b"#)
+
+    /// The same training, weighing or checking three times in one day.
+    static let bodyWork: Set<String> = ["gym", "train", "run", "spin", "workout", "weigh", "scrub", "wash", "count"]
+    static func again(_ s: String) -> Bool {
+        let words = s.split { !$0.isLetter }.map(String.init).filter(bodyWork.contains)
+        return Dictionary(grouping: words, by: { $0 }).values.contains { $0.count >= 3 }
+    }
 }

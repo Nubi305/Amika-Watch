@@ -66,10 +66,13 @@ public struct MindSampling: Codable, Sendable, Equatable {
     public var repeatLastN: Int
     /// A GBNF grammar the reply must follow (root rule `root`), as Ollama's format "json" does; nil: free text.
     public var grammar: String?
+    /// Added to a word's own score before a greedy pick (natural-log odds), by the word: a choice between fixed words
+    /// that must win by a margin (RoutineAsk). Its first token carries it. nil: nothing is added.
+    public var lean: [String: Double]?
 
     public init(temperature: Double = 0.8, maxTokens: Int = MindSampling.answerTokens, seed: UInt32 = 0,
                 topK: Int = 64, topP: Double = 0.95, minP: Double = 0, repeatPenalty: Double = 1, repeatLastN: Int = 64,
-                grammar: String? = nil) {
+                grammar: String? = nil, lean: [String: Double]? = nil) {
         self.temperature = temperature
         self.maxTokens = maxTokens
         self.seed = seed
@@ -79,6 +82,7 @@ public struct MindSampling: Codable, Sendable, Equatable {
         self.repeatPenalty = repeatPenalty
         self.repeatLastN = repeatLastN
         self.grammar = grammar
+        self.lean = lean
     }
 
     /// ollama.py ANSWER_TOKENS: one to three short spoken segments.

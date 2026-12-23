@@ -63,6 +63,20 @@ final class PhoneRoutines {
         return said
     }
 
+    /// routines (D-27841), after her reply to turn `turnId` is in Chat: a telling the table could not place, asked of her
+    /// mind once. Her read-back when she is sure every clause is ordinary, for Chat; nil otherwise. `clear`: whether
+    /// the turn's whole crisis verdict came back with no care in it; nothing is asked before it has.
+    func placed(_ text: String, turnId: String, clear: @MainActor () async -> Bool) async -> String? {
+        let mind = PhoneHerMind.shared, turns = mind.turnsHeard
+        guard let telling = RoutineAsk.hears(text, flagged: false, held: SpeaksFirstPhone.book.startedEpisode(at: Date()), book: book),
+              await clear(), mind.turnsHeard == turns, await mind.places(telling),
+              mind.turnsHeard == turns, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.startedEpisode(at: Date()) else { return nil }
+        var b = book
+        guard let line = RoutineAsk.propose(telling, book: &b, id: UUID().uuidString, now: Date(), turnId: turnId) else { return nil }
+        book = b
+        return line
+    }
+
     /// The memory screen's Edit (cleaned in Core: RoutineEdit): kept as edited; its alarms and nudges follow.
     func update(_ routine: Routine) {
         var b = book
