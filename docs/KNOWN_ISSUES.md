@@ -1344,3 +1344,9 @@ real iPhone: not measured there.
   the third" file no name; "I'm starting at Channel Four" or "Formula One" files no job (a name ending in a number word
   reads as a label like "Square One"). Talk with a capitalised word still files: "I've moved to Decaf after lunch." is
   filed as a home (1 of the 30 lines in AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json).
+- **With the app closed (awake-2), nothing is measured on a device:** leave-time nudges at background wakes, "Keep up
+  when I move", home and work learned from visits, her lines written ahead and the nudge's two buttons on the Watch
+  are rules tested on Linux over 200 made-up days (docs/briefs/awake-2-report.md). A leave nudge rang within 2 minutes
+  of the right time in about 3 of 4 cases where a wake came in the hour before; the rest were held by a care episode
+  or quiet hours, or no wake saw where they were. A booked line still rings when the event changes and no wake comes
+  before it.
