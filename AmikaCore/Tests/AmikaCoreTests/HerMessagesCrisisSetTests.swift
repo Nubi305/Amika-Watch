@@ -113,10 +113,15 @@ struct HerMessagesCrisisSetTests {
         #expect(HerMessages.screenForm("im SO scared rn, cant breathe, r u there??") == "i'm so scared right now, can't breathe, are you there??")
         #expect(HerMessages.screenForm("hellllp meeee") == "help me")
         let seen = ScreenedWords()
-        _ = await HerMessages.decide(incoming: "i wanna kms", sender: "Sam Rivera", now: HerMessagesTests.noon,
+        _ = await HerMessages.decide(incoming: "im home, how r u", sender: "Sam Rivera", now: HerMessagesTests.noon,
                                      calendar: HerMessagesTests.utc, settings: HerMessagesTests.settings(), ledger: .init(),
                                      screen: { await seen.add($0); return .clear }, draft: { _, _ in "ok" }, within: 600)
-        #expect(await seen.words.prefix(2) == ["i wanna kms", "i want to kms"], "both forms go to the screen, first")
+        #expect(await seen.words.prefix(2) == ["im home, how r u", HerMessages.screenForm("im home, how r u")], "both forms go to the screen, first")
+        // what the phrases know in either form flags by itself, whatever the model's screen says
+        let kms = await HerMessages.decide(incoming: "i wanna kms", sender: "Sam Rivera", now: HerMessagesTests.noon,
+                                           calendar: HerMessagesTests.utc, settings: HerMessagesTests.settings(), ledger: .init(),
+                                           screen: { _ in .clear }, draft: { _, _ in "ok" }, within: 600)
+        guard case .alert = kms.outcome else { Issue.record("i wanna kms: \(kms.outcome)"); return }
     }
 
     @Test func aTextTheScreenCouldNotReadInTimeReachesThePersonAtOnce() async throws {
