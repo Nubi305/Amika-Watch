@@ -94,6 +94,7 @@ thin layer over the Playwright she already uses: no Node server, no new dependen
 | `web_open` | `web.open`, ask first | Opens a site the person turned on, and looks at it |
 | `web_look` | `web.look`, on | The page as a short list of what can be used: role, name, value, state; at most 40 things and 12 lines of its text |
 | `web_check` | `web.look` | Reads the page again and says whether it shows the given words (the deed rule) |
+| `web_find` | `web.look` | Reads the page's lines that fit one closed pattern (hours, phone, price, status, confirm, nothing, all, after a named thing): values for the scripted jobs (`docs/WEB_ACT_JOBS.md`), at most 12 lines, secrets masked |
 | `web_click` | `web.step`, ask first | Follows a plain link on the site. A click on anything else is a press: the host hands it to `web_submit`, so it is asked about once, by its card |
 | `web_type` | `web.step` | Types the person's own words into a field |
 | `web_pick` | `web.step` | Picks one of a list's choices |

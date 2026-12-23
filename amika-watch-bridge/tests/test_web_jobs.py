@@ -421,6 +421,14 @@ def test_days_and_hours_are_read_as_the_page_writes_them():
     assert jobs._clock("7pm") == (19, 0) and jobs._clock("7:30 pm") == (19, 30) and jobs._clock("noon") == (12, 0)
 
 
+def test_a_search_with_no_query_asks_for_it():
+    w = JobWorld("fake", None, KETTLE, KETTLE_NAMES)
+    said = w.say("search the kettle shop and read me the top result")
+    assert said.status == "asks_back" and said.text == asks.QUESTIONS["query"] and w.site.seen == []
+    assert w.say("descaling").status == "done"
+    assert asks.read("search", {"kettles.example.test": KETTLE_NAMES}) is None
+
+
 # ---- on the Bridge: off until the switch, and then through /talk with AGENT.md's own defaults ----
 
 def _bridge_jobs(client):

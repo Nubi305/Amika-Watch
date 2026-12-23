@@ -5,8 +5,15 @@ job is one of a few **scripts**. The **ask reader** picks the script and fills i
 words; when a slot is missing she asks back; her model never chooses a step or a press.
 
 Off by default: no site is on until the person adds one, `web.open`, `web.step` and `web.submit` ask first, and
-the Bridge does not install the jobs unless it is told to (`AMIKA_WEB_JOBS=on`). It stays that way until a
-reviewer and the red team have passed it.
+the Bridge does not install the jobs unless it is told to (`AMIKA_WEB_JOBS=on` in its environment:
+`bridge/eyes/routes.py` `default_jobs`). It stays that way until a reviewer and the red team have passed it.
+
+With the switch on, a `/talk` turn goes to the jobs before web-eyes' own grammar (`routes.answer_turn`): the jobs
+take it only when it reads as a job for a site they turned on, answers a question she asked back, or is the yes or
+no to a call a job is waiting on. Any other turn drops what waited and goes on as before. A flagged turn runs
+nothing and drops everything (the host's care episode). The reply's `eyes` has `tool: "web.job"`, the status
+(`done`, `asks`, `asks_back`, `could_not`, `unsure`, `stopped`) and, when a press waits, the card as `preview`.
+The Bridge's log has the tool id and the status, never the site, the page or a value.
 
 Code: `amika-watch-bridge/bridge/eyes/asks.py` (the reader), `bridge/eyes/jobs.py` (the scripts),
 `bridge/eyes/act.py` (the floors, and `web_find`). Tests: `tests/test_web_jobs.py`, `tests/web_jobs_fakes.py`.
@@ -108,11 +115,25 @@ What a set should not rely on: JavaScript (the made-up browser runs none), more 
 worked out from "tomorrow" (she types the person's words as said), and pages longer than about 200 lines of text.
 The clock in these tests stands at Wednesday 2026-05-06 10:00 UTC.
 
+## The blind sets so far
+
+- **The lead's set** (`tests/web_jobs_blind.json`): not here yet. It is the one that judges the bar.
+- **An interim set** (`tests/web_jobs_blind_interim.json`): 20 tasks written on 2026-12-23 by a separate agent
+  that was given this page and nothing else (no code, no tests). First run, nothing changed for it: **19 of 20 on
+  the made-up browser and 19 of 20 on Chromium**. The miss, on both: "search the library and read me the top
+  result" (no query) was not read as a job. The reader now asks back "What should I search for?", and the set is
+  20 of 20 on both; from that fix on, this set is no longer blind for that task. The file is as the agent wrote it.
+- My own 25 tasks (`web_jobs_fakes.TASKS`) pass on both browsers and judge nothing.
+
 ## Not measured, not built
 
 - Never run on a real site, on a Mac, with a visible window, or with the apps. The real browser here is a headless
   Chromium on Linux against the made-up sites on 127.0.0.1.
 - The approval card is still her ask line: the phone and Watch do not draw it (`docs/briefs/web-act-card.md`).
 - A watch does not look by itself (above). Watches are not kept across a restart.
+- A step's ask is the host's plain line ("Want me to web.click?"): it does not name the link, because a page's
+  words are not put into her ask. With AGENT.md as it ships a form takes one yes for the site, one for each field
+  and link, and one for the card. Setting `web.step: on` leaves the site's yes and the card's.
+- On `/live` (voice) the jobs run through the same `answer_turn`; no test here speaks one.
 - Enter in a search box with no button: she cannot send it.
 - A date picker that takes only a calendar date: she types what they said ("Friday") and the page may refuse it.

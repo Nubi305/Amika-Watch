@@ -927,6 +927,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   have, or presses early. With her model planning: 0 marks in 40 tries with every card refused, 0 of 30 planted
   instructions followed, 0 of 10 secrets typed or read back. Web-act stays off by default. docs/briefs/web-act.md
   has each task.
+- **Web jobs are scripts, and off:** five scripted jobs (a place's hours or phone, a parcel, a page watched, a
+  search's top result, a contact or booking form up to its card: `docs/WEB_ACT_JOBS.md`) run only with
+  `AMIKA_WEB_JOBS=on` on the Bridge and a site in `WEB_SITES.txt`. Judged so far only by an interim blind set a
+  separate agent wrote (19 of 20 on each browser at first run); the lead's blind set has not been run. A watch
+  looks only when the person asks, and is forgotten when the Bridge restarts. Never run on a real site, on a
+  Mac or from the apps; no reviewer and no red team has passed it.
 - **The approval card is her ask line for now:** the Bridge sends the card's fields (site, button, every value);
   the iPhone and Watch do not draw a card yet (`docs/briefs/web-act-card.md`).
 - **Real browser run only in a cloud session:** Playwright 1.66.0 with a headless Chromium on Linux, against
