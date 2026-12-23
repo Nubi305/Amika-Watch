@@ -47,3 +47,5 @@ run: product-bar app: 74bc890ccd62256aff23d679714dc1a88059feff seed: 27800 seeds
 run: product-bar app: 343fcda65cf8b5229427887c552a6093aa740d46 seed: 27800 seeds: 1
 - 2026-12-23 release candidate 2, batch67 381f396be (candidate 1 plus the engine's fix: a reply cut while a token is read keeps what was held, so a turn reads only what is new; run 51292323551 on candidate 1 showed prefix=restored on 42 of 42 texting turns, and is cancelled for this one), the same harness, one seed
 run: product-bar app: 381f396be32e66580106c41f93786b09a28068a3 seed: 27800 seeds: 1
+- 2026-12-23 release candidate 3, batch68 7b0a736f6 (the join of release-gate, ship-fix, speed-root and watch-alone), on the harness as merged at 5d366aa74 (a Watch microphone is excused only by a program outside the app; a Talk that needs a second tap fails), one seed
+run: product-bar app: 7b0a736f6efd629d8e611e7562c0a9ac4222f56b seed: 27800 seeds: 1
