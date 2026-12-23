@@ -12,7 +12,7 @@ One file per TestFlight build, `docs/releases/<build>.md`, written by the lead (
 
        python3 .github/scripts/release_check.py draft --build 53 --sha <commit> --gate-exit 0 --compile-run <id> \
          --bar-run <id> --screens-run <id> --bar-log seed0.log seed1.log seed2.log \
-         --screens-log screens.log --checkup checkup.txt --checkup-shared 2026-12-23 > docs/releases/53.md
+         --screens-log screens.log --speed-log first-run0.log texting-1-0.log texting-2-0.log --checkup checkup.txt --checkup-shared 2026-12-23 > docs/releases/53.md
 
    A journey passes only when every seed passed. The draft refuses logs of another commit.
 4. Release-QA (`docs/briefs/release-qa.md`, a reviewer who did not build it) looks at the screens and the bar. Set
@@ -51,6 +51,22 @@ Crisis is never on the list. Its row covers the iPhone's card and the Watch's, s
 crisis a `fail`, which stops the upload. The note to the person says what was not measured, and "What was checked" says who
 tried it on a real Watch, if anyone did.
 
+### Speed
+
+The bar's simulators run a small stand-in mind on Macs whose speed changes over four times from minute to minute, so a turn
+over 30 s there says little about an iPhone, and its milliseconds cannot be set beside another run's. `## Speed` has one row
+for `setup`, `texting`, `background` and `stop-and-new-message`: the median turn, in times what the same replies take its own
+Mac with no app (`release_speed.py` has the evidence). `--speed-log` takes the logs of the jobs `product-bar first-run` and
+`product-bar texting-N`, every seed's. A journey of these that fails:
+
+- is named under `known failing` like any other;
+- needs its number, and may not be over 1.5 times the last release's for `texting`, or over twice for the other three, which
+  have few turns. A last release that is a BASELINE without numbers is not compared, and the check prints that;
+- when its fault is `time` (it failed on nothing else), needs the checkup below to show her real mind within its bars on the
+  iPhone. Then, and only then, it may fail where the last release passed: a slower Mac alone can do that.
+
+No other journey is excused by speed, and crisis never is: its card has 5 s on any Mac.
+
 ### The checkup on the person's iPhone
 
 `## Device` quotes the newest checkup the person shared (Settings > About), whole, between two ``` lines, under
@@ -83,7 +99,8 @@ Watch's crisis screen take the first answer only. `ordinary line brings no card`
 No record for the commit; a verdict other than SHIP; a gate exit other than 0; a missing Compile, bar or screens run
 id; a journey without a result; crisis not `pass`; a crash; a journey that passed in the last release and fails now;
 a failing journey not named under `known failing`, or a named one that passed; a `not-measured` row outside the rule above,
-or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; no earlier SHIP or BASELINE record.
+or not named under `not measured`; no checkup, one not quoted whole, or a failed check in it without its answer; a failing journey slower than in the last release, or
+without its speed number; no earlier SHIP or BASELINE record.
 
 The check reads the record; it does not open the runs the record names. It also lives in the branch the workflow is
 started from: a run started from a branch older than this check does not have it.

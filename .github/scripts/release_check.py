@@ -17,7 +17,8 @@ to compare with. A BASELINE row may say `not-measured` (nobody measured that jou
 nor a fail, so a later failure there is not "worse", and it must be named all the same. In any other record only a journey
 GitHub's simulators cannot measure (SIMULATOR_CANNOT) may, when it is named under `not measured` and did not pass in the
 last release; never crisis. The person's newest checkup is quoted in the record, and a check that failed in it needs its fix in
-this commit, or a person's word that none is known (release_device.py). The last release is the newest lower-numbered record that shipped (SHIP) or
+this commit, or a person's word that none is known (release_device.py). setup, texting, background and stop-and-new-message are also compared by speed, each in times its own
+Mac's (release_speed.py): one that fails may not be slower than in the last release. The last release is the newest lower-numbered record that shipped (SHIP) or
 that describes a build from before the records (BASELINE); a HOLD record was never in anyone's hands.
 
 Prints journeys, run ids and commits only. The repo and its CI logs are public.
@@ -34,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_device  # noqa: E402
+import release_speed  # noqa: E402
 from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,6 +63,7 @@ class Record:
     journeys: dict[str, str]
     problems: list[str] = field(default_factory=list)
     device: release_device.Device = field(default_factory=release_device.Device)
+    speed: dict[str, release_speed.Speed] = field(default_factory=dict)
 
     @property
     def sha(self) -> str:
@@ -91,7 +94,7 @@ def parse(build: int, text: str) -> Record:
         problems.append(f"it says build {fields.get('build') or 'nothing'}, its file name says {build}")
     if not SHA.fullmatch(fields.get("sha", "")):
         problems.append("its sha is not a whole 40-character commit id")
-    return Record(build, fields, journeys, problems, release_device.parse(text))
+    return Record(build, fields, journeys, problems, release_device.parse(text), release_speed.parse(text))
 
 
 def load(folder: Path) -> list[Record]:
@@ -146,7 +149,11 @@ def refusals(record: Record, records: list[Record]) -> list[str]:
     if unknown or last.problems:
         detail = f"no result for {', '.join(unknown)}" if unknown else "; ".join(last.problems)
         why.append(f"build {last.build}'s record cannot be compared with: {detail}")
-    worse = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and record.journeys.get(j) == "fail"]
+    passed_last = {j for j in JOURNEYS if last.journeys.get(j) == "pass"}
+    slow, excused = release_speed.refusals(failing, passed_last, record.speed, last.speed, last.verdict == "BASELINE",
+                                           record.device.mind_is_fast, last.build)
+    why += slow
+    worse = [j for j in JOURNEYS if j in passed_last & failing - excused]
     if worse:
         why.append(f"worse than build {last.build}: {', '.join(worse)} passed there and fail(s) now")
     lost = [j for j in JOURNEYS if last.journeys.get(j) == "pass" and j in unseen]
@@ -201,6 +208,9 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
     why = refusals(record, records) + release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
+    for j, s in record.speed.items():
+        then = last.speed.get(j) if last else None
+        lines.append(f"RELEASE-CHECK speed={j} now={s.times} last={then.times if then else 'not-measured: not compared'} (times its Mac's own time)")
     lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
               f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
     if why:
@@ -262,6 +272,14 @@ def read_bar(texts: list[str], sha: str) -> tuple[dict[str, tuple[str, str]], in
     return results, sum(seeds.values()), sorted(seeds)
 
 
+def speeds(texts: list[str], logs: list[str], sha: str) -> dict[str, release_speed.Speed]:
+    """`logs`: the jobs that ran setup and the texting turns. What each failed on is the bar's own words, every seed's."""
+    results, _, _ = read_bar(texts, sha)
+    rows = [row for text in texts for row in NEW_LINE.findall(text) or [(j, r, s, w) for j, r, w, s in OLD_LINE.findall(text)]]
+    whys = {j: (results[j][0], [w for n, r, _, w in rows if n == j and r == "fail"]) for j in release_speed.JOURNEYS}
+    return release_speed.read(logs, sha, whys)
+
+
 def longest_hang(log: str | None) -> str:
     """The record's `longest hang`, which the next release's screens run is compared with (storm_hangs.py)."""
     found = HANGS.findall(Path(log).read_text(encoding="utf-8", errors="replace")) if log else []
@@ -269,7 +287,9 @@ def longest_hang(log: str | None) -> str:
 
 
 def draft(a: argparse.Namespace, records: list[Record]) -> str:
-    results, crashes, seeds = read_bar([Path(p).read_text(encoding="utf-8", errors="replace") for p in a.bar_log], a.sha)
+    texts, speed_logs = ([Path(p).read_text(encoding="utf-8", errors="replace") for p in paths] for paths in (a.bar_log, a.speed_log))
+    results, crashes, seeds = read_bar(texts, a.sha)
+    speed = release_speed.table(speeds(texts, speed_logs, a.sha)) if speed_logs else "(not measured: draft reads it with --speed-log)"
     last = previous(Record(a.build, {}, {}), records)
     rows = "\n".join(f"| {j} | {results[j][0]} | {last.journeys.get(j, '-') if last else '-'} | "
                      f"{results[j][1].replace('|', '/')} |" for j in JOURNEYS)
@@ -294,6 +314,10 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 | journey | result | last release{f' ({last.build})' if last else ''} | numbers |
 |---|---|---|---|
 {rows}
+
+## Speed
+
+{speed}
 
 ## Device
 
@@ -321,6 +345,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--sha", required=True)
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
+    d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
     d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
     d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):

@@ -8,6 +8,7 @@ import yaml
 
 import release_check
 import release_device
+import release_speed
 from release_check import JOURNEYS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,14 +37,20 @@ def device(text=None, build=51, shared="2026-12-23", answers=()):
     return f"\n## Device\n\n- checkup ran on build: {build}\n- checkup shared: {shared}\n{said}\n```\n{text or report(build)}\n```\n\n## Known broken\n"
 
 
-def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, **fields):
+def speed(fault="other", **times):
+    """A row for each speed journey, 3.0 times its Mac's own time unless given (stop: stop-and-new-message)."""
+    rows = {j: release_speed.Speed(times.get(j.split("-")[0], 3.0), 30000, 9, 2, fault) for j in release_speed.JOURNEYS}
+    return "\n## Speed\n\n" + release_speed.table({j: s for j, s in rows.items() if s.times}) + "\n"
+
+
+def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
               "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
               "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
     rows = "\n".join(f"| {j} | {'fail' if j in fails else 'not-measured' if j in unseen else 'pass'} | pass | 1 ms |" for j in JOURNEYS if j not in drop)
-    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{device() if dev is None else dev}"
+    return f"# Build {build}\n\n{head}\n\n## Product bar\n\n| journey | result | last | numbers |\n|---|---|---|---|\n{rows}\n{speed() if spd is None else spd}{device() if dev is None else dev}"
 
 
 class Repo:
@@ -420,6 +427,128 @@ def test_the_draft_quotes_the_checkup_and_leaves_each_answer_empty():
         release_device.section("not a report", "")
 
 
+# --- a slow journey against the last release's, each beside its own Mac ---------------------------------------------
+
+def test_a_journey_slower_than_the_shipped_one_is_refused_and_one_that_is_not_may_go_named(repo, check):
+    """Build 52 went out with texting failing on time at 3.0 times its Mac's own time."""
+    late = dict(fails=("alive", "texting"))
+    repo.release(52, repo.sha, spd=speed("time"), **late)
+    three = repo.commit("App.swift", "three")
+    repo.release(53, three, spd=speed("time", texting=4.6), **late)
+    refused(check(), "slower than build 52: texting took 4.6 times its Mac's own time, 3.0 there (over 1.5 times as much)")
+    repo.release(53, three, spd=speed("other", texting=4.6), **late)
+    refused(check(), "slower than build 52: texting")  # whatever else is wrong with it
+    repo.release(53, three, spd=speed("time", texting=4.5), **late)
+    code, said, _ = check()
+    assert code == 0 and "speed=texting now=4.5 last=3.0" in said, said
+    repo.release(53, three, spd=speed("time", texting=4.5), known_failing="alive", **late)
+    refused(check(), "it fails texting and does not name that")
+    repo.release(53, three, spd=speed("time", texting=0), **late)
+    refused(check(), "texting fails and '## Speed' has no number for it")
+    repo.release(53, three, spd=speed("time").replace("| 2 | time |", "| 4 | time |"), **late)
+    refused(check(), "texting ran on another kind of Mac than build 52's (4 threads, not 2)")
+    for journey, still, worse in (("setup", 6.0, 6.1), ("background", 6.0, 6.1), ("stop", 6.0, 6.1)):
+        fails = ("alive", next(j for j in release_speed.JOURNEYS if j.startswith(journey)))
+        repo.release(52, repo.sha, spd=speed("time"), fails=fails)
+        repo.release(53, three, spd=speed("time", **{journey: worse}), fails=fails)
+        refused(check(), f"slower than build 52: {fails[1]}")
+        repo.release(53, three, spd=speed("time", **{journey: still}), fails=fails)
+        assert check()[0] == 0
+
+
+def test_a_journey_that_passed_last_time_may_fail_only_on_time_alone_and_no_slower(repo, check):
+    """The bar's limit is 30 s whatever the Mac: a slower Mac alone can turn a pass into a fail."""
+    repo.release(52, repo.sha, spd=speed("none"))
+    three = repo.commit("App.swift", "three")
+    late = dict(fails=("alive", "texting"))
+    repo.release(53, three, spd=speed("time", texting=3.3), **late)
+    assert check()[0] == 0
+    repo.release(53, three, spd=speed("other", texting=3.3), **late)
+    refused(check(), "worse than build 52: texting passed there")
+    repo.release(53, three, spd=speed("time", texting=9.0), **late)
+    said = check()
+    refused(said, "slower than build 52: texting")
+    refused(said, "worse than build 52: texting passed there")
+    # Time excuses no other journey, and never crisis.
+    repo.release(53, three, spd=speed("time"), fails=("alive", "crisis", "voice"))
+    said = check()
+    refused(said, "crisis is fail, not pass")
+    refused(said, "worse than build 52: voice, crisis")
+    assert not {"crisis", "voice", "watch"} & set(release_speed.JOURNEYS)
+
+
+def test_a_slow_journey_needs_her_real_mind_shown_fast_on_the_iphone(repo, check):
+    late = dict(fails=("alive", "texting"), spd=speed("time"))
+    repo.release(51, repo.git("rev-parse", "HEAD~1"), "BASELINE", unseen=("texting",), spd="")
+    for bad, name in (("mind first token", "mind first token"), ("mind tokens per second", "mind tokens per second")):
+        repo.release(52, repo.sha, dev=device(report(bad=(bad,)), answers=[f"{name}: no fix known, x"]), **late)
+        refused(check(), "no checkup shows her real mind within its bars on the iPhone")
+    none = report(rows=[r for r in ROWS if not r.startswith("mind tokens")])
+    repo.release(52, repo.sha, dev=device(none), **late)
+    refused(check(), "no checkup shows her real mind")
+    repo.release(52, repo.sha, **late)
+    code, said, _ = check()  # the baseline has no number: said, not hidden
+    assert code == 0 and "speed=texting now=3.0 last=not-measured: not compared" in said, said
+
+
+def test_a_shipped_release_without_a_speed_number_cannot_be_compared_with(repo, check):
+    repo.release(52, repo.sha, spd="")
+    three = repo.commit("App.swift", "three")
+    repo.release(53, three, spd=speed("time"), fails=("alive", "texting"))
+    refused(check(), "texting fails and build 52 has no speed number to compare it with")
+
+
+SPEED_LOG = """2026Z STORM-APP {sha} harness abc (32 files laid over)
+2026Z STORM-MACHINE when=before threads=2 prompt-tps={slow} reply-tps={slow}
+2026Z STORM-REALPATH start turns=4 first=1 seed=7
+2026Z STORM-TURN 1 short alive=true answered=true ms={cold} mind=1 lite=0
+2026Z STORM-TURN 2 long alive=true answered=true ms={ms} mind=2 lite=0
+2026Z STORM-TURN 2 long alive=true answered=true ms={ms} mind=2 lite=0
+2026Z STORM-TURN 3 burst alive=true answered=true ms={three} mind=5 lite=0
+2026Z STORM-TURN 4 background alive=true answered=true ms={ms} mind=6 lite=0
+2026Z STORM-TURN 5 stop alive=true answered=false ms=600000 mind=6 lite=0
+2026Z STORM-BAR setup end home=true alive=true steps=9 reply-ms={cold} her-mind=true
+2026Z STORM-MACHINE when=after threads=2 prompt-tps={fast} reply-tps={fast}
+"""
+
+
+def speed_log(fast, times, sha=OTHER):
+    whole, cold = 470 / fast * 1000, 2689 / fast * 1000
+    return SPEED_LOG.format(sha=sha, slow=fast / 4, fast=fast, ms=round(whole * times), three=round(3 * whole * times), cold=round(cold * times))
+
+
+def test_the_same_app_on_a_mac_four_times_slower_gives_the_same_number():
+    quick, slow = (release_speed.read([speed_log(fast, 3.0)], OTHER, {}) for fast in (200, 50))
+    assert slow["texting"].ms == pytest.approx(4 * quick["texting"].ms, rel=0.01)
+    assert {j: s.times for j, s in quick.items()} == {j: s.times for j, s in slow.items()} == {"setup": 3.0, "texting": 3.0, "background": 3.0}
+    assert quick["texting"].turns == 4  # a line printed twice is one turn, one never answered is none
+    assert not release_speed.slower("texting", slow["texting"], quick["texting"])
+    # A slower app on a quicker Mac: fewer ms, and still worse.
+    worse = release_speed.read([speed_log(200, 6.0)], OTHER, {})["texting"]
+    assert worse.ms < slow["texting"].ms and release_speed.slower("texting", worse, slow["texting"])
+
+
+def test_speed_logs_of_another_commit_or_a_mac_of_unknown_speed_are_refused():
+    for log in (speed_log(200, 3.0, sha="a" * 40), "\n".join(x for x in speed_log(200, 3.0).splitlines() if "MACHINE" not in x)):
+        with pytest.raises(ValueError):
+            release_speed.read([log], OTHER, {})
+
+
+def test_the_draft_says_what_failed_on_time_alone_from_the_bars_own_words():
+    """The lines of run 51317085668, and the same with a fault that is not time."""
+    mac = "; this Mac alone reads 232 and writes 39 tokens a second, 6702 ms for a 250-token message and a 220-token reply"
+    late = f"22 turn(s) over 30 s and over what the Mac allows (slowest turn 10: 67529 ms, allowed 30000){mac}{mac}"
+    bar = (f"STORM-APP {OTHER} harness x\nBAR-setup fail Say hi took 56900 ms (over 30000 ms){mac} (seed 7; SIMULATOR)\n"
+           f"BAR-texting fail {late} (seed 7; SIMULATOR)\nBAR-background fail crashed on turn(s) [4]; {late} (seed 7; SIMULATOR)\n"
+           "BAR verdict fail seed=7 crashes=0\n")
+    found = release_check.speeds([bar], [speed_log(200, 3.0)], OTHER)
+    assert {j: s.fault for j, s in found.items()} == {"setup": "time", "texting": "time", "background": "other"}
+    assert release_speed.parse("## Speed\n\n" + release_speed.table(found) + "\n\n## Device\n") == found
+    for why in (f"49 of 50 turns ran; turn(s) [28] not answered by her mind; {late}", "turn(s) [3] did not end within 600 s", "NOT-MEASURED: harness: x"):
+        found = release_check.speeds([bar.replace(f"texting fail {late}", f"texting fail {why}")], [speed_log(200, 3.0)], OTHER)
+        assert found["texting"].fault == "other", why
+
+
 # --- the upload cannot go round it ----------------------------------------------------------------------------------
 
 def workflow():
@@ -461,7 +590,7 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
     tmp = tmp_path_factory.mktemp("run")
     scripts = repo.path / ".github/scripts"
     scripts.mkdir(parents=True)
-    for name in ("release_check.py", "release_device.py", "storm_bar.py", "storm_care_lines.py"):
+    for name in ("release_check.py", "release_device.py", "release_speed.py", "storm_bar.py", "storm_care_lines.py"):
         (scripts / name).write_text((ROOT / ".github/scripts" / name).read_text())
     env = {"PATH": __import__("os").environ["PATH"], "GITHUB_OUTPUT": str(tmp / "out"), "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
     result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=repo.path, env=env, capture_output=True, text=True)
