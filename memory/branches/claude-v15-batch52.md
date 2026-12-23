@@ -603,7 +603,8 @@ Why: The person pasted the checkup's report (app 0.1.0 (51), iOS 27.2.1, watchOS
 ## D-27846 Checkup fails on the real iPhone are routed by cause; a FAIL with a known fix blocks the release
 Decision: hearing (0.11) goes to ship-fix first; whole-turn checkup rows to speed-root; the device section to release-gate; the false crisis card (1 of 5 ordinary lines) to screen-calm. release-gate's record gets a device section from the person's checkup, and simulator speed journeys are named as known failing unless worse than the last shipped build. A checkup FAIL with a known fix blocks the release.
 Why: The person's checkup on build 51 (2026-12-23) failed hearing, a false crisis card and the Watch; each has a different owner, and the person's real phone is the only place these show.
-Why hearing goes first: the hearing bug is now ship-fix's first item (AnalyzerSpeech keeps only the first piece), and ship-fix's one-line answer on whether that code reading holds decides whether it goes into candidate 3.
+Why hearing goes first: the hearing bug is now ship-fix's first item (AnalyzerSpeech keeps only the first piece). ship-fix has fixed it in code (every phrase kept), and that fix is already joined into candidate 3 locally.
+Corrected 2026-12-23 by the self-check (C1); it said: "Decision: hearing (0.11) goes to ship-fix first; whole-turn checkup rows to speed-root; the device section to release-gate; the false crisis card (1 of 5 ordinary lines) to screen-calm. release-gate's record gets a device section from the …"
 
 <!-- librarian {"since":"2026-12-23","updated":"2026-12-23","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
@@ -649,5 +650,17 @@ Scripted turns on the real iPhone through `iph` cannot run while the person appr
 ## F-workers-27801 Worker sessions have no send_message tool: their 'one reply' is their turn's final text, read with list_events; the lead
 Poll cheaply: git log on the worker's branch (subjects carry the gate state), then get_session (status, task_summary, post_turn_summary), then list_events with kinds [result] for the final text. A worker idle with 'full gate still rerunning' wakes itself when its background gate ends. The week's allowance still reads allowed (seven_day, resets 2026-12-26 01:00 UTC, no overage).
 Why: get_session on speed-root, ship-fix, release-gate and reach, 2026-12-23 17:21 UTC: their tool lists hold create_trigger
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27848 The crisis flag travels as a value, never as words read back out of her context line; the mark's words are also stripped
+care-after makes the verdict a typed value on both brains (its branch, one round, R-022 bars rerun); inject-guard strips the mark from untrusted parts as a second fence and closes the city-name calendar part (care_plain.py:69). Both go into candidate 3 before it ships; the red team re-attacks.
+Why: inject-redteam on inject-guard 5f280ceea (F-inject-guard-41101, 16:44 UTC 2026-12-23): the mark is found as words anywhe
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27849 Candidate 3 also takes the Watch Talk fix, a six-hour floor on the check-in, and the Watch's crisis half is judged by th
+watch-alone fixes Talk before candidate 3 (settle the turn on a microphone failure and on Stop; gone ends a turn with no text). A check-in rings no sooner than six hours after the flag, else the morning after; still one per episode; one rule for the iPhone and Watch tells. On simulators the Watch half of crisis is CrisisUITests/testCrisisCardShowsForATypedTurnWithNoIPhone in the Compile probe on the candidate's sha; the bar's spoken Watch case counts when the iPhone is reachable and is recorded as not run otherwise; crisis is still never not-measured in the record. reach's rule 'tell <chosen person> <words> is a text unless it has an end or opens as an order' is accepted.
+Why: From the sweep of workers' reports, 17:27 UTC 2026-12-23: crash-storm's F-crash-storm-83824 (micFailed never closes the
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
