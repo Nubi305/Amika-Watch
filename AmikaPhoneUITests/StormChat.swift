@@ -36,9 +36,12 @@ struct StormChat: Sendable {
     func count(_ id: String) -> Int { nodes.filter { $0.id == id }.count }
 
     /// Who made her newest line: `mind` (the job's name for the mind it put on the iPhone), "lite", "app-line" (a fixed
-    /// line of the app's, no badge), or "none" when the newest line is not hers (Stop).
-    func madeBy(mind: String) -> String {
+    /// line of the app's, no badge), "care-line" (`fixed` knows her words as a fixed care line, which no mind writes; its "on
+    /// iPhone" badge says only where it was made), or "none" when the newest line is not hers (Stop).
+    func madeBy(mind: String, fixed: (String) -> Bool = { _ in false }) -> String {
         guard newestIsHers, let line = nodes.lastIndex(where: { $0.id == "chatHerLine" }) else { return "none" }
+        let words = nodes[line].label
+        if fixed(words.hasPrefix("Amika: ") ? String(words.dropFirst(7)) : words) { return "care-line" }
         switch nodes[line...].first(where: { $0.id == "phoneBadge" || $0.id == "liteBadge" })?.id {
         case "phoneBadge": return mind
         case "liteBadge": return "lite"

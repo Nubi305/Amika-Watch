@@ -13,7 +13,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Her replies to texts (the Shortcuts automation):** only a device can tell these, and none is measured:
   what Shortcuts passes as Sender (a name, a number or nothing); what it passes as Number of Recipients, and whether
   that count includes you; whether the automation survives the 20 seconds she waits for a second text; whether it runs
-  while the iPhone is locked. Until the count is known, a contact you haven't confirmed as one-to-one is held for you.
+  while the iPhone is locked; whether iOS shows its question about notifications when the automation runs in the background
+  (until it is answered no notification of hers appears, and what she holds is only in Reply for Me). When you answer it late, the
+  notifications that waited then appear with their first words, if Amika is still running; if iOS stopped her meanwhile, or
+  you first said no, they never come and Reply for Me has them (tested only up to iOS's part). Until the count is known, a contact you haven't confirmed as one-to-one is held for you.
 - **Install:** a real build and sideload with a free Apple ID, and the Watch app installing from the iPhone
   (docs/INSTALL.md). **Without a Mac there is no tested way yet:** AltStore and SideStore cannot install a Watch app,
   the Mac path needs a Mac, and the Windows candidate (WatchBridge) has never been tried with Amika. A CI-built `.ipa`
@@ -234,6 +237,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card shown again after a relaunch is the general one (what flagged the turn is not kept); the Bridge's /live dialog,
   which no app uses yet, still gives the card on its last message. Not measured:
   how the fixed lines read over a whole evening to a real person.
+- **A flag that only a model gave starts no care episode (care-after, 2026-12-23; docs/CRISIS.md, "What starts an episode").**
+  Such a turn has the card and her own reply, not the fixed care line (docs/CRISIS.md, "What a flag only a model gave does").
+  If the flag was a true one, that reply is checked by a list of bad words only, and a teasing line on no list ("Oh come on,
+  drama queen.") passes; on the Mac it is not checked at all, because the flag is known only after she has answered. The rest of that
+  evening is as on any day, and the check-in goes at their next message.
+  If it was a false one (review-70: 33 of 345 ordinary asks, 9.6%), the ask still gets the card, and what it booked is undone
+  with the late line. Lite's
+  own path is unchanged for speed. Not measured: the time on a device, and how often a model flags alone in real use.
 
 - **"Forget that." said aloud (review 67 A and its second round).** It always means the person's LAST message before it,
   however short. She never deletes on the ask: she asks with their own words on the card (`Forget "I'm pregnant."?`, one
@@ -1063,7 +1074,41 @@ could not be read, and Quick Ideas deduped after their crisis screen, not at the
 - **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
   dispatched from this branch (R-011).
 
+## The Watch with no iPhone (docs/briefs/watch-alone.md; docs/CRISIS.md, "With no iPhone in reach")
+
+- **A spoken Talk with no iPhone is never screened for a crisis.** Its sound becomes words only on the iPhone, so there
+  is no card and no check-in for what was said aloud. Typed or dictated words and Quick Ideas are read on the Watch.
+- **Until the crisis screen's file is on the Watch, it reads the phrases alone** and misses most of what the model finds.
+  The iPhone sends the file once; Watch Settings says which of the two reads.
+- **When a flag told by the Watch arrives is the system's choice** (`transferUserInfo`): not measured on real devices.
+  Until it arrives, a line of hers already booked on the iPhone can still ring.
+
 ## Not measured
+
+- **Her prefix read ahead (the lead, D-27836, 2026-12-23).** `MindGovernor.prime` reads her fixed prefix once her
+  model has been loaded ahead. Tested on Linux with stand-in engines (its rules) and with llama.cpp itself on the tiny
+  model (38 tokens read by the first message against 204). Not measured: how long the read-ahead takes on an iPhone's
+  GPU the first time (2,466 tokens of her real prefix) and what it costs in battery; whether a first message sent
+  while it is still reading comes sooner (it waits for the read-ahead, which started earlier than the message).
+- **A cut reply and the next turn (the lead, D-27835, 2026-12-23).** Until this fix her engine dropped all it held
+  whenever a reply was cut while a token was being read, which is how the app ends every reply of hers; on the product
+  bar's simulator no turn reused the one before (42 of 42 restored her prefix). Fixed and tested on Linux with llama.cpp
+  itself (the next turn reads 69 tokens, not 275, and says the same as a clean read). Not measured: Metal on an iPhone
+  (whether the cut lands in a token's read there, and so whether builds before this one reused or not); the next
+  product bar's stage log says `prefix=reused` or `prefix=restored` for every turn on the simulator.
+- **The learn call's own context holds 512 tokens (the lead, D-27831, 2026-12-23; crash-storm's reading of
+  MindLlamaEngine.reply).** The learn call runs beside her conversation only when its prompt and its 200 tokens of
+  reply room fit: the fixed prompt is about 145 tokens, so what they said and what she said may be about 165 tokens
+  together (about 650 characters). A longer exchange runs the learn call in her context as before, and her next turn
+  reads the whole conversation again. Counted here by characters, not by her tokenizer. The stage log's prompt-read
+  line now says `side=` and `prefix=` for every call, so a product bar shows how often it fits. Not measured: an
+  iPhone; a larger context (768 or 1,024) against the memory bar (peak at most 1.05x).
+- **Her model loaded as the app opens (the lead, D-27832, 2026-12-23).** `MindGovernor.loadAhead` loads her model when
+  the app comes to the front and when her download ends. On Linux its rules are tested with stand-in engines (never in
+  the background, gives way to a reply, a Stop or a memory warning during it). Not measured: how long the load takes on
+  an iPhone's GPU, what one load at every return to the app costs in battery and heat, and whether the first reply
+  after opening is sooner on a phone by the load's whole time (the simulator's next product bar says what it is there).
+  A switch for it does not exist: Low Power Mode turns it off.
 
 - **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the

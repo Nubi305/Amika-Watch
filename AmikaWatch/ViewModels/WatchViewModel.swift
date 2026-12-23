@@ -95,6 +95,16 @@ final class WatchViewModel {
     private var talkId = ""
     private var sessionId = UUID().uuidString
     private var lastTurnAt = Date.distantPast
+    /// watch-alone: the iPhone's last word on filing a timer the Watch started (SettingsSync.filesWatchTimers).
+    @ObservationIgnored private var iPhoneFilesTimers = false
+    /// watch-alone: the turns done here that the iPhone flagged and this Watch took back (ids, in memory only).
+    @ObservationIgnored private var flaggedLoneTurns: Set<String> = []
+    /// watch-alone: the last turn read on this Watch.
+    @ObservationIgnored private var loneTurnId = ""
+    /// watch-alone: the last turn that this Watch's own screen did not read. A new run of the app has no turn before in
+    /// memory, so one it had read counts too.
+    @ObservationIgnored private lazy var unreadTurnAt: TimeInterval? = [Keys.unreadTurnAt, Keys.loneTurnAt]
+        .compactMap { UserDefaults.standard.object(forKey: $0) as? Double }.max()
     private var sentChunks = SentVoiceChunks()  // AmikaCore: a resend of the last chunk keeps is_final (docs/PERF.md)
     private var chunkIndex = 0
     /// watch-alive step 3: what of this turn has not left the Watch yet (AmikaCore TalkUplink; memory only).
@@ -155,11 +165,13 @@ final class WatchViewModel {
             self?.iPhoneReachable = reachable
             // ways-in take 6: no line on the flip itself; WatchResilience says "not connected" past the grace.
             if reachable, self?.banner == "iPhone not connected" { self?.banner = nil }
+            WatchLoneStore.shared.sendFlags()  // watch-alone: the system carries them, in reach or not
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
             if reachable { ErrandStore.shared.resendWaiting() }  // ways-in: errands recorded while the iPhone was away
             if reachable { self?.pumpUplink() }  // watch-alive step 3: words said before the link was up
             if reachable { self?.askForMissedParts() }  // watch-real: her reply's parts sent while it was away
             WatchResilience.shared.linkChanged()  // resilience: the spec's line for where the iPhone is (spec 17.5, 22.5)
+            if reachable { self?.sendKeptTurn() }  // watch-alone: a turn typed while the iPhone was away
         }
         connectivity.onActivationFailed = { [weak self] _ in self?.banner = "Watch not paired - Check iPhone" }
         player.onFinished = { [weak self] in
@@ -192,6 +204,9 @@ final class WatchViewModel {
             cardMoment(.flagged(CareNotice(categories: [.distress], sources: ["user"])))  // init runs no didSet
         }
         #if DEBUG
+        // watch-alone (CrisisUITests): a made-up crisis line typed with no iPhone, through the real path (no text input in a
+        // UI test on the Watch). The card comes from the read, not from a seed.
+        if uiTestAlone { typed(CheckupScript.crisisLines[0]) }
         // ci-guards (lead decision): the Watch gets its digest only from the iPhone, so WatchReplyUITests seeds AmikaCore's
         // Demo digest (made-up people). Not saved to the cache; no iPhone here, so a reply queues. DEBUG builds only.
         if uiTestMode, ProcessInfo.processInfo.arguments.contains("-AmikaSeedDigest") {
@@ -609,6 +624,7 @@ final class WatchViewModel {
             audio.release(.talk)
         }
         lastTurnAt = Date()
+        turnNotReadHere()  // watch-alone
         let ended = turnEnds.count
         audio.counts { [weak self] on, off in self?.lab.session(activations: on, deactivations: off, turnsEnded: ended) }
     }
@@ -829,6 +845,10 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where flaggedLoneTurns.contains(r.id):
+            break  // watch-alone: taken back already; the flag's other copies would only say that nothing was stopped
+        case .talkReply(let r) where WatchLoneStore.shared.deeds.flag(in: r) != nil:
+            loneTurnFlagged(r)  // watch-alone: before any other late flag, which knows only the turns the iPhone answered
         case .talkReply(let r) where r.lateFlag && IdeaStore.shared.sentRecently(r.id):
             // idea-care: the iPhone's full screen flagged a Quick Idea the phrase screen let through: it was not kept
             // there; its card shows here (Home, the Quick Idea screen), with a haptic, nothing spoken. Not a reply's
@@ -921,6 +941,7 @@ final class WatchViewModel {
             WatchResilience.shared.linkChanged()  // resilience: the spec's words, with why the Bridge is out
         case .settings(let sync):
             settings = sync.settings
+            iPhoneFilesTimers = sync.filesWatchTimers
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
             voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
@@ -936,6 +957,7 @@ final class WatchViewModel {
             AlwaysListeningEngine.shared.received(m)
         case .quickIdeaAck(let id, _):
             IdeaStore.shared.acknowledge(id)
+        case .careFlagAck(let id, _): WatchLoneStore.shared.flagConfirmed(id)  // watch-alone (review-69)
         case .deleteAll(let id, let timestamp):
             // The iPhone sends each Delete All twice (now and queued: review N6); a late copy must not wipe again.
             guard UserDefaults.standard.string(forKey: DeleteAll.handledKey) != id else { break }
@@ -976,6 +998,8 @@ final class WatchViewModel {
         static let digestAt = "amika.digestAt"
         static let lastText = "amika.lastText"
         static let settings = "amika.settings"
+        static let unreadTurnAt = "amika.watchLone.unreadTurnAt"
+        static let loneTurnAt = "amika.watchLone.readTurnAt"
     }
 
     private func saveCache() {
@@ -992,6 +1016,7 @@ final class WatchViewModel {
         }
         if let s = defaults.dictionary(forKey: Keys.settings), case .settings(let sync)? = WCMessage(dictionary: s) {
             settings = sync.settings
+            iPhoneFilesTimers = sync.filesWatchTimers
         }
         let storedLook = defaults.data(forKey: LastLook.key)
         lastLook = LastLook.load(storedLook, now: Date())  // 7 days, text only (spec 16.8)
@@ -1022,6 +1047,10 @@ final class WatchViewModel {
         transcriptTurns = [:]
         lateCare = nil  // crisis-late: Delete All takes the late card too
         lastCare = nil
+        WatchLoneStore.shared.wipe()  // watch-alone: the typed turns kept for the iPhone, and the timers started here
+        iPhoneFilesTimers = false  // until the iPhone says it again
+        unreadTurnAt = nil
+        flaggedLoneTurns = []
         cardMoment(.deletedAll)
         look = .idle  // the last thing she saw (review N8)
         lastLook = nil
@@ -1038,6 +1067,7 @@ final class WatchViewModel {
         NeedsYouWatchModel.shared.wipe()  // needs-you's list (memory only)
         HerSentWatchModel.shared.wipe()  // her-messages' She sent log (memory only)
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
+        WatchCrisisScreen.shared.deleteAll()  // the crisis screen's file (DeleteAll.Store.watchCrisisScreen); then asks for it again
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
@@ -1307,6 +1337,7 @@ extension WatchViewModel {
         default:
             break
         }
+        if case .idle = talk.state, talk.state != before { keptTurnMayGo() }  // watch-alone: the next one after her answer
     }
 
     /// The one line when two empty listens in a row end Voice Chat.
@@ -1485,41 +1516,59 @@ extension WatchViewModel {
 
     // MARK: typed fallback when the mic is denied (spec 16.10)
 
-    /// True when the words went to the iPhone (an errand's choice says so: WristErrandWatch).
+    /// True when the words went to the iPhone (an errand's choice says so: WristErrandWatch). `keeps`: a turn from the
+    /// Type screen the link gives up on is taken here (watch-alone); an errand's choice is for its question only.
     @discardableResult
-    func sendTyped(_ draft: String) -> Bool {
+    func sendTyped(_ draft: String, keeps: Bool = false) -> Bool {
         guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return false }
         guard connectivity.isReachable || uiTestMode else {
             event(.tapTalk(reachable: false, micAllowed: true))  // "iPhone not connected - check Bluetooth" + Retry
             Haptics.play(.failure, enabled: settings.haptics)
             return false
         }
-        streaming.reset()
         if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
-        talkId = UUID().uuidString
-        chunkIndex = 0
-        sentChunks = SentVoiceChunks()
-        uplink = TalkUplink()
-        replyText = ""
-        newTurnForCard(talkId)
-        replyTextFinal = false
-        replyFallback = false
-        voice = ReplyVoiceQueue()
-        replay.clear()
-        event(.typedSent)
+        beginTypedTurn(UUID().uuidString)
         Haptics.play(.success, enabled: settings.haptics)
         guard !uiTestMode else { return true }
+        // watch-alone: "in reach" may be a dead link, which gives up after 45 s. The iPhone reads the same phrases, so a
+        // flag here is a flag there: the card never waits for it.
+        let phrases = WatchLone.phrases(text), saidAt = now
+        if let care = phrases.care { aloneCare(care) }
+        let flag = WatchCareFlag(id: talkId, saidAt: saidAt, reading: phrases)
+        WatchLoneStore.shared.tellFlag(talkId, saidAt: saidAt, phrases)  // whatever becomes of the send
         player.reset()
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
         // ways-in take 1: in parts, as a Talk asks, so the iPhone's own brain answers it with no Mac (WatchTurnBrain).
-        let request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
-        let turn = talkId
-        connectivity.send(.textRequest(request)) { [weak self] _ in
-            Task { @MainActor in self?.typedGaveUp(turn) }
+        var request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: saidAt, context: WatchContext())
+        request.flaggedOnWatch = flag
+        let turn = WatchLoneTurn(id: talkId, sessionId: sessionId, text: text, at: request.timestamp)
+        connectivity.send(.textRequest(request)) { [weak self] error in
+            let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
+            Task { @MainActor in
+                if keeps { self?.keepGivenUp(turn, mayHaveArrived: mayHaveArrived) } else { self?.typedGaveUp(turn.id) }
+            }
         }
         return true
+    }
+
+    /// A typed turn takes the screen under `id`: nothing of the one before is left to play or show.
+    /// `kept`: a turn kept from before goes now. They did not begin it now, so its answer never takes down a card raised
+    /// after it was typed (WristCard).
+    private func beginTypedTurn(_ id: String, kept: Bool = false) {
+        streaming.reset()
+        talkId = id
+        chunkIndex = 0
+        sentChunks = SentVoiceChunks()
+        uplink = TalkUplink()
+        replyText = ""
+        if kept { lastCare = nil } else { newTurnForCard(talkId) }
+        replyTextFinal = false
+        replyFallback = false
+        voice = ReplyVoiceQueue()
+        replay.clear()
+        event(.typedSent)
     }
 
     /// watch-link step 8: the link gave up on a typed line. Only that turn, still waiting, with no care on screen.
@@ -1922,6 +1971,165 @@ extension WatchViewModel {
         look = .sees(answer.description, Date())
         rememberLook(answer.description)
     }
+}
+
+// MARK: - watch-alone: typed words with no iPhone in reach (docs/briefs/watch-alone.md step 2; AmikaCore WatchLone)
+
+extension WatchViewModel {
+    /// The Type screen's Send. With the iPhone in reach: today's typed turn. Without it: the words are kept and read here.
+    func typed(_ draft: String) {
+        guard !connectivity.isReachable, !uiTestMode || uiTestAlone else {
+            sendTyped(draft, keeps: true)
+            return
+        }
+        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return }
+        if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
+        let turn = WatchLoneTurn(id: UUID().uuidString, sessionId: sessionId, text: text, at: now)
+        beginTypedTurn(turn.id)
+        player.reset()
+        takeAlone(turn)
+    }
+
+    /// Kept first, so an app that ends during the read loses nothing; then read, and shown: the crisis card and her
+    /// fixed line, or that it is kept. Nothing is spoken.
+    private func takeAlone(_ turn: WatchLoneTurn, sentAt: TimeInterval? = nil) {
+        lastTurnAt = Date()
+        loneTurnId = turn.id
+        if case .look = SpokenRequest.route(turn.text) {  // a fixed command, nothing of their own to read
+            showWholeText(WatchLone.lookLine, mode: .full, care: nil)
+            Haptics.play(.failure, enabled: settings.haptics)
+            return
+        }
+        let store = WatchLoneStore.shared
+        let kept = store.keep(turn, sentAt: sentAt), wipe = store.wipes
+        Task {
+            let reading = await store.read(turn.text) { [weak self] late in
+                store.tellFlag(turn.id, saidAt: turn.at, late)
+                if let care = late.care { self?.aloneCare(care) }
+            }
+            guard store.wipes == wipe else { return }
+            store.tellFlag(turn.id, saidAt: turn.at, reading)  // kept or not: her first words and the check-in wait for no send
+            // `lateCare`: it stays through the session's next turns, so an answer to another kept turn never takes it away.
+            if let care = reading.care { aloneCare(care) }
+            let started = kept ? await startAlone(turn, reading) : nil
+            guard store.wipes == wipe else { return }
+            if talkId == turn.id {
+                showWholeText(started ?? WatchLone.line(reading, kept: kept, asked: turn.text, settings: settings), mode: .full, care: nil)
+                if reading.care == nil { Haptics.play(kept ? .success : .failure, enabled: settings.haptics) }
+            }
+            keptTurnMayGo()  // the iPhone may be back by now
+        }
+    }
+
+    /// A timer they asked for, started here (WatchLoneDeeds): her line, or nil when the turn waits for the iPhone.
+    private func startAlone(_ turn: WatchLoneTurn, _ reading: WatchLone.Reading) async -> String? {
+        let unread = unreadTurnAt  // before this turn counts
+        UserDefaults.standard.set(now, forKey: Keys.loneTurnAt)
+        guard reading.care == nil, Hands.intent(turn.text) == .timer else { return nil }
+        let mayNotify = await WatchLoneStore.mayNotify()
+        let here = WatchLoneDeeds.Situation(iPhoneAway: WatchResilience.shared.linkStatus == .notReachable && !connectivity.isReachable,
+                                            iPhoneFilesDeeds: iPhoneFilesTimers, unreadTurnAt: unread, mayNotify: mayNotify)
+        guard let deed = WatchLoneDeeds.timer(for: turn.text, reading: reading, turnId: turn.id, in: here,
+                                              clock: HandsClock(now: Date(), timeZone: .current)),
+              await WatchLoneStore.shared.start(deed, for: turn.id) else { return nil }
+        return deed.line
+    }
+
+    /// A turn the iPhone hears or reads: its words are not the turn before for the Watch's own screen.
+    private func turnNotReadHere() {
+        let stamp = WatchLone.unreadStamp(turn: talkId, readHere: loneTurnId, before: unreadTurnAt, now: now)
+        guard stamp != unreadTurnAt else { return }
+        unreadTurnAt = stamp
+        UserDefaults.standard.set(stamp, forKey: Keys.unreadTurnAt)
+    }
+
+    private func aloneCare(_ care: CareNotice) {
+        lateCare = TurnVerdicts.stronger(lateCare, care)
+        Haptics.play(.alert, enabled: settings.haptics)
+    }
+
+    /// The link gave up on a turn from the Type screen, sent while the iPhone was in reach.
+    private func keepGivenUp(_ turn: WatchLoneTurn, mayHaveArrived: Bool) {
+        let sentAt = mayHaveArrived ? turn.at : nil
+        switch WatchLone.giveUp(turn: turn.id, talkId: talkId, state: talk.state, answerShown: !replyText.isEmpty || lastCareIsThisTurns) {
+        case .take: takeAlone(turn, sentAt: sentAt)
+        case .keep: _ = WatchLoneStore.shared.keep(turn, sentAt: sentAt)
+        case .nothing: break
+        }
+    }
+    private var lastCareIsThisTurns: Bool { receiver.care != nil }
+
+    /// Once the turn that just ended has let go of everything (this is called inside its last event).
+    private func keptTurnMayGo() {
+        guard WatchLoneStore.shared.outbox.next != nil else { return }
+        Task { sendKeptTurn() }
+    }
+
+    /// One kept turn goes to the iPhone, which reads it with its full pipeline and answers it as any typed turn: only with
+    /// the app in front, so she never starts to speak unasked, and never into a turn or Voice Chat.
+    func sendKeptTurn() {
+        let store = WatchLoneStore.shared
+        guard !uiTestMode else { return }
+        store.sendFlags()
+        guard connectivity.isReachable else { return }
+        if store.dropDoubtful(now: now) { banner = WatchLone.doubtfulLine }
+        switch WatchLone.next(store.outbox.next, reachable: true, inFront: WKApplication.shared().applicationState == .active,
+                              talk: talk.state, voiceChat: talkModes.conversationActive) {
+        case .nothing: return
+        case .done: return sendDoneTurn()
+        case .turn: break
+        }
+        guard let turn = store.takeNext(now: now) else { return }
+        beginTypedTurn(turn.id, kept: true)
+        player.reset()
+        receiver.begin(turn.id, at: now)
+        holdTalk()  // her answer is heard; let go at the turn's end
+        var request = WatchTurnBrain.textRequest(id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at, context: WatchContext())
+        request.flaggedOnWatch = store.flags.flag(turn.id)  // nil once the iPhone has it
+        connectivity.sendKept(.textRequest(request), onAcked: { store.confirmed(turn.id) }) { [weak self] error in
+            let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
+            Task { @MainActor in
+                store.gaveUp(turn.id, mayHaveArrived: mayHaveArrived)
+                self?.typedGaveUp(turn.id)
+            }
+        }
+    }
+
+    /// A turn done here goes marked, at any time: it gets no answer, so it takes no screen. Then the next one.
+    private func sendDoneTurn() {
+        let store = WatchLoneStore.shared
+        guard let turn = store.takeNext(now: now), let done = turn.done else { return }
+        var request = TextRequest(id: turn.id, sessionId: turn.sessionId, text: turn.text, timestamp: turn.at, context: WatchContext())
+        request.doneOnWatch = done
+        connectivity.sendKept(.textRequest(request), onAcked: { [weak self] in
+            store.confirmed(turn.id)
+            self?.sendKeptTurn()
+        }) { error in
+            let mayHaveArrived = (error as? LinkGaveUpError)?.why == .unknown
+            Task { @MainActor in store.gaveUp(turn.id, mayHaveArrived: mayHaveArrived) }
+        }
+    }
+
+    /// The iPhone's full screen flagged a turn this Watch did alone: what it started goes, and the card shows.
+    private func loneTurnFlagged(_ reply: TalkReplyChunk) {
+        guard let care = WatchLoneStore.shared.deeds.flag(in: reply) else { return }
+        flaggedLoneTurns.insert(reply.id)
+        let line = LateFlag.line(undone: WatchLoneStore.shared.undo(turn: reply.id))
+        aloneCare(care)
+        replay.clear()
+        lateNotification(line, turnId: reply.id)
+        if let i = transcriptTurns[reply.id], transcript.indices.contains(i) { transcript[i] = line }
+        if talkId == reply.id {
+            replyText = line
+            streaming.reset()
+            streaming.append(line)
+            streaming.finish(fullText: line)
+        }
+        lastAmikaText = line
+        UserDefaults.standard.set(line, forKey: Keys.lastText)
+    }
+
+    private var uiTestAlone: Bool { uiTestMode && ProcessInfo.processInfo.arguments.contains("-AmikaUITestAlone") }
 }
 
 // MARK: - watch-real: the audio session's holders, her reply's parts, the mic's start (docs/briefs/watch-real.md)

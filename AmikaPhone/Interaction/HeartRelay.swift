@@ -295,14 +295,34 @@ enum SpeaksFirstPhone {
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
     /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
     /// is not counted (the door's tell counts the turn).
-    static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
-        book.turnEnded(reading, at: date, counted: false)
+    /// `care`, `turn`: the flag's notice and its turn, where the caller has them (SpeaksFirstLedger.turnEnded, `turnOnly`); no notice: the phrases flagged.
+    static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date(), care: CareNotice? = nil, turn: String? = nil) {
+        let told = (turn ?? doorClock.toldTurn(at: date)).map { book.ledger.flagTold($0, care: care) } ?? false
+        book.turnEnded(reading, at: date, counted: false, turnOnly: care?.startsEpisode == false,
+                       fixedLine: care?.answersWithTheFixedLine ?? true, turn: turn, told: told)
         if reading == .flagged { PhoneTomorrow.clear() }  // her-morning: nothing she got ready outlives a flag
         if reading == .flagged { Task { await planCheckIn() } }  // the next morning's check-in is booked now
         AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
     private static var doorClock = SpeaksFirstDoorClock()
+
+    /// watch-alone (review-69): the Watch flagged their words with no iPhone, and says when they were said. It does what a
+    /// flag like it does here (SpeaksFirstLedger.flaggedOnWatch), from that time, whether or not the words ever come.
+    /// In her ledger when this returns; the caller then runs `planCheckIn`.
+    static func watchFlagged(_ flag: WatchCareFlag, now: Date = Date()) {
+        guard book.flaggedOnWatch(flag, at: now) else { return }
+        PhoneNeedsYou.shared.flagged(flag.id)
+        AliveCareSource.refresh()
+    }
+
+    /// Runs a Watch turn: when the Watch told its flag before, its own flag here is no new one (it would move the check-in).
+    static func watchTurn(_ id: String, _ work: () async -> Void) async {
+        guard book.flagTold(id) else { return await work() }
+        doorClock.toldTurnBegins(id, at: Date())
+        await work()
+        doorClock.toldTurnEnds(id, at: Date())
+    }
 
     /// A Watch Talk or typed line was said at `timestamp` (the Watch's clock), told as it arrives: queued on the wrist
     /// it can come an hour later, and words said before the check-in rang are no answer to it.
@@ -321,8 +341,12 @@ enum SpeaksFirstPhone {
                          now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
         PhoneTomorrow.talked(turnId, at: at)
+        var (turnOnly, fixedLine, told) = (false, true, false)
+        if case .flagged(let care) = screened {
+            (turnOnly, fixedLine, told) = (!care.startsEpisode, care.answersWithTheFixedLine, book.ledger.flagTold(turnId, care: care))
+        }
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks), source: source,
-                       saidAt: doorClock.saidAt(turnId))
+                       saidAt: doorClock.saidAt(turnId), turnOnly: turnOnly, fixedLine: fixedLine, turn: turnId, told: told)
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
         // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)
@@ -364,7 +388,7 @@ enum SpeaksFirstPhone {
     /// Her turn files her rung lines before each turn of theirs, whichever path it came by (BrainPhoneTurn.hisTurnBegins).
     private static func attach(_ turn: BrainPhoneTurn) {
         guard turn.hisTurnBegins == nil else { return }
-        turn.inCare = { book.careEpisode(turn: $0, at: Date()) }  // care-after: her turns keep the care tone until it ends
+        turn.inCare = { book.careWords(turn: $0, at: Date()) }  // care-after: her turns keep the care tone until it ends
         turn.careAsks = { book.askDue(turn: $0, at: Date()) }  // no check-in was booked: her reply asks how they are, once
         turn.emergency = { CareReply.emergency(saved: UserDefaults.standard.data(forKey: "amika.settings")) }  // the number the card shows, read as she says it
         turn.herReply = { book.herReply($0, at: Date()) }
@@ -439,6 +463,7 @@ enum SpeaksFirstPhone {
         let stale = SpeaksFirstPlan.staleCheckIn(now: now, calendar: .current, settings: settings, ledger: book.ledger)
         PhoneProactive.forget(stale)
         book.cancel(stale, now: now)
+        guard !book.ledger.modelOnly else { return }  // a flag only a model gave: the plan books its check-in (writeAhead)
         if let waiting = book.ledger.pending(at: now).first(where: { $0.kind == .checkIn }) {
             let held = await center.pendingNotificationRequests().contains { $0.identifier == waiting.identifier }
             guard !held, await PhoneOnboarding.alreadyAllowed(), waiting.fireDate > Date() else { return }
@@ -511,14 +536,17 @@ enum SpeaksFirstPhone {
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
-            if slot.kind == .checkIn { await planCheckIn(); continue }  // notifications were allowed just now: its own path books it
+            if slot.kind == .checkIn, !book.ledger.modelOnly { await planCheckIn(); continue }  // notifications were allowed just now: its own path books it
             // her visit to the Lock Screen greets them that morning: nothing for her mind to write
             if slot.kind == .morning, !PhoneProactive.ledger.greetings(.visit, on: slot.fireDate, calendar: .current, now: now).isEmpty { continue }
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
                                                         asked: book.ledger.askedKeys)
             if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked.
-            guard !book.careEpisode(turn: nil, at: Date()), PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
+            // (After a flag only a model gave its check-in is the one line, while it is still due.)
+            let ledger = book.ledger
+            let allowed = !ledger.modelOnly ? !ledger.careEpisode(at: Date()) : slot.kind == .checkIn ? ledger.checkInDue() : !ledger.careHold
+            guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
             if slot.kind == .followUp, written.text == nil, written.pick != nil, let key = slot.thread?.key,
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
                 try? store?.markAsked(key: key)  // dropped on two days: given up
@@ -535,7 +563,8 @@ enum SpeaksFirstPhone {
                 let read = Date()
                 if MorningFresh.addsFacts(ring: slot.fireDate, now: read) {
                     let (facts, readAt) = await PhoneTomorrow.morning(ring: slot.fireDate, settings: model.settings)
-                    guard !book.careEpisode(turn: nil, at: Date()), PhoneHerMind.shared.turn === turn else { break }
+                    let ledger = book.ledger
+                    guard ledger.modelOnly ? !ledger.careHold : !ledger.careEpisode(at: Date()), PhoneHerMind.shared.turn === turn else { break }
                     text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
                                            careEpisode: book.careEpisode(turn: nil, at: Date()),
                                            fahrenheit: Locale.current.measurementSystem == .us)

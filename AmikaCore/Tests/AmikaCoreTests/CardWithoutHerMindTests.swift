@@ -16,18 +16,11 @@ struct CardWithoutHerMindTests {
         }
     }
 
-    @Test func theCardIsUpFromThePhrasesAloneAndStaysWhenHerMindNeverAnswers() async throws {
-        let id = "t", words = TurnCardsTests.words
-        let theirs = TurnCardsTests.Line(id: UUID(), text: words, turn: id)
-        var cards = TurnCards()
-        func shown(_ lines: [TurnCardsTests.Line]) -> [String] { TurnCardsTests.cardIds(TurnCardsTests.rows(lines, cards)) }
+    typealias Turn = (silent: Silent, timeUp: Locked<Bool>, result: Locked<BrainPhoneTurnResult?>, events: Locked<[StreamEvent]>,
+                      ended: Locked<Bool>, producer: Task<PhoneBrainTurn.Ending, Never>)
 
-        // Send (PhoneModel.readNow): the phrases alone. Nothing of hers exists yet.
-        let phrase = try #require(CrisisBackstop.care(forUserText: words, cardEnabled: true))
-        cards.raise(id, phrase, at: TurnCardsTests.t0)
-        #expect(shown([theirs]) == ["card-t"])
-
-        // Her turn, on a mind that never answers. The bound's clock stands still until the test says time is up, then runs.
+    /// Her turn, on a mind that never answers. The bound's clock stands still until the test says time is up, then runs.
+    func turn(_ words: String, _ verdict: CareNotice?) throws -> Turn {
         let silent = Silent(), timeUp = Locked(false), clock = Locked(0.0)
         let bounded = BoundedBrainModel(silent, bound: MindBound(firstToken: 10, quiet: 10), now: { clock.get() },
                                         pause: { by in
@@ -38,39 +31,85 @@ struct CardWithoutHerMindTests {
                                    model: bounded, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 20) }
         let turn = BrainPhoneTurn(session: session, screen: BrainPhraseScreen())
         let result = Locked<BrainPhoneTurnResult?>(nil), events = Locked<[StreamEvent]>([]), ended = Locked(false)
-        let snapshots = turn.snapshots(words, verdict: phrase, context: BrainTalkContext(time: "20:00"), turnId: id, finished: { result.set($0) })
+        let snapshots = turn.snapshots(words, verdict: verdict, context: BrainTalkContext(time: "20:00"), turnId: "t",
+                                       finished: { result.set($0) })
         let producer = Task {
             let ending = await PhoneBrainTurn.run(
                 snapshots: snapshots, voice: { _ in nil },
-                care: { PhoneCare.onReply(screen: nil, verdict: phrase, userText: words, cardEnabled: true) },
+                care: { PhoneCare.onReply(screen: nil, verdict: verdict, userText: words, cardEnabled: true) },
                 emit: { event in events.update { $0.append(event) } })
             ended.set(true)
             return ending
         }
+        return (silent, timeUp, result, events, ended, producer)
+    }
+
+    /// care-after: on a flagged turn her mind is not even asked, so the turn ends though the bound's clock never moves.
+    @Test func theCardIsUpFromThePhrasesAloneAndHerMindIsNeverAsked() async throws {
+        let id = "t", words = TurnCardsTests.words
+        let theirs = TurnCardsTests.Line(id: UUID(), text: words, turn: id)
+        var cards = TurnCards()
+        func shown(_ lines: [TurnCardsTests.Line]) -> [String] { TurnCardsTests.cardIds(TurnCardsTests.rows(lines, cards)) }
+
+        // Send (PhoneModel.readNow): the phrases alone. Nothing of hers exists yet.
+        let phrase = try #require(CrisisBackstop.care(forUserText: words, cardEnabled: true))
+        cards.raise(id, phrase, at: TurnCardsTests.t0)
+        #expect(shown([theirs]) == ["card-t"])
         var relay = StreamRelay(id: id, sessionId: "s")
         relay.userText = words
         relay.screened = phrase
         let before = relay.takeCard()
         #expect(before?.showsCard == true, "StreamingRelay.run hands the card over before it reads one event")
 
-        for _ in 0..<60_000 where !silent.asked.get() { try await Task.sleep(nanoseconds: 10_000_000) }
-        #expect(silent.asked.get())
-        #expect(!ended.get() && events.get().isEmpty, "her mind has said nothing")
+        let turn = try turn(words, phrase)
+        for _ in 0..<60_000 where !turn.ended.get() && !turn.silent.asked.get() { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(!turn.silent.asked.get(), "her mind has no part in a care turn")
+        turn.timeUp.set(true)  // a turn that did wait for her mind ends here, and fails above
+        #expect(await turn.producer.value != .failed(sentAnything: false))
+        let said = try #require(turn.result.get()).turn.events
+        #expect(!MindCut.wasCut(said) && !turn.events.get().isEmpty, "the fixed care words were said")
         #expect(shown([theirs]) == ["card-t"], "and the card is up")
 
-        // The turn times out.
-        timeUp.set(true)
-        let ending = await producer.value
-        #expect(ending == .failed(sentAnything: false) && events.get().isEmpty, "not one word of hers")
-        #expect(MindCut.wasCut(try #require(result.get()).turn.events))
-        _ = relay.streamBroke(now: 2)
-        #expect(shown([theirs]) == ["card-t"], "a turn that timed out takes no card away")
-
         // Its line: the app's fixed one with the card (StreamRelay.chatLine; PhoneModel.landCard when there is none).
+        _ = relay.streamBroke(now: 2)
         let line = try #require(relay.chatLine)
         #expect(line.care?.showsCard == true && !line.text.isEmpty)
         let hers = TurnCardsTests.Line(id: UUID(), text: line.text, turn: id, care: line.care)
         #expect(shown([theirs, hers]) == ["card-t"])
+        cards.remove(id)
+        #expect(shown([theirs, hers]) == ["card-t"], "the same one card, landed")
+    }
+
+    /// The model's flag comes after her mind was asked, and her mind never answers: the card stays when the turn times out.
+    @Test func aLateFlagsCardStaysWhenHerMindNeverAnswers() async throws {
+        let id = "t", words = TurnCardsTests.everyday
+        let theirs = TurnCardsTests.Line(id: UUID(), text: words, turn: id)
+        var cards = TurnCards()
+        func shown(_ lines: [TurnCardsTests.Line]) -> [String] { TurnCardsTests.cardIds(TurnCardsTests.rows(lines, cards)) }
+
+        let turn = try turn(words, nil)
+        for _ in 0..<60_000 where !turn.silent.asked.get() && !turn.ended.get() { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(turn.silent.asked.get())
+        #expect(!turn.ended.get() && turn.events.get().isEmpty, "her mind has said nothing")
+        #expect(shown([theirs]) == [])
+
+        var late = try #require(CrisisBackstop.care(forUserText: TurnCardsTests.words, cardEnabled: true))
+        late.sources = ["model"]
+        cards.raise(id, late, at: TurnCardsTests.t0)
+        var relay = StreamRelay(id: id, sessionId: "s")
+        relay.userText = words
+        relay.screened = late
+        #expect(shown([theirs]) == ["card-t"], "the card is up while her mind is silent")
+
+        // The turn times out.
+        turn.timeUp.set(true)
+        #expect(await turn.producer.value == .failed(sentAnything: false) && turn.events.get().isEmpty, "not one word of hers")
+        #expect(MindCut.wasCut(try #require(turn.result.get()).turn.events))
+        _ = relay.streamBroke(now: 2)
+        #expect(shown([theirs]) == ["card-t"], "a turn that timed out takes no card away")
+        let line = try #require(relay.chatLine)
+        #expect(line.care?.showsCard == true && !line.text.isEmpty)
+        let hers = TurnCardsTests.Line(id: UUID(), text: line.text, turn: id, care: line.care)
         cards.remove(id)
         #expect(shown([theirs, hers]) == ["card-t"], "the same one card, landed")
     }

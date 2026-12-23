@@ -114,6 +114,7 @@ struct AmikaPhoneApp: App {
                         ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                         Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
+                        Task { await PhonePocket.shared.readyAhead() }  // D-27832: her model loaded before their first message
                     }
             }
         }
@@ -167,6 +168,18 @@ struct AmikaPhoneApp: App {
             // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
             await PhoneMorningTrigger.checkSleep(settings: model.settings)
             await PhoneRecap.plan(settings: model.settings)
+            // awake, first part (the lead, D-27834): what each opening books a day or a week ahead is booked again at
+            // this wake, so her check-ins, the birthdays and what they asked her to bring up go on through days the
+            // app is not opened. Each pass leaves what is booked when its source does not answer and books nothing in
+            // a care episode, as at an opening. Not the leave-time nudges (PhoneLeaveTime asks where they are with the
+            // app in front, and a pass without a place would plan from no events) and nothing that asks her mind or
+            // starts a Live Activity. How often iOS gives this wake: not measured.
+            if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+                await PhoneBirthdays.pass()
+                await PhoneHerNotes.pass()
+                await PhoneHabits.shared.pass()
+                await PhoneHabits.shared.pushToWatch()
+            }
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

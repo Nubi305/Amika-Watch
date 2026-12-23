@@ -30,8 +30,10 @@ public struct WatchTurnDoor {
     /// 42-1: true while a Delete All the app was killed in waits to finish (DeleteAll.Unfinished.pending).
     private let marker: () -> Bool
 
-    public init(marker: @escaping () -> Bool) {
+    /// `wipeStartedAt`: the last Delete All's start as saved before this launch (DeleteAll.LastStart).
+    public init(marker: @escaping () -> Bool, wipeStartedAt: Date? = nil) {
         self.marker = marker
+        self.wipeStartedAt = wipeStartedAt
     }
 
     /// 42-1: while Delete All runs (or one the app was killed in waits to finish at launch), no turn is taken.

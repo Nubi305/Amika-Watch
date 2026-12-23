@@ -48,6 +48,8 @@ final class PhoneHands {
     /// smart-home: the turns said on the Watch (PhoneModel marks them before the hands): her home's locks and doors
     /// are never changed from there. Read once by `line`, as `notTheirs` is.
     var watchTurns: Set<String> = []
+    /// watch-alone: when a turn that reached this iPhone late was said (HandsLate); PhoneModel sets it and takes it out at the turn's end.
+    var askedAt: [String: Date] = [:]
     /// remind-me: the reminder they opened from its notification; their next turn may move it ("push it to 8") or
     /// close it ("done").
     private var remindContext = RemindMeContext()
@@ -419,6 +421,10 @@ final class PhoneHands {
         func decide() async -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
+            let now = Date()
+            // watch-alone: "in 20 minutes" is from when they said it, for an order for a time only
+            let late = turnId.flatMap { askedAt[$0] }.flatMap { HandsLate.takes(said, askedAt: $0, now: now) ? $0 : nil }
+            let asked = late ?? now
             let ledger = ledger, calendar = calendar, places = PhonePlaceReminders.shared.anchors
             let placeAskFirst = PhoneSoul.policy().gate("places.remind") != .run
             // her-sense: what they told her is asked before she says she cannot see something, and before the web.
@@ -427,10 +433,11 @@ final class PhoneHands {
                 ? PhoneHerMind.shared.memory() : nil
             let make: @Sendable () -> HandsReply? = {
                 let memory = store.flatMap(HandsMemory.of)
-                return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                return Hands.reply(to: said, intent: intent, clock: HandsClock(now: asked, timeZone: .current), ledger: ledger,
                             lists: lists, careEpisode: careEpisode,
                             calendar: calendar, bridge: care, id: id, among: among,
                             places: places, placeAskFirst: placeAskFirst, memory: memory)
+                    .map { HandsLate.settled($0, askedAt: asked, now: now, timeZone: .current) }
             }
             guard intent == .calendar else {
                 guard store != nil else { return make() }
@@ -951,6 +958,7 @@ final class PhoneHands {
         lastReadTurn = nil
         undoneBookings = []
         watchTurns = []
+        askedAt = [:]
         remindContext.forget()  // remind-me: nor the reminder they opened
         PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All

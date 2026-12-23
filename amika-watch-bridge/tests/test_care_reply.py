@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from bridge import care_reply, care_words
+from bridge import care_reply, care_words, crisis
 from bridge.openamika import MockOpenAmika
 from bridge.schemas import TalkResponse
 from care_fakes import FakeScreen
@@ -92,8 +92,29 @@ def test_no_free_words_on_a_turn_the_phrases_flag(make_client, auth, path, line)
     assert her_lines(client, auth) == [care_words.LINE]
 
 
+@pytest.fixture
+def every_flag(monkeypatch):
+    """The one switch widened to any flag, the edit its comment names: a model's flag then holds and replaces her words."""
+    for module in (crisis, care_reply):
+        monkeypatch.setattr(module, "answers_with_the_fixed_line", bool)
+
+
+@pytest.mark.parametrize("path", ["/talk/stream", "/talk"])
+def test_a_flag_only_the_model_gave_has_the_card_and_her_own_words(make_client, auth, path):
+    client = make_client(openamika=Mind("Okay. Nine it is, then."))
+    with_screen(client, FakeScreenModel(self_harm=(MODEL_ONLY,)))
+    if path == "/talk":
+        last = client.post(path, json=talk_body(MODEL_ONLY), headers=auth).json()
+    else:
+        events = read(client.app, path, talk_body(MODEL_ONLY), auth, until=lambda e: e[-1][0] == "done")
+        last = events[-1][1]
+        assert [d["audio_base64"] for n, d in events if n == "sentence"] == ["AAAA"], "her voice too"
+    assert last["care"]["sources"] == ["user"] and last["text"] == "Okay. Nine it is, then."
+    assert her_lines(client, auth) == ["Okay. Nine it is, then."]
+
+
 @pytest.mark.parametrize("line", [b for b in BAD if b])
-def test_a_flag_in_the_middle_of_a_stream_ends_it_with_the_fixed_line(make_client, auth, line):
+def test_a_flag_in_the_middle_of_a_stream_ends_it_with_the_fixed_line(make_client, auth, every_flag, line):
     mind = Mind(line, hold=True)
     client = make_client(openamika=mind)
     with_screen(client, FakeScreenModel(self_harm=(MODEL_ONLY,)))
@@ -158,7 +179,7 @@ class Cut(Mind):
 
 
 @pytest.mark.parametrize("ends", [True, False], ids=["interrupted", "hang-up"])
-def test_a_flagged_turn_they_stopped_keeps_none_of_her_words(make_client, auth, ends):
+def test_a_flagged_turn_they_stopped_keeps_none_of_her_words(make_client, auth, every_flag, ends):
     mind = Cut("", hold=True)
     client = make_client(openamika=mind)
     with_screen(client, FakeScreenModel(self_harm=(MODEL_ONLY,)))

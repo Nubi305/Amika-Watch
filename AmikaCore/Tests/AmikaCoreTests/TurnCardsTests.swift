@@ -178,7 +178,7 @@ struct TurnCardsTests {
         return log
     }
 
-    static let care = StreamEvent.care(StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"]))
+    static let care = StreamEvent.care(StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["phrase"]))
     static let voice = StreamEvent.sentence(StreamSentence(index: 0, text: "I'm here.", audioBase64: Data(count: 4_800).base64EncodedString()))
 
     @Test func typedWordsHaveTheirCardBeforeAnyEventOfHers() {
@@ -186,7 +186,8 @@ struct TurnCardsTests {
         #expect(Self.play([], userText: Self.words) == ["card"])
         #expect(Self.play([.text("I'm "), .text("here.")], userText: Self.words) == ["card"], "her words wait for the care check")
         #expect(Self.play([.text("Ugh.")], userText: Self.everyday) == ["text"])
-        #expect(Self.play([.text("Hm.")], userText: "…", screened: Self.model) == ["card"], "a verdict that was there")
+        #expect(Self.play([.text("Hm.")], userText: "…", screened: Self.phrase) == ["card"], "a verdict that was there")
+        #expect(Self.play([.text("Hm.")], userText: "…", screened: Self.model) == ["card", "text"], "only a model flagged it: the card, and her own words")
     }
 
     @Test func spokenWordsHaveTheirCardAndHerCareHoldAsTheyAreHeard() {
@@ -325,7 +326,7 @@ struct TurnCardsTests {
         let run = try Self.source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(Self.inOrder(run, after: "cardUp: (@MainActor (CareNotice) -> Void)? = nil", [
             "if let care = relay.takeCard() { cardUp?(care) }", "for try await fed in feed {",
-            "let chunks = relay.consume(event", "if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }",
+            "let chunks = relay.consume(event", "if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged, care: relay.care?.notice, turn: relay.id) }",
             "if let care = relay.takeCard() { cardUp?(care) }", "onHeard?(heard)", "for chunk in chunks { toWatch(chunk) }",
             "say(relay.takeSpeech())", "await voice.untilIdle()"]) == nil)
         #expect(run.contains("case .done, .error, .care: break"), "a flag that comes after a Stop is read")
@@ -342,7 +343,7 @@ struct TurnCardsTests {
         let answer = try DayContextWipeTests.body(of: "answerText", in: model).joined(separator: "\n")
         #expect(Self.inOrder(answer, ["readNow(id, text)", "await screenFirst(id, text)"]) == nil)
         let raise = try DayContextWipeTests.body(of: "raise", in: model).joined(separator: "\n")
-        #expect(Self.inOrder(raise, ["!wiped(id)", "SpeaksFirstPhone.turnRead(.flagged)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
+        #expect(Self.inOrder(raise, ["!wiped(id)", "SpeaksFirstPhone.turnRead(.flagged, care: care, turn: id)", "guard settings.crisisCard, !hasCard(id), cards.raise(",
                                      "connectivity.send(.talkReply(TurnCards.watchChunk("]) == nil)
         let deliver = try DayContextWipeTests.body(of: "deliver", in: model).joined(separator: "\n")
         #expect(deliver.contains("raise(id, told.result.care)"), "a verdict raises the card whenever it lands")
@@ -380,9 +381,9 @@ struct TurnCardsTests {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let late = try DayContextWipeTests.body(of: "flaggedLate", in: model).joined(separator: "\n")
         #expect(Self.inOrder(late, ["guard !wiped(id) else { return }", "liteFiled.flaggedLate(id, in: &liteHistory)", "Deadline.value(within: LateFlag.undoWait)",
-                                    "await lateCard(", "PhoneHerMind.shared.flaggedLate(id)", "PhoneRecap.plan("]) == nil)
+                                    "await lateCard(", "PhoneHerMind.shared.flaggedLate(id, care)", "PhoneRecap.plan("]) == nil)
         let card = try DayContextWipeTests.body(of: "lateCard", in: model).joined(separator: "\n")
-        #expect(Self.inOrder(card, ["while runningTurns.contains(id), !turnsAtWork.isStopped(id)", "guard !wiped(id) else { return }", "defer { cards.remove(id) }",
+        #expect(Self.inOrder(card, ["while runningTurns.contains(id), !turnsAtWork.isStopped(id)", "guard !wiped(id), !(ownWords && hasCard(id)) else { return }", "defer { cards.remove(id) }",
                                     "chat.removeAll { $0.turnId == id && $0.fromAmika && $0.id != keep }", "if waited || !hasCard(id) {"]) == nil)
         #expect(card.components(separatedBy: "chat.removeAll").count == 2 && !card.contains("chat.remove(at"), "only lines of hers ever go")
     }
@@ -412,7 +413,7 @@ struct TurnCardsTests {
                                     "await runTurn"]) == nil)
         let stream = try DayContextWipeTests.body(of: "streamTurn", in: mac).joined(separator: "\n")
         #expect(Self.inOrder(stream, ["case .heard(let text):", "flagged(MacCare.atOnce(text, settings: shared))", "case .care(let care):",
-                                      "flagged(care)", "case .play("]) == nil)
+                                      "flagged(shared.crisisCard ? care : nil)", "case .play("]) == nil)
         for ending in ["cutHer", "beginTurn", "runTurn"] {
             #expect(try DayContextWipeTests.body(of: ending, in: mac).joined(separator: "\n").contains("landCard("), "\(ending) keeps the card")
         }
