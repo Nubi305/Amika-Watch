@@ -84,6 +84,9 @@ hangs() {
   pkill -f "storm_hangs.py watch" 2>/dev/null || true  # one that a pass cut at its limit left
   python3 .github/scripts/storm_hangs.py watch --data "$DEVICES/$SIM/data" --seen build/hangs.json &
   HANGS=$!
+  # Not this shell's job any more: bash says "Terminated ..." of a job that is ended, and the log had it inside a
+  # picture (job 158556315892: a grey band across the widget's).
+  disown "$HANGS"
 }
 
 took() {

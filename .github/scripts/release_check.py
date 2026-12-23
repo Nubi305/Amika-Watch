@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_crisis  # noqa: E402
 import release_device  # noqa: E402
+import release_float  # noqa: E402
 import release_speed  # noqa: E402
 from storm_bar import ORDER as JOURNEYS  # noqa: E402  the bar's own list: a journey added there is wanted here
 
@@ -208,6 +209,7 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
     last = previous(record, records)
     ran = next((r.sha for r in records if r.build == record.device.build and SHA.fullmatch(r.sha)), None)
     why = refusals(record, records) + release_crisis.refusals(repo, record.sha, record.crisis, record.journeys.get("crisis", ""))
+    why += release_float.refusals(repo, record.sha, record.fields.get("floating window", ""))
     why += release_device.refusals(repo, record.build, record.sha, record.device, last and last.device, ran)
     lines = [f"RELEASE-CHECK journey={j} now={record.journeys.get(j, 'missing')} "
              f"last={last.journeys.get(j, 'missing') if last else 'none'}" for j in JOURNEYS]
@@ -217,6 +219,7 @@ def check(repo: Path, head: str) -> tuple[str | None, list[str]]:
                      f"slow-tenth={s.tenth} last={then.tenth if then else 'not-measured'} late={s.late}/{s.turns} last={f'{then.late}/{then.turns}' if then else 'not-measured'}")
     lines += [f"RELEASE-CHECK checkup on build {record.device.build}, not on this one: '{n}' failed, "
               f"{record.device.answers.get(n) or 'no answer'}" for n in record.device.failed]
+    lines.append(f"RELEASE-CHECK floating window: {record.fields.get('floating window', 'missing')}")
     lines += [f"RELEASE-CHECK this build closes '{what}': {by}" for what, by in record.device.fixed]
     lines += release_device.only_there(record.device)
     if why:
@@ -300,7 +303,8 @@ def longest_hang(log: str | None) -> str:
 def draft(a: argparse.Namespace, records: list[Record]) -> str:
     texts, speed_logs = ([Path(p).read_text(encoding="utf-8", errors="replace") for p in paths] for paths in (a.bar_log, a.speed_log))
     results, crashes, seeds = read_bar(texts, a.sha)
-    crisis = release_crisis.read(crisis_rows(texts), Path(a.compile_log).read_text(encoding="utf-8", errors="replace") if a.compile_log else None)
+    compiled = Path(a.compile_log).read_text(encoding="utf-8", errors="replace") if a.compile_log else None
+    crisis = release_crisis.read(crisis_rows(texts), compiled)
     if not results["crisis"][1].startswith("no result"):  # a seed with no row stays a fail
         spoken = crisis.halves["watch-spoken"][0]
         results["crisis"] = (crisis.result, "; ".join(f"{h} {r}" for h, (r, _) in crisis.halves.items())
@@ -320,6 +324,7 @@ def draft(a: argparse.Namespace, records: list[Record]) -> str:
 - crashes: {crashes}
 - screens run: {a.screens_run}
 - longest hang: {longest_hang(a.screens_log)}
+- floating window: {release_float.read(compiled)}
 - known failing: 
 - not measured: 
 - verdict: PENDING
@@ -366,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--bar-log", nargs="+", required=True)
     d.add_argument("--screens-log")
     d.add_argument("--speed-log", nargs="*", default=[], help="logs of the jobs product-bar first-run and texting-N")
-    d.add_argument("--compile-log", help="log of the Compile run's job `apple`, whose probe has " + release_crisis.TYPED)
+    d.add_argument("--compile-log", help="log of the Compile run's job `apple`, whose probe has " + release_crisis.TYPED + " and " + release_float.TEST)
     d.add_argument("--checkup", help="the newest checkup report the person shared, as text")
     d.add_argument("--checkup-shared", default="", help="the day it came, 2026-12-23")
     for name in ("--bar-run", "--screens-run", "--compile-run", "--gate-exit"):

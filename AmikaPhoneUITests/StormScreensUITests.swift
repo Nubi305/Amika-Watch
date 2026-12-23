@@ -156,8 +156,8 @@ final class StormScreensUITests: XCTestCase {
     // MARK: outside the app
 
     /// Her floating window. iOS offers no Picture in Picture in CI's simulator, so the window over other apps is looked
-    /// for but its absence fails nothing (storm_screens.py names it never seen here). What it would show is on Home:
-    /// the picture layer the system floats, 30 x 40 points in the bottom left corner, cut out.
+    /// for but its absence fails nothing (storm_screens.py names it never seen here). What it would show is drawn and
+    /// measured by AmikaPhoneTests/OneLookSurfacesTests in the Compile probe (release_float.py): Home covers its own layer.
     func testFloat() {
         guard let app = launched() else { return missed("float", "app-did-not-open") }
         SettingsNav.open(.appearance, in: app)
@@ -167,18 +167,6 @@ final class StormScreensUITests: XCTestCase {
         guard poll(until: { (toggle.value as? String) == "1" }) else { return missed("float", "switch-stayed-off") }
         Tabs.open("Amika", in: app)
         guard poll(until: { element(app, "amikaFace").exists }) else { return missed("float", "no-home") }
-        settle(6)  // the inline layer plays before the system can float it
-        let screen = XCUIScreen.main.screenshot().image
-        if let cut = Self.corner(of: screen, points: CGRect(x: 0, y: 74, width: 34, height: 60)) {
-            let attachment = XCTAttachment(image: cut)
-            attachment.name = "screen-float-layer"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            cut.pngData().map { Self.hand($0, "float-layer") }
-            print("SCREENS-TAKEN surface=float-layer")
-        } else {
-            missed("float-layer", "picture-not-cut")
-        }
         XCUIDevice.shared.press(.home)
         guard poll(until: { app.state != .runningForeground }) else { return missed("float", "app-did-not-leave") }
         settle()
@@ -197,15 +185,6 @@ final class StormScreensUITests: XCTestCase {
             Self.keep(XCUIScreen.main.screenshot(), "float", in: self)
         }
         settings.terminate()
-    }
-
-    /// A box near the bottom left corner of a screenshot, at its own scale; `y` is its distance from the bottom.
-    private static func corner(of image: UIImage, points: CGRect) -> UIImage? {
-        guard let whole = image.cgImage else { return nil }
-        let scale = CGFloat(whole.width) / image.size.width
-        let box = CGRect(x: points.minX * scale, y: CGFloat(whole.height) - points.maxY * scale,
-                         width: points.width * scale, height: points.height * scale)
-        return whole.cropping(to: box).map { UIImage(cgImage: $0) }
     }
 
     /// Her Live Activity: it starts in front while she thinks for longer than StillThinking.after (12 s), so the

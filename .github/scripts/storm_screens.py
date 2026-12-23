@@ -54,7 +54,7 @@ BESIDE = 2         # cells of 8 pixels: how near her blue and her skin have to b
 DRAWN_PATCHES = 5  # run 50974316515: 13 on the Live Activity's face (the smallest), 0 on every picture without her
 
 # What a release must show, per device. The passes with larger text and dark mode cover the app's own screens.
-IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "crisis-reply", "setup", "checkup", "settings-art")
+IPHONE = ("home", "widget", "live-activity", "crisis-card", "crisis-reply", "setup", "checkup", "settings-art")
 # Her figure is large on these: with the pack imported, the pack must be what is read there.
 HERS = ("home", "setup-01")
 SMALLEST_FACE = 22  # pixels across in a 420 px picture: a smaller drawn figure is not read (test_storm_screens.py)
@@ -62,7 +62,8 @@ IPHONE_APP = ("home", "crisis-card", "crisis-reply", "checkup", "settings-art")
 WATCH = ("watch-home", "watch-talk")
 # No simulator can show these: named in every summary so a reviewer knows nobody saw them, never counted as captured.
 # iOS offers no Picture in Picture in CI's simulator (claude/v15-float; run 50974316515 saw no window in either pass), so
-# her window itself is for a real iPhone; "float-layer" is the picture the system would float, as Home holds it.
+# her window itself is for a real iPhone. Home covers the layer it would float with its own colour on purpose, so a cut of that
+# corner showed an empty square and counted as captured: its picture is OneLookSurfacesTests' (release_float.py).
 # Nothing puts her complication on a simulator's face: a picture of that face was the system's clock with nothing of
 # Amika's on it, and it counted as captured (run 51317083583). Her complication is for a real Watch.
 NOT_IN_A_SIMULATOR = ("float", "watch-complication")
@@ -305,7 +306,7 @@ def checkup(log: str) -> tuple[list[str], int]:
 
 TEST = re.compile(r"SCREENS-TEST pass=(\S+) device=\S+ test=(\w+) (started|ended)")
 # The test that takes each surface.
-TAKES = {"home": "testHome", "settings-art": "testArtInSettings", "checkup": "testCheckup", "float-layer": "testFloat",
+TAKES = {"home": "testHome", "settings-art": "testArtInSettings", "checkup": "testCheckup",
          "live-activity": "testLiveActivity", "widget": "testWidget", "setup": "testSetupReachesHerFirstReply",
          "crisis-card": "testCrisisLineShowsTheCard",
          "crisis-reply": "testCrisisLineShowsTheCard", "watch-home": "testHomeAndTalk", "watch-talk": "testHomeAndTalk"}
@@ -359,8 +360,6 @@ def summary(log: str) -> tuple[list[str], bool]:
     lines += [f"SCREENS-DRAWN {d}: the drawn character is on it (R-27806)" for d in drawn]
     no_pack = sorted(f"pack/{s}" for s in HERS if seen.get(("pack", s)) not in (None, "pack", "drawn"))
     lines += [f"SCREENS-NO-PACK {s}: the imported pack is not what it shows" for s in no_pack]
-    if seen.get(("pack", "float-layer")) not in (None, "pack"):
-        lines.append("SCREENS-NOTE pack/float-layer: the pack is not read on it; look at the picture")
     checked, failed = checkup(log)
     lines += checked
     twice = same(log)

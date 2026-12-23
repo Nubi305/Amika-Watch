@@ -16,5 +16,9 @@ for raw in log.read_text(errors="replace").splitlines():
         target.write_bytes(base64.b64decode("".join(chunks)))
         name, count = None, count + 1
     elif name:
-        chunks.append(line.strip())
+        # Another program's words between two lines of a picture are not the picture: decoded with it, they cost a band of it.
+        if re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", line.strip()):
+            chunks.append(line.strip())
+        elif line.strip():
+            print(f"a line inside {name} is not the picture's: left out")
 print(f"{count} screenshots -> {out}")

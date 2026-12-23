@@ -30,8 +30,13 @@ The file's number is used for order: it must be higher than the last release's.
 The `- name: value` lines above the first `##` heading: `build`, `sha` (all 40 characters), `gate exit`, `Compile run`,
 `bar run`, `crashes`, `screens run`, `longest hang` (`812 ms on Apple M1 (Virtual), 3 cores`: the next release's screens
 run fails when its longest main-thread stop is over twice this on the same kind of Mac; without it that run says
-"no baseline"), `known failing`, `not measured`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`
+"no baseline"), `floating window` (`release_float.py`), `known failing`, `not measured`, `verdict`. The bar is the table, one row per journey, `pass` or `fail`
 (or, for what a simulator cannot do, `not-measured`: below).
+
+`floating window` is what no simulator can show: `pack shown: ...; Compile on <commit>` when
+`AmikaPhoneTests/OneLookSurfacesTests` drew it with the made-up pack on this code (so the Compile request's `probe:` line names it;
+its picture is in that log as `fullres-onelook-surfaces-bust` and `-body`), or `not measured: to be checked on the person's iPhone`,
+and then the note to the person asks for that.
 
 `known failing` names every journey that fails in this record (`setup, voice`, or `none`). The draft leaves it empty:
 whoever judges the build writes it, so no failure goes out without someone having read it. It excuses nothing else: crisis

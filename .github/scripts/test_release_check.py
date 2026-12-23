@@ -9,6 +9,7 @@ import yaml
 import release_check
 import release_crisis
 import release_device
+import release_float
 import release_speed
 from release_check import JOURNEYS
 
@@ -62,7 +63,7 @@ def crisis(sha, typed="pass", spoken="not-run", iphone="pass", on=None):
 
 def record(build, sha, verdict="SHIP", fails=("alive",), drop=(), unseen=(), dev=None, spd=None, care=None, **fields):
     values = {"build": build, "sha": sha, "gate exit": 0, "Compile run": 50900000001, "bar run": 50900000002,
-              "crashes": 0, "screens run": 50900000003, "known failing": ", ".join(fails) or "none",
+              "crashes": 0, "screens run": 50900000003, "floating window": release_float.UNSEEN, "known failing": ", ".join(fails) or "none",
               "not measured": ", ".join(unseen) or "none", "verdict": verdict}
     values.update({k.replace("_", " "): v for k, v in fields.items()})
     head = "\n".join(f"- {k}: {v}" for k, v in values.items() if v is not None)
@@ -313,6 +314,34 @@ def test_the_draft_reads_each_half_of_crisis_from_its_own_log():
     # The named test exists, or the probe line would run nothing.
     folder, cls, test = release_crisis.TYPED.split("/")
     assert f"func {test}()" in (ROOT / folder / f"{cls}.swift").read_text()
+
+
+def test_the_floating_window_stands_on_the_test_that_draws_it_or_is_said_to_be_unseen(repo, check):
+    """Build 51 had the drawn body in it, and the screens job counted an empty corner of Home as its picture."""
+    case = "Z Test Case '-[AmikaPhoneTests.OneLookSurfacesTests testWithAPackEverySurfaceShowsThePack]' {}\n"
+    measured = "".join(f"Z MEASURE ONE-LOOK float {k} 480x640 pack's head {v}\n" for k, v in (("bust", "0.034"), ("body", "0.021")))
+    head = compile_log(sha=repo.sha)
+    good = head + case.format("started") + measured + case.format("passed (3.0 seconds)")
+    shown = f"pack shown: bust 0.034, body 0.021 of the picture; Compile on {repo.sha}"
+    assert release_float.read(good) == shown and release_float.read(None) == release_float.read(head) == release_float.UNSEEN
+    for bad in (good.replace("passed", "failed"), good.replace("float body", "home body"), good + case.format("started"), good.replace(repo.sha, "x")):
+        assert release_float.read(bad).startswith("failed: "), bad
+        repo.release(52, repo.sha, floating_window=release_float.read(bad))
+        refused(check(), "'floating window' is 'failed: ")
+        repo.release(52, repo.sha)
+        assert check()[0] == 0 and f"floating window: {release_float.UNSEEN}" in check()[1]
+    for line, words in ((None, "'floating window' is 'missing'"), ("not measured", "'floating window' is 'not measured'"),
+                        (shown.replace("0.021", "0.010"), "does not show her pack"), (shown.replace(repo.sha, OTHER), "not in this history"),
+                        (shown.replace(repo.sha, repo.git("rev-list", "--max-parents=0", "HEAD")), "was drawn by other code")):
+        repo.release(52, repo.sha, floating_window=line)
+        refused(check(), words)
+    repo.release(52, repo.sha, floating_window=shown)
+    assert check()[0] == 0
+    # The test and its line are there.
+    folder, cls, test = release_float.TEST.split("/")
+    swift = (ROOT / folder / f"{cls}.swift").read_text()
+    assert f"func {test}()" in swift and "MEASURE ONE-LOOK \\(name) \\(kind)" in swift and "pack's head" in swift
+    assert '(.floatWindow, "float",' in swift and f"surface == .floatWindow ? {release_float.LEAST} :" in swift
 
 
 def test_a_hold_in_between_does_not_lower_the_bar(repo, check):
@@ -767,7 +796,7 @@ def test_the_step_itself_stops_when_the_check_refuses(repo, tmp_path_factory):
     tmp = tmp_path_factory.mktemp("run")
     scripts = repo.path / ".github/scripts"
     scripts.mkdir(parents=True)
-    for name in ("release_check.py", "release_crisis.py", "release_device.py", "release_speed.py", "storm_bar.py", "storm_care_lines.py"):
+    for name in ("release_check.py", "release_crisis.py", "release_float.py", "release_device.py", "release_speed.py", "storm_bar.py", "storm_care_lines.py"):
         (scripts / name).write_text((ROOT / ".github/scripts" / name).read_text())
     env = {"PATH": __import__("os").environ["PATH"], "GITHUB_OUTPUT": str(tmp / "out"), "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
     result = subprocess.run(["bash", "-e", "-c", step["run"]], cwd=repo.path, env=env, capture_output=True, text=True)

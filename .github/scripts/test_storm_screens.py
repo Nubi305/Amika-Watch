@@ -218,8 +218,37 @@ def test_with_the_pack_imported_her_large_figure_is_the_pack(tmp_path, capsys):
         log.write_text(whole_log().replace(f"surface={surface} device=x pass=pack seen=pack", f"surface={surface} device=x pass=pack seen=none"))
         assert screens.main(["summary", "--log", str(log)]) == 1
         assert f"SCREENS-NO-PACK pack/{surface}" in capsys.readouterr().out
-    log.write_text(whole_log().replace("surface=float-layer device=x pass=pack seen=pack", "surface=float-layer device=x pass=pack seen=none"))
-    assert screens.main(["summary", "--log", str(log)]) == 0 and "SCREENS-NOTE pack/float-layer" in capsys.readouterr().out
+
+
+def test_a_shell_line_inside_a_picture_is_left_out_of_it(tmp_path):
+    """Job 158556315892: bash's word on the ended hang watcher stood inside the widget's picture and cost a band of it."""
+    import base64
+    whole = bytes(range(256)) * 12
+    text = base64.b64encode(whole).decode()
+    lines = [text[i:i + 1000] for i in range(0, len(text), 1000)]
+    lines.insert(2, '.github/scripts/storm_shots.sh: line 75: 91886 Terminated: 15          python3 .github/scripts/storm_hangs.py watch')
+    log = tmp_path / "job.log"
+    log.write_text("\n".join(f"2026-12-23T00:00:00Z {x}" for x in ("SCREENSHOT-BEGIN pack/iphone-widget.png", *lines, "SCREENSHOT-END")))
+    said = subprocess.run([sys.executable, str(ROOT / ".github/scripts/screens_from_log.py"), str(log), str(tmp_path / "out")],
+                          capture_output=True, text=True, check=True).stdout
+    assert (tmp_path / "out/pack_iphone-widget.jpg").read_bytes() == whole and "a line inside pack/iphone-widget.png is not the picture's" in said
+
+
+def test_the_hang_watchers_end_says_nothing_in_the_log(tmp_path):
+    shell = (ROOT / ".github/scripts/storm_shots.sh").read_text()
+    start = shell[shell.index("hangs() {"):shell.index("trap took EXIT")]
+    # The Mac's bash 3.2 reports a job ended by TERM; newer ones only by another signal, so this ends it with KILL.
+    start = start.replace('kill "$HANGS"', 'kill -KILL "$HANGS"')
+    assert "kill -KILL" in start
+    (tmp_path / "python3").write_text("#!/bin/bash\nexec sleep 600\n")
+    (tmp_path / "python3").chmod(0o755)
+    def run(text):
+        script = f"say() {{ cat; }}\nmkdir -p build\nPATH={tmp_path}:$PATH\nDEVICES=d SIM=s PASS=p DEVICE=iphone\n{text}\nhangs\nsleep 0.3\ntook\nsleep 0.3\necho end"
+        (tmp_path / "s.sh").write_text(script.replace('pkill -f "storm_hangs.py watch"', "true"))
+        return subprocess.run(["bash", "s.sh"], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    done = run(start)
+    assert done.stderr == "" and done.stdout.splitlines()[-1] == "end"
+    assert "Killed" in run(start.replace('disown "$HANGS"', "")).stderr  # what bash says without it
 
 
 def test_a_failed_checkup_line_is_named_and_only_the_listed_ones_are_excused(tmp_path, capsys):
