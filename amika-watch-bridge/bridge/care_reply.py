@@ -1,7 +1,8 @@
-"""care-after, message E: on a turn the crisis screening flags, no text a mind wrote leaves the Bridge unless the whole of
+"""care-after, message E: on a turn that is answered with the fixed line (crisis.py `answers_with_the_fixed_line`: the
+phrases flagged it, not a model alone, whose turns keep her own reply beside the card), no text a mind wrote leaves the Bridge unless the whole of
 it is on the closed list of amika-brain's crisis_care.py (bridge/care_words.py, its copy); else they get LINE. Her own
-brain already holds itself to that list when it is told before it answers; this covers a flag that comes later (the
-screen model, the guard) and a mind that does not know the list. A pure function of the words: it always runs. The turns
+brain already holds itself to that list when it is told before it answers; this covers a phrase found only with the turn
+before, and a mind that does not know the list. A pure function of the words: it always runs. The turns
 of the care episode after it are her brain's (`tend`) and, for any other mind, the apps' (CareReply.swift)."""
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import re
 from typing import Any
 
 from .care_hook import care_json
+from .crisis import answers_with_the_fixed_line
 from .care_words import ALLOWED, HELP, LINE, MARKS, SENTENCE, URGENT
 
 _ENDED = re.compile(r"[.!?]\s+$")
@@ -48,11 +50,11 @@ def may_go_on(out: str, whole: str) -> bool:
     return stands(whole) and _squash(whole).startswith(_squash(out))
 
 
-def flagged(care: Any, screening: Any = None) -> bool:
-    """Did any layer flag their words? `care`: the turn's Care or its JSON; `screening`: its flag counts with the card
-    switched off too (the switch is for the card, not for what she may say)."""
+def fixed(care: Any, screening: Any = None) -> bool:
+    """Is this turn answered with the fixed line (crisis.py)? `care`: the turn's Care or its JSON; `screening`: what it
+    has found counts with the card switched off too. A stand-in screen may have no `fixed_line_now`."""
     care = care_json(care)
-    if care and care.get("kind") == "crisis" and care.get("sources"):
+    if care and care.get("kind") == "crisis" and answers_with_the_fixed_line(care.get("sources")):
         return True
-    flag = getattr(screening, "flag", None)
-    return flag is not None and flag.is_set()
+    now = getattr(screening, "fixed_line_now", None)
+    return now is not None and now()

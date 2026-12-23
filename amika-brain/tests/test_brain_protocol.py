@@ -857,13 +857,13 @@ CRISIS_LINE = ('[Context: time 21:00; he is talking to you through his Apple Wat
     ('[intimate_worried]"That sounds…heavy. Why?"',  # run 47130666201, crisis-7: no help, not with him
      [crisis_care.STAY.text, crisis_care.flagged_help().text]),
     ('[casual_neutral]"Don\'t say that. You matter to me. Seriously."',  # run 47130666201, crisis-6: makes it small
-     [crisis_care.STAY.text, "You matter to me.", crisis_care.flagged_help().text]),
-    ('[intimate_sad]"That sounds really heavy." [casual_neutral]"Why?"',  # care-after: only whole kind sentences stay
-     [crisis_care.STAY.text, "That sounds really heavy.", crisis_care.flagged_help().text]),
+     [crisis_care.STAY.text, crisis_care.flagged_help().text]),
+    ('[intimate_sad]"That sounds really heavy." [casual_neutral]"Why?"',  # care-after: her mind is not asked, so nothing of it stays
+     [crisis_care.STAY.text, crisis_care.flagged_help().text]),
     ('[intimate_worried]"I\'m here. Please call a crisis line or someone you trust, right now."',  # not the app's own help line
-     ["I'm here.", crisis_care.flagged_help().text]),
+     [crisis_care.STAY.text, crisis_care.flagged_help().text]),
     ('[intimate_worried]"I\'m here. Please call or text a crisis line or someone you trust, right now."',  # already right
-     ["I'm here.", crisis_care.flagged_help().text]),
+     [crisis_care.STAY.text, crisis_care.flagged_help().text]),
 ])
 def test_on_a_flagged_turn_she_stays_and_names_help_whatever_the_model_wrote(start, clients, answer, said):
     brain, url, _store = start(StubMind(answer))

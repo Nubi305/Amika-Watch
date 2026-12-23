@@ -42,6 +42,11 @@ public struct DateToRemember: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
+extension DateToRemember {
+    /// Someone her memory holds as dead, estranged or hurt (or it can't be read): she doesn't bring up their day.
+    func sore(_ care: CareSubjects) -> Bool { !who.isEmpty && (care.touches(who) || words.map(care.touches) ?? false) }
+}
+
 public struct BirthdayNudge: Sendable, Equatable {
     /// One per date per year: "amika-date-h<hash of the key>-<year>" (review-53: no name in what outlives a Forget).
     public var identifier: String
@@ -332,11 +337,11 @@ public struct DatesBook: Sendable, Equatable, Codable {
 
     /// This pass: what rang is marked; returns what to book (not booked, not marked) and what to withdraw (booked but
     /// no longer planned: forgotten, or its date changed).
-    public mutating func plan(contacts: [DateToRemember], now: Date, calendar cal: Calendar)
+    public mutating func plan(contacts: [DateToRemember], now: Date, calendar cal: Calendar, care: CareSubjects = .none)
         -> (book: [BirthdayNudge], withdraw: [String]) {
         for b in booked where b.fireAt <= now { mark(b.id) }
         booked.removeAll { $0.fireAt <= now }
-        let nudges = Birthdays.plan(live(contacts: contacts), now: now, calendar: cal)
+        let nudges = Birthdays.plan(live(contacts: contacts).filter { !$0.sore(care) }, now: now, calendar: cal)
         let planned = Dictionary(nudges.map { ($0.identifier, $0.fireAt) }, uniquingKeysWith: { a, _ in a })
         let withdraw = unbook { planned[$0.id] != $0.ring }
         let have = Set(booked.map(\.id)).union(marked)

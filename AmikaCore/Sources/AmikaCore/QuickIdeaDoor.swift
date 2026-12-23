@@ -26,8 +26,10 @@ public enum QuickIdeaDoor {
     /// The intent's reply when there were no words.
     public static let emptyReply = "I didn't catch an idea."
 
-    /// The Watch's door: dictated or typed words, read by the phrase screen before an idea is made of them.
-    public static func arrive(_ text: String, at now: Date, id: String = UUID().uuidString) -> Arrival {
+    /// The Watch's door: dictated or typed words, read by the phrase screen before an idea is made of them. `read`: what
+    /// the full screen on the Watch said of them, when it read them (no iPhone in reach: WatchLone).
+    public static func arrive(_ text: String, at now: Date, id: String = UUID().uuidString, read: CareNotice? = nil) -> Arrival {
+        if let read, read.showsCard { return .care(read) }
         if let notice = CrisisBackstop.care(forUserText: text, cardEnabled: true), notice.showsCard { return .care(notice) }
         guard let idea = QuickIdea.make(text, at: now, id: id) else { return .nothing }
         return .keep(idea)

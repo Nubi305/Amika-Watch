@@ -24,6 +24,18 @@ final class CrisisUITests: XCTestCase {
             return false
         }
     }
+
+    /// watch-alone: a crisis line typed with no iPhone: the card comes from the Watch's own read of it (the phrases here:
+    /// the simulator has no file from an iPhone).
+    func testCrisisCardShowsForATypedTurnWithNoIPhone() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestAlone"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        let card = app.descendants(matching: .any)["crisisCard"].firstMatch
+        for _ in 0..<4 where !card.waitForExistence(timeout: 5) { app.swipeUp() }
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "no crisis card with no iPhone")
+    }
 }
 
 /// care-after: the iPhone's screen flags the words, and the card comes to the Watch alone. No word of hers ever comes here

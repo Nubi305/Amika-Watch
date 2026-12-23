@@ -4,6 +4,7 @@ import Foundation
 // in quiet hours: SpeaksFirstPlan) gets the day's few facts after it, rule-built, never a second line:
 //   - today's first two events and how many more;
 //   - reminders due today;
+//   - the first routine still to come today (her-morning);
 //   - the weather only when it changes plans: rain, below 0 °C, above 32 °C;
 //   - list items they asked to be reminded of.
 // It adds 0 tokens to her prompt (it is never in it), stays under 30 words spoken in all, and in a care episode adds
@@ -11,7 +12,7 @@ import Foundation
 // here, and asks iOS for nothing (the app reads only what is on).
 
 /// The day's weather as the morning needs it: the forecast's numbers only.
-public struct MorningWeather: Sendable, Equatable {
+public struct MorningWeather: Codable, Sendable, Equatable {
     /// WMO weather code of the day (Open-Meteo `daily.weather_code`).
     public var code: Int
     public var minC: Double
@@ -33,9 +34,15 @@ public struct MorningDayFacts: Sendable, Equatable {
     public var reminders: [HandsBooking]?
     public var weather: MorningWeather?
     public var remember: [String]?
+    /// her-morning: the routines that run today (`DayRoutineSource`).
+    public var routines: [DayRoutine]?
+    /// What is sore for them (her memory): named in none of it.
+    public var care: CareSubjects
 
     public init(events: [CalendarEvent]? = nil, reminders: [HandsBooking]? = nil, weather: MorningWeather? = nil,
-                remember: [String]? = nil) {
+                remember: [String]? = nil, routines: [DayRoutine]? = nil, care: CareSubjects = .none) {
+        self.care = care
+        self.routines = routines
         self.events = events
         self.reminders = reminders
         self.weather = weather
@@ -73,18 +80,16 @@ public enum MorningDay {
         return m == 0 ? "\(h12)" : "\(h12):\(String(format: "%02d", m))"
     }
 
-    static func cut(_ title: String) -> String {
-        let t = NeedsYou.oneLine(title, limit: 40)
-        return t.isEmpty ? "something" : t
-    }
-
-    /// Today's events, `limit` named: "Today: the made-up dentist at 3 and book club at 7, and 2 more."
-    static func events(_ events: [CalendarEvent]?, on day: Date, cal: Calendar, limit: Int) -> String? {
+    /// Today's events, `limit` named: "Today: 'Dentist' at 3 and 'Book club' at 7, and 2 more." Only everyday plans are
+    /// named (OutsideWords.plan), the others counted; with none to name, the first is "something at 10".
+    static func events(_ events: [CalendarEvent]?, on day: Date, cal: Calendar, limit: Int, care: CareSubjects) -> String? {
         guard let events else { return nil }
         let today = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.isAllDay && $0.start <= day && $0.ends > day) }
             .sorted { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
         guard !today.isEmpty, limit > 0 else { return nil }
-        let named = today.prefix(limit).map { $0.isAllDay ? cut($0.title) : "\(cut($0.title)) at \(time($0.start, cal))" }
+        func at(_ e: CalendarEvent, _ words: String) -> String { e.isAllDay ? "\(words) all day" : "\(words) at \(time(e.start, cal))" }
+        var named = Array(today.compactMap { e in OutsideWords.plan(e.title, care: care).map { e.isAllDay ? $0 : at(e, $0) } }.prefix(limit))
+        if named.isEmpty { named = [at(today[0], OutsideWords.something)] }
         let more = today.count - named.count
         let list = named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]
         return "Today: \(list)" + (more > 0 ? ", and \(more) more." : ".")
@@ -99,10 +104,19 @@ public enum MorningDay {
         return due.count == 1 ? "1 reminder today." : "\(due.count) reminders today."
     }
 
-    /// "Don't forget milk and bread."
-    static func remember(_ items: [String]?, limit: Int) -> String? {
-        let named = (items ?? []).map { NeedsYou.oneLine($0, limit: 30) }.filter { !$0.isEmpty }.prefix(limit)
-        guard !named.isEmpty else { return nil }
+    /// The first routine after the morning: "'Gym' at 6." ("Something at 6." when its name isn't one to say)
+    static func routine(_ r: [DayRoutine]?, on day: Date, after ring: Date, cal: Calendar, care: CareSubjects) -> String? {
+        let next = (r ?? []).compactMap { r in r.at.map { (r.name, $0) } }
+            .filter { $0.1 >= ring && cal.isDate($0.1, inSameDayAs: day) }.min { $0.1 < $1.1 }
+        guard let next else { return nil }
+        return "\(OutsideWords.own(next.0, care: care) ?? "Something") at \(time(next.1, cal))."
+    }
+
+    /// "Don't forget 'gym' and 'dentist'.", or a count when no item is an everyday one: "Don't forget the 3 things on your list."
+    static func remember(_ items: [String]?, limit: Int, care: CareSubjects) -> String? {
+        let named = (items ?? []).compactMap { OutsideWords.own($0, care: care) }.prefix(limit)
+        guard let items, !items.isEmpty else { return nil }
+        if named.isEmpty { return items.count == 1 ? "Don't forget the thing on your list." : "Don't forget the \(items.count) things on your list." }
         return "Don't forget " + (named.count == 2 ? "\(named[0]) and \(named[1])" : named[0]) + "."
     }
 
@@ -117,10 +131,11 @@ public enum MorningDay {
         // the fullest first, then less, until it fits: two events, then one, then none; list items two, then one
         for eventCount in [2, 1, 0] {
             for rememberCount in [2, 1, 0] {
-                let parts = [events(facts.events, on: ring, cal: cal, limit: eventCount),
+                let parts = [events(facts.events, on: ring, cal: cal, limit: eventCount, care: facts.care),
                              reminders(facts.reminders, on: ring, after: ring, cal: cal),
+                             routine(facts.routines, on: ring, after: ring, cal: cal, care: facts.care),
                              weather(facts.weather, fahrenheit: fahrenheit),
-                             remember(facts.remember, limit: rememberCount)].compactMap { $0 }
+                             remember(facts.remember, limit: rememberCount, care: facts.care)].compactMap { $0 }
                 let said = parts.joined(separator: " ")
                 if said.isEmpty { return nil }
                 if words(said) <= budget { return said }

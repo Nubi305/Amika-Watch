@@ -124,6 +124,8 @@ struct AmikaWidgetsBundle: WidgetBundle {
         AmikaPetWidget()
         AmikaPetLiveActivity()
         ReminderCountdownLiveActivity()
+        LockVisitLiveActivity()  // her-morning: she comes at the time they chose
         TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
+        HerPauseControl()  // her-messages step 4: one tap pauses her answering and sending texts
     }
 }

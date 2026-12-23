@@ -32,13 +32,15 @@ struct MemoryRekeyReviewTests {
 
     // 17-1. "I’ve got my driving test on Friday." then "Actually my driving test is on Monday now." before the update.
     // The correction kept the key over new words, so the re-key leaves the fact, its history and its thread under the
-    // old key. He says the Friday line again and then "Forget that.": a store that was always new holds nothing.
-    @Test func aCorrectedThreadSaidAgainThenForgottenLeavesNothing() throws {
+    // old key. He says the Friday line again and then "Forget that.": that line goes, and the older ones stay.
+    @Test func aCorrectedThreadSaidAgainThenForgottenIsAsItWas() throws {
         let store = try Self.open(try Self.old(Self.corrected))
         defer { store.close() }
-        _ = try store.learnFrom("I’ve got my driving test on Friday.", at: Self.start + Self.day + 60)
-        _ = try store.learnFrom("Forget that.", at: Self.start + Self.day + 120)
-        #expect(try Self.holding(store, "driving") == [])
+        let before = try Self.holding(store, "driving"), line = "I’ve got my driving test on Friday.", at = Self.start + Self.day
+        try store.addTurn(turnId: "again", userText: line, replyText: "Mm.", replyRaw: "Mm.", at: at + 60)
+        _ = try store.learnFrom(line, at: at + 60, turnId: "again")
+        #expect(try store.forgetThread(at: at + 120))
+        #expect(try Self.holding(store, "driving") == before)
     }
 
     // 17-2, written down, not fixed. One allergy sentence of 258 characters: its `He said: "…"` line was cut at 240, the
