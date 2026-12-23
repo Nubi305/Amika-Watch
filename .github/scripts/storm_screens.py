@@ -200,7 +200,8 @@ TELLING = re.compile(r"SCREENS-|STORM-(BAR|BESIDE|SCREEN|ALERT)\b|error:|Test Ca
                      # why a test that started has no end: the runner or the app went, and xcodebuild says so in its own words
                      r"|Restarting after|encountered an error|[Uu]nexpected(ly)? exit|[Cc]rashed\b|Lost connection|test runner")
 CASE = re.compile(r"Test Case '-\[\w+\.(\w+) (\w+)\]' (started|passed|failed|skipped)")
-MOST_LINES = 600  # of xcodebuild's; the pictures do not count
+OURS = re.compile(r"SCREENS-|STORM-(BAR|BESIDE|SCREEN|ALERT)\b")  # the tests' own lines, which the job judges: never cut
+MOST_LINES = 600  # of xcodebuild's own words; ours and the pictures do not count
 
 
 def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: IO[str] | None = None) -> int:
@@ -212,8 +213,9 @@ def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: I
             whole.write(line)
         if not TELLING.search(line):
             continue
-        said += 1
-        if said <= MOST_LINES:
+        ours = bool(OURS.search(line))
+        said += not ours
+        if ours or said <= MOST_LINES:
             print(line.rstrip("\n"), flush=True)
         case = CASE.search(line)
         if case:
@@ -227,6 +229,8 @@ def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: I
                 print_shot(shot, device, which)
             except (OSError, ValueError, struct.error) as error:  # the tests go on whatever one picture is
                 print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture ({type(error).__name__})", flush=True)
+    if said > MOST_LINES:
+        print(f"SCREENS-CUT pass={which} device={device} lines={said - MOST_LINES} of xcodebuild's own words are not in this log", flush=True)
     return 0
 
 

@@ -446,6 +446,23 @@ def test_each_picture_is_in_the_log_before_the_next_line_of_the_test(tmp_path, c
     assert "none/iphone-widget.png" in late and "iphone-home" not in late and "pictures=2" in late
 
 
+def test_no_line_the_job_judges_is_cut(tmp_path, capsys):
+    """release-qa's MUST 7: past 600 lines of a pass, a word beside the crisis card or a surface's reason was dropped."""
+    judged = ['STORM-BESIDE crisis turn=1 text="a made-up line"', "SCREENS-NOT-MEASURED surface=widget device=iphone pass=none reason=no-edit-button",
+              "STORM-BAR setup end home=false", 'SCREENS-CHECKUP pass=none line="x: - FAIL"', "SCREENS-WATCH pass=none home talk tap 2", "STORM-ALERT a"]
+    noise = ["error: a made-up fault\n"] * (screens.MOST_LINES + 5)
+    screens.follow([*noise, *(j + "\n" for j in judged * 200), *noise[:2]], tmp_path, "iphone", "none")
+    out = capsys.readouterr().out.splitlines()
+    assert all(out.count(j) == 200 for j in judged)
+    assert out.count("error: a made-up fault") == screens.MOST_LINES
+    assert out[-1] == "SCREENS-CUT pass=none device=iphone lines=7 of xcodebuild's own words are not in this log"
+    # Every line a rule here reads from the tests is one of those.
+    swift = "".join(p.read_text() for p in ROOT.glob("Amika*UITests/Storm*.swift"))
+    tags = {t for t in re.findall(r'print\("((?:SCREENS|STORM)-[A-Z-]+)', swift)}
+    assert {"SCREENS-NOT-MEASURED", "STORM-BESIDE", "STORM-BAR"} <= tags
+    assert [t for t in tags if screens.TELLING.search(t + " ") and not screens.OURS.search(t + " ")] == []
+
+
 def test_one_bad_picture_does_not_end_the_tests_output(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(screens, "sips", lambda source, target, *options: bool(target.write_bytes(b"no picture")))
     (tmp_path / "screen-home.png").write_bytes(b"home")
