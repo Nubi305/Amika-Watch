@@ -78,3 +78,5 @@ card, page, place and calendar tests fail; the her-messages and Watch-tell tests
 | 3. A contact's name in her rules | - | her-messages' to change; W `aContactsNameIsNoOrderInHerRules` waits as a known issue |
 
 care-after makes the flag a value of its own; this is the second fence, and stays.
+
+Full gate on `cbe8d9db0` (2026-12-23): exit 0. With the fences off, their tests fail on both brains.
