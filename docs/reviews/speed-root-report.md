@@ -153,3 +153,34 @@ counts of `turnsAtWork.run(` and `turnsAtWork.stop(`: those change on purpose an
 2. Whether messages waiting when a turn ends with her words shown are answered together (my proposal: yes) or one
    by one as today.
 3. What Chat shows for a cut turn: nothing (my proposal), or a small "answered below" mark.
+
+## 7. `diagnosticd` at 141% beside her (crash-storm's observation, your 17:50 message)
+
+Read in the code at 7a90089 by a subagent; nothing run on a Mac, every rate computed from the code.
+
+- **The app's own log volume is too small to explain it.** In a typed turn on her own mind it writes about 1.5 to 2
+  lines a second, and only with the Release probe on: one token mark per 10 tokens (`BrainMindModel.swift:72`), one
+  `main-gap` line per 5 s, a `main-beat` line now and then (`ReleaseProbe.swift`). The bar's stage marks are 20 to
+  30 lines a turn, not per second. On a device build it is about 0: the sink is never set.
+- **Nothing logs per token, per chunk or per frame:** not the relay loop, not `PhoneBrainTurn.run`, not her drawing
+  or her voice. llama.cpp's log goes to memory only (`MindLlamaLog`). No `print` or `NSLog` in the app or the core.
+- **`stability.yml` runs no `log stream` during the tests.** `compile.yml`'s release probe does, narrowed to
+  `amika.phone` / `stage` (lines 331-332).
+- **The likelier source (inference, not measured):** the test tooling's own live log capture, with the storm test
+  taking a whole snapshot of the app every 0.3 s (`StormRealPathUITests.swift:52-56`). The release probe's test was
+  already moved to one look every 3 s because looks every 0.5 s held the app's main thread
+  (`ReleaseProbeUITests.swift:36-38`).
+- **So this cannot cost time on a phone,** and it is a second thing on her cores on a 3-core Mac (row 4 of
+  section 1: Linux halves her speed when two busy threads share 3 cores with her 2).
+- **To settle it on a Mac:** `diagnosticd`'s CPU with the poll at 0.3 s against 3 s, and with the app writing while
+  no test runner is attached; and which of `log`, `xcodebuild`, `testmanagerd` is running at the peak.
+- **Not read:** FluidAudio's own logging while her voice plays (its source is not in the repository); it would ship.
+
+## 8. The two lock files
+
+`AmikaCore/MindLlama/Package.resolved` and `AmikaCore/PhoneEval/Package.resolved` pin swift-asn1 1.8.1 where the
+core's pins 1.7.6. Each is its own package and resolves alone; the gate passed with them as they are. They do not
+have to agree for the gate. For a Mac build: not checked on a Mac. MindLlama is one of the app's packages (`project.yml:28,97`); as I
+understand Xcode, it resolves a project's packages into the project's own resolved file and does not read a local
+package's lock file, so these two should not matter there. If Compile disagrees, delete the two files rather than
+move the core's pin.

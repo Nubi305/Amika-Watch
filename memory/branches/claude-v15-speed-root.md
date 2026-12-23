@@ -65,3 +65,8 @@ On a turn that builds her prefix (`prefixUse` built), the `prefillMs` record fie
 On a prefix=built reply prefillMs times only the tokens after her prefix; the prefix's own read, save and read-back were untimed until bc74398 (buildMs, saveMs, restoreMs on the prompt-read line). The product bar's cold turns: 45,510 - 3,733 = 41.8 s for 2,466 tokens = 59 tokens/s, its own cold read speed. Linux (4 cores, Qwen2.5-0.5B, her real prefix): cold with no saved prefix 17.3 s to first word (2,468 tokens at 144 tokens/s), cold restoring 0.54 s, primed and warm 0.22-0.25 s. The checkup gained whole-turn rows (CheckupHerTurn: cold, primed, warm, after 5 s away), bars provisional, PhoneCheckup.swift parsed only. Read in code, not measured: 'Her mind is ready' can only show again in a new process (PhoneSetup.swift keeps it in memory only); Apple's model answering for her carries her 'on iPhone' badge and has a 60 s first-token bound. The burst-of-messages proposal and the return-from-background reading are in docs/reviews/speed-root-report.md; nothing of the burst is built.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-build-40101 Thread.sleep is unavailable inside async code on Swift 6.2 Linux; use Task.sleep
+Tried: `Thread.sleep(forTimeInterval: CheckupHerStage.awaySeconds)` in AmikaCore/PhoneEval/Sources/mind-speed/main.swift. Error from `swift build -c release --product mind-speed`: `error: class method 'sleep' is unavailable from asynchronous contexts`. Worked: `try await Task.sleep(nanoseconds: UInt64(CheckupHerStage.awaySeconds * 1_000_000_000))`, then the build completed and `--her-turn 1` ran.
+
+<!-- librarian {"since":"2026-12-23","evidence":["ca81eade:L962 tool","ca81eade:L967 agent"],"by":["claude-code"]} -->
