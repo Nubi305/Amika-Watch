@@ -5,6 +5,7 @@
 // NOT COMPILED on Linux; judged by the macOS CI.
 import SwiftUI
 import AmikaCore
+import UIKit
 
 /// Her reply while it streams, with a cursor until it is whole.
 struct StreamingDraftRow: View {
@@ -57,6 +58,10 @@ struct ChatComposer: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// First-run step 8: whether the keyboard is up, from iOS's own notices, so Done shows while it is. The field's
+    /// focus state did not follow the keyboard here (Compile 50677854923: no Done, and Return on the empty field left
+    /// the keyboard up), so Done and Return put it away directly (KeyboardAway, as a flagged turn does).
+    @State private var keyboardUp = false
 
     var body: some View {
         @Bindable var streaming = model.streaming
@@ -65,9 +70,12 @@ struct ChatComposer: View {
                 Banner(.warning, title: message, actionTitle: TalkInterruption.resumeTitle) { streaming.resumeAfterInterruption() }
             }
             // Round 42-2: words typed while she was busy and flagged by the phrase backstop: the card now, not when
-            // their turn starts.
-            if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
-                CrisisCardView(card: card)
+            // their turn starts. care-after M5: Chat draws that turn's own card above; here only the one no turn will
+            // carry (the queue was full, the words stayed in the field).
+            if model.earlyCard == nil {
+                if let card = CrisisCard.forReply(streaming.queue.care, settings: model.settings) {
+                    CrisisCardView(card: card)
+                }
             }
             // Round 46-1: Send or Talk during Delete All: the fixed line, and the card when his words were flagged.
             // 48-1, 48-3: the line while a wipe runs; a card once flagged stays until a turn is next taken.
@@ -98,6 +106,7 @@ struct ChatComposer: View {
             if let note = streaming.note {
                 Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
             }
+            QuickReplyChips(model: model)  // ways-in step 3: the choices in her question back, one tap each
             NeedsYouAskedAbove()  // needs-you's Tell her: their question above the field, until they send a turn
             LookComposerRow(model: model)  // phone-look: "Looking…" with Stop, and the picture waiting
             // The field and its button stack at accessibility sizes, as Home's composer does (swiftui-pro round 1). One
@@ -111,7 +120,15 @@ struct ChatComposer: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Message Amika")
                     .accessibilityIdentifier("chatInput")
-                    .onSubmit { model.lookAttachment == nil ? model.sendTyped() : model.sendPicture() }
+                    .onSubmit {
+                        if model.lookAttachment != nil { model.sendPicture() }  // phone-look: a picture alone can be sent
+                        else if ChatQueue.clean(streaming.input) == nil { KeyboardAway.now() } else { model.sendTyped() }
+                    }
+                    // Step 8 (the QA's "return on the empty field"): Return with nothing typed puts the keyboard
+                    // away. The field is multi-line, so its Return can arrive as a new line rather than a submit.
+                    .onChange(of: streaming.input) { _, text in
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; KeyboardAway.now() }
+                    }
                 LookButtons(model: model)  // phone-look: Camera and Photos beside Talk
                 if model.lookAttachment != nil {
                     // phone-look: a picture alone can be sent; Send waits while she is busy (one picture turn at a time)
@@ -128,11 +145,19 @@ struct ChatComposer: View {
                     AmikaButton("Send", systemImage: AmikaSymbol.send, kind: .primary, fullWidth: false) { model.sendTyped() }
                         .accessibilityIdentifier("chatSend")
                 }
+                // Step 8: the keyboard can always be put away (a drag on the conversation does it too).
+                if keyboardUp {
+                    AmikaButton("Done", systemImage: "keyboard.chevron.compact.down", kind: .secondary, fullWidth: false) { KeyboardAway.now() }
+                        .accessibilityHint("Puts the keyboard away")
+                        .accessibilityIdentifier("chatKeyboardDone")
+                }
             }
         }
         .padding(.horizontal, AmikaSpacing.l)
         .padding(.vertical, AmikaSpacing.s)
         .background(.bar)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
     }
 
     private func queuedText(_ item: QueuedMessage) -> some View {
@@ -149,5 +174,40 @@ struct ChatComposer: View {
             .buttonStyle(.bordered)
             .accessibilityLabel("Cancel: \(item.text)")
             .accessibilityIdentifier("queueCancel")
+    }
+}
+
+/// ways-in step 3 (docs/briefs/ways-in.md): quick-reply chips under her latest line when it is one of her hands' own
+/// questions back (ErrandChoices.waiting: the bookings a "Which one should I cancel?" listed, a yes or no). A tap sends the chip's words as a
+/// typed turn, through the one door. Hidden while she is busy, and once anything was said after her question.
+struct QuickReplyChips: View {
+    let model: PhoneModel
+
+    var body: some View {
+        let last = model.chat.last
+        // From what her hands wait for (review-53 MUST 4), never from the words of her line.
+        let hands = PhoneHands.shared
+        let asked = hands.slot.asked.flatMap { Date().timeIntervalSince($0.at) <= HandsAsked.lasts ? $0 : nil }
+        let waiting = ErrandChoices.waiting(listed: asked?.among, confirming: hands.after.confirm != nil || hands.after.proposal != nil)
+        let choices = (last?.fromAmika == true && !model.streaming.isBusy) ? waiting : []
+        if !choices.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AmikaSpacing.s) {
+                    ForEach(choices, id: \.self) { choice in
+                        Button(choice.label) {
+                            model.streaming.input = choice.reply
+                            model.sendTyped()
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityLabel("Reply: \(choice.label)")
+                        .accessibilityIdentifier("quickReply")
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Quick replies")
+            .accessibilityIdentifier("quickReplies")
+        }
     }
 }

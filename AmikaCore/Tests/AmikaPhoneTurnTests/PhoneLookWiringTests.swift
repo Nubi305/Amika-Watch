@@ -22,6 +22,31 @@ struct PhoneLookWiringTests {
         #expect(answer.contains("} else if pictureTurn {"))
     }
 
+    /// The lead's D-27832/D-27836 pass: her mind loaded ahead and her prefix read ahead never bring her eyes with them
+    /// (the projector is made at the first look, inside the engine), and a look frees them after it, so her text turns
+    /// keep the memory they had. Not held in time: a turn they marked for her learning in time is the only way her
+    /// words about a picture go on.
+    @Test func herEyesAreNeverLoadedAheadAndAreFreedAfterEachLook() throws {
+        let pocket = try RouteMirrorTests.source("AmikaPhone/Services/PhonePocket.swift")
+        let ahead = try RouteMirrorTests.body(of: "readyAhead", in: pocket)
+        #expect(ahead.contains("governor.loadAhead()") && ahead.contains("governor.prime(prime)"))
+        #expect(!ahead.contains("projector") && !ahead.contains("Eyes") && !ahead.contains("eyes"))
+        let mind = try RouteMirrorTests.source("AmikaPhone/Services/PhoneMind.swift")
+        let look = try RouteMirrorTests.body(of: "look", in: mind)
+        let set = try #require(look.range(of: "engine.projectorPath = projector"))
+        let free = try #require(look.range(of: "defer { engine.unloadEyes() }"))
+        let reply = try #require(look.range(of: "try governor.reply(request, onToken: onToken)"))
+        #expect(set.lowerBound < free.lowerBound && free.lowerBound < reply.lowerBound)
+        // nowhere else in the app is the projector given to her engine or her eyes made
+        for file in ["AmikaPhone/Services/PhoneHerMind.swift", "AmikaPhone/Services/PhonePocket.swift", "AmikaPhone/Models/PhoneModel.swift"] {
+            let source = try RouteMirrorTests.source(file)
+            #expect(!source.contains("projectorPath =") && !source.contains("loadEyes("), "\(file)")
+        }
+        let model = try RouteMirrorTests.source("AmikaPhone/Models/PhoneModel.swift")
+        let answer = try RouteMirrorTests.body(of: "answerOnIPhone", in: model)
+        #expect(answer.contains("if marked == nil, pictureTurn, !LookOnPhone.remembers(lookWords), turnVerdict?.showsCard != true {"))
+    }
+
     @Test func aPictureTurnIsLearnedOnlyWhenTheyAskAndTheMacGetsAFixedLine() throws {
         let model = try RouteMirrorTests.source("AmikaPhone/Models/PhoneModel.swift")
         let answer = try RouteMirrorTests.body(of: "answerOnIPhone", in: model)

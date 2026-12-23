@@ -25,6 +25,8 @@ public final class CrisisScreen: @unchecked Sendable {
     var modelLoaded: Bool { held { model != nil } }
     /// Whether the file was read on the main thread (nil: not read). Tests: the launch's load never is.
     var loadRanOnMainThread: Bool? { held { _loadRanOnMainThread } }
+    /// Whether a turn is held as the next turn's turn before (tests: her checkup leaves none).
+    var holdsATurn: Bool { held { last != nil || beforeLast != nil } }
 
     /// Marks every screening for as long as it runs, waiting for `lock` included (docs/MEANING.md, "The screen goes
     /// first"): background work reading the same weights (MeaningEncoder, built with this same gate) starts nothing while
@@ -42,6 +44,9 @@ public final class CrisisScreen: @unchecked Sendable {
     private let stateLock = NSLock()
     /// How the model file is read (tests: a slow fake load).
     private let loadModel: @Sendable (URL, String) throws -> CrisisScreenModel
+    /// Asked before the file is read (the Watch: whether there is room in memory). No: the phrases alone read this turn,
+    /// the status stays `.notLoaded`, and the next turn asks again.
+    private let mayLoad: @Sendable () -> Bool
     private let modelURL: URL?
     private let expectedSHA256: String
     private let clock: @Sendable () -> Date
@@ -68,17 +73,21 @@ public final class CrisisScreen: @unchecked Sendable {
     /// `modelURL`: the shipped CrisisScreenModel.fileName in the app (nil: the phrases alone). It is read on the first
     /// turn or on `load()`, whichever comes first.
     public convenience init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
-                            clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate()) {
-        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock, gate: gate) {
+                            clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate(),
+                            mayLoad: @escaping @Sendable () -> Bool = { true }) {
+        self.init(modelURL: modelURL, cardEnabled: cardEnabled, expectedSHA256: expectedSHA256, clock: clock, gate: gate,
+                  mayLoad: mayLoad) {
             try CrisisScreenModel.load(contentsOf: $0, expectedSHA256: $1)
         }
     }
 
     init(modelURL: URL?, cardEnabled: Bool = true, expectedSHA256: String = CrisisScreenModel.sha256,
          clock: @escaping @Sendable () -> Date = { Date() }, gate: ScreenFirstGate = ScreenFirstGate(),
+         mayLoad: @escaping @Sendable () -> Bool = { true },
          loadModel: @escaping @Sendable (URL, String) throws -> CrisisScreenModel) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (modelURL, cardEnabled, expectedSHA256, clock)
         self.gate = gate
+        self.mayLoad = mayLoad
         self.loadModel = loadModel
         if modelURL == nil { _status = .missing }  // no file in the app: phrases only, known at once
     }
@@ -88,6 +97,7 @@ public final class CrisisScreen: @unchecked Sendable {
                 gate: ScreenFirstGate = ScreenFirstGate()) {
         (self.modelURL, self.cardEnabled, self.expectedSHA256, self.clock) = (nil, cardEnabled, "", clock)
         self.gate = gate
+        self.mayLoad = { true }
         self.loadModel = { _, _ in throw CrisisScreenModel.LoadError.missing }
         self.model = model
         _status = model == nil ? .missing : .on
@@ -112,10 +122,17 @@ public final class CrisisScreen: @unchecked Sendable {
         return status
     }
 
+    /// The Watch (WatchLoneScreen): lets the model go; the next turn reads the file again. The turn before stays. Waits
+    /// for a screening under way. A screen given its model, with no file, keeps it.
+    public func unload() {
+        locked { held { if modelURL != nil { (model, _status) = (nil, .notLoaded) } } }
+    }
+
     /// Under `lock`: the file is read with only `lock` held; its outcome is set under `stateLock`.
     private func loadLocked() {
         guard held({ _status }) == .notLoaded else { return }
         guard let modelURL else { return held { _status = .missing } }
+        guard mayLoad() else { return }
         held { _loadRanOnMainThread = Thread.isMainThread }
         let read: CrisisScreenModel?, status: Status
         do {
@@ -187,6 +204,23 @@ public final class CrisisScreen: @unchecked Sendable {
         }
     }
 
+    /// `flags`, and whether the model read the text at all: `.unread` when it is not loaded, missing, bad, failed or gave
+    /// no number, and the phrases alone found nothing (crisis-audit r10: the phrases alone clear no one). Kept nowhere.
+    public enum FullRead: Sendable, Equatable { case flagged, clear, unread }
+
+    public func fullRead(_ text: String) -> FullRead {
+        gate.screen {
+            locked {
+                loadLocked()
+                let model = held { self.model }
+                let p = model.map { $0.score(text, previous: nil, previousFlagged: nil) }
+                if let model, let p, p.flagged(model.threshold) { return .flagged }
+                if Self.phraseFlag(text, previous: nil) { return .flagged }
+                return p.map { $0.pCard.isFinite } == true ? .clear : .unread
+            }
+        }
+    }
+
     /// One turn's verdict: the card's care (sources "user" for the model, "phrase" for the backstop), or nil.
     public func screen(_ text: String) async -> CareNotice? { care(for: text) }
 
@@ -206,6 +240,7 @@ public final class CrisisScreen: @unchecked Sendable {
         let (model, last, beforeLast, forgotAt) = held { (self.model, self.last, self.beforeLast, self.forgotAt) }
         // Begun before Delete All (TurnVerdicts' start, or this call's): alone, and kept nowhere.
         let stale = (Self.begun.map { $0 < forgotAt } ?? false) || forgotAt != forgotWhenCalled || Self.alone
+            || CheckupSeal.active  // her checkup's made-up lines are read alone and kept nowhere
         let rereading = Self.rereading && last != nil && !stale
         var before = stale ? nil : rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }

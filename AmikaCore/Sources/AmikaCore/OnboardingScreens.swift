@@ -22,6 +22,10 @@ public enum OnboardingText {
         // "Your devices" takes in a Mac once one is added; first run is read by people with none (the no-Mac walk).
         "Your data stays on your devices. Delete it any time in Settings > Delete All My Amika Data.",
     ]
+    /// Under the terms: opens PRIVACY.md, bundled (App Review 5.1.1: the policy is easy to reach in the app).
+    public static let privacyLink = "Read the privacy policy"
+    /// Closes the policy's sheet, back on the disclaimer.
+    public static let privacyClose = "Done"
     public static let agree = "I understand"
     public static let allow = "Allow"
     public static let skip = "Skip"
@@ -69,8 +73,11 @@ public enum OnboardingText {
     public static let mindLaterNote = "You can download it any time from the Setup card on Home."
     public static func mindDownload(bytes: Int) -> String { "Download (\(MindDownloadText.megabytes(bytes)))" }
     /// The step's ask: the size in GB and Wi-Fi unless cellular is allowed, in two short sentences; the licence next.
-    public static func mindAsk(bytes: Int) -> String {
-        "Her mind is a \(SetupBytes.text(Int64(bytes))) download. It needs Wi-Fi unless you allow cellular."
+    /// `voiceBytes`: the part of `bytes` that is her voice, which comes with her mind (ipa-room).
+    public static func mindAsk(bytes: Int, voiceBytes: Int = 0) -> String {
+        voiceBytes > 0
+            ? "Her mind and voice are a \(SetupBytes.text(Int64(bytes))) download (her voice \(MindDownloadText.megabytes(voiceBytes))). It needs Wi-Fi unless you allow cellular."
+            : "Her mind is a \(SetupBytes.text(Int64(bytes))) download. It needs Wi-Fi unless you allow cellular."
     }
     public static func mindLicence(_ licence: String) -> String { "Licence: \(licence)." }
     /// Try her's Look and Digest with her mind and no Mac: made-up samples, labelled, never "Demo".
@@ -164,6 +171,7 @@ public enum OnboardingText {
     public static func title(_ step: OnboardingStep) -> String {
         switch step {
         case .checks, .welcome: OnboardingFlow.welcomeTitle
+        case .look: HerLookText.title
         case .disclaimer: disclaimerTitle
         case .permission(let permission): permission.title
         case .mind: mindTitle
@@ -201,7 +209,7 @@ extension OnboardingFlow {
             .map(OnboardingStep.permission) + (mailHere && !withMac ? [.permission(.mail)] : [])
         let mac: [OnboardingStep] = withMac ? [.bridgeSetup] + (mailHere ? [.permission(.mail)] : []) : []
         let screens: [OnboardingStep] = reason == .firstRun
-            ? [.welcome, .disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .crisisCountry, .defaults] : [.bridgeSetup]
+            ? [.welcome] + (lookOffered == true ? [.look] : []) + [.disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .crisisCountry, .defaults] : [.bridgeSetup]
         guard let index = screens.firstIndex(of: step) else { return nil }
         return (index + 1, screens.count)
     }

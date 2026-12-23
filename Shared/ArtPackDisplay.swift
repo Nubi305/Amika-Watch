@@ -8,9 +8,10 @@
 //   (staged ones too) are excluded from backup and protected "complete until first user authentication" as the
 //   store creates them.
 // - AliveArtLibrary: the art the alive players draw. The downloaded pack first, then the bundled catalog (local Xcode
-//   builds), then nil: the drawn face. Observable, so a pack that arrives (or Delete All) changes the face at once.
-// - AmikaStill: her still for widgets and complications: the pack's base with the state's patches, else AmikaFace.
+//   builds), then nil. Observable, so a pack that arrives (or Delete All) changes her at once. Only HerLookSource
+//   (Shared/HerLook.swift) picks her look from it.
 import Foundation
+import ImageIO
 import Observation
 import SwiftUI
 #if canImport(UIKit)
@@ -33,9 +34,80 @@ extension Image {
     }
 }
 
+#if os(iOS)
+/// Whether the widgets, Live Activity and complication can read her art in this build. The app can have the App Group
+/// while the extensions do not: testflight.yml strips it from them alone and stamps the app's Info.plist.
+enum HerLookSharing {
+    static var extensionsShare: Bool {
+        HerLook.extensionsShare(appHasGroup: ArtPackFiles.groupRoot != nil,
+                                stamp: Bundle.main.object(forInfoDictionaryKey: "AmikaExtensionAppGroup") as? String)
+    }
+}
+#endif
+
+/// What the widgets last drew her with: this build and the kept pack's version. When either changed since the app last
+/// ran, the app asks for their timelines again (the iPhone's ArtPackSync, the Watch's ArtPackReceiver).
+enum HerLookStamp {
+    private static let key = "amika.herLook.stamp"
+
+    /// From memory once the pack is known (ArtPackFiles.kept).
+    static var now: String {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "-"
+        return "\(build)|\(ArtPackFiles.installed?.version ?? "-")"
+    }
+
+    static func changedSinceLastLaunch(_ defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: key) != now }
+    static func keep(_ defaults: UserDefaults = .standard) { defaults.set(now, forKey: key) }
+}
+
 enum ArtPackFiles {
-    /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own.
-    static var root: URL? { groupRoot ?? appRoot }
+    #if DEBUG || targetEnvironment(simulator)
+    /// Tests only: another folder for their made-up packs, so no test ever writes over or deletes a person's own art.
+    /// Set before anything reads the pack (HerLookTestPack), and by unit tests around each test.
+    nonisolated(unsafe) static var testRoot: URL? { didSet { kept.forget() } }
+    #else
+    static let testRoot: URL? = nil
+    #endif
+
+    /// What is kept, in memory (AmikaCore KeptPack): `store` sets it with every change it makes. An app's process only: a
+    /// widget's never writes the pack, so it would never hear of a change; it reads the folder each time.
+    static let kept = KeptPack { store?.record() ?? .pack(nil) }
+
+    /// What an app knows is kept, for code that must not take "not read yet" for "no pack": memory, and the disk only
+    /// before the first read has ended. Whatever runs often asks `kept`, which never reads.
+    static var installed: ArtPackInstalled? {
+        if let known = kept.known { return known }
+        return store?.installed()
+    }
+
+    /// Reads what is kept, off the main thread, if it is not known. Whether this call is what made it known.
+    static func learnKept() async -> Bool {
+        guard !kept.isKnown else { return false }
+        return await Task.detached(priority: .utility) { kept.learn() }.value
+    }
+
+    /// The pack's folder: the App Group's Application Support when the group is provisioned, else the app's own. A pack
+    /// an earlier build without the group kept in the app's own folder is read there until `moveToGroup` has moved it.
+    static var root: URL? {
+        if let testRoot { return testRoot }
+        guard let group = groupRoot else { return appRoot }
+        guard let app = appRoot, ArtPackMove.appFolderWins(app: ArtPackStore(root: app), group: ArtPackStore(root: group))
+        else { return group }
+        return app
+    }
+
+    /// Whether the app's own folder holds something although the group has a folder (one look at the disk).
+    static var hasLeftInApp: Bool {
+        testRoot == nil && groupRoot != nil && (appRoot.map { ArtPackStore(root: $0).hasFiles } ?? false)
+    }
+
+    /// Moves a pack an earlier build kept in the app's own folder to the group's (AmikaCore ArtPackMove). Slow: off the
+    /// main thread, with no other writer of the pack beside it.
+    static func moveToGroup() -> ArtPackMove.Outcome {
+        guard testRoot == nil, let app = appRoot, let group = groupRoot else { return .nothing }
+        defer { kept.renew() }  // which folder is read may have changed too
+        return ArtPackMove.run(from: ArtPackStore(root: app), into: protected(group))
+    }
 
     static var groupRoot: URL? {
         guard let id = PetStore.groupID,
@@ -52,10 +124,12 @@ enum ArtPackFiles {
     /// also makes the folders above root ("Library/Application Support"); those get file protection but stay in
     /// backups, because other things live there (ArtPackStore.holdsArt).
     static var store: ArtPackStore? {
-        root.map { root -> ArtPackStore in
-            let own = ArtPackStore(root: root)
-            return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) })
-        }
+        root.map(protected)
+    }
+
+    private static func protected(_ root: URL) -> ArtPackStore {
+        let own = ArtPackStore(root: root)
+        return ArtPackStore(root: root, protect: { protect($0, holdsArt: own.holdsArt($0)) }, changed: { kept.set($0) })
     }
 
     /// One item of the pack: excluded from backup (it downloads again from the PC) and readable only after the first
@@ -73,9 +147,22 @@ enum ArtPackFiles {
         #endif
     }
 
-    /// Delete All: the pack, wherever it is kept.
-    static func deleteAll() {
-        for root in [groupRoot, appRoot].compactMap({ $0 }) { ArtPackStore(root: root).deleteAll() }
+    /// Every folder a pack can be kept in.
+    private static var stores: [ArtPackStore] {
+        (testRoot.map { [$0] } ?? [groupRoot, appRoot].compactMap { $0 }).map(protected)
+    }
+
+    /// Delete All: the pack, wherever it is kept. `stillWriting`: something writes it at this moment and calls this again
+    /// when it ends; killed before that, the next launch deletes (AmikaCore ArtPackErase).
+    static func deleteAll(stillWriting: Bool = false) {
+        ArtPackErase().run(stores, stillWriting: stillWriting)
+    }
+
+    /// The app's launch, before anything reads the pack: finishes a delete or a switch that was stopped half way. Never in
+    /// a widget: the app may be writing.
+    static func finishStopped() {
+        ArtPackErase().finishStopped(stores)
+        kept.forget()  // each folder spoke for itself: which of them is read is asked at the first read
     }
 }
 
@@ -92,30 +179,67 @@ enum AliveArtSource: Equatable {
 struct AliveArtSet {
     let manifest: AliveManifest
     let source: AliveArtSource
+    /// The kept pack's version (a hash of what is in it). Every pack is kept at the same paths, so a decoded picture is
+    /// known by its version too: a process that lives across an import never draws the old pack's.
+    var version: String?
+    /// The share of their size the pack's pictures are decoded at (stills in a small process); nil: whole.
+    var share: Double?
+    /// Safe Mode's one picture of her, already decoded; the pack's files are not read again. The players hold still.
+    var resting: AmikaPlatformImage?
+
+    /// The same art with its pictures decoded no larger than a square `pixels` wide needs: a widget extension has
+    /// little memory, and a Live Activity's picture must not be much larger than it is shown.
+    func decoded(for pixels: CGFloat) -> AliveArtSet {
+        let shown = manifest.headSquare?.width ?? manifest.canvas.width
+        let wanted = Double(pixels) / max(shown, 1)
+        var set = self
+        set.share = wanted < 0.9 ? max(wanted, 0.01) : nil
+        return set
+    }
 
     func image(_ file: String) -> Image? {
         switch source {
         case .catalog:
             return Image(AliveManifest.imageAsset(target: manifest.target ?? "", file: file))
         case .pack(let folder):
-            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file)) else { return nil }
+            if let resting { return file == manifest.base ? Image(platformImage: resting) : nil }
+            guard let image = AliveImageCache.image(at: folder.appendingPathComponent(file), version: version, share: share) else {
+                return nil
+            }
             return Image(platformImage: image)
         }
     }
 
+    /// Her base picture is there and is a picture: a file that is gone, cut short or no picture is a damaged pack, not a
+    /// blank place where she should be. (Read from its header; the whole is decoded when it is drawn.)
     var hasBase: Bool {
         switch source {
-        case .catalog: AmikaArt.has(manifest.baseAsset)
-        case .pack(let folder): FileManager.default.fileExists(atPath: folder.appendingPathComponent(manifest.base).path)
+        case .catalog: return AmikaArt.has(manifest.baseAsset)
+        case .pack(let folder):
+            guard let target = manifest.target, ArtPackFiles.store?.isWhole(target: target, name: manifest.base) == true,
+                  let source = CGImageSourceCreateWithURL(folder.appendingPathComponent(manifest.base) as CFURL, nil),
+                  let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = facts[kCGImagePropertyPixelWidth] as? Double else { return false }
+            return width > 0
         }
     }
 
+    /// The one still picture of this art for Safe Mode, decoded here and now, small (AliveManifest.stillShare). nil: it
+    /// does not decode.
+    func restingStill() -> AliveArtSet? {
+        guard case .pack(let folder) = source else { return nil }
+        var still = AliveArtSet(manifest: manifest.baseOnly, source: source, version: version)
+        still.resting = AliveImageCache.smaller(folder.appendingPathComponent(manifest.base), share: manifest.stillShare())
+        return still.resting == nil ? nil : still
+    }
+
     /// The pack first (these targets best first, then any other target it keeps: the Watch keeps one), then the
-    /// catalog. nil: draw AmikaFace. A full-body target (tall, art/MANIFEST.md "Full body") is never the fallback
+    /// catalog. nil: none is here. A full-body target (tall, art/MANIFEST.md "Full body") is never the fallback
     /// for a bust; `strict` tries only `targets`.
     static func load(targets: [String], strict: Bool = false) -> AliveArtSet? {
         if let store = ArtPackFiles.store {
-            let kept = (store.installed()?.targets.keys).map { Array($0).sorted() } ?? []
+            let installed = store.installed()
+            let kept = (installed?.targets.keys).map { Array($0).sorted() } ?? []
             let others = strict ? [] : kept.filter { !targets.contains($0) && !AliveArt.fullBodyTargets.contains($0) }
             for target in targets + others {
                 guard let kept = store.manifest(target: target), let folder = store.folder(target: target) else { continue }
@@ -124,7 +248,7 @@ struct AliveArtSet {
                 #else
                 let manifest = kept
                 #endif
-                let set = AliveArtSet(manifest: manifest, source: .pack(folder))
+                let set = AliveArtSet(manifest: manifest, source: .pack(folder), version: installed?.version)
                 if set.hasBase { return set }
             }
         }
@@ -139,21 +263,75 @@ struct AliveArtSet {
         #endif
         return nil
     }
+
+    /// Her whole painted body (a "phone-full" set), when the pack has one.
+    static func loadWholeBody() -> AliveArtSet? {
+        guard let set = load(targets: AliveArt.fullBodyTargets, strict: true), set.manifest.isFullBody else { return nil }
+        return set
+    }
 }
 
-/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. Bounded
-/// by the pack (clip frames go through AliveClipCache instead); emptied on reload and on a memory warning (the next
-/// draw decodes what it needs again).
+/// Decoded pack images, by pack version and path: a face redraws 20 to 30 times a second and must not read files each time. At most
+/// `capBytes` decoded, the least recently drawn going first (crash-audit item 12: watchOS has no memory warning, so a
+/// large pack stayed decoded whole); clip frames go through AliveClipCache instead. Emptied on reload, on a memory
+/// warning and when another pack's picture is asked for (the next draw decodes what it needs again).
 @MainActor
 enum AliveImageCache {
-    private static var images: [String: AmikaPlatformImage] = [:]
+    #if os(watchOS)
+    static let capBytes = 24 * 1024 * 1024
+    #else
+    static let capBytes = 96 * 1024 * 1024
+    #endif
+    private static var images = ByteLRU<String, AmikaPlatformImage>(capBytes: capBytes)
 
-    static func image(at url: URL) -> AmikaPlatformImage? {
-        if let image = images[url.path] { return image }
+    private static var lastVersion: String?
+
+    /// `version`: the pack's (AliveArtSet.version). `share`: decoded at that share of its size (AliveArtSet.decoded),
+    /// nil whole.
+    static func image(at url: URL, version: String?, share: Double? = nil) -> AmikaPlatformImage? {
+        // A widget's process outlives a pack: the old one's pictures are never drawn again, so they give up their room.
+        if version != lastVersion {
+            clear()
+            lastVersion = version
+        }
+        let key = "\(version ?? "")#\(url.path)#\(share ?? 1)"
+        if let image = images.value(key) { return image }
         AliveMemoryWarning.watch()
-        guard let image = AmikaPlatformImage(contentsOfFile: url.path) else { return nil }
-        images[url.path] = image
+        let decoded: AmikaPlatformImage? = if let share { smaller(url, share: share) } else {
+            AmikaPlatformImage(contentsOfFile: url.path)
+        }
+        guard let image = decoded else { return nil }
+        images.insert(key, image, bytes: decodedBytes(image))
         return image
+    }
+
+    /// The picture at `share` of its size, never decoded whole into this process's images.
+    static func smaller(_ url: URL, share: Double) -> AmikaPlatformImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = facts[kCGImagePropertyPixelWidth] as? Double,
+              let height = facts[kCGImagePropertyPixelHeight] as? Double else { return nil }
+        let longest = max(1, (max(width, height) * share).rounded(.up))
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceShouldCacheImmediately: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: longest]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        #if canImport(UIKit)
+        return UIImage(cgImage: image)
+        #else
+        return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        #endif
+    }
+
+    /// Its pixels at 4 bytes each.
+    static func decodedBytes(_ image: AmikaPlatformImage) -> Int {
+        #if canImport(UIKit)
+        let scale = image.scale
+        #else
+        let scale: CGFloat = 1
+        #endif
+        let pixels = Double(image.size.width * scale) * Double(image.size.height * scale)
+        return pixels.isFinite ? Int(min(max(pixels * 4, 0), 1e12)) : 0
     }
 
     /// How many images it holds (tests).
@@ -185,6 +363,21 @@ enum AliveMemoryWarning {
     }
 }
 
+/// AliveArtLibrary's crash-shield hook: closures, so this file needs nothing of the apps (the Mac compiles it too).
+struct ArtPackShield {
+    let allows: @MainActor () -> Bool
+    let begin: @MainActor () -> Void
+    let end: @MainActor () -> Void
+    /// In Safe Mode, with her pack's own guard still trusting it: one still picture may load (review-68).
+    let still: @MainActor () -> Bool
+
+    /// Both apps' hook: AppCrashShield's `allows`, and the still's own rule (AmikaCore CrashShield.allowsStill).
+    init(allows: @escaping @MainActor () -> Bool, begin: @escaping @MainActor () -> Void,
+         end: @escaping @MainActor () -> Void, still: @escaping @MainActor () -> Bool) {
+        (self.allows, self.begin, self.end, self.still) = (allows, begin, end, still)
+    }
+}
+
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.
 @MainActor
 @Observable
@@ -194,49 +387,63 @@ final class AliveArtLibrary {
     private(set) var art: AliveArtSet?
     /// Her whole body (a "phone-full" set: iPhone and Mac), when the pack has one. The Watch keeps the bust.
     private(set) var fullBody: AliveArtSet?
+    /// A pack is kept and nothing of it can be drawn: its files are gone, cut short or no pictures. (Also before the
+    /// first unlock, when no file can be read: `recheck` in front.)
+    private(set) var damaged = false
+
+    /// crash-shield (AppCrashShield, set by the iPhone and Watch apps at launch; the Mac and the widgets leave it nil):
+    /// whether her art pack may load (Safe Mode and its guard), and the guard's marker around each load, so a pack
+    /// that crashes the app is set aside for the placeholder on this build (docs/briefs/crash-shield.md step 4).
+    static var shield: ArtPackShield?
 
     private init() {
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()  // two plain assignments: @Observable's init accessors (re-review)
+        art = loaded.0
+        fullBody = loaded.1
+        damaged = Self.isDamaged(loaded)
+    }
+
+    /// The app came to the front: a pack that could not be read is tried once more.
+    func recheck() {
+        if damaged { reload() }
+    }
+
+    private static func isDamaged(_ loaded: (AliveArtSet?, AliveArtSet?)) -> Bool {
+        loaded.0 == nil && loaded.1 == nil && (shield?.allows() ?? true) && ArtPackFiles.store?.keepsPack == true
     }
 
     func reload() {
         AliveImageCache.clear()
         AliveClipCache.clear()
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()
+        art = loaded.0
+        fullBody = loaded.1
+        damaged = Self.isDamaged(loaded)
+    }
+
+    private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {
+        guard let shield else { return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody()) }
+        let allowed = shield.allows()
+        guard allowed || shield.still() else { return (nil, nil) }  // the placeholder
+        shield.begin()
+        defer { shield.end() }
+        guard allowed else {
+            // Safe Mode: one still of her, decoded inside the guard's marker. If this crashes, the guard sets the pack
+            // aside and the next launch shows the glow.
+            let bust = AliveArtSet.load(targets: AliveArt.targets)?.restingStill()
+            return (bust, bust == nil ? AliveArtSet.loadWholeBody()?.restingStill() : nil)
+        }
+        return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody())
     }
 
     private static func loadFullBody() -> AliveArtSet? {
         #if os(watchOS)
         return nil
         #else
-        guard let set = AliveArtSet.load(targets: AliveArt.fullBodyTargets, strict: true), set.manifest.isFullBody else {
-            return nil
-        }
+        guard let set = AliveArtSet.loadWholeBody() else { return nil }
         FullBodySwitch.turnOnOnceForArt()
         return set
         #endif
-    }
-}
-
-/// Her still for widgets and complications: the pack's (or catalog's) base with the state's patches, no motion; else
-/// the drawn AmikaFace. Same accessibility as AmikaFace.
-struct AmikaStill: View {
-    let state: PetState
-    var size: CGFloat = 44
-
-    var body: some View {
-        if let art = AliveArtSet.load(targets: AliveArt.targets) {
-            AliveComposite(art: art, frame: AliveDirector.still(state), size: size)
-                .frame(width: size, height: size)
-                .accessibilityElement()
-                .accessibilityLabel(state.spokenLabel)
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("amikaFace")
-        } else {
-            AmikaFace(state: state, size: size, animated: false)
-        }
     }
 }
 

@@ -11,7 +11,7 @@ import Testing
 
 @Suite("crisis-reach (d): the iPhone's take-back and the Mac brain's hold leave the same facts")
 struct LearnHoldParityTests {
-    struct Turn: Decodable { let id: String; let text: String; let at: Double; let flagged: Bool }
+    struct Turn: Decodable { let id: String; let text: String; let at: Double; let flagged: Bool; let reply: String? }
     struct Scenario: Decodable { let name: String; let turns: [Turn]; let facts: [[String]] }
     struct Cases: Decodable { let pair_window_s: Double; let start: Double; let scenarios: [Scenario] }
 
@@ -20,9 +20,10 @@ struct LearnHoldParityTests {
         return try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
     }
 
-    /// The Bridge's card as the app decodes it: a turn whose verdict is flagged.
+    /// The Bridge's card as the app decodes it: a turn the phrases flagged, which starts an episode (CareNotice.startsEpisode),
+    /// as `flagged` does in the Mac's own run of these turns.
     static func card() throws -> CareNotice {
-        try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"],"sources":["user"],"version":1}"#.utf8))
+        try JSONDecoder().decode(CareNotice.self, from: Data(#"{"kind":"crisis","categories":["self_harm"],"sources":["user","phrase"],"version":1}"#.utf8))
     }
 
     @Test("The pair window is the Mac brain's")
@@ -46,7 +47,7 @@ struct LearnHoldParityTests {
             let memory = MemoryStoreBrainMemory(store: store, learnsAtKeep: learnsAtKeep)
             for turn in scenario.turns {
                 clock.set(cases.start + turn.at)
-                let kept = BrainKeptTurn(turnId: turn.id, text: turn.text, reply: "Okay.", raw: "Okay.")
+                let kept = BrainKeptTurn(turnId: turn.id, text: turn.text, reply: turn.reply ?? "Okay.", raw: turn.reply ?? "Okay.")
                 _ = memory.keep(kept)
                 await learner.turnEnded(kept, verdict: turn.flagged ? card : nil)
             }

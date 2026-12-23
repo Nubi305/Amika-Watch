@@ -19,6 +19,7 @@ final class HomeFullBodyUITests: XCTestCase {
                                "-AmikaHour", "14", "-AmikaUITestFullBodyPack"]
             + (size.map { ["-AmikaUITestHomeSize", $0] } ?? [])
         app.launch()
+        SystemAlert.answer()
         return app
     }
 

@@ -66,6 +66,6 @@ import Testing
         let answer = try RouteMirrorTests.body(of: "answerOnIPhone", in: model)
         #expect(answer.contains("extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,"))
         // phone-look: her own path also carries what her eyes saw (empty on a turn with no picture)
-        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false) + sharedNotes + lookExtra, turnId: id)"))
+        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false) + today + sharedNotes + lookExtra, turnId: id, tones: tones)"))
     }
 }

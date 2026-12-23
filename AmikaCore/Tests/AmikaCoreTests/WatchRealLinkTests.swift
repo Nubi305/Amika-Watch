@@ -432,14 +432,18 @@ struct ReplyPartsTests {
     @Test func theStreamsFirstPartCarriesTheVerdict() {
         var relay = StreamRelay(id: "t", sessionId: "s")
         relay.screened = ReplyScript.care
-        let first = relay.consume(.text("Hi there, "), now: 1)
+        let held = relay.consume(.text("Hi there, "), now: 1)  // message E: her words wait until they are whole and checked
+        let first = relay.consume(.done(StreamDone(text: "Hi there, you.")), now: 1)
+        #expect(held.isEmpty && !first.contains { $0.textChunk.contains("Hi there") })
         #expect(!first.isEmpty && first.allSatisfy { $0.care?.showsCard == true })
         var plain = StreamRelay(id: "u", sessionId: "s")
         #expect(plain.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil })
         var off = StreamRelay(id: "v", sessionId: "s")
         off.screened = ReplyScript.care
         off.crisisCard = false
-        #expect(off.consume(.text("Hello. "), now: 1).allSatisfy { $0.care == nil }, "the switch off: no card")
+        _ = off.consume(.text("Hello. "), now: 1)
+        let cardless = off.consume(.done(StreamDone(text: "Hello.")), now: 1)
+        #expect(!cardless.isEmpty && cardless.allSatisfy { $0.care == nil }, "the switch off: no card")
     }
 
     /// The old stream (care on the last chunk alone): what the ledger and the Watch still do with it. A card once
@@ -500,7 +504,7 @@ extension ReplyLedger.Resend {
 struct ReplyScript {
     static let wholeText = "Hi there, it's a made-up line."
     static let oneLine = "Just one made-up line."
-    static let care = CareNotice(categories: [.selfHarm])
+    static let care = CareNotice(categories: [.selfHarm], sources: ["phrase"])
     var onePart = false
     /// 38-8: a stop phrase took the turn: its one message is the iPhone's StopEnding (no text, no voice, no card).
     var stopEnding = false

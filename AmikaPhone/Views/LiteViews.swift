@@ -36,8 +36,9 @@ struct LiteSettingsSection: View {
             if PhoneOnlyWording.showsLiteMacRows(macPaired: model.macPaired) {
                 LabeledContent("Lite turns queued", value: "\(model.liteHistory.pending.count)")
             }
-            // The Kokoro voice and the barge-in VAD (LiteVoice): ~96 MB, in the app (phone-ship). A stock voice, not hers:
-            // it is never called her voice (docs/briefs/own-voice.md).
+            // The Kokoro voice (LiteVoice): about 95 MB, downloaded with her mind, or here on its own when the Mac is her
+            // brain (ipa-room); the barge-in VAD is in the app. A stock voice, not hers: never called her own voice
+            // (docs/briefs/own-voice.md).
             LabeledContent(LiteText.voiceRow, value: voice.status)
                 .accessibilityIdentifier("liteVoiceStatus")
             if let heard = voice.lastHeard {
@@ -46,13 +47,17 @@ struct LiteSettingsSection: View {
             }
             if voice.guardState.disabled {
                 Button("Use the Kokoro voice again") { voice.reenable() }
+            } else if voice.downloading {
+                Button("Pause") { MindDownload.shared.pause() }
+                    .accessibilityIdentifier("liteVoicePause")
             } else if !voice.voiceReady || !voice.vadReady {
-                // Only a build without the bundled voice gets here (phone-ship): the pinned files, no Mac needed.
-                Button(voice.downloading ? "Downloading..." : "Download the Kokoro voice") {
+                // Her voice on its own (about 95 MB): the pinned files, no Mac needed; the Bridge only if those fail.
+                Button(VoiceDownloadText.downloadAlone(bytes: voice.missingBytes)) {
                     Task { await voice.download(bridge: try? model.client()) }
                 }
-                .disabled(voice.downloading)
                 .accessibilityIdentifier("liteVoiceDownload")
+                Text(VoiceDownloadText.aloneNote).font(.footnote).foregroundStyle(.amikaText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if ProcessInfo.processInfo.arguments.contains("-AmikaVoiceCheck") {
                 Button("Say a test line") {
@@ -76,7 +81,7 @@ struct LiteSettingsSection: View {
                     Button("Cancel", role: .cancel) {}
                 }
         } header: {
-            Text("Lite Amika")
+            Text("Lite Amika").foregroundStyle(.amikaText)
         } footer: {
             Text("\(model.macPaired ? "When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back." : "Until her full mind is ready, a short on-device Amika answers on this iPhone. No memory, no tools.") Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) With Stop her when I talk on, while she speaks this iPhone's mic listens only for when you start talking. It is off at first: her own voice can still stop her in a quiet room.").foregroundStyle(.amikaText)
         }

@@ -69,9 +69,9 @@ struct TurnAnswererTests {
     }
 
     @Test func theSettingSaysBiggerBrainOnceHerMindIsHere() {
-        #expect(BrainSetting.mac.title(herMind: true) == "Bigger brain (Mac)")
-        #expect(BrainSetting.mac.title(herMind: false) == "Mac" && BrainSetting.auto.title(herMind: true) == "Auto")
-        #expect(BrainSetting.auto.explanation(herMind: false) == BrainSetting.auto.explanation)
+        // said under the picker; the picker's own word is "Mac" (the long label was cut)
+        #expect(BrainSetting.mac.explanation(herMind: true, macPaired: true).contains("bigger brain"))
+        #expect(BrainSetting.auto.explanation(herMind: false, macPaired: true) == BrainSetting.auto.explanation)
         #expect(BrainChoice(brain: .iPhone, reason: .herMind).line == "iPhone: her own mind is on this iPhone")
     }
 }
@@ -235,7 +235,7 @@ struct BrainOnIPhoneMadeTests {
     /// turn settles, her memory closes, the file comes in, her turn is made again. No restart: the next turn's prompt
     /// holds what only the file knew, and nothing of the memory it replaced.
     @Test func afterAnImportHerNextTurnAnswersFromTheFile() async throws {
-        let clock = { BrainClock(year: 2026, month: 12, day: 3, hour: 19) }
+        let clock: @Sendable () -> BrainClock = { BrainClock(year: 2026, month: 12, day: 3, hour: 19) }
         let model = ReplayModel()
         let there = try BrainMemoryStoreTests.store()
         let before = BrainOnIPhone.turn(persona: try persona(), store: there, model: model, screen: BrainPhraseScreen(), clock: clock)

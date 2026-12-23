@@ -7,7 +7,8 @@ notification) and the app traps. The compiler does not catch it; testkit/Isolati
 Whether a given SDK parameter is `@Sendable` cannot be read here, so the rule is on the shape: mark the literal
 `@Sendable` (it then hops to the main actor itself), or put a reviewed `// isolation: <reason>` comment on the line.
 
-It also fails on `@preconcurrency` conformances in @MainActor types (the delegate version of the same trap).
+It also fails on a default that makes a main-actor object and awaits on the main actor inside (lint_defaults), and
+on `@preconcurrency` conformances in @MainActor types (the delegate version of the same trap).
 
 What counts as @MainActor code here: a type or function marked `@MainActor`, an extension of such a type, a SwiftUI
 View / App / Scene / ViewModifier / Widget or a UIKit view (controller), and a closure opened with `@MainActor in`.
@@ -34,14 +35,23 @@ CALLS = [
     "evaluatePolicy", "reverseGeocodeLocation", "geocodeAddressString",                          # LocalAuthentication, CoreLocation
     "requestFullAccessToEvents", "requestWriteOnlyAccessToEvents", "fetchReminders",             # EventKit
     "readValue", "writeValue", "executeActionSet",                                               # HomeKit
+    # Ours: AmikaCore keeps these closures and calls them on her turn's thread (crash-hunt, F-crash-27800: build 28
+    # trapped in BrainMindModel.stream calling makeRequest made in PhoneHerMind.prepareIfReady).
+    "BrainMindModel", r"BrainOnIPhone\.turn",
+    # PhoneMindFiles.deleteAll calls each registered forget; both callers are @MainActor today, so this is hardening
+    # (crash-read sweep, site 4; review-59).
+    r"PhoneMindFiles\.register",
 ]
 # `add(` is too common a name: only when the statement is about notifications.
-NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*\.add\s*\($")
+# The chain may break across lines (crash-audit item 1: `UNUserNotificationCenter.current()` then `.add(` on the next).
+NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*(?:\n[ \t]*(?=\.)[^\n;]*)*\.add\s*\($")
 CALL = re.compile(r"(?<![\w])(?:" + "|".join(CALLS) + r")\s*\($")
 # Handler properties the framework calls on its own queue.
 HANDLERS = re.compile(r"\b(pathUpdateHandler|stateUpdateHandler|browseResultsChangedHandler|viabilityUpdateHandler|"
                       r"betterPathUpdateHandler|newConnectionHandler|interruptionHandler|invalidationHandler|"
-                      r"stoppedHandler|resetHandler|expirationHandler)\s*=\s*$")
+                      r"stoppedHandler|resetHandler|expirationHandler|"
+                      # Ours: MindLlamaEngine calls it on her reply's thread (crash-hunt review).
+                      r"onPrefixSaved)\s*=\s*$")
 
 MAIN_ACTOR_BASES = re.compile(r"\b(View|App|Scene|ViewModifier|Widget|WidgetBundle|UIViewController|UIView|"
                               r"UIViewRepresentable|UIViewControllerRepresentable|WKInterfaceObjectRepresentable|"
@@ -260,15 +270,106 @@ def lint_source(path: str, source: str, known: set[str]) -> list[str]:
     return problems
 
 
+# The F-crash-27800 shape seen from the side that keeps the closure (crash-hunt): a type the compiler does not check
+# (`@unchecked Sendable`), or a `nonisolated(unsafe)` variable, holding a closure that is neither `@Sendable` nor
+# `@MainActor`. A literal handed to it from @MainActor code is inferred main-actor isolated, and the trap waits for the
+# first call from another thread (BrainMindModel.makeRequest, called on her reply's thread: build 28).
+UNCHECKED_DIRS = APP_DIRS + ["AmikaCore/Sources", "AmikaCore/MindLlama/Sources"]
+UNCHECKED_TYPE = re.compile(r"\b(?:class|struct|enum|extension)\s+[^{;]*?@unchecked\s+Sendable\b[^{;]*\{")
+FUNCTION_TYPE = r"\(?\s*((?:@\w+\s+)*)\((?:[^()]|\([^()]*\))*\)\s*(?:async\s+)?(?:throws\s+)?->"
+STORED_CLOSURE = re.compile(r"^[ \t]*(?:(?:public|private|fileprivate|internal|open|static|final|lazy|weak|"
+                            r"nonisolated\(unsafe\)|private\(set\)|public\(set\))\s+)*(?:let|var)\s+(\w+)\s*:\s*"
+                            + FUNCTION_TYPE, re.M)
+UNSAFE_CLOSURE = re.compile(r"\bnonisolated\(unsafe\)\s+(?:(?:public|private|fileprivate|internal|static)\s+)*"
+                            r"var\s+(\w+)\s*:\s*\[?\s*" + FUNCTION_TYPE)
+
+
+def lint_kept_closures(path: str, source: str) -> list[str]:
+    code = strip(source)
+    lines = source.split("\n")
+    found: dict[int, str] = {}
+    for match in UNCHECKED_TYPE.finditer(code):
+        brace = match.end() - 1
+        body = code[brace:matching_brace(code, brace)]
+        for stored in STORED_CLOSURE.finditer(body):  # members only: a local `let` in a method is not kept
+            if body[:stored.start()].count("{") - body[:stored.start()].count("}") == 1:
+                found[code.count("\n", 0, brace + stored.start(1)) + 1] = stored.group(1)
+    for unsafe in UNSAFE_CLOSURE.finditer(code):
+        found[code.count("\n", 0, unsafe.start(1)) + 1] = unsafe.group(1)
+    problems = []
+    for number, name in sorted(found.items()):
+        line = lines[number - 1]
+        attributes = re.search(r":\s*\[?\s*\(?\s*((?:@\w+\s+)*)\(", line)
+        if attributes and re.search(r"@(Sendable|MainActor)\b", attributes.group(1)):
+            continue
+        if COMMENT.search(line) or (number > 1 and COMMENT.search(lines[number - 2])):
+            continue
+        problems.append(f"{path}:{number}: `{name}` keeps a closure in a type the compiler does not check, and it is not "
+                        "@Sendable (F-crash-27800: one made in @MainActor code traps when called off the main thread; "
+                        "mark the type `@Sendable` or `@MainActor`, or add `// isolation: <reason>`)")
+    return problems
+
+
+# A default (a property's, `lazy` and `static` too, or a parameter's) that makes a main-actor object and, in a
+# `@MainActor in` closure inside it, awaits: "default argument cannot be both main actor-isolated and nonisolated".
+# Swift 6.2 says it for exactly that pair (either alone compiles), and Linux never builds the app files: Compiles
+# 50884777287 and 51038705817 failed on it. Make the object in init instead.
+CORE_DIR = "AmikaCore/Sources"
+DEFAULT_CALL = re.compile(r"(?<![=!<>+\-*/&|])=\s*(?:try[?!]?\s+)?((?:\w+\.)*)(\w+)(?=\s*[({])")
+MAIN_ACTOR_CLOSURE = re.compile(r"\{\s*@MainActor\b[^{}\n]*\bin\b")
+
+
+def in_type_body(code: str, offset: int) -> bool:
+    """Is `offset` directly in a type's body (its members and their parameters), not in a function or an accessor?"""
+    depth = 0
+    for k in range(offset - 1, -1, -1):
+        if code[k] == "}":
+            depth += 1
+        elif code[k] == "{":
+            if depth == 0:
+                header = code[max(code.rfind(c, 0, k) for c in "{}") + 1:k]
+                kind, function = TYPE_DECL.search(header), FUNC_DECL.search(header)
+                return bool(kind) and (not function or kind.start(2) > function.start())
+            depth -= 1
+    return False
+
+
+def lint_defaults(path: str, source: str, known: set[str]) -> list[str]:
+    code = strip(source)
+    problems = []
+    for match in DEFAULT_CALL.finditer(code):
+        name = match.group(2) if match.group(2) != "init" else match.group(1).rstrip(".").split(".")[-1]
+        if name not in known or not in_type_body(code, match.start()):
+            continue
+        k = match.end()
+        while code[k] in " \t\n":
+            k += 1
+        closures = closures_of_call(code, k) if code[k] == "(" else [k]
+        bodies = [code[brace:matching_brace(code, brace) + 1] for brace in closures]
+        if any(re.search(r"\bawait\b", body[found.start():matching_brace(body, found.start())])
+               for body in bodies for found in MAIN_ACTOR_CLOSURE.finditer(body)):
+            problems.append(f"{path}:{code.count(chr(10), 0, match.start(2)) + 1}: a default that makes the main-actor "
+                            f"`{name}` and awaits in a `@MainActor in` closure: Apple's compiler refuses it (Compile "
+                            "51038705817; make it in init)")
+    return problems
+
+
 def lint(root: Path) -> list[str]:
     sources = {}
     for directory in APP_DIRS:
         for path in sorted((root / directory).rglob("*.swift")) if (root / directory).is_dir() else []:
             sources[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
     known = main_actor_types({path: strip(text) for path, text in sources.items()})
+    core = {path.as_posix(): strip(path.read_text(encoding="utf-8")) for path in sorted((root / CORE_DIR).rglob("*.swift"))}
+    made = known | main_actor_types(core)
     problems = []
     for path, text in sources.items():
         problems += lint_source(path, text, known)
+        problems += lint_defaults(path, text, made)
+    for directory in UNCHECKED_DIRS:
+        for path in sorted((root / directory).rglob("*.swift")) if (root / directory).is_dir() else []:
+            if ".build" not in path.parts:
+                problems += lint_kept_closures(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
     return problems
 
 

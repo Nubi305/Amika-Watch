@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The iPhone's model files, in one manifest: PhoneModels/phone_models.json (docs/briefs/phone-ship.md item 1).
 
-Each model has a name, version, licence, how it reaches the iPhone (bundled in the .ipa, or downloaded by the app)
+Each model has a name, version, licence, how it reaches the iPhone (bundled in the .ipa, or downloaded by the app:
+her mind and, since ipa-room, her Kokoro voice)
 and its files, each with URL, SHA-256 and size. The voice and VAD files are the Bridge's own pins
 (amika-watch-bridge/bridge/model_manifest.json): this script writes them from it and `check` fails when the two
 disagree. Her mind (phone-bakeoff picks it) is filled in with `set-file`. The crisis screen is built in CI, not
@@ -12,7 +13,8 @@ entry has no URL, only `built_by`, and its name, size and SHA-256 are AmikaCore 
     python3 .github/scripts/phone_models.py write               regenerate the manifest from the Bridge's
     python3 .github/scripts/phone_models.py check               exit 1 on any problem (CI and check_all run it)
     python3 .github/scripts/phone_models.py fetch DIR           download every bundled file into DIR, SHA-256 checked
-                                                                (the built screen must be there; --without-built skips it)
+                                                                (the built screen must be there; --without-built skips it);
+                                                                first removes any file in DIR that is not a bundled one
     python3 .github/scripts/phone_models.py table [IPA]         the per-asset table (Markdown); with an .ipa, measured
     python3 .github/scripts/phone_models.py set-file MODEL --url U --sha256 H --size N --licence L [--licence-url U]
 
@@ -50,13 +52,17 @@ KOKORO_LICENCE = "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2
 SILERO_LICENCE = "https://huggingface.co/FluidInference/silero-vad-coreml"
 
 # What the Bridge's manifest does not say: names, licences, delivery. Groups are the Bridge's (LiteModelGroup).
+# Her Kokoro voice is downloaded, not bundled (ipa-room, the lead's ruling): it took the .ipa over the 200 MB bar, and
+# she speaks only with an on-device mind, which downloads after install anyway, so her voice comes with it (or on its
+# own when the Mac is her brain). The VAD, the crisis screen and the meaning factors stay bundled: crisis screening
+# works the moment the app is installed, with nothing downloaded (R-022).
 MODELS = [
     {"id": "kokoro_ane", "name": "Kokoro 82M voice (Core ML, Neural Engine)", "role": "voice",
-     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_ane"},
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "downloaded", "bridge_group": "kokoro_ane"},
     {"id": "kokoro_g2p", "name": "Kokoro G2P (letters to phonemes)", "role": "voice",
-     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_g2p"},
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "downloaded", "bridge_group": "kokoro_g2p"},
     {"id": "kokoro_lexicon", "name": "Kokoro US English lexicon", "role": "voice",
-     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "bundled", "bridge_group": "kokoro_lexicon"},
+     "licence": "Apache-2.0", "licence_url": KOKORO_LICENCE, "delivery": "downloaded", "bridge_group": "kokoro_lexicon"},
     {"id": "silero_vad", "name": "Silero VAD v6.2.1 (Core ML)", "role": "vad",
      "licence": "MIT", "licence_url": SILERO_LICENCE, "delivery": "bundled", "bridge_group": "silero_vad"},
 ]
@@ -65,6 +71,11 @@ PENDING = [
     {"id": "mind", "name": "Her mind (GGUF; phone-bakeoff picks the file)", "role": "mind", "licence": "",
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
+    # mind-up (docs/MIND_UP.md): the new mind offered beside her current one, chosen in Settings (AmikaCore
+    # HerMindChoice; the default stays the current one). Its own file, so choosing back needs no download.
+    {"id": "mind_new", "name": "Her new mind (GGUF; mind-up picks the file)", "role": "mind", "licence": "",
+     "licence_url": "", "delivery": "downloaded", "owner": "mind-up", "pending": True,
+     "files": [{"local": "mind-new/model.gguf", "url": "", "sha256": "", "size": 0}]},
     # voice-turns: Smart Turn v3.2 (BSD-2-Clause), the end-of-turn judge (AmikaCore TurnEnd). Hugging Face has it as
     # ONNX only (pipecat-ai/smart-turn-v3@f766f81d, smart-turn-v3.2-cpu.onnx, 8,679,182 bytes); the app runs Core ML,
     # so its file is filled in with `set-file` once a Core ML build is on Hugging Face. Until then the iPhone ends a
@@ -242,6 +253,26 @@ def redirect_allowed(url: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in ("hf.co", "huggingface.co"))
 
 
+def prune(manifest: dict, dest: Path) -> list[str]:
+    """Removes every file under dest that is not a bundled file of the manifest, and returns their paths (relative).
+    The folder is copied into the app whole (project.yml), so a file left from an older manifest (her Kokoro voice
+    before ipa-room, from a cache or a local fetch) would ship without anyone choosing it."""
+    keep = {f["local"] for f in bundled_files(manifest)}
+    removed = []
+    if not dest.is_dir():
+        return removed
+    for path in sorted(dest.rglob("*")):
+        if path.is_file() or path.is_symlink():
+            local = path.relative_to(dest).as_posix()
+            if local not in keep:
+                path.unlink()
+                removed.append(local)
+    for path in sorted((p for p in dest.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(path.iterdir()):
+            path.rmdir()
+    return removed
+
+
 def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen, built: bool = True) -> int:
     """Downloads every bundled file into dest/<local>; a file already there with the right SHA-256 is kept. Any
     mismatch removes the file and exits 1: a wrong byte never reaches the .ipa. A built file (the crisis screen, the
@@ -333,6 +364,8 @@ def main(argv: list[str]) -> int:
             print(f"phone_models.json: ok ({sum(len(m['files']) for m in manifest['models'])} files)")
         return 1 if found else 0
     if args.cmd == "fetch":
+        for local in prune(manifest, Path(args.dest)):
+            print(f"removed {local}: not a bundled file of the manifest")
         total = fetch(manifest, Path(args.dest), built=not args.without_built)
         print(f"bundled model files in {args.dest}: {total} bytes ({total / 1e6:.1f} MB), SHA-256 checked")
         return 0

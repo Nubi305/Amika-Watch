@@ -19,7 +19,12 @@ final class MicPipeline: @unchecked Sendable {
     /// The run capturing now; nil between runs. Buffers outside a run are dropped.
     private var run: Int?
 
-    var onChunk: (@Sendable (Data, Int) -> Void)?
+    /// Under `lock`: the Lab swaps it on main while the tap thread calls it (crash-audit item 19).
+    var onChunk: (@Sendable (Data, Int) -> Void)? {
+        get { lock.withLock { chunkHandler } }
+        set { lock.withLock { chunkHandler = newValue } }
+    }
+    private var chunkHandler: (@Sendable (Data, Int) -> Void)?
     var onSilence: (@Sendable (Int) -> Void)?
     var onLevel: (@Sendable (Double, Int) -> Void)?
     /// The first buffer with a real sample came (the mic is live); once per run.
@@ -235,9 +240,9 @@ final class MicRecorder: @unchecked Sendable {
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
         guard let converter else { return }
-        let ratio = output.sampleRate / buffer.format.sampleRate
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+        // A 0 Hz buffer (a route change mid-tap) sizes nothing, where the division trapped (crash-audit item 10).
+        guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: buffer.format.sampleRate, to: output.sampleRate),
+              let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
         let input = OneShotInput(buffer)
         var error: NSError?
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
@@ -552,6 +557,11 @@ final class VoicePlayer: NSObject {
     private var finishedScheduling = false
     /// Bumped by reset(): a reply whose voice lookup ends after a stop is not spoken (speak waits for the lookup).
     private var speakTurn = 0
+    /// Crash-hunt (VoiceBound, as the iPhone's PhoneStreamVoice): a sentence the system voice drops without calling back
+    /// must not leave her Speaking until a Stop.
+    /// Made in init (a default may not both make a main-actor object and await on the main actor inside: Compile 51038705817, lint_isolation.py).
+    private let watch: VoiceWatch
+    private var reading: (text: String, rate: Float)?
     var onFinished: (@MainActor () -> Void)?
     var onFailed: (@MainActor () -> Void)?
     /// watch-real, reviewer round 30-7: told on every reset (a hold for a playback outside a turn lets go).
@@ -559,6 +569,12 @@ final class VoicePlayer: NSObject {
     var volume: Float = 1 { didSet { node.volume = volume } }
 
     override init() {
+        watch = VoiceWatch { seconds, fire in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(max(0, seconds)))
+                fire()
+            }
+        }
         super.init()
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: format)
@@ -566,6 +582,8 @@ final class VoicePlayer: NSObject {
     }
 
     func reset() {
+        watch.ended()
+        reading = nil
         node.stop()
         speech.stopSpeaking(at: .immediate)
         speakTurn += 1
@@ -614,7 +632,8 @@ final class VoicePlayer: NSObject {
             finishedScheduling = true
             VoiceMouth.shared.finish()
         }
-        if !node.isPlaying { node.play() }
+        // The engine can stop between the check above and here (a route change): play() on it raises (crash-audit 11).
+        if !node.isPlaying, engine.isRunning { node.play() }
         // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
         if isLast, scheduled <= 0 {
             VoiceMouth.shared.ended()
@@ -626,6 +645,8 @@ final class VoicePlayer: NSObject {
     /// The voice is looked up off main (SystemVoice): the lookup held main for 34 s on CI (lead run 47172303568).
     func speak(_ text: String, speed: VoiceSpeed) {
         let turn = speakTurn
+        reading = (text, speed.speechRate)
+        watchReading()  // the lookup is inside the bound
         SystemVoice.withEnglish { [weak self] voice in
             guard let self, self.speakTurn == turn else { return }  // stopped while the voice was looked up
             let utterance = AVSpeechUtterance(string: text)
@@ -638,6 +659,22 @@ final class VoicePlayer: NSObject {
 
     func stop() {
         reset()
+        onFinished?()
+    }
+
+    /// Arms the bound for what the system voice reads now; past it her voice is over and the turn goes on. One the
+    /// system holds paused (a call, Siri) is not stuck: it is given its time again.
+    private func watchReading() {
+        guard let reading else { return }
+        watch.start(VoiceBound.read(reading.text, rate: reading.rate)) { [weak self] in
+            guard let self else { return }
+            if self.speech.isPaused { self.watchReading() } else { self.stop() }
+        }
+    }
+
+    fileprivate func readingEnded() {
+        watch.ended()
+        reading = nil
         onFinished?()
     }
 
@@ -664,12 +701,18 @@ final class VoicePlayer: NSObject {
 
     func pauseForRoute() {
         if node.isPlaying { framesAtPause = playedFrames; node.pause() }
-        if speech.isSpeaking { speech.pauseSpeaking(at: .word) }
+        if speech.isSpeaking {
+            watch.ended()  // a paused sentence is not stuck; resume arms it again
+            speech.pauseSpeaking(at: .word)
+        }
     }
 
     /// Continues where she paused, on whatever output the system now uses (the Watch speaker).
     func resumeAfterRoute() {
-        if speech.isPaused { speech.continueSpeaking() }
+        if speech.isPaused {
+            watchReading()
+            speech.continueSpeaking()
+        }
         guard scheduled > 0 else { return }
         guard engine.isRunning else {  // a route change can stop the engine
             resumeWhenStarted = true
@@ -745,6 +788,6 @@ private final class EngineHandle: @unchecked Sendable {
 
 extension VoicePlayer: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.onFinished?() }
+        Task { @MainActor in self.readingEnded() }
     }
 }

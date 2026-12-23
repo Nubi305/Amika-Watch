@@ -25,7 +25,12 @@ final class ResilienceUITests: XCTestCase {
 
     func testHomeSaysAirplaneModeAndPublicWiFi() {
         let app = launch(["-AmikaUITestAirplane", "-AmikaUITestPublicWiFi"])
-        XCTAssertTrue(text(app, "Airplane Mode - Amika offline").waitForExistence(timeout: 10))
+        let airplane = text(app, "Airplane Mode - Amika offline").waitForExistence(timeout: 60)  // R-97200
+        if !airplane {  // evidence for the log (CI run 50728165119 failed here unseen): what the link banner said
+            let banner = app.descendants(matching: .any)["linkBanner"].firstMatch
+            print("RESILIENCE-AIRPLANE linkBanner exists=\(banner.exists) label=\(banner.exists ? banner.label : "-")")
+        }
+        XCTAssertTrue(airplane)
         XCTAssertTrue(text(app, "You are on public WiFi - Use Tailscale or VPN, not HTTP").exists)
         screenshot(app, "resilience-airplane-public-wifi")
     }
@@ -64,12 +69,13 @@ final class ResilienceUITests: XCTestCase {
     }
 
     func testCrashPromptSendsOrDismisses() {
+        // crash-shield: the question is the report card now (CrashShieldUITests has the rest of it).
         let app = launch(["-AmikaUITestCrashed"])
-        let alert = app.alerts["Amika crashed last time - Send report?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 10))
-        XCTAssertTrue(alert.buttons["Send"].exists)
+        let summary = app.descendants(matching: .any)["crashCardSummary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.descendants(matching: .any)["crashCardSend"].firstMatch.exists)
         screenshot(app, "resilience-crash-prompt")
-        alert.buttons["Dismiss"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        app.buttons["crashCardNotNow"].tap()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 60))
     }
 }

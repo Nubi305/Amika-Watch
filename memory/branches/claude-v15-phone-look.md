@@ -161,3 +161,18 @@ Changing the iPhone app's turn code (PhoneModel.swift, LookViews, ChatStatusBar)
 sleep 240; tail -5 <file> (unverified) (L2102), sleep 540; tail -3 <file> (unverified) (L2112) and sleep 595; grep -E ... <file> (unverified) ran and returned normal output, up to 598 s with a 620000 ms timeout. The blocked-sleep notes (F-tools-2504 and others) say chained sleeps are refused; in this session they were not. Verify before relying on either.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2102 agent","f8b42a70:L2112 agent","f8b42a70:L2124 agent","f8b42a70:L2473 agent"],"by":["claude-code"]} -->
+
+## F-merge-11600 batch68 into claude/v15-phone-look: 18 files conflict
+Merging origin/claude/v15-batch68 (7b971b613) into claude/v15-phone-look (3ce74c9) conflicted in 18 files. Hunk counts: PhoneModel.swift 5, ModelDownloads.swift 4, compile.yml 2, ModelFetch.swift 2, TurnDoorTests.swift 2, and one each in the other 11 files, including PhoneModels/phone_models.json, docs/KNOWN_ISSUES.md, docs/compile/REQUEST.md and PRIVACY.md. The manifest needs both the phone-look `eyes` entry and batch68's `mind_new` entry, so both were kept. Hunks were resolved one at a time with a helper script in the scratchpad (not in the repo). The merge was still uncommitted when the session ended.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L2641 tool","f8b42a70:L2652 tool","f8b42a70:L2667 tool","f8b42a70:L2730 agent"],"by":["claude-code"]} -->
+
+## F-tools-11601 Lead messages can reach a worker session hours late
+The lead's feature-freeze pause for claude/v15-phone-look was sent before the work finished but reached the session only about 2.5 hours later (ReadNotifications at 2026-12-23T15:05:09Z). By then the work was done. Check the notification's queued time before acting on it.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L2574 agent","f8b42a70:L2586 agent"],"by":["claude-code"]} -->
+
+## F-crisis-late-ruling-id-11600 The crisis-late ruling D-67001 is saved in the notes as D-27801
+The crisis-late worker's handoff refers to the lead's ruling as D-67001, and the notes store that ruling under D-27801. The crisis-late brief (docs/briefs/crisis-late.md) is cited with the same mapping: the lead's ruling D-67001, saved in the notes as D-27801. Look up D-27801 for the ruling, not D-67001.
+
+<!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L478 tool"],"by":["claude-code"]} -->

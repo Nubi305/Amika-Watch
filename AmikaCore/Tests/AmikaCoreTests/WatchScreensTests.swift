@@ -96,6 +96,12 @@ struct WatchScreensTests {
         #expect(TalkFailure.didNotHear.action == .retry)
         #expect(TalkFailure.tooSlow.action == .retry)
         #expect(TalkFailure.bridge("Bridge offline").action == .retry)
+        #expect(TalkFailure.linkLost(.notSent).action == .retry)
+        #expect(TalkFailure.linkLost(.unknown).action == nil)  // watch-alive: "not sure" asks for no second telling
+        // Retry is the Talk button, so neither her face nor a second button pushes the words under the clock.
+        #expect(!WatchTalkLayout.showsStage(.failed(.linkLost(.notSent))) && !WatchTalkLayout.showsStage(.failed(.linkLost(.unknown))))
+        #expect(!WatchTalkLayout.showsStage(.failed(.tooSlow)))
+        #expect(WatchTalkLayout.showsStage(.failed(.micDenied)) && WatchTalkLayout.showsStage(.idle) && WatchTalkLayout.showsStage(.listening(startedAt: 0)))
         #expect(TalkFailure.watchNotPaired.action == nil)  // spec 22.5: no retry
         #expect(TalkState.failed(.micDenied).failureAction == .typeInstead)
         #expect(TalkState.idle.failureAction == nil)
@@ -177,11 +183,12 @@ struct WatchScreensTests {
         #expect(tracker.status(threadId: "t1")?.text == "Not sent - Bridge offline")
         #expect(tracker.status(threadId: "t1")?.offersRetry == true)
         #expect(tracker.lastFailed?.text == "On my way" && tracker.lastFailed?.source == .gmail)
-        // The retry is a new reply for the same thread.
-        tracker.start(id: "r2", threadId: "t1", source: .gmail, text: "On my way", queued: false, now: 5)
+        // watch-link step 9: the iPhone said it did not send it, so the retry is the same text under a new id.
+        let retried = tracker.retry(threadId: "t1", queued: false, now: 5, newId: "r2")
+        #expect(retried?.id == "r2" && retried?.text == "On my way")
         #expect(tracker.lastFailed == nil)
-        let step8 = tracker.result(id: "r1", success: false, error: "late")
-        #expect(step8 == nil)  // the old id is gone
+        let stale = tracker.result(id: "r1", success: false, error: "late")
+        #expect(stale == nil)  // the old id is not this thread's reply any more
         let step9 = tracker.result(id: "r2", success: true, error: "")
         #expect(step9 == .sent)
         #expect(tracker.status(threadId: "t1")?.offersRetry == false)
@@ -189,17 +196,17 @@ struct WatchScreensTests {
         #expect(step10 == nil)  // not sent from here
     }
 
-    @Test func aReplyWithNoAnswerTimesOutIntoRetry() {
+    @Test func aReplyWithNoWordFromTheLinkEndsNotSureNeverNotSent() {
         var tracker = ReplyTracker()
         tracker.start(id: "r1", threadId: "t1", source: .outlook, text: "Yes", queued: false, now: 0)
         tracker.start(id: "r2", threadId: "t2", source: .gmail, text: "No", queued: true, now: 0)
-        let step11 = tracker.tick(now: ReplyTracker.timeout - 1)
+        let step11 = tracker.tick(now: ReplyTracker.linkBackstop - 1)
         #expect(!step11)
-        let step12 = tracker.tick(now: ReplyTracker.timeout)
+        let step12 = tracker.tick(now: ReplyTracker.linkBackstop)
         #expect(step12)
-        #expect(tracker.status(threadId: "t1") == .failed(ReplyTracker.noAnswer))
+        #expect(tracker.status(threadId: "t1") == .unsure)  // the link never said: it may have arrived
         #expect(tracker.status(threadId: "t2") == .queued)  // waits for the iPhone, however long
-        let step13 = tracker.tick(now: ReplyTracker.timeout + 1)
+        let step13 = tracker.tick(now: ReplyTracker.linkBackstop + 1)
         #expect(!step13)
         #expect(ReplyTracker.Status.failed("").text == "Not sent")
         tracker.clear()
@@ -412,6 +419,26 @@ struct WatchScreensTests {
         // Her words stay up from the first chunk until the next turn resets the stream.
         #expect(!WatchTalkLayout.showsStream(streamText: ""))
         #expect(WatchTalkLayout.showsStream(streamText: "Hi! "))
+    }
+
+    /// care-after: a crisis card that comes before any of her words has their room at once, on every Watch.
+    @Test func theCrisisCardHasHerWordsRoomBeforeAnyOfThem() throws {
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: true) == .card)
+        #expect(WatchTalkLayout.room(streamText: "", cardUp: false) == .lines)
+        #expect(WatchTalkLayout.room(streamText: "I'm", cardUp: true) == .words && WatchTalkLayout.room(streamText: "I'm", cardUp: false) == .words)
+        for screen in [197.0, 215, 224, 242, 248, 257] {
+            let visible = screen - 32
+            let words = WatchTalkLayout.streamMinHeight(screenHeight: screen, lineHeight: 18)
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible) >= words, "\(screen)")
+            #expect(WatchTalkLayout.cardRoom(visibleHeight: visible, extra: 20) >= 3 * 18, "with the Lite badge, \(screen)")
+            // the lines' layout: her 52 pt face, one 20 pt state line, the buttons and three gaps
+            print("WATCH-CARD screen \(Int(screen)) now \(Int(WatchTalkLayout.cardRoom(visibleHeight: visible))) before \(Int(visible - 52 - 20 - WatchTalkLayout.buttonRowHeight - 3 * AmikaSpacing.s))")
+        }
+        let talk = try #require(try DayContextWipeTests.source("AmikaWatch/Views/WatchViews.swift").components(separatedBy: "struct TalkView").last)
+        #expect(TurnCardsTests.inOrder(talk, ["WatchTalkLayout.room(streamText: model.streaming.text, cardUp: model.crisisCard != nil)",
+                                              "if room == .words {", "} else if room == .card, model.talk.state.failureAction == nil, let card = model.crisisCard {",
+                                              "CrisisCardView(card: card", "ForEach(Array(model.transcript", ".layoutPriority(1)",
+                                              "talkStateLabel"]) == nil)
     }
 
     @Test func homeButtonsAreAtLeast44PointsOnEveryWatch() {

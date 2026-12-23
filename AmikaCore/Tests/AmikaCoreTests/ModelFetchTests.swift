@@ -21,6 +21,15 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         case ignoreRange
         /// A 302 the client followed: the bytes come from this URL.
         case redirect(String)
+        /// As iOS hands a resumed download over: the whole file, its last answer a 206 for the rest only.
+        case resumedAs206
+        /// iOS never ran the transfer (URLSession's code, no bytes, no resume data).
+        case refuse(code: Int)
+        /// Cut after n more bytes with URLSession's code; resume data as a lost connection leaves it.
+        case fail(Int, code: Int, resumeData: Bool)
+        /// Asked to carry on, the server sends the file again from its first byte.
+        case sentFromZero
+        case status(Int)
     }
 
     init(body: Data) {
@@ -50,18 +59,34 @@ final class FakeModelServer: ModelTransport, @unchecked Sendable {
         let from = max(start, had)
         if case .cutAfter(let n, let withData) = step {
             count(n)
+            progress(from - start + n)
             throw ModelTransportError.interrupted(resumeData: withData ? Data("resume:\(from + n)".utf8) : nil)
         }
+        if case .refuse(let code) = step {
+            throw ModelTransportError.ended(resumed: had > 0, resumeData: nil, cancelled: false, code: code)
+        }
+        if case .fail(let n, let code, let withData) = step {
+            count(n)
+            progress(from - start + n)
+            throw ModelTransportError.ended(resumed: had > 0, resumeData: withData ? Data("resume:\(from + n)".utf8) : nil,
+                                            cancelled: false, code: code)
+        }
+        if case .status(let code) = step { throw ModelTransportError.http(code) }
         var end = body.count
         if case .shortFromZero(let n) = step { end = n }
         count(end - from)
-        progress(end - from)
+        if had > 0, case .sentFromZero = step { progress(end / 4) }
+        progress(end - start)  // as URLSession counts: what the file holds, a resume's earlier bytes too
         var bytes = body.subdata(in: start..<end)
         if case .corrupt = step { bytes[bytes.count / 2] ^= 0xff }
         let file = scratch.appendingPathComponent(UUID().uuidString)
         try bytes.write(to: file)
         var final: URL?
         if case .redirect(let target) = step { final = URL(string: target) }
+        if case .resumedAs206 = step {
+            start = ModelTransfer.start(status: 206, contentRange: "bytes \(from)-\(end - 1)/\(body.count)",
+                                        fileBytes: bytes.count, asked: 0)
+        }
         return ModelTransfer(file: file, startsAt: start, finalURL: final)
     }
 
@@ -197,14 +222,65 @@ struct ModelFetchTests {
     @Test func aResumedTransferThatFailsWithoutNewResumeDataWasRefused() {
         let data = Data([1, 2, 3])
         // Resumed, nothing handed back, not cancelled: the server refused the resume (start over).
-        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false) == .resumeRejected)
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: false, code: -1005) == .resumeRejected)
         // Resumed and cut again with new resume data: carry on from it.
-        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        #expect(ModelTransportError.ended(resumed: true, resumeData: data, cancelled: false, code: -1005) == .interrupted(resumeData: data))
         // Resumed and cancelled (pause, Delete All): not a refusal.
-        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: true, resumeData: nil, cancelled: true, code: -1005) == .interrupted(resumeData: nil))
         // A fresh or ranged transfer is never a refused resume.
-        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false) == .interrupted(resumeData: nil))
-        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false) == .interrupted(resumeData: data))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: -1005) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: data, cancelled: false, code: -1005) == .interrupted(resumeData: data))
+    }
+
+    /// bar-fix: a resumed download's file is kept, not fetched again (2.5 GB twice after a Resume, run 50983076882).
+    @Test func aResumedDownloadIsNotFetchedAgain() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let server = FakeModelServer(body: body)
+        server.script = [.cutAfter(50_000, resumeData: true), .resumedAs206]
+        let fetcher = Self.fetcher(manifest, file, dir, server)
+        #expect(await fetcher.run() == .interrupted)
+        #expect(await fetcher.run() == .ready(fetcher.target))
+        #expect(server.requests.count == 2)
+        #expect(server.sent == body.count)
+    }
+
+    @Test func whereAFinishedFileStarts() {
+        func start(_ status: Int, _ range: String?, _ bytes: Int?, asked: Int = 0) -> Int {
+            ModelTransfer.start(status: status, contentRange: range, fileBytes: bytes, asked: asked)
+        }
+        #expect(start(200, nil, 2_500) == 0)
+        #expect(start(206, "bytes 1000-2499/2500", 1_500, asked: 1_000) == 1_000)  // a Range request: only the rest
+        #expect(start(206, "bytes 1000-2499/2500", 2_500) == 0)  // resumed from the first byte: all of it
+        #expect(start(206, "bytes 1800-2499/2500", 1_500) == 1_000)  // a Range request, cut and resumed
+        #expect(start(206, "bytes 1000-2499/*", 2_500) == 0)
+        #expect(start(206, nil, 1_500, asked: 1_000) == 1_000 && start(206, "bytes */2500", 9, asked: 7) == 7)
+        #expect(start(206, "bytes 1000-2499/2500", nil) == 1_000 && start(206, "bytes 1000-2499/2500", 9_999) == 1_000)
+    }
+
+    /// bar-fix: a transfer iOS never ran ends with its own reason (the card then offers Try again), not as a pause.
+    @Test func aTransferTheSystemNeverRanFailsAndTheNextTryWorks() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let server = FakeModelServer(body: body)
+        server.script = [.refuse(code: -1)]
+        let fetcher = Self.fetcher(manifest, file, dir, server)
+        #expect(await fetcher.run() == .failed(.refused))
+        #expect(await fetcher.run() == .ready(fetcher.target))
+        // Paused with resume data, then refused: one fresh start is tried before it says so.
+        let (manifest2, file2, dir2) = Self.setup(body)
+        let second = FakeModelServer(body: body)
+        second.script = [.cutAfter(50_000, resumeData: true), .refuse(code: -997), .refuse(code: -997)]
+        let resumed = Self.fetcher(manifest2, file2, dir2, second)
+        #expect(await resumed.run() == .interrupted)
+        #expect(await resumed.run() == .failed(.refused))
+        #expect(second.requests.count == 3)
+        // A lost connection (-1005, -1009) stays a cut to resume; so does a pause.
+        for code in [-1005, -1009] {
+            #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: false, code: code) == .interrupted(resumeData: nil))
+        }
+        #expect(ModelTransportError.ended(resumed: false, resumeData: nil, cancelled: true, code: -999) == .interrupted(resumeData: nil))
+        #expect(ModelTransportError.ended(resumed: false, resumeData: Data([1]), cancelled: false, code: -997) == .interrupted(resumeData: Data([1])))
     }
 
     @Test func staleResumeDataStartsOverOnce() async throws {
@@ -314,6 +390,22 @@ struct ModelFetchTests {
         #expect(MindDownloadGate.decide(mind: mind, consent: cellular, network: .cellular) == .go(allowCellular: true))
     }
 
+    /// bar-fix: her file here and checked with no consent on record (kept through Delete All) is not asked for again.
+    @Test func aMindAlreadyHereIsNeverAskedForAgain() {
+        let (manifest, file, _) = Self.setup(Self.body(100))
+        let mind = manifest.mind
+        func gate(_ consent: MindDownloadConsent?, _ network: NetworkKind) -> MindDownloadGate {
+            MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: 95, ready: true)
+        }
+        #expect(gate(nil, .wifi) == .go(allowCellular: false))
+        #expect(gate(MindDownloadConsent(sha256: "0", allowCellular: true), .wifi) == .go(allowCellular: false))
+        // No yes to cellular is still no cellular, for the voice that may be fetched on its own.
+        #expect(gate(nil, .cellular) == .waitForWiFi)
+        #expect(gate(nil, .offline) == .offline)
+        #expect(gate(MindDownloadConsent(sha256: file.sha256, allowCellular: true), .cellular) == .go(allowCellular: true))
+        #expect(MindDownloadGate.decide(mind: nil, consent: nil, network: .wifi, ready: true) == .notChosen)
+    }
+
     @Test func theWordsShowSizeLicenceAndTheLiteLabel() {
         let ask = MindDownloadText.ask(bytes: 2_500_000_000, licence: "Gemma")
         #expect(ask.contains("2.5 GB") && ask.contains("Gemma") && ask.contains("Wi-Fi") && ask.contains("\"lite\""))
@@ -393,10 +485,11 @@ struct ModelFetchTests {
         #expect(screen.size == CrisisScreenModel.byteCount && screen.sha256 == CrisisScreenModel.sha256)
         #expect(screen.builtBy == "amika-watch-bridge/tools/export_crisis_screen.py" && screen.url.isEmpty)
         #expect(!manifest.isFetchable(screen))  // the app never downloads it
-        // Her voice is chosen from voice and VAD files only: the screen never makes her voice "missing".
+        // Her voice and VAD are chosen from voice and VAD files only: the screen never makes either "missing".
         var sizes: [String: Int] = [:]
-        for file in manifest.bundledFiles where file.builtBy == nil { sizes[file.local] = file.size }
+        for file in manifest.files(roles: ["voice", "vad"]) { sizes[file.local] = file.size }
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: sizes, verified: [:]) == .bundle)
+        #expect(!manifest.files(roles: ["voice", "vad"]).contains(screen))
         // The app's screen: the bundled file when it is there, else nil, and CrisisScreen falls back to the phrases
         // (CrisisScreenTests: status .missing or .bad, never a throw); its log line is the status alone.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneCrisisScreen.swift"),
@@ -442,17 +535,21 @@ struct ModelFetchTests {
         #expect(revision(eyes.files[0].url) == revision(mind.files[0].url))
     }
 
-    @Test func theRepoManifestBundlesHerVoiceAndWaitsForHerMind() throws {
+    @Test func theRepoManifestBundlesTheVADDownloadsHerVoiceAndWaitsForHerMind() throws {
         let manifest = try Self.repoManifest()
         #expect(manifest.allowedHosts == ["huggingface.co"])
         #expect(manifest.ipaLimitBytes == 200_000_000)
+        // ipa-room: the VAD is the only pinned download still bundled; her Kokoro voice (94.8 MB) downloads.
         let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
-        #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
+        #expect(downloadable.reduce(0) { $0 + $1.size } == 1_063_425)
         #expect(downloadable.allSatisfy(manifest.isFetchable))
+        let voice = manifest.files(roles: ["voice"])
+        #expect(voice.reduce(0) { $0 + $1.size } == 94_809_695 && voice.allSatisfy(manifest.isFetchable))
+        #expect(Set(voice.map(\.local)).isDisjoint(with: manifest.bundledFiles.map(\.local)))
         // + the crisis screen and the meaning factors (phone-meaning), both built at build time.
         let bundledBytes: Int = manifest.bundledFiles.reduce(0) { $0 + $1.size }
         let builtBytes: Int = 77_266_688 + 2_669_440
-        #expect(bundledBytes == 95_873_120 + builtBytes)
+        #expect(bundledBytes == 1_063_425 + builtBytes)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")
@@ -460,10 +557,12 @@ struct ModelFetchTests {
         #expect(MindDownloadGate.decide(mind: mind, consent: nil, network: .wifi)
             == .ask(bytes: 2_489_757_856, licence: "Gemma Terms of Use"))
         #expect(MindDownloadText.ask(bytes: mind.bytes, licence: mind.licence).contains("2.5 GB"))
-        for id in ["kokoro_ane", "kokoro_g2p", "kokoro_lexicon", "silero_vad"] {
+        for id in ["kokoro_ane", "kokoro_g2p", "kokoro_lexicon"] {
             let model = try #require(manifest.model(id))
-            #expect(model.delivery == .bundled && !model.licence.isEmpty && model.isReady)
+            #expect(model.delivery == .downloaded && !model.licence.isEmpty && model.isReady)
         }
+        let vad = try #require(manifest.model("silero_vad"))
+        #expect(vad.delivery == .bundled && vad.isReady)
         // The same files, paths and pins the Bridge serves (LiteModelPlan's layout for FluidAudio).
         let bridge = try JSONDecoder().decode([BridgePin].self, from: Data(contentsOf:
             Self.repo.appendingPathComponent("amika-watch-bridge/bridge/model_manifest.json")))
@@ -475,20 +574,27 @@ struct ModelFetchTests {
 
     struct BridgePin: Decodable { var local: String; var sha256: String; var size: Int }
 
-    @Test func herVoiceComesFromTheBundleWhenEveryFileIsThere() throws {
+    @Test func eachPartComesFromTheBundleOnlyWhenEveryFileOfItIsThere() throws {
         let manifest = try Self.repoManifest()
-        let all = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.map { ($0.local, $0.size) })
+        // A build that still carries every voice and VAD file (an older one) uses them all from the bundle.
+        let all = Dictionary(uniqueKeysWithValues: manifest.files(roles: ["voice", "vad"]).map { ($0.local, $0.size) })
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: all, verified: [:]) == .bundle)
         var short = all
         short["kokoro/us_lexicon_cache.json"] = 5
         guard case .download(let missing) = LiteVoiceSource.choose(manifest: manifest, bundledSizes: short, verified: [:]) else {
             Issue.record("a cut bundled file must not be used"); return
         }
-        // All but the files built at build time (the crisis screen, the meaning factors): never downloaded.
-        #expect(missing.count == manifest.bundledFiles.filter { $0.builtBy == nil }.count)
-        let verified = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.dropFirst().map { ($0.local, $0.sha256) })
-        #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: [:], verified: verified)
-            == .download(missing: [manifest.bundledFiles[0]]))
+        // Every voice and VAD file, never the files built at build time (the crisis screen, the meaning factors).
+        #expect(missing.count == manifest.files(roles: ["voice", "vad"]).count && missing.allSatisfy { $0.builtBy == nil })
+        // This build (ipa-room): the VAD in the bundle, her voice not: asked one role at a time, each is right.
+        let vadOnly = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.filter { $0.builtBy == nil }.map { ($0.local, $0.size) })
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["vad"], bundledSizes: vadOnly, verified: [:]) == .bundle)
+        let voice = manifest.files(roles: ["voice"])
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: vadOnly, verified: [:])
+            == .download(missing: voice))
+        let verified = Dictionary(uniqueKeysWithValues: voice.dropFirst().map { ($0.local, $0.sha256) })
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: vadOnly, verified: verified)
+            == .download(missing: [voice[0]]))
     }
 
     // MARK: the app side (read from its source: it compiles only on the macOS CI)

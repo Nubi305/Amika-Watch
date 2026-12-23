@@ -52,8 +52,13 @@ final class HourlyScheduler: NSObject {
             UNNotificationAction(identifier: action.rawValue, title: action.title,
                                  options: action.opensApp ? [.foreground] : action == .muteToday ? [.destructive] : [])
         }
-        center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
-                                                                 actions: actions, intentIdentifiers: [])])
+        // One call for every Watch category (a second call replaces the first). Her line from the iPhone gets Talk,
+        // which opens the app listening (watch-alive step 2, WristTap).
+        let talk = UNNotificationAction(identifier: WristTap.talkAction, title: WristTap.talkTitle, options: [.foreground])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier, actions: actions, intentIdentifiers: []),
+            UNNotificationCategory(identifier: SpeaksFirstPlan.categoryIdentifier, actions: [talk], intentIdentifiers: []),
+        ])
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
         #if DEBUG
         uiTestMouth()
@@ -279,6 +284,16 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let content = response.notification.request.content
+        // She tapped their wrist and they tapped back (watch-alive step 2): open listening. The turn's words go to the
+        // iPhone over watch-link's acked messages, as any Talk.
+        if WristTap.route(category: content.categoryIdentifier, action: response.actionIdentifier) == .talk {
+            let done = UncheckedCompletion(completionHandler)
+            Task { @MainActor in
+                IntentInbox.shared.requestTalk()
+                done.call()
+            }
+            return
+        }
         guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else {
             // Heart: a tapped notification with a moment link (amika://moment/bedtime, the wind-down mirrored from the
             // iPhone) opens the moment (AmikaCore MomentLink). Anything else: nothing to do here.
@@ -322,6 +337,7 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
 
 /// The delegate's completion handler, carried into the main-actor task that finishes the action.
 private struct UncheckedCompletion: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
     init(_ call: @escaping () -> Void) { self.call = call }
 }

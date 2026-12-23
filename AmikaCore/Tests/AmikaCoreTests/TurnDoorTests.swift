@@ -100,12 +100,12 @@ struct TurnDoorTests {
         #expect(body.contains("let givesUp = Date().addingTimeInterval(TurnDoor.queueWait)"))
         #expect(body.contains("TurnDoor.waitStep(busy: busy, cancelled: Task.isCancelled, now: Date(), givesUp: givesUp)"))
         #expect(body.contains("case .giveUp:"))  // bounded or cancelled: nothing more told, no turn began (38-1)
-        #expect(body.contains("await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value"))
+        #expect(body.contains("await turnsAtWork.run(id) { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }"))
         // 32-1: every re-queue raises the flag before its task starts, as the door's own hand-over does
         #expect(model.components(separatedBy: "phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) }").count == 3)
         #expect(!model.contains("streaming.queue.count > 0 { Task { await phoneTurns"))
         // 32-4: a Watch turn holds the door while it runs, typed and spoken
-        #expect(model.components(separatedBy: "watchTurns.begin(id, now: Date())\n        defer { watchTurns.end(id) }").count == 3)
+        #expect(model.components(separatedBy: "watchTurns.begin(id, now: Date())\n        defer { watchTurns.end(id) }").count == 4)  // and one done on the Watch alone
         #expect(model.contains("watchTurns.clear()"))  // Delete All
         #expect(!body.contains("streaming.input"))
         // the screen first: the turn's one verdict (TurnVerdicts, once per id), told once before her mind answers
@@ -120,8 +120,8 @@ struct TurnDoorTests {
         #expect(model.contains("if told.first, door?.id == id { door?.screened(told.result) }"))  // the caller: first tell only
         // every person's turn tells its screen once: the iPhone's own, and the Watch's typed and spoken turns
         #expect(model.contains("reports.begin(id, source ?? (text != nil ? .typed : .talk))"))
-        #expect(model.components(separatedBy: "reports.begin(id, .watch)").count == 3)
-        #expect(model.components(separatedBy: "await screenEnds(id)").count == 4)
+        #expect(model.components(separatedBy: "reports.begin(id, .watch)").count == 4)  // typed, spoken, done on the Watch alone
+        #expect(model.components(separatedBy: "await screenEnds(id)").count == 5)
         #expect(model.contains("if text == nil, !heard.isEmpty { screenFirst(id, heard) }"))
         for steps in ["answerTextSteps", "answerAudioSteps", "phoneTurnSteps"] {
             #expect(model.components(separatedBy: steps + "(").count == 3, "\(steps): one wrapper calls it")
@@ -137,7 +137,7 @@ struct TurnDoorTests {
         // the lead's review of hands-more 5-6, MUST 2: a turn with shared data files ShareInbox.filedReply, not her line
         // phone-look: a picture turn they did not ask her to remember files LookOnPhone.filedReply
         #expect(model.contains("let filed = !sharedNotes.isEmpty ? ShareInbox.filedReply"))
-        #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? filed"))
+        #expect(model.contains("amika: relay.careReplaced ? line.text : PhoneHands.shared.history(turnId: id) ?? filed"))
     }
 
     // MARK: a late verdict (the lead's rule: at most two tells, the second only after unknown)
@@ -349,8 +349,8 @@ struct TurnDoorTests {
         #expect(try JSONDecoder().decode(CachedChatLine.self, from: Data(old.utf8)).turnId == nil)
         let wiring = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Models/PhoneWiring.swift"),
                                 encoding: .utf8)
-        #expect(wiring.contains("mode: cached.mode, turnId: cached.turnId)"))
-        #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId)"))
+        #expect(wiring.contains("mode: cached.mode, care: care, turnId: cached.turnId)"))
+        #expect(wiring.contains("phone: mode == .phone ? true : nil,\n                       turnId: turnId, card: fromAmika"))
     }
 
     /// 32-4 (the lead's check): a Watch turn's hold ends on every exit. The app ends it in a `defer` right after it
@@ -403,12 +403,13 @@ struct TurnDoorTests {
     /// on an iPhone: the order is read from the app's source, which compiles only on a Mac.
     @Test func everyAwaitOfATurnIsFollowedByTheWipeCheck() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(model.contains("private func gone(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
+        #expect(model.contains("private func gone(_ id: String) -> Bool { wiped(id) || turnsAtWork.isStopped(id) }"))
+        #expect(model.contains("private func wiped(_ id: String) -> Bool { !connectivity.isCurrent(id) }"))
         // The bodies whose every own await is checked, up to where the Mac's or Lite's reply is relayed (relay(),
         // relayLite and finishStreamedTurn check the fence themselves).
         let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
                          "relay(", "streamToWatch(", "answerWithLook(", "answerTextSteps(", "answerAudioSteps(", "screenEnds(",
-                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {",
+                         "screenStopped(", "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {",
                          "lookElsewhere("]  // phone-look: checked itself, below
         var unchecked: [String] = []
         for (function, end) in [("phoneTurn", nil), ("phoneTurnSteps", "var context = context()"), ("answerText", nil),
@@ -428,7 +429,7 @@ struct TurnDoorTests {
         #expect(unchecked.isEmpty, "an await with no wipe check after it: \(unchecked)")
         // Her mind's path: each await before her stream, and each after it before anything is kept or learned.
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
-        for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
+        for after in ["await PhonePocket.shared.planNow() }", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
                       "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
                       "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)",
                       "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
@@ -462,8 +463,8 @@ struct TurnDoorTests {
         let steps = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurnSteps", in: model)
         #expect(!steps.contains("chat.append(ChatLine(fromAmika: false, text: text"))  // shown once, not twice
         #expect(model.contains("PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache"))
-        #expect(model.contains("if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }"))
-        #expect(model.contains("if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }"))
+        #expect(model.contains("if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) } }"))
+        #expect(model.contains("if !gone(id) { await TurnAtWork.$id.withValue(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) } }"))
     }
 
     /// 36-3: a Watch Look, typed or from its Look button, holds the turn door while it runs, as a Watch Talk does.
@@ -586,7 +587,7 @@ struct TurnDoorTests {
         let step = try #require(body.range(of: "TurnDoor.waitStep(busy: busy")).lowerBound
         let run = try #require(body.range(of: "await self.phoneTurn(text: text, pcm: pcm, id: id, source: source)")).lowerBound
         #expect(began < wait && wait < check && check < step && step < run)
-        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                reports.dropped(id)\n                return nil"))
+        #expect(body.contains("if gone(id) || refusesTurns {  // 39-1: Delete All came while it waited: never begun, nothing shown, sent or filed\n                cards.remove(id)\n                reports.dropped(id)\n                return nil"))
         let wipe = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
         let cleared = try #require(wipe.range(of: "doorWaiters.removeAll()")).lowerBound
         #expect(cleared < (wipe.range(of: "await ")?.lowerBound ?? wipe.endIndex), "before any await of the wipe")

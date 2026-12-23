@@ -26,6 +26,8 @@ public enum RecapKind: String, Codable, Sendable, CaseIterable {
 
 public enum RecapSection: String, Codable, Sendable, CaseIterable {
     case calendar, reminders, health, weather
+    /// her-messages step 4: who she texted for them, and how often (never the words).
+    case herSent
 
     public var switchKey: String { "amika.recap.section.\(rawValue)" }
     public var title: String {
@@ -34,6 +36,7 @@ public enum RecapSection: String, Codable, Sendable, CaseIterable {
         case .reminders: "Reminders done and waiting"
         case .health: "Health summary"
         case .weather: "Weather"
+        case .herSent: "Who she texted for you"
         }
     }
     /// The health summary is off until they turn it on; the rest are on.
@@ -74,9 +77,16 @@ public struct RecapInputs: Sendable, Equatable {
     public var health: RecapRead<[RecapHealthNumber]> = .off
     /// Tomorrow's weather (evening only).
     public var weather: RecapRead<MorningWeather> = .off
+    /// What is sore for them (her memory): named in none of it.
+    public var care: CareSubjects = .none
+    /// What she sent today (evening) or this week (weekly): her-messages' "She sent" log.
+    public var herSent: RecapRead<[HerMessages.SentEntry]> = .off
 
     public init(calendar: RecapRead<[CalendarEvent]> = .off, reminders: RecapRead<[RecapReminder]> = .off,
-                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off) {
+                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off,
+                care: CareSubjects = .none, herSent: RecapRead<[HerMessages.SentEntry]> = .off) {
+        self.care = care
+        self.herSent = herSent
         self.calendar = calendar
         self.reminders = reminders
         self.health = health
@@ -132,13 +142,13 @@ public enum Recap {
             switch section {
             case .reminders:
                 switch inputs.reminders {
-                case .read(let r): add(section, reminders(r.filter { !flagged.contains($0.turnId ?? "") }, kind: kind))
+                case .read(let r): add(section, reminders(r.filter { !flagged.contains($0.turnId ?? "") }, kind: kind, care: inputs.care))
                 case .failed: failed.append(section)
                 case .off: break
                 }
             case .calendar:
                 switch inputs.calendar {
-                case .read(let e): add(section, events(e, kind: kind, ring: ring, cal: cal))
+                case .read(let e): add(section, events(e, kind: kind, ring: ring, cal: cal, care: inputs.care))
                 case .failed: failed.append(section)
                 case .off: break
                 }
@@ -152,6 +162,12 @@ public enum Recap {
                 guard kind == .evening else { continue }
                 switch inputs.weather {
                 case .read(let w): add(section, weather(w, fahrenheit: fahrenheit))
+                case .failed: failed.append(section)
+                case .off: break
+                }
+            case .herSent:
+                switch inputs.herSent {
+                case .read(let sent): add(section, HerMessages.recapLine(sent, kind: kind))
                 case .failed: failed.append(section)
                 case .off: break
                 }
@@ -169,26 +185,27 @@ public enum Recap {
 
     // MARK: - Sections
 
-    static func reminders(_ r: [RecapReminder], kind: RecapKind) -> String? {
+    static func reminders(_ r: [RecapReminder], kind: RecapKind, care: CareSubjects) -> String? {
         let done = r.filter(\.done).count
         let left = r.filter { !$0.done }
+        let first = left.lazy.compactMap { OutsideWords.own($0.text, care: care) }.first  // one that is sore, or not everyday, is only counted
         let span = kind == .evening ? "today" : "this week"
         switch (done, left.count) {
         case (0, 0): return nil
         case (_, 0): return done == 1 ? "You got 1 reminder done \(span)." : "You got \(done) reminders done \(span)."
-        case (0, 1): return "1 reminder still waits: \(MorningDay.cut(left[0].text))."
-        case (0, let n): return "\(n) reminders still wait, the first: \(MorningDay.cut(left[0].text))."
+        case (0, 1): return "1 reminder still waits\(first.map { ": " + $0 } ?? "")."
+        case (0, let n): return "\(n) reminders still wait\(first.map { ", one of them: " + $0 } ?? "")."
         default:
-            return "You got \(done) done \(span); \(left.count) still \(left.count == 1 ? "waits" : "wait"): "
-                + "\(MorningDay.cut(left[0].text))\(left.count > 1 ? ", and more" : "")."
+            return "You got \(done) done \(span); \(left.count) still \(left.count == 1 ? "waits" : "wait")"
+                + (first.map { ": \($0)\(left.count > 1 ? ", and more" : "")" } ?? "") + "."
         }
     }
 
-    static func events(_ e: [CalendarEvent], kind: RecapKind, ring: Date, cal: Calendar) -> String? {
+    static func events(_ e: [CalendarEvent], kind: RecapKind, ring: Date, cal: Calendar, care: CareSubjects) -> String? {
         switch kind {
         case .evening:
             guard let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: ring)),
-                  let line = MorningDay.events(e, on: tomorrow, cal: cal, limit: 2) else { return nil }
+                  let line = MorningDay.events(e, on: tomorrow, cal: cal, limit: 2, care: care) else { return nil }
             return "Tomorrow" + String(line.dropFirst("Today".count))
         case .weekly:
             let start = cal.startOfDay(for: ring)
@@ -202,8 +219,8 @@ public enum Recap {
             f.dateFormat = "EEEE"
             let when = first.isAllDay ? "on \(f.string(from: first.start))"
                 : "on \(f.string(from: first.start)) at \(MorningDay.time(first.start, cal))"
-            return week.count == 1 ? "Next week: \(MorningDay.cut(first.title)) \(when)."
-                : "Next week: \(week.count) events, the first \(MorningDay.cut(first.title)) \(when)."
+            return week.count == 1 ? "Next week: \(OutsideWords.event(first.title, care: care)) \(when)."
+                : "Next week: \(week.count) events, the first \(OutsideWords.plan(first.title, care: care).map { $0 + " " } ?? "")\(when)."
         }
     }
 
@@ -220,10 +237,10 @@ public enum Recap {
             let source = String(n.source.prefix(30))
             switch n.metric {
             case .steps:
-                let count = f.string(from: NSNumber(value: Int(n.value.rounded()))) ?? "\(Int(n.value.rounded()))"
+                let count = f.string(from: NSNumber(value: WholeNumber.of(n.value))) ?? "\(WholeNumber.of(n.value))"
                 bits.append(kind == .evening ? "\(count) steps today (\(source))" : "\(count) steps a day on average (\(source))")
             case .sleepMinutes:
-                let m = Int(n.value.rounded())
+                let m = WholeNumber.of(n.value)
                 let t = m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min"
                 bits.append(kind == .evening ? "\(t) asleep last night (\(source))" : "\(t) asleep a night on average (\(source))")
             }
@@ -235,8 +252,8 @@ public enum Recap {
 
     static func weather(_ w: MorningWeather, fahrenheit: Bool) -> String {
         if let notable = MorningDay.weather(w, fahrenheit: fahrenheit) { return "Tomorrow: " + notable }
-        let lo = Int((fahrenheit ? w.minC * 9 / 5 + 32 : w.minC).rounded())
-        let hi = Int((fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC).rounded())
+        let lo = WholeNumber.of(fahrenheit ? w.minC * 9 / 5 + 32 : w.minC)
+        let hi = WholeNumber.of(fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC)
         return "Tomorrow: \(lo) to \(hi) degrees."
     }
 }
@@ -271,6 +288,30 @@ public enum MorningTrigger {
         let ring = max(at, now).addingTimeInterval(lead)
         return ring < fixed ? ring : nil
     }
+
+    /// Past this hour "I'm up" is no longer a morning.
+    public static let latestHour = 12
+
+    /// Whether an alarm at `date` wakes them (its second button then says "I'm up").
+    public static func wakes(at date: Date, calendar cal: Calendar) -> Bool {
+        (earliestHour..<latestHour).contains(cal.component(.hour, from: date))
+    }
+
+    /// her-morning step 3: they are up at `now` and no morning line is booked for today: the slot for one said now, or
+    /// nil. Nil too when today had one, their mornings are off, in a care episode, when they asked for space, when the Mac
+    /// counts, and outside the morning. The gate still decides (budget, quiet hours, care).
+    public static func unbooked(now: Date, calendar cal: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
+                                macCounts: Bool, spaceAsked: Bool) -> SpeaksFirstSlot? {
+        let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
+        guard settings.momentMorning, wakes(at: now, calendar: cal), !ledger.careEpisode(at: now, calendar: cal), !macCounts,
+              ledger.spaceAskedAt == nil, !spaceAsked, !ledger.bookings.contains(where: { $0.identifier == id }),
+              // a hard moment's check-in is that morning's word (R-27805)
+              !ledger.bookings.contains(where: { $0.kind == .checkIn && cal.isDate($0.fireDate, inSameDayAs: now) }) else { return nil }
+        return SpeaksFirstSlot(kind: .morning, fireDate: now.addingTimeInterval(lead), identifier: id, thread: nil)
+    }
+
+    /// Its greeting. Said only with something of the day after it: a bare one is not worth a notification.
+    public static let greeting = "Good morning."
 }
 
 extension ProactiveItem {

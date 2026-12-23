@@ -55,9 +55,9 @@ take a promise with its turn, and Undo brings it back.
 - `due_promise` gives the oldest open promise from half a day after she made it. It gives none after words of
   crisis.
 - The Swift side never lists her reply to a flagged turn (R-2200).
-- Nothing raises a promise by itself yet. The proactive gate has landed (ProactiveGate, SpeaksFirst, under
-  D-66001's budget of two a day), but no slot of SpeaksFirst asks `due_promise` or marks one raised; that
-  wiring is still to do. The memory screen lists them and makes no claim that she brings them up.
+- remind-me's her notes raise them (review-53): each pass asks `openPromises` (none after words of crisis), books each
+  at the time its words name, never sooner than half a day after, through the proactive gate (counted in D-66001's
+  two a day), and marks it raised here once its line rang. The memory screen keeps this one list.
 
 ## The nightly pass
 
@@ -71,9 +71,25 @@ BGProcessingTask from 03:00, with `requiresExternalPower`, at most once in 20 ho
    is filed under its key, so forgetting it takes the copy too.
 4. Drops promise marks whose turn is gone.
 
+iOS may not grant the task. The second road is "Tidy Her Memory" in Shortcuts (`AmikaPhone/Intents/TidyMemoryIntent.swift`),
+for an automation on the charger or at bedtime. It is the same pass with the same 20-hour gap, so running both, or either
+twice, tidies nothing twice. Built with the iOS 27 SDK it is a `LongRunningIntent`; with Xcode 26 it has an intent's 30
+seconds.
+
+After it, tomorrow's pack is made (AmikaCore `TomorrowPack.swift`, `AmikaPhone/Services/PhoneTomorrow.swift`): the coming
+day's events, reminders, routines, weather and birthdays, the follow-up due, and what they told her about that day or the
+people in its events.
+- It is one private file with the time it was made. It is not part of Keep her memory's file.
+- Her pending morning line is written again from it at once, with no app open.
+- The morning line reads it while it is under 6 hours old, and the day's first turn while it is under 12. Anything they
+  said since makes it stale. Missing or stale, the day is read live.
+- Nothing from a flagged turn goes in, and none is made in a care episode. A flag (a late one too), a Forget, an import
+  or Delete All removes it whole, and one being made at that moment is not kept.
+- Routines come through `DayRoutineSource`. Nothing fills it yet.
+
 Not measured:
 - its time and battery on a device
-- when iOS runs it
+- when iOS runs it: her checkup (Settings, About) says how many hours ago it last did
 - the app files, which are not compiled here (the Compile workflow builds them)
 
 ## The memory screen

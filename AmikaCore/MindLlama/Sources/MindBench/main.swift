@@ -227,10 +227,31 @@ func look() throws {
     let gpu = arg("gpu", "0") == "1"
     let rssBefore = peakRSS()
     let mindStart = Date()
-    let e = MindLlamaEngine(config: config(nil))
+    // --after 1: a text turn with her prefix before the looks and after them (her prefix file, as the app keeps it), so
+    // the log says what a look costs the next text turn; and the resident memory with and without her eyes.
+    let after = arg("after", "0") == "1"
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mindbench-look-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let e = MindLlamaEngine(config: config(after ? folder : nil))
     try e.load(compute: gpu ? .gpu : .cpu, threads: threads)
     let mindLoad = Date().timeIntervalSince(mindStart)
     let rssMind = peakRSS()
+    var textTurns: [[String: Any]] = []
+    func textTurn(_ label: String) throws {
+        let (_, counts, _) = try reply(e, MindRequest(messages: lookBenchPrefix + [MindMessage(role: "user", content: "How was your day?")],
+                                                      prefixCount: lookBenchPrefix.count, sampling: .greedy(maxTokens: 8)))
+        textTurns.append(["turn": label, "prefix": e.lastPrefixUse.rawValue, "first_token_ms": counts.firstTokenMs.rounded(),
+                          "restore_ms": (e.lastRestoreSeconds * 1000).rounded(), "read_tokens": counts.readTokens,
+                          "resident_bytes": residentBytes()])
+        print(String(format: "look text %@ (%@): first token %.0f ms, restore %.0f ms, read %d tokens, resident %.0f MB", label,
+                     e.lastPrefixUse.rawValue, counts.firstTokenMs, e.lastRestoreSeconds * 1000, counts.readTokens,
+                     Double(residentBytes()) / 1e6))
+    }
+    if after {
+        try textTurn("first")  // builds her prefix
+        try textTurn("before-look")  // her prefix ready, as after the app's read-ahead (D-27836)
+    }
+    let residentMind = residentBytes()
     let eyes = MindLook(engine: e, projectorPath: arg("mmproj"))
     try eyes.load(threads: threads)
     let rssEyes = peakRSS()
@@ -263,6 +284,16 @@ func look() throws {
         print("look \(label) text: \(text.replacingOccurrences(of: "\n", with: " "))")
     }
     out["calls"] = calls
+    let residentEyes = residentBytes()
+    if after {
+        e.unloadEyes()  // the app frees her eyes after each look (PhoneMind.look)
+        try textTurn("after-look")
+        out["text_turns"] = textTurns
+        out["resident_mind_bytes"] = residentMind
+        out["resident_with_eyes_bytes"] = residentEyes
+        print(String(format: "look memory: resident %.0f MB with her mind, %.0f MB with her eyes too after both looks, %.0f MB once her eyes are freed",
+                     Double(residentMind) / 1e6, Double(residentEyes) / 1e6, Double(residentBytes()) / 1e6))
+    }
     out["peak_rss_bytes"] = peakRSS()
     out["peak_rss_mind_bytes"] = rssMind
     out["peak_rss_mind_and_projector_bytes"] = rssEyes
@@ -281,6 +312,23 @@ func peakRSS() -> Int64 {
     return Int64(usage.ru_maxrss)
     #endif
 }
+
+/// The process's resident memory now, in bytes (Linux: /proc/self/statm; elsewhere -1, not measured).
+func residentBytes() -> Int64 {
+    #if os(Linux)
+    guard let text = try? String(contentsOfFile: "/proc/self/statm", encoding: .utf8) else { return -1 }
+    let fields = text.split(separator: " ")
+    guard fields.count > 1, let pages = Int64(fields[1]) else { return -1 }
+    return pages * Int64(sysconf(Int32(_SC_PAGESIZE)))
+    #else
+    return -1
+    #endif
+}
+
+/// A made-up prefix of the size of hers (a persona of about 500 tokens), for look --after.
+let lookBenchPrefix: [MindMessage] = [MindMessage(role: "system", content: String(repeating:
+    "You are Amika, a warm companion who lives on this iPhone. You speak in short, kind sentences, you remember what "
+    + "matters to the person, and you never pretend to be a human. ", count: 12))]
 
 /// A short stable hash of a reply (FNV-1a, 64 bit): two runs' replies compared without printing their words.
 func fnv(_ text: String) -> String {

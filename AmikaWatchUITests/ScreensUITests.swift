@@ -46,6 +46,11 @@ final class ScreensUITests: XCTestCase {
             add(attachment)
         }
         func back() { app.navigationBars.buttons.firstMatch.tap() }
+        // watch-link step 7, HIG 8: each main screen has its short title (AmikaCore WatchScreenTitle).
+        func titled(_ title: String) {
+            let inBar = app.navigationBars[title].exists || app.navigationBars.staticTexts[title].exists
+            XCTAssertTrue(inBar || app.staticTexts[title].firstMatch.waitForExistence(timeout: 5), "no title \(title)")
+        }
 
         // Home: the Bridge-offline banner offers Retry; the four buttons are 44 pt or more.
         XCTAssertTrue(app.buttons["Talk, double-tap to talk to Amika"].firstMatch.waitForExistence(timeout: 10))
@@ -89,6 +94,7 @@ final class ScreensUITests: XCTestCase {
         talkLink.tap()
         let talk = app.buttons["talkButton"].firstMatch
         XCTAssertTrue(talk.waitForExistence(timeout: 10))
+        titled("Talk")
         XCTAssertTrue(app.buttons["replayButton"].firstMatch.waitForExistence(timeout: 5), "no Replay for her last answer")
         talk.tap()
         let typeInstead = app.buttons["typeInsteadButton"].firstMatch
@@ -117,6 +123,7 @@ final class ScreensUITests: XCTestCase {
 
         // Digest: rows with initial, source and status; the thread; a reply that fails, then the retry.
         XCTAssertTrue(danaRow.waitForExistence(timeout: 10), "missing the NEEDS REPLY row")
+        titled("Digest")
         shot("digest")
         try audit(app, "digest")
         // Sam's WAITING row is below the fold, and the list only builds rows near the screen.
@@ -126,13 +133,18 @@ final class ScreensUITests: XCTestCase {
         danaRow.tap()
         let suggestion = app.buttons["On my way"].firstMatch
         reach(suggestion, in: app, "the suggested reply")
+        titled("Message")
         suggestion.tap()
         let send = app.buttons["Send"].firstMatch
         reach(send, in: app, "Send")
         send.tap()
-        let yes = app.buttons["Yes"].firstMatch
-        XCTAssertTrue(yes.waitForExistence(timeout: 10), "no confirmation before sending")
-        yes.tap()
+        // HIG 7: the confirmation's buttons are verbs, Send and Cancel, never Yes / No.
+        let confirm = app.buttons["replyConfirmSend"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "no confirmation before sending")
+        XCTAssertEqual(confirm.label, "Send")
+        XCTAssertEqual(app.buttons["replyConfirmCancel"].firstMatch.label, "Cancel")
+        XCTAssertFalse(app.buttons["Yes"].exists || app.buttons["No"].exists, "the confirmation still says Yes / No")
+        confirm.tap()
         let status = app.staticTexts["replyStatus"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 10), "no reply status")
         label(status, becomes: "label BEGINSWITH %@", "Not sent")
@@ -159,6 +171,7 @@ final class ScreensUITests: XCTestCase {
         look.tap()
         let lookLabel = app.staticTexts["lookStateLabel"].firstMatch
         XCTAssertTrue(lookLabel.waitForExistence(timeout: 10))
+        titled("Look")
         XCTAssertEqual(lookLabel.label, "She saw: Kitchen, coffee mug")
         let lookNow = app.buttons["Look Now"].firstMatch
         reach(lookNow, in: app, "Look Now")
@@ -180,6 +193,7 @@ final class ScreensUITests: XCTestCase {
         // Its first row: the list builds only rows near the screen, so a row further down may not exist yet.
         let firstRow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Hourly Time Voice'")).firstMatch
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "Settings did not open")
+        titled("Settings")
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Version'")).firstMatch
         CrownScroll.reach(version, steps: 30)
         XCTAssertTrue(version.exists, "missing About > Version")

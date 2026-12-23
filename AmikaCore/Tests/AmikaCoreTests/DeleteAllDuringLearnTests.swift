@@ -302,8 +302,12 @@ struct DeleteAllDuringLearnTests {
             "PocketMindAdapter.swift": "governor calls for the pocket (thermal, load)",
             "PocketTurn.swift": "the crisis screen's model loaded off the main thread",
             "TurnVerdicts.swift": "the crisis screen run off main, before her turn is asked (no turn epoch then)",
+            "CrashShieldBreadcrumbs.swift": "crash-shield's breadcrumb file written on its own queue; a crumb has no text field",
+            "HerMessages.swift": "the crisis screen (CrisisScreen.fullRead) on a contact's text, outside any turn of hers; no stem",
             "SoulTurnOrder.swift": "the crisis screen over the soul screen texts, off main, before her turn is asked; no stem",
             "LookOnPhone.swift": "the crisis screen over her description of a picture and their words, off the caller's actor, before her turn; no stem",
+            "TurnsAtWork.swift": "calendar and contacts reads on a queue of their own (OffMain); it runs closures it is given and stems nothing",
+            "LatestWins.swift": "a serial worker for the app's pet snapshot and Chat file writes; it runs closures it is given and makes no text",
         ]
         #expect(found == Set(known.keys), "a new place leaves the turn's task: read it for stems of his words, then list it")
         // The stems are made in these files only; none is in the list above.

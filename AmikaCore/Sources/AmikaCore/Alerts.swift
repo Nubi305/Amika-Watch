@@ -285,9 +285,21 @@ public enum NotificationCatalog {
         NotificationCategorySpec(identifier: NeedsYouNotification.category,
                                  actions: NeedsYouNotification.buttons.map { NotificationActionSpec($0.0, $0.1) },
                                  hiddenPreviewsPlaceholder: HerReminder.hiddenPreviewsPlaceholder),
+        // Round 3: a habit's check-in, Done without opening the app (on the Lock Screen and the Watch's mirror).
+        NotificationCategorySpec(identifier: HabitNotification.category,
+                                 actions: [NotificationActionSpec(HabitNotification.doneAction, "Done")]),
         // Her mind runs in the foreground (the GPU is not hers in the background), so Reply opens the app.
         NotificationCategorySpec(identifier: first, actions: [
             NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
+        ]),
+        // her-messages (#23): a reply she held, with her draft, sent as it is from the notification (the app opens to run
+        // the person's Amika Send shortcut; a locked iPhone asks for Face ID first); a timed send that is due.
+        NotificationCategorySpec(identifier: HerMessages.heldCategory, actions: [
+            NotificationActionSpec(HerMessages.sendAction, "Send", opensApp: true, authenticationRequired: true),
+            NotificationActionSpec(HerMessages.dismissAction, "Dismiss", destructive: true),
+        ]),
+        NotificationCategorySpec(identifier: HerMessages.dueCategory, actions: [
+            NotificationActionSpec(HerMessages.sendDueAction, "Send", opensApp: true, authenticationRequired: true),
         ]),
     ]
 
@@ -314,6 +326,8 @@ public enum NotificationRoute: Sendable, Equatable {
     case needsYou(item: String, NeedsYouAnswer)
     /// remind-me: a tap on her reminder's notification opens her with it in context ("push it to 8").
     case reminderOpened(item: String)
+    /// Round 3: Done on a habit's check-in, for the habit `habit` (the day is the iPhone's day when it is tapped).
+    case habitDone(habit: String)
     /// speaks-first: the person answered her first word; the app opens and sends it as a turn with her.
     case talk(text: String)
     case open(deepLink: String)
@@ -383,6 +397,12 @@ public enum NotificationRouter {
             }
             if tap { return .reminderOpened(item: item) }
             return NeedsYouNotification.answer(action: action).map { .needsYou(item: item, $0) } ?? .ignore
+        case HabitNotification.category:
+            guard let habit = userInfo[HabitNotification.habitKey], !habit.isEmpty else {
+                return tap ? .open(deepLink: link ?? "amika://home") : .ignore
+            }
+            if action == HabitNotification.doneAction { return .habitDone(habit: habit) }
+            return tap ? .open(deepLink: link ?? "amika://home") : .ignore
         default:
             return tap ? .open(deepLink: link ?? "amika://home") : .ignore
         }

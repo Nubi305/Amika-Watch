@@ -42,7 +42,7 @@ func run(pass: String, learn: Bool) async throws -> ([TurnCost], [LearnCostRow])
     let engine = MindLlamaEngine(config: MindLlamaConfig(modelPath: arg("model"), modelSHA256: arg("sha"),
                                                          stateFolder: folder.appendingPathComponent("state")))
     let governor = MindGovernor(engine: engine, policy: MindPolicy(threads: threads, hotThreads: threads, gpuAvailable: false))
-    let model = BrainMindModel(governor, prefixCount: persona.prefixMessages) { messages, prefix in
+    let model = BrainMindModel(governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
         MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
                     sampling: .greedy())
     }
@@ -148,7 +148,7 @@ func stopLatency(trials: Int) async throws {
     let engine = MindLlamaEngine(config: MindLlamaConfig(modelPath: arg("model"), modelSHA256: arg("sha"),
                                                          stateFolder: folder.appendingPathComponent("state")))
     let governor = MindGovernor(engine: engine, policy: MindPolicy(threads: threads, hotThreads: threads, gpuAvailable: false))
-    let her = FirstToken(BrainMindModel(governor, prefixCount: persona.prefixMessages) { messages, prefix in
+    let her = FirstToken(BrainMindModel(governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
         MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
                     sampling: .greedy(maxTokens: 1))
     })

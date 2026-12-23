@@ -71,7 +71,7 @@ public enum ClipVideo {
             return "clip \(clip.name): video over \(maxSide) pixels on a side"
         }
         guard Double(info.width) == clip.canvas.width, Double(info.height) == clip.canvas.height else {
-            return "clip \(clip.name): video is \(info.width)x\(info.height), its canvas \(Int(clip.canvas.width))x\(Int(clip.canvas.height))"
+            return "clip \(clip.name): video is \(info.width)x\(info.height), its canvas \(WholeNumber.of(clip.canvas.width))x\(WholeNumber.of(clip.canvas.height))"
         }
         guard info.seconds <= maxSeconds + 1e-6 else { return "clip \(clip.name): video over 6 s" }
         guard info.frames == clip.neckTrack.count else {

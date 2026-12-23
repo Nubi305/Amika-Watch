@@ -11,11 +11,12 @@ import Foundation
 // - Repeats: a per-topic cooldown, and a fingerprint of the words so nothing unchanged is said twice.
 // - A call or CarPlay: the card stays, her voice is silent and the spoken part is deferred.
 // - A new line replaces an unread one of its kind instead of stacking.
-// - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
+// - R-27805: the fixed check-in after a flagged turn is outside the budget: never held by the gate, and it uses up none
+//   of the day's places. Only quiet hours move it (SpeaksFirstPlan.checkInSlot).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
 //   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
-//   switched on themselves (the recaps, the dates) is asked for: not counted, still held by quiet hours, care and
-//   repeats. A one-shot held until a time is booked at that time (`settle`), not dropped.
+//   switched on themselves (the recaps) is asked for: not counted, still held by quiet hours, care and repeats. The
+//   lead's round 3: a date she marks (a birthday, our first day) is hers, unprompted: counted in the 2. A one-shot held until a time is booked at that time (`settle`), not dropped.
 // - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
 //   so two bookings cannot both take the last place); it is committed once iOS has taken it, and released when iOS
 //   refused it or did not answer in time. A reservation left by a booking that never finished stops counting after
@@ -24,15 +25,23 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, checkIn
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
+    /// her-morning step 4: she comes to the Lock Screen at the time they chose (LockVisit). Counted (the brief, D-27809).
+    case visit
+    /// The nightly wind-down as quiet hours start (D-62, BedtimeSchedule): the moment is the point, so the window it
+    /// opens does not hold it; a care episode, a snooze and a Focus do.
+    case bedtime
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
-    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap and a
-    /// date's reminder are asked for (they switched them on themselves): not counted either.
+    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
+    /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
+    /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
+    /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
+    /// A hard moment's check-in is not counted: no count blocks it, and it takes no place from another line.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .birthday: false
-        case .morning, .followUp, .asked, .howItWent, .checkIn: true
+        case .leave, .recap, .habit, .herNoteAsked, .bedtime, .checkIn: false
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .visit: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -40,6 +49,18 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// Her own questions and remarks: held as in care after an episode that ended unanswered, until they talk to her
+    /// (SpeaksFirstLedger.endedUnanswered). What they asked for and dated facts come back when the episode ends.
+    public var heldUntilTheyTalk: Bool {
+        switch self {
+        case .followUp, .howItWent, .herNote: true
+        case .morning, .asked, .leave, .recap, .birthday, .habit, .herNoteAsked, .checkIn, .bedtime, .visit: false
+        }
+    }
+    /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
+    /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
+    public var repeatsByDesign: Bool { self == .habit || self == .bedtime }
+    public var replacesUnread: Bool { self != .habit && self != .birthday && self != .bedtime }
 }
 
 /// How much a line needs them now (the iOS interruption level follows).
@@ -90,6 +111,8 @@ public enum ProactiveHold: String, Codable, Sendable {
     case snoozed
     case careEpisode = "care_episode"
     case cooldown
+    /// Their morning has its one greeting already: a morning line, or her visit to the Lock Screen.
+    case greeted
 }
 
 public struct ProactiveVerdict: Sendable, Equatable {
@@ -181,6 +204,14 @@ public struct ProactiveLedger: Codable, Sendable, Equatable {
         return live(now: now).filter { $0.kind.counted && HourlyMute.dayKey($0.at, calendar: calendar) == day }.count
     }
 
+    /// The lines of `kind` in the morning of `date`'s day (MorningTrigger.wakes): what greets them that morning.
+    public func greetings(_ kind: ProactiveKind, on date: Date, calendar: Calendar, now: Date) -> [Entry] {
+        let day = HourlyMute.dayKey(date, calendar: calendar)
+        return live(now: now).filter {
+            $0.kind == kind && HourlyMute.dayKey($0.at, calendar: calendar) == day && MorningTrigger.wakes(at: $0.at, calendar: calendar)
+        }
+    }
+
     /// A line was taken back before it rang: it no longer counts.
     public mutating func forget(_ id: String) { entries.removeAll { $0.id == id } }
 
@@ -216,17 +247,20 @@ public struct ProactiveGate: Sendable {
 
     public var quiet: QuietHours
     public var budget: Int
+    /// The same topic again no sooner than this (the dial's: ProactiveDial.cooldown; `cooldown` when not given).
+    public var topicCooldown: TimeInterval
     public var calendar: Calendar
 
-    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget) {
-        (self.quiet, self.calendar, self.budget) = (quiet, calendar, budget)
+    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget, topicCooldown: TimeInterval = cooldown) {
+        (self.quiet, self.calendar, self.budget, self.topicCooldown) = (quiet, calendar, budget, topicCooldown)
     }
 
     /// The gate's answer for `item`. `careEpisode`: the speaks-first ledger's (a flagged turn's episode or hold).
     public func check(_ item: ProactiveItem, ledger: ProactiveLedger, now: Date, careEpisode: Bool,
                       presence: ProactivePresence = .free) -> ProactiveVerdict {
         let live = ledger.live(now: now)
-        let replaces = live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id)
+        let replaces = item.kind.replacesUnread
+            ? live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id) : []
         func held(_ reason: ProactiveHold, until: Date?) -> ProactiveVerdict {
             if let until, !item.recurring { return ProactiveVerdict(decision: .wait(until: until, reason: reason), replaces: []) }
             return ProactiveVerdict(decision: .skip(reason), replaces: [])
@@ -236,15 +270,24 @@ public struct ProactiveGate: Sendable {
             return ProactiveVerdict(decision: .pass(at: item.at, interruption: .active, voice: false), replaces: [])
         }
         if careEpisode && item.kind.heldInCare { return held(.careEpisode, until: nil) }
-        let others = live.filter { $0.id != item.id }
-        if others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
+        // One greeting a morning. The visit is the one they switched on: it holds the morning line, and takes the place
+        // of one still to ring (the app withdraws that once the visit is booked); a line that has rung holds the visit.
+        var others = live.filter { $0.id != item.id }
+        if item.kind == .morning, !ledger.greetings(.visit, on: item.at, calendar: calendar, now: now).isEmpty { return held(.greeted, until: nil) }
+        if item.kind == .visit, MorningTrigger.wakes(at: item.at, calendar: calendar) {
+            let lines = ledger.greetings(.morning, on: item.at, calendar: calendar, now: now)
+            if lines.contains(where: { $0.at <= now }) { return held(.greeted, until: nil) }
+            others.removeAll { o in lines.contains { $0.id == o.id } }
+        }
+        if !item.kind.repeatsByDesign,
+           others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
             return held(.duplicate, until: nil)
         }
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
-        if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
+        if item.kind != .bedtime, quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
         if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
-           item.at.timeIntervalSince(last) < Self.cooldown {
-            return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))
+           item.at.timeIntervalSince(last) < topicCooldown {
+            return held(.cooldown, until: last.addingTimeInterval(topicCooldown))
         }
         if item.kind.counted {
             let day = HourlyMute.dayKey(item.at, calendar: calendar)

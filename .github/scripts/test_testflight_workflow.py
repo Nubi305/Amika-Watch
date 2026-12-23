@@ -56,12 +56,28 @@ def test_with_every_secret_it_would_go_on(tmp_path):
 def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
-    assert jobs["upload"]["needs"] == "gate"
-    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'"
-    assert jobs["rehearsal"]["needs"] == "gate" and jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true'"
+    assert jobs["upload"]["needs"] == ["gate", "release-check"]
+    assert jobs["upload"]["if"] == ("needs.gate.outputs.ready == 'true' && inputs.mode == 'upload' "
+                                    "&& needs.release-check.outputs.sha != ''")
+    assert jobs["release-check"]["if"] == "inputs.mode == 'upload' || inputs.mode == 'check'"
+    assert jobs["release-check"]["runs-on"].startswith("ubuntu")
+    assert jobs["rehearsal"]["needs"] == "gate"
+    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes' && inputs.mode != 'check'"
     assert jobs["testers"]["needs"] == "gate"
     assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
-    assert set(jobs) == {"gate", "rehearsal", "upload", "testers"}
+    assert jobs["crashes"]["needs"] == "gate" and jobs["crashes"]["runs-on"].startswith("ubuntu")
+    assert jobs["crashes"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'"
+    assert set(jobs) == {"gate", "rehearsal", "release-check", "upload", "testers", "crashes"}
+
+
+def test_the_crash_reader_removes_the_key_and_uploads_nothing():
+    job = load()["jobs"]["crashes"]
+    text = yaml.safe_dump(job)
+    assert "upload-artifact" not in text and "crash_watch.py" in text and "--issues dry-run" in text
+    assert job["permissions"] == {"contents": "read", "actions": "read", "issues": "read"}
+    last = job["steps"][-1]
+    assert last["if"] == "always()" and last["run"].strip() == 'rm -f "$RUNNER_TEMP/AuthKey.p8"'
+    assert "crashes" in load()["on"]["workflow_dispatch"]["inputs"]["mode"]["options"]
 
 
 def test_the_rehearsal_needs_no_secret_and_signs_nothing():
@@ -104,8 +120,14 @@ def test_the_key_never_reaches_the_log_or_the_repo():
     steps = load()["jobs"]["upload"]["steps"]
     assert "echo \"$ASC_KEY_P8_BASE64" not in text and "set -x" not in text
     remove = [s for s in steps if s.get("name") == "Remove the API key"]
-    assert remove and remove[0]["if"] == "always()" and steps[-1] is remove[0]
-    assert "RUNNER_TEMP/AuthKey.p8" in text and "upload-artifact" not in text
+    assert remove and remove[0]["if"] == "always()"
+    assert "RUNNER_TEMP/AuthKey.p8" in text
+    # crash-hunt: one artifact, the archive's dSYMs, and only after the key is removed; nothing else is kept.
+    after = steps[steps.index(remove[0]) + 1:]
+    assert all("upload-artifact" in s.get("uses", "") and s["with"]["path"] == "build/Amika.xcarchive/dSYMs"
+               for s in after)
+    assert text.count("upload-artifact") == len(after) == 1
+    assert "AuthKey" not in after[0]["with"]["path"] and "RUNNER_TEMP" not in after[0]["with"]["path"]
 
 
 def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload():
@@ -358,6 +380,27 @@ with open(path, "wb") as f: plistlib.dump(d, f)
     assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")
 
 
+def test_a_build_without_the_extensions_group_tells_the_app():
+    """one-look: the app keeps the group when only the extensions lose it, so the build stamps the app's Info.plist."""
+    import subprocess, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    start = step.index("EXTENSION_GROUP=YES")
+    block = step[start:step.index("for f in Config/Entitlements", start)] + "fi"
+    for switch, want in (("on", "YES"), ("off", "NO")):
+        script = block.replace("${{ inputs.extension_app_group }}", switch) + '\necho "$EXTENSION_GROUP"'
+        out = subprocess.run(["bash", "-c", "\n".join(l for l in script.splitlines())], check=True, capture_output=True, text=True).stdout
+        assert out.strip() == want
+    archive = step[step.index("xcodebuild archive"):step.index("tee build/archive.log")]
+    assert 'AMIKA_EXTENSION_GROUP="$EXTENSION_GROUP"' in archive
+    root = Path(__file__).resolve().parents[2]
+    with open(root / "AmikaPhone/Info.plist", "rb") as f:
+        assert plistlib.load(f)["AmikaExtensionAppGroup"] == "$(AMIKA_EXTENSION_GROUP)"
+    phone = yaml.safe_load((root / "project.yml").read_text())["targets"]["AmikaPhone"]
+    assert phone["settings"]["base"]["AMIKA_EXTENSION_GROUP"] == "YES"
+    assert '"AmikaExtensionAppGroup"' in (root / "Shared/ArtPackDisplay.swift").read_text()
+
+
 def test_homekit_is_off_by_default_and_added_only_when_on():
     """smart-home: the `homekit` switch adds the entitlement and the app's flag only when on (docs/briefs/smart-home.md)."""
     import shutil, subprocess, tempfile, plistlib
@@ -392,3 +435,10 @@ with open(path, "wb") as f: plistlib.dump(d, f)
                 with open(f, "rb") as fh:
                     has = "com.apple.developer.homekit" in plistlib.load(fh)
                 assert has == (want and f.stem == "AmikaPhone"), f.stem
+
+
+def test_the_crash_reader_writes_the_key_as_the_testers_job_does():
+    jobs = load()["jobs"]
+    key = "API key (written to the runner's temp folder, removed at the end)"
+    step = lambda job: next(s for s in jobs[job]["steps"] if s.get("name") == key)
+    assert step("crashes")["run"] == step("testers")["run"]

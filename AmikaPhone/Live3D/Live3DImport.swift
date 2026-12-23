@@ -5,7 +5,7 @@
 // thread, AmikaCore VRMModelCheck reads it as a hostile file could be written (sizes, chunk lengths, accessors,
 // texture headers, triangles, VRM 1.0, the talking and blinking expressions), then Live3DTune's spring tuner tunes her
 // hair and clothes against MOTION_SPEC. Only then is it kept: in Application Support/Her3DModel, excluded from backup,
-// with complete file protection (unreadable while the iPhone is locked). It becomes the 3D look (Live3DModel.url).
+// with complete file protection (unreadable while the iPhone is locked). It becomes her look (HerLookSource).
 // A refusal changes nothing and says why in one sentence.
 //
 // Her model is private (D-009): it is never committed, never in a test, never sent anywhere. Nothing here talks to the
@@ -22,7 +22,7 @@ enum Her3DModelText {
     static let removeTitle = "Remove Her 3D Model"
     static let checking = "Checking her model…"
     static let tuning = "Tuning her hair and clothes…"
-    static let removed = "Her 3D model is removed. The 3D look shows the stand-in again."
+    static let removed = "Her 3D model is removed."
     static let unreadable = "That file couldn't be read. Nothing was changed."
     static let notSaved = "Her model couldn't be saved on this iPhone. Nothing was changed."
     static let unloadable = "That VRM file passed the first checks but Amika's 3D engine can't load it. Nothing was changed."
@@ -83,7 +83,7 @@ enum Her3DModelFiles {
     static func deleteAll() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: base.appendingPathComponent("Her3DModel", isDirectory: true))
-        // Debug builds' recorded clip (Live3DClip.swift, UI tests only): frames of the stand-in, gone with her model.
+        // Debug builds' recorded clip (Live3DClip.swift, UI tests only): frames of a test model, gone with her model.
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: documents.appendingPathComponent("live3d-clip", isDirectory: true))
         // Debug builds' tuned test rig (Live3DModel.tunedRig), and earlier builds' tuned sample: gone with the rest.

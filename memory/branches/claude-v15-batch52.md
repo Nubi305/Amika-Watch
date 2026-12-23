@@ -48,3 +48,238 @@ Lead's ruling: a crisis flag that lands after TurnVerdicts.replyWait cancels wha
 Why: Independent crisis audit 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late): on lead 4c259e
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27802 D-67002 One late-flag mechanism: crisis-late's fullVerdict/waitsCleared and its one wait list; branches drop their own
+Lead's ruling: crisis-late's mechanism on the lead is the only one. Its single wait list holds every deed that can't be taken back or reaches outside the phone: compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes, place lookup for a place reminder. Everything else is stamped with its turn and undone on a late flag. A wait that never answers fails closed after a bound (the deed is not done, she says she couldn't finish), never hangs. TurnVerdicts always asks the model about a composed order, even after a newer turn began. tool-mind and real-tasks drop their own parameters and lists and use crisis-late's once it is on the lead.
+Why: Crisis re-audit 2026-12-20: tool-mind (orderScreen/composedCare, bounded 2 s), real-tasks (fullScreen/HandsFullScreen, u
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
+The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that she's not just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever, like a real companion or real assistant."
+
+<!-- librarian {"since":"2026-12-20","evidence":["ca86516d:L86991 person"],"by":["agent"]} -->
+
+## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
+Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
+
+**Superseded 2026-12-21:** The person asked for her to be active and proactive (2026-12-21); the 2-a-day budget was the lead's own ruling, not thei; replaced by D-27809
+
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
+Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27805 A second look: an original super-cute mascot the person can switch to
+An original design in a soft plush/clay chibi style, not a copy of the reference image or of any game character (R-017). One concept image first for the user's verdict, then its moods and motion, then a Settings switch between Amika and the mascot on the iPhone, Watch, widgets and the Mac desk. Made with free local models (R-001, D-008). Original, so unlike her private art (D-009) it may ship with the app.
+Why: The user, 2026-12-20: 'I want have the option of a second look that people will like and kids like ... super cute' (with
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crash-27800 TestFlight crash: PhoneHerMind's makeRequest closure inferred MainActor, called off-main by BrainMindModel.stream
+Build 23 (475cb1232) crashed with EXC_BREAKPOINT 4.9 s after launch: _dispatch_assert_queue_fail via swift_task_isCurrentExecutor on the cooperative pool. Symbolicated by Compile 50673533727 (rebuilt __TEXT vmsize 0x1034000 equals the report's 16990208; the UUID differs). Frames: closure in PhoneHerMind.prepareIfReady (PhoneHerMind.swift:158), then BrainMindModel.stream (BrainMindModel.swift:42, makeRequest), then the Task in BrainFittingModel.stream (BrainFittingModel.swift:45). PhoneHerMind is MainActor and makeRequest's type is not Sendable, so the closure is inferred MainActor; Swift 6's runtime check traps when the Task calls it. Every on-device reply takes this path; CI's fake engines never do. Also: the iPhone and Watch apps are both Amika.app, so the archive keeps only the Watch's Amika.app.dSYM.
+Why: Found from the person's crash report; the fix and a lint for the pattern are with crash-hunt.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27806 Stability program: survive, report and fix crashes without a third-party SDK
+Five lanes: crash-hunt (F-crash-27800 fix, isolation lint, dSYM name clash, Release probe); crash-shield (breadcrumbs with no personal content, bad-ending detection, crash-loop Safe Mode with the crisis card always working, SubsystemGuard step-downs, hang watchdog, one-tap report shown before sending); crash-storm (nightly stability.yml: sanitizers, real-path Release turns, seeded monkey, lifecycle chaos, soak; TestFlight upload waits for it once the crash-fix build has shipped); crash-proof (every other crash class plus a crash lint in the gate, from a Fable audit); crash-intake (TestFlight crashes read every 6 h, symbolicated with each build's dSYMs, grouped by signature into public issues with nothing personal). D-188 stands: Apple's tools only, nothing sent without the person's tap.
+Why: The user, 2026-12-20, after the TestFlight crash: 'make this an amazing anti crashing and if it crashes we need a way to
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27807 The second look is a buddy picker: all 11 original buddies
+Settings > Her look: Amika (default) or a buddy from a grid of 11 (cloud, seal, chick, axolotl, fox, jellyfish, dragon, snow, turtle, star bunny-cat, moon). Only her look changes; her name, voice, memory and personality stay. Buddies move procedurally (breath, bob, blink and talk pictures, moods from her state), calm in crisis and care. Art in ArtSource/buddies, shipped under 6 MB.
+Why: The user, 2026-12-20, shown 10 concepts: 'All of them all cute'.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27808 KSCrash (MIT, local-only) is allowed for crash capture on the iPhone and Watch; hosted crash services stay out
+Narrows D-188: a local crash library is fine, because its reports stay on the device and are sent only by the person's tap (the one-tap report, or to their own paired Mac's Bridge). Hosted services (Sentry, Bugsnag, Firebase Crashlytics) stay out. Apple's own reports remain the source of truth for the Watch: they land on the paired iPhone (Analytics Data) and in TestFlight.
+Why: The user, 2026-12-20, with a crash-reporting research file: 'take what we need ... nothing off limits'. MetricKit is not
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27801 Working product first: feature freeze until she works reliably on the iPhone and Watch
+The person's words (2026-12-21): "We need first a working product". Until the product bar holds, only stability and crisis-safety work merges into the lead; no new features, looks, art or Mac work. The bar (the lead's reading): the core journeys pass end to end on the Release build in CI before every TestFlight upload, with 0 crashes: first launch and setup, her mind and voice download, texting her on the iPhone's own mind, talking to her by voice, a Watch message and her reply, the crisis card, background and back mid-reply, and Stop or a new message while she answers. Then the person's own day on the TestFlight build shows 0 crash reports. Paused: buddies (moods and picker), phone-look, desk-life, store-ready, tool-mind's merge; everywhere, ways-in and first-run fix only their open MUSTs.
+Why: The person, 2026-12-21, after build 28 kept crashing when they texted her: "We need first a working product".
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L92918 person"],"by":["agent"]} -->
+
+## R-27802 She texts on her own: replies to the people the person chose, sends messages herself, proactive
+The person (2026-12-21): "I need her a lot better and smarter I need her able to text automatically and send a message herself. I need her to reply to incoming messages from people I selected. She should be able to see the messages and have an understanding what to send next. I shouldn't have to be involved in every step. I'm telling her what to do. She needs to be active, proactive". Lead's reading: built now alongside the stability work, shipped in the first build that passes the product bar (R-27801).
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93152 person"],"by":["agent"]} -->
+
+## D-27809 Unprompted lines: the daily budget becomes the person's setting, default 4
+Everything she raises on her own still shares one budget through the proactive gate, but the budget is a setting the person controls (default 4 a day, 0 to 12). Recaps the person turned on stay exempt. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200). Auto-replies to people the person chose are not unprompted lines to the person and do not count.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27803 A proactive companion and assistant, very smart, with skills, MCP servers and command-line tools
+The person (2026-12-21): "Remember, she has to be a proactive companion, a proactive assistant. She needs to be very smart. Maybe she needs to have available skills, MCPs to cli capabilities".
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93202 person"],"by":["agent"]} -->
+
+## D-27810 Being visibly alive is part of the working product: she lives, wanders and calls for attention in the app
+The person's words (2026-12-21): "She is not moving or being active or being like a real companion. Why is that? She's supposed to be alive. She's supposed to be active. She's supposed to be trying to talk to me or get my attention. She is not walking around inside the application or outside the application." So R-27801's product bar gains a ninth journey: on opening the app she greets them and moves (frames change, she walks, she looks at them), with or without her private art pack. alive-phone builds her life on the iPhone; everywhere's presence outside the app (Dynamic Island, Live Activity, Lock Screen, StandBy, notifications with her face, the Watch face) is what iOS allows outside the app: no app may draw over the Home Screen or other apps.
+Why: The person (2026-12-21): she is not moving, not active, not trying to talk to them or get their attention, not walking a
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-testflight-27800 TestFlight upload 50727461538 failed: the account reached its development-certificate limit; rerun with revoke_ci_dev_ce
+Upload run 50727461538 (lead 26b92e056) failed at 'Archive, sign in the cloud': "Your account has reached the maximum number of certificates" for every target, then no development profiles. Each cloud-signed archive makes an Apple Development certificate ('Created via API') whose private key leaves with the runner. The workflow's revoke_ci_dev_certs=yes input (asc_certs.py --revoke-ci) revokes only those CI-made development certificates; the person's own Xcode certificates and all distribution certificates are never touched. Rerun as 50728441085 (build 38).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-workers-27800 Workers' send_message to the lead's session is refused (elevated_session_untrusted_device)
+From the worker sessions started by the lead, send_message to the lead's session is refused with elevated_session_untrusted_device. Reports arrive only as each worker's final message: read them with list_events (kinds ["result"]) on that session, and tell workers to put the report in their final message.
+Why: review-58, steal-sweep, crisis-audit and watch-link each reported the refusal in their final message on 2026-12-21; no r
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27811 MCP swift-sdk may be a pinned dependency; AnyLanguageModel only if it removes code and gates every tool call
+modelcontextprotocol/swift-sdk may be a pinned exact-version SwiftPM dependency for her-skills. huggingface/AnyLanguageModel only if her-skills shows it removes code it would otherwise write and its tool-call delegate runs the crisis gate on every call; otherwise its delegate-gate idea only. Either: licence in docs/THIRD_PARTY.md, .ipa under 200 MB, no network call the person didn't turn on. Rejected: copying code from either (R-017).
+Why: steal-sweep rows 5-6 are dependencies, not ideas, and R-017 leaves dependencies to the lead; both licences (MIT/Apache-2
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27801 Her on-device mind has never been seen to finish a reply in a Release build
+Release probe on the iOS simulator (CPU only): case mind-fullbody (Qwen2.5-0.5B q4_0) gave no reply after 613 s, Stop shown; case mind failed before any text (XCTest background assertion). The on-device reply path has no time bound. Slow vs stalled not established. Sent to crash-hunt as the top product item (journey 1): instrument stages, find the cause, add a first-token and stall bound with an honest line and the next rung.
+Why: crash-hunt's F-crash-hunt-56403 on Compile 50718324397 (a7ae8e7ce): mind-fullbody gave no line after 613 s with Stop sho
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27800 Watch Quick Idea skips the crisis screen on the lead (build 38)
+QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaView.save save free text via IdeaStore.save with no crisis check on the Watch or the iPhone (PhoneModel.acceptIdea); only the Bridge screens it (ideas.py 422), and with no Mac nothing does. A Bridge 422 shows only 'refused was dropped'. Fix assigned to idea-care (one AmikaCore decision before IdeaStore.save and before ideaRelay.receive; card on a held-for-care 422).
+Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27802 Build 38: an iOS reclaim in the background can turn her on-device mind off (D-56405 lost)
+On the lead (crash-shield, build 38), a run ended by the system while a CPU reply is open counts against her mind even when the app was never in front: one such ending turns her mind off until Try again or a new build (in the background her mind always runs on the CPU, MindGovernor.swift:43). crash-hunt had the in-front rule (D-56405); its lead merge lost it. Fix assigned to crash-hunt, ahead of its stall steps; batch59 does not go to the lead until it lands.
+Why: review-59 (Fable), 2026-12-21: SubsystemGuard.swift:103 blames her mind when diedInFront || hasReducedLevel; measured wi
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27812 Build 39 (batch59) ships with review-59's MUST open: the lead already has that behaviour
+batch59 (remind-me + crash-hunt 617b6509b + the late-flag pin fix; gate full59b exit 0) goes to Compile 50747227418 and then the lead even though review-59 said NOT YET. Its one MUST (a background ending steps her mind down) is crash-shield's rule already on the lead. crash-hunt fixes it first, and it goes in batch60 with idea-care's crisis fix. Rejected: holding batch59 until the fix lands.
+Why: review-59's MUST (D-56405 lost) describes crash-shield's SubsystemGuard rule, which is already on the lead and in build
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-27800 springcheck's stale .build after a merge: seen three times, not reproduced by a checkout
+check_all's live3d springcheck step failed to compile AmikaCore (a path dependency) after merges that added AmikaCore files, until tools/live3d/springcheck/.build was removed. Building springcheck on the lead and then checking out batch59 in the same worktree did NOT reproduce it (swift build --build-tests rc 0), so the cause is not understood and the gate step is unchanged. Workaround: rm -rf tools/live3d/springcheck/.build and rerun that step.
+Why: full59 on batch59 (cannot find HabitsMessage), float 00813fac0 and checkup 0715c80b5 (cannot find WholeNumber); a lead b
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27803 Her Release reply was slow, not stalled: 4 llama.cpp threads starved the main thread on 3 cores
+On the CI simulator (CPU only, 3 cores): first token 122 s cold / 13 s warm, 3.5-5.9 s per token, never stopped; the app's main thread did not run for 15-38 s at a time (about 600 of 700 s). Fix on crash-hunt: MindPolicy.cores caps her threads at activeProcessorCount-1; MindBound.onDevice = 180 s first token, 30 s quiet (measured). Lead asked for a 'still thinking' state after 12 s and a main-thread max-gap log (bar under 1 s). Replaces the open question in F-crash-27801.
+Why: crash-hunt's release probe 50778812266 stage log (F-crash-hunt-56407), commit 06fb82ece
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27804 Amazing memory: she notes what they tell her, learns their routines, knows what's next, and sets alarms on her own
+Whatever they tell her, she keeps a note of it and can look back on it. She learns their routines (what they do, when, in what order), knows what comes next in a routine, and acts on it proactively: sets alarms, reminds, nudges, within the proactive budget (D-27809), quiet hours and crisis first (R-022). Their actual routine details stay out of the repo, tests and notes (made-up examples only).
+Why: The user, 2026-12-21: 'make sure she has an amazing memory. She needs to know my routines. If I tell her something, she
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27813 Lead to 439fe3452 (watch-link) on Compile 50822879925 at d00439f26: the commits after it are notes only
+The lead was fast-forwarded to 439fe3452 without a second Compile, because git diff d00439f26 439fe3452 touches only memory/. A notes-only commit on top of a green Compile counts as green.
+Why: review-60 MERGE (third pass) and crisis-audit r8 MERGE on d00439f26, Compile 50822879925 green; 439fe3452 adds only memo
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27814 Batch62: crash-hunt 3519da08d + checkup 0ac34fadf onto lead 439fe3452; six branches sent back
+Batch62 (claude/v15-batch62 f9c35491e) = lead 439fe3452 + crash-hunt 3519da08d + checkup 0ac34fadf; REQUEST.md conflicts kept both sides and the bare release-probe line was dropped (review-62's MUST). Gate and Compile 50885353942 started. Sent back with MUSTs: routines (review-66: late flag on the told turn, AlarmKit cap fallback, weekly repeating alarms, parse P 0.54/R 0.64 on fresh cases), her-messages (review-65 + crisis-audit r9: worrying incoming texts auto-answered 17 of 28, loop guard, hold rules, approval bound to the sender, gate exit 1, Compile red), her-skills (crisis-audit r9: reads run on a flagged turn, D-28914; waits list tied to LateFlag), mind-up (review-63: no Compile, guard at load time, two checkup lines), alive-phone (review-64: care hold vs episode, answerTouch on care), watch-alive (review-64: resent quick_idea dropped 26 h, no Compile). crash-hunt's newer fce8156af and review-62's SHOULDs (29 s main-thread gaps, cut while waiting for the engine) go to the next review. everywhere and float re-checks sent to review-57 and review-61.
+Why: review-62 and crisis-audit r9 said MERGE for crash-hunt (Compile 50835857965 green); review-63 said MERGE for checkup (C
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27800 TestFlight build 49 ready: lead f9c35491e (batch62: crash-hunt stall fixes + checkup)
+Build 49 = lead f9c35491e: upload run 50892512482, testers run 50902395654, Apple's ready-to-test email at 21:10 UTC 2026-12-21. Carries crash-hunt 3519da08d (MindBound cut, still-thinking after 12 s, cores-1 thread cap, chat follows) and checkup 0ac34fadf (one-tap self-test report). Known open: main-thread gaps up to 29 s while her reply streams (review-62 SHOULD 1, with crash-hunt).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27815 Batch63: float ad04ebeff onto the lead (fb84ea9c9), TestFlight build 51; memory-max and everywhere sent back
+Lead claude/epic-brown-wgr4lg fast-forwarded f9c35491e -> fb84ea9c9 (float). TestFlight upload run 50918450145 = build 51. review-67 NOT YET on memory-max: four new update rules damage notes the lead keeps (a day correction about something else rewrites an unrelated event; any 'I/we moved' closes home; 'finished' closes unrelated work; a moved event with detail drops the detail) and the held-out set was tuned on (h38; 0.878/0.050 without it) - a new held-out set must be committed alone before rule changes. review-57 round 5 NOT YET on everywhere: careHere misses IdeaStore.shared.care, so a Watch-flagged Quick Idea's crisis card is hidden by Always-On and the wrist greeting. first-run's MUST 3 re-check sent (Compile 50890600229: apple and core-mac green, release-probe cancelled).
+Why: review-61 third pass said MERGE at ad04ebeff; gate exit 0 (4719 Swift) and Compile 50910941154 green on all three jobs.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27816 Wave 3 (2026-12-21): freeze-root, week-sim, watch-mind (Fable) and her-morning (Opus); crash-shield adds the KSCrash han
+freeze-root (Fable, read-only): rank the freeze's causes from release-probe stack samples and code, with a proof plan; crash-hunt builds the fix. week-sim (Fable, read-only): a made-up week through AmikaCore and the Python twin, scoring the lead and the memory-max and routines branches. watch-mind (Fable): is a free on-Watch model real on watchOS 27, how the crisis screen would run there, verdict and first step. her-morning (Opus): tomorrow's pack in the nightly pass, a LongRunningIntent road, an ImUp intent, a scheduled Live Activity, a Focus filter; proactive gate, care and Delete All on each. crash-shield: the local-only KSCrash watchdog (hangs >= 250 ms with backtraces) and kill detection in the one-tap report, so the person's phone shows real freeze stacks.
+Why: The user asked again for maximum ambition. The biggest gap to a working product (R-27801) is the main thread stopping up
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-watch-27800 No on-device language model on the Apple Watch (watchOS 27): only Private Cloud Compute, a cloud model
+watch-mind (Fable, 2026-12-21, docs/research/WATCH_MIND.md on claude/v15-watch-mind): SystemLanguageModel lists no watchOS; watchOS 27 gets PrivateCloudComputeLanguageModel only (network, managed entitlement, per-user daily quota, paid expansion announced). Watch apps are capped at 75 MB with no On-Demand Resources or Background Assets, so any model file arrives after install. llama.cpp, MLX, ExecuTorch, LiteRT and Apple's Core AI LLM tooling don't target watchOS; Core ML and the Core AI framework do. Hobbyist 135M-350M models run at about 15 tok/s (unverified). Verdict: build now the Watch acting alone without a model (full crisis screen sent from the iPhone, small deeds, sync marks); a generative Watch brain only on the person's decision about the cloud model.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27801 TestFlight build 51 ready: lead fb84ea9c9 (batch63: float)
+Build 51 = lead fb84ea9c9 (float ad04ebeff on top of build 49's f9c35491e): upload run 50918450145, testers run 50930523902, Apple's ready-to-test email 23:50 UTC 2026-12-21. Floating over other apps (Picture in Picture, starts from a tap; an old 'come with me' expires after 4 s). Device facts (window opens on leaving, battery) not measured; float step 8 (0d9c6a277, not yet on the lead) adds checkup lines for them.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-crash-27804 Main-thread freeze: cause unproven; ranked suspects and the CI bar ruling
+freeze-root 2026-12-21: the 3-vCPU runner alone breaks 1 s (mind idle: 12 of 117 windows >= 1 s, longest 3.5 s); the longest stalls (29.2/16.3/14.2 s) began before her first words were handled while the model kept streaming; four start 0.3-1.5 s after the still-thinking mark; fault log shows main waiting on a Default-QoS thread via NSCondition near AVAudioBuffer errors. Suspects in order: (1) still-thinking publishes the pet on main (widget reload + Live Activity start, PhonePet publishPet / Activity.request); (2) CPU starvation; (3) the probe's app.snapshot() every 0.5 s; (4) audio session and synthesizer on main (StreamingRelay, MouthSpeech); (5) ChatView.body re-evaluated per token; (6) long-message screen step; (7) chat cache written on main. Not the governor or engine lock. Ruling sent to crash-hunt: CI bar becomes no window >= 3 s while mind=running and no worse than mind=idle; the < 1 s bar moves to a real iPhone (PhoneHangWatch / crash-shield freeze probe, zero stalls > 2 s during a streamed reply). Proof plan: sample on the stall, thread_info starved-vs-blocked, ms marks, one switch per run (NoPet/NoVoice/NoPoll).
+Why: freeze-root (Fable) read the release-probe stage logs: no run has produced a main-thread stack sample yet.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-stability-27800 Product bar on build 47 (simulator): crisis passes, everything else fails; 0 crashes
+crash-storm seeds 27800/27801 (run 50885508426, build 47, lead 439fe3452): setup stuck on 'Her mind' asking to download though the file is on disk; download paused at 3% and no progress after Resume; texting and voice replies all the 'I couldn't answer that just now' line, turns 6-7 never ended; Watch 'iPhone not connected' for 600 s in paired simulators; crisis card 11.3-13.3 s (pass); 0 crashes on iPhone and Watch. Build 47 predates crash-hunt's stall fixes (build 49). crash-storm asked to rerun on build 51 and split each failure into app bug vs harness with evidence.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27817 pip-audit: Pillow CVE-2026-137940 ignored while unreachable, with a guard test (RT-12)
+Branch claude/v15-audit-pillow 36b14ccb2: amika-watch-bridge/pip-audit-ignore.txt is the one list check_all.sh and ci.yml read; tests/test_pip_audit_ignore.py fails if shipped Bridge code uses ImageMath while the id is ignored, if an ignored id lacks a docs/SECURITY.md row, or if the gate and CI stop reading the same list (both shown to bite). Drop the line when a fixed Pillow ships. Full gate running; lands on the lead after it passes (no file the Compile builds changed).
+Why: pip-audit began failing every gate on 2026-12-22 for a Pillow advisory with no fixed release; the vulnerable ImageMath i
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27805 After a flagged turn Amika sends one fixed check-in, never written by her model; talking to her that evening does not ca
+Replaces R-2200.
+
+After a flagged turn, Amika may say one fixed check-in, never written by her model: 'Thinking of you. I'm here whenever you want to talk.' Once per flagged stretch, at her morning slot after quiet hours and at least 8 hours after the flag (else the next morning). Talking to her during the same evening does NOT cancel it; the care episode lasts until the check-in has been sent or answered, and her other unprompted lines stay off until then. Not sent if her Morning line is off or while a Mac handles her moments. A second flag during the hold starts no second line. Delete All clears the hold.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27818 week-sim findings routed: care-after (crisis M1-M4), memory-max (M5 + memory SHOULDs), routines, her-sense (hands + spea
+care-after (Opus, new): no model line between the fixed care lines unless a care check passes; care tone on every turn of the episode; R-27805 (talking that evening doesn't cancel the check-in); nothing kept from the minutes around a flag. memory-max: M5 (moved event drops the new time) + quoting a fabricated sentence, wrong-fact corrections, recall crowding, never-retired changes, over-eager facts. routines: gym read-back, switch/skip, vitamins/Sunday-call, nudges counted in budget, habit before 7 waits, routines into the eval channel. her-sense (Opus, new): hands answer from memory before 'I can't' (calendar, Wikipedia, news, shopping list, Forget); speaks first by default with real sentences. Batch64 = lead fb84ea9c9 + crash-shield 95c69ab6e (review-58 MERGE) + audit-pillow 36b14ccb2; gate and Compile running.
+Why: week-sim (Fable) ran a made-up week through the lead and two branches; the crisis evening failed worst (4 on the lead, 1
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27819 Wave 5: bar-fix (Opus) for the product bar's app bugs; inject-redteam (Fable) for other people's words steering her
+bar-fix (session_01E2FzvmzUyA2KVcopkdy7o7): setup not seeing a present model file, download Resume with no progress, texting fallback, unended turns, Stop and background; cause with file:line first, a test that fails without each fix, a bar re-run through crash-storm. inject-redteam (session_01E2FzvjdR9BCeKUk3K6GcHQ, Fable, read-only): incoming texts, mail, web, calendar, notifications and links carrying instructions, hidden text, chains through drafts and memory, and crisis-stopping text, on the lead and her-messages/her-skills merged. Asked the person to run Settings > About > Run her checkup on build 51 and share the report (nothing personal in it, review-63).
+Why: The user asked again for maximum ambition. The product bar fails setup, download, texting, Stop and background (build 47
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## F-field-27800 Field report (build 51): the floating window shows the wrong drawing, looks like a video, and tells them nothing
+The person: 'You're using the bad wrong drawing for her floating around, and she looks more like a video, not like a 3-D model or an actual assistant, and she doesn't do anything she needs to be able to tell you what's going on.' Code read: FloatFrameView (AmikaPhone/Float/FloatRenderer.swift) draws BodySprites when a pack is loaded, else BodyCanvas (the drawn vector body) on a flat purple gradient; a bubble shows only when she wants attention. Routed to float: same look source as Home (3D model, else art pack, else default) chosen by one function; full-bleed framing and her scene behind her; an always-on status line (what she's doing, next thing, new messages, due reminders, her last reply's first line) through the proactive gate; honest KNOWN_ISSUES line that PiP is always an opaque video window.
+Why: The person's own words on 2026-12-22 after using build 51's Picture in Picture float.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27806 Delete the built-in drawn artwork: only her approved art (or her 3D model) ever shows, never a fallback drawing
+Replaces R-015.
+
+The user, 2026-12-22: 'I actually want you to delete that drawing artwork that we have because you keep giving me the wrong one every time you do an update or some type of new ability you add the wrong artwork.' Rule: the built-in drawn character (the vector body and face used when no art is imported) is deleted from every surface (Home, floating window, Watch, widgets, Lock Screen and Live Activities, notifications, the Mac). Her look comes from one source only: her imported 3D model if there is one, else her imported, approved art pack. With neither, a neutral placeholder that is not a character, plus a one-tap way to bring her art in. Every new ability uses that one source; a guard fails the build if any surface draws a character from anywhere else. Kept from R-015: she is fully alive (head movement, expression and smile, lip sync, blinking, motion, never a static pose), following the private reference (D-009, never in git).
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## R-27807 Every release, update and new ability is quality-checked as the person will see and use it before it reaches them
+The user, 2026-12-22: 'I need you to do a better job when you do a release or do an update or make any new ability to actually make sure it's quality work.' Rule: no TestFlight upload until the exact build has passed, beyond the gate and the Compile: (1) the product bar on that sha with no journey worse than the last release, crisis passing and 0 crashes; (2) screenshots of every surface the release touches (Home, floating window, Watch, widgets, Lock Screen, crisis card, setup, the new ability's screens), showing her look only from the one look source (R-27806); (3) each new ability walked end to end as the person would, in the simulator; (4) a release-QA reviewer (Fable, not the builder) saying SHIP with what was checked and what was not. The release note to the person says plainly what is new, what was checked, and what is known broken.
+Why: The user, 2026-12-22, after build 51 shipped the float with the wrong drawing and builds shipped while the product bar f
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->

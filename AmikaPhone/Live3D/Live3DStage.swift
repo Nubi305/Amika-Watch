@@ -1,11 +1,9 @@
 // Her live 3D look (D-605, docs/briefs/live-3d.md): a VRM model loaded and drawn by VRMKit 0.12 (MIT, a pinned Swift
-// package, project.yml) in a RealityKit RealityView, framed full body in Home's square as the drawn body is. Behind
-// the person's switch (Settings, "Her look: Drawn / 3D (beta)", Look3DSwitch), off by default: the drawn look stays
-// the default until the person has seen and approved this one.
+// package, project.yml) in a RealityKit RealityView, framed full body in Home's square. It shows once the person has
+// imported her model, which is how they choose it (HerLookSource, Shared/HerLook.swift; docs/briefs/one-look.md).
 //
-// The model is a placeholder (tools/live3d/TestHumanoid.vrm, tools/live3d/make_test_humanoid.py; in Debug builds
-// also the script-made test rig, TestRig.vrm). Her own model is private (D-009): it will be read at run time from
-// the art pack the person imports, never bundled.
+// Her model is private (D-009): only the file the person imported is ever shown. Debug builds also hold two made-up
+// test models for the UI tests (`-AmikaLive3DModel humanoid` or `rig`); a Release build holds none.
 //
 // MotionDirector (AmikaCore) moves her: each frame it gives a pose (angles for 22 humanoid bones and the hips' offset)
 // and expression weights (blink, the five mouth shapes, four emotions). They land on VRMKit's pose through
@@ -19,42 +17,48 @@ import VRMRealityKit
 import AmikaCore
 import Live3DTune
 
-/// The person's switch for her 3D look (Settings > Appearance, "Her look: Drawn / 3D (beta)"). Drawn by default: the
-/// person must approve the 3D look before it becomes the default.
-enum Look3DSwitch {
-    static let key = "amika.look3D.enabled"
-    static let defaultOn = false
-    static let title = "Her look"
-    static let drawn = "Drawn"
-    static let threeD = "3D (beta)"
-    static let footer = "The 3D look is in beta and shows a stand-in model until you import hers."
-    static let footerHers = "The 3D look is in beta and shows the model you imported."
-}
-
 enum Live3DModel {
-    static let placeholderName = "TestHumanoid"
+    static let testHumanoidName = "TestHumanoid"
     /// The script-made test rig (tools/live3d/make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18
     /// expression presets), Debug builds only: `-AmikaLive3DModel rig`. Its springs are tuned by the stored choices
     /// (tools/live3d/TestRig_tuning.json, SpringTuner.apply): the repository keeps no tuned copy (review-52).
     static let testRigName = "TestRig"
     static let testRigTuningName = "TestRig_tuning"
 
-    /// The model to load: hers when the person imported one (Live3DImport.swift), else a bundled one.
+    /// The model to load: hers, when the person imported one (Live3DImport.swift); in a UI test the one it asks for.
     static func url(_ bundle: Bundle = .main) -> URL? {
         if let hers = Her3DModelFiles.kept { return hers }
-        return bundled(bundle)
+        return test(bundle)
     }
 
-    /// A bundled model, never hers: the placeholder, or in Debug builds the tuned test rig when asked. The clip
-    /// recorder loads only this (Live3DClip.swift).
-    static func bundled(_ bundle: Bundle = .main) -> URL? {
+    /// Debug builds, `-AmikaLive3DModel humanoid|rig`: a made-up test model, never hers. nil otherwise, and always in
+    /// a Release build. The clip recorder loads only this (Live3DClip.swift).
+    static func test(_ bundle: Bundle = .main) -> URL? {
+        #if DEBUG
+        switch testRequested {
+        case "rig": tunedRig(bundle)
+        case "humanoid": bundle.url(forResource: testHumanoidName, withExtension: "vrm")
+        default: nil
+        }
+        #else
+        nil
+        #endif
+    }
+
+    /// The test model a UI test asks for; it counts as her imported model (HerLookSource.model3D).
+    static let testRequested: String? = {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "rig" {
-            return tunedRig(bundle)
-        }
+        guard let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count else { return nil }
+        return args[k + 1]
+        #else
+        return nil
         #endif
-        return bundle.url(forResource: placeholderName, withExtension: "vrm")
+    }()
+
+    /// Her 3D model is here and may load (not in Safe Mode, not set aside after a crash in it).
+    @MainActor static var ready: Bool {
+        (Her3DModel.shared.kept || testRequested != nil) && AppCrashShield.allows(.look3D)
     }
 
     /// The tuned rig's file name in Caches starts with this (Her3DModelFiles.deleteAll removes them, and the earlier
@@ -135,15 +139,18 @@ final class Live3DRuntime {
     /// Loads the model, poses it, and returns what the scene holds: her, her light, the camera that frames her. The
     /// stage adds them to its RealityView; the clip recorder (Live3DClip.swift) renders them offscreen. Nil on a
     /// failure, kept in `status`.
-    /// `model`: the file to load; nil loads Live3DModel.url() (hers, else the placeholder).
+    /// `model`: the file to load; nil loads Live3DModel.url().
     func prepare(model: URL? = nil) async -> [Entity]? {
         guard entity == nil, !loading else { return nil }
         loading = true
         defer { loading = false }
         guard let url = model ?? Live3DModel.url() else {
-            status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
+            status = .failed("no model is kept")
             return nil
         }
+        // crash-shield step 4: a crash while her model loads and is set up sets her 3D look aside for this build.
+        AppCrashShield.shared.begin(.look3D)
+        defer { AppCrashShield.shared.end(.look3D) }
         let vrm: VRMEntity
         do {
             vrm = try await VRMEntityLoader(withURL: url).loadEntity()
@@ -160,7 +167,9 @@ final class Live3DRuntime {
         side = vrm.frontDirection.z >= 0 ? 1 : -1
         driver = Live3DPoseDriver(instance, facing: side)
         // Her hair swings with her chest and her clothes with her hips, so a weight shift does not whip them.
-        if let glb = try? Data(contentsOf: url) { _ = try? Live3DSpringCenter.apply(glb: glb, to: instance) }
+        // The file (tens of MB) is read off main (crash-audit item 15); the springs are set here, on the entities' actor.
+        let glb = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: url) }.value
+        if let glb { _ = try? Live3DSpringCenter.apply(glb: glb, to: instance) }
         // MToon has its own light: from in front of her, a little above and to her right.
         let s = Float(side)
         vrm.setMToonLighting(direction: simd_normalize(SIMD3<Float>(0.25 * s, -0.45, -s)), color: SIMD3<Float>(1, 1, 1),
@@ -171,6 +180,8 @@ final class Live3DRuntime {
         let camera = Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s)
         apply(director.frame(at: 0, input: input))
         // Every frame, after animations and before VRMKit's constraints, gaze and spring bones read the pose.
+        // isolation: VRMKit 0.12.0 types this handler @MainActor and calls it from its RealityKit System under
+        // MainActor.assumeIsolated (VRMEntity.setUpdateHandler; crash-read sweep, site 5, read on its source).
         vrm.setUpdateHandler({ [weak self] dt in self?.tick(dt) }, at: .afterAnimation)
         status = .ready
         return [vrm, light, camera]
@@ -287,6 +298,8 @@ enum Live3DSayProbe {
 struct Live3DStage: View {
     let state: PetState
     let size: CGFloat
+    /// The model did not load: whoever shows her falls back to her art pack.
+    var onFailure: () -> Void = {}
     @State private var runtime = Live3DRuntime()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -302,6 +315,12 @@ struct Live3DStage: View {
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("amikaLive3D")
             .onAppear { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
+            .onChange(of: runtime.status) {
+                guard case .failed(let why) = runtime.status else { return }
+                AmikaLog.app.error("her 3D model did not load: \(why, privacy: .private)")
+                // A UI test reads the reason on the stage itself.
+                if Live3DModel.testRequested == nil { onFailure() }
+            }
             .onChange(of: state) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             .onChange(of: reduceMotion) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             #if DEBUG

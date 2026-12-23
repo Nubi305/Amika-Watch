@@ -126,8 +126,17 @@ struct CrisisLateWaitTests {
         #expect(hands.components(separatedBy: "switch await waitsCleared(reply, turnId: turnId, text: text").count == 3)
         #expect(hands.contains("switch await waitsCleared(gated.now, turnId: turnId, text: text) {"))
         #expect(hands.contains("switch await verdictClears(LateFlag.waitsForVerdict(move), turnId: turnId, text: text) {"))
-        #expect(hands.components(separatedBy: "case .unfinished:").count == 6)  // and the home write (D-67002)
-        #expect(hands.contains("return await LateFlag.cleared(LateFlag.words(heard: text, said: said)) { await fullVerdict(turnId, $0) }"))
+        #expect(hands.components(separatedBy: "case .unfinished:").count == 8)  // and the home write (D-67002)
+        // her-messages step 2: a standing order for someone she answers is kept only once the turn's verdict cleared it
+        #expect(hands.contains("switch await verdictClears(true, turnId: turnId, text: text) {"))
+        let order = try #require(hands.range(of: "let said = PhoneHerMessages.shared.take(order)"))
+        let orderCleared = try #require(hands.range(of: "switch await verdictClears(true, turnId: turnId, text: text) {"))
+        #expect(orderCleared.upperBound < order.lowerBound)
+        // step 3: a text she sends for them is queued only once the turn's verdict cleared it
+        let send = try #require(hands.range(of: "let said = await PhoneHerMessages.shared.queueSend(send)"))
+        let sendCleared = try #require(hands.range(of: "switch await verdictClears(true, turnId: turnId, text: text) {", options: .backwards))
+        #expect(sendCleared.upperBound < send.lowerBound && orderCleared.lowerBound < sendCleared.lowerBound)
+        #expect(hands.contains("let cleared = await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),"))
         #expect(!hands.contains("guard await waitsCleared("), "no unbounded Bool wait is left")
         // the ask-back is set only once the turn's verdict cleared it
         let wait = try #require(hands.range(of: "if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }"))
@@ -137,8 +146,10 @@ struct CrisisLateWaitTests {
         #expect(hands.components(separatedBy: "if lateFlagged.contains(turnId) {").count == 5)
         #expect(hands.contains("let again = LateFlag.stamped(again, turn: turnId)"))
         // items 8 and 5
-        #expect(hands.contains("UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger))"))
-        #expect(hands.contains("histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty))"))
+        #expect(hands.contains("center.removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger)"))
+        // remind-me: the turn's dates, habits and her notes go too, and count as taken back
+        #expect(hands.contains("let undid = !undo.isEmpty || datesGone || habitsGone || notesGone"))
+        #expect(hands.contains("histories.replace(turn, with: LateFlag.line(undone: undid, refused: kinds))"))
         #expect(model.contains("chat[i] = ChatLine(fromAmika: true, text: line, at: chat[i].at, mode: chat[i].mode, care: care, turnId: id)"))
         // item 10
         #expect(model.contains("PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text, deed: true) }"))

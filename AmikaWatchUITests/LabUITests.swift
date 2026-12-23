@@ -15,6 +15,7 @@ final class WatchLabUITests: XCTestCase {
         "snippets_per_hour_ungated", "snippets_per_hour_gated", "speech_gate_chunk_ms", "speech_gate_cpu_ms",
         "wake_false_analyzer", "wake_false_sfspeech",
         "kokoro_synthesis_ms",
+        "talk_first_sound", "talk_answered",
     ]
 
     private func screenshot(_ app: XCUIApplication, _ name: String) {
@@ -43,6 +44,15 @@ final class WatchLabUITests: XCTestCase {
         for check in Self.checks {
             XCTAssertTrue(app.descendants(matching: .any)["lab.\(check)"].firstMatch.exists, "Watch Lab does not list \(check)")
         }
+        // The crisis screen's page (watch-alone step 1): no file in a simulator, said as it is.
+        app.descendants(matching: .any)["lab.watchScreen"].firstMatch.tap()
+        let measure = app.buttons["lab.watchScreen.measure"].firstMatch
+        XCTAssertTrue(measure.waitForExistence(timeout: 10))
+        measure.tap()
+        XCTAssertTrue(app.staticTexts["Not on this Watch yet. Your iPhone sends it (about 77 MB)."].waitForExistence(timeout: 30))
+        screenshot(app, "lab-crisis-screen")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
         // A Watch check opens its own screen with an instruction and a result line.
         first.tap()
         XCTAssertTrue(app.buttons["Play test"].waitForExistence(timeout: 10))

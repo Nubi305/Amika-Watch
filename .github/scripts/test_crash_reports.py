@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from crash_reports import main, parse_ips, reports, summary  # noqa: E402
+from crash_reports import main, parse_ips, reports, summary, symbolicate  # noqa: E402
 
 HEADER = {"app_name": "AmikaPhone", "timestamp": "2026-12-12 22:05:12.00 +0000"}
 BODY = {
@@ -61,16 +61,89 @@ def test_the_newest_reports_of_the_app_only(tmp_path, capsys):
         path.write_text(ips())
         os.utime(path, (1_000 + i, 1_000 + i))
     assert [p.name for p in reports(tmp_path, "AmikaPhone", 3)] == ["AmikaPhone-2.ips", "AmikaPhone-1.ips"]
-    assert main(["--dir", str(tmp_path), "--newest", "1"]) == 0
+    assert main(["--dir", str(tmp_path), "--app", "AmikaPhone", "--newest", "1"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "CRASH-REPORT AmikaPhone-2.ips"
     assert all(line.startswith("CRASH-") for line in out)
     # Only this run's: a report older than the job's start is not read as this run's.
     assert [p.name for p in reports(tmp_path, "AmikaPhone", 3, since=1_000.5)] == ["AmikaPhone-2.ips"]
-    assert main(["--dir", str(tmp_path), "--since", "2000"]) == 0
+    assert main(["--dir", str(tmp_path), "--app", "AmikaPhone", "--since", "2000"]) == 0
     assert capsys.readouterr().out.startswith("CRASH-NONE no AmikaPhone report")
+    assert main(["--dir", str(tmp_path), "--since", "2000"]) == 0
+    assert capsys.readouterr().out.startswith("CRASH-NONE no Amika report")
 
 
 def test_no_report_is_said(tmp_path, capsys):
     assert main(["--dir", str(tmp_path / "missing")]) == 0
-    assert capsys.readouterr().out.startswith("CRASH-NONE no AmikaPhone report")
+    assert capsys.readouterr().out.startswith("CRASH-NONE no Amika report")
+
+
+def test_the_phone_apps_own_executable_name(tmp_path, capsys):
+    # crash-hunt: the iPhone app's executable is "Amika" (project.yml PRODUCT_NAME), so its reports are "Amika-*.ips";
+    # the default looked for "AmikaPhone" and printed CRASH-NONE for probe 50685594947, where the app died twice.
+    for i, name in enumerate(["Amika-2026-12-20-222651.ips", "AmikaPhoneUITests-Runner-2026-12-20.ips"]):
+        path = tmp_path / name
+        path.write_text(ips())
+        os.utime(path, (1_000 + i, 1_000 + i))
+    assert main(["--dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "CRASH-REPORT Amika-2026-12-20-222651.ips"
+    assert not any("Runner" in line for line in out)
+
+
+# crash-storm: the app's executable is "Amika" (PRODUCT_NAME), the iPhone's and the Watch's both.
+def test_the_default_reads_the_apps_real_process_name(tmp_path, capsys):
+    (tmp_path / "Amika-2026-12-20-101010.ips").write_text(ips())
+    assert main(["--dir", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.startswith("CRASH-REPORT Amika-2026-12-20-101010.ips")
+
+
+def test_the_bundle_id_keeps_the_iphone_and_watch_apart(tmp_path, capsys):
+    phone = dict(HEADER, bundleID="example.amikawatch")
+    watch = dict(HEADER, bundleID="example.amikawatch.watchkitapp")
+    for i, (name, header) in enumerate([("Amika-phone.ips", phone), ("Amika-watch.ips", watch)]):
+        path = tmp_path / name
+        path.write_text(ips(header))
+        os.utime(path, (1_000 + i, 1_000 + i))
+    assert main(["--dir", str(tmp_path), "--bundle", "example.amikawatch", "--prefix", "STORM-CRASH-"]) == 0
+    out = capsys.readouterr().out
+    assert "STORM-CRASH-REPORT Amika-phone.ips" in out and "Amika-watch.ips" not in out
+    assert "bundle=example.amikawatch" in out
+    assert main(["--dir", str(tmp_path), "--bundle", "example.amikawatch.other"]) == 0
+    assert capsys.readouterr().out.startswith("CRASH-NONE no Amika (example.amikawatch.other) report")
+
+
+def test_frames_of_the_builds_own_image_are_symbolicated_by_uuid():
+    body = dict(BODY, usedImages=[
+        {"name": "Amika", "uuid": "aaaa-bbbb", "base": 0x1000},
+        {"name": "UIKitCore", "uuid": "cccc"},
+    ], faultingThread=0, threads=[{"frames": [
+        {"imageIndex": 0, "imageOffset": 0x20},
+        {"imageIndex": 1, "imageOffset": 0x30, "symbol": "uikit"},
+        {"imageIndex": 0, "imageOffset": 0x10},
+    ]}], lastExceptionBacktrace=[])
+    asked = []
+
+    def fake(dwarf, load, addresses):
+        asked.append((dwarf, load, addresses))
+        return [f"made.up.fn{a:x} (File.swift:{a})" for a in addresses]
+
+    names = symbolicate(body, {"AAAABBBB": "/dsym/phone/DWARF/Amika"}, fake)
+    # only the image whose UUID the dSYM has, its offsets in order, each at the image's load address
+    assert asked == [("/dsym/phone/DWARF/Amika", 0x1000, [0x1010, 0x1020])]
+    assert names[(0, 0x20)] == "made.up.fn1020 (File.swift:4128)"
+    text = "\n".join(summary(ips(body=body), dwarfs={"AAAABBBB": "/x"}, symbolizer=fake))
+    assert "Amika made.up.fn1020" in text and "UIKitCore uikit" in text and "symbolicated 2 frame(s)" in text
+    # a dSYM of the other app (another UUID) names nothing
+    assert symbolicate(body, {"DDDD": "/dsym/watch"}, fake) == {}
+
+
+def test_count_says_how_many_reports_of_the_bundle(tmp_path, capsys):
+    for i, bundle in enumerate(["example.amikawatch", "example.amikawatch", "example.amikawatch.watchkitapp"]):
+        path = tmp_path / f"Amika-{i}.ips"
+        path.write_text(ips(dict(HEADER, bundleID=bundle)))
+        os.utime(path, (1_000 + i, 1_000 + i))
+    assert main(["--dir", str(tmp_path), "--bundle", "example.amikawatch", "--count", "--newest", "1"]) == 0
+    assert capsys.readouterr().out == "2\n"
+    assert main(["--dir", str(tmp_path / "none"), "--count"]) == 0
+    assert capsys.readouterr().out == "0\n"

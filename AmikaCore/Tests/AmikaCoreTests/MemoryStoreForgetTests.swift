@@ -28,6 +28,10 @@ struct MemoryStoreForgetTests {
 
     /// A turn kept and learned from as the app does it (addTurn, then learnFrom with the turn's id).
     static func say(_ store: MemoryStore, _ id: String, _ text: String, at: Double, reply: String = "Oh, nice.") throws {
+        if text == "Forget that." {  // she asked, and they said yes
+            #expect(try store.forgetThread(at: at))
+            return
+        }
         try store.addTurn(turnId: id, userText: text, replyText: reply, replyRaw: reply, at: at)
         _ = try store.learnFrom(text, at: at, turnId: id)
     }
@@ -87,14 +91,13 @@ struct MemoryStoreForgetTests {
     // MARK: the finding, first
 
     /// The gap check's finding (docs/briefs/memory-see.md): "Forget that" removed the thread and its fact but left
-    /// the person's words in the transcript, where recall's moments read them. With `forgetsTranscript` off (the old
-    /// behaviour, kept for the parity replay) the words stay; on (the app's), no turn holds them.
+    /// the person's words in the transcript, where recall's moments read them. No turn holds
+    /// them now.
     @Test("\"Forget that\" leaves none of the thread's words in the turns table")
     func forgetThatDeletesTheTurns() throws {
-        for transcript in [false, true] {
+        do {
             let clock = Clock(Self.noon - 900)
             let store = try Self.store(clock)
-            store.forgetsTranscript = transcript
             try Self.filler(store, count: 5, from: Self.noon - 4000)
             let said = "I have a pottery exam at the old granary on Friday."
             try Self.say(store, "a", said, at: Self.noon - 900)
@@ -103,14 +106,12 @@ struct MemoryStoreForgetTests {
             try Self.say(store, "b", "Forget that.", at: Self.noon - 300)
             let turns = try store.read("SELECT user_text FROM turns").compactMap { $0[0].text }
             let holding = turns.filter { $0.contains("granary") }
-            if transcript {
+            do {  // the message itself goes by its id either way (review 67 A)
                 #expect(holding.isEmpty, "turns still holding the words: \(holding)")
                 #expect(try Self.allRows(store).allSatisfy { !$0.contains("granary") })
                 let disk = try Self.onDisk(store, "granary")
                 #expect(disk.isEmpty, "on disk: \(disk)")
                 #expect(try store.recall("How did the pottery exam at the granary go?").moments.allSatisfy { !$0.contains("granary") })
-            } else {
-                #expect(holding.count == 1, "the old behaviour keeps the turn: \(holding)")
             }
             #expect(try store.read("SELECT COUNT(*) FROM turns WHERE turn_id LIKE 'f%'")[0][0].int == 5, "other turns stay")
         }
@@ -376,9 +377,5 @@ struct MemoryStoreForgetTests {
         #expect(try store.counts().turns == 1)
     }
 
-    // MARK: speaks-first's booked lines (their call does not exist yet)
-
-    @Test("After Forget, the words are in no defaults key and no pending or delivered notification",
-          .disabled("speaks-first's call that drops a booked line by thread key is not there yet; the app's hook is PhoneForget.forgot (PhoneForget.swift, HOOK(speaks-first))"))
-    func speaksFirstLinesGo() {}
+    // speaks-first's booked lines, and what else a forgotten turn left: ForgetSaidTests.
 }

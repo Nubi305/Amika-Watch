@@ -40,7 +40,7 @@ public enum HandsVet {
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
 
     /// The lead's review of errands steps 3-7, MUST 1, as its re-review redesigned it: during a care episode (after a
-    /// flagged turn, until the fixed check-in is answered or 2 hours have passed, whichever is later:
+    /// flagged turn, until the next morning's fixed check-in is answered, and never under 2 hours:
     /// SpeaksFirstLedger.careEpisode) every place and fact lookup is held, whatever it names: nothing is looked up, and
     /// she says `heldLine`, fixed, never her model's (R-2200), with the card's own words. Weather, music, timers,
     /// reminders and lists work as always. Outside an episode nothing is held.
@@ -141,7 +141,7 @@ public enum Hands {
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
-        let text = HandsSaidOrders.order(SpokenForms.canon(text))
+        let text = HandsSaidOrders.order(SpokenForms.canon(SpokenForms.oneSpace(text)))
         // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
         if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
@@ -210,11 +210,19 @@ public enum Hands {
         if HandsPlaceRemind.asks(flat) { return .placeReminder }
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
+        // The clauses that are more than "please", a "hey" or a duration, found once per turn: asked again for each
+        // clause it was parts x parts regex runs, 1.4 s on a pasted 1,300 characters of "a," (crash-audit item 5).
+        var substantive: [Int]?
+        func others(than i: Int) -> Bool {
+            let found = substantive ?? parts.indices.filter { !politeOnly.matches(parts[$0]) && !HandsSlot.onlyTime.matches(parts[$0]) }
+            substantive = found
+            return found.contains { $0 != i }
+        }
         for (i, clause) in parts.enumerated() {
             guard let order = orderClause(clause) else { continue }
             // An order with no verb ("a twenty minute bread timer", "an alarm for 6:30 for yoga") is one only when it
             // is the whole turn, give or take "please", a "hey" or its own duration (round 18): "..., that's the secret to good loaves" is talk.
-            if verbless.matches(order), parts.enumerated().contains(where: { $0.offset != i && !politeOnly.matches($0.element) && !HandsSlot.onlyTime.matches($0.element) }) {
+            if verbless.matches(order), others(than: i) {
                 continue
             }
             if let found = clauseIntent(order) { return found }
@@ -444,6 +452,12 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     /// it (LateFlag.undo). nil: booked before this field, or by no turn of theirs (an undo, a snooze); never cancelled
     /// by a late flag. Absent from an older ledger's JSON, and not written when nil.
     public var turnId: String?
+    /// The Fable re-audit, item 7: the turn that started the order, when the slot composed it from an earlier turn
+    /// ("set an alarm", then "7am"): a late flag on that turn takes it back too. Not written when nil.
+    public var startedBy: String?
+
+    /// Booked by turn `turn`, or from an order it started.
+    public func isTurn(_ turn: String) -> Bool { turnId == turn || startedBy == turn }
 
     public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil,
                 strength: ReminderStrength? = nil, every: TimeInterval? = nil, turnId: String? = nil) {
@@ -534,7 +548,7 @@ public struct HandsLedger: Codable, Sendable, Equatable {
     @discardableResult
     /// `keeping`: ids that stay (a cancel iOS refused: still set, so still in her list).
     public mutating func forget(turn: String, keeping: Set<String> = []) -> Set<String> {
-        func goes(_ b: HandsBooking) -> Bool { b.turnId == turn && !keeping.contains(b.id) }
+        func goes(_ b: HandsBooking) -> Bool { b.isTurn(turn) && !keeping.contains(b.id) }
         let gone = Set((items + firedItems).filter(goes).map(\.id))
         items.removeAll(where: goes)
         firedItems.removeAll(where: goes)
@@ -717,6 +731,8 @@ public enum HandsLine {
     public static let noTimers = "There's no timer running."
     public static let noAlarms = "You have no alarms set with me."
     public static let calendarDenied = "I can't see your calendar: Amika has no access to it. You can allow it in the Settings app."
+    /// EventKit gave no answer within AwaitBound.personalRead.
+    public static let calendarSlow = "Your calendar isn't answering right now. Ask me again in a moment."
     public static let calendarEmpty = "Nothing on your calendar in the next 24 hours."
     /// A calendar title that reads like orders to an AI: the event without its words (HandsCalendar.title).
     public static let calendarWithheld = "an event I won't read out"
@@ -729,7 +745,10 @@ public enum HandsLine {
 
 extension Hands {
     /// Real tasks round 3: where a turn may hold two orders ("and", "and then", "then", "also", "plus", a semicolon).
-    static let joiner = HandsPattern(#"\s*[,;]?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
+    static let joiner = HandsPattern(#"(?:\s*[,;])?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
+    /// Every joiner is tried up to this many; past it (a pasted page, never a spoken turn) the first and last half of
+    /// it only, as each try is two whole reads of the turn (crash-audit item 5).
+    static let joinersTried = 32
     /// The tools a half may be: what acts at once. A calendar read or add, a list read, a cancel each have their own
     /// question or permission flow, so a turn with one in it is not split.
     static let splitTools: Set<HandsIntent> = [.reminder, .timer, .alarm, .listAdd, .weather, .places, .music, .facts, .compose]
@@ -737,10 +756,15 @@ extension Hands {
     /// The two orders of a two-part ask, or nil: each half alone is an order the rules take, of the tools above, and
     /// nothing at the end takes the turn back.
     public static func twoParts(_ text: String) -> (first: String, firstIntent: HandsIntent, second: String, secondIntent: HandsIntent)? {
-        let flat = SpokenForms.canon(MemoryRules.straight(text))
+        let flat = SpokenForms.canon(SpokenForms.oneSpace(MemoryRules.straight(text)))
         guard let regex = joiner.regex, takenBack.search(flat.lowercased()) == nil else { return nil }
         let ns = flat as NSString
-        for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
+        // At most `joinersTried` joiners (crash-audit item 5): a pasted page held 400 "and then"s (26 s). A list of
+        // things before the joiner of a spoken two-part order is well within it (the Fable review, M2).
+        let all = regex.matches(in: flat, range: NSRange(location: 0, length: ns.length))
+        let tried = all.count <= Self.joinersTried ? all
+            : Array(all.prefix(Self.joinersTried / 2)) + Array(all.suffix(Self.joinersTried / 2))
+        for m in tried {
             let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
             let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
             // Review-48 re-check: a bare alarm or timer order ("…and set a timer") is a half too: she asks its time.
@@ -842,6 +866,16 @@ extension Hands {
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
                              places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
+        let made = made(text, intent: intent, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode, calendar: calendar,
+                        screen: screen, bridge: bridge, id: id, among: among, places: places, placeAskFirst: placeAskFirst)
+        return careEpisode ? made.map { HandsCare.plain($0, clock: clock) } : made  // care-after: no names, no words of theirs
+    }
+
+        private static func made(_ text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
+                             lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
+                             calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
         let text = HandsSaidOrders.order(SpokenForms.canon(text))
@@ -865,6 +899,7 @@ extension Hands {
             if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
             if Self.intent(text) == nil { return nil }
         }
+        if careEpisode, intent == .weather || intent == .calendar, !HandsCare.bareAsk(text) { return nil }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
@@ -904,16 +939,20 @@ extension Hands {
             let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
             return HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
         case .listReminders:
-            return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
+            let set = ledger.pending(.reminder, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(set, clock: clock) { return plain }
+            return HandsReply(text: HandsTimer.list(set, clock: clock))
         case .cancelReminders:
             return HandsTimer.cancel(text, kind: .reminder, pending: pending(.reminder), clock: clock, spoken: among)
         case .timer:
             return HandsTimer.timer(text, clock: clock, id: id)
         case .listTimers:
             let timers = ledger.pending(.timer, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(timers, clock: clock) { return plain }
             return HandsReply(text: timers.isEmpty ? HandsLine.noTimers : HandsTimer.list(timers, clock: clock))
         case .listAlarms:
             let alarms = ledger.pending(.alarm, now: clock.now)
+            if careEpisode, let plain = HandsCare.list(alarms, clock: clock) { return plain }
             return HandsReply(text: alarms.isEmpty ? HandsLine.noAlarms : HandsTimer.list(alarms, clock: clock))
         case .cancelTimer:
             return HandsTimer.cancel(text, kind: .timer, pending: pending(.timer), clock: clock, spoken: among)
@@ -923,6 +962,7 @@ extension Hands {
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
             // errands step 1: a day, a part of it or an hour named reads that span; else the next 24 hours as before.
+            if careEpisode, let plain = HandsCare.calendar(text, source: calendar, clock: clock) { return plain }
             return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
         case .calendarAdd:
             return HandsCalendarAdd.reply(text, clock: clock)

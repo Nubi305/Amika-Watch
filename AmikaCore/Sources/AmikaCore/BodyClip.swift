@@ -25,6 +25,8 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case hips
     /// Hands clasped in front, shy.
     case clasped
+    /// A walk cycle, looped while she walks across Home (HomeWander). No cue plays it.
+    case walk
 }
 
 /// What just happened that a gesture can answer.
@@ -105,6 +107,11 @@ extension AliveManifest {
         /// made from the track as the manifest decodes), starts and ends on her rest pose, and crossfades with the
         /// idle body over 2-4 frames (default 3). ClipVideo checks the file itself.
         public var video: String? = nil
+        /// The frames carry her whole figure, head and face included (`"own_head": true`; absent: false). No live head,
+        /// face or mouth is drawn over the clip: they fade out with the idle body as it fades in. Her walk in art pack
+        /// v9: a three-quarter view facing right, her head in profile, which a front-facing live head would spoil.
+        /// `neck_track` is still one point per frame (the decoder's rule); nothing places a head on it.
+        public var ownHead: Bool = false
 
         public struct Frame: Codable, Sendable, Equatable {
             public var file: String
@@ -132,6 +139,7 @@ extension AliveManifest {
         enum CodingKeys: String, CodingKey {
             case name, frames, canvas, feather, video
             case neckTrack = "neck_track"
+            case ownHead = "own_head"
             case fadeIn = "fade_in"
             case fadeOut = "fade_out"
         }
@@ -139,6 +147,8 @@ extension AliveManifest {
         public static let fps = 24.0
         public static let defaultFeather = 12.0
         public static let maxFrames = 240
+        /// The largest canvas side a clip may ask for, in points: past it a size reads as an Int trap (crash-audit item 16).
+        public static let maxCanvas = Double(ClipVideo.maxSide)
         /// A video clip's crossfade with the idle body at its rest pose, frames.
         public static let videoFade: ClosedRange<Int> = 2...4
         public static let defaultVideoFade = 3
@@ -183,7 +193,10 @@ extension AliveManifest {
         public func problem() -> String? {
             if BodyClipName(rawValue: name) == nil { return "clip \(name): unknown name" }
             if frames.isEmpty || frames.count > Self.maxFrames { return "clip \(name): frames" }
-            if canvas.width <= 0 || canvas.height <= 0 { return "clip \(name): canvas" }
+            // Bounded above too (crash-audit item 16): a canvas of 1e19 passed here and trapped as an Int later.
+            if !(canvas.width > 0 && canvas.width <= Self.maxCanvas && canvas.height > 0 && canvas.height <= Self.maxCanvas) {
+                return "clip \(name): canvas"
+            }
             if neckTrack.count != frames.count { return "clip \(name): neck_track needs one point per frame" }
             if let video {
                 if !Self.plainVideoName(video) { return "clip \(name): video \(video)" }
@@ -237,6 +250,13 @@ extension AliveManifest {
         return (c.name, shown.frame, c.frames)
     }
 
+    /// The clips a player of this picture hands the director: every one the pack draws, unless it shows her head and
+    /// shoulders only (`square`), where a gesture would be cut off. Every player asks here: one that forgets to leaves
+    /// her standing still whatever she is asked to do (build 51 on a phone, 2026-12-22).
+    public func playerClips(square: Bool) -> [BodyClipName: TimeInterval] {
+        square ? [:] : clipLengths
+    }
+
     /// How long each of the pack's clips plays (the director picks only among these).
     public var clipLengths: [BodyClipName: TimeInterval] {
         var out: [BodyClipName: TimeInterval] = [:]
@@ -248,8 +268,8 @@ extension AliveManifest {
 /// The decoded frames of the clip that plays, kept within a byte cap (the lead's review: a clip is up to 240
 /// full-canvas frames and must never sit in memory whole). Each draw asks for one frame: it and the next `ahead` are
 /// decoded and kept (the next first to go when over the cap), frames already played are dropped, and another clip
-/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never flips to the
-/// drawn body for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
+/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never vanishes
+/// for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
 /// tested on Linux; `Value` is the platform's images for a frame (the frame and its front, if it has one: `load`
 /// counts both in its bytes).
 public struct ClipFrameCache<Value> {
@@ -300,10 +320,13 @@ public struct ClipFrameCache<Value> {
 }
 
 extension AliveConditions {
-    /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: from a turn the crisis
-    /// screen flagged until one read in full and clear (SpeaksFirstLedger.careHold). While it holds: no clips, no
-    /// cues, the calm idle only.
-    public static func care(ledger: SpeaksFirstLedger) -> Bool { ledger.careHold }
+    /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: the care EPISODE
+    /// (SpeaksFirstLedger.careEpisode), not the narrower hold, which one turn read clear lifts. The episode begins with a
+    /// turn the crisis screen flagged and runs until its fixed check-in has rung and been answered (review-64 MUST 1,
+    /// care-after: after a flag and one clear turn she must not greet, wander, wave or call before that). While it holds:
+    /// no clips, no cues, the calm idle only. The iPhone asks its book the same (SpeaksFirstBook.careEpisode(turn: nil,
+    /// at:)), which reads this ledger.
+    public static func care(ledger: SpeaksFirstLedger, at now: Date) -> Bool { ledger.careEpisode(at: now) }
 }
 
 extension AliveManifest.BodyClip {
@@ -317,6 +340,7 @@ extension AliveManifest.BodyClip {
         fadeOut = try c.decodeIfPresent(Int.self, forKey: .fadeOut)
         feather = try c.decodeIfPresent(Double.self, forKey: .feather)
         video = try c.decodeIfPresent(String.self, forKey: .video)
+        ownHead = try c.decodeIfPresent(Bool.self, forKey: .ownHead) ?? false
         if let given = try c.decodeIfPresent([Frame].self, forKey: .frames) {
             frames = given
         } else if let video {
@@ -334,6 +358,7 @@ extension AliveManifest.BodyClip {
         try c.encodeIfPresent(fadeIn, forKey: .fadeIn)
         try c.encodeIfPresent(fadeOut, forKey: .fadeOut)
         try c.encodeIfPresent(feather, forKey: .feather)
+        if ownHead { try c.encode(true, forKey: .ownHead) }
         if let video { try c.encode(video, forKey: .video) } else { try c.encode(frames, forKey: .frames) }
     }
 }

@@ -29,9 +29,10 @@ enum AnalyzerSpeech {
     static var isAvailable: Bool { SpeechTranscriber.isAvailable }
 
     /// Final transcripts of `pcm` (mono PCM16 little-endian at `sampleRate`), best first, alternatives after.
-    /// An empty array means nothing was said.
+    /// An empty array means nothing was said. `install: false` (her checkup) never asks iOS to download the assets.
     static func transcripts(pcm: Data, sampleRate: Int, contextualStrings: [String] = [],
-                            locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8) async throws -> [String] {
+                            locale: Locale = Locale(identifier: "en-US"), timeout: TimeInterval = 8,
+                            install: Bool = true) async throws -> [String] {
         guard isAvailable, let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw AnalyzerSpeechError.unavailable
         }
@@ -43,7 +44,7 @@ enum AnalyzerSpeech {
         case .unsupported:
             throw AnalyzerSpeechError.unavailable
         default:
-            requestInstall(locale: supported)
+            if install { requestInstall(locale: supported) }
             throw AnalyzerSpeechError.assetsNotReady
         }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),
@@ -111,8 +112,8 @@ enum AnalyzerSpeech {
         input.frameLength = AVAudioFrameCount(frames)
         if source == format { return input }
         guard let converter = AVAudioConverter(from: source, to: format) else { return nil }
-        let capacity = AVAudioFrameCount(Double(frames) * format.sampleRate / Double(sampleRate)) + 1024
-        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        guard let capacity = AudioFrames.capacity(frames: frames, from: Double(sampleRate), to: format.sampleRate, pad: 1024),
+              let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
         let once = OneShotInput(input)
         var error: NSError?
         let status = converter.convert(to: output, error: &error) { _, outStatus in once.take(outStatus) }

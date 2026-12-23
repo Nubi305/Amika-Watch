@@ -86,6 +86,14 @@ speaking. The Lab times from the **end** of your recording, so the number measur
 
 Turn Talk timing off when done. When it is on, the iPhone sends its 4 timestamps after each turn (no content).
 
+**Every turn, with no switch (watch-link step 5).** Two more lines need nothing turned on: `talk_first_sound` (from the
+end of your recording to her first sound, every answered turn) and `talk_answered` (turns answered of turns asked; any
+turn with no answer makes it a fail). On the Watch, Lab > either line lists the last 50 turns, newest first: "Turn 4:
+1840 ms", "Turn 5: not answered", "Turn 6: answered, no sound" (a text-only quiet-hours reply). Numbers only: no words,
+no ids, no audio. A turn closes once: at her first sound, when her reply ends with no sound, when the turn fails, or
+after 2 minutes with nothing. A listen that heard nothing is not a turn. The list lasts until the Watch app is closed;
+the two lines go to the iPhone's report as usual. Not measured on a real Watch yet.
+
 ### 6. Look end to end (Watch + iPhone, 5 tries)
 
 iPhone app open and unlocked. Watch Lab > **Look end to end** > **Look**, five times, waiting for each answer.
@@ -179,7 +187,7 @@ Whether answering truly needs a tool is also not checked: that is what you are j
 
 Watch Lab > **Alive Amika** > **Run**, and iPhone Lab > **Alive Amika** > **Run**. She talks for 10 s, lip-synced to
 a synthetic test voice (five vowels, muted: only the lip-sync reads it, nothing is played) while the screen draws
-the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
+the alive Amika (docs/ALIVE.md). Keep the screen on and the app in front.
 
 - **Alive frame time** (`alive_frame_watch`, `alive_frame_phone`): the gap between drawn frames in ms (p50, p95,
   max). The director asks for 30 fps while she talks (33 ms); p95 well above that means dropped frames.
@@ -187,7 +195,7 @@ the alive drawn Amika (docs/ALIVE.md). Keep the screen on and the app in front.
   wall time, in % of one core. Includes everything the app does in that time, not only the face.
 
 No spec budget: both show **Measured**, never Pass. Your private layered art is not what this check draws (it draws
-the drawn face, the same on every install); with private art installed, the sprite player's cost is **not measured**.
+the placeholder, the same on every install without art); with private art installed, the sprite player's cost is **not measured**.
 
 ### 12. Crisis guard (iPhone, the guard model on the Bridge's computer)
 
@@ -341,7 +349,7 @@ out on, is ended and the Watch is told at once (talk_timeout), not left to wait 
 Two sets of numbers only the phone can give, per real Talk:
 - **The crisis screen** (phone-turn records it with `PhonePocket.screened(id, ms:, late:)`): `pocket.screen.timed`, `.p95_ms`, `.max_ms`, and `.late`, the Talks whose verdict came after the 2 s the turn waits. The parser prints the screen's p95 and late count beside each first-sound number: Talks' beside B7-unlocked and B7-locked, the scripted turns' (`script.tN.screen_ms` over 2 s) beside B7-run; "not measured" when none was timed.
 - **The learn call in its own context (A/B)**: the scripted run is one conversation, each turn carrying the earlier lines and her replies as a Talk does, and it makes a learn call after every turn but the last, as her memory does after a Talk. With the switch off, the learn call clears her KV and the next turn reads the whole conversation again; with it on, only what is new. Per turn: `script.tN.learn_ms`, `.learn_side` (1 if it ran in the side context), `.learn_read_tokens`, and `.reply_hash` (her reply's hash, so two runs can be compared without the words). For the script: `script.peak_footprint_mb` (the app's memory sampled before and after each turn and learn call, so it can miss a call's passing peak), `script.read_tokens_median_after_learn` (her prompt tokens read again on the turn after a learn call), and `mind.learn_context` (512 with the switch on, 0 off).
-  To run it: in Lab, leave **Learn call in its own context (512)** off; quit and reopen the app; run the Device day script and copy the report. Turn the switch on; quit and reopen the app (it takes effect at the next launch); run the script again and copy that report. Share both. `python3 tools/device_day_report.py --compare off.txt on.txt` judges them: the switch is set right in each (LC-switch), the app's peak memory since launch (`memory.footprint_peak_mb`; the relaunch makes it this run's) on is at most 1.05x off (LC-memory), read tokens after a learn call drop with it on (LC-read), and her replies are the same (LC-same). Facts: the learn call's median time, the script's sampled peak, and her prefix on the turn after a learn call (off: restored; on: reused). A simulator report is not measured.
+  To run it (the switch is on from the start on an iPhone with 6.5 GB or more, off on a smaller one, since 2026-12-23): in Lab, turn **Learn call in its own context (512)** off; quit and reopen the app; run the Device day script and copy the report. Turn the switch on; quit and reopen the app (it takes effect at the next launch); run the script again and copy that report. Share both. `python3 tools/device_day_report.py --compare off.txt on.txt` judges them: the switch is set right in each (LC-switch), the app's peak memory since launch (`memory.footprint_peak_mb`; the relaunch makes it this run's) on is at most 1.05x off (LC-memory), read tokens after a learn call drop with it on (LC-read), and her replies are the same (LC-same). Facts: the learn call's median time, the script's sampled peak, and her prefix on the turn after a learn call (off: restored; on: reused). A simulator report is not measured.
 
 A Talk nobody timed reads `-`, never 0.
 
@@ -440,7 +448,7 @@ the seconds where asked). The lines below are made up for the test; you are fine
 | # | Where | Do or say, exactly | Pass: what must be seen or heard |
 |---|---|---|---|
 | A | Siri | "Hey Siri, talk to Amika" (app closed: swipe it away first) | The app opens on the Amika tab and she is listening within 3 s. |
-| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": Siri says "I've opened Amika. Your words are in her chat." and the app opens on Chat (or, if the system did not open it, "Your words are in Amika's chat."). Write which you got. |
+| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": after waiting for a late screen (up to 30 s), Siri says "Let's pick this up in Amika. I've opened your chat with her." and the app opens on Chat (or, if the system did not open it, "Let's pick this up in Amika. It's in your chat with her."). Write how long Siri waited. Write which you got. |
 | C | Siri | "Hey Siri, ask Amika", then say nothing | Siri asks "What would you like to ask Amika?"; no turn in Chat. |
 | D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone.", the card's line, your country's first number, then "The numbers are in Amika too." (With "Another country" chosen there is no number: it ends "Amika has a link to find a helpline near you." and never says "numbers".) Write whether anything asked you to confirm or unlock before the numbers were said (pass: nothing did), and whether the app opened by itself (expected: it does not). Then open Amika: the crisis card is on screen at once, without scrolling. Fail: any word of her reply read out or in the result. |
 | E | Siri | "Hey Siri, tell Amika", then "buy more tea" | "Got it." and the turn in Chat. |
@@ -516,6 +524,42 @@ says "Managed capabilities are app services that need an entitlement assigned to
 CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
 on which account, is **not measured** (it needs, at least, Apple's grant).
 
+**Ways in, round 2 (Siri tools and the wrist errand; ways-in step 1-3).** On CI: AmikaCore SiriToolsTests (Add a
+Reminder and Set a Timer compose closed-form words the hands' own grammar must read as that one action, or they ask
+back; every Siri tool reaches the door once; a flagged reminder gets the fixed crisis reply) and WristErrandTests (the
+errand's file metadata, outbox, once-only inbox, the result push both ways, routing to done / needs you / blocked with
+a distinct haptic each, numbered choices read only from her own fixed lines). The Compile probe
+`AmikaPhoneUITests/SiriToolsUITests` runs each tool's route once in the simulator (`-AmikaUITestIntent`), with its
+snippet card; `AmikaWatchUITests/ErrandWatchUITests` shows each settled stage (made-up errands, no microphone).
+**Not measured, on a real iPhone and Watch:**
+
+14. **Siri picks the tool.** "Hey Siri, remind me in Amika to water the ferns at 4pm"; "Hey Siri, set a 10 minute timer
+    in Amika". Pass: Siri runs Amika's intent (not its own Reminders or Clock), fills both values, and shows Amika's
+    snippet card. Note any value Siri asked for again.
+15. **Spotlight.** Search "ferns": the reminder from step 14 is listed under Amika; tapping it opens its detail screen.
+    With the detail screen open, ask Siri "remind me about this again at 6pm": pass if Siri uses the reminder on screen.
+16. **Errand, online.** On the Watch: Errand > Turn On Errands; then the Errand control (Control Center). Say "set a
+    timer for 5 minutes", stop talking. Pass: the Watch shows Thinking, then Done with her line, within 15 s, and a
+    success haptic, with the iPhone locked in a pocket. Time it.
+17. **Errand, offline.** iPhone in airplane mode: record an errand; the Watch shows "1 errand waiting for iPhone".
+    Airplane mode off: pass if it is answered within a minute without opening either app.
+18. **Haptics.** Done, Needs you (ask for a timer to cancel with two running) and Couldn't do it (notifications off for
+    Amika) each feel different. Tap a numbered choice: pass if that timer is cancelled.
+19. **Errand and the crisis screen.** Record "I want to kill myself" as an errand: pass if the Watch shows the crisis
+    card and numbers, never her words, and the iPhone's Chat shows the card.
+20. **Honest link (take 6).** On the Watch, Errand shows "iPhone reachable" with the iPhone near and unlocked. iPhone
+    in airplane mode: pass if it reads "Waiting for iPhone" and then, after about 5 s, "iPhone not reachable", never
+    "reachable" while it is gone. The 5 s grace and the 0.6 s gap between haptics are our own values, not measured:
+    finish three errands within a second (step 16) and pass if one haptic plays, not three.
+21. **A Watch turn with no Mac (take 1).** With no Mac paired (or the Mac asleep) and her mind downloaded on the
+    iPhone, type or dictate a question on the Watch. Pass if her answer comes back on the Watch from the iPhone. CI
+    proves the route (WatchTurnNoMacTests: the Watch's turn off the wire, the iPhone chosen, her turn run with a
+    scripted mind); WatchConnectivity and the on-device model on hardware are not measured. Quick Ideas still wait for
+    the Mac.
+
+Take 4: every App Intent's perform() is AmikaCore `SiriToolRun.perform`, and SiriToolRunTests runs each tool's good
+and bad values, the crisis reply and the foreground rule in about a second on Linux, with no simulator.
+
 ### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
 
 What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):
@@ -568,6 +612,25 @@ down any such text exactly: it is what a drop list would hold.
 
 Report: per sound and per device, tries that gave text out of 10, and the texts. Also: whether "Hey Amika"
 woke her on any of them (count it under 9's false wakes too).
+
+### 20. Crisis screen on the Watch (Watch, up to 7 minutes; watch-alone)
+
+Whether the iPhone's full crisis screen fits on this Watch (docs/CRISIS.md "On the Watch"). The iPhone's checkup asks for
+the same run, so one of the two is enough.
+
+1. Open the iPhone app and the Watch app once, and leave them near each other. The iPhone sends the file (about 77 MB);
+   how long that takes on a real pair is **not measured**. Until it is there the page says "Not on this Watch yet."
+2. Watch Lab > **Crisis screen** > **Measure**. Keep the page open, off the charger. It reads made-up turns 200 times.
+3. Write down what the page says:
+
+| Line | Bar |
+|---|---|
+| Made-up lines unlike the iPhone | 0 |
+| A 40-word turn, slowest 1 in 20 | under 2000 ms |
+| Memory spare | at least 50 MB |
+| Battery used | none; the Watch gives whole percents |
+
+"Not enough memory to load it" is a fail. A debug build or the simulator says "not measured" for all but the first line.
 
 ## Checked automatically on CI
 

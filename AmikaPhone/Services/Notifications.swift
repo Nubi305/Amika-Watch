@@ -198,6 +198,8 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .habitDone(let habit):
+            PhoneHabits.shared.done(habit)  // round 3: Done on a habit's check-in (the Lock Screen or the Watch's mirror)
         case .needsYou(let item, let answer):
             // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
             PhoneNeedsYou.shared.attach(model)
@@ -251,7 +253,14 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         let route = NotificationRouter.route(category: content.categoryIdentifier, action: response.actionIdentifier,
                                              userInfo: info, text: (response as? UNTextInputNotificationResponse)?.userText)
         let done = NotificationCompletion(completionHandler)
+        let herMessages = content.categoryIdentifier == HerMessages.notificationCategory
+        // her-messages step 3 (#23): Send on a held reply or a due send, Dismiss on a held reply; a tap opens it
+        let herSends = content.categoryIdentifier == HerMessages.heldCategory || content.categoryIdentifier == HerMessages.dueCategory
+        let herItem = info[HerMessages.itemKey]
+        let herAction = response.actionIdentifier
         Task { @MainActor in
+            if herMessages { PhoneHerMessages.shared.showSetup = true }  // her-messages: the setup screen, where held replies wait
+            if herSends { PhoneHerMessages.shared.notificationAction(herAction, item: herItem) }
             await AmikaNotifications.shared.handle(route)
             done.call()
         }
@@ -272,6 +281,9 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         if request.identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) {
             Task { @MainActor in await AmikaNotifications.shared.herLineRang() }
         }
+        // alive-phone step 3: her line or a reminder rang with the app open: she comes to the front and waves.
+        let identifier = request.identifier, thread = request.content.threadIdentifier
+        Task { @MainActor in PhoneAttention.rang(identifier: identifier, thread: thread) }
     }
 
     /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).
@@ -283,6 +295,7 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
 
 /// The delegate's completion handler, carried into the main-actor task that finishes the action.
 private struct NotificationCompletion: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
     init(_ call: @escaping () -> Void) { self.call = call }
 }
@@ -340,6 +353,8 @@ final class AppNavigator {
     var memoryLine: String?
 
     func open(_ url: URL) {
+        // her-messages step 3: Shortcuts' word back after the Amika Send shortcut ran (amika://her-sent/<id>)
+        if PhoneHerMessages.shared.shortcutSaid(url) { return }
         // UI tests only (KeepMemoryUITests, the lead's order: Open in Amika with a sheet already up): amika://memory-file
         // puts a made-up file in the Inbox iOS hands an opened file to and opens it through the same path below, which
         // reads it and deletes it (DeleteAll.knownStoringCalls).

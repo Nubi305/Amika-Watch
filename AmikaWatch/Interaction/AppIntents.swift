@@ -22,10 +22,21 @@ struct QuickIdeaIntent: AppIntent {
     @Parameter(title: "Idea", requestValueDialog: "What's your idea?")
     var idea: String
 
+    /// idea-care: the crisis screen reads the words before anything is saved or sent (QuickIdeaDoor). A flagged idea
+    /// is not kept: the intent says the fixed crisis reply (IntentDoor.crisisReply) and the Watch shows its card.
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard IdeaStore.shared.save(idea) else { return .result(dialog: "I didn't catch an idea.") }
-        return .result(dialog: "Saved your idea.")
+        let wipe = WatchLoneStore.shared.wipes
+        let arrival = await IdeaStore.shared.arrive(idea)  // watch-alone: read here in full when no iPhone is in reach
+        let settings = IdeaStore.cachedSettings()
+        switch arrival {
+        case .keep(let kept):
+            if WatchLoneStore.shared.wipes == wipe { IdeaStore.shared.save(kept) }  // not after a Delete All in between
+        case .care(let notice): IdeaStore.shared.flagged(notice)
+        case .nothing: break
+        }
+        let said = QuickIdeaDoor.spoken(arrival, settings: settings)
+        return .result(dialog: "\(said)")
     }
 }
 

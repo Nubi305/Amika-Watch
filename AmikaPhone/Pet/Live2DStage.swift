@@ -8,7 +8,7 @@
 // - Non-persistent website data store: the model stays in memory, never on disk.
 // - Her mouth follows our lip-sync (VoiceMouth, fed by the iPhone's voice player PhoneVoice) through
 //   `amikaMouth(open, form)`, written in the model's beforeModelUpdate so motions do not overwrite it.
-// - Until the page says "ready" (or when OpenAmika is off, or no model), the alive drawn Amika shows instead; after a
+// - Until the page says "ready" (or when OpenAmika is off, or no model), her own look shows instead; after a
 //   failure it tries again (HomeAvatar.retryAfter, the switch, Home appearing).
 import SwiftUI
 import WebKit
@@ -28,13 +28,11 @@ struct HomeAvatar: View {
     var bodyWidth: CGFloat? = nil
     let client: () -> BridgeClient?
     @AppStorage(Live2DSwitch.key) private var live2d = false
-    /// Settings > Appearance > "Show her full body" (docs/briefs/alive-body.md): her whole drawn body, three-quarter.
+    /// Settings > Appearance > "Show her full body" (docs/briefs/alive-body.md): her whole body, three-quarter.
     @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
-    /// Her live 3D look (docs/briefs/live-3d.md), off by default: the drawn look stays until the person approves it.
-    @AppStorage(Look3DSwitch.key) private var look3D = Look3DSwitch.defaultOn
     @State private var status: Live2DStatus = .loading
 
-    /// After a failure (OpenAmika off, no model, a load error) the drawn Amika shows; the model is tried again after
+    /// After a failure (OpenAmika off, no model, a load error) her own look shows; the model is tried again after
     /// this long, when the switch is turned on again, and when Home appears.
     static let retryAfter: Duration = .seconds(60)
 
@@ -52,9 +50,9 @@ struct HomeAvatar: View {
     @ViewBuilder private var stage: some View {
         if live2d, let client = client(), status != .failed {
             ZStack {
-                if status != .ready { AmikaAvatar(state: state, size: size) }
+                if status != .ready { HerLookStage(surface: .home, state: state, size: size, windowWidth: windowWidth) }
                 Live2DStage(client: client, status: $status)
-                    // Her square, as the drawn Amika's: Home's words start below her chin at the same place either way
+                    // Her square, as her own look's: Home's words start below her chin at the same place either way
                     // (AmikaCore PhoneHomeLayout.wordsStart).
                     .frame(width: size, height: size)
                     .opacity(status == .ready ? 1 : 0)
@@ -64,21 +62,43 @@ struct HomeAvatar: View {
                     .accessibilityIdentifier("amikaLive2D")
                     .accessibilityHidden(status != .ready)
             }
-        } else if look3D {
-            // Her whole body in her square, as the drawn full body is: Home's layout is unchanged.
-            Live3DStage(state: state, size: size)
-                // Her own model imported or removed (Live3DImport.swift), or a test's clip recording finished: a fresh
-                // stage loads.
-                .id(Live3DStage.revision)
-        } else if fullBody {
-            // Her square, as the bust's: the body is as tall as it and centred, so Home's layout is unchanged and her
-            // words, which start below the bust's chin, start far below hers. Her own painted body when the pack has
-            // one (art/MANIFEST.md "Full body"), else the drawn body.
-            AliveBodyView(state: state, framing: .threeQuarter, height: size, maxWidth: windowWidth)
-                .frame(width: bodyWidth ?? size, height: size, alignment: .top)
         } else {
-            AmikaAvatar(state: state, size: size)
+            HerLookStage(surface: .home, state: state, size: size, windowWidth: windowWidth, bodyWidth: bodyWidth,
+                         wholeBody: fullBody)
         }
+    }
+}
+
+/// Her on the iPhone, the one view that can also draw her 3D model: what HerLookSource says, in her square `size`.
+struct HerLookStage: View {
+    let surface: HerSurface
+    let state: PetState
+    let size: CGFloat
+    var windowWidth: CGFloat = .infinity
+    var bodyWidth: CGFloat? = nil
+    /// Her whole figure when the pack has it, not her head and shoulders.
+    var wholeBody = false
+    /// Her model did not load (it is unreadable while the iPhone is locked): her pack shows until the app is in front
+    /// again, or another model is imported.
+    @State private var failedRevision: String?
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let revision = Live3DStage.revision
+        ZStack {
+            if HerLookSource.now(on: surface).look == .model3D, failedRevision != revision {
+                // Her whole body in her square, as her full body is: Home's layout is unchanged. Another model
+                // imported (Live3DImport.swift), or a test's clip recording finished: a fresh stage loads.
+                Live3DStage(state: state, size: size) { failedRevision = revision }
+                    .id(revision)
+            } else if wholeBody {
+                AliveBodyView(state: state, framing: .threeQuarter, height: size, maxWidth: windowWidth)
+                    .frame(width: bodyWidth ?? size, height: size, alignment: .top)
+            } else {
+                AmikaAvatar(state: state, size: size, surface: surface)
+            }
+        }
+        .onChange(of: phase) { if phase == .active { failedRevision = nil } }
     }
 }
 

@@ -17,7 +17,7 @@ public enum DeleteAll {
     /// Delete All the Watch already did (so the queued copy of the same one does not wipe again), and whether to keep
     /// the downloaded model files (ModelKeep: the wipe must do what that setting says). None is Amika's data.
     public static let keptKeys: Set<String> = ["amika.bridgeURL", "amika.faceIDLock", handledKey, handledAtKey, ModelKeep.key,
-                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key]
+                                               DiagnosticPayloadReader.deletedAtKey, Unfinished.key, LastStart.key]
 
     /// Round 42: a Delete All this iPhone began and has not finished. Set before its first await and cleared last
     /// (the wipe's own sweep of UserDefaults keeps it: keptKeys). While it is set no turn is taken and her memory is
@@ -29,6 +29,16 @@ public enum DeleteAll {
         public static func end(_ defaults: UserDefaults) { defaults.removeObject(forKey: key) }
         public static func pending(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: key) }
     }
+    /// When the last Delete All here began: a time and nothing else. On disk, so what was said on the Watch before it is
+    /// still dropped when it comes after this app was started again (review-69).
+    public enum LastStart {
+        public static let key = "amika.deleteAllStartedAt"
+        public static func save(_ date: Date?, _ defaults: UserDefaults) { defaults.set(date?.timeIntervalSince1970, forKey: key) }
+        public static func read(_ defaults: UserDefaults) -> Date? {
+            (defaults.object(forKey: key) as? Double).map(Date.init(timeIntervalSince1970:))
+        }
+    }
+
     /// Round 46-1: what a turn asked while Delete All runs gets, instead of silence. His typed words are read by the
     /// phrase backstop (it stores nothing) and a flag puts the crisis card beside the fixed line; nothing of the turn
     /// is shown in Chat, sent to her mind or kept. A spoken turn gets the same line, so the Watch is not left waiting.
@@ -236,6 +246,11 @@ public enum DeleteAll {
         /// Support/ArtPack; Shared/ArtPackDisplay.swift). Deleted by ArtPackSync.deleteAll() on the iPhone and
         /// ArtPackReceiver.deleteAll() on the Watch, which both Delete Alls call.
         case artPack
+        /// Watch Application Support/CrisisScreen, out of backups: the crisis screen's file the iPhone sends (public
+        /// model weights, nothing personal; AmikaWatch/Services/WatchCrisisScreen.swift). Deleted by
+        /// WatchCrisisScreen.shared.deleteAll() in the Watch's Delete All; the iPhone then sends it again, so the wrist
+        /// is never left without it for long. The iPhone's own copy is part of its app.
+        case watchCrisisScreen
         /// Presence: her acknowledgment clips from the PC, on the iPhone and the Watch (Application Support/Presence;
         /// Shared/PresencePlayer.swift PresenceFiles). Deleted by PresenceFiles.wipe() in both Delete Alls.
         case presenceClips
@@ -268,6 +283,27 @@ public enum DeleteAll {
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
         case shareInbox
+        /// iPhone Application Support/Checkups, out of backups: her checkup's last 5 reports (numbers, her model's
+        /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
+        /// CheckupModel.shared.wipe() in Delete All, and by Settings > About > Run her checkup > Delete All.
+        case checkups
+        /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
+        /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
+        /// crash and hang reports, and KSCrash's folder CrashShield/Native (Shared/NativeCrashCatcher.swift: its
+        /// reports, local-only, and its run sidecars). Never the person's words. Delete All removes the breadcrumbs, the
+        /// reports and KSCrash's reports (AppCrashShield.deleteAll in PhoneCrashShield.deleteAll and wipeThisWatch); the
+        /// guards' levels and KSCrash's run sidecars stay: they are about this build and this run, not about them.
+        case crashShield
+        /// Caches/errands on the Watch and the iPhone: a wrist errand's recording (ways-in step 2), kept only while it
+        /// waits for the iPhone (only after they turned errands on, on the Watch). The iPhone reads it into memory and
+        /// deletes it at once; the Watch deletes its copy when the result comes. Deleted by ErrandStore.shared.wipe() on
+        /// the Watch and PhoneWristErrands.shared.wipe() on the iPhone, in each Delete All. The Watch deletes one unsent
+        /// after a day (ErrandOutbox.maxAge).
+        case errandRecordings
+        /// Spotlight's copy of her reminders on the iPhone (what and when; AmikaPhone/Intents/SiriToolIntents.swift
+        /// ReminderIndex). Emptied by ReminderIndex.wipe() in Delete All, and at each launch before it is made again from
+        /// her ledger (review-53 MUST 5).
+        case spotlight
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -296,6 +332,9 @@ public enum DeleteAll {
         "AmikaPhone/Services/Notifications.swift .add(UNNotificationRequest": .notifications,
         // place-remind: a watched place's reminder, rung now; wipeThisPhone removes every pending and delivered one.
         "AmikaPhone/Services/PhonePlaceReminders.swift .add(UNNotificationRequest": .notifications,
+        // her-messages: a contact's alert and a reply she holds (Delete All removes every notification).
+        "AmikaPhone/Services/PhoneHerMessages.swift center.add(": .notifications,
+        "AmikaPhone/Services/PhoneHerMessages.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/PhoneServices.swift SecItemAdd": .keychain,
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
         // The Mac app (D-52): MacNotifier.wipe removes its notifications; the Bridge key stays, as on the iPhone.
@@ -306,6 +345,7 @@ public enum DeleteAll {
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
         "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,
         "Shared/ArtPackDisplay.swift containerURL": .artPack,
+        "AmikaWatch/Services/WatchCrisisScreen.swift FileManager.default.urls(for:": .watchCrisisScreen,
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
         "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,
@@ -326,13 +366,19 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
+        "AmikaPhone/Services/PhoneHerPicture.swift .write(to:": .artPack,  // a cut for one notification, in tmp
+        "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
+        "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
+        "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,
+        "AmikaPhone/Intents/SiriToolIntents.swift indexAppEntities": .spotlight,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
     public static let storingCallPatterns = [
         "FileManager.default.urls(for:", "containerURL", ".write(to:", "createFile(", "UserDefaults(suiteName",
         "SecItemAdd", "center.add(", ".add(UNNotificationRequest", "NSUbiquitousKeyValueStore", "@SceneStorage",
-        "ModelContainer", "NSPersistentContainer", "sqlite3_open",
+        "ModelContainer", "NSPersistentContainer", "sqlite3_open", "indexAppEntities", "indexSearchableItems",
     ]
 }
 

@@ -66,7 +66,9 @@ final class PhoneConnectivityManager: NSObject {
             return
         }
         WCSession.default.delegate = self
-        WCSession.default.activate()
+        AppCrashShield.shared.breadcrumbs.record(.started, subsystem: .watchSession)  // crash-shield: a breadcrumb pair
+        WCSession.default.activate()  // returns at once; the answer comes later (never left open: review)
+        AppCrashShield.shared.breadcrumbs.record(.finished, subsystem: .watchSession)
     }
 
     /// Round 49-3: Delete All's fixed line for a Watch turn refused during a wipe, also to one begun before it (its
@@ -149,6 +151,8 @@ final class PhoneConnectivityManager: NSObject {
     /// With the Watch reachable (a send failed while it is awake) nothing goes: the Watch asks for the part. Unless
     /// it was the turn's last part (34-3): no later part would show the Watch the gap, so the whole text goes.
     private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
+        // care-after: the crisis card alone never waits for her text to be complete: it is queued now (TurnCards.goesAgain)
+        if activated, TurnCards.goesAgain(message), replies.allows(message) { WCSession.default.transferUserInfo(message.dictionary()) }
         guard case .talkReply(let chunk) = message, activated,
               let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
               replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }  // 53-C
@@ -169,6 +173,14 @@ final class PhoneConnectivityManager: NSObject {
         let previous = WCSession.default.applicationContext
         // One line, so check_guards' wc_channels sees the settings go by updateApplicationContext (22.1-e).
         try? WCSession.default.updateApplicationContext(SetupWire.context(previous: previous, settings: WCMessage.settings(sync).dictionary(), setup: nil))
+    }
+
+    /// The gate's word on the Watch's wind-down (AmikaCore WindDownWord), queued: it reaches a closed Watch app too. One
+    /// still on its way is out of date and goes.
+    func pushWindDown(_ word: WindDownWord) {
+        guard WCSession.default.activationState == .activated else { return }
+        WCSession.default.outstandingUserInfoTransfers.filter { $0.userInfo["type"] as? String == WindDownWord.type }.forEach { $0.cancel() }
+        WCSession.default.transferUserInfo(word.dictionary())
     }
 
     /// Easy setup: the Watch's one status line (SetupStage), in the application context beside the settings.
@@ -214,9 +226,60 @@ final class PhoneConnectivityManager: NSObject {
         { _ in Task { @MainActor in failed() } }
     }
 
+    /// Her checkup's Watch ping (PhoneCheckup, docs/briefs/checkup.md): setup's hello with the checkup's own id, which
+    /// the Watch answers with that id and shows nowhere. `done` gets whether the ack carried the id, or the error.
+    nonisolated static func checkupPing(id: String, done: @escaping @Sendable (Result<Bool, Error>) -> Void) {
+        let hello = SetupWire.hello(id: id, timestamp: Date().timeIntervalSince1970).dictionary()
+        WCSession.default.sendMessage(hello, replyHandler: checkupPingReply(id, done),
+                                      errorHandler: AmikaLog.sendFailed("checkup_ping", then: checkupPingError(done)))
+    }
+
+    nonisolated private static func checkupPingReply(_ id: String, _ done: @escaping @Sendable (Result<Bool, Error>) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .helloAck(let ack, _)? = SetupWire(dictionary: reply) else { return done(.success(false)) }
+            done(.success(ack == id))
+        }
+    }
+
+    nonisolated private static func checkupPingError(_ done: @escaping @Sendable (Result<Bool, Error>) -> Void) -> @Sendable (Error) -> Void {
+        { error in done(.failure(error)) }
+    }
+
+    /// Her checkup's crisis screen on the Watch: the Watch starts measuring under this id, or says how that run stands.
+    /// `done` gets nil from a Watch app that does not know the question.
+    nonisolated static func watchScreenMeasure(id: String, done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void) {
+        WCSession.default.sendMessage(WatchScreenWire.measure(id: id).dictionary(), replyHandler: watchScreenReply(id, done),
+                                      errorHandler: AmikaLog.sendFailed("watch_screen_measure", then: watchScreenError(done)))
+    }
+
+    nonisolated private static func watchScreenReply(_ id: String, _ done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .measured(id, let report)? = WatchScreenWire(dictionary: reply) else { return done(.success(nil)) }
+            done(.success(report))
+        }
+    }
+
+    nonisolated private static func watchScreenError(_ done: @escaping @Sendable (Result<WatchScreenReport?, Error>) -> Void)
+        -> @Sendable (Error) -> Void {
+        { error in done(.failure(error)) }
+    }
+
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
         guard replies.allows(message) else { return }  // the queued copy is fenced too
+        // watch-link step 8: an answer (action_result, reply_result...) waits in the outbox until the Watch acks it;
+        // the queued copy still goes for a Watch app that is not running (the Watch drops the repeat by its link id).
+        if WatchOutbox.isAnswer(message) {
+            outboxKeep(message)
+            if WCSession.default.isReachable {
+                outboxFlush()
+            } else {
+                WCSession.default.transferUserInfo(message.dictionary())
+            }
+            return
+        }
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
@@ -313,6 +376,7 @@ final class PhoneConnectivityManager: NSObject {
     /// Delete All: nothing waits for the Watch.
     func outboxWipe() {
         outboxInFlight = []
+        phoneLinkSeen.removeAll()  // watch-link
         UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey)
     }
     /// Outbox entries sent and not yet answered (key@at): not sent twice while the answer is on its way.
@@ -331,6 +395,11 @@ final class PhoneConnectivityManager: NSObject {
 
 /// Spec 22.2: a newer protocol_version is logged once per version.
 private let newerProtocol = NewerProtocolLog()
+
+/// watch-link: the link ids of the Watch's actions already taken (ids and times only; Delete All removes the key).
+private let phoneLinkSeen = LinkReceiverGate(
+    LinkReceiver(plist: UserDefaults.standard.dictionary(forKey: LinkReceiver.storageKey) ?? [:])
+) { @Sendable plist in UserDefaults.standard.set(plist, forKey: LinkReceiver.storageKey) }
 
 extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -352,6 +421,7 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             self.reachability(reachable)
             if activated, let pending = self.pendingDeleteAll { self.sendDeleteAll(pending) }
             if activated { self.onActivated?() }
+            if activated { WatchScreenSync.shared.sendIfNeeded() }  // watch-alone: the crisis screen the Watch lacks
             if activated { ArtPackSync.shared.sessionActivated() }  // an art delete owed to the Watch goes now
             if activated { PhonePresence.shared.sessionActivated() }  // presence clips and pace owed to the Watch
             BedtimePhone.plan()  // heart (D-62): now it is known whether a Watch app is there
@@ -397,11 +467,29 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             replyHandler(LabWire.pong(id: id, seq: seq, sentAt: sentAt, phoneAt: Date().timeIntervalSince1970).dictionary())
             return
         }
-        deliver(message)
-        replyHandler([:])
+        deliver(message)  // a repeat is not handed on, and is acked all the same (watch-link)
+        replyHandler(LinkWire.linkId(of: message).map(LinkWire.ack) ?? [:])
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
+
+    /// A file for the Watch ended its transfer: only the crisis screen's failure is acted on (it is sent again later).
+    nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard error != nil, case .file? = WatchScreenWire(dictionary: fileTransfer.file.metadata ?? [:]) else { return }
+        Task { @MainActor in WatchScreenSync.shared.transferFailed() }
+    }
+
+    /// ways-in: an errand recorded on the Watch (WristErrandWatch.swift). The file is gone once this returns: moved to
+    /// Caches now, then run through the one door (PhoneWristErrands), holding a little background time meanwhile.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let capture = ErrandCapture(metadata: file.metadata ?? [:]),
+              let kept = PhoneWristErrands.keep(file.fileURL, capture) else { return }
+        let handover = PocketHandover(reason: "amika.errand.handover")
+        Task { @MainActor in
+            handover.end()  // PhoneWristErrands holds its own background task from here
+            await PhoneWristErrands.shared.run(capture, file: kept)
+        }
+    }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
@@ -411,6 +499,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         if let version = newerProtocol.versionToLog(dictionary) {
             AmikaLog.link.notice("the Watch app speaks protocol_version \(version, privacy: .public), newer than this app's: update the iPhone app")
         }
+        if let wire = WatchScreenWire(dictionary: dictionary) {  // watch-alone: whether the Watch has the crisis screen
+            Task { @MainActor in WatchScreenSync.shared.received(wire) }
+            return
+        }
         if let art = ArtPackWire(dictionary: dictionary) {  // Amika's art from the PC (docs/ALIVE.md)
             Task { @MainActor in ArtPackSync.shared.received(art) }
             return
@@ -419,9 +511,17 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
             return
         }
+        if let report = ShieldReport(wire: dictionary) {  // crash-shield step 7: a report the person sent from the Watch
+            Task { @MainActor in PhoneCrashShield.shared.receivedFromWatch(report) }
+            return
+        }
         if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report
             Task { @MainActor in self.onResilience?(wire) }
             return
+        }
+        // watch-link: a Watch action sent again (a retry whose first reply was lost, RetryQueue's copy) is taken once.
+        guard phoneLinkSeen.receive(dictionary: dictionary, now: Date().timeIntervalSince1970) == .deliver else {
+            return AmikaLog.link.debug("repeat dropped: \(dictionary["type"] as? String ?? "?", privacy: .public)")
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         // phone-pocket (fable-app review item 13, phone-hands' nit): iOS could suspend the app between here and the

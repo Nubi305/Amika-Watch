@@ -137,8 +137,12 @@ struct ShareLearnTests {
         let source = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)) ?? ""
         // phone-look: a turn with shared data still files ShareInbox.filedReply first
         #expect(source.contains("let filed = !sharedNotes.isEmpty ? ShareInbox.filedReply"))
-        #expect(source.contains("{ ending.kept = $0.turn.kept; withhold(id) }"))
-        #expect(source.contains("withhold = await PhoneHerMind.shared.withhold(id)"))
+        // her kept turn and the cut (crash-hunt stall step 2) are read in the callback, then withhold, with no hop
+        #expect(source.contains("{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }"))
+        // awaited, with a limit (review-62): not marked in time, the shared words never reach the turn
+        #expect(source.contains("let marked = await Deadline.value(within: AwaitBound.learnerNote)"))
+        #expect(source.contains("await PhoneHerMind.shared.withhold(id)\n"))
+        #expect(source.contains("if marked == nil { sharedNotes = [] }\n            withhold = marked ?? { _ in }"))
         let mind = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)) ?? ""
         #expect(mind.contains("await learner.withhold(turnId)"))
         #expect(mind.contains("BrainLearner.withheldAtKeep(turn, store: store, learnsHisWords: Self.learnsHisWords)"))
