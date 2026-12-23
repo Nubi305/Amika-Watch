@@ -56,6 +56,31 @@ final class StormScreensUITests: XCTestCase {
         XCTFail("\(surface): \(reason)")
     }
 
+    /// A row that was not reached: what is on the screen instead, in words and in a picture that does not count.
+    private func lost(_ app: XCUIApplication, _ surface: String, _ reason: String) {
+        print("SCREENS-SEES surface=\(surface) pass=\(Self.pass(env) ?? "-") app-state=\(app.state.rawValue) on-screen=\(Self.labels(app))")
+        Self.keep(app.screenshot(), "not-reached-\(surface)", in: self)
+        missed(surface, reason)
+    }
+
+    /// The labels on screen now, top to bottom, from one snapshot; "id=" where an element has an identifier.
+    private static func labels(_ app: XCUIApplication) -> [String] {
+        // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread.
+        MainActor.assumeIsolated {
+            guard app.state == .runningForeground, let root = try? app.snapshot() else { return ["not-read"] }
+            var found: [String] = []
+            var left: [any XCUIElementSnapshot] = [root]
+            while let node = left.popLast(), found.count < 40 {
+                if !node.label.isEmpty, node.elementType != .application, node.frame.intersects(root.frame) {
+                    let said = node.label.prefix(50).replacingOccurrences(of: "\n", with: " ") + (node.identifier.isEmpty ? "" : " id=\(node.identifier)")
+                    if found.last != said { found.append(said) }
+                }
+                left.append(contentsOf: node.children.reversed())
+            }
+            return found
+        }
+    }
+
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
@@ -90,9 +115,10 @@ final class StormScreensUITests: XCTestCase {
 
     func testArtInSettings() {
         guard let app = launched() else { return missed("settings-art", "app-did-not-open") }
-        SettingsNav.open(.mind, in: app)
+        SettingsNav.open(.appearance, in: app)  // first in the group (docs/briefs/ship-fix.md, 5)
         let row = element(app, "artPackStatus")
-        guard Reach.element(row, in: app, drags: 30) else { return missed("settings-art", "row-not-reached") }
+        // Thirty drags took six minutes of run 51317083583's first pass for a row that was not there.
+        guard Reach.element(row, in: app, drags: 12) else { return lost(app, "settings-art", "row-not-reached") }
         print("SCREENS-SAYS surface=settings-art pass=\(Self.pass(env) ?? "-") text=\"\(row.label) \((row.value as? String) ?? "")\"")
         settle(1)
         Self.keep(app.screenshot(), "settings-art", in: self)
@@ -102,7 +128,7 @@ final class StormScreensUITests: XCTestCase {
         guard let app = launched() else { return missed("checkup", "app-did-not-open") }
         SettingsNav.open(.about, in: app)
         let link = element(app, "checkupLink")
-        guard Reach.element(link, in: app, drags: 30) else { return missed("checkup", "link-not-reached") }
+        guard Reach.element(link, in: app, drags: 30) else { return lost(app, "checkup", "link-not-reached") }
         link.tap()
         let run = element(app, "checkupRun")
         guard poll(until: { run.exists && run.isHittable }) else { return missed("checkup", "no-run-button") }
@@ -131,7 +157,7 @@ final class StormScreensUITests: XCTestCase {
         guard let app = launched() else { return missed("float", "app-did-not-open") }
         SettingsNav.open(.appearance, in: app)
         let toggle = app.switches["floatSwitch"].firstMatch
-        guard Reach.element(toggle, in: app, drags: 30) else { return missed("float", "no-float-switch") }
+        guard Reach.element(toggle, in: app, drags: 30) else { return lost(app, "float", "no-float-switch") }
         if (toggle.value as? String) != "1" { toggle.switches.firstMatch.tap() }
         guard poll(until: { (toggle.value as? String) == "1" }) else { return missed("float", "switch-stayed-off") }
         Tabs.open("Amika", in: app)

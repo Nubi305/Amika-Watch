@@ -314,6 +314,17 @@ def test_the_watchs_picture_says_what_was_over_it_and_is_taken_anyway(tmp_path, 
     assert "SCREENS-MISSING pass=pack surface=watch-home reason=covered-by-an-alert" in capsys.readouterr().out
 
 
+def test_a_settings_row_not_reached_shows_what_is_there():
+    """Run 51317083583: row-not-reached in two passes, with no word and no picture of what was on the screen."""
+    swift = (ROOT / "AmikaPhoneUITests/StormScreensUITests.swift").read_text()
+    lost = swift[swift.index("private func lost("):swift.index("private static func labels(")]
+    assert lost.index("SCREENS-SEES") < lost.index("Self.keep(app.screenshot()") < lost.index("missed(surface, reason)")
+    reaches = re.findall(r"guard Reach\.element\(.*?else \{ return (\w+)\(", swift)
+    assert len(reaches) == 3 and set(reaches) == {"lost"}
+    art = swift[swift.index("func testArtInSettings"):swift.index("func testCheckup")]
+    assert "SettingsNav.open(.appearance" in art and '"artPackStatus"' in art
+
+
 def test_the_excused_lines_are_the_checkups_own_names():
     swift = (ROOT / "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift").read_text()
     for name in screens.CHECKUP_EXCUSED:
