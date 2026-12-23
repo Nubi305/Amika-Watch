@@ -176,3 +176,9 @@ The lead's feature-freeze pause for claude/v15-phone-look was sent before the wo
 The crisis-late worker's handoff refers to the lead's ruling as D-67001, and the notes store that ruling under D-27801. The crisis-late brief (docs/briefs/crisis-late.md) is cited with the same mapping: the lead's ruling D-67001, saved in the notes as D-27801. Look up D-27801 for the ruling, not D-67001.
 
 <!-- librarian {"since":"2026-12-23","evidence":["f8b42a70:L478 tool"],"by":["claude-code"]} -->
+
+## F-phone-look-11607 A look's memory and time cost on Linux (phone-look, MindBench look --after)
+MindBench look --after 1, Linux container, 4 CPU threads, Gemma 3 4B Q4_K_M + mmproj f16: resident 2924 MB with her mind, 3943 MB with her eyes after two looks, 2965 MB once her eyes are freed (PhoneMind.look frees them after each look). Text turn with her prefix: 668 ms first token before the look, 624 ms after (prefix restored from its file in 20 ms). Look first token 36.6 s (describe) and 40.1 s (reply). Cold-disk loads: mind 61 s, projector 22 s (warm earlier: 0.42 s). Not measured on an iPhone.
+Why: The lead asked how much memory and time a look adds (D-27836 pass)
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->

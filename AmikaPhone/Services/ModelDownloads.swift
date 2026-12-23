@@ -567,6 +567,15 @@ final class MindDownload {
         startEyes()
     }
 
+    /// Delete All: her eyes' yes and the person's pause go, as her mind's consent does (the files follow ModelKeep).
+    private func forgetEyesConsent() {
+        eyesConsent = false
+        eyesFailed = false
+        eyesPaused = false
+        UserDefaults.standard.removeObject(forKey: Keys.eyesConsent)
+        UserDefaults.standard.removeObject(forKey: Keys.eyesPaused)
+    }
+
     func retryEyes() {
         Task {
             await eyesFetcher?.reset()
@@ -908,11 +917,7 @@ final class MindDownload {
         consent = nil
         voicePart = 0
         UserDefaults.standard.removeObject(forKey: Keys.consent)
-        eyesConsent = false
-        eyesFailed = false
-        eyesPaused = false
-        UserDefaults.standard.removeObject(forKey: Keys.eyesConsent)
-        UserDefaults.standard.removeObject(forKey: Keys.eyesPaused)
+        forgetEyesConsent()
         // Pinned (review-63): a fresh start is on her current mind, the default, and Settings' memory note goes too.
         HerMindChoice.forget(.standard)
         memoryNote = nil
