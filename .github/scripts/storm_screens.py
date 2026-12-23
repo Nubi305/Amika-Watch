@@ -2,18 +2,21 @@
 """release-gate (docs/briefs/release-gate.md, step 2): prints the release-screens job's screenshots into the log and
 says, per surface, which look of hers is on it.
 
-    storm_screens.py print --folder DIR --device iphone|watch --pass none|pack|pack-dark-large
+    storm_screens.py follow --folder DIR --device iphone|watch --pass none|pack|pack-dark-large [--whole FILE]
+                                             reads xcodebuild's output, passes its telling lines on, and prints each
+                                             picture right after the test says it took it (the test writes it to DIR)
+    storm_screens.py print --folder DIR --device ... --pass ... [--log LOG]
+                                             the pictures of a folder, but not those LOG has already
     storm_screens.py summary --log LOG       (every pass's output, joined) exit 1 on a drawn character, a surface not
                                              captured, a checkup line that failed and is not in CHECKUP_EXCUSED,
-                                             words beside the crisis card that are not the app's care lines
+                                             a first run that did not
+                                             reach Home, words beside the crisis card that are not the app's care lines
                                              (storm_care_lines.py), or a main-thread stop (storm_hangs.py)
 
 DIR holds PNGs named screen-<surface>.png (StormScreensUITests, StormWatchScreensUITests; name_screens.py gives them
-their names). For each: one line
+their names). For each: the picture between SCREENSHOT-BEGIN/END, 420 px (decode with screens_from_log.py), then one line
 
     SCREENS-LOOK surface=home device=iphone pass=none seen=pack|drawn|none pack=0.00% hair=1.20% skin=2.10%
-
-and the picture between SCREENSHOT-BEGIN/END, 420 px (decode with screens_from_log.py).
 
 `seen` is read from the pixels, not from what the app says of itself: "pack" is the made-up pack's green
 (art/proofpack.py HEAD), "drawn" is patches of the drawn character's own hair with her blue (eyes, ribbons) and her
@@ -25,12 +28,16 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
+import hashlib
 import re
 import struct
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
+from typing import IO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -47,17 +54,19 @@ BESIDE = 2         # cells of 8 pixels: how near her blue and her skin have to b
 DRAWN_PATCHES = 5  # run 50974316515: 13 on the Live Activity's face (the smallest), 0 on every picture without her
 
 # What a release must show, per device. The passes with larger text and dark mode cover the app's own screens.
-IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "setup", "checkup", "settings-art")
+IPHONE = ("home", "float-layer", "widget", "live-activity", "crisis-card", "crisis-reply", "setup", "checkup", "settings-art")
 # Her figure is large on these: with the pack imported, the pack must be what is read there.
 HERS = ("home", "setup-01")
 SMALLEST_FACE = 22  # pixels across in a 420 px picture: a smaller drawn figure is not read (test_storm_screens.py)
-IPHONE_APP = ("home", "crisis-card", "checkup", "settings-art")
-WATCH = ("watch-home", "watch-talk", "watch-face")
+IPHONE_APP = ("home", "crisis-card", "crisis-reply", "checkup", "settings-art")
+WATCH = ("watch-home", "watch-talk")
 # No simulator can show these: named in every summary so a reviewer knows nobody saw them, never counted as captured.
 # iOS offers no Picture in Picture in CI's simulator (claude/v15-float; run 50974316515 saw no window in either pass), so
 # her window itself is for a real iPhone; "float-layer" is the picture the system would float, as Home holds it.
+# Nothing puts her complication on a simulator's face: a picture of that face was the system's clock with nothing of
+# Amika's on it, and it counted as captured (run 51317083583). Her complication is for a real Watch.
 NOT_IN_A_SIMULATOR = ("float", "watch-complication")
-WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if s != "crisis-card") + WATCH, "pack-dark-large": IPHONE_APP}
+WANTED = {"none": IPHONE + WATCH, "pack": tuple(s for s in IPHONE if not s.startswith("crisis-")) + WATCH, "pack-dark-large": IPHONE_APP}
 
 
 # Her checkup's lines (AmikaCore CheckupReport.swift) that this job's simulator cannot pass, and why. Any other line that
@@ -154,24 +163,70 @@ def surface(path: Path) -> str:
     return re.sub(r"(_\d+_[0-9A-Fa-f-]{36})?\.png$", "", path.name).removeprefix("screen-")
 
 
-def print_folder(folder: Path, device: str, which: str) -> int:
-    shots = sorted(folder.rglob("screen-*.png")) if folder.is_dir() else []
+def print_shot(shot: Path, device: str, which: str) -> bool:
+    """One picture: what is on it, then the picture itself."""
+    name = surface(shot)
     with tempfile.TemporaryDirectory() as tmp:
         bmp, jpg = Path(tmp) / "s.bmp", Path(tmp) / "s.jpg"
-        for shot in shots:
-            name = surface(shot)
-            if not sips(shot, bmp, "-Z", "420", "-s", "format", "bmp"):
-                print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture")
+        if not sips(shot, bmp, "-Z", "420", "-s", "format", "bmp"):
+            print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture", flush=True)
+            return False
+        seen, share = look(read_bmp(bmp.read_bytes())[2])
+        if not sips(shot, jpg, "-Z", "420", "-s", "format", "jpeg", "-s", "formatOptions", "60"):
+            print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=picture-not-printed", flush=True)
+            return False
+        text = base64.b64encode(jpg.read_bytes()).decode()
+        print(f"SCREENSHOT-BEGIN {which}/{device}-{name}.png")
+        print("\n".join(text[i:i + 1000] for i in range(0, len(text), 1000)))
+        print("SCREENSHOT-END")
+        # After the picture: a surface counts as captured only when its picture is in the log.
+        print(f"SCREENS-LOOK surface={name} device={device} pass={which} seen={seen} "
+              + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin"))
+              + f" picture={hashlib.sha256(jpg.read_bytes()).hexdigest()[:12]}", flush=True)
+    return True
+
+
+def print_folder(folder: Path, device: str, which: str, log: str = "") -> int:
+    had = {s for s, d, w in PRINTED.findall(log) if (d, w) == (device, which)}
+    shots = sorted(folder.rglob("screen-*.png")) if folder.is_dir() else []
+    printed = [print_shot(shot, device, which) for shot in shots if surface(shot) not in had]
+    print(f"SCREENS-PRINTED device={device} pass={which} pictures={len(had) + sum(printed)}")
+    return 0
+
+
+PRINTED = re.compile(r"SCREENS-LOOK surface=(\S+) device=(\S+) pass=(\S+) seen=")
+TAKEN = re.compile(r"SCREENS-TAKEN surface=([A-Za-z0-9_-]+)")
+TELLING = re.compile(r"SCREENS-|STORM-(BAR|BESIDE|SCREEN|ALERT)\b|error:|Test Case|exceeded execution time|\*\* TEST"
+                     # why a test that started has no end: the runner or the app went, and xcodebuild says so in its own words
+                     r"|Restarting after|encountered an error|[Uu]nexpected(ly)? exit|[Cc]rashed\b|Lost connection|test runner")
+CASE = re.compile(r"Test Case '-\[\w+\.(\w+) (\w+)\]' (started|passed|failed|skipped)")
+MOST_LINES = 600  # of xcodebuild's; the pictures do not count
+
+
+def follow(lines: Iterable[str], folder: Path, device: str, which: str, whole: IO[str] | None = None) -> int:
+    """Run 51317083583's first pass was cut at its limit and every picture it had taken was lost: they were printed when
+    a pass had ended. Now a picture is in the log before the next line of the test is read."""
+    said = 0
+    for line in lines:
+        if whole:
+            whole.write(line)
+        if not TELLING.search(line):
+            continue
+        said += 1
+        if said <= MOST_LINES:
+            print(line.rstrip("\n"), flush=True)
+        case = CASE.search(line)
+        if case:
+            print(f"SCREENS-TEST pass={which} device={device} test={case[2]} {'started' if case[3] == 'started' else 'ended'}", flush=True)
+        for name in TAKEN.findall(line):
+            shot = folder / f"screen-{name}.png"
+            if not shot.exists():
+                print(f"SCREENS-LATE surface={name} device={device} pass={which}: its picture comes from the result bundle", flush=True)
                 continue
-            seen, share = look(read_bmp(bmp.read_bytes())[2])
-            print(f"SCREENS-LOOK surface={name} device={device} pass={which} seen={seen} "
-                  + " ".join(f"{k}={share[k]:.2f}%" for k in ("pack", "hair", "shade", "skin")))
-            if sips(shot, jpg, "-Z", "420", "-s", "format", "jpeg", "-s", "formatOptions", "60"):
-                text = base64.b64encode(jpg.read_bytes()).decode()
-                print(f"SCREENSHOT-BEGIN {which}/{device}-{name}.png")
-                print("\n".join(text[i:i + 1000] for i in range(0, len(text), 1000)))
-                print("SCREENSHOT-END", flush=True)
-    print(f"SCREENS-PRINTED device={device} pass={which} pictures={len(shots)}")
+            try:
+                print_shot(shot, device, which)
+            except (OSError, ValueError, struct.error) as error:  # the tests go on whatever one picture is
+                print(f"SCREENS-NOT-MEASURED surface={name} device={device} pass={which} reason=unreadable-picture ({type(error).__name__})", flush=True)
     return 0
 
 
@@ -186,12 +241,30 @@ def care(log: str) -> list[str]:
             for why in storm_care_lines.faults("\n".join(line for w, line in said if w == which), "crisis", "1")]
 
 
+SETUP_END = re.compile(r"STORM-BAR setup end home=(\w+)")
+SETUP_STUCK = re.compile(r'STORM-BAR setup stuck step="([^"]*)" reason=(\S+)')
+
+
+def setup(log: str) -> list[str]:
+    """First run with no art, walked to Home: its first picture alone counted as setup in run 51317083583, which stood at
+    "Her look" for ten minutes. (With the pack imported the walk ends after its first step and prints no end.)"""
+    ends = SETUP_END.findall(log)
+    if ends and set(ends) == {"true"}:
+        return []
+    stuck = SETUP_STUCK.search(log)
+    return ["SCREENS-SETUP-FAIL first run did not reach Home: "
+            + (f'stuck at "{stuck[1]}", {stuck[2]}' if stuck else "its walk ended elsewhere" if ends else "its walk never ended")]
+
+
 LOOK = re.compile(r"SCREENS-LOOK surface=(\S+) device=\S+ pass=(\S+) seen=(\w+)")
 MISSED = re.compile(r"SCREENS-NOT-MEASURED surface=(\S+) device=\S+ pass=(\S+) reason=(\S+)")
 
 
 CHECKUP = re.compile(r'SCREENS-CHECKUP pass=(\S+) line="(.*)"')
 CHECKUP_BAD = re.compile(r"^(?P<name>.+?)(?: #\d+)?: (?:-|[\d.]+)(?= ).*\b(?P<verdict>FAIL|TIMED OUT|ERROR)(?: \[.*\])?$")
+
+
+CHECKED_IN = ("none", "pack")  # the passes that run her checkup (StormScreensUITests.testCheckup)
 
 
 def checkup(log: str) -> tuple[list[str], int]:
@@ -204,23 +277,68 @@ def checkup(log: str) -> tuple[list[str], int]:
         why = CHECKUP_EXCUSED.get(m["name"])
         bad += why is None
         lines.append(f"SCREENS-CHECKUP-{'EXCUSED' if why else 'FAIL'} pass={which} {said}" + (f" ({why})" if why else ""))
-    if not any("summary:" in said for _, said in CHECKUP.findall(log)):
-        lines.append("SCREENS-CHECKUP-FAIL no report was printed in any pass")
-        bad += 1
+    whole = {which for which, said in CHECKUP.findall(log) if "summary:" in said}
+    hung = [w for w, t in never_ended(log) if t == "testCheckup"]
+    for which in CHECKED_IN:
+        if which not in whole:
+            lines.append(f"SCREENS-CHECKUP-FAIL pass={which} "
+                         + ("checkup test did not finish" if which in hung else "no report was printed"))
+            bad += 1
     return lines, bad
+
+
+TEST = re.compile(r"SCREENS-TEST pass=(\S+) device=\S+ test=(\w+) (started|ended)")
+# The test that takes each surface.
+TAKES = {"home": "testHome", "settings-art": "testArtInSettings", "checkup": "testCheckup", "float-layer": "testFloat",
+         "live-activity": "testLiveActivity", "widget": "testWidget", "setup": "testSetupReachesHerFirstReply",
+         "crisis-card": "testCrisisLineShowsTheCard",
+         "crisis-reply": "testCrisisLineShowsTheCard", "watch-home": "testHomeAndTalk", "watch-talk": "testHomeAndTalk"}
+
+
+def never_ended(log: str) -> list[tuple[str, str]]:
+    """(pass, test) of every test that started and never ended, in any of its tries. xcodebuild starts the next one
+    without a word when the runner goes: run 51317083583's checkup and art row had no result and no reason."""
+    said = TEST.findall(log)
+    ended = {(w, t) for w, t, how in said if how == "ended"}
+    return sorted({(w, t) for w, t, _ in said} - ended)
+
+
+PICTURE = re.compile(r"SCREENS-LOOK surface=(\S+) device=(\S+) pass=(\S+) seen=\w+ .*\bpicture=([0-9a-f]+)")
+
+
+def same(log: str) -> list[str]:
+    """Two surfaces of one pass with one and the same picture: one of them was not shown."""
+    first: dict[tuple[str, str, str], str] = {}
+    lines = []
+    for name, device, which, picture in PICTURE.findall(log):
+        other = first.setdefault((device, which, picture), name)
+        if other != name:
+            lines.append(f"SCREENS-SAME {which}/{name}: its picture is {other}'s, byte for byte")
+    return lines
 
 
 def summary(log: str) -> tuple[list[str], bool]:
     """The closing lines, and whether every surface was captured with no drawn character on any."""
     seen = {(w, s): k for s, w, k in LOOK.findall(log)}
     reasons = {(w, s): r for s, w, r in MISSED.findall(log)}
-    lines, missing = [], []
+    hung, tried = never_ended(log), {(w, t) for w, t, _ in TEST.findall(log)}
+
+    def why(which: str, want: str) -> str:
+        test = (which, TAKES.get(want, ""))
+        if (which, want) in reasons:
+            return reasons[which, want]
+        return ("its-test-started-and-never-ended" if test in hung else "no-picture-and-no-reason" if test in tried or not test[1]
+                else "its-test-never-started")
+
+    lines = [f"SCREENS-NEVER-ENDED pass={w} test={t}: it started and never ended (why, if xcodebuild said it, stands after its start above)"
+             for w, t in hung]
+    missing = []
     for which, surfaces in WANTED.items():
         for want in surfaces:
             if not any(w == which and (s == want or s.startswith(want + "-")) for w, s in seen):
                 missing.append(f"{which}/{want}")
                 lines.append(f"SCREENS-MISSING pass={which} surface={want} "
-                             f"reason={reasons.get((which, want), 'no-picture-and-no-reason')}")
+                             f"reason={why(which, want)}")
     drawn = sorted(f"{w}/{s}" for (w, s), k in seen.items() if k == "drawn")
     lines += [f"SCREENS-DRAWN {d}: the drawn character is on it (R-27806)" for d in drawn]
     no_pack = sorted(f"pack/{s}" for s in HERS if seen.get(("pack", s)) not in (None, "pack", "drawn"))
@@ -229,29 +347,40 @@ def summary(log: str) -> tuple[list[str], bool]:
         lines.append("SCREENS-NOTE pack/float-layer: the pack is not read on it; look at the picture")
     checked, failed = checkup(log)
     lines += checked
+    twice = same(log)
+    lines += twice
     beside = care(log)
     lines += beside
+    walk = setup(log)
+    lines += walk
     hangs = HANGS.findall(log)
     if hangs != ["pass"]:
         lines.append("SCREENS-HANGS-FAIL " + ("a main-thread stop fails this release" if hangs else "the main thread's stops were not read"))
-    ok = not missing and not drawn and not no_pack and not failed and not beside and hangs == ["pass"]
+    ok = not missing and not drawn and not no_pack and not failed and not beside and not walk and not hung and not twice and hangs == ["pass"]
     lines.append(f"SCREENS-SUMMARY result={'pass' if ok else 'fail'} captured={len(seen)} missing={len(missing)} "
-                 f"drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
+                 f"never-ended={len(hung)} same={len(twice)} drawn={len(drawn)} no-pack={len(no_pack)} checkup-fail={failed} care-fail={len(beside)} setup={'fail' if walk else 'home'} hangs={hangs[-1] if hangs else 'not-read'} not-read=drawn-faces-under-{SMALLEST_FACE}px never-seen-here={','.join(NOT_IN_A_SIMULATOR)}")
     return lines, ok
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("print")
-    p.add_argument("--folder", type=Path, required=True)
-    p.add_argument("--device", choices=("iphone", "watch"), required=True)
-    p.add_argument("--pass", dest="which", choices=tuple(WANTED), required=True)
+    for name in ("print", "follow"):
+        p = sub.add_parser(name)
+        p.add_argument("--folder", type=Path, required=True)
+        p.add_argument("--device", choices=("iphone", "watch"), required=True)
+        p.add_argument("--pass", dest="which", choices=tuple(WANTED), required=True)
+        p.add_argument("--log", type=Path)
+        p.add_argument("--whole", type=Path)
     s = sub.add_parser("summary")
     s.add_argument("--log", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.command == "print":
-        return print_folder(a.folder, a.device, a.which)
+        return print_folder(a.folder, a.device, a.which, a.log.read_text(errors="replace") if a.log and a.log.exists() else "")
+    if a.command == "follow":
+        sys.stdin.reconfigure(errors="replace")
+        with a.whole.open("a") if a.whole else contextlib.nullcontext() as whole:
+            return follow(sys.stdin, a.folder, a.device, a.which, whole)
     lines, ok = summary(a.log.read_text(errors="replace") if a.log.exists() else "")
     print("\n".join(lines))
     return 0 if ok else 1
