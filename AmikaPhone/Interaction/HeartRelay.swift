@@ -54,6 +54,7 @@ struct MomentsSettingsSection: View {
     @AppStorage(RecapSection.reminders.switchKey) private var recapReminders = RecapSection.reminders.defaultOn
     @AppStorage(RecapSection.health.switchKey) private var recapHealth = RecapSection.health.defaultOn
     @AppStorage(RecapSection.weather.switchKey) private var recapWeather = RecapSection.weather.defaultOn
+    @AppStorage(RecapSection.herSent.switchKey) private var recapHerSent = RecapSection.herSent.defaultOn
     /// Round 3: birthdays and our dates (on by default), and contacts' birthdays (off until they turn it on).
     @AppStorage(PhoneBirthdays.switchKey) private var remindDates = true
     @AppStorage(PhoneBirthdays.contactsKey) private var datesFromContacts = false
@@ -137,6 +138,8 @@ struct MomentsSettingsSection: View {
                     .accessibilityIdentifier("recapHealthToggle")
                 Toggle("Recap: \(RecapSection.weather.title)", isOn: $recapWeather)
                     .accessibilityIdentifier("recapWeatherToggle")
+                Toggle("Recap: \(RecapSection.herSent.title)", isOn: $recapHerSent)
+                    .accessibilityIdentifier("recapHerSentToggle")
             }
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
                 .accessibilityIdentifier("momentStressToggle")
@@ -156,7 +159,7 @@ struct MomentsSettingsSection: View {
             iosHidesPreviews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting == .never
         }
         .onChange(of: keepWordsOff) { Task { await PhoneHands.shared.rewritePending() } }
-        .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather]) {
+        .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather, recapHerSent]) {
             Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
         }
         .onChange(of: [lockVisit ? 1 : 0, visitMinutes, keepWordsOff ? 1 : 0]) {

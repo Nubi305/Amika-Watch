@@ -92,6 +92,7 @@ struct AmikaHomeView: View {
                     ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
+                    HerSentWatchRow()  // her-messages step 4: She sent, and one tap to pause her (HerSentWatchView.swift)
                     HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)

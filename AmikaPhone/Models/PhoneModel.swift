@@ -548,6 +548,16 @@ final class PhoneModel {
         AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
 
+    /// her-messages step 2: an order the person typed for someone she answers, that the crisis screen flagged. Nothing of
+    /// it is kept; her care follows as after a flagged turn of theirs, and the card when it is on in Settings.
+    func typedOrderReadsAsCrisis(_ text: String, screened: CareNotice) {
+        SpeaksFirstPhone.turnRead(.flagged)
+        PhoneNeedsYou.shared.flagged("her-order-" + UUID().uuidString)
+        let care: CareNotice? = screened.showsCard ? screened : CrisisBackstop.care(forUserText: text, cardEnabled: settings.crisisCard)
+        guard settings.crisisCard, let card = CrisisCard.forReply(care, settings: settings) else { return }
+        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+    }
+
     /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look
     /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
     private func lookAtShared(_ photo: Data) async -> String {
@@ -723,6 +733,8 @@ final class PhoneModel {
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
+        case .herSent(let m):  // her-messages step 4: the She sent log and its pause on the Watch
+            PhoneHerMessages.shared.handleWatch(m)
         case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
             PhoneHabits.shared.handle(m)
         default:
@@ -1587,6 +1599,7 @@ extension PhoneModel {
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
         PhoneTomorrow.clear()  // her-morning: a pack being made now is not kept (its file goes with the next line)
+        PhoneHerMessages.shared.wipe()  // her-messages: the people she answers, her ledger, the replies she holds (PrivateFiles.herMessages)
         PhonePrivateFiles.deleteAll()  // the outbox, Chat's cache, the hands' ledger, his cached facts (DeleteAll.Store.privateFiles)
         PhoneHands.shared.keepRefused()  // round 30b (33-7): after the files go, the ledger of what iOS kept is saved again
         PhoneCrisisScreen.shared.forget()  // the screen's last turn, kept in memory to read the next one with

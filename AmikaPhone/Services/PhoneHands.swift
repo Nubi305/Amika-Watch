@@ -273,6 +273,45 @@ final class PhoneHands {
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
+        // her-messages step 2: the person's order about the people she answers for them ("tell Sam I'm busy until 5",
+        // "be warm with Mom", "reply to Alex for me today"), on this iPhone only, Mac or not. A flagged turn keeps nothing
+        // (her brain answers, with the card); an order changes what she will send later, so it waits for the turn's own
+        // verdict (one late-flag path, D-27801/D-27802: kept only once cleared, never kept and then undone).
+        // review-65 MUST 8: never an App Intent's turn (it cannot add a contact or an order for them)
+        if !notTheirsTurn, let order = PhoneHerMessages.shared.command(text) {
+            after.forget()
+            slot.forget()
+            guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }
+            switch await verdictClears(true, turnId: turnId, text: text) {
+            case .go: break
+            case .flagged: return nil
+            case .unfinished: return unfinished(turnId)
+            }
+            guard !PhoneIntentDoor.deleting else { return nil }
+            let said = PhoneHerMessages.shared.take(order)
+            outcomes.record(turnId, .acted)
+            if let turnId { histories.answered(turnId, HandsReply(text: said)) }
+            return said
+        }
+        // her-messages step 3: "text Sam I'm on my way", "text Mom at 6 that …", with She Sends for Me on: sent through
+        // their Amika Send shortcut with no second tap (off, the message sheet below takes it). A text cannot be taken
+        // back: it waits for the turn's own verdict, bounded, like every deed here (D-27801/D-27802).
+        // review-65 MUST 8: never an App Intent's turn (it cannot queue a text)
+        if !notTheirsTurn, let send = PhoneHerMessages.shared.sendOrder(text) {
+            after.forget()
+            slot.forget()
+            guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }
+            switch await verdictClears(true, turnId: turnId, text: text) {
+            case .go: break
+            case .flagged: return nil
+            case .unfinished: return unfinished(turnId)
+            }
+            guard !PhoneIntentDoor.deleting else { return nil }
+            let said = await PhoneHerMessages.shared.queueSend(send)
+            outcomes.record(turnId, .acted)
+            if let turnId { histories.answered(turnId, HandsReply(text: said)) }
+            return said
+        }
         // place-remind: the address she asked for, or their yes to her read-back, is this turn's when it is one (never
         // an App Intent's turn, never a flagged one). Gated by AGENT.md as any place reminder; a map lookup is held in
         // a care episode as every place lookup is.
@@ -514,6 +553,7 @@ final class PhoneHands {
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
                 errand = await PhoneCompose.result(order)
+                if order.kind == .message, errand?.failed == false { PhoneHerMessages.shared.wrote(to: order.to) }
             case .shortcut(let order):
                 // hands-more item 1: Shortcuts opened by name (PhoneShortcuts.swift); she says opened, never ran.
                 errand = await PhoneShortcuts.result(order)

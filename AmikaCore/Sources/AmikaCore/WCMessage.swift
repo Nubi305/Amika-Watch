@@ -66,6 +66,8 @@ public enum WCMessage: Sendable, Equatable {
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case needsYou(NeedsYouMessage)
+    /// her-messages step 4: the "She sent" log on the Watch, and its one-tap pause (HerMessagesSentLog.swift).
+    case herSent(HerSentMessage)
     /// Round 3, habits (HabitsLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case habits(HabitsMessage)
     case unknown(type: String)
@@ -110,6 +112,7 @@ public enum WCMessage: Sendable, Equatable {
         case .errandResult: ErrandResultPush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
+        case .herSent(let m): m.type
         case .habits(let m): m.type
         case .unknown(let type): type
         }
@@ -544,6 +547,8 @@ extension WCMessage {
             d += m.fields
         case .needsYou(let m):
             d += m.fields
+        case .herSent(let m):
+            d += m.fields
         case .habits(let m):
             d += m.fields
         case .unknown:
@@ -717,6 +722,9 @@ extension WCMessage {
         case _ where NeedsYouMessage.types.contains(type):
             guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
             self = .needsYou(m)
+        case _ where HerSentMessage.types.contains(type):
+            guard let m = HerSentMessage(type: type, dictionary: d) else { return nil }
+            self = .herSent(m)
         case _ where HabitsMessage.types.contains(type):
             guard let m = HabitsMessage(type: type, dictionary: d) else { return nil }
             self = .habits(m)
