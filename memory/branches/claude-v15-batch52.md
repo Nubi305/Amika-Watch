@@ -807,3 +807,9 @@ UtteranceRecorder ends at 5 s with nothing heard, or, once the VAD says speech s
 Why: The lead read AmikaCore/Sources/AmikaCore/WakeWord.swift (UtteranceRecorder, EnergyVAD) and AmikaPhone/Services/PhoneAlw
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27858 Candidate 4 pushed on claude/v15-batch69 for its Mac compile; the three safety branches wait for their reconciliation
+claude/v15-batch69 at b3dcd6cd5 = candidate 3 7b0a736f6 + crash-storm 462fcaeb7 + watch-alone 70c427d30 + speed-root 4430b912d + ship-fix 7a55335d8 + Compile's Mac core job 45/50 min + its Compile request (run 51440908558; no release-probe line; 8 iPhone and 5 Watch probe tests; waiter task bjsax3ws6 re-asks dropped jobs three times). crash-storm makes the ONE bar request for b3dcd6cd5 once the Compile's apple job has a Mac. Not in it: care-after, inject-guard, her-messages (inject-guard reconciles, the red team rules on that one sha), awake-2 2540dee (gate 0; review-71 first), ship-fix's coming fix for the one-second listening, release-gate's harness MUSTs. Owed before TestFlight: review-69 on watch-alone's Talk fix, release-qa.
+Why: The lead's full gate on the verified tree, 2026-12-23 21:30 UTC: GATE_EXIT=0 on 39dd96ac8 (30 steps; core 5,794 tests in
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
