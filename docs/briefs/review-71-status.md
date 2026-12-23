@@ -11,3 +11,6 @@ line that would have been a message is written here and in the commit subject.
 - Pipelines ready (trial runs on pre-final shas only, no verdict): `evals/blind71/reach/run_at.sh <sha>`,
   `evals/blind71/awake/run_at.sh <sha>`, `evals/blind71/web/run.py`. Sets unchanged since 73fca38.
   The lead's shas cannot reach the reviewer by message either: write them to a file on a branch, or the person forwards.
+- speaks-up blind set written ahead of the ask (evals/blind71/speaks-up/): 40 states, 170 moments (28 speak, 59 quiet,
+  9 check-in only, 74 either; 32 marked open). Written from its brief at 5c7304e (no code there yet). Not runnable
+  here: her real mind (gemma-3-4b-it Q4_K_M) has no model file in this container.
