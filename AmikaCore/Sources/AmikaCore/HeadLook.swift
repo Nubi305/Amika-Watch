@@ -106,7 +106,7 @@ struct HeadLook: Sendable, Equatable {
     /// Her head is asked to go no faster than this (degrees a second), however far it has to: a big turn takes longer.
     static let fastest = HeadTurn(turn: 58, nod: 55, roll: 45)
     /// Whatever adds up (a shake on the way back from a look), her head is drawn no faster than this, degrees a second.
-    static let fastestShown = 62.0
+    static let fastestShown = 56.0
     /// She comes back to them this long before her first word, when she was told that early.
     static let backBeforeWords: TimeInterval = 0.5
     /// A turn this big brings a blink with it.
@@ -159,6 +159,8 @@ struct HeadLook: Sendable, Equatable {
     private var looks = 0
     private var rights = 0
     private var ways: [Double] = []
+    /// The side she looked to in her last two thoughts.
+    private var thoughts: [Double] = []
     private var turn = BodySpring(omega: 13, zeta: 0.78)
     private var nod = BodySpring(omega: 15, zeta: 0.72)
     private var roll = BodySpring(omega: 10, zeta: 0.8)
@@ -290,7 +292,7 @@ struct HeadLook: Sendable, Equatable {
                 backAt = t
                 note(.answering, .front, at: t)
             }
-            think(at: t, side: side)
+            think(at: t)
             follow(touch, at: t)
             lookAround(at: t, free: free)
         }
@@ -332,9 +334,10 @@ struct HeadLook: Sendable, Equatable {
         }
         head = head.held
         if dt > 0, dt < 1, !care {
-            let most = Self.fastestShown * dt
-            func on(_ from: Double, _ to: Double) -> Double { from + min(most, max(-most, to - from)) }
-            head = HeadTurn(turn: on(drawn.turn, head.turn), nod: on(drawn.nod, head.nod), roll: on(drawn.roll, head.roll))
+            // All three together: a shake while she comes out of a tilt moves her face by both.
+            let way = head + drawn * -1
+            let far = (way.turn * way.turn + way.nod * way.nod + way.roll * way.roll).squareRoot()
+            if far > Self.fastestShown * dt { head = drawn + way * (Self.fastestShown * dt / far) }
         }
         drawn = head
         let away = abs(head.turn) > 0.3 || abs(head.nod) > 0.3 || abs(head.roll) > 0.3
@@ -384,10 +387,16 @@ struct HeadLook: Sendable, Equatable {
     }
 
     /// Up and to one side, and after a while somewhere else.
-    private mutating func think(at t: TimeInterval, side: Double) {
+    private mutating func think(at t: TimeInterval) {
         guard state == .thinking, t >= nextThought else { return }
         let first = stance.reason != .thinking
-        let way = first || stance.aim.turn == 0 ? -side : (stance.aim.turn < 0 ? 1.0 : -1.0)
+        // One thought goes one way, the next may go the other: never one way three times running.
+        var way = stance.aim.turn < 0 ? 1.0 : -1.0
+        if first {
+            way = random.unit() < 0.5 ? -1 : 1
+            if thoughts.count == 2, thoughts.allSatisfy({ $0 == way }) { way = -way }
+            thoughts = thoughts.suffix(1) + [way]
+        }
         let k = first ? 1 : random.uniform(0.6...0.9)
         let aim = HeadTurn(turn: way * Self.thinking.turn * k, nod: Self.thinking.nod * k, roll: 0)
         // Her eyes now, her head a moment after.

@@ -154,6 +154,18 @@ import Testing
         #expect(abs(try #require(r.frames.first { $0.t >= 6.65 }).frame.gazeY) < 0.35)
     }
 
+    /// Each thought has its own side: over many, both, and never one way three times running.
+    @Test func herThoughtsDoNotAllGoOneWay() throws {
+        for seed in [UInt64(1), 2, 3] {
+            let r = try Self.run(seed: seed, seconds: 180, state: { $0.truncatingRemainder(dividingBy: 6) < 4 ? .idle : .thinking })
+            let ways = r.moves.filter { $0.reason == .thinking }.map { $0.aim.turn > 0 }
+            #expect(ways.count >= 25)
+            let right = Double(ways.filter { $0 }.count) / Double(max(1, ways.count))
+            #expect(right > 0.25 && right < 0.75, "seed \(seed): \(right)")
+            for i in ways.indices.dropFirst(2) { #expect(!(ways[i] == ways[i - 1] && ways[i] == ways[i - 2])) }
+        }
+    }
+
     @Test func somethingNewIsLookedAtAndThenThem() throws {
         for side in [-1.0, 1] {
             let r = try Self.run(seconds: 6, state: { _ in .idle }, act: { d, t in if Self.once(1, t) { d.show(x: side, y: 0.4, at: t) } })
@@ -188,8 +200,8 @@ import Testing
         let marks = BendBars.landmarks(measures)
         var most = (px: 0.0, at: "")
         for text in ["No, it closes at five.", "Yes, the blue one is nice.", "Maybe. No, it closes at five. I'm not sure."] {
-            for seed in [UInt64(1), 2, 3] {
-                let r = try Self.says(text, at: 2, seed: seed)
+            for seed in UInt64(1)...16 {
+                let r = try Self.says(text, at: 2, seed: seed, seconds: 6)
                 for (a, b) in zip(r.frames, r.frames.dropFirst()) {
                     let (f, g) = (BodyBend.Field(measures: measures, pose: a.pose), BodyBend.Field(measures: measures, pose: b.pose))
                     for (name, p) in marks {

@@ -343,7 +343,7 @@ time and size, and HeadReasonTests prints a 60 s talk as a script (`SCRIPT` line
 | `theyTalk` | eyes and head come to them, then a small tilt; she leans in | she listens |
 | `theyPause` | one or two nods | ListenCues: quiet after 0.6 s of voice |
 | `theyAsk` | a tilt for 0.9 s while she takes it in | `AliveCue.asked`: their line in Chat ends in "?" |
-| `thinking` | eyes up and to one side, head 80-150 ms after; another spot every 2.6-4.2 s; hand to chin past 1.5 s | she thinks |
+| `thinking` | eyes up and to one side, head 80-150 ms after; another spot every 2.6-4.2 s, not to one side three thoughts running; hand to chin past 1.5 s | she thinks |
 | `answering` | back to them half a second before her voice (eyes, then head), a breath in, then the first word | her line's start, or she starts to talk |
 | `agree`, `disagree` | a nod on her yes; two small swings on her no, under 0.9 s | HeadWords, from the text she says |
 | `unsure`, `goodNews` | a tilt (a shrug where the pack draws one); head up (open hands where it draws them) | the same |
