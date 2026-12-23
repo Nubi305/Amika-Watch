@@ -1723,20 +1723,78 @@ def test_the_watch_walk_names_an_alert_and_never_turns_the_crown_under_it():
     assert "STORM-WATCHMIC" in job and "#.../#g" in job  # no path of the runner in a public log
 
 
+CPU_LOG = ("CPU at=01:00:03.0 s=3.00 threads=2 Amika=190 diagnosticd=60 logd=5\n"
+           "CPU at=01:00:06.0 s=3.00 threads=1 Amika=100 diagnosticd=80\n"
+           "CPU at=01:00:33.0 s=3.00 threads=0 Amika=5 Sim-Render-Server=50\n")
+
+
 def test_the_processor_is_told_per_process_by_name_never_by_path(tmp_path, capsys):
     import storm_cpu
+    ps = " 1 0:10.50 /Users/made-up/Amika.app/Amika\n 2 1:00.00 /x/Sim Render Server\nbad\n 3 00:00:09 /y/Old\n"
+    later = " 1 0:16.50 /Users/made-up/Amika.app/Amika\n 2 1:01.00 /x/Sim Render Server\n 4 0:01.00 /z/New\n"
+    got = storm_cpu.used(storm_cpu.times(ps), storm_cpu.times(later), 4.0)
+    assert got == {"Amika": 150, "Sim-Render-Server": 25, "New": 25}
     log = tmp_path / "cpu.log"
-    log.write_text(" 150.0 /Users/made-up/Amika.app/Amika\n 50.0 /x/Sim Render Server\nbad\n--\n 50,0 /y/Amika\n--\n")
+    log.write_text(CPU_LOG)
     assert storm_cpu.main([str(log)]) == 0
     out = capsys.readouterr().out
-    assert "samples=2" in out and "Amika=100/150 Sim-Render-Server=25/50" in out and "made-up" not in out
+    assert "samples=3" in out and "Amika=98/190 diagnosticd=47/80 Sim-Render-Server=17/50" in out
     storm_cpu.main([str(tmp_path / "none")])
     assert capsys.readouterr().out.startswith("STORM-NOT-MEASURED cpu:")
-    done = subprocess.Popen(["sleep", "0.2"])
-    done.wait()
-    storm_cpu.main([str(log), "--watch", str(done.pid)])  # a process that is gone: it ends by itself
     turns = (ROOT / ".github/scripts/storm_turns.sh").read_text()
     assert turns.index("--watch") < turns.index("while :; do") < turns.index('kill "$cpu"')
+
+
+def test_the_watch_counts_the_apps_busy_threads_and_looks_only_while_it_is_busy(tmp_path, monkeypatch):
+    """`ps` played by a script on macOS's own shapes: every call the app has used 5 s more. It ends when its process does."""
+    import storm_cpu
+    app = "/Users/made-up/Library/Developer/CoreSimulator/D/Amika.app/Amika"
+    head = "USER   PID   TT   %CPU STAT PRI     STIME     UTIME COMMAND"
+    (tmp_path / "ps").write_text(f"""#!/bin/sh
+if [ "$1" = -M ]; then
+  echo '{head}'; echo 'runner 7   ??   98.4 R    31T   0:00.04   0:00.11 {app}'
+  echo '         7         0.0 S    31T   0:00.00   0:00.00'; echo '         7        61.0 R    31T   0:00.00   0:09.00'; exit 0
+fi
+n=$(($(cat {tmp_path}/n 2>/dev/null || echo 0) + 5)); echo $n > {tmp_path}/n
+echo " 7 0:$n.00 {app}"
+""")
+    (tmp_path / "ps").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setattr(storm_cpu, "stacks", lambda: "STORM-THREADS at=01:00:00 took=2 mind=200 mind-waiting=0 drawing=0 test-looks=0 other=0")
+    for looks in (2, 0):
+        left = iter([True] * 5 + [False])
+        monkeypatch.setattr(storm_cpu, "alive", lambda pid: next(left))
+        monkeypatch.setattr(storm_cpu, "EVERY_S", 0.02)
+        (tmp_path / "n").unlink(missing_ok=True)
+        log = tmp_path / "cpu.log"
+        storm_cpu.main([str(log), "--watch", "1", "--looks", str(looks)])
+        text = log.read_text()
+        found = storm_cpu.samples(text)
+        assert len(found) == 4 and all(one["threads"] == 2 and one["cpu"]["Amika"] > 1000 for one in found) and "made-up" not in text
+        assert text.count("STORM-THREADS") == (1 if looks else 0)  # the next look waits its LOOK_EVERY_S
+    assert storm_cpu.busy_threads("ps: illegal option -- M\n") is None
+
+
+def test_what_ran_beside_her_reading_is_told(tmp_path, capsys):
+    """Run 51317085668: her engine read 38 to 57 tokens a second where the bare Mac reads over 200, and no line said why."""
+    import storm_cpu
+    log, stages = tmp_path / "product-bar-cpu.log", tmp_path / "stages.log"
+    log.write_text(CPU_LOG)
+    stages.write_text(stage_log(
+        ("00.000", "ahead-load t=? compute=cpu threads=2"), ("00.000", "turn t=0.000"), ("00.100", "mind-request t=0.100"),
+        ("00.100", "engine-in t=0.100 compute=cpu"), ("06.000", "first-token t=6.000"), ("06.100", "prompt-read t=6.100 prompt=2576 cached=0 read=2576"),
+        ("31.000", "turn t=0.000"), ("31.000", "mind-request t=0.000"), ("31.100", "engine-in t=0.100"), ("33.000", "first-token t=2.000"),
+        ("33.100", "prompt-read t=2.100 prompt=2600 cached=2500 read=100"), ("50.000", "prime-in t=20.000"), ("51.000", "prime-read t=21.000")))
+    storm_cpu.main([str(log), "--stages", str(stages)])
+    cold, warm = capsys.readouterr().out.splitlines()
+    cores = os.cpu_count()
+    assert cold == (f'STORM-READING cold turn=1 at=01:00:00 s=5.9 looks=2 cores={cores} engine-threads=2 app=145/190 app-busy-threads=1.5/2 '
+                    'others="diagnosticd:70,logd:2"')
+    assert warm.startswith("STORM-READING warm turns=1 s=1.9 looks=1 ") and 'others="Sim-Render-Server:50"' in warm
+    assert "no sample was taken" in storm_cpu.reading("", stages.read_text())[0]
+    assert "no read of hers" in storm_cpu.reading(CPU_LOG, "")[0]
+    job = bar_job()
+    assert "storm_cpu.py build/setup-cpu.log" in job and job.index('storm_cpu.py "$f" --stages build/stages.log') > job.index("> build/stages.log")
 
 
 # `sample`'s call graph with made-up frames: 100 looks at each thread.
@@ -1774,10 +1832,10 @@ def test_her_minds_share_is_told_from_her_drawings_inside_the_app(tmp_path, caps
     looks = ("STORM-THREADS at=01:00:00 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5\n"
              "STORM-THREADS at=01:04:00 mind=0 mind-waiting=0 drawing=90 test-looks=1 other=1\n"
              "STORM-NOT-MEASURED threads: the app is not running\n")
-    log.write_text(" 50.0 /y/Amika\n--\n" + looks)
+    log.write_text(CPU_LOG + looks)
     storm_cpu.main([str(log)])
     out = capsys.readouterr().out
-    assert "STORM-CPU samples=1 " in out and looks in out
+    assert "STORM-CPU samples=3 " in out and looks in out
     assert "STORM-THREADS while-she-writes looks=1 of 2 mind=180 mind-waiting=60 drawing=40 test-looks=10 other=5" in out
     log.write_text("")
     storm_cpu.main([str(log)])
@@ -1790,8 +1848,8 @@ def test_a_look_into_the_app_leaves_only_its_numbers(tmp_path, monkeypatch, mode
     row = "" if mode == "gone" else "echo ' 7 /Users/made-up/CoreSimulator/D/Amika.app/Amika'"
     (tmp_path / "graph").write_text(SAMPLED)
     (tmp_path / "ps").write_text(f"#!/bin/sh\n{row}\n")
-    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4 $5" = "7 1 50 -mayDie -file" ] || exit 1\n'
-                                     + (f'cp {tmp_path}/graph "$6"\n' if mode == "ok" else ""))
+    (tmp_path / "sample").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4" = "7 1 50 -file" ] || exit 1\n'
+                                     + (f'cp {tmp_path}/graph "$5"\n' if mode == "ok" else ""))
     for name in ("ps", "sample"):
         (tmp_path / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")

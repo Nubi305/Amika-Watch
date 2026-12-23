@@ -324,6 +324,8 @@ jobs:
         continue-on-error: true
         run: |
           XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
+          mkdir -p build
+          python3 .github/scripts/storm_cpu.py build/setup-cpu.log --watch "$$" --looks 0 > /dev/null 2>&1 &
           .github/scripts/storm_case.sh setup 900 build/bar.log "$XCTESTRUN" "$SIM" \
             AmikaPhoneUITests/StormBarUITests/testSetupReachesHerFirstReply
       - name: Voice (StormVoiceUITests, a made-up spoken line through Talk)
@@ -459,6 +461,10 @@ jobs:
           if [ -f build/product-bar.log ]; then
             python3 .github/scripts/storm_replies.py --turns build/product-bar.log --stages build/stages.log | tee -a build/product-bar.log
           fi
+          # While she reads: her engine's threads, the cores, and what else is busy (storm_cpu.py's samples).
+          for f in build/*-cpu.log; do
+            [ ! -f "$f" ] || python3 .github/scripts/storm_cpu.py "$f" --stages build/stages.log
+          done
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
