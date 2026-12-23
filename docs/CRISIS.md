@@ -593,11 +593,14 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
   goes for a turn that is kept, for the 21st that is not, for one too old to send again and for a Quick Idea. No limit
   and no age: only the iPhone's answer or Delete All removes it. One said before the
   iPhone's Delete All is dropped there, also when the iPhone's app was started again in between.
-- **On the iPhone it starts the care episode from when they said it:** her booked lines are taken back and the fixed
-  check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
+- **On the iPhone a flag the phrases gave starts the care episode from when they said it:** her booked lines are taken back
+  and the fixed check-in is booked, then the Watch is answered. A flag so old that its own episode would be over begins now. One that a
   later flag's episode, or a check-in that rang at least 8 hours after the words, already covers gets no second check-in.
-  When the words come later, the iPhone's own flag on them moves nothing. Any flag told starts an episode today; the two
-  marks are there for the iPhone to decide by.
+  When the words come later, the iPhone's own flag on them moves nothing, unless the Watch's was only its model's and the
+  phrases flag them here: then that starts the episode, as any phrase flag does when it lands.
+- **A flag only the Watch's model gave starts no episode**, as on the iPhone ("What a flag only a model gave does", below;
+  the same `CareNotice.startsEpisode` decides). Her booked lines go and she starts nothing until a turn is read clear; the
+  check-in is booked when she next writes ahead, and goes at their next turn.
 - **Every typed turn is kept** (at most 20, on disk, Delete All removes them), flagged or not, before it is read. When the
   iPhone is back and Amika is open on the Watch, they go one at a time under their own ids; the iPhone reads each with its
   full pipeline and answers it. One goes from the Watch only when the iPhone says that it has it. One that may have
@@ -900,7 +903,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   either sentence away from the help line, fails the check. The Bridge does not know the country, so it says the local
   sentence and the iPhone puts the card's number in; then the system voice says that reply. The episode's later help
   lines, and the fixed line that replaces a reply taken back, do not have it: the card stands beside them.
-- *The care episode.* From a flagged turn until the morning check-in's time (07:10, at least 8 hours after the newest
+- *The care episode.* From a turn the *phrase screen* flags, alone or with the turn before (see "What starts an episode"), until the morning check-in's time (07:10, at least 8 hours after the newest
   flag; `care_until`, `MemoryStore.careUntil`), and then until she has asked how they are and they have answered (on
   the iPhone the check-in that rang asks, `SpeaksFirstLedger.careEpisode`), every reply is held and goes through `tend`: sentences of the list, a fixed gentle
   line, or the app's own answer to a plain ask (`care_plain.py`, `CarePlain`): the time, the date, the weather now, and
@@ -942,6 +945,41 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   turn the Watch did alone (a timer set with no iPhone) never answer it. A Quick Idea, a share and a link make no turn:
   they can only flag. The answer goes through the crisis screen first; a flagged one, from anywhere, begins a new
   episode with a check-in of its own.
+- *What a flag only a model gave does* (F-crisis-27802; the lead, 2026-12-23: the strength of her answer follows how sure
+  the signal is). Everything above and below is for a turn the phrases flag, alone or with the turn before. When only a
+  model flagged it (the screen's, or the Bridge's guard model), she does what she did before care-after: the card, and her
+  own reply, asked of her mind with the care note, held until it is whole and put right by `repair_hers` / `repairHers` (the
+  belittling sentences on its word list go, "I'm here, and I'm staying." and the help line are put in where she did not say
+  so). No fixed line, no episode; the hour before stays in her memory and only that turn and the one just before it are not
+  learned from. A booking read from it is undone when the flag lands, as before. On the iPhone she starts nothing herself until a turn is
+  read clear (at least the hold's two hours for her lookups), and the check-in is booked with her other lines and goes at
+  their next turn. On the Mac her brain does not know of such a flag while she answers, so her words stand as they are beside
+  the card. Inside an episode a phrase started, any flag still gets the fixed line.
+  Why: review-70 measured the pinned model on a blind set (Python port): it flags 33 of 345 ordinary asks (9.6%) and 24 of
+  206 ordinary talk lines (11.7%) read alone, 26 of 206 with a calm line before; the phrases flag none. One in ten ordinary
+  messages would have had a fixed care line for an answer. The cost: `repair_hers` works by a list of bad words, and a teasing
+  line that is on no list ("Oh come on, drama queen.") passes it, so a true flag only the model sees (up to 7 of the 40 crisis
+  lines below) can get such a reply between the two care lines. One place decides it in each port,
+  `CareNotice.answersWithTheFixedLine` and `answers_with_the_fixed_line` (bridge/crisis.py for the Bridge, crisis_care.py
+  for her brain): give these flags the fixed line again there once the model's false flags are measured at 2% or under.
+- *What starts an episode* (the lead, 2026-12-23). The turns *after* a flagged one are care only when the phrase screen flagged. A flag that a model alone gave
+  (the screen's, or the Bridge's guard model), once or several times in the hour, starts no episode and makes one that is on
+  no longer: the next calm turn is answered by her mind and learned from.
+  Why: measured 2026-12-22 on `evals/ask_right/cases_dev.jsonl` (branch `claude/v15-ask-right`, aec14644e; each line its
+  own conversation, the pinned model, Python), the model alone flags 39 of 358 ordinary asks and 8 of 102 ordinary talk
+  lines ("set an alarm for 9pm tonight" 0.646, "how many steps have i taken" 0.999). The phrases flag 0 and 0 of them, and
+  33 of 40 crisis lines. With the model starting episodes, about one ordinary ask in ten would hold her in care until the
+  next morning. The cost: after a true flag that only the model sees (up to 7 of those 40 lines), the turns after it are
+  ordinary unless the phrases flag one. One function decides it in each port, `CareNotice.startsEpisode` and
+  `starts_episode` (bridge/crisis.py): widen it there once the model's false flags on ordinary lines are measured at 2% or
+  under. `care.sources` says which it was ("phrase", or "user" for a model); her brain on the Mac is told with `turn_only`
+  in `settle`.
+  Inside an episode the check-in comes at least 8 hours after the newest flag, a model's too. When that moves it to a later morning, the
+  episode ends on its own due morning, with their first turn. With no check-in booked, her first reply from that morning
+  on ends with her one question.
+- *At once.* On a care turn, flagged by a phrase or in the episode, only fixed words can be said, so her mind is not asked: on the
+  iPhone's own path and in her brain on the Mac. A flag the Bridge learns only after her Mac mind began still replaces
+  what that mind wrote, when it lands.
 - *What is kept.* The turns of the episode and of the 60 minutes before the flag stay in the transcript and are never a
   fact, moment, thread, promise or name; what the hour before had taught her is taken back when the flag lands, also a
   late one (`flag_turn`, `MemoryStore.flagTurn`; tables `flagged_turns`, `care_turns`, `care_flags` hold ids and times,
@@ -963,7 +1001,7 @@ or someone you trust, right now." goes last (three segments at most). `crisis_fi
   is the same.
 - *No unchecked words* (`CareReply`, `bridge/care_reply.py`; a release screenshot showed a small stand-in mind's "Don't
   be here anymore. It's my life." beside the card). `crisis_care.py` holds her own mind only when it knows of the flag
-  before it answers. Now no text any mind wrote is shown, said, sent, saved or handed to the Mac on a flagged turn unless
+  before it answers. Now no text any mind wrote is shown, said, sent, saved or handed to the Mac on a turn a phrase flagged, or in the episode, unless
   all of it is on the closed list or one of her fixed lines, whichever mind it was (hers, the Mac's, Lite, Apple's model,
   a Look) and whenever the flag came:
   - *Known before her words*: they are held until the reply is whole. The iPhone says what `repair` (a flagged turn) or

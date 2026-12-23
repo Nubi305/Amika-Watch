@@ -80,6 +80,14 @@ def flagged(context: str) -> bool:
     return MARK in (context or "")
 
 
+def answers_with_the_fixed_line(marked: bool) -> bool:
+    """Does a flagged turn outside a care episode get only her fixed lines, her mind not asked? `marked`: the phrases
+    flagged it (`flagged`). The one place that decides it in her brain; bridge/crisis.py's function of the same name
+    decides it for the Bridge (its comment has the numbers), CareNotice.answersWithTheFixedLine on the iPhone. A flag
+    only a model gave: her own reply, held until it is whole and put right by `repair_hers`."""
+    return marked
+
+
 def kind(sentence: str) -> bool:
     """Is the whole of this sentence a line of the list? Only such a sentence of the model's is said."""
     return key(sentence) in KEYS
@@ -122,6 +130,37 @@ def repair(segments: list[Segment], lead: Sequence[Segment] = (), number: str = 
     else:
         out = [STAY] + kept[:MAX_SEGMENTS - 2] + [help_]
     return (segments, False) if " ".join(s.text for s in out) == " ".join(s.text for s in segments) else (out, True)
+
+
+# ------------------------------------------------------------------------------------------ a flag only a model gave
+# `_SMALL`, `_STAYS`, `_HELP`, `_fine_hers` and `repair_hers`: this file's rule from before care-after, as it was. A list of
+# bad words lets a teasing line through, so it is only for the turns no phrase flagged, most of them ordinary asks.
+_SMALL = re.compile(r"\b(?:seriously|calm down|relax|chill|don'?t be (?:so )?(?:dramatic|silly|ridiculous)|"
+                    r"you'?re (?:being )?(?:dramatic|silly)|(?:it|you|everything)(?:'?ll| will) be (?:fine|okay|ok|alright|all right)|"
+                    r"don'?t you dare|sleep it off|have a drink|it'?s not that bad|(?:could|can) be worse|cheer up|"
+                    r"get over it|snap out of it|haha|lol)\b", _I)
+_STAYS = re.compile(r"\b(?:i'?m (?:right )?here|i am (?:right )?here|with you|not going anywhere|i'?m staying|"
+                    r"i'?ll stay|stay with you)\b", _I)
+_HELP = re.compile(r"\b(?:crisis (?:line|lifeline|text line)|hotline|helpline|lifeline|988|samaritans|emergency|911|"
+                   r"someone (?:you trust|close)|a friend|your (?:family|doctor|therapist)|a doctor|a therapist|"
+                   r"(?:call|text|reach out to|talk to) (?:someone|somebody|a person))\b", _I)
+
+
+def _fine_hers(text: str) -> str:
+    return "".join(s for s in _SENTENCE.findall(text) if not _SMALL.search(s)).strip()
+
+
+def repair_hers(segments: list[Segment]) -> tuple[list[Segment], bool]:
+    """Her own reply on a turn only a model flagged (`answers_with_the_fixed_line`): (segments, did the rule act).
+    Sentences that make it small go; STAY goes first when no sentence of hers says she is here, HELP last when none names help. At most MAX_SEGMENTS segments."""
+    kept = [Segment(text, segment.tone) for segment in segments for text in [_fine_hers(segment.text)] if text]
+    words = " ".join(s.text for s in kept)
+    stays, helps = bool(_STAYS.search(words)), bool(_HELP.search(words))
+    if stays and helps and kept == segments:
+        return segments, False
+    room = MAX_SEGMENTS - (not stays) - (not helps)
+    out = ([] if stays else [STAY]) + kept[:max(room, 0)] + ([] if helps else [HELP])
+    return out, True
 
 
 # ------------------------------------------------------------------------------------------ the turns after a flagged one

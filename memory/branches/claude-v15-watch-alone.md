@@ -322,3 +322,14 @@ Decision: the watch-alone follow-up uses care-after's own startsEpisode function
 Why: the reviewer said merge with one follow-up because the care rule changed; care-after's commits 32e2bca09 and 37cbf40bc make only the phrase screen start a care episode.
 
 <!-- librarian {"since":"2026-12-23","evidence":["64a08754:L2933 agent","64a08754:L2940 tool","64a08754:L2972 agent","64a08754:L2986 agent"],"by":["claude-code"]} -->
+
+## D-63628 Watch flag: phrase true starts the episode; phrase false only marks its turn
+Decision: a Watch flag told with phrase true starts the episode and books the check-in. With phrase false it marks its own turn only, decided by care-after's CareNotice.startsEpisode and answersWithTheFixedLine, not by a second rule in watch-alone. A phrase flag found later on the turn itself is not swallowed by an earlier model-only told flag.
+Why: the lead's instruction after care-after's final rule was pushed at 7bf5b307f, when watch-alone's merge of care-after was next.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3029 tool"],"by":["claude-code"]} -->
+
+## F-build-63611 AmikaCore full swift test on the watch-alone branch at 3091fcf98
+`swift test` in AmikaCore on claude/v15-watch-alone at 3091fcf98 (Linux) finished with 'Test run with 5421 tests in 890 suites passed after 390.104 seconds with 1 known issue', exit 0. This covers AmikaCore tests only: the full gate was not run and the apps were not compiled.
+
+<!-- librarian {"since":"2026-12-23","evidence":["64a08754:L3004 tool"],"by":["claude-code"]} -->

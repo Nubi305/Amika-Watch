@@ -7,10 +7,12 @@ import Testing
 @Suite("A crisis flag the Watch raised by itself, told to the iPhone (watch-alone, review-69)")
 struct WatchCareFlagTests {
     let cal = newYork()
+    /// Only the model's, and the phrases'.
     static let card = CareNotice(categories: [.selfHarm], sources: ["user"])
+    static let phraseCard = CareNotice(categories: [.selfHarm], sources: ["phrase"])
 
-    static func flag(_ id: String = "w", _ said: Date) -> WatchCareFlag {
-        WatchCareFlag(id: id, saidAt: said.timeIntervalSince1970, phrase: true, alone: true)
+    static func flag(_ id: String = "w", _ said: Date, phrase: Bool = true) -> WatchCareFlag {
+        WatchCareFlag(id: id, saidAt: said.timeIntervalSince1970, phrase: phrase, alone: true)
     }
 
     // MARK: what goes
@@ -195,7 +197,7 @@ struct WatchCareFlagTests {
             let said = start.addingTimeInterval(Double(i) * 60)
             ledger.flaggedOnWatch(Self.flag("w\(i)", said), at: said, calendar: cal)
         }
-        #expect(ledger.watchFlags == (6..<70).map { "w\($0)" })
+        #expect(ledger.watchFlags?.map(\.id) == (6..<70).map { "w\($0)" })
     }
 
     /// The kept turn comes in the night, and the iPhone's own read flags it again: by its id at the door, and without one
@@ -210,17 +212,89 @@ struct WatchCareFlagTests {
 
         var clock = SpeaksFirstDoorClock()
         clock.toldTurnBegins("w", at: came)
-        #expect(clock.isTold(at: came.addingTimeInterval(20)) && !clock.isTold(at: came.addingTimeInterval(-1)))
-        book.turnEnded(.flagged, at: came, counted: false, told: clock.isTold(at: came), calendar: cal)
-        book.turnEnded(.flagged, at: came.addingTimeInterval(1), told: book.flagTold("w"), calendar: cal)
+        #expect(clock.toldTurn(at: came.addingTimeInterval(20)) == "w" && clock.toldTurn(at: came.addingTimeInterval(-1)) == nil)
+        #expect(book.ledger.flagTold("w", care: Self.phraseCard) && book.ledger.flagTold("w", care: Self.card) && book.ledger.flagTold("w", care: nil))
+        book.turnEnded(.flagged, at: came, counted: false, told: true, calendar: cal)
+        book.turnEnded(.flagged, at: came.addingTimeInterval(1), told: true, calendar: cal)
         #expect(book.ledger.lastFlaggedAt == said && center.pending[slot.identifier] != nil, "the check-in stays at 07:10")
         #expect(book.ledger.counts.flagged == 1, "and the turn is counted once")
 
         clock.toldTurnEnds("w", at: came.addingTimeInterval(60))
         let other = came.addingTimeInterval(61)
-        #expect(!clock.isTold(at: other))
-        book.turnEnded(.flagged, at: other, told: clock.isTold(at: other), calendar: cal)
+        #expect(clock.toldTurn(at: other) == nil && !book.ledger.flagTold("other", care: Self.phraseCard))
+        book.turnEnded(.flagged, at: other, calendar: cal)
         #expect(book.ledger.lastFlaggedAt == other && center.pending.isEmpty, "new words of theirs are a new flag")
+    }
+
+    // MARK: a flag only the model gave (F-crisis-27802): care-after's own rule, told late
+
+    /// Whatever the iPhone does at once with such a flag, it does with the Watch's, from when it was said.
+    @Test func aToldFlagDoesWhatTheSameFlagDoesOnTheIPhone() {
+        let said = at(2026, 12, 7, 21, 0), told = at(2026, 12, 7, 23, 30)
+        for (phrase, care) in [(true, Self.phraseCard), (false, Self.card)] {
+            var here = SpeaksFirstLedger(), watch = SpeaksFirstLedger()
+            here.turnEnded(.flagged, at: said, counted: false, turnOnly: !care.startsEpisode, fixedLine: care.answersWithTheFixedLine,
+                           turn: "w", calendar: cal)
+            watch.flaggedOnWatch(Self.flag("w", said, phrase: phrase), at: told, calendar: cal)
+            watch.watchFlags = nil
+            #expect(watch == here, "phrase \(phrase)")
+            #expect(watch.startedEpisode(at: told, calendar: cal) == phrase && watch.modelOnly == !phrase && watch.careHold)
+        }
+    }
+
+    @Test func aPhraseFlagOnATurnTheWatchToldByItsModelOnlyIsNotSwallowed() {
+        let center = FakeCenter(), book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+        let said = at(2026, 12, 7, 21, 0), told = at(2026, 12, 7, 21, 30), came = at(2026, 12, 7, 22, 0)
+        book.flaggedOnWatch(Self.flag("w", said, phrase: false), at: told, calendar: cal)
+        #expect(!book.ledger.startedEpisode(at: told, calendar: cal))
+        #expect(book.ledger.flagTold("w", care: Self.card), "the model's again: told already")
+        #expect(!book.ledger.flagTold("w", care: Self.phraseCard) && !book.ledger.flagTold("w", care: nil), "no notice: the phrases flagged")
+        book.turnEnded(.flagged, at: came, turn: "w", told: book.ledger.flagTold("w", care: Self.phraseCard), calendar: cal)
+        #expect(book.ledger.startedEpisode(at: came, calendar: cal) && !book.ledger.modelOnly)
+        #expect(decide(book.ledger, now: came).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
+        // told again by the Watch, as the phrases' this time: the same
+        var ledger = SpeaksFirstLedger()
+        ledger.flaggedOnWatch(Self.flag("w", said, phrase: false), at: told, calendar: cal)
+        #expect(ledger.watchFlags?.count == 1)
+        let earlier = ledger.flaggedOnWatch(Self.flag("w", said), at: came, calendar: cal)
+        #expect(earlier && ledger.startedEpisode(at: came, calendar: cal) && ledger.watchFlags?.count == 1)
+    }
+
+    @Test func aLaterModelOnlyFlagCoversNoPhraseFlagSaidBeforeIt() {
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 22, 0), turnOnly: true, fixedLine: false, turn: "here", calendar: cal)
+        let model = ledger.flaggedOnWatch(Self.flag("m", at(2026, 12, 7, 21, 0), phrase: false), at: at(2026, 12, 7, 23, 0), calendar: cal)
+        #expect(!model && !ledger.startedEpisode(at: at(2026, 12, 7, 23, 0), calendar: cal))
+        let phrase = ledger.flaggedOnWatch(Self.flag("p", at(2026, 12, 7, 21, 0)), at: at(2026, 12, 7, 23, 0), calendar: cal)
+        #expect(phrase && ledger.startedEpisode(at: at(2026, 12, 7, 23, 0), calendar: cal) && !ledger.modelOnly)
+        #expect(decide(ledger, now: at(2026, 12, 7, 23, 0)).slots.map(\.fireDate) == [at(2026, 12, 8, 7, 10)])
+    }
+
+    /// An old one is not begun again now, and after a check-in that rang there is no second.
+    @Test func aModelOnlyFlagToldLateBeginsNothingNew() {
+        let said = at(2026, 12, 7, 21, 0), now = at(2026, 12, 12, 12, 0)
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0), calendar: cal)
+        ledger.flaggedOnWatch(Self.flag("w", said, phrase: false), at: now, calendar: cal)
+        #expect(ledger.lastFlaggedAt == said && !ledger.careHold, "they have talked since, read clear")
+        ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 0), calendar: cal)
+        ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10), hers: false, text: SpeaksFirstCheckIn.text),
+                    now: at(2026, 12, 7, 15, 1))
+        ledger.flaggedOnWatch(Self.flag("w", said, phrase: false), at: at(2026, 12, 8, 8, 0), calendar: cal)
+        #expect(!decide(ledger, now: at(2026, 12, 8, 8, 1)).slots.contains { $0.kind == .checkIn })
+    }
+
+    /// One whose check-in rang days ago is over: it stays where it was said, and no episode begins now.
+    @Test func anOldPhraseFlagItsCheckInCoveredBeginsNoEpisodeNow() {
+        let said = at(2026, 12, 7, 21, 0), now = at(2026, 12, 12, 12, 0)
+        var ledger = SpeaksFirstLedger()
+        ledger.turnEnded(.flagged, at: at(2026, 12, 7, 15, 0), calendar: cal)
+        ledger.book(SpeaksFirstBooking(identifier: "c", kind: .checkIn, fireDate: at(2026, 12, 8, 7, 10), hers: false, text: SpeaksFirstCheckIn.text),
+                    now: at(2026, 12, 7, 15, 1))
+        ledger.flaggedOnWatch(Self.flag("w", said), at: now, calendar: cal)
+        #expect(ledger.lastFlaggedAt == said && ledger.startedAt == said)
+        #expect(!decide(ledger, now: now).slots.contains { $0.kind == .checkIn })
     }
 
     // MARK: the apps' wiring, read from their sources (they compile only on macOS)
@@ -264,7 +338,7 @@ struct WatchCareFlagTests {
         let answered = try #require(source.range(of: "await answerText(id: request.id, sessionId: request.sessionId"))
         #expect(first.lowerBound < filed.lowerBound && filed.lowerBound < answered.lowerBound)
         let heart = "AmikaPhone/Interaction/HeartRelay.swift"
-        #expect(try QuickIdeaCareTests.source(heart).contains("told: doorClock.isTold(at: date))"))
-        #expect(try QuickIdeaCareTests.source(heart).contains("told: book.flagTold(turnId))"))
+        #expect(try QuickIdeaCareTests.source(heart).contains("(turn ?? doorClock.toldTurn(at: date)).map { book.ledger.flagTold($0, care: care) } ?? false"))
+        #expect(try QuickIdeaCareTests.source(heart).contains("care.answersWithTheFixedLine, book.ledger.flagTold(turnId, care: care))"))
     }
 }

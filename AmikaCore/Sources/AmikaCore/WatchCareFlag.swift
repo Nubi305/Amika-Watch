@@ -24,6 +24,9 @@ public struct WatchCareFlag: Codable, Sendable, Equatable, Identifiable {
         self.init(id: id, saidAt: saidAt, phrase: care.sources.contains("phrase"), alone: reading.alone)
     }
 
+    /// What the iPhone decides by: `startsEpisode` and `answersWithTheFixedLine` read it as they read any flag.
+    public var care: CareNotice { CareNotice(categories: [], sources: [phrase ? "phrase" : "user"]) }
+
     public func wire() -> [String: Any] { ["id": id, "said_at": saidAt, "phrase": phrase, "alone": alone] }
 
     /// What cannot be read counts as a flag on its own: never less care.
