@@ -515,3 +515,10 @@ It also does not check his words: `heard` is true once her reply comes. In the p
 Proposed, not built: one clip that starts 2 s after Listening shows, with a 100 ms burst at the start; Home's Talk as well as Chat's; his transcript compared with the clip's words. A real-iPhone turn is still needed for the microphone itself.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83830 No bar request was made for candidate 4 at b3dcd6cd5: a new sha with the Talk fix replaces it
+As of 2026-12-23 22:00 UTC there is no Stability run for `b3dcd6cd5`. All four jobs of Compile `51440908558`, attempt 2, were cancelled at 21:59:57 with no runner assigned, so its `apple` job reads completed but never had a Mac. D-27859 on `claude/v15-batch52` says ship-fix's Talk fix (`b8064bfec`) joins candidate 4 before a Mac picks it up (local join `84eaef68f`, under the lead's gate) and that the lead will tell this session the new sha.
+
+Next: when `claude/v15-batch69` moves and the lead gives the sha, merge it, gate, wait until its Compile's `apple` job really runs on a Mac (or finished on one), then make the ONE request for that sha. A job dropped for want of a Mac is re-asked once with `rerun-failed-jobs`.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
