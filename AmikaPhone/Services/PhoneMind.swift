@@ -126,6 +126,12 @@ final class PhoneMind: @unchecked Sendable {
             governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
+        // speed-root: what this build of llama.cpp uses on this CPU (NEON, DOTPROD, ...), her threads and the cores,
+        // once, on the Release probe's stage log (no sink on a device build: nothing is made or written).
+        if TurnStages.started() != nil {
+            let info = MindLlamaEngine.systemInfo.replacingOccurrences(of: "\n", with: " ")
+            TurnStages.mark("engine-build", "threads=\(policy.threads(thermal: .nominal)) cores=\(ProcessInfo.processInfo.activeProcessorCount) \(info)")
+        }
         let center = NotificationCenter.default
         let governor = governor
         // Synchronous on the main thread: when the handler returns, no GPU work of hers is left.

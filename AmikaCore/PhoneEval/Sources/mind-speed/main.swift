@@ -7,7 +7,9 @@ import MindLlama
 //   (b) through MindGovernor.reply,
 //   (c) through her whole turn as the phone builds it (PhoneHerMind.prepareIfReady: BrainMindModel, her bound, the
 //       fitting model, the reply gate, BrainSession and its checks on streamed text, her memory's keep).
-//   mind-speed --gguf PATH --sha HEX --persona DIR [--threads N] [--reps N] [--say TEXT] [--busy N] [--out FILE]
+//   mind-speed --gguf PATH --sha HEX --persona DIR [--threads N] [--reps N] [--say TEXT] [--busy N] [--first-load N] [--out FILE]
+// `--first-load N`: her model is first loaded with N threads, as the pocket loads it for a Watch turn, and that turn
+// is answered, before anything is measured: what the turns after it write on (the policy's `--threads`).
 // `--busy N`: N threads of this process spin while she writes (what else the app runs on her cores).
 // Prints one line per reply and a summary; `--out` gets the numbers as JSON. Never her words or theirs but their count.
 
@@ -70,6 +72,8 @@ struct Run: Codable {
     var firstTokenMs: Double
     /// (c) only: seconds from the model's last token to the turn's end (her checks at the reply's end, her keep).
     var tailSeconds: Double
+    /// The threads the engine's record says the reply computed on.
+    var threads: Int
 }
 
 func config() -> MindLlamaConfig {
@@ -116,7 +120,7 @@ func wholeTurn(_ governor: MindGovernor, seed: UInt32, rep: Int, sent: Box<MindR
     let n = last.counts.generatedTokens
     return Run(mode: "c turn", tokens: n, engineRate: last.counts.decodeTokensPerSecond,
                seenRate: n > 1 ? Double(n - 1) / (read - first) : 0, readTokens: last.counts.readTokens,
-               firstTokenMs: last.counts.firstTokenMs, tailSeconds: max(0, end - done))
+               firstTokenMs: last.counts.firstTokenMs, tailSeconds: max(0, end - done), threads: governor.lastTurn?.threads ?? 0)
 }
 
 func direct(_ mode: String, _ request: MindRequest, reply: (MindRequest, (String) -> Bool) throws -> (MindCounts, MindStop)) throws -> Run {
@@ -129,12 +133,12 @@ func direct(_ mode: String, _ request: MindRequest, reply: (MindRequest, (String
     let n = counts.generatedTokens
     return Run(mode: mode, tokens: n, engineRate: counts.decodeTokensPerSecond,
                seenRate: n > 1 && first != nil ? Double(n - 1) / (end - first!) : 0, readTokens: counts.readTokens,
-               firstTokenMs: counts.firstTokenMs, tailSeconds: 0)
+               firstTokenMs: counts.firstTokenMs, tailSeconds: 0, threads: engine.lastTurn?.threads ?? 0)
 }
 
 func line(_ r: Run) {
-    print(String(format: "%@  tokens=%d engine=%.1f/s seen=%.1f/s read=%d firstMs=%.0f tail=%.2fs", r.mode.padding(toLength: 10, withPad: " ", startingAt: 0),
-                 r.tokens, r.engineRate, r.seenRate, r.readTokens, r.firstTokenMs, r.tailSeconds))
+    print(String(format: "%@  tokens=%d engine=%.1f/s seen=%.1f/s threads=%d read=%d firstMs=%.0f tail=%.2fs", r.mode.padding(toLength: 10, withPad: " ", startingAt: 0),
+                 r.tokens, r.engineRate, r.seenRate, r.threads, r.readTokens, r.firstTokenMs, r.tailSeconds))
 }
 
 func median(_ xs: [Double]) -> Double {
@@ -149,8 +153,13 @@ print(MindLlamaEngine.systemInfo.trimmingCharacters(in: .whitespacesAndNewlines)
 // while no reply is in the governor.
 let engine = MindLlamaEngine(config: config())
 let governor = MindGovernor(engine: engine, policy: MindPolicy(threads: threads, hotThreads: threads, gpuAvailable: false))
-_ = try governor.load(.cpu, threads: threads)
+let firstLoad = Int(arg("first-load", String(threads))) ?? threads
+_ = try governor.load(.cpu, threads: firstLoad)
 _ = try governor.prime(persona.primeRequest())
+if firstLoad != threads {  // the turn that load was for
+    _ = try governor.load(.cpu, threads: firstLoad)
+    _ = try governor.reply(MindRequest(messages: [MindMessage(role: "user", content: "Hi")], prefixCount: 0, sampling: .greedy(maxTokens: 2))) { _ in true }
+}
 
 let sent = Box<MindRequest?>(nil)
 var runs: [Run] = []
