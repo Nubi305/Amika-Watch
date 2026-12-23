@@ -259,3 +259,38 @@ A Python edit to AmikaCore/Tests/AmikaCoreTests/DrawnSpeechTests.swift during `s
 `let measures = try #require(BodyBend.Measures(manifest: try #require(BendFigure.manifest())))` gave `macro expansion #require:1:54: error: recursive expansion of macro 'require(_:_:sourceLocation:)'`. Fix: bind the manifest with its own let manifest = try #require(...) (unverified) first, then pass it in.
 
 <!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4525 tool","1063e2fc:L4531 agent"],"by":["claude-code"]} -->
+
+## D-42217 Her head turns, nods and tilts only for a reason
+Decision: every head turn, nod or tilt bigger than breathing is asked for by a MoveReason (HeadLook), kept with its time in a log, and is over when that is over. A test (noTurnWithoutAReason) fails any turn over 3 degrees without a reason.
+Why: the design rule in docs/ALIVE.md 'Every move has a reason', recorded as brief item 4 in docs/briefs/voice-motion.md on 2026-12-23.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4595 tool","1063e2fc:L4632 tool","1063e2fc:L4641 agent"],"by":["claude-code"]} -->
+
+## D-42218 Each thought of hers picks its own side, never one side three thoughts running
+Decision: a thought (look away while she thinks) picks its side fresh; it never goes to the same side three thoughts running. The side is no longer fixed for each her.
+Why: reading the 60 s script showed she thought to the same side every time, for good (SCRIPT thinking turn=11.0 then turn=-11.0 only after the fix).
+Rejected: keeping one side fixed per her (the first version).
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4752 tool","1063e2fc:L4759 agent","1063e2fc:L4772 agent","1063e2fc:L4779 tool"],"by":["claude-code"]} -->
+
+## D-42219 Turn, nod and roll share one speed limit of 56 degrees a second
+Decision: HeadLook.fastestShown is 56 degrees a second for turn, nod and roll together, so a shake out of a tilt does not jerk.
+Why: herWordsMoveHerSmoothly failed at 70 and at 62 degrees a second (max step 4.26 px, then 4.32 px against the 4 px bar); at 56 it passes at 3.98 px.
+Rejected: 70 (first value) and 62.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4779 tool","1063e2fc:L4788 agent","1063e2fc:L4789 tool","1063e2fc:L4793 agent","1063e2fc:L4794 tool"],"by":["claude-code"]} -->
+
+## F-general-42201 noTurnWithoutAReason fails on a turn whose reason was cleared by an eyes-only move
+Tried: the noTurnWithoutAReason(seed:) test (every turn over 3 degrees has a reason). Error: `Expectation failed: (unexplained → 1) == 0` at HeadReasonTests.swift:221; the debug print read UNEXPLAINED seed=3 t=95.11666666666666 turn=-3.42 (unverified), with lookReason nil and the head still turning. Cause: a newer reason that moved only her eyes cleared the reason for the head's aim. Worked: HeadLook keeps `aimedFor` (the reason that asked for `aimed`) until a newer reason moves the head; 0 turns without a reason over 3 seeds.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4645 agent","1063e2fc:L4647 tool","1063e2fc:L4654 agent","1063e2fc:L4659 tool","1063e2fc:L4664 agent","1063e2fc:L4665 tool","1063e2fc:L4673 agent","1063e2fc:L4684 tool"],"by":["claude-code"]} -->
+
+## F-general-42202 herWordsMoveHerSmoothly is seed-sensitive: 3 or 8 seeds miss the 4 px bar
+Tried: herWordsMoveHerSmoothly over seeds 1 to 3 gave max step 4.26 px, then over 1 to 8 gave 4.32 px at 62 degrees a second, against the 4 px bar. Worked: 56 degrees a second over 16 seeds gave 3.98 px (at face, 'No, it closes at five.'). Linux figure, not phone; a few seeds can pass while the bar fails.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4715 tool","1063e2fc:L4716 tool","1063e2fc:L4779 tool","1063e2fc:L4789 tool","1063e2fc:L4794 tool"],"by":["claude-code"]} -->
+
+## F-general-42203 Breaking the care-word guard left every head test green
+Mutation check: each guard in turn was broken and the focused run recorded which tests went red. The `care-word` mutation exited 0 with no failing test; sad, held, reason-kept, answer, fast, three, sides, eyes-first and (later) care-both and stiff-shoulders each turned at least one test red. So the care-word guard has no test that reads it. Linux, focused run.
+
+<!-- librarian {"since":"2026-12-23","evidence":["1063e2fc:L4715 tool","1063e2fc:L4716 tool","1063e2fc:L4734 tool"],"by":["claude-code"]} -->
