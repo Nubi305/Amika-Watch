@@ -439,8 +439,8 @@ class WebAct:
         if self._typed():
             try:
                 self.browser.forget()
-            except Exception:  # noqa: BLE001, S110 - the page is left all the same
-                pass
+            except Exception:  # noqa: BLE001 - the page is left all the same
+                return
 
     # ---- the session ----
 
