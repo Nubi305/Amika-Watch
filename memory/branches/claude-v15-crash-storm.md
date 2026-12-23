@@ -531,3 +531,13 @@ Stability runs on one branch share a concurrency group (`stability-<ref>` in `.g
 The lead's standing order for this run (2026-12-23 22:22 UTC): when jobs are cancelled unstarted for want of a Mac, re-ask them with `rerun-failed-jobs` as often as it takes, and say in a commit subject how many shards have really run. A job that ran and failed is a result: read it before any rerun.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83832 Candidate 4's bar, attempt 1 (run 51451951316): 2 of 5 shards ran, 0 crashes, texting-2 slow like candidate 3
+Stability run `51451951316`, app `ac46086f0`, seed 27800, attempt 1, 2026-12-23. `texting-1`, `first-run` and `watch` never got a Mac and were re-asked at 23:52 UTC. So setup, voice, Watch, crisis and turns 1-25 are not measured.
+
+- Download: pass (paused at 51%, resumed from 71%, 189.2 s; cellular not measurable in a simulator).
+- `texting-2` (turns 26-50): 25 of 25 answered, 0 crashes. 12 turns over 30 s: 26 (30.3), 27 (33.0), 28 (32.9), 31 (62.2), 33 (76.1), 34 (70.7), 36 (54.9), 38 (42.1), 41 (42.9), 45 (76.2), 47 (41.3), 48 (30.8). By single reply: 42 replies, median 16.0 s, worst 39.9 s, 4 over 30 s. Background fails on turn 36, stop-and-new-message on 31 and 41.
+- In the app the stand-in mind read a median 41 and wrote 10.6 tokens/s; the same Mac alone read 204 and wrote 48.7. Candidate 3's `texting-1`: 49 and 14.9 in the app, 190 and 63.5 alone. After her last word a reply took a median 5.0 s more, up to 20.4 s (candidate 3: 3.0, 14.5). Different turns, so this is not a like-for-like regression measure.
+- Cause not found. The Mac's own number is taken only before and after the test, without the app or simulator load. Before this test it wrote only 3.6 tokens/s, so this Mac was slowed by something at least once; the bar uses the best reading by design. Neither the app nor the Mac is cleared.
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
