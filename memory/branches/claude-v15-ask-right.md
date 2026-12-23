@@ -107,3 +107,18 @@ tools/get_crisis_screen_model.py failed on this box with 'crisis screen: config.
 HandsSaidMore.swift (called by HandsSaidOrders.order): about 50 whole-turn forms read as the plain order the hands know; Swift only, no Python port exists. Dev rules alone: right 320/358 (was 260), wrong 3, asked 5, talk taken 0/102, crisis 2/40 unchanged (phrase screen flags neither; only the screen model does), 296 and 0/40 behind the whole screen. Forms were written from the dev misses, so the dev number is not a measure of new asks. A bare 'pause' stays the stop rule's word. Full gate exit 0. The namer (HandsMoreWays) is untouched and off.
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-86505 Step 3 wider forms are rules only, Swift only, with no model call
+Decision: the wider whole-turn forms in HandsSaidMore.swift are rules only (no model call, her mind's naming untouched and off), and exist in Swift only. Why: the lead's step-3 message of 2026-12-23 (not quoted in this transcript) asked for rules; no Python port of HandsSaidOrders exists to mirror them (grep at L1308).
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1308 tool","76835555:L1341 agent","76835555:L1412 agent"],"by":["claude-code"]} -->
+
+## D-86506 Wider forms that broke existing hands tests were narrowed, not the tests rewritten
+Decision: forms that read timer-list, timer-change, calendar and health talk as orders were narrowed to closed forms so the existing expectations hold. Why: the test run failed with `Hands.intent(said) → nil` against `.listTimers`, `.calendar` and `.health` (L1366, L1384); the narrowing (L1379) then cleared all but one failure, which was the talk line removed in the 45 min finding.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1366 tool","76835555:L1373 agent","76835555:L1379 agent","76835555:L1384 tool","76835555:L1396 agent"],"by":["claude-code"]} -->
+
+## F-hands-86505 Before step 3 the hands read 'a 45 min timer wouldnt have helped me' as a timer order
+Hands.intent('a 45 min timer wouldnt have helped me') returns .timer, so the talk test (expected nil) failed. Found during step 3 and not changed: the line was removed from the talk list in HandsSaidMoreTests so the suite could pass. Open for the lead to decide whether the timer reader should take talk that is a negated or past-tense remark about a timer.
+
+<!-- librarian {"since":"2026-12-23","evidence":["76835555:L1390 agent","76835555:L1391 tool","76835555:L1396 agent","76835555:L1455 agent"],"by":["claude-code"]} -->
