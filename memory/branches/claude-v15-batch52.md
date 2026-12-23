@@ -753,3 +753,15 @@ Why: The lead's run d1223n, 2026-12-23 18:38 UTC (device_more.py): Mac unmuted a
 Why: The lead, 2026-12-23 19:10 UTC, after the person unplugged the phone; they asked whether a list exists. Scripts: ~/Amika
 
 <!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## D-27854 The sad face is approved; laugh is drawn next, one drawing at a time
+Her sad face (brows_sad, mouth_frown on all nine targets) goes into her art pack: the pack kept aside as 'with sad, not approved' becomes the pack to send once the app's importer takes it. Next expression: laugh, one drawing, shown for a verdict before any other (then tender, surprised, shy, thinking, cross, in that order, each one at a time).
+Why: The user, 2026-12-23, after seeing the 8-second clip and the still from the feelings video (0:19 to 0:25): 'Yes looks go
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
+
+## F-art-27808 Laugh, first drawing shown for a verdict: the third private draft (even teeth, soft blush, her beauty mark kept)
+Shown: draft 'laughb' seed 11 (jobs_laugh2.json: 'a smooth even row of small upper teeth and her tongue visible, a light soft pink blush, clean dry skin, same beauty mark'), put on her base with ex.py's parts for eyes, brows, cheeks and mouth; a 6-pixel disc at her beauty mark is left as hers. Waiting for the person's verdict before it enters a pack or the next feeling (tender) is drawn. Pack v12 (wave + the approved sad face) is ready in art-view: candidate 3's importer takes it; it goes out with the next build.
+Why: The lead, 2026-12-23 19:26 UTC: three private drafts with the local model on her own face (art-private/v11: klein_face.p
+
+<!-- librarian {"since":"2026-12-23","evidence":[],"by":["agent"]} -->
